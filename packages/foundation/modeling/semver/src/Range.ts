@@ -25,8 +25,7 @@ const $I = $SemverId.create("Range");
 /**
  * **Details**
  *
- * Raised by {@link Range.parse} and `VersionCache.resolveString` (which
- * parses through it). The decode direction of {@link Range.FromString}
+ * Raised by {@link Range.parse}. The decode direction of {@link Range.FromString}
  * reports the same failure through a generic `Schema` parse error instead of
  * this class, carrying the same message.
  *

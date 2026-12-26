@@ -1,6 +1,4 @@
 import { Toml, TomlParseError, TomlStringifyError } from "@beep/toml/Toml";
-import { TomlDocument } from "@beep/toml/TomlDocument";
-import { TomlFormat, TomlModificationError } from "@beep/toml/TomlFormat";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
@@ -174,56 +172,12 @@ describe("hostile input fails typed or succeeds benign; a defect, stack overflow
   describe("facade surfaces on deep input", () => {
     const bomb = `a = ${Str.repeat(10_000)("[")}`;
 
-    it.effect("TomlDocument.parse fails typed on the 10_000-bracket bomb", () =>
-      Effect.gen(function* () {
-        const error = yield* Effect.flip(TomlDocument.parse(bomb));
-        assert.instanceOf(error, TomlParseError);
-        assert.strictEqual(codeOf(error), "NestingDepthExceeded");
-      })
-    );
-
-    it.effect("TomlFormat.modify fails typed on the 10_000-bracket bomb", () =>
-      Effect.gen(function* () {
-        const error = yield* Effect.flip(TomlFormat.modify(bomb, ["a"], 1));
-        assert.instanceOf(error, TomlParseError);
-        if (!S.is(TomlParseError)(error)) {
-          assert.fail("expected a TomlParseError");
-        }
-        assert.strictEqual(codeOf(error), "NestingDepthExceeded");
-      })
-    );
-
-    it("TomlFormat.format yields no edits on the bomb instead of overflowing", () => {
-      assert.deepStrictEqual(TomlFormat.format(bomb), []);
-      assert.strictEqual(TomlFormat.formatToString(bomb), bomb);
-    });
-
     it.effect("the TomlFromString schema surfaces the bomb as a SchemaError, never a defect", () =>
       Effect.gen(function* () {
         const error = yield* expectFailure(S.decodeEffect(Toml.TomlFromString)(bomb));
         assert.strictEqual(error._tag, "SchemaError");
         assert.include(String(error), "NestingDepthExceeded");
       })
-    );
-  });
-
-  describe("modify — path depth", () => {
-    it.effect(
-      "a 100_000-segment path fails typed promptly, before any parse work",
-      () =>
-        Effect.gen(function* () {
-          const path = Array.from({ length: 100_000 }, (_, i) => `k${i}`);
-          const started = performance.now();
-          const error = yield* Effect.flip(TomlFormat.modify("a = 1\n", path, 2));
-          const elapsed = performance.now() - started;
-          assert.instanceOf(error, TomlModificationError);
-          if (!S.is(TomlModificationError)(error)) {
-            assert.fail("expected a TomlModificationError");
-          }
-          assert.strictEqual(error.diagnostic.code, "NestingDepthExceeded");
-          assert.isBelow(elapsed, ELAPSED_BOUND_MS);
-        }),
-      ELAPSED_BOUND_MS
     );
   });
 

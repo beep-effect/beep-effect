@@ -15,8 +15,7 @@
     "components": "@beep/ui/components",
     "utils": "@beep/ui/lib/utils",
     "ui": "@beep/ui/components",
-    "lib": "@beep/ui/lib",
-    "hooks": "@beep/ui/hooks"
+    "lib": "@beep/ui/lib"
   },
   "registries": {
     "@mui-treasury": "https://www.mui-treasury.com/r/{name}.json",

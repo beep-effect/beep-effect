@@ -1,5 +1,5 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { Markdown, MarkdownFormat, MarkdownFormattingOptions, Mdast } from "@beep/markdown";
+import { Markdown } from "@beep/markdown";
 import { parseBlocks } from "@beep/markdown/internal/blockParser";
 import { extractDefinitions } from "@beep/markdown/internal/blocks/linkReferenceDefinition";
 import { makeBlockNode } from "@beep/markdown/internal/blockTypes";
@@ -32,7 +32,6 @@ const words = S.Array(S.Literals(["alpha", "beta", "gamma", "delta", "é", "世�
 
 const styles = Arbitrary.schema(S.Literals(["one", "Two", "THREE"]));
 const sourceOf = (text: string, style: string) => `[${style}]: /target "title"\n\n[${text}][${style}]\n`;
-const options = MarkdownFormattingOptions.make({ headingStyle: "atx", bulletChar: "-" });
 
 const countedDefinitionParagraph = (size: number) => {
   const reads = { count: 0 };
@@ -195,26 +194,7 @@ describe("linkReferenceDefinition parser properties", () => {
     runs
   );
   it.effect.prop(
-    "format is idempotent and keeps parsed content",
-    [words, styles],
-    ([text, style]) =>
-      Effect.gen(function* () {
-        const source = sourceOf(text, style);
-        const once = MarkdownFormat.formatToString(source, undefined, options);
-        assert.strictEqual(MarkdownFormat.formatToString(once, undefined, options), once);
-        const parsed2 = yield* Markdown.parse(once);
-        const argument = withoutPositions(Mdast.toMdast(parsed2));
-        const parsed1 = yield* Markdown.parse(source);
-        assert.deepStrictEqual(
-          argument,
-          withoutPositions(Mdast.toMdast(parsed1)),
-          "positions refer to different byte strings after canonical serialization; every other mdast field must survive"
-        );
-      }),
-    runs
-  );
-  it.effect.prop(
-    "README edit fidelity keeps surrounding bytes exact",
+    "a block between comments keeps its source span",
     [words, styles],
     ([text, style]) =>
       Effect.gen(function* () {
@@ -229,15 +209,6 @@ describe("linkReferenceDefinition parser properties", () => {
           assert.strictEqual(first.position.start.offset, prefix.length);
           assert.ok(Str.slice(first.position.start.offset, first.position.end.offset)(source).length > 0);
         }
-        const formatted = MarkdownFormat.formatToString(source, undefined, options);
-        assert.ok(Str.startsWith(prefix)(formatted));
-        assert.ok(Str.endsWith(suffix)(formatted));
-        const parsed3 = yield* Markdown.parse(formatted);
-        assert.deepStrictEqual(
-          withoutPositions(Mdast.toMdast(parsed3)),
-          withoutPositions(Mdast.toMdast(parsed)),
-          "positions refer to different byte strings after canonical serialization; every other mdast field must survive"
-        );
       }),
     runs
   );

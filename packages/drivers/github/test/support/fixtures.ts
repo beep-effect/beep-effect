@@ -263,78 +263,6 @@ export const userFixture = (
   ...overrides,
 });
 
-/** A complete GET /orgs/{org}/teams/{team_slug} response with caller-selected test fields. */
-export const teamFixture = (
-  overrides: Partial<Rest.Data<"GET /orgs/{org}/teams/{team_slug}">> = {}
-): Rest.Data<"GET /orgs/{org}/teams/{team_slug}"> => ({
-  id: 0,
-  node_id: "",
-  url: "",
-  html_url: "",
-  name: "",
-  slug: "",
-  description: null,
-  permission: "",
-  members_url: "",
-  repositories_url: "",
-  members_count: 0,
-  repos_count: 0,
-  created_at: "",
-  updated_at: "",
-  organization: {
-    login: "",
-    id: 0,
-    node_id: "",
-    url: "",
-    repos_url: "",
-    events_url: "",
-    hooks_url: "",
-    issues_url: "",
-    members_url: "",
-    public_members_url: "",
-    avatar_url: "",
-    description: null,
-    has_organization_projects: false,
-    has_repository_projects: false,
-    public_repos: 0,
-    public_gists: 0,
-    followers: 0,
-    following: 0,
-    html_url: "",
-    created_at: "",
-    type: "",
-    updated_at: "",
-    archived_at: null,
-  },
-  type: "enterprise",
-  ...overrides,
-});
-
-/** A complete POST /repos/{owner}/{repo}/rulesets response with caller-selected test fields. */
-export const rulesetFixture = (
-  overrides: Partial<Rest.Data<"POST /repos/{owner}/{repo}/rulesets">> = {}
-): Rest.Data<"POST /repos/{owner}/{repo}/rulesets"> => ({
-  id: 0,
-  name: "",
-  source: "",
-  enforcement: "disabled",
-  ...overrides,
-});
-
-/** A complete GET /repos/{owner}/{repo}/environments response with caller-selected test fields. */
-export const environmentFixture = (
-  overrides: Partial<Rest.Item<"GET /repos/{owner}/{repo}/environments">> = {}
-): Rest.Item<"GET /repos/{owner}/{repo}/environments"> => ({
-  id: 0,
-  node_id: "",
-  name: "",
-  url: "",
-  html_url: "",
-  created_at: "",
-  updated_at: "",
-  ...overrides,
-});
-
 const deprecatedButRequiredWireFields: { readonly has_downloads: boolean } = { has_downloads: false };
 
 const pullRepositoryFixture = (): Rest.Item<"GET /repos/{owner}/{repo}/pulls">["base"]["repo"] => ({
@@ -427,37 +355,5 @@ export const pullFixture = (
   },
   author_association: "COLLABORATOR",
   auto_merge: null,
-  ...overrides,
-});
-
-/** A complete GET /repos/{owner}/{repo}/actions/variables response with caller-selected test fields. */
-export const variableFixture = (
-  overrides: Partial<Rest.Item<"GET /repos/{owner}/{repo}/actions/variables">> = {}
-): Rest.Item<"GET /repos/{owner}/{repo}/actions/variables"> => ({
-  name: "",
-  value: "",
-  created_at: "",
-  updated_at: "",
-  ...overrides,
-});
-
-/** A complete GET /repos/{owner}/{repo}/actions/secrets response with caller-selected test fields. */
-export const secretFixture = (
-  overrides: Partial<Rest.Item<"GET /repos/{owner}/{repo}/actions/secrets">> = {}
-): Rest.Item<"GET /repos/{owner}/{repo}/actions/secrets"> => ({
-  name: "",
-  created_at: "",
-  updated_at: "",
-  ...overrides,
-});
-
-/** A complete GET /repos/{owner}/{repo}/rulesets response with caller-selected test fields. */
-export const listedRulesetFixture = (
-  overrides: Partial<Rest.Item<"GET /repos/{owner}/{repo}/rulesets">> = {}
-): Rest.Item<"GET /repos/{owner}/{repo}/rulesets"> => ({
-  id: 0,
-  name: "",
-  source: "",
-  enforcement: "disabled",
   ...overrides,
 });

@@ -23,7 +23,7 @@ import {
   unwrapExpression,
   unwrapMemberExpression,
 } from "./utils.ts";
-import type { ESTree } from "@oxlint/plugins";
+import type { ESTree, Scope } from "@oxlint/plugins";
 import type { AstNode, MaybeNode } from "./utils.ts";
 
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
@@ -118,6 +118,19 @@ const isInsideTestCallback = (
   return false;
 };
 
+const rootIdentifierName = (callee: MaybeNode): O.Option<string> =>
+  O.flatMap(unwrapExpression(callee), (node) =>
+    node.type === "MemberExpression" ? rootIdentifierName(node.object) : identifierName(node)
+  );
+
+const isImportedName = (scope: Scope | null, name: string): boolean => {
+  if (scope === null) return false;
+  const variable = scope.set.get(name);
+  return variable === undefined
+    ? isImportedName(scope.upper, name)
+    : A.some(variable.defs, ({ type }) => type === "ImportBinding");
+};
+
 const baselineFor = (repoPath: string): number => {
   for (const [suffix, count] of MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE) {
     if (pathMatchesSuffix(repoPath, suffix)) return count;
@@ -138,7 +151,8 @@ const baselineFor = (repoPath: string): number => {
  * root namespace reached as `<root>.Effect.run*` or
  * `<root>.ManagedRuntime.make`. It also follows a runner imported by name from
  * `effect/Effect` or `effect/ManagedRuntime`, renamed or not. Same-named imports
- * from other modules are ignored.
+ * from other modules are ignored, and so is a parameter or variable that hides
+ * the import.
  *
  * A `*.test.*` or `*.spec.*` file may hold no manual runner at all. Any other
  * file below a `test` folder may hold one, except inside the callback of `it` or
@@ -251,7 +265,9 @@ export default defineRule({
         }
       },
       CallExpression(node) {
-        const runner = manualRunnerName(node.callee);
+        const runner = O.filter(manualRunnerName(node.callee), () =>
+          O.exists(rootIdentifierName(node.callee), (name) => isImportedName(context.sourceCode.getScope(node), name))
+        );
         if (O.isNone(runner) || (!isTestFile && !isInsideTestCallback(node, testRegistrars))) return;
 
         occurrenceCount++;

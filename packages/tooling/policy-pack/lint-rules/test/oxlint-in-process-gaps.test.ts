@@ -3,6 +3,7 @@ import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as P from "effect/Predicate";
+import * as Str from "effect/String";
 import { parseSync } from "oxc-parser";
 import { OXLINT_SOURCES } from "./oxlint-sources.ts";
 
@@ -32,7 +33,19 @@ const namespaceImport = (source: string, local: string) =>
 
 const singleQuoted: SourceText = (node) => `'${node.value ?? ""}'`;
 
-const createRule = (name: RuleName, filename: string, reports: Array<unknown>, getText: SourceText = singleQuoted) => {
+const scopeWhere = (definition: string | undefined, upper: unknown = null) => ({
+  set: { get: () => (P.isUndefined(definition) ? undefined : { defs: [{ type: definition }] }) },
+  upper,
+});
+const importingModule = scopeWhere("ImportBinding");
+
+const createRule = (
+  name: RuleName,
+  filename: string,
+  reports: Array<unknown>,
+  getText: SourceText = singleQuoted,
+  scope: unknown = importingModule
+) => {
   const rule = plugin.rules[name];
   if (P.isUndefined(rule) || !("create" in rule)) {
     throw new Error(`Expected ${name} to expose create`);
@@ -43,7 +56,7 @@ const createRule = (name: RuleName, filename: string, reports: Array<unknown>, g
     report: (finding: unknown) => {
       reports.push(finding);
     },
-    sourceCode: { getText },
+    sourceCode: { getScope: () => scope, getText },
   } as never);
 };
 
@@ -75,6 +88,34 @@ const computedMember = (object: unknown, property: string) => ({
 const params = (...names: ReadonlyArray<string>) =>
   ({ params: [{ type: "ObjectPattern" }, ...A.map(names, identifier)], type: "FunctionDeclaration" }) as never;
 const declarator = (id: unknown) => ({ id, type: "VariableDeclarator" }) as never;
+const namedImports = (source: string, ...names: ReadonlyArray<readonly [imported: string, local: string]>) =>
+  ({
+    importKind: "value",
+    source: literal(source),
+    specifiers: A.map(names, ([imported, local]) => ({
+      imported: identifier(imported),
+      importKind: "value",
+      local: identifier(local),
+      type: "ImportSpecifier",
+    })),
+    type: "ImportDeclaration",
+  }) as never;
+const statement = { parent: null, type: "ExpressionStatement" };
+const callInside = (callee: unknown, registration: unknown, callback = "ArrowFunctionExpression") =>
+  ({ arguments: [], callee, parent: { parent: registration, type: callback }, type: "CallExpression" }) as never;
+const registeredBy = (callee: unknown) => ({ arguments: [], callee, parent: statement, type: "CallExpression" });
+const manualRuntimeReports = (
+  filename: string,
+  imports: ReadonlyArray<never>,
+  calls: ReadonlyArray<never>,
+  scope: unknown = importingModule
+) => {
+  const reports: Array<unknown> = [];
+  const rule = createRule("no-manual-effect-runtime-in-tests", filename, reports, singleQuoted, scope);
+  A.forEach(imports, (node) => rule.ImportDeclaration?.(node));
+  A.forEach(calls, (node) => rule.CallExpression?.(node));
+  return reports;
+};
 const processExit = () => call(member(identifier("process"), "exit"));
 
 describe("oxlint rules in process", () => {
@@ -83,7 +124,7 @@ describe("oxlint rules in process", () => {
     for (const { count, filename = "", scenario, source } of [...invalid, ...valid]) {
       const reports: Array<unknown> = [];
       const rule = createRule("no-exported-data-type-in-domain", `/repo/${filename}`, reports, ({ start, end }) =>
-        source.slice(start, end)
+        Str.slice(start, end)(source)
       );
       rule.Program?.(parseSync("fixture.ts", source).program as never);
       expect(reports, scenario).toHaveLength(count);
@@ -367,6 +408,70 @@ describe("oxlint rules in process", () => {
     rule.CallExpression?.(call(member(identifier("T"), "runSync")));
 
     expect(reports).toHaveLength(2);
+  });
+  it("follows runners imported by name, module namespaces and the effect root namespace", () => {
+    const imports = [
+      namedImports("effect/Effect", ["runSync", "run"], ["gen", "gen"]),
+      namedImports("effect/ManagedRuntime", ["make", "makeRuntime"]),
+      namedImports("effect", ["ManagedRuntime", "Runtime"]),
+      namespaceImport("effect/ManagedRuntime", "RuntimeModule"),
+      namespaceImport("effect", "Root"),
+      namedImports("./runner.ts", ["runSync", "localRun"]),
+    ];
+    const runners = [
+      call(identifier("run")),
+      call(identifier("makeRuntime")),
+      call(member(identifier("Runtime"), "make")),
+      call(member(identifier("RuntimeModule"), "make")),
+      call(member(member(identifier("Root"), "Effect"), "runFork")),
+      call(member(member(identifier("Root"), "ManagedRuntime"), "make")),
+    ];
+    const others = [
+      call(identifier("gen")),
+      call(identifier("localRun")),
+      call(member(member(identifier("Root"), "Layer"), "make")),
+    ];
+    const file = "/repo/packages/example/test/fixture.test.ts";
+    expect(manualRuntimeReports(file, imports, runners)).toHaveLength(runners.length);
+    expect(manualRuntimeReports(file, imports, others)).toEqual([]);
+  });
+  it("refuses a manual runner in a helper file only inside a test callback", () => {
+    const imports = [
+      namespaceImport("effect/Effect", "Effect"),
+      namedImports("@effect/vitest", ["it", "it"], ["test", "check"]),
+    ];
+    const runSync = member(identifier("Effect"), "runSync");
+    const table = member(identifier("it"), "each");
+    const rows = { ...registeredBy(table), parent: {} };
+    rows.parent = registeredBy(rows);
+    const inTests = [
+      callInside(runSync, registeredBy(identifier("it"))),
+      callInside(runSync, registeredBy(identifier("check")), "FunctionExpression"),
+      callInside(runSync, registeredBy(member(identifier("it"), "only"))),
+      callInside(runSync, registeredBy(call(table))),
+      callInside(runSync, registeredBy({ tag: table, type: "TaggedTemplateExpression" })),
+    ];
+    const outsideTests = [
+      callInside(runSync, rows),
+      callInside(runSync, registeredBy(call(member(identifier("it"), "layer")))),
+      callInside(runSync, registeredBy(identifier("describe"))),
+      callInside(runSync, registeredBy(literal("it"))),
+    ];
+    const file = "/repo/packages/example/test/support/suite.ts";
+    expect(manualRuntimeReports(file, imports, inTests)).toHaveLength(inTests.length);
+    expect(manualRuntimeReports(file, imports, outsideTests)).toEqual([]);
+  });
+  it("ignores a runner whose import a nearer declaration hides", () => {
+    const file = "/repo/packages/example/test/fixture.test.ts";
+    const imports = [namedImports("effect/Effect", ["runSync", "run"]), namespaceImport("effect/Effect", "Effect")];
+    const calls = [call(identifier("run")), call(member(identifier("Effect"), "runSync"))];
+    const reportsIn = (scope: unknown) => manualRuntimeReports(file, imports, calls, scope);
+    expect(reportsIn(scopeWhere("Parameter", importingModule))).toEqual([]);
+    expect(reportsIn(scopeWhere(undefined))).toEqual([]);
+    expect(reportsIn(scopeWhere(undefined, importingModule))).toHaveLength(calls.length);
+  });
+  it("leaves files outside a test folder to other rules", () => {
+    expect(createRule("no-manual-effect-runtime-in-tests", "/repo/packages/example/src/suite.ts", [])).toEqual({});
   });
   it("restores enclosing global shadows across every function visitor", () => {
     const reports: Array<unknown> = [];

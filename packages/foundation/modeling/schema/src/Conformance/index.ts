@@ -48,18 +48,6 @@ export {
   InvariantEnforcement as Enforcement,
 } from "./Conformance.invariant.schema.ts";
 /**
- * @category policies
- * @since 0.0.0
- */
-export * from "./Conformance.policy.schema.ts";
-/**
- * Concise canonical name for {@link ConformancePolicy} in the Conformance namespace.
- *
- * @category policies
- * @since 0.0.0
- */
-export { ConformancePolicy as Policy } from "./Conformance.policy.schema.ts";
-/**
  * @category specifications
  * @since 0.0.0
  */

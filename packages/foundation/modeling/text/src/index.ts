@@ -7,20 +7,6 @@
  */
 
 /**
- * Capture identity: the id minted over a whole text capture, scope included.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./Capture.ts";
-/**
- * Locator maps between two text captures and their aligned segments.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./LocatorMap.ts";
-/**
  * Occurrence identity: anchors-table rows and the ids minted from them.
  *
  * @category models
@@ -28,35 +14,7 @@ export * from "./LocatorMap.ts";
  */
 export * from "./Occurrence.ts";
 /**
- * Offset units, unit-tagged positions and conversion between units.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./OffsetUnit.ts";
-/**
- * Quote keys: grouping keys over normalized quotes.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./QuoteKey.ts";
-/**
- * Re-anchoring occurrences across text captures.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./Reanchoring.ts";
-/**
- * Resolving a selector in one text capture.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./Resolution.ts";
-/**
- * The Web Annotation selector union over one text capture.
+ * The quote selector: an exact quote with optional context.
  *
  * @category models
  * @since 0.0.0
@@ -76,13 +34,6 @@ export * from "./SourceTextIdentity.ts";
  * @since 0.0.0
  */
 export * from "./TextAnchor.ts";
-/**
- * Text normalizations that record their aligned segments.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./TextNormalization.ts";
 /**
  * Fail-closed verified-anchor construction.
  *

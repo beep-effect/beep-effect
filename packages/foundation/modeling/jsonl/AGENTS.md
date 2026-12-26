@@ -1,6 +1,6 @@
 # @beep/jsonl
 
-JSON Lines codecs, streams and journals for Effect
+JSON Lines splitting, parsing and torn-tail recovery for Effect
 
 ## Surface
 

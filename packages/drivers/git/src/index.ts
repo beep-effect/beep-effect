@@ -46,18 +46,3 @@ export {
   StatusIgnoreSubmodules,
   StatusUntrackedFiles,
 } from "./GitCommand.ts";
-export {
-  GitConfig,
-  GitConfigDiagnostic,
-  GitConfigEditError,
-  GitConfigEntry,
-  GitConfigInclude,
-  GitConfigParseError,
-  GitConfigSection,
-} from "./GitConfig.ts";
-export {
-  Gitmodules,
-  GitmodulesDecodeError,
-  GitmodulesEntry,
-  type GitmodulesParseError,
-} from "./Gitmodules.ts";

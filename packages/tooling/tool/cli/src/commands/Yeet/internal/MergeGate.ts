@@ -1397,8 +1397,6 @@ const readMergeGatePull = (prNumber: number) =>
 // commit and the base tip; then every check run on each (one read when they
 // are the same commit). Any read failing yields None, which holds an
 // unattributed relaxed red (an unknown base is never green) and nothing else.
-// The kit's `GitHubCommit.compare` projects the merge-base and base-tip commits
-// away, so the compare stays a `GitHubClient` read of this module's schema.
 const readMergeBaseRuns = Effect.fnUntraced(function* (
   baseRef: string,
   headSha: string

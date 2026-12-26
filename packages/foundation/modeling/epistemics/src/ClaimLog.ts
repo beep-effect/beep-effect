@@ -1,5 +1,5 @@
 /**
- * Immutable append-prefix validation, explicit supersession intervals and derivation closure.
+ * Immutable append-prefix validation and explicit supersession.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -11,7 +11,6 @@ import { constTrue, dual } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
-import * as Result from "effect/Result";
 import { ValidTime } from "./Claim/index.ts";
 import { AppendResult, ClaimLogViolation } from "./ClaimLog.schema.ts";
 import type { ClaimId } from "./ClaimCore.schema.ts";
@@ -222,110 +221,7 @@ export const checkClaimLog = (log: ReadonlyArray<ClaimLogEntry>): ReadonlyArray<
 };
 
 /**
- * Select cores on half-open knowledge bounds at an explicit time.
- *
- * **Example** (Select an empty history)
- *
- * ```ts
- * import { claimsAt } from "@beep/epistemics/ClaimLog"
- * import * as DateTime from "effect/DateTime"
- * console.log(claimsAt([], DateTime.makeUnsafe(0)))
- * ```
- *
- * @category projections
- * @since 0.0.0
- */
-export const claimsAt: {
-  (other: DateTime.Utc): (self: ReadonlyArray<ClaimLogEntry>) => ReadonlyArray<ClaimLogEntry>;
-  (self: ReadonlyArray<ClaimLogEntry>, other: DateTime.Utc): ReadonlyArray<ClaimLogEntry>;
-} = dual(2, (log: ReadonlyArray<ClaimLogEntry>, asOf: DateTime.Utc): ReadonlyArray<ClaimLogEntry> => {
-  const firstAt = (index: HashMap.HashMap<ClaimId, DateTime.Utc>, claim: ClaimId, at: DateTime.Utc) =>
-    HashMap.has(index, claim) ? index : HashMap.set(index, claim, at);
-  const starts = A.reduce(log, HashMap.empty<ClaimId, DateTime.Utc>(), (index, row) =>
-    firstAt(index, row.claim, row.knowledgeStart)
-  );
-  const ends = A.reduce(log, HashMap.empty<ClaimId, DateTime.Utc>(), (index, row) =>
-    O.match(row.supersedes, {
-      onNone: () => index,
-      onSome: (superseded) => firstAt(index, superseded, row.knowledgeStart),
-    })
-  );
-  return A.filter(log, (row) =>
-    O.exists(
-      HashMap.get(starts, row.claim),
-      (start) => !DateTime.isLessThan(asOf, start) && startsBefore(asOf, HashMap.get(ends, row.claim))
-    )
-  );
-});
-
-/**
- * Flag nonempty wholly dead derivation transitively; roots and partial support survive.
- *
- * **Example** (No derivations are orphaned in an empty graph)
- *
- * ```ts
- * import { orphanedDerivations } from "@beep/epistemics/ClaimLog"
- * import * as HashMap from "effect/HashMap"
- * import * as HashSet from "effect/HashSet"
- * console.log(HashSet.size(orphanedDerivations(HashMap.empty(), HashSet.empty())))
- * ```
- *
- * @category projections
- * @since 0.0.0
- */
-export const orphanedDerivations: {
-  (
-    other: HashSet.HashSet<ClaimId>
-  ): (self: HashMap.HashMap<ClaimId, HashSet.HashSet<ClaimId>>) => HashSet.HashSet<ClaimId>;
-  (self: HashMap.HashMap<ClaimId, HashSet.HashSet<ClaimId>>, other: HashSet.HashSet<ClaimId>): HashSet.HashSet<ClaimId>;
-} = dual(
-  2,
-  (
-    derivedFrom: HashMap.HashMap<ClaimId, HashSet.HashSet<ClaimId>>,
-    retracted: HashSet.HashSet<ClaimId>
-  ): HashSet.HashSet<ClaimId> => {
-    const dependents = HashMap.reduce(
-      derivedFrom,
-      HashMap.empty<ClaimId, HashSet.HashSet<ClaimId>>(),
-      (index, parents, child) =>
-        HashSet.reduce(parents, index, (index, parent) =>
-          HashMap.set(
-            index,
-            parent,
-            HashSet.add(O.getOrElse(HashMap.get(index, parent), HashSet.empty<ClaimId>), child)
-          )
-        )
-    );
-    let remaining = HashMap.map(derivedFrom, (parents) => HashSet.size(HashSet.difference(parents, retracted)));
-    let frontier = derivedFrom.pipe(
-      HashMap.toEntries,
-      A.filterMap(([claim, parents]) =>
-        !HashSet.has(retracted, claim) && !HashSet.isEmpty(parents) && O.contains(HashMap.get(remaining, claim), 0)
-          ? Result.succeed(claim)
-          : Result.failVoid
-      ),
-      HashSet.fromIterable
-    );
-    let flagged = HashSet.empty<ClaimId>();
-    while (!HashSet.isEmpty(frontier)) {
-      flagged = HashSet.union(flagged, frontier);
-      let next = HashSet.empty<ClaimId>();
-      A.forEach(A.fromIterable(frontier), (dead) =>
-        A.forEach(A.fromIterable(O.getOrElse(HashMap.get(dependents, dead), HashSet.empty<ClaimId>)), (child) => {
-          if (!HashSet.has(retracted, child)) {
-            remaining = HashMap.modify(remaining, child, (live) => live - 1);
-            if (O.contains(HashMap.get(remaining, child), 0)) next = HashSet.add(next, child);
-          }
-        })
-      );
-      frontier = next;
-    }
-    return flagged;
-  }
-);
-
-/**
- * Claim-log projections and refusal schemas.
+ * Append result and refusal schemas.
  *
  * **Example** (Inspect append result cases)
  *

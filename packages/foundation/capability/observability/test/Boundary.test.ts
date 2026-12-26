@@ -75,7 +75,6 @@ describe("Boundary", () => {
 
         expect(packageJson.exports).toMatchObject({
           ".": "./src/index.ts",
-          "./experimental/server": "./src/experimental/server/index.ts",
           "./server": "./src/server/index.ts",
           "./strict": "./src/strict/index.ts",
         });
@@ -105,7 +104,6 @@ describe("Boundary", () => {
         const indexSource = yield* readText("src/index.ts");
 
         expect(indexSource).not.toContain("./server");
-        expect(indexSource).not.toContain("./experimental");
       }),
     { timeout: 60_000 }
   );
@@ -133,7 +131,6 @@ describe("Boundary", () => {
 
         for (const source of strictSources) {
           expect(source).not.toContain("../server");
-          expect(source).not.toContain("../experimental");
           expect(source).not.toContain("@effect/opentelemetry");
           expect(source).not.toContain("@opentelemetry/");
           expect(source).not.toContain("@effect/platform-");
@@ -145,14 +142,13 @@ describe("Boundary", () => {
 
   it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "typechecks browser-safe, server-safe, experimental-server and strict-safe fixtures",
+      "typechecks browser-safe, server-safe and strict-safe fixtures",
       () => {
         const program = Effect.gen(function* () {
           const tscPath = joinPath(repoRoot, "node_modules/.bin/tsc");
           const fixtureTsconfigs = [
             joinPath(packageRoot, "test/fixtures/tsconfig.browser.json"),
             joinPath(packageRoot, "test/fixtures/tsconfig.server.json"),
-            joinPath(packageRoot, "test/fixtures/tsconfig.experimental-server.json"),
             joinPath(packageRoot, "test/fixtures/tsconfig.strict.json"),
           ];
 

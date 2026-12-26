@@ -21,7 +21,6 @@ import type { ESTree } from "@oxlint/plugins";
 import type { AstNode, MaybeNode } from "./utils.ts";
 
 const HOST_OPERATIONS: ReadonlyArray<readonly [path: string, operation: string]> = [
-  ["packages/foundation/capability/observability/src/server/ErrorReporting.ts", "process.stderr.write"],
   ["packages/tooling/tool/cli/src/bin-main.ts", "process.stdout.write"],
   ["packages/tooling/tool/cli/src/bin-main.ts", "process.exit"],
   ["packages/tooling/tool/cli/src/commands/Ci/CiBinary.ts", "process.exit"],

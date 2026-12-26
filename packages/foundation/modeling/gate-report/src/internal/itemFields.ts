@@ -1,5 +1,5 @@
 /**
- * Item fields shared by the item schema and the interchange extension bag.
+ * The field groups the item schema is built from.
  *
  * @since 0.0.0
  */

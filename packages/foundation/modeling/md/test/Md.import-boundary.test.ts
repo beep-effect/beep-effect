@@ -12,7 +12,6 @@ import * as ImportGraph from "@beep/test-utils/ImportGraph";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
@@ -47,7 +46,7 @@ const ROOT_MODULES = [
   "./Md.ts",
 ];
 
-const NON_BRIDGE_ENTRIES = [
+const PUBLIC_ENTRIES = [
   "index.ts",
   "Md.ts",
   "Md.behavior.ts",
@@ -57,16 +56,9 @@ const NON_BRIDGE_ENTRIES = [
   "Md.model.ts",
   "Md.render.ts",
   "Md.safe.ts",
-  "MdSections.ts",
 ];
 
 const PARSER_PACKAGES = ["@beep/markdown", "@beep/yaml", "@beep/toml", "@beep/jsonc"];
-
-const isBridgeModule = (module: string): boolean =>
-  module === "Md.syntax.ts" ||
-  module === "Md.parse.ts" ||
-  module === "Md.anchors.ts" ||
-  Str.startsWith("internal/syntax/")(module);
 
 const CANONICAL_JSON_FACADE_LOADING_NO_PARSER = "@beep/jsonc/JsoncFingerprint";
 
@@ -76,46 +68,19 @@ const isParserSpecifier = (specifier: string): boolean =>
 
 const sorted = (values: Iterable<string>): ReadonlyArray<string> => A.sort(A.fromIterable(values), Order.String);
 
-describe("@beep/md import boundary: the parser bridge stays behind its own subpaths, and no other gate checks barrel drift, so a `beep codegen barrel` run adding the bridge to index.ts fails here", () => {
+describe("@beep/md import boundary: builders and renderers load no parser package, and no other gate checks barrel drift", () => {
   it.effect(
-    "keeps the bridge and every parser package out of the non-bridge entries' runtime closures, exempting only JsoncFingerprint, the RFC 8785 canonical-JSON facade JSON frontmatter renders through",
+    "keeps every parser package out of the public entries' runtime closures, exempting only JsoncFingerprint, the RFC 8785 canonical-JSON facade JSON frontmatter renders through",
     () =>
       Effect.gen(function* () {
-        for (const entry of NON_BRIDGE_ENTRIES) {
+        for (const entry of PUBLIC_ENTRIES) {
           const closure = yield* runtimeClosure(entry);
-          expect([entry, A.filter(closure.modules, isBridgeModule)]).toStrictEqual([entry, []]);
           expect([entry, A.filter(closure.packages, isParserSpecifier)]).toStrictEqual([entry, []]);
         }
       })
   );
 
-  it.effect("sees the parser packages in the bridge's own closure", () =>
-    Effect.gen(function* () {
-      const closure = yield* runtimeClosure("Md.parse.ts");
-      expect(A.contains(closure.modules, "Md.syntax.ts")).toBe(true);
-      expect(A.some(closure.packages, isParserSpecifier)).toBe(true);
-    })
-  );
-
-  it.effect("loads the source map and @beep/text in the anchors bridge's own closure", () =>
-    Effect.gen(function* () {
-      const closure = yield* runtimeClosure("Md.anchors.ts");
-      expect(A.contains(closure.modules, "Md.syntax.ts")).toBe(true);
-      expect(A.some(closure.packages, Str.startsWith("@beep/text/"))).toBe(true);
-    })
-  );
-
-  it("imports @beep/markdown only from the bridge modules", () => {
-    const importers = SOURCES_INLINED_BY_VITE_RAW_GLOB_WITHOUT_FILESYSTEM.pipe(
-      HashMap.filter((source) => A.some(ImportGraph.runtimeImportsOf(source), isParserSpecifier)),
-      HashMap.keys,
-      sorted
-    );
-    expect(importers.length).toBeGreaterThan(0);
-    expect(A.filter(importers, (module) => !isBridgeModule(module))).toStrictEqual([]);
-  });
-
-  it.effect("re-exports exactly the eight pre-bridge modules from the package root", () =>
+  it.effect("re-exports exactly the eight public modules from the package root", () =>
     Effect.gen(function* () {
       const moduleImportsOf1 = yield* ImportGraph.moduleImportsOf(
         SOURCES_INLINED_BY_VITE_RAW_GLOB_WITHOUT_FILESYSTEM,
@@ -137,16 +102,9 @@ describe("@beep/md import boundary: the parser bridge stays behind its own subpa
     })
   );
 
-  it("publishes the bridge as side-effect-free subpaths with @beep/markdown as a dependency", () => {
-    expect(manifest.exports["./Md.syntax"]).toBe("./src/Md.syntax.ts");
-    expect(manifest.exports["./Md.parse"]).toBe("./src/Md.parse.ts");
-    expect(manifest.exports["./Md.anchors"]).toBe("./src/Md.anchors.ts");
-    expect(manifest.publishConfig.exports["./Md.syntax"]).toBe("./dist/Md.syntax.js");
-    expect(manifest.publishConfig.exports["./Md.parse"]).toBe("./dist/Md.parse.js");
-    expect(manifest.publishConfig.exports["./Md.anchors"]).toBe("./dist/Md.anchors.js");
+  it("publishes its internal modules as a subpath and declares no side effects", () => {
     expect(manifest.exports["./internal/*"]).toBe("./src/internal/*.ts");
     expect(manifest.publishConfig.exports["./internal/*"]).toBe("./dist/internal/*.js");
     expect(manifest.sideEffects).toStrictEqual([]);
-    expect(manifest.dependencies["@beep/markdown"]).toBe("workspace:^");
   });
 });

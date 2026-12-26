@@ -16,30 +16,18 @@
  * `DependencySpecifier`'s shape.
  *
  * `CorepackIntegrityHash` is the one narrowing the kit needs: the pin tail
- * `<name>@<version>+<integrity>` only ever carries the corepack form, and both
- * schemas that model it (`PackageManagerPin` here, `@beep/package-json`'s
- * `PackageManager`) consume that export rather than restricting the brand
- * themselves. It also carries the bridge between the two textual forms the kit
- * meets at the registry boundary: `CorepackIntegrityHash.FromSri` decodes
- * npm's SRI `sha512-<base64>` (the shape `NpmRegistry.version()` returns)
- * into the corepack `sha512.<hex>` form a `packageManager` pin carries.
- *
- * `SriIntegrityHash` is the sibling narrowing for the SRI form, for fields that
- * only ever carry `<algo>-<base64>`.
+ * `<name>@<version>+<integrity>` only ever carries the corepack form, and
+ * `@beep/package-json`'s `PackageManager` consumes that export rather than
+ * restricting the brand itself.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 import { $NpmSpecId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
 import * as O from "effect/Option";
-import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import * as SchemaIssue from "effect/SchemaIssue";
-import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Str from "effect/String";
 import type * as Brand from "effect/Brand";
 
@@ -382,270 +370,6 @@ const corepackRestricted = S.String.pipe(
   ),
   S.brand("IntegrityHash")
 );
-const sriRestricted = S.String.pipe(
-  $I.annoteSchema("SriIntegrityHash", {
-    description: "An IntegrityHash restricted to the SRI algorithm and base64-shaped digest form.",
-  }),
-  S.check(
-    IntegrityHashCheck,
-    S.isPattern(
-      SRI_RE,
-      $I.annote("SriIntegrityHashCheck", {
-        description: "An IntegrityHash restricted to the SRI algorithm and base64-shaped digest form.",
-        message: "Expected an SRI (<algo>-<base64>) integrity hash",
-      })
-    )
-  ),
-  S.brand("IntegrityHash")
-);
-/**
- * A subresource-integrity hash in the SRI `<algo>-<base64>` form only —
- * `sha512-<base64>` as pnpm and npm lockfiles record it, and as pnpm's inline
- * `configDependencies` integrity carries it. A corepack (`sha512.<hex>`) or yarn
- * (`10c0/<hex>`) hash, both valid {@link (IntegrityHash:variable)} values, fails
- * this schema.
- *
- * **Gotchas**
- *
- * The SRI counterpart of {@link (CorepackIntegrityHash:variable)}, with the same
- * posture: it decodes to the same {@link IntegrityHashBrand} as the
- * unrestricted schema (no second brand), so a value it accepts assigns anywhere
- * an `IntegrityHash` is expected.
- *
- * It validates SRI shape only: the digest is not base64-decoded or
- * length-checked. A value this schema accepts, such as `sha512-oldHash==`, can
- * therefore still fail `CorepackIntegrityHash.fromSri`, which decodes the
- * digest to hex.
- *
- * Reach for `IntegrityHash.isSri(value)` to ask the same question about a raw
- * string without decoding. Not to be confused with
- * {@link InvalidSriIntegrityHashError}, which reports a failed SRI → corepack
- * conversion, not a failed decode through this schema.
- *
- * **Example** (Accept SRI hashes and reject corepack hashes)
- *
- * ```ts
- * import { SriIntegrityHash } from "@beep/npm-spec/IntegrityHash";
- * import * as S from "effect/Schema";
- * import * as Exit from "effect/Exit";
- *
- * const decode = S.decodeUnknownExit(SriIntegrityHash);
- *
- * console.log(Exit.isSuccess(decode("sha512-3q2+7w=="))); // true
- * console.log(Exit.isFailure(decode("sha512.deadbeef"))); // true
- * ```
- *
- * @public
- * @category schemas
- * @since 0.0.0
- */
-export const SriIntegrityHash = sriRestricted;
-
-/**
- * The branded string accepted by the SRI-only integrity schema.
- * @category type-level
- * @since 0.0.0
- */
-export type SriIntegrityHash = typeof SriIntegrityHash.Type;
-
-const BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const SEXTET_BY_BASE64_CHAR: Readonly<Record<string, number>> = R.fromEntries(
-  A.map(Str.split("")(BASE64_ALPHABET), (char, index): readonly [string, number] => [char, index])
-);
-
-const canonicalUnpaddedBody = (value: string): O.Option<string> => {
-  const firstPad = O.getOrElse(Str.indexOf("=")(value), () => value.length);
-  const body = Str.slice(0, firstPad)(value);
-  const padding = Str.slice(firstPad)(value);
-  const remainder = body.length % 4;
-  const expectedPadding = Str.slice(0, (4 - remainder) % 4)("==");
-  const lengthSomeBase64OutputHas = remainder !== 1;
-  const paddingFitsBodyLength = padding === "" || padding === expectedPadding;
-  return body.length > 0 && lengthSomeBase64OutputHas && paddingFitsBodyLength ? O.some(body) : O.none();
-};
-
-const sextetOfBase64Char = (char: string): O.Option<number> => {
-  const sextet = SEXTET_BY_BASE64_CHAR[char];
-  return sextet === undefined ? O.none() : O.some(sextet);
-};
-
-const packSextets = (body: string): O.Option<ReadonlyArray<number>> => {
-  let buffer = 0;
-  let bits = 0;
-  const bytes: Array<number> = [];
-  for (let index = 0; index < body.length; index += 1) {
-    const sextet = sextetOfBase64Char(Str.slice(index, index + 1)(body));
-    if (O.isNone(sextet)) return O.none();
-    buffer = (buffer << 6) | sextet.value;
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      bytes.push((buffer >>> bits) & 0xff);
-    }
-  }
-  const trailingBitsZeroSoSpellingIsCanonical = (buffer & ((1 << bits) - 1)) === 0;
-  return trailingBitsZeroSoSpellingIsCanonical ? O.some(bytes) : O.none();
-};
-
-// decision: integrity-base64-hand-rolled
-const decodeBase64 = (value: string): O.Option<ReadonlyArray<number>> =>
-  O.flatMap(canonicalUnpaddedBody(value), packSextets);
-
-const encodeBase64 = (bytes: ReadonlyArray<number>): string => {
-  let out = "";
-  for (let index = 0; index < bytes.length; index += 3) {
-    const b0 = A.getUnsafe(bytes, index);
-    const b1 = bytes[index + 1];
-    const b2 = bytes[index + 2];
-    const buffer = (b0 << 16) | ((b1 ?? 0) << 8) | (b2 ?? 0);
-    out += Str.slice((buffer >>> 18) & 0x3f, ((buffer >>> 18) & 0x3f) + 1)(BASE64_ALPHABET);
-    out += Str.slice((buffer >>> 12) & 0x3f, ((buffer >>> 12) & 0x3f) + 1)(BASE64_ALPHABET);
-    out += b1 === undefined ? "=" : Str.slice((buffer >>> 6) & 0x3f, ((buffer >>> 6) & 0x3f) + 1)(BASE64_ALPHABET);
-    out += b2 === undefined ? "=" : Str.slice(buffer & 0x3f, (buffer & 0x3f) + 1)(BASE64_ALPHABET);
-  }
-  return out;
-};
-
-const hexOfBytes = (bytes: ReadonlyArray<number>): string => Hex.encode(new Uint8Array(bytes));
-
-const bytesOfHex = (hex: string): ReadonlyArray<number> => {
-  const bytes: Array<number> = [];
-  for (let index = 0; index < hex.length; index += 2) {
-    bytes.push(Number.parseInt(Str.slice(index, index + 2)(hex), 16));
-  }
-  return bytes;
-};
-
-const SHA512_SRI_PREFIX = "sha512-";
-const SHA512_COREPACK_PREFIX = "sha512.";
-const SHA512_DIGEST_BYTES = 64;
-const CorepackSha512String = S.String.pipe(
-  $I.annoteSchema("CorepackSha512String", { description: "A complete corepack SHA-512 integrity string." })
-).check(
-  S.isPattern(
-    /^sha512\.[0-9a-f]{128}$/,
-    $I.annote("CorepackSha512StringCheck", {
-      message: "Corepack SHA-512 digest",
-      description: "A corepack SHA-512 hash carrying exactly 128 lowercase hexadecimal digits.",
-    })
-  )
-);
-const isCorepackSha512 = S.is(CorepackSha512String);
-
-const unwrapRawJsonTokenQuotes = (value: string): string =>
-  value.length >= 2 && Str.startsWith('"')(value) && Str.endsWith('"')(value) ? Str.slice(1, -1)(value) : value;
-
-const corepackOfSri = (input: string): string | undefined => {
-  const value = unwrapRawJsonTokenQuotes(input);
-  if (!Str.startsWith(SHA512_SRI_PREFIX)(value)) return undefined;
-  return decodeBase64(Str.slice(SHA512_SRI_PREFIX.length)(value)).pipe(
-    O.filter((bytes) => bytes.length === SHA512_DIGEST_BYTES),
-    O.map((bytes) => `${SHA512_COREPACK_PREFIX}${hexOfBytes(bytes)}`),
-    O.getOrUndefined
-  );
-};
-
-const sriOfCorepack = (value: string): string | undefined =>
-  isCorepackSha512(value)
-    ? `${SHA512_SRI_PREFIX}${encodeBase64(bytesOfHex(Str.slice(SHA512_COREPACK_PREFIX.length)(value)))}`
-    : undefined;
-
-const corepackFromSri: S.Codec<IntegrityHashBrand, string> = S.String.pipe(
-  S.decodeTo(
-    S.suspend(() => CorepackIntegrityHash),
-    SchemaTransformation.transformEffect<string, string>({
-      decode: (input) => {
-        const corepack = corepackOfSri(input);
-        return corepack === undefined
-          ? Effect.fail(
-              new SchemaIssue.InvalidValue(
-                { message: `Expected an SRI sha512-<base64> integrity hash carrying a 64-byte digest, got "${input}"` },
-                input
-              )
-            )
-          : Effect.succeed(corepack);
-      },
-      encode: (value) => {
-        const sri = sriOfCorepack(value);
-        return sri === undefined
-          ? Effect.fail(
-              new SchemaIssue.InvalidValue(
-                { message: `Expected a corepack sha512.<128-hex-digit> integrity hash, got "${value}"` },
-                value
-              )
-            )
-          : Effect.succeed(sri);
-      },
-    })
-  )
-);
-
-/**
- * **Details**
- *
- * Raised by {@link (CorepackIntegrityHash:variable)}'s `fromSri`. The offending
- * string is preserved on `input`. Only a canonical `sha512-<base64>` value
- * carrying a 64-byte digest converts — corepack pins accept nothing weaker
- * than sha512, so a sha256/sha1 SRI hash, malformed base64, a wrong-length
- * digest and an already-corepack-form input all raise this error.
- *
- * **Example** (Preserve a failed SRI conversion)
- *
- * ```ts
- * import { InvalidSriIntegrityHashError } from "@beep/npm-spec/IntegrityHash";
- *
- * const error = InvalidSriIntegrityHashError.make({ input: "sha1-QQ==" });
- * console.log(error.input); // sha1-QQ==
- * ```
- *
- * @public
- * @category errors
- * @since 0.0.0
- */
-export class InvalidSriIntegrityHashError extends S.TaggedError<
-  InvalidSriIntegrityHashError,
-  { readonly brand: unique symbol }
->($I`InvalidSriIntegrityHashError`)(
-  "InvalidSriIntegrityHashError",
-  {
-    /** The raw input string that failed conversion. */
-    input: S.String.pipe(
-      $I.annoteKey("InvalidSriIntegrityHashError.input", {
-        description: "The raw input string that failed conversion.",
-      })
-    ),
-  },
-  $I.annoteError<InvalidSriIntegrityHashError>("InvalidSriIntegrityHashError", {
-    description: "Indicates that a string could not be converted from npm's SRI form to the corepack integrity form.",
-  })
-) {
-  /**
-   * Explains the rejected integrity input and the expected format.
-   *
-   * **Example** (Read the validation message)
-   *
-   * ```ts
-   * import { InvalidSriIntegrityHashError } from "@beep/npm-spec/IntegrityHash";
-   *
-   * const error = InvalidSriIntegrityHashError.make({ input: "invalid" });
-   * console.log(error.message); // Invalid SRI integrity hash "invalid": expected a sha512-<base64> value carrying a 64-byte digest (corepack accepts only sha512)
-   * ```
-   *
-   * @category getters
-   * @since 0.0.0
-   */
-  override get message(): string {
-    return `Invalid SRI integrity hash "${this.input}": expected a sha512-<base64> value carrying a 64-byte digest (corepack accepts only sha512)`;
-  }
-}
-
-const fromSri = Effect.fn("CorepackIntegrityHash.fromSri")(
-  (input: string): Effect.Effect<IntegrityHashBrand, InvalidSriIntegrityHashError> =>
-    S.decodeEffect(CorepackIntegrityHash.FromSri)(input).pipe(
-      Effect.mapError(() => InvalidSriIntegrityHashError.make({ input }))
-    )
-);
-
 const CorepackIntegrityHashBase: OpaqueWithCtorWidenedSoAClassCanExtendABrandedString<typeof corepackRestricted> =
   S.Opaque<IntegrityHashBrand>()(corepackRestricted);
 
@@ -657,18 +381,9 @@ const CorepackIntegrityHashBase: OpaqueWithCtorWidenedSoAClassCanExtendABrandedS
  *
  * **Details**
  *
- * The schema value also carries the SRI bridge: the `FromSri` codec decodes
- * npm's `sha512-<base64>` form (what `NpmRegistry.version()` returns, with one
- * layer of JSON quotes tolerated) into the corepack form, and `fromSri` is its
- * `Effect` convenience, failing with a typed
- * {@link InvalidSriIntegrityHashError}. The conversion is deliberately one-way
- * and sha512-only — corepack pins accept nothing weaker, so a sha256/sha1 SRI
- * hash fails typed rather than minting a pin corepack would reject.
- *
  * The corepack pin tail (`<name>@<version>+<integrity>`) is the one place the
- * kit meets this form, and two schemas name it: `PackageManagerPin.integrity`
- * here and `@beep/package-json`'s `PackageManager.integrity`. Both consume
- * **this** schema, so a value validated by one is accepted by the other.
+ * kit meets this form, and `@beep/package-json`'s `PackageManager.integrity`
+ * consumes **this** schema for it.
  *
  * It decodes to the same {@link IntegrityHashBrand} the unrestricted schema
  * does, so a corepack-validated value assigns anywhere an `IntegrityHash` is
@@ -681,12 +396,11 @@ const CorepackIntegrityHashBase: OpaqueWithCtorWidenedSoAClassCanExtendABrandedS
  *
  * Sharing is not type-enforced: a consumer that quietly reverts to a private
  * copy of the restriction compiles clean and, if the copy is faithful, passes
- * every rejection test. What sees a re-fork is **object identity**, so each
- * consumer's suite asserts its field schema IS this export
- * (`PackageManagerPin.fields.integrity.schema === CorepackIntegrityHash`, and
- * `PackageManager.fields.integrity.value === CorepackIntegrityHash` on the
- * `@beep/package-json` side), each with a control against the unrestricted
- * brand. Do not replace those with a behavioural test, which cannot fail.
+ * every rejection test. What sees a re-fork is **object identity**, so the
+ * `@beep/package-json` suite asserts its field schema IS this export
+ * (`PackageManager.fields.integrity.value === CorepackIntegrityHash`), with a
+ * control against the unrestricted brand. Do not replace that with a
+ * behavioural test, which cannot fail.
  *
  * **Example** (Accept corepack hashes and reject SRI hashes)
  *
@@ -705,48 +419,4 @@ const CorepackIntegrityHashBase: OpaqueWithCtorWidenedSoAClassCanExtendABrandedS
  * @category schemas
  * @since 0.0.0
  */
-export class CorepackIntegrityHash extends CorepackIntegrityHashBase {
-  /**
-   * Codec between npm's SRI `sha512-<base64>` form (the encoded side) and the
-   * corepack `sha512.<hex>` form (the decoded side). Decoding tolerates one
-   * layer of surrounding JSON quotes and fails typed on any non-sha512
-   * algorithm, malformed base64, a digest that is not 64 bytes, and an input
-   * already in corepack form (the conversion is one-way from SRI). Encoding
-   * emits the canonical padded SRI spelling.
-   *
-   * **Example** (Decode a complete SHA-512 digest)
-   *
-   * ```ts
-   * import { CorepackIntegrityHash } from "@beep/npm-spec/IntegrityHash";
-   * import * as S from "effect/Schema";
-   *
-   * const sri = "sha512-" + "A".repeat(86) + "==";
-   * const hash = S.decodeUnknownSync(CorepackIntegrityHash.FromSri)(sri);
-   * console.log(hash === "sha512." + "00".repeat(64)); // true
-   * ```
-   *
-   * @category codecs
-   * @since 0.0.0
-   */
-  static readonly FromSri = corepackFromSri;
-  /**
-   * Convert npm's SRI `sha512-<base64>` form to the corepack `sha512.<hex>`
-   * form, failing with a typed {@link InvalidSriIntegrityHashError}. The
-   * `Effect` convenience over the `FromSri` codec.
-   *
-   * **Example** (Convert SRI to a corepack pin digest)
-   *
-   * ```ts
-   * import { CorepackIntegrityHash } from "@beep/npm-spec/IntegrityHash";
-   * import * as Effect from "effect/Effect";
-   *
-   * const sri = "sha512-" + "A".repeat(86) + "==";
-   * const hash = Effect.runSync(CorepackIntegrityHash.fromSri(sri));
-   * console.log(hash === "sha512." + "00".repeat(64)); // true
-   * ```
-   *
-   * @category decoding
-   * @since 0.0.0
-   */
-  static readonly fromSri = fromSri;
-}
+export class CorepackIntegrityHash extends CorepackIntegrityHashBase {}

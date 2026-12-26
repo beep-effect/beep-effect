@@ -3,7 +3,7 @@
  * model is a schema and its type is derived from that schema.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { defineRule } from "@oxlint/plugins";
@@ -71,6 +71,9 @@ const exportedTypeDeclaration = (
   return exported !== null || HashSet.has(exportedNames, node.id.name) ? O.some(node) : O.none();
 };
 
+const declaredName = (id: ESTree.BindingPattern): O.Option<string> =>
+  id.type === "Identifier" ? O.some(id.name) : O.none();
+
 const exportedSchemaNames = (
   statement: ProgramStatement,
   exportedNames: HashSet.HashSet<string>,
@@ -80,7 +83,7 @@ const exportedSchemaNames = (
   const node = exported ?? statement;
   const values =
     node.type === "VariableDeclaration"
-      ? A.map(node.declarations, ({ id, init }) => ({ name: identifierName(id), value: init }))
+      ? A.map(node.declarations, ({ id, init }) => ({ name: declaredName(id), value: init }))
       : node.type === "ClassDeclaration"
         ? [{ name: identifierName(node.id), value: node.superClass }]
         : [];
@@ -122,7 +125,7 @@ const exportedSchemaNames = (
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {

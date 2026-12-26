@@ -126,7 +126,7 @@ describe("GitHubError.fromOctokit", () => {
 
   it("classifies a 404 as notFound", () => {
     const error = GitHubError.fromOctokit(
-      "GitBranch.sha",
+      "PullRequest.get",
       octokitRequestError({ status: 404, message: "Not Found" }),
       NOW
     );
@@ -227,7 +227,7 @@ describe("GitHubError.fromOctokit", () => {
 
   it("reads already-exists off the top-level message", () => {
     const error = GitHubError.fromOctokit(
-      "GitBranch.create",
+      "PullRequest.create",
       octokitRequestError({ status: 422, message: "Reference already exists" }),
       NOW
     );
@@ -236,7 +236,7 @@ describe("GitHubError.fromOctokit", () => {
 
   it("reads already-exists out of the nested errors array", () => {
     const error = GitHubError.fromOctokit(
-      "GitTag.create",
+      "PullRequest.create",
       octokitRequestError({
         status: 422,
         message: "Validation Failed",
@@ -362,15 +362,15 @@ describe("GitHubError.fromOctokit", () => {
 
 describe("GitHubError statics", () => {
   it("notFound builds a 404-shaped error from a subject", () => {
-    const error = GitHubError.notFound("GitHubRelease.getByTag", "v1.2.3");
+    const error = GitHubError.notFound("PullRequest.get", "v1.2.3");
     assert.strictEqual(error.kind, "notFound");
     assert.strictEqual(error.status, 404);
-    assert.include(error.message, "GitHubRelease.getByTag");
+    assert.include(error.message, "PullRequest.get");
     assert.include(error.message, "v1.2.3");
   });
 
   it("alreadyExists is reachable without a live failure", () => {
-    const error = GitHubError.alreadyExists("GitTag.create", "refs/tags/v1");
+    const error = GitHubError.alreadyExists("PullRequest.create", "refs/tags/v1");
     assert.strictEqual(error.kind, "alreadyExists");
     assert.include(error.reason, "already exists");
   });
@@ -383,7 +383,7 @@ describe("GitHubError statics", () => {
 
   it("decode records the underlying schema failure", () => {
     const cause = new Error("expected string");
-    const error = GitHubError.decode("Attestation.listForSubject", "bad payload", cause);
+    const error = GitHubError.decode("PullRequest.list", "bad payload", cause);
     assert.strictEqual(error.kind, "decode");
     assert.strictEqual(error.cause, cause);
     assert.strictEqual(error.status, undefined);

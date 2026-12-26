@@ -97,7 +97,7 @@ export class StreamTheme extends S.Opaque<StreamTheme, { readonly brand: unique 
     sgr: StreamThemeSgr.pipe($I.annoteKey("StreamTheme.sgr", { description: "The sgr field of StreamTheme." })),
     /**
      * Render a status from a vocabulary: its glyph, sanitised (see `Status.glyph`) and painted with its token, then
-     * `text` when given, as it is: sanitising `text` is the caller's, as `CliMessage` and `CliLog.status` do.
+     * `text` when given, as it is: sanitising `text` is the caller's, as `CliLog.status` does.
      */
     status: StreamThemeStatus.pipe(
       $I.annoteKey("StreamTheme.status", { description: "The status field of StreamTheme." })
@@ -376,7 +376,7 @@ export class CliTheme extends Context.Service<
     readonly sgr: (token: TokenName | Style.Encoded) => string;
     /**
      * Render a status from a vocabulary: its glyph, sanitised (see `Status.glyph`) and painted with its token, then
-     * `text` when given, as it is: sanitising `text` is the caller's, as `CliMessage` and `CliLog.status` do.
+     * `text` when given, as it is: sanitising `text` is the caller's, as `CliLog.status` does.
      */
     readonly status: {
       <N extends string>(vocab: Status<N>, name: N, text?: string): string;
@@ -455,7 +455,7 @@ export class CliTheme extends Context.Service<
    * **Details**
    *
    * The one rule the kit applies wherever it paints for an audience: `Render.context` takes its colour and `paint`
-   * from it, `CliMessage` and `CliLog.status` paint their glyphs through it, and `./ui` gives it to the trees it
+   * from it, `CliLog.status` paints its glyph through it, and `./ui` gives it to the trees it
    * mounts, so `useTheme`, `Styled` and the widgets' colour-`none` text markers all agree. A program that paints its
    * own lines applies the same rule with it rather than re-implementing it.
    *

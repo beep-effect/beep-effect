@@ -1,6 +1,6 @@
 import { ValidTime } from "@beep/epistemics/Claim";
 import { ClaimId } from "@beep/epistemics/ClaimCore.schema";
-import { appendProjection, checkClaimLog, claimsAt } from "@beep/epistemics/ClaimLog";
+import { appendProjection, checkClaimLog } from "@beep/epistemics/ClaimLog";
 import { AppendResult, ClaimLogEntry } from "@beep/epistemics/ClaimLog.schema";
 import { it } from "@beep/test-runner";
 import { expect } from "@effect/vitest";
@@ -12,8 +12,7 @@ import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { logOf } from "./support/Admissions.ts";
-import { activity, arrows, Claims, coreAt } from "./support/Claims.ts";
+import { activity, arrows, Claims, coreAt, logOf } from "./support/Claims.ts";
 
 const id = (hex: string) => ClaimId.make(`sha256:${Str.repeat(64)(hex)}`);
 const at = DateTime.makeUnsafe;
@@ -133,19 +132,13 @@ it.layer(Digest.layerWebCrypto, { timeout: "20 seconds" })("claim append prefixe
     expect(checkClaimLog([first, entry("2", 20)])).toEqual([]);
     expect(checkClaimLog([entry("1"), overlap])).toEqual([]);
   });
-  it("L4-1 explicit supersession determines half-open bounds, including equal starts", () => {
+  it("L4-1 a successor may start together with the claim it supersedes", () => {
     const first = entry("1");
-    const unrelated = entry("2", 20, 2);
-    const successor = ClaimLogEntry.make({ ...entry("3", 30), supersedes: O.some(first.claim) });
-    const log = [first, unrelated, successor];
-    expect(A.map(claimsAt(log, at(10)), (r) => r.claim)).toEqual([first.claim]);
-    expect(A.map(claimsAt(at(30))(log), (r) => r.claim)).toEqual([unrelated.claim, successor.claim]);
     const equal = ClaimLogEntry.make({ ...entry("4", 10), supersedes: O.some(first.claim) });
-    expect(A.map(claimsAt([first, equal], at(10)), (r) => r.claim)).toEqual([equal.claim]);
     expect(tags(appendProjection(equal)([first]))).toEqual([]);
   });
   it.effect.prop(
-    "L4-1 minted append prefixes are ordered and stable after knowledge time strictly passes t",
+    "L4-1 minted append prefixes stay valid",
     [S.Int.check(S.isBetween({ minimum: 2, maximum: 15 }))],
     ([size]) =>
       Effect.gen(function* () {
@@ -161,14 +154,6 @@ it.layer(Digest.layerWebCrypto, { timeout: "20 seconds" })("claim append prefixe
           if (AppendResult.guards.Appended(result)) log = result.log;
           expect(checkClaimLog(log)).toEqual([]);
         }
-        const before = claimsAt(log, at(15));
-        const core = coreAt({ at: size * 10 + 10, subject: size + 1 });
-        const claim = yield* arrows.mint(core);
-        const appended = yield* arrows.appendClaim(log, Claims.ClaimRecord.make({ claim, core }), {
-          activity,
-          at: at(0),
-        });
-        if (AppendResult.guards.Appended(appended)) expect(claimsAt(appended.log, at(15))).toEqual(before);
       })
   );
 });

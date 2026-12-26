@@ -1,10 +1,6 @@
 import * as A from "effect/Array";
 import * as Str from "effect/String";
 
-// The runner-file heredoc protocol — `GITHUB_OUTPUT`, `GITHUB_ENV` and
-// `GITHUB_STATE` all take `name<<DELIM\nvalue\nDELIM\n` — spelled once for
-// `ActionOutputs` and `ActionState`.
-//
 // **Delimiters are derived, never random.** GitHub's own toolkit uses a
 // random UUID here and accepts the (tiny) chance of collision. Deriving the
 // delimiter instead makes collision **impossible** rather than improbable,

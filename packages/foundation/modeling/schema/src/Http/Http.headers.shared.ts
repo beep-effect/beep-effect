@@ -6,9 +6,8 @@
  */
 
 import { A } from "@beep/utils";
-import { cast } from "@beep/utils/Function";
 import * as Effect from "effect/Effect";
-import { dual, identity } from "effect/Function";
+import { cast, dual, identity } from "effect/Function";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as Result from "effect/Result";

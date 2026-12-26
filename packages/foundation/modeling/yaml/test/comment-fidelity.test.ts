@@ -7,16 +7,13 @@ import {
   YamlScalar,
   YamlSeq,
   YamlStringifyOptions,
-  YamlVisitor,
 } from "@beep/yaml";
 import { assert, describe, it } from "@effect/vitest";
-import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { fixtureText } from "./fixture-text.ts";
 
@@ -1119,27 +1116,6 @@ describe("comment fidelity (#127)", () => {
       assert.strictEqual(YamlFormat.formatToString("# hdr\n\n\nversion: 2\n"), "# hdr\n\nversion: 2\n");
       assert.strictEqual(YamlFormat.formatToString("a: 1\n   \nb: 2\n"), "a: 1\n\nb: 2\n");
     });
-  });
-
-  describe("visitor", () => {
-    it.effect(
-      "Comment events discriminate placement and come once from the key or value node, never again from the pair",
-      () =>
-        Effect.gen(function* () {
-          const events = yield* Stream.runCollect(
-            YamlVisitor.visit("# header\n# section\na: 1 # trailing\n...\n# tail\n")
-          );
-          const comments = A.filter([...events], (e) => e._tag === "Comment");
-          assert.deepStrictEqual(
-            A.map(comments, (c) => [c.placement, c.text]),
-            [
-              ["leading", " header\n section"],
-              ["trailing", " trailing"],
-              ["trailing", " tail"],
-            ]
-          );
-        })
-    );
   });
 
   describe("format properties over the fidelity inputs", () => {

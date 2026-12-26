@@ -1,6 +1,6 @@
 import { ConfigFile } from "@beep/config-file/ConfigFile";
 import { ConfigMatch, ConfigResolver } from "@beep/config-file/ConfigResolver";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
@@ -170,7 +170,7 @@ describe("ConfigResolver match reporting", () => {
   it.layer(
     ConfigFile.layer(DocConfig, {
       schema: Doc,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       strategy: MergeStrategy.firstMatch<typeof Doc.Type>(),
       resolvers: [
         ConfigResolver.upwardWalk({ filenames: [".app.json", "app.json"], cwd: "/repo/pkg", name: "walk:project" }),
@@ -193,7 +193,7 @@ describe("ConfigResolver match reporting", () => {
   it.layer(
     ConfigFile.layer(DocConfig, {
       schema: Doc,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       strategy: MergeStrategy.firstMatch<typeof Doc.Type>(),
       resolvers: [{ name: "hand-rolled", resolve: Effect.succeedSome("/repo/app.json") }],
     }).pipe(Layer.provide(platform({ "/repo/app.json": `{"from":"repo"}` }))),

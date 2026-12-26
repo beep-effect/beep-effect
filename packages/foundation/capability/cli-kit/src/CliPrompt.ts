@@ -21,7 +21,6 @@ import * as Terminal from "effect/Terminal";
 import { Cancelled } from "./Cancelled.ts";
 import { CliInteractive } from "./CliInteractive.ts";
 import { answerWithoutPerson } from "./internal/fallbackAnswer.ts";
-import { WizardDropped } from "./internal/wizardGate.ts";
 import type * as Cause from "effect/Cause";
 import type * as Param from "effect/cli/Param";
 
@@ -260,7 +259,7 @@ export abstract class CliPrompt {
    * call passes through to the real terminal.
    *
    * The decision is made on every call, not when the layer is built, so a scope that narrows `CliInteractive`
-   * later, such as an audience flag under `CliAudience.runWith`, gates it too.
+   * later gates it too.
    *
    * Because this gate owns the decision, it also sets core's `TerminalCapabilities.canPrompt` to `true`, keeping
    * the ambient `canColor` and `canAnimate`. Core otherwise skips every fallback prompt when the process lacks a
@@ -320,10 +319,7 @@ export abstract class CliPrompt {
    * treats `--wizard` as an unknown flag, a usage error that exits `64`, and lists it nowhere in `--help`.
    * The layer reads `CliInteractive` and the ambient `CliConfig` when it is built, so provide those first, for
    * example `CliPrompt.gateWizard.pipe(Layer.provide(CliInteractive.layer))`. It filters the ambient `CliConfig`,
-   * so a consumer's own `builtIns` survive, and returns it untouched when interactive. An audience flag read
-   * later is covered by `CliAudience.runWith`, which drops the wizard too. When this layer removes the flag it records
-   * that it did, so `runWith` puts it back only when a flag turns interactivity on where this took it away: a
-   * consumer who never had `Wizard` in their `builtIns` keeps it out.
+   * so a consumer's own `builtIns` survive, and returns it untouched when interactive.
    *
    * **Example** (Construct the wizard flag gate)
    *
@@ -344,10 +340,8 @@ export abstract class CliPrompt {
       const ambient = yield* CliConfig.CliConfig;
       const unchanged = Context.make(CliConfig.CliConfig, ambient);
       if ((yield* CliInteractive) || !ambient.builtIns.includes(GlobalFlag.Wizard)) return unchanged;
-      // The config this produced is recorded, as that exact object, so an audience flag that later makes the run
-      // interactive restores the wizard only into this one and never into a config someone else provided.
       const dropped = CliConfig.make({ builtIns: A.filter(ambient.builtIns, (flag) => flag !== GlobalFlag.Wizard) });
-      return Context.make(CliConfig.CliConfig, dropped).pipe(Context.add(WizardDropped, dropped));
+      return Context.make(CliConfig.CliConfig, dropped);
     })
   );
 }

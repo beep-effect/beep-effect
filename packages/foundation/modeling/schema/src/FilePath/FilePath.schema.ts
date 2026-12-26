@@ -23,44 +23,6 @@ const SupportedPathFamilyKit = LiteralKit([
   "windowsRelative",
 ]);
 
-/**
- * Literal union of file-path families recognized by {@link FilePath}.
- *
- * **Example** (Check supported path family)
- *
- * ```ts
- * import { SupportedPathFamily } from "@beep/schema/FilePath"
- *
- * console.log(SupportedPathFamily.literals.includes("posixAbsolute"))
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const SupportedPathFamily = SupportedPathFamilyKit.pipe(
-  $I.annoteSchema("SupportedPathFamily", {
-    description: "The supported filesystem path families recognized by FilePath.",
-  })
-);
-
-/**
- * Type for {@link SupportedPathFamily}.
- *
- * **Example** (Decode path family literal)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { SupportedPathFamily } from "@beep/schema/FilePath"
- *
- * const value: SupportedPathFamily = S.decodeUnknownSync(SupportedPathFamily)("posixAbsolute")
- * console.log(value)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type SupportedPathFamily = typeof SupportedPathFamily.Type;
-
 const isSupportedWindowsNamespace = S.is(SupportedWindowsNamespace);
 const isUsesPosixSeparator = S.is(UsesPosixSeparator);
 const isUsesWindowsSeparator = S.is(UsesWindowsSeparator);

@@ -195,7 +195,7 @@ export class GitHubValidationEntry extends S.Opaque<GitHubValidationEntry, { rea
  * ```ts
  * import { GitHubError } from "@beep/github/GitHubError";
  *
- * const error = GitHubError.notFound("GitBranch.get", "main");
+ * const error = GitHubError.notFound("PullRequest.get", "#7");
  * console.log(error.kind) // notFound
  * ```
  *
@@ -212,10 +212,10 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
         description: "Structural routing. Branch on this, never on the rendered message.",
       })
     ),
-    /** What was attempted: a resource method (`"GitBranch.upsert"`) or a raw route. */
+    /** What was attempted: a resource method (`"PullRequest.upsert"`) or a raw route. */
     operation: S.String.pipe(
       $I.annoteKey("GitHubError.operation", {
-        description: 'What was attempted: a resource method (`"GitBranch.upsert"`) or a raw route.',
+        description: 'What was attempted: a resource method (`"PullRequest.upsert"`) or a raw route.',
       })
     ),
     /** Human-readable cause, for logs and messages. Never a routing surface. */
@@ -275,15 +275,15 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    *
    * **Details**
    *
-   * For example, `"GitBranch.upsert failed (422): Reference already exists"`.
+   * For example, `"PullRequest.upsert failed (422): Reference already exists"`.
    *
    * **Example** (Render a failed branch upsert)
    *
    * ```ts
    * import { GitHubError } from "@beep/github/GitHubError";
    *
-   * const error = GitHubError.alreadyExists("GitBranch.upsert", "Reference");
-   * console.log(error.message) // GitBranch.upsert failed (422): Reference already exists
+   * const error = GitHubError.alreadyExists("PullRequest.upsert", "Reference");
+   * console.log(error.message) // PullRequest.upsert failed (422): Reference already exists
    * ```
    *
    * @category formatting
@@ -309,9 +309,9 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```ts
    * import { GitHubError } from "@beep/github/GitHubError";
    *
-   * const transient = GitHubError.fromOctokit("GitBranch.get", new Error("Network unavailable"), 0);
+   * const transient = GitHubError.fromOctokit("PullRequest.get", new Error("Network unavailable"), 0);
    * console.log(transient.retryable) // true
-   * console.log(GitHubError.notFound("GitBranch.get", "main").retryable) // false
+   * console.log(GitHubError.notFound("PullRequest.get", "#7").retryable) // false
    * ```
    *
    * @category predicates
@@ -329,7 +329,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```ts
    * import { GitHubError } from "@beep/github/GitHubError";
    *
-   * console.log(GitHubError.notFound("GitBranch.get", "main").message) // GitBranch.get failed (404): main not found
+   * console.log(GitHubError.notFound("PullRequest.get", "#7").message) // PullRequest.get failed (404): #7 not found
    * ```
    *
    * @category constructors
@@ -352,7 +352,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```ts
    * import { GitHubError } from "@beep/github/GitHubError";
    *
-   * console.log(GitHubError.alreadyExists("GitBranch.create", "main").kind) // alreadyExists
+   * console.log(GitHubError.alreadyExists("PullRequest.create", "main").kind) // alreadyExists
    * ```
    *
    * @category constructors
@@ -380,7 +380,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```ts
    * import { GitHubError } from "@beep/github/GitHubError";
    *
-   * console.log(GitHubError.rejected("GitBranch.update", 422, "Not a fast forward").retryable) // false
+   * console.log(GitHubError.rejected("PullRequest.update", 422, "Not a fast forward").retryable) // false
    * ```
    *
    * @category constructors
@@ -403,7 +403,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```ts
    * import { GitHubError } from "@beep/github/GitHubError";
    *
-   * console.log(GitHubError.decode("GitBranch.get", "Expected a ref").kind) // decode
+   * console.log(GitHubError.decode("PullRequest.get", "Expected a pull request").kind) // decode
    * ```
    *
    * @category constructors
@@ -445,7 +445,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```ts
    * import { GitHubError } from "@beep/github/GitHubError";
    *
-   * const error = GitHubError.fromOctokit("GitBranch.get", {
+   * const error = GitHubError.fromOctokit("PullRequest.get", {
    *   status: 429,
    *   message: "Too many requests",
    *   response: { headers: { "retry-after": "2" } },
@@ -483,7 +483,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * import { GitHubError } from "@beep/github/GitHubError";
    * import * as Effect from "effect/Effect";
    *
-   * const read = Effect.fail(GitHubError.notFound("GitBranch.get", "main"));
+   * const read = Effect.fail(GitHubError.notFound("PullRequest.get", "#7"));
    * const orDefault = read.pipe(
    *   Effect.catchIf(GitHubError.hasKind("notFound"), () => Effect.succeed("")),
    * );
@@ -515,7 +515,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * import * as Effect from "effect/Effect";
    *
    * const create = Effect.fail(GitHubError.make({
-   *   kind: "rejected", operation: "GitBranch.create", reason: "Commit is missing",
+   *   kind: "rejected", operation: "PullRequest.create", reason: "Commit is missing",
    *   validation: [GitHubValidationEntry.make({ code: "missing", field: "sha" })],
    * }));
    * const tolerant = create.pipe(

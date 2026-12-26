@@ -75,8 +75,8 @@ const packagesNamed = (names: ReadonlyArray<string>): ReadonlyArray<PropertySwee
     PropertySweepPackage.make({ name, dir: `packages/${name}`, files: ["test/a.test.ts"], integration: [] })
   );
 
-const SPLIT_SCRIPTED = ["@beep/repo-cli", "@beep/rdf"];
-const SPLIT_TESTED = ["@beep/annotation", "@beep/markdown"];
+const SPLIT_SCRIPTED = ["@beep/repo-cli"];
+const SPLIT_TESTED = ["@beep/markdown"];
 const OTHER_SCRIPTED = A.makeBy(4, (index) => `@t/scripted-${index}`);
 const OTHER_TESTED = A.makeBy(16, (index) => `@t/tested-${index}`);
 const WHOLE_SWEEP = {
@@ -121,7 +121,7 @@ describe("property sweep slices", () => {
     })
   );
 
-  it.effect("share the runs of the deep packages over four distinct seeds, rounding the runs up", () =>
+  it.effect("share the runs of the deep package over four distinct seeds, rounding the runs up", () =>
     Effect.gen(function* () {
       const plans = yield* plansOfKind("deep-", { ...WHOLE_SWEEP, runs: 1001, seed: 2_147_483_646 });
       deepStrictEqual(
@@ -129,7 +129,7 @@ describe("property sweep slices", () => {
         ["251 runs from 2147483646", "251 runs from -1073741826", "251 runs from -2", "251 runs from 1073741822"]
       );
       const packages = A.map(plans, (plan) => A.join([...plan.scripted, ...testedNames(plan)], " "));
-      deepStrictEqual(packages, A.replicate("@beep/rdf @beep/annotation @beep/markdown", 4));
+      deepStrictEqual(packages, A.replicate("@beep/markdown", 4));
     })
   );
 
@@ -138,8 +138,8 @@ describe("property sweep slices", () => {
       const request = PropertySweepSliceRequest.make({
         ...WHOLE_SWEEP,
         slice: "rest-1",
-        scripted: packagesNamed(["@beep/rdf"]),
-        tested: packagesNamed(["@beep/annotation"]),
+        scripted: packagesNamed(OTHER_SCRIPTED),
+        tested: packagesNamed(OTHER_TESTED),
       });
       const error = yield* Effect.flip(planPropertySweepSlice(request));
       strictEqual(

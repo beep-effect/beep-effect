@@ -18,13 +18,7 @@
       "path": "../identity/tsconfig.json"
     },
     {
-      "path": "../jsonc/tsconfig.json"
-    },
-    {
       "path": "../schema/tsconfig.json"
-    },
-    {
-      "path": "../toml/tsconfig.json"
     },
     {
       "path": "../utils/tsconfig.json"

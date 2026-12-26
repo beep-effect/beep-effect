@@ -39,7 +39,7 @@ describe("ConfigFile schema properties", () => {
 });
 
 import { ConfigFile } from "@beep/config-file/ConfigFile";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import { MemoryFileSystem } from "@beep/memfs";
 import * as FileSystem from "effect/FileSystem";
@@ -51,7 +51,7 @@ const jsonPlatform = Layer.mergeAll(MemoryFileSystem.layer, Path.layer);
 it.layer(
   ConfigFile.layer(JsonConfig, {
     schema: S.Json,
-    codec: JsonCodec,
+    codec: JsoncCodec,
     resolvers: [],
     strategy: MergeStrategy.firstMatch(),
   }).pipe(Layer.provideMerge(jsonPlatform)),
@@ -68,7 +68,7 @@ it.layer(
         yield* config.write(value, "/property.json");
         const readFileString2 = yield* fs.readFileString("/property.json");
         assert.strictEqual(readFileString2, encoded);
-        const parsed = yield* ConfigFile.read("/property.json", { schema: S.Json, codec: JsonCodec });
+        const parsed = yield* ConfigFile.read("/property.json", { schema: S.Json, codec: JsoncCodec });
         assert.isTrue(S.toEquivalence(S.Json)(parsed, value));
         const encoded3 = yield* config.encode(parsed);
         assert.strictEqual(encoded3, encoded);

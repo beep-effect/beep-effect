@@ -7,7 +7,7 @@ import {
   ConfigValidationError,
 } from "@beep/config-file/ConfigFile";
 import { ConfigResolver } from "@beep/config-file/ConfigResolver";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
@@ -34,7 +34,7 @@ const layerFor = (
 ) =>
   ConfigFile.layer(AppConfig, {
     schema: AppShape,
-    codec: JsonCodec,
+    codec: JsoncCodec,
     resolvers,
     strategy: MergeStrategy.firstMatch<AppShape>(),
     ...(validate !== undefined && { validate }),
@@ -225,7 +225,7 @@ describe("ConfigFile merged schema validation", () => {
       ConfigEvents.layer,
       ConfigFile.layer(ExclusiveConfig, {
         schema: ExclusiveFields,
-        codec: JsonCodec,
+        codec: JsoncCodec,
         resolvers: [ConfigResolver.explicitPath("/higher"), ConfigResolver.explicitPath("/lower")],
         strategy: MergeStrategy.layeredMerge<typeof ExclusiveFields.Type>(),
         events: ConfigEvents,
@@ -278,7 +278,7 @@ describe("ConfigFile merged schema validation", () => {
   it.layer(
     ConfigFile.layer(TransformedConfig, {
       schema: Transformed,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       resolvers: [ConfigResolver.explicitPath("/higher"), ConfigResolver.explicitPath("/lower")],
       strategy: MergeStrategy.layeredMerge<typeof Transformed.Type>(),
     }).pipe(
@@ -369,7 +369,7 @@ describe("ConfigFile bare non-object documents", () => {
           assert.instanceOf(
             error,
             ConfigValidationError,
-            "JsonCodec parses bare non-object documents; the schema rejects them"
+            "JsoncCodec parses bare non-object documents; the schema rejects them"
           );
           assert.isTrue(S.is(ConfigValidationError)(error));
           assert.strictEqual(error._tag, "ConfigValidationError");

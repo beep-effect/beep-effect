@@ -2,8 +2,7 @@
  * compilerOptions as string-level schemas — the foundational module the rest of
  * the package builds on, modelled on TS 6.0.3 × schemastore. Alias
  * normalization (es6→es2015, node→node10) is deliberately NOT applied here —
- * only lowercasing. Aliases collapse only in the numeric-enum codec
- * (TsEnumCodec). watchOptions/typeAcquisition/references live in
+ * only lowercasing. watchOptions/typeAcquisition/references live in
  * TsconfigJson.ts — this module owns compilerOptions only.
  *
  * **Details**
