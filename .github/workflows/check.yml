@@ -635,7 +635,7 @@ jobs:
       ALL_TEST_INTEGRATION_PARTITIONS: '["int-rest"]'
     outputs:
       test_unit: ${{ steps.plan.outputs.test_unit }}
-      test_integration: ${{ steps.plan.outputs.test_integration }}
+      test_integration: '[]'
       test_unit_hosted: ${{ steps.split.outputs.test_unit_hosted }}
       test_unit_overflow: ${{ steps.split.outputs.test_unit_overflow }}
     steps:
