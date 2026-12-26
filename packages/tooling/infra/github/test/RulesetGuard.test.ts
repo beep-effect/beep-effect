@@ -130,7 +130,7 @@ describe("the ruleset 10240248 guard", () => {
         ...parameters,
         required_status_checks: A.map(
           parameters.required_status_checks as ReadonlyArray<{ context: string; integration_id: number }>,
-          (check) => (check.context === "Lint" ? { context: "Lint", integration_id: 1 } : check)
+          (check) => (check.context === "Gate" ? { context: "Gate", integration_id: 1 } : check)
         ),
       }));
       yield* expectDrift(rebound, ["requiredChecks"]);

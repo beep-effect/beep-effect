@@ -83,7 +83,7 @@ jobs:
           role-session-name: alchemy-infra-github-prod
           aws-region: us-east-1
 
-      # One capture of ruleset 10240248 (the 15 required merge checks) feeds
+      # One capture of ruleset 10240248 (the required merge checks) feeds
       # the plan, the guard and the deploy: the stack carries its live
       # beep-reviewer check through unchanged, and the guard compares every
       # other guarded field against it.

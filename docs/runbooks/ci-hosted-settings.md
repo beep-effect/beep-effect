@@ -2,7 +2,7 @@
 
 `bun run beep ci workflow-lint` checks parsed workflows for writer-environment isolation, trusted caller guards, explicit artifact retention and non-cancelling main-push concurrency. `bun run beep ci held-group` reports an old waiting main Check run with a pending successor, includes its pending-deployment count and exits nonzero. API errors and truncated results report unknown, never clean. Neither command changes GitHub settings or cancels runs.
 
-`bun run beep ci ruleset --capture` reads ruleset 10240248, compares required contexts with `CI_LANE_DESCRIPTORS` and regenerates the dated context snapshot. `--check` performs the read-only comparison. Knip's context, job and descriptor must be removed in the orchestrator's coordinated merge window; recapture immediately afterward.
+`bun run beep ci ruleset --capture` reads ruleset 10240248, compares required contexts with `CI_LANE_DESCRIPTORS` (a lane behind `Gate` counts as `Gate`) and regenerates the dated context snapshot. `--check` performs the read-only comparison. Knip's context, job and descriptor must be removed in the orchestrator's coordinated merge window; recapture immediately afterward.
 On pull requests, `--check` also accepts live contexts matching the snapshot at `BEEP_CI_PR_BASE_SHA` and reports the proposed additions and removals so the required-check change can merge before InfraGithub applies it.
 
 ## Job time budget
@@ -22,7 +22,7 @@ A job that is not a deploy is killed after [seven minutes](../../packages/toolin
 
 ## The job Gate
 
-`Gate` in `check.yml` gives one verdict over the checks a merge needs, and its log names each red one. [It is not a required check yet](../../goals/great-deletion/decisions/2026-12-26-the-check-gate.md). A job that becomes necessary for a merge, or gets a new reason to be skipped, must be added to its `needs` and its script, with a case in `ci-gate-job.test.ts`.
+`Gate` in `check.yml` gives one verdict over the checks a merge needs, and its log names each red one. [The ruleset requires `Gate`, `Secret Scanning` and `Security`](../../goals/great-deletion/decisions/2026-12-26-gate-is-the-required-check.md). The names behind `Gate` are in `BehindGate.ts`. A job that becomes necessary for a merge, or gets a new reason to be skipped, must be added to its `needs` and its script, with a case in `ci-gate-job.test.ts`.
 
 ## Heavy workflow merge proof
 
