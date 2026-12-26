@@ -1,376 +1,213 @@
-import {
-  CodeDecisionBody,
-  CodeDecisionProblemKind,
-  decisionPointers,
-  formatCodeDecisionProblem,
-  parseCodeDecision,
-  runCodeDecisionCheck,
-  runCodeDecisionFor,
-  testCallTitles,
-  topLevelDeclarationNames,
-} from "@beep/repo-cli/commands/Decisions";
+import { checkDecisions, decisionsFor } from "@beep/repo-cli/commands/Decisions";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
-import { assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as HashSet from "effect/HashSet";
 import * as Path from "effect/Path";
-import * as ChildProcess from "effect/process/ChildProcess";
 import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { NodeTestLayer, withAncestorsHidden } from "./support/CommandTest.ts";
+import { gitFixture, NodeTestLayer, withAncestorsHidden } from "./support/CommandTest.ts";
 
-const SOURCE = A.join(
-  [
-    "const hidden = 1;",
-    "export function shown(): number {",
-    "  return hidden;",
-    "}",
-    "// decision: raw-ddl",
-    "export const x = shown();",
+const lines = (...rows: ReadonlyArray<string>): string => `${A.join(rows, "\n")}\n`;
+
+const decision = (governs: string, enforcedBy = "", body = "Raw DDL stays.\n\nRejected: drizzle-kit."): string =>
+  lines(
+    "---",
+    "title: Raw DDL",
+    "date: 2026-11-21",
+    "reversal: Generate the DDL.",
+    `governs: [${governs}]`,
+    `enforcedBy: [${enforcedBy}]`,
+    "---",
     "",
-  ],
-  "\n"
-);
+    body
+  );
 
-const TEST_SOURCE = A.join(
-  [
-    'import { describe, it } from "vitest";',
-    'const decoy = "not a title";',
-    'describe("guard", () => {',
-    '  it.effect("refuses dashes", () => decoy);',
-    "});",
-    "",
-  ],
-  "\n"
-);
-
-const decisionFile = (frontmatter: ReadonlyArray<string>, body = "Raw DDL stays.\n\nRejected: drizzle-kit."): string =>
-  A.join(["---", ...frontmatter, "---", "", body, ""], "\n");
-
-const VALID_FRONTMATTER = [
-  "title: Raw DDL for the disposable bundle",
-  "date: 2026-11-21",
-  "reversal: Generate the bundle DDL with drizzle-kit.",
-  "governs:",
-  "  - src/a.ts#hidden",
-  "  - src/a.ts#shown",
-  "enforcedBy:",
-  "  - test/a.test.ts#refuses dashes",
-  "  - lint:beep/no-comments",
-];
+const DEMO = "packages/demo/decisions/2026-11-21";
 
 const BASE_FILES: Readonly<Record<string, string>> = {
   "bun.lock": "",
-  "package.json": "{}\n",
-  "packages/demo/package.json": '{ "name": "@beep/demo" }\n',
-  "packages/demo/src/a.ts": SOURCE,
-  "packages/demo/test/a.test.ts": TEST_SOURCE,
-  "packages/demo/decisions/2026-11-21-raw-ddl.md": decisionFile(VALID_FRONTMATTER),
+  "package.json": '{ "name": "root", "overrides": { "zod": "4.6.6" } }\n',
+  "osv-scanner.toml": '[[PackageOverrides]]\nname = "left-pad"\n',
+  "packages/demo/package.json": "{}\n",
+  "packages/demo/src/a.ts": lines(
+    "// decision: raw-ddl",
+    "const hidden = 1;",
+    "const { odd } = hidden;",
+    "export function shown() {}",
+    "export default function () {}",
+    "class C {}",
+    "interface D {}",
+    "type E = 1;",
+    "enum F {}",
+    'const text = "// decision: in-string"; // decision: trailing',
+    "const u = {",
+    "  // decision: raw-ddl",
+    "};"
+  ),
+  "packages/demo/test/a.test.ts": lines(
+    'const decoy = "not a title";',
+    'describe("guard", () => {',
+    '  it.effect("refuses dashes", () => decoy);',
+    '  it.each([1])("each title");',
+    "});",
+    "test(`template`);",
+    "it(decoy);",
+    "it();",
+    '(0, it)("parenthesized");'
+  ),
+  [`${DEMO}-raw-ddl.md`]: decision(
+    A.join(
+      A.map(["hidden", "shown", "C", "D", "E", "F"], (name) => `src/a.ts#${name}`),
+      ", "
+    ),
+    "test/a.test.ts#guard, test/a.test.ts#refuses dashes, test/a.test.ts#each title, test/a.test.ts#template, lint:beep/x"
+  ),
+  "decisions/2026-11-21-pinned.md": decision("package.json#overrides.zod, osv-scanner.toml#left-pad"),
 };
-
-const runGit = Effect.fn("DecisionsTest.runGit")(function* (root: string, args: ReadonlyArray<string>) {
-  const handle = yield* ChildProcess.make("git", [...args], {
-    cwd: root,
-    stdin: "ignore",
-    stdout: "ignore",
-    stderr: "ignore",
-  });
-  const exitCode = yield* handle.exitCode;
-  expect(exitCode).toBe(0);
-});
 
 const makeCheckout = Effect.fn("DecisionsTest.makeCheckout")(function* (files: Readonly<Record<string, string>>) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "decisions-check-" });
   yield* Effect.forEach(
-    R.toEntries(files),
+    R.toEntries({ ...BASE_FILES, ...files }),
     Effect.fnUntraced(function* ([file, text]) {
       yield* fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true });
       yield* fs.writeFileString(path.join(root, file), text);
     }),
     { concurrency: 1, discard: true }
   );
-  yield* runGit(root, ["init", "--quiet"]);
-  yield* runGit(root, ["add", "."]);
+  yield* gitFixture(root);
   return root;
 });
 
-const sorted = (values: Iterable<string>): ReadonlyArray<string> =>
-  A.sort(A.fromIterable(values), (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0));
-
-const kinds = (problems: ReadonlyArray<{ readonly kind: string }>): ReadonlyArray<string> =>
-  A.map(problems, (entry) => entry.kind);
+const problemsOf = Effect.fn("DecisionsTest.problemsOf")(function* (files: Readonly<Record<string, string>>) {
+  const report = yield* Effect.flatMap(makeCheckout(files), checkDecisions);
+  return report.problems;
+});
 
 it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
   describe("beep decisions", () => {
-    it.effect("reads top-level declarations, test call titles and pointer comments from the AST", () =>
-      Effect.sync(() => {
-        const names = topLevelDeclarationNames(
-          "a.ts",
-          "const a = 1\nfunction b() { const nested = 2 }\nclass C {}\ninterface D {}\ntype E = 1\nenum F {}\n"
-        );
-        expect(A.sort(A.fromIterable(names), (left: string, right: string) => (left < right ? -1 : 1))).toEqual([
-          "C",
-          "D",
-          "E",
-          "F",
-          "a",
-          "b",
-        ]);
-        const titles = testCallTitles("a.test.ts", TEST_SOURCE);
-        assertTrue(HashSet.has(titles, "guard"));
-        assertTrue(HashSet.has(titles, "refuses dashes"));
-        expect(HashSet.has(titles, "not a title")).toBe(false);
-        const pointers = decisionPointers(
-          "src/b.ts",
-          A.join(
-            [
-              "// decision: kept-one",
-              'const s = "// decision: in-string";',
-              "const t = 1; // decision: trailing",
-              "  // decision: Not A Slug",
-              "export const u = { // decision: after-brace",
-              "  // decision: inside-object",
-              "};",
-              "",
-            ],
-            "\n"
-          )
-        );
-        expect(A.map(pointers, (pointer) => [pointer.line, pointer.slug])).toEqual([
-          [1, "kept-one"],
-          [6, "inside-object"],
-        ]);
-      })
-    );
-
-    it.effect("picks the script kind from the extension and skips untitled or unrooted test calls", () =>
-      Effect.sync(() => {
-        expect(
-          sorted(
-            topLevelDeclarationNames(
-              "a.tsx",
-              "export default function () {}\nconst { a } = b;\nfoo();\nconst c = <div />;\n"
-            )
-          )
-        ).toEqual(["c"]);
-        expect(sorted(topLevelDeclarationNames("a.jsx", "const d = <i />;\n"))).toEqual(["d"]);
-        expect(sorted(topLevelDeclarationNames("a.mjs", "export const e = 1;\n"))).toEqual(["e"]);
-        const titles = testCallTitles(
-          "a.test.ts",
-          A.join(
-            [
-              'const title = "t";',
-              "it(title);",
-              "it();",
-              'suites["it"]("indexed");',
-              '(0, it)("parenthesized");',
-              'it.each([1])("each title");',
-              "test(`template`);",
-              "",
-            ],
-            "\n"
-          )
-        );
-        expect(sorted(titles)).toEqual(["each title", "template"]);
-        assertTrue(S.is(CodeDecisionBody)(""));
+    it.effect(
+      "passes package and root decisions whose anchors, enforcers and pointers resolve",
+      Effect.fnUntraced(function* () {
+        const report = yield* Effect.flatMap(makeCheckout({}), checkDecisions);
+        expect(report).toEqual({ decisions: 2, unenforced: 1, pointers: 2, problems: [] });
       })
     );
 
     it.effect(
-      "rejects non-source anchors, anchors and decisions missing from the working tree and ownerless pointers",
+      "refuses anchors and enforcers that name nothing",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* makeCheckout({
-          ...BASE_FILES,
-          "packages/loose.ts": "// decision: raw-ddl\nexport const l = 1;\n",
+        const file = `${DEMO}-raw-ddl.md`;
+        const rootFile = "decisions/2026-11-21-pinned.md";
+        const problems = yield* problemsOf({
           "packages/demo/README.md": "Demo.\n",
-          "packages/demo/src/gone.ts": "export const y = 1;\n",
-          "packages/demo/decisions/2026-11-22-readme.md": decisionFile([
-            "title: Readme",
-            "date: 2026-11-22",
-            "reversal: Delete the file.",
-            "governs: [README.md#x, src/gone.ts#y]",
-            "enforcedBy: []",
-          ]),
-          "packages/demo/decisions/2026-11-22-deleted.md": decisionFile(VALID_FRONTMATTER),
+          "tsconfig.json": "// not plain JSON\n",
+          [file]: decision(
+            "README.md#x, src/a.ts#missing, src/gone.ts#x",
+            "test/a.test.ts#not a title, package.json#name"
+          ),
+          [rootFile]: decision("package.json#overrides.gone, osv-scanner.toml#gone, tsconfig.json#a.b"),
         });
-        yield* fs.remove(path.join(root, "packages/demo/src/gone.ts"));
-        yield* fs.remove(path.join(root, "packages/demo/decisions/2026-11-22-deleted.md"));
-        const report = yield* runCodeDecisionCheck(root);
-        expect(sorted(A.map(report.problems, formatCodeDecisionProblem))).toEqual([
-          "packages/demo/decisions/2026-11-22-readme.md  unresolved-anchor: governs README.md#x: packages/demo/README.md is not a TypeScript or JavaScript file.",
-          "packages/demo/decisions/2026-11-22-readme.md  unresolved-anchor: governs src/gone.ts#y: packages/demo/src/gone.ts is missing from the working tree.",
-          "packages/loose.ts:1  unresolved-pointer: decision: raw-ddl has no owning package.json above it.",
+        expect(problems).toEqual([
+          `${rootFile}  unresolved-anchor: governs osv-scanner.toml#gone: osv-scanner.toml has no top-level declaration named "gone".`,
+          `${rootFile}  unresolved-anchor: governs package.json#overrides.gone: package.json has no top-level declaration named "overrides.gone".`,
+          `${rootFile}  unresolved-anchor: governs tsconfig.json#a.b: tsconfig.json has no top-level declaration named "a.b".`,
+          `${file}  unresolved-anchor: governs README.md#x: packages/demo/README.md is not a TypeScript or JavaScript file.`,
+          `${file}  unresolved-anchor: governs src/a.ts#missing: packages/demo/src/a.ts has no top-level declaration named "missing".`,
+          `${file}  unresolved-anchor: governs src/gone.ts#x: packages/demo/src/gone.ts is not a tracked file.`,
+          `${file}  unresolved-enforcer: enforcedBy package.json#name: packages/demo/package.json is not a TypeScript or JavaScript file.`,
+          `${file}  unresolved-enforcer: enforcedBy test/a.test.ts#not a title: packages/demo/test/a.test.ts has no describe/it/test call title named "not a title".`,
         ]);
-        expect(report.decisions).toBe(2);
       })
     );
 
     it.effect(
-      "fails with an execution error outside a repository and when git cannot list the index",
+      "refuses a pointer that names no decision file of the package that owns the source",
+      Effect.fnUntraced(function* () {
+        const problems = yield* problemsOf({
+          "packages/loose.ts": "// decision: raw-ddl\n",
+          "packages/other/package.json": "{}\n",
+          "packages/other/src/b.ts": "\n// decision: raw-ddl\nexport const y = 1;\n",
+          "vitest.config.ts": "// decision: pinned\n",
+        });
+        expect(problems).toEqual([
+          "packages/loose.ts:1  unresolved-pointer: decision: raw-ddl names no tracked decisions/<YYYY-MM-DD>-raw-ddl.md.",
+          "packages/other/src/b.ts:2  unresolved-pointer: decision: raw-ddl names no tracked packages/other/decisions/<YYYY-MM-DD>-raw-ddl.md.",
+        ]);
+      })
+    );
+
+    it.effect(
+      "refuses a second file with one slug, a misplaced file, a bad name, an unknown key, a long body and a fence",
+      Effect.fnUntraced(function* () {
+        const good = decision("src/a.ts#shown");
+        const problems = yield* problemsOf({
+          "packages/demo/decisions/2026-11-20-raw-ddl.md": good.replace("2026-11-21", "2026-11-20"),
+          "packages/demo/src/decisions/2026-11-21-nested.md": good,
+          "packages/demo/decisions/notes.md": good,
+          [`${DEMO}-key.md`]: good.replace("title:", "pr: 1\ntitle:"),
+          [`${DEMO}-long.md`]: decision("src/a.ts#shown", "", "Line.\n".repeat(13)),
+          [`${DEMO}-fence.md`]: decision("src/a.ts#shown", "", "```ts\n```"),
+        });
+        const expected = [
+          `${DEMO}-fence.md  invalid-file: the body must be prose without code fences.`,
+          `${DEMO}-key.md  invalid-file: frontmatter has key(s) outside DecisionFrontmatter: pr `,
+          `${DEMO}-long.md  invalid-file: the body must be at most 12 lines.`,
+          `${DEMO}-raw-ddl.md  duplicate-slug: another decision file in this package has the same slug.`,
+          "packages/demo/decisions/notes.md  invalid-file: file name is not <YYYY-MM-DD>-<topic>.md",
+          "packages/demo/src/decisions/2026-11-21-nested.md  misplaced-file: decision files live directly under <package>/decisions/; packages/demo/src has no tracked package.json.",
+        ];
+        expect(problems).toHaveLength(expected.length);
+        A.forEach(expected, (start, index) => {
+          expect(problems[index]).toContain(start);
+        });
+      })
+    );
+
+    it.effect(
+      "names a tracked source file, anchor file or decision file that is missing from the working tree",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
+        const root = yield* makeCheckout({});
+        yield* fs.remove(`${root}/packages/demo/src/a.ts`);
+        yield* fs.remove(`${root}/decisions/2026-11-21-pinned.md`);
+        const { pointers, problems } = yield* checkDecisions(root);
+        expect(pointers).toBe(0);
+        expect(problems[0]).toBe("decisions/2026-11-21-pinned.md  invalid-file: missing from the working tree.");
+        expect(problems[1]).toContain("packages/demo/src/a.ts is missing from the working tree.");
+      })
+    );
+
+    it.effect(
+      "fails outside a repository and when git cannot list the index",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
         const bare = yield* fs.makeTempDirectoryScoped({ prefix: "decisions-bare-" });
-        const outside = yield* runCodeDecisionCheck(bare).pipe(withAncestorsHidden(bare), Effect.flip);
+        const outside = yield* checkDecisions(bare).pipe(withAncestorsHidden(bare), Effect.flip);
         expect(outside.message).toContain("Failed to locate the repository root");
-        const broken = yield* fs.makeTempDirectoryScoped({ prefix: "decisions-broken-" });
-        yield* fs.writeFileString(path.join(broken, ".git"), "gitdir: ./missing\n");
-        yield* fs.writeFileString(path.join(broken, "bun.lock"), "");
-        const unlisted = yield* Effect.flip(runCodeDecisionFor(broken, ["a.ts"]));
-        expect(unlisted.message).toContain("failed with exit code");
-      })
-    );
-
-    it.effect(
-      "passes a valid decision whose anchors, enforcers and pointer resolve",
-      Effect.fnUntraced(function* () {
-        const root = yield* makeCheckout(BASE_FILES);
-        const report = yield* runCodeDecisionCheck(root);
-        expect(A.map(report.problems, formatCodeDecisionProblem)).toEqual([]);
-        expect(report.decisions).toBe(1);
-        expect(report.unenforced).toBe(0);
-        expect(report.pointers).toBe(1);
-      })
-    );
-
-    it.effect(
-      "rejects an unresolved governs anchor and an enforcer that is a string literal but not a call title",
-      Effect.fnUntraced(function* () {
-        const root = yield* makeCheckout({
-          ...BASE_FILES,
-          "packages/demo/decisions/2026-11-21-raw-ddl.md": decisionFile([
-            "title: Raw DDL for the disposable bundle",
-            "date: 2026-11-21",
-            "reversal: Generate the bundle DDL with drizzle-kit.",
-            "governs: [src/a.ts#missing, src/gone.ts#hidden]",
-            "enforcedBy: [test/a.test.ts#not a title]",
-          ]),
-        });
-        const report = yield* runCodeDecisionCheck(root);
-        expect(kinds(report.problems)).toEqual([
-          CodeDecisionProblemKind.Enum["unresolved-anchor"],
-          CodeDecisionProblemKind.Enum["unresolved-anchor"],
-          CodeDecisionProblemKind.Enum["unresolved-enforcer"],
-        ]);
-        expect(report.problems[0]?.message).toContain('has no a top-level declaration named "missing"');
-        expect(report.problems[1]?.message).toContain("packages/demo/src/gone.ts is not a tracked file");
-      })
-    );
-
-    it.effect(
-      "rejects a second decision file with the same slug in one package",
-      Effect.fnUntraced(function* () {
-        const root = yield* makeCheckout({
-          ...BASE_FILES,
-          "packages/demo/decisions/2026-11-22-raw-ddl.md": decisionFile(
-            A.map(VALID_FRONTMATTER, (line) => (line === "date: 2026-11-21" ? "date: 2026-11-22" : line))
-          ),
-        });
-        const report = yield* runCodeDecisionCheck(root);
-        expect(A.map(report.problems, (entry) => [entry.kind, entry.file])).toEqual([
-          [CodeDecisionProblemKind.Enum["duplicate-slug"], "packages/demo/decisions/2026-11-22-raw-ddl.md"],
-        ]);
-      })
-    );
-
-    it.effect(
-      "rejects an excess frontmatter key, an over-long body and a fenced body",
-      Effect.fnUntraced(function* () {
-        const file = "packages/demo/decisions/2026-11-21-raw-ddl.md";
-        const excess = yield* parseCodeDecision(file, "packages/demo", decisionFile([...VALID_FRONTMATTER, "pr: 1"]));
-        const long = yield* parseCodeDecision(
-          file,
-          "packages/demo",
-          decisionFile(
-            VALID_FRONTMATTER,
-            A.join(
-              A.makeBy(13, (index) => `Line ${index}.`),
-              "\n"
-            )
-          )
-        );
-        const fenced = yield* parseCodeDecision(
-          file,
-          "packages/demo",
-          decisionFile(VALID_FRONTMATTER, "Raw DDL.\n```ts\nconst x = 1\n```")
-        );
-        const ok = yield* parseCodeDecision(file, "packages/demo", decisionFile(VALID_FRONTMATTER));
-        expect(Result.isFailure(excess) ? excess.failure.message : "").toContain(
-          "outside CodeDecisionFrontmatter: pr "
-        );
-        expect(Result.isFailure(long) ? long.failure.message : "").toContain("at most 12 lines");
-        expect(Result.isFailure(fenced) ? fenced.failure.message : "").toContain("without code fences");
-        ok.pipe(Result.isSuccess, assertTrue);
-
-        const root = yield* makeCheckout({
-          ...BASE_FILES,
-          [file]: decisionFile([...VALID_FRONTMATTER, "pr: 1"]),
-        });
-        const report = yield* runCodeDecisionCheck(root);
-        expect(kinds(report.problems)).toEqual([CodeDecisionProblemKind.Enum["invalid-file"]]);
-        expect(report.decisions).toBe(0);
-      })
-    );
-
-    it.effect(
-      "rejects a pointer whose slug names no decision file in the owning package",
-      Effect.fnUntraced(function* () {
-        const root = yield* makeCheckout({
-          ...BASE_FILES,
-          "packages/other/package.json": '{ "name": "@beep/other" }\n',
-          "packages/other/src/b.ts": "// decision: raw-ddl\nexport const y = 1;\n",
-          "packages/demo/src/c.ts": "export const z = 1;\n\n// decision: no-such-file\nexport const w = z;\n",
-        });
-        const report = yield* runCodeDecisionCheck(root);
-        expect(A.map(report.problems, formatCodeDecisionProblem)).toEqual([
-          "packages/demo/src/c.ts:3  unresolved-pointer: decision: no-such-file names no tracked packages/demo/decisions/<YYYY-MM-DD>-no-such-file.md.",
-          "packages/other/src/b.ts:1  unresolved-pointer: decision: raw-ddl names no tracked packages/other/decisions/<YYYY-MM-DD>-raw-ddl.md.",
-        ]);
-        expect(report.pointers).toBe(3);
-      })
-    );
-
-    it.effect(
-      "counts decisions with an empty enforcedBy and rejects a decisions directory outside a package root",
-      Effect.fnUntraced(function* () {
-        const root = yield* makeCheckout({
-          ...BASE_FILES,
-          "packages/demo/decisions/2026-11-22-prose-only.md": decisionFile([
-            "title: Prose only",
-            "date: 2026-11-22",
-            "reversal: Delete the file.",
-            "governs: [src/a.ts#x]",
-            "enforcedBy: []",
-          ]),
-          "packages/demo/src/decisions/2026-11-22-nested.md": decisionFile(VALID_FRONTMATTER),
-        });
-        const report = yield* runCodeDecisionCheck(root);
-        expect(kinds(report.problems)).toEqual([CodeDecisionProblemKind.Enum["misplaced-file"]]);
-        expect(report.decisions).toBe(2);
-        expect(report.unenforced).toBe(1);
+        yield* fs.writeFileString(`${bare}/.git`, "gitdir: ./missing\n");
+        yield* fs.writeFileString(`${bare}/bun.lock`, "");
+        const unlisted = yield* Effect.flip(decisionsFor(bare, ["a.ts"]));
+        expect(unlisted.message).toContain("git ls-files failed");
       })
     );
 
     it.effect(
       "lists the decisions governing a file or a declaration",
       Effect.fnUntraced(function* () {
-        const path = yield* Path.Path;
-        const root = yield* makeCheckout(BASE_FILES);
-        const byFile = yield* runCodeDecisionFor(root, ["packages/demo/src/a.ts"]);
-        const byDeclaration = yield* runCodeDecisionFor(path.join(root, "packages/demo"), ["src/a.ts#shown"]);
-        const unrelated = yield* runCodeDecisionFor(root, ["packages/demo/src/a.ts#x", "packages/demo/test/a.test.ts"]);
-        expect(A.map(byFile, (match) => `${match.title}  ${match.file}`)).toEqual([
-          "Raw DDL for the disposable bundle  packages/demo/decisions/2026-11-21-raw-ddl.md",
+        const root = yield* makeCheckout({});
+        const byFile = yield* decisionsFor(root, ["package.json"]);
+        const byName = yield* decisionsFor(`${root}/packages/demo`, ["src/a.ts#shown"]);
+        const unrelated = yield* decisionsFor(root, ["packages/demo/src/a.ts#u", "packages/demo/test/a.test.ts"]);
+        expect(byFile).toEqual([
+          { file: "decisions/2026-11-21-pinned.md", title: "Raw DDL", governs: ["package.json#overrides.zod"] },
         ]);
-        expect(A.map(byDeclaration, (match) => match.anchors)).toEqual([["src/a.ts#shown"]]);
+        expect(byName).toEqual([
+          { file: `${DEMO}-raw-ddl.md`, title: "Raw DDL", governs: ["packages/demo/src/a.ts#shown"] },
+        ]);
         expect(unrelated).toEqual([]);
       })
     );

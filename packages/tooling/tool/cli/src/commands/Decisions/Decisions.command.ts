@@ -12,15 +12,15 @@ import * as A from "effect/Array";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import { formatCodeDecisionProblem, runCodeDecisionCheck, runCodeDecisionFor } from "./Decisions.ts";
+import { checkDecisions, decisionsFor } from "./Decisions.ts";
 
 const decisionsCheckCommand = Command.make(
   "check",
   {},
   Effect.fn(function* () {
-    const report = yield* runCodeDecisionCheck(process.cwd());
+    const report = yield* checkDecisions(process.cwd());
     yield* printLines([
-      ...A.map(report.problems, formatCodeDecisionProblem),
+      ...report.problems,
       `decisions: ${report.decisions}`,
       `decisions with empty enforcedBy: ${report.unenforced}`,
       `decision pointers: ${report.pointers}`,
@@ -45,7 +45,7 @@ const decisionsForCommand = Command.make(
     ),
   },
   Effect.fn(function* ({ paths }) {
-    const matches = yield* runCodeDecisionFor(process.cwd(), paths);
+    const matches = yield* decisionsFor(process.cwd(), paths);
     yield* printLines(
       A.isReadonlyArrayNonEmpty(matches)
         ? A.map(matches, (match) => `${match.title}  ${match.file}`)
