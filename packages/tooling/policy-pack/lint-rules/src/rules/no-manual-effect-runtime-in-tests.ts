@@ -3,7 +3,7 @@
  * calls in test files while preserving the current legacy baseline counts.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { defineRule } from "@oxlint/plugins";
@@ -77,7 +77,7 @@ const EFFECT_ROOT_SOURCE = "effect";
  * ```
  *
  * @category configuration
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE = HashMap.fromIterable<string, number>([
   ["apps/oip-web/test/oip-web.test.tsx", 4],
@@ -170,7 +170,7 @@ const baselineFor = (repoPath: string): number => {
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {

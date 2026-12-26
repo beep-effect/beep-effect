@@ -2,7 +2,7 @@
  * Oxlint plugin registry aggregating the repo-local `beep` policy-pack rules.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { definePlugin } from "@oxlint/plugins";
@@ -31,7 +31,7 @@ import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts";
  * ```
  *
  * @category configuration
- * @since 0.1.0
+ * @since 0.0.0
  */
 export { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "./no-manual-effect-runtime-in-tests.ts";
 /**
@@ -69,7 +69,7 @@ export { ImportBinding } from "./utils.ts";
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default definePlugin({
   meta: {

@@ -2,7 +2,7 @@
  * TSDoc parser adapter for the oxlint runtime.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import * as NodeURL from "node:url";
@@ -58,7 +58,7 @@ const loadFreshConfigurationPerFile = Effect.fn("Docs.loadTSDocConfiguration")(f
  * console.log(plugin.rules["tsdoc-syntax"]?.meta.type)
  * ```
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {
