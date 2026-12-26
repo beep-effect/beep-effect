@@ -6,7 +6,7 @@
    Heavy jobs were picked up. `docs/runbooks/aws-cost-operations.md` says the runner group
    admits the workflow from `main` only; the workflow file does not. Prevention: a first job
    on a hosted runner in `fleet-lane-probe.yml` that fails when the ref is not `main` and
-   names the rule.
+   names the rule. #3963 makes such a probe skip at once when it asks for a fleet runner.
 2. **One of Bun's two file-clone switches looked like both.** Doing: shortening the fleet
    install (#3867). Evidence: with `BUN_CONFIG_DISABLE_COPY_FILE_RANGE=1`, Heavy / Build still
    installed in 76.9 s (job 159628172225). Bun's copy routine tries the `FICLONE` ioctl first,
@@ -59,7 +59,8 @@
 12. **A documentation example that runs also needs a package script.** Doing: marking pure examples
     as runnable so that new branches count as covered (#3897). Evidence: the examples passed, but
     Lint Policy failed because the package had no doctest script. Prevention: name the missing
-    script in the same local check that accepts the runnable fence.
+    script in the same local check that accepts the runnable fence. The JSDoc guide now names the
+    command that adds the script.
 13. **"All required checks passed" is not "all checks passed".** Doing: calling a pull request final
     from its required checks. Evidence: Lint Policy and Coverage Regression are not required, and
     both turned red on `main` with #3895. Prevention: have the merge gate and the watcher name the
@@ -77,3 +78,4 @@
     name, and its timings command. Every check stayed green, and only an audit of removed checks
     found it. Prevention: the pull request that
     deletes a test file lists each assertion whose subject survives, and where it is tested now.
+    `AGENTS.md` now asks for that list.

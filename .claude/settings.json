@@ -79,7 +79,7 @@
     "defaultMode": "default"
   },
   "enabledMcpjsonServers": ["ui-skills"],
-  "disabledMcpjsonServers": ["chrome-devtools", "serena", "webstorm"],
+  "disabledMcpjsonServers": ["chrome-devtools"],
   "hooks": {
     "PreToolUse": [
       {

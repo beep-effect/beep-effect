@@ -10,18 +10,6 @@
       "command": "bunx",
       "args": ["next-devtools-mcp@0.4.0"]
     },
-    "serena": {
-      "type": "stdio",
-      "command": "serena",
-      "args": [
-        "start-mcp-server",
-        "--context",
-        "claude-code",
-        "--language-backend",
-        "JetBrains",
-        "--project-from-cwd"
-      ]
-    },
     "beep-m365-outbox": {
       "type": "stdio",
       "command": "op",
@@ -37,19 +25,13 @@
     },
     "fallow": {
       "type": "stdio",
-      "command": "./node_modules/.bin/fallow-mcp"
+      "command": "bunx",
+      "args": ["--package", "fallow@3.34.1", "fallow-mcp"]
     },
     "chrome-devtools": {
       "type": "stdio",
       "command": "bunx",
       "args": ["chrome-devtools-mcp@1.6.0", "--slim"]
-    },
-    "webstorm": {
-      "url": "http://127.0.0.1:64542/stream",
-      "type": "http",
-      "headers": {
-        "IJ_MCP_SERVER_PROJECT_PATH": "${PWD}"
-      }
     },
     "ui-skills": {
       "type": "http",

@@ -18,6 +18,6 @@ What the comparator trusts does not change. The producers still list tests with 
 
 The number of processes follows the host: one per core, because each is CPU-bound, and no more than one per 2 GiB of memory, because each holds one Vite server at a time next to the loaded Vitest. A cgroup limit on the process counts before installed memory. The hosted runner (4 vCPUs, 16 GB) gets four. A process takes at most 24 commands, so the slowest process cannot hold up the job for long and one failure names a short list of packages.
 
-Rejected: comparing in several legs with one aggregate job. It adds at least three GitHub-hosted jobs to a full pull-request run that already asks for 65 to 69 of the 70 allowed (D11 of the ci-under-five-minutes goal), and each leg repeats about 75 s of setup. Rejected: reading the inventory or the source census from the uploaded artifacts, which would make the shards their own judge.
+Rejected: comparing in several legs with one aggregate job. It adds at least three GitHub-hosted jobs to a full pull-request run that already asks for 65 to 69 of the 70 allowed (`2026-12-24-a-full-run-asks-for-at-most-seventy-hosted-jobs.md`), and each leg repeats about 75 s of setup. Rejected: reading the inventory or the source census from the uploaded artifacts, which would make the shards their own judge.
 
 Evidence: job 159476730430 (215 packages, 217 invocations) spent 142 s on the test inventory, 161 s on validation and 0.4 s on the comparison, out of 390 s.
