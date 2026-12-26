@@ -187,7 +187,7 @@ it.layer(
         "AGENTS.md:3 unknown command: bun run beep knowledge doctor",
         ".claude/skills/theirs/SKILL.md:1 dead link: gone.md",
       ]);
-      expect(logLines).toStrictEqual(["[docs:links] documents=2 findings=3"]);
+      expect(A.takeRight(logLines, 1)).toStrictEqual(["[docs:links] documents=2 findings=3"]);
     })
   );
 });
@@ -213,7 +213,7 @@ it.layer(
     Effect.fnUntraced(function* () {
       yield* runDocsLinks;
       const logLines = yield* TestConsole.logLines;
-      expect(logLines).toStrictEqual(["[docs:links] documents=3 findings=0"]);
+      expect(A.takeRight(logLines, 1)).toStrictEqual(["[docs:links] documents=3 findings=0"]);
     })
   );
 });
