@@ -29,6 +29,8 @@
     ".repos/**",
     ".codex/**",
     ".claude/**",
+    // .agents/skills and .agents/agents are links into .claude.
+    ".agents/**",
     "docs/generated/**",
     "goals/**",
     // Deliberate Semgrep positive/negative cases; see the header of .semgrep/first-party.ts.
