@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Run the orchestrator role for beep-effect — one session that coordinates every other agent session, fixes inherited reds once on main, unblocks stuck PRs, merges the PRs no owner can merge, and relays operator decisions. Use when the operator asks to "manage the PRs", "coordinate the sessions", "burn down the queue", or to take over from a previous orchestrator. Three procedures - take-over, run, hand-off - so the role moves between sessions without orphaning what it coordinates.
+description: Run the orchestrator role for beep-effect — one session that coordinates every other agent session, fixes inherited reds once on main, unblocks stuck PRs, merges the PRs no owner can merge, and relays operator decisions. Use when the operator asks to "manage the PRs", "coordinate the sessions", "burn down the queue", says "sweep", or to take over from a previous orchestrator. Four procedures - take-over, run, sweep, hand-off - so the role moves between sessions without orphaning what it coordinates.
 ---
 
 # Orchestrator
@@ -396,6 +396,27 @@ orchestrator session):
   `@effected/github`/Effect 4.0.1 plan is historical context, not the current
   dependency contract. Keep GraphQL calls one-shot and treat a refused or
   rate-limited read as unknown.
+
+## Sweep
+
+When the operator says "sweep" (or `$orchestrate sweep`), go through every open
+beep-effect PR once:
+
+1. `bun run beep pr list` for every open PR and its first hold.
+2. For each held PR read what the hold names: review threads, a conflict, or
+   `bun run beep ci failures --pr <n>`.
+3. Find the owner with `bun run beep session resolve <pr>`. Check its thread
+   for a pending operator question first, as under "T3-native procedure", then
+   send one message with `t3_thread_send`: the problem, the head SHA, and "fix
+   it, push once, let CI run the full checks". Use `sweep-<pr>-<head sha>` as
+   the `clientRequestId`. Skip an owner already told about the same head.
+4. No owner: apply "Ownership before take-over", then launch one new session
+   for that PR.
+5. Reply with one line per PR: number, hold, owner, action taken. Ask only
+   about money, a ruling or a product decision.
+
+The operator asked for these messages, so they go out even where the Run table
+leaves a red check or a review thread to the owner's own watch.
 
 ## Hand-off
 
