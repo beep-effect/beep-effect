@@ -379,7 +379,6 @@ export class PrivateHomePathsOptions extends S.Opaque<PrivateHomePathsOptions, {
  *
  * const summary = PrivateHomePathsSummary.make({
  *   scannedFiles: 10,
- *   skippedBinaryFiles: 1,
  *   exemptFiles: 2,
  *   strictFailure: false,
  * })
@@ -393,7 +392,6 @@ export class PrivateHomePathsOptions extends S.Opaque<PrivateHomePathsOptions, {
 export class PrivateHomePathsSummary extends S.Opaque<PrivateHomePathsSummary, { readonly brand: unique symbol }>()(
   S.Struct({
     scannedFiles: S.Int,
-    skippedBinaryFiles: S.Int,
     exemptFiles: S.Int,
     strictFailure: S.Boolean,
     findings: ArrayKeyDefaultEmpty(PrivateHomePathFinding),

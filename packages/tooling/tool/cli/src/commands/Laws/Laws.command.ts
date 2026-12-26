@@ -60,7 +60,6 @@ const lawsPrivateHomePathsCommand = Command.make(
       summary,
       counters: [
         ["scanned_files", summary.scannedFiles],
-        ["skipped_binary_files", summary.skippedBinaryFiles],
         ["exempt_files", summary.exemptFiles],
         ["skipped_exemptions", A.length(summary.skippedExemptions)],
       ],

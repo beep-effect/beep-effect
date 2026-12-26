@@ -530,7 +530,7 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
         const strict = yield* runPrivateHomePaths(
           PrivateHomePathsOptions.make({ cwd: root, strictCheck: true, exemptions, prunablePackets })
         );
-        expect([strict.strictFailure, strict.exemptFiles, strict.skippedBinaryFiles]).toEqual([true, 1, 0]);
+        expect([strict.strictFailure, strict.exemptFiles]).toEqual([true, 1]);
         expect(A.map(strict.findings, (finding) => [finding.file, finding.line, finding.rule])).toEqual([
           ["docs/blob.bin", 1, "private-home-path"],
           ["docs/capture.log", 2, "private-home-path"],

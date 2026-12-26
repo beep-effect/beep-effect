@@ -61,7 +61,6 @@ const enterCheckout = Effect.fn("PrivateHomePathsCommandTest.enterCheckout")(fun
 const counters = (mode: "check" | "report", findings: number): ReadonlyArray<string> => [
   `${PREFIX} mode=${mode}`,
   `${PREFIX} scanned_files=${SCANNED_FILES}`,
-  `${PREFIX} skipped_binary_files=0`,
   `${PREFIX} exempt_files=${A.length(sealedRows)}`,
   `${PREFIX} skipped_exemptions=${A.length(absentRows)}`,
   `${PREFIX} findings=${findings}`,
@@ -91,7 +90,6 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
           const summary = yield* decodeSummary(result.json);
           expect(summary).toEqual({
             scannedFiles: SCANNED_FILES,
-            skippedBinaryFiles: 0,
             exemptFiles: A.length(sealedRows),
             strictFailure: false,
             findings: [],
