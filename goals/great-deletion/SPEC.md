@@ -898,7 +898,9 @@ What follows from it:
   Yeet opens a draft, sets the label and then marks it ready. A failed call leaves a draft, which
   nothing merges, so there is never a moment when the pull request is ready and not held.
 - The heavy lanes of a fork's change run only after somebody with write access has read it and
-  pushed it to a branch here. Those lanes run on our own runners.
+  pushed it to a branch here. Those lanes run on our own runners. Each lane in `heavy.yml` has the
+  same condition as the calling job, because a pull request can change its copy of `check.yml` but
+  not `heavy.yml@main`.
 - `yeet ready` asks a draft for no green `Heavy / *` run, because those lanes start at the flip.
 
 Reverse: Revert the commit that deleted heavy-admit.yml. It brings back the label rule, the job Heavy Admission and `ci admission`.

@@ -24,8 +24,9 @@ const afterShardsDocsGuard =
 // predates the output (empty) running the lane.
 const afterShardsRelevanceGuard = (lane: string) =>
   `\${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.${lane}_relevant != 'false' }}`;
+const sameRepository = "github.event.pull_request.head.repo.full_name == github.repository";
 const heavyLaneGuard = (lane: string, afterRequiredLanes = false) =>
-  `\${{ ${afterRequiredLanes ? "!cancelled() && " : ""}inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',${lane},') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',${lane},')) }}`;
+  `\${{ ${afterRequiredLanes ? "!cancelled() && " : ""}inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',${lane},') && (github.event_name != 'pull_request' || ${sameRepository}) }}`;
 const DOCGEN_SHARD_JOBS = ["docgen-1", "docgen-2", "docgen-3"];
 const docgenAggregateGuard = `${Str.slice(0, -" }}".length)(heavyLaneGuard("docgen", true))} && !(${A.join(
   A.map(DOCGEN_SHARD_JOBS, (job) => `needs.${job}.result == 'success'`),
@@ -123,7 +124,6 @@ const aggregateGuards: Readonly<Record<string, string>> = {
   "test-unit": `\${{ !cancelled() && !(${changeProfileOk} && ${planOk} && ((${docsTrue} && needs.test-plan.outputs.test_unit == '[]' && needs.test-unit-shard.result == 'skipped' && needs.test-unit-overflow.result == 'skipped') || (${docsFalse} && needs.test-plan.outputs.test_unit != '[]' && ${hostedHalfOk} && ${overflowHalfOk}))) }}`,
   "test-integration": `\${{ !cancelled() && !(${changeProfileOk} && ${planOk} && ((${docsTrue} && needs.test-plan.outputs.test_integration == '[]' && needs.test-integration-shard.result == 'skipped') || (${docsFalse} && contains(needs.test-plan.outputs.test_integration, '"int-rest"') && needs.test-integration-shard.result == 'success'))) }}`,
 };
-const sameRepository = "github.event.pull_request.head.repo.full_name == github.repository";
 const heavyCallerGuard = `\${{ !cancelled() && ${changeProfileOk} && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false && ${sameRepository})) }}`;
 
 const readCheckWorkflow = Effect.map(
