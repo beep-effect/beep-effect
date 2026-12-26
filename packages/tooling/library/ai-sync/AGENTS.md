@@ -9,7 +9,7 @@ package, file fanout tool, or agent runtime controller.
 | schemas | `CodexConfig`, `ClaudeMcpJson`, `ClaudeSettings`, `AgentSkillFrontmatter`, `AgentInstructionDocument` | native and shared V1 config schemas |
 | metadata | `TIER_ONE_SOURCES`, `GENERATED_TIER_ONE_SOURCE_METADATA` | source pins, committed Tier-1 hashes |
 | drift | `checkGeneratedArtifacts`, `checkStrictDrift`, `checkSourceDriftWithFetcher` | local offline and strict network drift checks |
-| validation | `validateRepoConfig`, `validateRepoSafetyPolicy`, `validateDogfoodConfig`, `validateDogfoodConfigs`, `validateCurrentCheckoutDogfood`, `validateCurrentCheckoutDogfoodConfigs` | native config validation plus Codex-and-Claude repository safety checks with typed `AiSyncError` failures |
+| validation | `validateRepoConfig`, `validateRepoSafetyPolicy`, `validateDogfoodConfigs`, `validateCurrentCheckoutDogfoodConfigs` | native config validation plus Codex-and-Claude repository safety checks with typed `AiSyncError` failures |
 
 ## Laws
 - Do not model closed-source native shapes by guesswork.
