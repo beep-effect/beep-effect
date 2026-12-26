@@ -137,9 +137,12 @@ export const makePublicationLedger = Effect.fn("PublicationLedger.make")(functio
       })
     );
   const syncDirectory = Effect.fnUntraced(function* (directory: string) {
-    const handle = yield* fs.open(directory, { flag: "r" });
-    yield* handle.sync;
-  }, Effect.scoped, Effect.ignore);
+    yield* fs.open(directory, { flag: "r" }).pipe(
+      Effect.flatMap((handle) => handle.sync),
+      Effect.scoped,
+      Effect.ignore
+    );
+  });
   const publishRecord: PublicationLedgerPrimitives["publishRecord"] = Effect.fnUntraced(
     function* (directory, file, bytes, exclusive) {
       const partial = `${path.join(directory, file)}.${yield* Random.nextIntBetween(0, 0xffffff)}.partial`;
