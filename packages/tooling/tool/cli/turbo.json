@@ -2,6 +2,13 @@
   "$schema": "https://v2-11-17.turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
+    "doctest": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "vitest.sequencer.ts",
+        "vitest.timings.json"
+      ]
+    },
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",

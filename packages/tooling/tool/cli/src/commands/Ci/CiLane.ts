@@ -410,7 +410,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: ["--docs-only", "--skip-skills-lock"],
     notes:
-      "Runs the private home path law. Both shapes run `beep skills update --check --offline` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths.",
+      "Runs the private home path law. Both shapes run `beep skills check` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths.",
   }),
   CiLaneDescriptor.make({
     id: "docs-policy",
@@ -1806,7 +1806,7 @@ export const ciLaneStepsForTesting: {
         ]);
         const skillsLock = options.skipSkillsLock
           ? A.empty<QualityTaskStep>()
-          : [bunRunStep(repoRoot, "ci:repo-sanity:skills-lock", ["beep", "skills", "update", "--check", "--offline"])];
+          : [bunRunStep(repoRoot, "ci:repo-sanity:skills-lock", ["beep", "skills", "check"])];
         const repoScans = bunRunStep(repoRoot, "ci:repo-sanity:repo-scans", [
           "--cwd",
           "packages/tooling/tool/cli",

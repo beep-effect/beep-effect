@@ -1,68 +1,47 @@
 {
-  "version": 2,
+  "version": 3,
   "skills": {
     "account-pool": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/account-pool",
-        ".agents/skills/account-pool"
-      ]
+      "_tag": "local"
     },
     "adhd": {
       "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/adhd",
-        ".agents/skills/adhd"
-      ],
-      "installedTreeHash": "91f1a3d559b6a3c1c243d7e08e11130b575c1025368e181f3143c496c9caad7b"
+      "tree": {
+        "treeHash": "dfa361fb2c2887a75320a650d6910749a00bdbc909a0dc94505ffa9d0da1d3c7",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "06debe68a370206acd93e0b2ee54d6395bc367fdfbc079f2348e3ce2966dac0a"
+          }
+        ]
+      }
     },
     "alchemy-domain": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/alchemy-domain",
-        ".agents/skills/alchemy-domain"
-      ]
+      "_tag": "local"
     },
     "alchemy-provider": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/alchemy-provider",
-        ".agents/skills/alchemy-provider"
-      ]
+      "_tag": "local"
     },
     "atom-reactivity-specialist": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/atom-reactivity-specialist",
-        ".agents/skills/atom-reactivity-specialist"
-      ]
+      "_tag": "local"
     },
     "auth-environments": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/auth-environments",
-        ".agents/skills/auth-environments"
-      ]
+      "_tag": "local"
     },
     "better-ui": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "jakubkrehel/skills",
-        "repositoryUrl": "https://github.com/jakubkrehel/skills",
-        "treePath": "skills/better-ui",
-        "entryPath": "skills/better-ui/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
-        "observedHeadRevision": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
-        "observedPathRevision": "f8457b0f6c786ae1342d20ecd85ef8e332d652a2"
+      "repository": "jakubkrehel/skills",
+      "treePath": "skills/better-ui",
+      "commit": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "ed1dfe988fc40511b4845ccd9050a143a2002fee3bedc8064c47fa342b5d8d4f"
       },
-      "snapshot": {
-        "algorithm": "sha256",
-        "treeHash": "497a03e3035a67513db8e08ce1e8e70d13654b5f999c174840e9f74cd423e322",
-        "fileCount": 5,
-        "manifestHash": "031727433449929fe54d20f113514f59c4dd35884f5f9862eee58f538ef53d14",
-        "manifest": [
+      "tree": {
+        "treeHash": "2ee770d1ddf8d1a900ff829ba0006197f4a359668140f39e790537d0983a563f",
+        "files": [
           {
             "path": "SKILL.md",
             "mode": "100644",
@@ -76,7 +55,7 @@
           {
             "path": "icons.md",
             "mode": "100644",
-            "sha256": "34208fc67b0be11bfa45362be9702ad841a507c5a2f5adbacc7a38b70f1a24ac"
+            "sha256": "e8c4a7d9014d19c08cb4a0e506a9a8a9f80fc30023459ea0125f7119ec8f4f32"
           },
           {
             "path": "reporting.md",
@@ -86,119 +65,46 @@
           {
             "path": "surfaces.md",
             "mode": "100644",
-            "sha256": "e25de5b595cbd96bdd8a29ce56f439ea8cd950cb82c0b9be84d171fb00599938"
+            "sha256": "f7cc5ed14aa96c79aadd9e68e7241fc73f74695a1a35d2a2f5be75beeb6aa909"
           }
         ]
-      },
-      "license": {
-        "spdxId": "MIT",
-        "path": "LICENSE",
-        "sha256": "ed1dfe988fc40511b4845ccd9050a143a2002fee3bedc8064c47fa342b5d8d4f"
-      },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 5,
-        "upstreamFileCount": 5,
-        "evidence": [
-          "exact-tree",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": true,
-        "patchSetHash": "12c79b2cda07dc731688237ccf4e44a385b47f74800d751bf3275e0b257630e7",
-        "series": [
-          {
-            "path": ".agents/skill-patches/better-ui/0001-icons-md.patch",
-            "sha256": "7c1fd6d06510b83f4820276e1eb4c9ead127babaa01ec8b351aea78aa63b55ce",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          },
-          {
-            "path": ".agents/skill-patches/better-ui/0002-surfaces-md.patch",
-            "sha256": "31d2ec5e04c8ba4bcb2004585a2dd99cafc1f198e1b6242c220f9bb93e98f71d",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          }
-        ]
-      },
-      "effective": {
-        "treeHash": "2ee770d1ddf8d1a900ff829ba0006197f4a359668140f39e790537d0983a563f",
-        "installedTargets": [
-          ".claude/skills/better-ui",
-          ".agents/skills/better-ui"
-        ],
-        "installedTreeHash": "bdcc68f83461965420387ec2c886b6c1022996ce3be448882d9ade1b4416f99d"
       }
     },
     "closeout": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/closeout",
-        ".agents/skills/closeout"
-      ]
+      "_tag": "local"
     },
     "crispen": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/crispen",
-        ".agents/skills/crispen"
-      ]
+      "_tag": "local"
     },
     "delete-comment": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/delete-comment",
-        ".agents/skills/delete-comment"
-      ]
+      "_tag": "local"
     },
     "deps-update": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/deps-update",
-        ".agents/skills/deps-update"
-      ]
+      "_tag": "local"
     },
     "effect-first-development": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/effect-first-development",
-        ".agents/skills/effect-first-development"
-      ]
+      "_tag": "local"
     },
     "explore": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/explore",
-        ".agents/skills/explore"
-      ]
+      "_tag": "local"
     },
     "extract-taste": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "ibelick/skills",
-        "repositoryUrl": "https://github.com/ibelick/skills",
-        "treePath": "skills/extract-taste",
-        "entryPath": "skills/extract-taste/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "62ac2c76e189f040b8088e45be3ff4508b04f1b1",
-        "observedHeadRevision": "62ac2c76e189f040b8088e45be3ff4508b04f1b1",
-        "observedPathRevision": "dfa72b2542d3fee5ac17ab4b45b41f99cbaeaf5a"
+      "repository": "ibelick/skills",
+      "treePath": "skills/extract-taste",
+      "commit": "62ac2c76e189f040b8088e45be3ff4508b04f1b1",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "c615621c4cc1676ccde194e7a01b6469ba477780251bd71e007fc473a49c2c2b"
       },
-      "snapshot": {
-        "algorithm": "sha256",
-        "treeHash": "d41745350a57696ba246f8d2ff9c4b0f2317cb7a19364a64800f5921d6ca1445",
-        "fileCount": 5,
-        "manifestHash": "ed22d68c38aad168e445ba7ce5c5a18711699d07b54209d808376e9453bfec71",
-        "manifest": [
+      "tree": {
+        "treeHash": "0e8242ba1288cc863ccdfb58964d122460c866ea53ddf80c7772b5937d65b38b",
+        "files": [
           {
             "path": "SKILL.md",
             "mode": "100644",
-            "sha256": "ececde6ca106351c7c5953f316c4a1db88675825907fca8fa9e6a0200004d552"
+            "sha256": "21036dd7dd178b8c18d7c20d0d1cf8231980c41e099231e2e3d78d2ad220d24e"
           },
           {
             "path": "canvas/annotate.js",
@@ -208,7 +114,7 @@
           {
             "path": "canvas/canvas.js",
             "mode": "100644",
-            "sha256": "4a0af5a1eb2d34d6c76730dfc38065d520d39ae4800ca206e9b313cdf2d96868"
+            "sha256": "210d60fafe21db44488fb493f49a5e4a1c89405263e23856ef4eea9a765ccb50"
           },
           {
             "path": "canvas/index.html",
@@ -218,94 +124,24 @@
           {
             "path": "measure.mjs",
             "mode": "100644",
-            "sha256": "14d2f04e4f7094986583c2cd5eefce4ad400a181f95f35077fee4abc017eb150"
+            "sha256": "0d8ab12c3d5c40809c7d4802dfe3fda91f8c5cd3a5685fd36da3dd82e5d7da6f"
           }
         ]
-      },
-      "license": {
-        "spdxId": "MIT",
-        "path": "LICENSE",
-        "sha256": "c615621c4cc1676ccde194e7a01b6469ba477780251bd71e007fc473a49c2c2b"
-      },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 5,
-        "upstreamFileCount": 5,
-        "evidence": [
-          "exact-tree",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": true,
-        "patchSetHash": "ec7f7b63c99b28a8776d494364220c8b7b89bc0ccb3620edc247b8ee1ddda8f4",
-        "series": [
-          {
-            "path": ".agents/skill-patches/extract-taste/0001-skill-md.patch",
-            "sha256": "07ea0a224d46d0b4ceff0275c6f62ee29d2aef2f096189906c0ad132a85023c0",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          },
-          {
-            "path": ".agents/skill-patches/extract-taste/0002-measure-mjs.patch",
-            "sha256": "0c3443296a22af11a152622d3a5952f928c168fae998b302627c403b39568eee",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          },
-          {
-            "path": ".agents/skill-patches/extract-taste/0003-canvas-canvas-js.patch",
-            "sha256": "ff1a6792b35acaaf4917d2a9544e086212cde5d891bf256b12f8a1ec39063a5c",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          },
-          {
-            "path": ".agents/skill-patches/extract-taste/0004-measure-mjs.patch",
-            "sha256": "f8474f1fc2e6e3960993112d15be2791c59e88c047832020eab4b00223723d6f",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          },
-          {
-            "path": ".agents/skill-patches/extract-taste/0005-canvas-canvas-js.patch",
-            "sha256": "6f865e9eb5ad778f6fc90b602e956c8123ce3250afdd370b807cebd5bd12d953",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          }
-        ]
-      },
-      "effective": {
-        "treeHash": "0e8242ba1288cc863ccdfb58964d122460c866ea53ddf80c7772b5937d65b38b",
-        "installedTargets": [
-          ".claude/skills/extract-taste",
-          ".agents/skills/extract-taste"
-        ],
-        "installedTreeHash": "638832ffbbf6597685cbbbb745cc7ea4de3d5c86fd5d6ff953199723b95fb0ca"
       }
     },
     "grill-me": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "mattpocock/skills",
-        "repositoryUrl": "https://github.com/mattpocock/skills",
-        "treePath": "skills/productivity/grill-me",
-        "entryPath": "skills/productivity/grill-me/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "fcf0071560d32913c9d4f820e0d7ca467c881619",
-        "observedHeadRevision": "2ab958093e83e0ec752e6c1c5932da465bf23e0c",
-        "observedPathRevision": "cbf6db4233c7e4202abaf79643f7ab395c75a2df"
+      "repository": "mattpocock/skills",
+      "treePath": "skills/productivity/grill-me",
+      "commit": "fcf0071560d32913c9d4f820e0d7ca467c881619",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5"
       },
-      "snapshot": {
-        "algorithm": "sha256",
+      "tree": {
         "treeHash": "bf87b6f1c732bad9d52460815d56873e2e01ddb085c426695acd2ab40a7c7bac",
-        "fileCount": 2,
-        "manifestHash": "f715a2f86696a1b108a50ae7a7dd3720b5ee02daf6502601203f14231bfe5d24",
-        "manifest": [
+        "files": [
           {
             "path": "SKILL.md",
             "mode": "100644",
@@ -317,179 +153,67 @@
             "sha256": "c061e39c3e0f9d865fb1b97556d485704af2a8a58f4b8221a8917a5c2074a32b"
           }
         ]
-      },
-      "license": {
-        "spdxId": "MIT",
-        "path": "LICENSE",
-        "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5"
-      },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 2,
-        "upstreamFileCount": 2,
-        "evidence": [
-          "exact-tree",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": false,
-        "patchSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "series": []
-      },
-      "effective": {
-        "treeHash": "bf87b6f1c732bad9d52460815d56873e2e01ddb085c426695acd2ab40a7c7bac",
-        "installedTargets": [
-          ".claude/skills/grill-me",
-          ".agents/skills/grill-me"
-        ],
-        "installedTreeHash": "73d8c7d89c4dd3dbddeb9690b9fe3fb8ab9ab43ff778dc1c3fe5bc7d7e35a5ab"
       }
     },
     "grill-with-docs": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/grill-with-docs",
-        ".agents/skills/grill-with-docs"
-      ]
+      "_tag": "local"
     },
     "grilling": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/grilling",
-        ".agents/skills/grilling"
-      ]
+      "_tag": "local"
     },
     "improve": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "shadcn/improve",
-        "repositoryUrl": "https://github.com/shadcn/improve",
-        "treePath": "skills/improve",
-        "entryPath": "skills/improve/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "cac56e1ebd3c279aa9153616cfeac7b174ab90f9",
-        "observedHeadRevision": "cac56e1ebd3c279aa9153616cfeac7b174ab90f9",
-        "observedPathRevision": "bd0aff9ca6b5f195ad3dca54a96e3368c65dab67"
-      },
-      "snapshot": {
-        "algorithm": "sha256",
-        "treeHash": "2405cb72d18259c202f1cef38d652d432033027b6d5634a7974160b2a8853e86",
-        "fileCount": 4,
-        "manifestHash": "cda0689263fad74be103ac6a36689d4c8bf21fea288772332374c995914e61ce",
-        "manifest": [
-          {
-            "path": "SKILL.md",
-            "mode": "100644",
-            "sha256": "1599aa29e9b16424cb767779efac53fa56e3f38be92dff4ac587393a1ad5070a"
-          },
-          {
-            "path": "references/audit-playbook.md",
-            "mode": "100644",
-            "sha256": "587c1b927070f3c28139ad95ac34cc21a7da32618cfeb966cb774e58a865d4c8"
-          },
-          {
-            "path": "references/closing-the-loop.md",
-            "mode": "100644",
-            "sha256": "5d526bb378e1783bbeb68d7af527776cbe98cde27a1aeccbd13e818e5b73b454"
-          },
-          {
-            "path": "references/plan-template.md",
-            "mode": "100644",
-            "sha256": "7be76dd3c29442288fa7cee4432fc6e95c2fdbf748c9b356344bf647c5f8722e"
-          }
-        ]
-      },
+      "repository": "shadcn/improve",
+      "treePath": "skills/improve",
+      "commit": "cac56e1ebd3c279aa9153616cfeac7b174ab90f9",
       "license": {
         "spdxId": "MIT",
         "path": "LICENSE.md",
         "sha256": "00ff8408e93e2ecc4d90c0edeabdf434100c3aff50acc5d330e17eccd4a3faa5"
       },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 4,
-        "upstreamFileCount": 4,
-        "evidence": [
-          "exact-tree",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": true,
-        "patchSetHash": "cf941e2c350f5c7303b61c5cafe18deff1419c4679b33ec7a4bcbcd8492663df",
-        "series": [
+      "tree": {
+        "treeHash": "263213dd6e77733ae20ab74dcddef7185d97d7dccbc26492b882ab0f417defa1",
+        "files": [
           {
-            "path": ".agents/skill-patches/improve/0001-skill-md.patch",
-            "sha256": "772f4b25f6f1fcc44c118d33635cba00a2ae5cd2851e7db4444b922034dbe033",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "8fc3d385b9bcc5ac45389d1442dd3a346d0262b25f056e97d28bbdd0f01ab3ae"
           },
           {
-            "path": ".agents/skill-patches/improve/0002-references-closing-the-loop-md.patch",
-            "sha256": "2890da53575dfd781094a3eac274e806ab73611ff98f4d041e220d51bbfc4817",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
+            "path": "references/audit-playbook.md",
+            "mode": "100644",
+            "sha256": "0e8f0670025038cb61e80cb3d5634be928f5a5a240939bcf548146306666e32f"
           },
           {
-            "path": ".agents/skill-patches/improve/0003-references-plan-template-md.patch",
-            "sha256": "595b8011ad5e4d11df41adc290194a0da33513621e1e8f3c10052aaea0959ab0",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
+            "path": "references/closing-the-loop.md",
+            "mode": "100644",
+            "sha256": "e046ef51fac9b2824cfeb8aa15243d132588091f8c2a742a2261317ff0b37ee8"
           },
           {
-            "path": ".agents/skill-patches/improve/0004-skill-md.patch",
-            "sha256": "231f71d7ef9f78708cc48075215c452d668da9d759a54479ec3f1b21e0f68b7d",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          },
-          {
-            "path": ".agents/skill-patches/improve/0005-references-audit-playbook-md.patch",
-            "sha256": "57bca276291e1e2d25c0ad9dc6f0ed717492f35b7417afccef41e1753f8c6269",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
+            "path": "references/plan-template.md",
+            "mode": "100644",
+            "sha256": "b4c6f983b5a2ccaf69b7d691a22e4a4a88b524cf2364162535885e1f25803809"
           }
         ]
-      },
-      "effective": {
-        "treeHash": "263213dd6e77733ae20ab74dcddef7185d97d7dccbc26492b882ab0f417defa1",
-        "installedTargets": [
-          ".claude/skills/improve",
-          ".agents/skills/improve"
-        ],
-        "installedTreeHash": "869d458881e07a92b98cfc6ec0a2227b059ae104376b33dfcbd302a4243d4eaa"
       }
     },
     "interface-design": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "Dammyjay93/interface-design",
-        "repositoryUrl": "https://github.com/Dammyjay93/interface-design",
-        "treePath": ".claude/skills/interface-design",
-        "entryPath": ".claude/skills/interface-design/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
-        "observedHeadRevision": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
-        "observedPathRevision": "890d9295acdaf57891a20dc2499abfb4b8529784"
+      "repository": "Dammyjay93/interface-design",
+      "treePath": ".claude/skills/interface-design",
+      "commit": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "54c405ef24e71634b73c994133d028e7a96d1906f42615366296d6583dcaba8f"
       },
-      "snapshot": {
-        "algorithm": "sha256",
-        "treeHash": "7e263ea9a73edb53fd91d5ec6b8de42e848fc3d7249041a051ce03b4a8f4c559",
-        "fileCount": 2,
-        "manifestHash": "897bf3fa7271b8376f7dff282de116c92fc61b62f34548d58d062b5e5c54462c",
-        "manifest": [
+      "tree": {
+        "treeHash": "abcf4b010d43371b107fda1549c7678549a713c4f611b10f9c30811f3cda9ee4",
+        "files": [
           {
             "path": "SKILL.md",
             "mode": "100644",
-            "sha256": "720b31a31276e899fbe3006a33cbfeaceb77a73ba4c27b80d29afd38c8b7b208"
+            "sha256": "cc0ada6850b0a1eccb1e5b097cd0a5441b671835c4cafab7660427389558f0f6"
           },
           {
             "path": "agents/openai.yaml",
@@ -497,181 +221,69 @@
             "sha256": "752d0810d593b5cc88b34ea8e0c101b50d0ec1c4c8091be369544f73f3a2ea2e"
           }
         ]
-      },
-      "license": {
-        "spdxId": "MIT",
-        "path": "LICENSE",
-        "sha256": "54c405ef24e71634b73c994133d028e7a96d1906f42615366296d6583dcaba8f"
-      },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 2,
-        "upstreamFileCount": 2,
-        "evidence": [
-          "exact-tree",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": true,
-        "patchSetHash": "ff66b1cc76c1298f3abd670084b1f3d4785e11f61c94a882f55c3abb6bf731de",
-        "series": [
-          {
-            "path": ".agents/skill-patches/interface-design/0001-skill-md.patch",
-            "sha256": "f87e48f335c71e362c8dd217c8e8cab297c35bc70defa956e59c0343337c7dee",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          }
-        ]
-      },
-      "effective": {
-        "treeHash": "abcf4b010d43371b107fda1549c7678549a713c4f611b10f9c30811f3cda9ee4",
-        "installedTargets": [
-          ".claude/skills/interface-design",
-          ".agents/skills/interface-design"
-        ],
-        "installedTreeHash": "7b93b7e3b961de6a3365b1615ee59dea4ee2c6f0c6f56120cdb631bdbd94877a"
       }
     },
     "jsdoc-annotation-specialist": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/jsdoc-annotation-specialist",
-        ".agents/skills/jsdoc-annotation-specialist"
-      ]
+      "_tag": "local"
     },
     "onepassword-secret-refs": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/onepassword-secret-refs",
-        ".agents/skills/onepassword-secret-refs"
-      ]
+      "_tag": "local"
     },
     "operator-handoff": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/operator-handoff",
-        ".agents/skills/operator-handoff"
-      ]
+      "_tag": "local"
     },
     "orchestrate": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/orchestrate",
-        ".agents/skills/orchestrate"
-      ]
+      "_tag": "local"
     },
     "plasma-sensitive-entry": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/plasma-sensitive-entry",
-        ".agents/skills/plasma-sensitive-entry"
-      ]
+      "_tag": "local"
     },
     "portless": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "vercel-labs/portless",
-        "repositoryUrl": "https://github.com/vercel-labs/portless",
-        "treePath": "skills/portless",
-        "entryPath": "skills/portless/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "7abf4df5d939fe3b527a120e20bc270c681c3536",
-        "observedHeadRevision": "d42c741ac67d20a0b6e1f8f5b4192136de34fa03",
-        "observedPathRevision": "15ef06434c81523b1b24db2d52a17caf31edecf1"
+      "repository": "vercel-labs/portless",
+      "treePath": "skills/portless",
+      "commit": "7abf4df5d939fe3b527a120e20bc270c681c3536",
+      "license": {
+        "spdxId": "Apache-2.0",
+        "path": "LICENSE",
+        "sha256": "014bb31e83d5c2e76aea1cc6e82217346ab41362f32cb355ad0f5c10aa0aeaff"
       },
-      "snapshot": {
-        "algorithm": "sha256",
+      "tree": {
         "treeHash": "f4819715245bd25ca351c5f64d93c8b1a286557948d6ed67144c1ce0ee3d7079",
-        "fileCount": 1,
-        "manifestHash": "be8057b05d6d507a5d8c1067721e739974c7daec6a1369a0ae6705dae52fbb5f",
-        "manifest": [
+        "files": [
           {
             "path": "SKILL.md",
             "mode": "100644",
             "sha256": "ecfc40b1e8e216cb60037401ffae8e4adfca524f9a65740637687ee37cb76a2a"
           }
         ]
-      },
-      "license": {
-        "spdxId": "Apache-2.0",
-        "path": "LICENSE",
-        "sha256": "014bb31e83d5c2e76aea1cc6e82217346ab41362f32cb355ad0f5c10aa0aeaff"
-      },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 1,
-        "upstreamFileCount": 1,
-        "evidence": [
-          "historical-import",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": false,
-        "patchSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "series": []
-      },
-      "effective": {
-        "treeHash": "f4819715245bd25ca351c5f64d93c8b1a286557948d6ed67144c1ce0ee3d7079",
-        "installedTargets": [
-          ".claude/skills/portless",
-          ".agents/skills/portless"
-        ],
-        "installedTreeHash": "577de2f8f00bcaf3f88ab1033e62dc104691c88b40b37cbb758e5489f15126da"
       }
     },
     "quality-review-fix-loop": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/quality-review-fix-loop",
-        ".agents/skills/quality-review-fix-loop"
-      ]
+      "_tag": "local"
     },
     "reflect": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/reflect",
-        ".agents/skills/reflect"
-      ]
+      "_tag": "local"
     },
     "remote-development-agents": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/remote-development-agents",
-        ".agents/skills/remote-development-agents"
-      ]
+      "_tag": "local"
     },
     "schema-first-development": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/schema-first-development",
-        ".agents/skills/schema-first-development"
-      ]
+      "_tag": "local"
     },
     "shadcn": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "shadcn-ui/ui",
-        "repositoryUrl": "https://github.com/shadcn-ui/ui",
-        "treePath": "skills/shadcn",
-        "entryPath": "skills/shadcn/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "2d3f1cd436b18ea12f24130de4df781355925b08",
-        "observedHeadRevision": "cb2bcd88d93b2f9bddb030e9136f1f8773e7eac4",
-        "observedPathRevision": "6cd3f4c65c361ab6554e06a77e6a0af9cf8b6e37"
+      "repository": "shadcn-ui/ui",
+      "treePath": "skills/shadcn",
+      "commit": "2d3f1cd436b18ea12f24130de4df781355925b08",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE.md",
+        "sha256": "1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f"
       },
-      "snapshot": {
-        "algorithm": "sha256",
-        "treeHash": "2eb9d12b66677456fcff9d4cbd6247d8bbb9d0935ee61354f1f4f66b23496987",
-        "fileCount": 21,
-        "manifestHash": "34078436a7f93e3c35261b79b2fb286d410093e2f5a0eb32facfee4518e46834",
-        "manifest": [
+      "tree": {
+        "treeHash": "de03aa45be748f5ebdfaac750a55c194deca42f93a44adbb0dd5ff10b4ce97c2",
+        "files": [
           {
             "path": "SKILL.md",
             "mode": "100644",
@@ -725,7 +337,7 @@
           {
             "path": "design-system.md",
             "mode": "100644",
-            "sha256": "9ed11e93e7e80e34c8795d5ba82e5420ca905e8e9949fef79cbe9239184fd06b"
+            "sha256": "0f4c23b4b8e9b8363dee3f4efd2c32b701f4a1ab644de7f34d43c331aa760fcf"
           },
           {
             "path": "evals/evals.json",
@@ -778,63 +390,21 @@
             "sha256": "fb593e0806414d23b51354a46881f0b2873afc226bda0926a22f83cbd60af2fa"
           }
         ]
-      },
-      "license": {
-        "spdxId": "MIT",
-        "path": "LICENSE.md",
-        "sha256": "1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f"
-      },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 20,
-        "upstreamFileCount": 21,
-        "evidence": [
-          "exact-tree",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": true,
-        "patchSetHash": "00d0170bb5ed45fefbce83b9bf3ea4efd3ed7f89d31db95157e7ea6ff160077d",
-        "series": [
-          {
-            "path": ".agents/skill-patches/shadcn/0001-design-system-md.patch",
-            "sha256": "a49c6b5e0c728a1f222c5edfc870e66aad89c6f5e874f5da42002461c923fd93",
-            "label": "policy",
-            "owner": "@kriegcloud",
-            "dropCondition": "Never: a repo rule replayed on every bump (B42)."
-          }
-        ]
-      },
-      "effective": {
-        "treeHash": "de03aa45be748f5ebdfaac750a55c194deca42f93a44adbb0dd5ff10b4ce97c2",
-        "installedTargets": [
-          ".claude/skills/shadcn",
-          ".agents/skills/shadcn"
-        ],
-        "installedTreeHash": "c6d530b267827e14c51c1cc4fbacd35b3276677a6c2e8f4d409d4faba06cbe87"
       }
     },
     "teach": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "mattpocock/skills",
-        "repositoryUrl": "https://github.com/mattpocock/skills",
-        "treePath": "skills/productivity/teach",
-        "entryPath": "skills/productivity/teach/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "ad5400b930b297b0c0cb231ff1ffe42a7da666aa",
-        "observedHeadRevision": "2ab958093e83e0ec752e6c1c5932da465bf23e0c",
-        "observedPathRevision": "aa024cb1954fedbc8221967c080fa40b9867f994"
+      "repository": "mattpocock/skills",
+      "treePath": "skills/productivity/teach",
+      "commit": "ad5400b930b297b0c0cb231ff1ffe42a7da666aa",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5"
       },
-      "snapshot": {
-        "algorithm": "sha256",
+      "tree": {
         "treeHash": "1d012501be45ba8bcec7987b9feb535e4e27d166d173954a6998e8939bd880e2",
-        "fileCount": 6,
-        "manifestHash": "8f44b221b8426872646ab17a6723b825acb2c8a04be877976edd7f28e2967933",
-        "manifest": [
+        "files": [
           {
             "path": "GLOSSARY-FORMAT.md",
             "mode": "100644",
@@ -866,119 +436,51 @@
             "sha256": "5856f3ae8aec742f1499c640aecdd5f1d6af5fa210a7c6ec794de8263a6f733f"
           }
         ]
-      },
-      "license": {
-        "spdxId": "MIT",
-        "path": "LICENSE",
-        "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5"
-      },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 6,
-        "upstreamFileCount": 6,
-        "evidence": [
-          "exact-tree",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": false,
-        "patchSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "series": []
-      },
-      "effective": {
-        "treeHash": "1d012501be45ba8bcec7987b9feb535e4e27d166d173954a6998e8939bd880e2",
-        "installedTargets": [
-          ".claude/skills/teach",
-          ".agents/skills/teach"
-        ],
-        "installedTreeHash": "5648a9a1cdcc740400b58276f5a1feb482f5febac42863aea2cf8ef99d57bc62"
       }
     },
     "turborepo": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "vercel/turborepo",
-        "repositoryUrl": "https://github.com/vercel/turborepo",
-        "treePath": "skills/turborepo",
-        "entryPath": "skills/turborepo/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "b19f6a59ccd89ef98cae5e4d8b30e89489fc00f1",
-        "observedHeadRevision": "c6fbc97bb8841f9c87d106af2d89ce11e97ea56c",
-        "observedPathRevision": "adbfec74ea17f718b44d24cdf0094eb8141ce9b4"
+      "repository": "vercel/turborepo",
+      "treePath": "skills/turborepo",
+      "commit": "b19f6a59ccd89ef98cae5e4d8b30e89489fc00f1",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "f7ac4712aa30551de5b97b30215010515d783638107f207bcce32a85bfffc05e"
       },
-      "snapshot": {
-        "algorithm": "sha256",
+      "tree": {
         "treeHash": "8a37f7ea705acbc581f96226fad5e6f1b8be90503a339f9340fd2896d344bb69",
-        "fileCount": 1,
-        "manifestHash": "9a7a22809adadf868c59c8174fde880aef5e2d2f1848e6588e9cace93ac4df75",
-        "manifest": [
+        "files": [
           {
             "path": "SKILL.md",
             "mode": "100644",
             "sha256": "e475e520f1822f0de4ca5fbbfd37906949db67d35b038f2b8a76ef4c95c13c53"
           }
         ]
-      },
-      "license": {
-        "spdxId": "MIT",
-        "path": "LICENSE",
-        "sha256": "f7ac4712aa30551de5b97b30215010515d783638107f207bcce32a85bfffc05e"
-      },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 1,
-        "upstreamFileCount": 1,
-        "evidence": [
-          "historical-import",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": false,
-        "patchSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "series": []
-      },
-      "effective": {
-        "treeHash": "8a37f7ea705acbc581f96226fad5e6f1b8be90503a339f9340fd2896d344bb69",
-        "installedTargets": [
-          ".claude/skills/turborepo",
-          ".agents/skills/turborepo"
-        ],
-        "installedTreeHash": "8af2fdcf2f57a392975d1322f862c2deb27174d0dee88356b8d11b9b126e3869"
       }
     },
     "ui-sdk": {
       "_tag": "vendored",
-      "sourceType": "github",
-      "upstream": {
-        "repository": "vercel-labs/ui",
-        "repositoryUrl": "https://github.com/vercel-labs/ui",
-        "treePath": "packages/core/skills/ui-sdk",
-        "entryPath": "packages/core/skills/ui-sdk/SKILL.md",
-        "trackingRef": "main",
-        "sourceRevision": "c6507be6c850ecf69147101ec01d8b8aeff181c6",
-        "observedHeadRevision": "c6507be6c850ecf69147101ec01d8b8aeff181c6",
-        "observedPathRevision": "8ddf4aae9c4e351243c0a06894121adeec8836e1"
+      "repository": "vercel-labs/ui",
+      "treePath": "packages/core/skills/ui-sdk",
+      "commit": "c6507be6c850ecf69147101ec01d8b8aeff181c6",
+      "license": {
+        "spdxId": "Apache-2.0",
+        "path": "LICENSE",
+        "sha256": "85dc930b9f77edd477ceddd7658dd3a4bb4411186718d19e137a7a5724ee7007"
       },
-      "snapshot": {
-        "algorithm": "sha256",
-        "treeHash": "1c5af06342e416c9bb13014057ff9ce569206f44142aa5b23861ebbfa6ddc634",
-        "fileCount": 9,
-        "manifestHash": "4070d894ca02cbfe14db235c4af64de15fd592ab8f89991bcafb5fb6c8534796",
-        "manifest": [
+      "tree": {
+        "treeHash": "c8abe607a0c02a2e202e66c32cefbb171a26d6de28441afdc8f0e3191e161ae5",
+        "files": [
           {
             "path": "SKILL.md",
             "mode": "100644",
-            "sha256": "9a217fe8cf38a838dd400438ea418f749f12eb94ca9b7efba88eb41f8b9ad2d8"
+            "sha256": "8e391482a5fd8b54ed1b1fd65d5c0ccef6f9c318e25957135db6cc63995607f8"
           },
           {
             "path": "references/agent-ready.md",
             "mode": "100644",
-            "sha256": "a720e9f12f5547c63aa82e237ee0d34f00c5777bfc9be6183adf164a1637df70"
+            "sha256": "754771035cd52222a1deb0facd04277567f05488d6e44f752057e83d9e4e49be"
           },
           {
             "path": "references/build-interface.md",
@@ -988,7 +490,7 @@
           {
             "path": "references/create-component.md",
             "mode": "100644",
-            "sha256": "b3cdf2b36b853466759d13710b47fdc6a287a047db9ac3d89cb198ea2a15faf8"
+            "sha256": "d9fc8cc21c6e7dc24cf55599c4d4ed317c5fc200b33a7f09d2c9acb01337f34b"
           },
           {
             "path": "references/patterns.md",
@@ -1008,7 +510,7 @@
           {
             "path": "references/testing.md",
             "mode": "100644",
-            "sha256": "79d1fef48a574646dd07a9969ca72887fd715331b3e70d413a61e0de2902ae4a"
+            "sha256": "027bef1210fbce19b164f0b49c868cfc214ccf98c7d71637dae25bdff633e389"
           },
           {
             "path": "references/web-components.md",
@@ -1016,85 +518,16 @@
             "sha256": "06a57c3d0c2dfaceab916f520b255c593cb2dd3eb798f0ceadb8ac9f2230111a"
           }
         ]
-      },
-      "license": {
-        "spdxId": "Apache-2.0",
-        "path": "LICENSE",
-        "sha256": "85dc930b9f77edd477ceddd7658dd3a4bb4411186718d19e137a7a5724ee7007"
-      },
-      "provenance": {
-        "status": "exact",
-        "confidence": "high",
-        "matchedFileCount": 9,
-        "upstreamFileCount": 9,
-        "evidence": [
-          "exact-tree",
-          "path-history"
-        ]
-      },
-      "patches": {
-        "required": true,
-        "patchSetHash": "a50b03b288b1721113373ce51a35e554d49b28a61563ad7c8073c47d1d083fe8",
-        "series": [
-          {
-            "path": ".agents/skill-patches/ui-sdk/0001-skill-md.patch",
-            "sha256": "b9d6d7207610e83ed94ef2cb5ea625b5d739278804ff9cafd54601c5e3d786b9",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          },
-          {
-            "path": ".agents/skill-patches/ui-sdk/0002-references-agent-ready-md.patch",
-            "sha256": "e6e9be3fe2ac29e93e502665f2099b28494ba8aadfccdf34010dd63c2765ee9c",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          },
-          {
-            "path": ".agents/skill-patches/ui-sdk/0003-references-create-component-md.patch",
-            "sha256": "038b6f37d1f482afd8ede2a2f0d4a1844b2591a5e0f8f6de576b129fc83f5ed6",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          },
-          {
-            "path": ".agents/skill-patches/ui-sdk/0004-references-testing-md.patch",
-            "sha256": "b1e2e7550cfbc57279edf44c9c2ae1480eeef678471a33d491adf6a1ae9cd2c0",
-            "label": "temporary-drift",
-            "owner": "@kriegcloud",
-            "dropCondition": "Drop when upstream contains an equivalent change."
-          }
-        ]
-      },
-      "effective": {
-        "treeHash": "c8abe607a0c02a2e202e66c32cefbb171a26d6de28441afdc8f0e3191e161ae5",
-        "installedTargets": [
-          ".claude/skills/ui-sdk",
-          ".agents/skills/ui-sdk"
-        ],
-        "installedTreeHash": "67403c387faa4527c07bf10bb6935dda3161558808cf7707b9407f164786edc8"
       }
     },
     "unslop": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/unslop",
-        ".agents/skills/unslop"
-      ]
+      "_tag": "local"
     },
     "update-harnesses": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/update-harnesses",
-        ".agents/skills/update-harnesses"
-      ]
+      "_tag": "local"
     },
     "yeet": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/yeet",
-        ".agents/skills/yeet"
-      ]
+      "_tag": "local"
     }
   }
 }
