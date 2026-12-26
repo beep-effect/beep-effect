@@ -378,7 +378,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
 
 it.layer(PlatformLayer, { timeout: "30 seconds" })("CLI Turbo configuration consumers", (it) => {
   it.effect(
-    "invalidates CLI tests for an unrelated root task edit without invalidating ordinary packages",
+    "invalidates CLI tests for an unrelated root task edit and CLI doctests for a division edit, not ordinary packages",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -399,16 +399,21 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("CLI Turbo configuration cons
       ]) {
         yield* writeJson(root, `packages/${directory}/package.json`, {
           name,
-          scripts: { test: "echo test", "test:property": "echo property" },
+          scripts: { doctest: "echo doctest", test: "echo test", "test:property": "echo property" },
         });
       }
       yield* writeJson(root, "packages/utils/package.json", { name: "@beep/utils" });
       yield* writeJson(root, "packages/glob/package.json", { name: "@beep/glob" });
       yield* writeJson(root, "packages/gate-vitest/package.json", { name: "@beep/repo-gate-vitest" });
       yield* writeFile(root, "packages/cli/turbo.json", override);
+      const divisionFiles = ["vitest.sequencer.ts", "vitest.timings.json"];
+      yield* Effect.forEach(divisionFiles, (file) => writeFile(root, `packages/cli/${file}`, "{}\n"), {
+        concurrency: 1,
+      });
       const writeConfiguration = (inputs: ReadonlyArray<string>) =>
         writeJson(root, "turbo.json", {
           tasks: {
+            doctest: config.tasks.doctest,
             test: config.tasks.test,
             "test:property": config.tasks["test:property"],
             transit: config.tasks.transit,
@@ -420,6 +425,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("CLI Turbo configuration cons
           command: path.join(repoRoot, "node_modules/.bin/turbo"),
           args: [
             "run",
+            "doctest",
             "test",
             "test:property",
             "--filter=@beep/repo-cli",
@@ -435,7 +441,13 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("CLI Turbo configuration cons
         expect(run.exitCode, run.output).toBe(0);
         const summary = yield* decodeSummary(run.output);
         return A.map(
-          ["@beep/repo-cli#test", "@beep/repo-cli#test:property", "@fixture/ordinary#test"],
+          [
+            "@beep/repo-cli#test",
+            "@beep/repo-cli#test:property",
+            "@fixture/ordinary#test",
+            "@beep/repo-cli#doctest",
+            "@fixture/ordinary#doctest",
+          ],
           (taskId) => O.getOrThrow(A.findFirst(summary.tasks, (task) => task.taskId === taskId)).hash
         );
       });
@@ -449,6 +461,13 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("CLI Turbo configuration cons
       yield* writeConfiguration(["src/**"]);
       const hashes10 = yield* hashes();
       expect(hashes10).toEqual(baseline);
+      for (const file of divisionFiles) {
+        yield* writeFile(root, `packages/cli/${file}`, "{ }\n");
+        const divided = yield* hashes();
+        expect(divided[3], file).not.toBe(baseline[3]);
+        expect(divided[4], file).toBe(baseline[4]);
+        yield* writeFile(root, `packages/cli/${file}`, "{}\n");
+      }
     }),
     { timeout: 60_000 }
   );

@@ -579,7 +579,7 @@ const actualTests = Effect.fn("CoverageArtifacts.actualTests")(function* (
  * artifact: its results passed, it ran only listed files, a sharded segment
  * did not run all of them (its `--shard` argument reached it), and it left
  * coverage data whenever it ran any. A shard's file count follows the
- * package's sequencer (a measured plan or Vitest's hash split), so an empty
+ * package's sequencer (saved timings or Vitest's hash split), so an empty
  * slice passes with no files and no coverage data. The returned run goes into
  * the producer manifest, where the collector checks that the package's shards
  * together ran every listed file exactly once.
