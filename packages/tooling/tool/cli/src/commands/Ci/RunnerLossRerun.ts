@@ -26,7 +26,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { classifyNormalizedLog, KnownFailedJobStepConclusion, YeetMonitorFlakeClass } from "./FlakeClass.ts";
 import { detectGithubJobShapeClass, githubConclusion } from "./JobShape.ts";
-import { CiWorkflowJob, ciWorkflowJobShapeRecord } from "./LaneTimings.ts";
+import { CiWorkflowJob, ciWorkflowJobShapeRecord } from "./WorkflowJobs.ts";
 
 const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun");
 

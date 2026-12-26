@@ -48,7 +48,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
 import { SHARD_OVERFLOW_RUNNER_GROUP } from "./CiShardOverflow.ts";
-import { ghApiJson, withCiGithub } from "./LaneTimings.ts";
+import { ghApiJson, withCiGithub } from "./WorkflowJobs.ts";
 import type { GitHubClient } from "@beep/github/GitHubClient";
 
 const $I = $RepoCliId.create("commands/Ci/CiShardOverflowPreflight");

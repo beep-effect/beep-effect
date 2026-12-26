@@ -156,11 +156,6 @@ jobs:
           tool: typos-cli@1.50.3
 
       - name: Run verification lane
-        env:
-          # The knowledge doctor's seal guard admits a baseline change only on the
-          # mint App's pull request; the App's login is
-          # `<slug>[bot]`. Unset, every baseline change stays baseline-tamper.
-          KNOWLEDGE_MINT_APP_SLUG: ${{ vars.KNOWLEDGE_MINT_APP_SLUG }}
         run: |
           set -euo pipefail
           # Lane bodies live in the beep CLI. This case block carries only

@@ -72,7 +72,7 @@ import {
 import { taskOutcomeArtifactPrefix } from "./CiTaskOutcomes.ts";
 import { stripGithubLogEscapes } from "./FlakeClass.ts";
 import { GITHUB_JOB_LOG_MAX_CHARS } from "./JobLog.ts";
-import { ciRanToAKillLimit } from "./LaneTimings.ts";
+import { ciRanToAKillLimit } from "./WorkflowJobs.ts";
 import type { Item } from "@beep/gate-report/Item";
 import type { RunOutcome } from "@beep/gate-report/Vocabulary";
 import type { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";

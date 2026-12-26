@@ -28,8 +28,8 @@ const $I = $RepoCliId.create("internal/github/FlakeClass");
  * checker threads and tipping a near-ceiling package over the limit — it emits
  * `error TS2589` with no file location and never reproduces standalone.
  * `ci-timeout` is a heavy or property-based suite exceeding a runner limit that
- * it clears locally in seconds. The remaining three are shape classes shared
- * with the lane-timings collector and defined in `commands/Ci/JobShape`:
+ * it clears locally in seconds. The remaining three are shape classes defined in
+ * `commands/Ci/JobShape`:
  * `setup-5xx`, `runner-loss`, and `install-failure`.
  *
  * `ts2306-not-a-module` was a member while `tsc -b`/`tsgo -b` subgraph builds

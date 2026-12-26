@@ -6,7 +6,7 @@ governs:
   - test/ci-job-budget.test.ts#JOB_KILL_LIMIT_MINUTES
   - src/commands/Quality/Tasks.ts#HOSTED_POLICY_CAPTURE_TIMEOUT_MILLIS
   - src/commands/Ci/HeavyAdmission.ts#ROUTE_READ_TIMEOUT
-  - src/commands/Ci/LaneTimings.ts#CI_RECOGNIZED_KILL_LIMIT_SECONDS
+  - src/commands/Ci/WorkflowJobs.ts#CI_RECOGNIZED_KILL_LIMIT_SECONDS
 enforcedBy:
   - test/ci-job-budget.test.ts#kills every job that is not a deploy after at most seven minutes
 ---

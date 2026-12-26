@@ -41,7 +41,6 @@ import {
 } from "./FlakeClass.ts";
 import { GithubJobLogError, readGithubJobLog } from "./JobLog.ts";
 import { githubConclusion } from "./JobShape.ts";
-import { CiWorkflowJob, CiWorkflowJobsPage, ghApiJson, githubStatusSuffix, withCiGithub } from "./LaneTimings.ts";
 import {
   decideRunnerLossRerun,
   RUNNER_LOSS_MAX_JOB_RERUNS,
@@ -56,6 +55,7 @@ import {
   runnerLossFailedJob,
   runnerLossJobHistory,
 } from "./RunnerLossRerun.ts";
+import { CiWorkflowJob, CiWorkflowJobsPage, ghApiJson, githubStatusSuffix, withCiGithub } from "./WorkflowJobs.ts";
 import type * as FileSystem from "effect/FileSystem";
 import type { RunnerLossJobHistory } from "./RunnerLossRerun.ts";
 

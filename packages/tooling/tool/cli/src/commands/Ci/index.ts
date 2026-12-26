@@ -11,18 +11,6 @@
  * @since 0.0.0
  */
 
-/**
- * @category models
- * @since 0.0.0
- */
-export * from "./Certainty.schemas.ts";
-/**
- * Public head-level certainty scorecard (`beep ci certainty`).
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Certainty.ts";
 export * from "./Ci.command.ts";
 /**
  * Public command module export.
@@ -245,20 +233,6 @@ export * from "./CiUnitTimings.schemas.ts";
  */
 export * from "./CiUnitTimings.ts";
 /**
- * Public schemas of a run's empty test legs.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./CostLedger.schemas.ts";
-/**
- * Public fold of a run's empty test legs, which `beep ci certainty` reports.
- *
- * @category use-cases
- * @since 0.0.0
- */
-export * from "./CostLedger.ts";
-/**
  * Dependency review service, live layer and verdict rendering.
  *
  * @category cli-commands
@@ -355,13 +329,6 @@ export * from "./JobBudget.schemas.ts";
  */
 export * from "./JobBudget.ts";
 /**
- * Public CI lane-timings collector export.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./LaneTimings.ts";
-/**
  * Public verification-route schemas: change atoms, footprints and task outcomes.
  *
  * @category cli-commands
@@ -394,3 +361,10 @@ export * from "./RouteFootprints.ts";
  * @since 0.0.0
  */
 export * from "./RunnerLossRerun.ts";
+/**
+ * The GitHub Actions job reads the Ci commands share.
+ *
+ * @category clients
+ * @since 0.0.0
+ */
+export * from "./WorkflowJobs.ts";

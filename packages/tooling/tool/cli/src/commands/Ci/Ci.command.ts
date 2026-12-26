@@ -20,7 +20,6 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { ciCertaintyCommand } from "./Certainty.ts";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
 import { ciAdmissionCommand } from "./CiAdmission.ts";
 import { ciBinaryClosureCommand } from "./CiBinaryClosure.ts";
@@ -39,7 +38,6 @@ import { ciUnitTimingsCommand } from "./CiUnitTimings.ts";
 import { ciDependencyReviewCommand } from "./DependencyReviewCommand.ts";
 import { ciFleetMissedEventCheckCommand } from "./FleetMissedEvent.command.ts";
 import { ciJobBudgetCommand } from "./JobBudget.command.ts";
-import { ciLaneTimingsCommand } from "./LaneTimings.ts";
 import type { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 
 const $I = $RepoCliId.create("commands/Ci/Ci.command");
@@ -377,7 +375,6 @@ export const ciCommand = Command.make("ci", {}, () =>
     "- bun run beep ci shard-overflow-preflight --webhook-url <url>",
     "- bun run beep ci workflow-lint",
     "- bun run beep ci lane <id> [flags] (or --list)",
-    "- bun run beep ci lane-timings [--runs n] [--tsv] or --window --since ISO --until ISO [--preview] [filters]",
     "- bun run beep ci local [--lanes ids] [--fast] [--affected]",
     "- bun run beep ci rerun-runner-loss --run-id <id> [--attempt n] [--max-attempt n] [--dry-run]",
     "- bun run beep ci task-outcomes --job-name <name> --out <file>",
@@ -399,8 +396,6 @@ export const ciCommand = Command.make("ci", {}, () =>
     ciFleetMissedEventCheckCommand,
     ciJobBudgetCommand,
     ciLaneCommand,
-    ciLaneTimingsCommand,
-    ciCertaintyCommand,
     ciLocalCommand,
     ciPartitionsCommand,
     ciRerunRunnerLossCommand,

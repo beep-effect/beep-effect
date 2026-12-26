@@ -17,7 +17,6 @@ When it fails, bring the named job back to [a median of 3:30](../../packages/too
 2. Do not weaken, delay or drop a check to save time. [A check leaves a job only when another job proves the same thing on the same commit](../../packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md), and the pull request names that job.
 3. Before a split, count the GitHub-hosted jobs of a full pull-request run. The ceiling is [70](../../packages/tooling/tool/cli/decisions/2026-12-24-a-full-run-asks-for-at-most-seventy-hosted-jobs.md), and no check enforces it.
 4. Give the pieces one aggregate job that keeps the check's name and fails when a piece is missing or red.
-5. When you split a required job, or change its shards, add the new layout to `CI_EFFECTIVE_LANE_SPECS` in `LaneTimings.ts`. Without it, the timing report is wrong and gives no error: a newly split job counts as failed on every green run, a shard with a new name is left out of the time, and a Lint or Docgen run with fewer shards counts as incomplete. No test compares that list with the workflows.
 
 A job that is not a deploy is killed after [seven minutes](../../packages/tooling/tool/cli/decisions/2026-12-25-every-job-but-a-deploy-is-killed-at-seven-minutes.md) at the latest; some jobs have a shorter limit.
 

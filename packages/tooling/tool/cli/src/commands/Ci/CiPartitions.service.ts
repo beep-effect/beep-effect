@@ -31,7 +31,7 @@ import {
   ParsedHostedTestUnitLog,
 } from "./CiPartitions.schemas.ts";
 import { GITHUB_JOB_LOG_MAX_CHARS, GithubJobLogError, readGithubJobLog } from "./JobLog.ts";
-import { ghApiJson } from "./LaneTimings.ts";
+import { ghApiJson } from "./WorkflowJobs.ts";
 import type { GitHubClient } from "@beep/github/GitHubClient";
 import type { Repo } from "@beep/github/Repo";
 

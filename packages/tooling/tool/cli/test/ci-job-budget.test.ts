@@ -6,7 +6,7 @@ import {
   CiJobBudgetRun,
   CiJobBudgetRunJobs,
   CiJobBudgetSample,
-  CiLaneTimingGithubClient,
+  CiWorkflowJobsClient,
   CiWorkflowJob,
   ciJobBudgetCommand,
   ciJobBudgetReport,
@@ -166,8 +166,8 @@ const measureWith = Effect.fn("CiJobBudgetTest.measureWith")(function* (
   yield* fs.writeFileString("/repo/.github/workflows/check.yml", "name: Check\n");
   return yield* measureCiJobBudget("/repo").pipe(
     Effect.provideService(
-      CiLaneTimingGithubClient,
-      CiLaneTimingGithubClient.of({
+      CiWorkflowJobsClient,
+      CiWorkflowJobsClient.of({
         getJson: Effect.fn("CiJobBudgetTest.getJson")(function* (endpoint) {
           endpoints.push(endpoint);
           const answer = answerFor(answers, endpoint);

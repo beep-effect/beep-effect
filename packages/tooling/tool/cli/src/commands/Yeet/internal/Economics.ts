@@ -6,8 +6,8 @@
  * {@link YeetEconomicsSource} reads `.beep/yeet/runs/<runId>/attempts.ndjson`
  * and orphan `verdict.json` files into normalized journals, for a fleet also
  * the workstation store of removed checkouts' journals. The pure fold
- * {@link buildYeetEconomicsReport} turns them into one row per run mode, which
- * `beep ci certainty` reads. Nothing is written to disk.
+ * {@link buildYeetEconomicsReport} turns them into one row per run mode. Nothing
+ * is written to disk.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -910,8 +910,7 @@ const isNoRunsDirectory = (error: YeetEconomicsError): boolean =>
  *
  * A checkout with no `.beep/yeet/runs` folds to an empty report rather than
  * failing. Every other {@link YeetEconomicsError} cause (a failed run-id
- * derivation, no repo root) fails the read. `beep ci certainty --fleet` reads
- * its local publish and verify row through this.
+ * derivation, no repo root) fails the read.
  *
  * **Example** (Build the collector effect)
  *

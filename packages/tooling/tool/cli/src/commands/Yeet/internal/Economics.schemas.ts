@@ -467,10 +467,6 @@ export class EconomicsReviewLane extends S.Opaque<EconomicsReviewLane, { readonl
 /**
  * The run-mode durations folded from the attempt journals of one scope.
  *
- * **Details**
- *
- * `beep ci certainty` reads its local publish and verify row from these rows.
- *
  * **Example** (A scope with no attempt)
  *
  * ```ts

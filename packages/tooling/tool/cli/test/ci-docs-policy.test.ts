@@ -395,9 +395,9 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   [".github/actions/fetch-beep-ci/action.yml", CI_RELEVANCE_LANE_VALUES],
   [".github/actions/setup-monorepo-ci/action.yml", CI_RELEVANCE_LANE_VALUES],
   ["packages/tooling/tool/cli/src/commands/Ci/DependencyReview.ts", ["codegen", "sast", "security"]],
-  // The hosted GitHub policy reads run through the CLI closure (LaneTimings' client layer, the
+  // The hosted GitHub policy reads run through the CLI closure (WorkflowJobs' client layer, the
   // GitHub driver's transport), so Security runs on those sources too.
-  ["packages/tooling/tool/cli/src/commands/Ci/LaneTimings.ts", ["codegen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Ci/WorkflowJobs.ts", ["codegen", "sast", "security"]],
   ["packages/drivers/github/src/internal/octokit.ts", ["codegen", "sast", "security"]],
   ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "sast", "security"]],
   // Dependency review reads every manifest GitHub's dependency graph recognizes.
