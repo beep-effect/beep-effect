@@ -6,10 +6,9 @@
  *
  * **Details**
  *
- * The field carries the corepack pin triple, and this module shares BOTH of the
- * strict pieces with `@beep/npm-spec`'s `PackageManagerPin` rather than
- * re-deriving them: the integrity half is npm's `CorepackIntegrityHash`, and
- * the version half IS `@beep/semver`'s `SemVer.PinnableVersionString` —
+ * The field carries the corepack pin triple, and this module re-derives neither
+ * of the strict pieces: the integrity half is `@beep/npm-spec`'s
+ * `CorepackIntegrityHash`, and the version half IS `@beep/semver`'s `SemVer.PinnableVersionString` —
  * the shared "exact version, no build metadata, no surrounding whitespace"
  * schema, whose parse is the same strict one corepack performs with
  * `semver.valid` (minus the trim: a padded version is a typed failure here).
@@ -55,14 +54,10 @@ const invalid: {
 /**
  * **Details**
  *
- * The same `<name>@<version>[+<integrity>]` triple `@beep/npm-spec`'s
- * `PackageManagerPin` models, in its `package.json` field form. Both share the
- * strict pieces — the version is `@beep/semver`'s
- * `SemVer.PinnableVersionString` (decode rules through `SemVer.isPinnable`),
- * the integrity is npm's `CorepackIntegrityHash` — and
- * both apply the first-`+`-is-integrity rule. Reach for the pin when
- * provisioning a package manager; reach for this class when reading or writing
- * the manifest field.
+ * The `<name>@<version>[+<integrity>]` triple in its `package.json` field form.
+ * The version is `@beep/semver`'s `SemVer.PinnableVersionString` (decode rules
+ * through `SemVer.isPinnable`), the integrity is npm's `CorepackIntegrityHash`,
+ * and the first `+` starts the integrity.
  *
  * **The one deliberate divergence is the name grammar**, and it points this
  * way: the pin closes the set to the four managers the kit can provision

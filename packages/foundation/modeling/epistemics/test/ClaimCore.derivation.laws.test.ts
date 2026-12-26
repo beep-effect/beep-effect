@@ -1,6 +1,5 @@
-import { makeDocumentCodec } from "@beep/annotation/AnnotationDocument";
-import { AnnotationId } from "@beep/annotation/AnnotationId";
-import { DocumentKinds, Sentence, TextDocument } from "@beep/annotation/Kinds";
+import { AnnotationId, RunEntityId } from "@beep/annotation/AnnotationId";
+import { Generation } from "@beep/annotation/Generation";
 import { ClaimCoreInvalid, ClaimPreimage } from "@beep/epistemics/ClaimCore";
 import { ClaimId } from "@beep/epistemics/ClaimCore.schema";
 import { AppendResult } from "@beep/epistemics/ClaimLog.schema";
@@ -34,6 +33,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import golden from "./fixtures/claim-core-v1.json" with { type: "json" };
 import { activity, arrows, Claims, Core, coreAt } from "./support/Claims.ts";
+import type { AnnotationDocumentView } from "@beep/annotation/AnnotationDocument";
 import type { ClaimLogEntry } from "@beep/epistemics/ClaimLog";
 
 const id = (hex: string) => ClaimId.make(`sha256:${Str.repeat(64)(hex)}`);
@@ -50,7 +50,6 @@ const source = SourceTextIdentity.make({
 });
 const CoreJson = S.toCodecJson(Core);
 const RecordJson = S.toCodecJson(Claims.ClaimRecord);
-const codec = makeDocumentCodec({ schema: TextDocument, kinds: DocumentKinds });
 const reason = <A, E>(result: Result.Result<A, E>) =>
   Result.isFailure(result) && S.is(ClaimCoreInvalid)(result.failure) ? result.failure.reason : "success";
 const outcome = <A, E, R>(effect: Effect.Effect<A, E, R>) => effect.pipe(Effect.result, Effect.map(reason));
@@ -125,14 +124,13 @@ it.layer(Digest.layerWebCrypto, { timeout: "30 seconds" })("immutable claim iden
     })
   );
   it.effect.prop(
-    "L4-3 minted derivations are acyclic and separate challenges may cycle",
+    "L4-3 minted derivations are acyclic",
     [S.Int.check(S.isBetween({ minimum: 2, maximum: 12 }))],
     ([size]) =>
       Effect.gen(function* () {
         let parents = HashSet.empty<ClaimId>();
         let log: ReadonlyArray<ClaimLogEntry> = [];
         const records: Array<typeof Claims.ClaimRecord.Type> = [];
-        const claims: Array<ClaimId> = [];
         for (const n of A.range(1, size)) {
           const core = coreAt({ at: n, subject: n, scope: "fixture", parents });
           const claim = yield* arrows.mint(core);
@@ -141,7 +139,6 @@ it.layer(Digest.layerWebCrypto, { timeout: "30 seconds" })("immutable claim iden
           expect(appended._tag).toBe("Appended");
           log = appended.log;
           records.push(record);
-          claims.push(claim);
           parents = HashSet.make(claim);
         }
         const graph = Graph.directed<ClaimId, string>((graph) => {
@@ -163,20 +160,6 @@ it.layer(Digest.layerWebCrypto, { timeout: "30 seconds" })("immutable claim iden
           );
         });
         expect(Graph.isAcyclic(graph)).toBe(true);
-        const left = O.getOrThrow(A.head(claims));
-        const right = O.getOrThrow(A.last(claims));
-        expect(
-          Claims.Challenge.cases.ByActivity.make({ from: left, to: right, kind: "rebut", generatedBy: activity }).from
-        ).toBe(left);
-        expect(
-          Claims.Challenge.cases.ByPerson.make({
-            from: right,
-            to: left,
-            kind: "undercut",
-            actor: "fixture",
-            at: DateTime.makeUnsafe(0),
-          }).from
-        ).toBe(right);
       })
   );
   it.effect("L4-3 production appends refuse missing and later derivation parents", () =>
@@ -213,15 +196,20 @@ it.layer(Digest.layerWebCrypto, { timeout: "30 seconds" })("immutable claim iden
         );
         const anchored = Anchored.make({ receipt: toTextAnchorVerificationReceipt(proof) });
         const occurrence = yield* mintOccurrenceId(anchored);
-        const document = yield* codec.assemble({
-          text: source,
-          generation: { activity, at: O.none() },
-          anchors: [anchored],
-          annotations: [
-            DocumentKinds.Sentence.case.make({ targets: HashSet.make(occurrence), body: Sentence.make({}) }),
-          ],
+        const annotation = AnnotationId.make(id("a"));
+        const generation = Generation.make({
+          run: RunEntityId.make(id("b")),
+          content: annotation,
+          activity,
+          at: O.none(),
         });
-        const candidates = document.annotations.pipe(HashMap.keys, HashSet.fromIterable);
+        const document: AnnotationDocumentView = {
+          text: source,
+          anchors: HashMap.make([occurrence, anchored]),
+          annotations: HashMap.make([annotation, { _tag: "Sentence", targets: HashSet.make(occurrence), body: {} }]),
+          attribution: HashMap.make([annotation, HashSet.make(generation)]),
+        };
+        const candidates = HashSet.make(annotation);
         const core = Core.make({ ...coreAt({ at: 10 }), supportAtCreation: HashSet.make(occurrence) });
         const options = {
           core,

@@ -19,6 +19,15 @@ it.layer(ActionEnvironment.layerFrom({ X: "", RUNNER_DEBUG: "0" }).pipe(Layer.pr
     })
   );
 });
+it.layer(ActionEnvironment.layer.pipe(Layer.provide(MemoryFileSystem.layer)), { timeout: "30 seconds" })((it) => {
+  it.effect("the live layer reads the environment of the process", () =>
+    Effect.gen(function* () {
+      const env = yield* ActionEnvironment;
+      const underVitest = yield* env.get("VITEST");
+      assert.strictEqual(underVitest, "true");
+    })
+  );
+});
 it.effect("malformed environment diagnostics allow missing detail", () =>
   Effect.sync(() => {
     assert.strictEqual(

@@ -28,12 +28,11 @@ Why it matters:
 
 ## 2. Defaults and Normalization in the Schema
 
-Files:
+File:
 
 - `packages/foundation/modeling/md/src/Md.model.ts`
-- `packages/foundation/modeling/md/src/Md.parse.ts`
 
-Use these files when you need:
+Use this file when you need:
 
 - default behavior encoded directly in the schema
 - constructor defaults and decoding defaults kept next to the field definition
@@ -113,7 +112,6 @@ Why it matters:
 File:
 
 - `packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.schemas.ts`
-- `packages/tooling/tool/cli/src/commands/CreatePackage/TsMorphIntegrationService.ts`
 
 Use this file when you need:
 
@@ -124,7 +122,6 @@ Use this file when you need:
 What to copy:
 
 - `VersionCategoryReport`
-- `TsMorphMutation`
 
 Why it matters:
 

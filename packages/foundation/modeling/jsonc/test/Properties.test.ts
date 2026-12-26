@@ -21,8 +21,6 @@ import {
   JsoncStringifyError,
   JsoncStringifyErrorCode,
   JsoncStringifyOptions,
-  JsoncVisitor,
-  JsoncVisitorEvent,
 } from "@beep/jsonc";
 import {
   JsoncCanonicalizeError,
@@ -37,32 +35,15 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { commentsRejected, decodeJson, jsonEquivalent, members, parseJson, reverseKeys } from "./support/JsonValues.ts";
+import { commentsRejected, decodeJson, jsonEquivalent, parseJson, reverseKeys } from "./support/JsonValues.ts";
 
 const runs = { arbitrary: fcRuns(100) };
 
 const compact = JsoncStringifyOptions.make({ tabSize: 0 });
-const leaves = (value: unknown): number =>
-  A.isArray(value) || P.isObject(value) ? A.reduce(members(value), 0, (count, [, item]) => count + leaves(item)) : 1;
-
-const at = (value: unknown, path: JsoncPath): O.Option<unknown> =>
-  A.reduce(path, O.some(value), (current, segment) =>
-    O.flatMap(current, (node) => {
-      if (P.isString(segment)) {
-        return P.isObject(node) ? R.get(node, segment) : O.none();
-      }
-      return A.isArray(node) ? A.get(node, segment) : O.none();
-    })
-  );
-
-const lineBreaks = (text: string): number => Str.split(text, "\n").length - 1;
-
 const decorateBetweenTokensWithCommentsAndTrailingCommas = (json: string): string =>
   `// lead\n${pipe(json, Str.replace(/\n(\s*[}\]])/g, ",\n$1"), Str.replaceAll("\n", "\n/* c */"))} /* tail */`;
 
@@ -162,7 +143,6 @@ describe("jsonc property floor (effected-port goal 11.4, D10), not repeating the
     roundTrips("JsoncPath", JsoncPath);
     roundTrips("JsoncNodeType", JsoncNodeType);
     roundTrips("JsoncNode", JsoncNode);
-    roundTrips("JsoncVisitorEvent", JsoncVisitorEvent);
   });
 
   describe("string codecs round-trip", () => {
@@ -303,33 +283,6 @@ describe("jsonc property floor (effected-port goal 11.4, D10), not repeating the
           assertTrue(Jsonc.equals(text, stringify11));
           assertTrue(Jsonc.equalsValue(text, value));
           assertFalse(Jsonc.equalsValue(text, [value]));
-        }),
-      runs
-    );
-
-    it.effect.prop(
-      "the visitor reports every comment, no error, and each literal the parser reads at its path",
-      [Arbitrary.schema(S.Json), Arbitrary.schema(JsoncStringifyOptions)],
-      ([value, rendering]) =>
-        Effect.gen(function* () {
-          const json = yield* Jsonc.stringify(value, rendering);
-          const text = decorateBetweenTokensWithCommentsAndTrailingCommas(json);
-          const parsed = yield* Jsonc.parse(text);
-          const parsedTree12 = yield* Jsonc.parseTree(text);
-          const root = yield* Effect.fromOption(parsedTree12);
-          const events = yield* Stream.runCollect(JsoncVisitor.visit(text));
-          assert.deepStrictEqual(A.filter(events, JsoncVisitorEvent.guards.Error), []);
-          assert.strictEqual(
-            A.filter(events, JsoncVisitorEvent.guards.Comment).length,
-            2 + lineBreaks(json),
-            "the decoration adds a lead comment, one comment per line break and a tail comment"
-          );
-          const literals = A.filter(events, JsoncVisitorEvent.guards.LiteralValue);
-          assert.strictEqual(literals.length, leaves(value));
-          for (const literal of literals) {
-            assertSome(at(parsed, literal.path), literal.value);
-            assertSome(root.pathAt(literal.offset), literal.path);
-          }
         }),
       runs
     );

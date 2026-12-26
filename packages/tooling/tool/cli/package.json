@@ -198,7 +198,6 @@
     "@beep/package-json": "workspace:^",
     "@beep/palantiri": "workspace:^",
     "@beep/pdf-tools": "workspace:^",
-    "@beep/rdf": "workspace:^",
     "@beep/repo-cli-kit": "workspace:^",
     "@beep/repo-configs": "workspace:^",
     "@beep/repo-docgen": "workspace:^",

@@ -32,7 +32,6 @@ import oipSitemap from "@/app/sitemap";
 import { BackToTop } from "@/components/BackToTop";
 import { ContactForm } from "@/components/ContactForm";
 import { HERO_ROTATE_MS, HeroVideo } from "@/components/HeroVideo";
-import { OipThemeProvider } from "@/components/OipThemeProvider";
 import { oipRedirects } from "@/config/OipRedirects";
 import {
   ContactSubmission,
@@ -529,16 +528,6 @@ describe("@beep/oip-web", { concurrent: false }, () => {
         expect(fetchSpy).not.toHaveBeenCalled();
         return value;
       });
-  });
-
-  it("provides an optional OIP MUI theme override provider", () => {
-    render(
-      <OipThemeProvider>
-        <Button>OIP themed child</Button>
-      </OipThemeProvider>
-    );
-
-    expect(screen.getByRole("button", { name: "OIP themed child" })).toBeDefined();
   });
 
   it("drives the back-to-top control from Atom-managed scroll state", ({ onTestFinished }) => {

@@ -260,9 +260,8 @@ acceptance test.
 | `@beep/identity/Term` | Declared terms, namespaces, bindings, deprecations, registry shards, the term snapshot and `snapshotViolations`. |
 | `@beep/identity/Authority` | `IdentityAuthority`, the root of the internal namespaces. |
 | `@beep/identity/Vocab` | Literal CURIE and IRI types over a vocabulary shape. |
-| `@beep/identity/Iri` | RFC 3987 IRI, IRI-reference, relative-reference, and absolute-IRI schemas. |
-| `@beep/identity/PnLocal` | Turtle local-name parsing and safe name emission. |
-| `@beep/identity/Fibered` | Schema-validated discrete families and their section metadata. |
+| `@beep/identity/Iri` | RFC 3987 IRI schema. |
+| `@beep/identity/PnLocal` | Turtle local names and prefixes that need no escape. |
 
 ## Maintaining package registration
 

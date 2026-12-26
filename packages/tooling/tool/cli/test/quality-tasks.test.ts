@@ -8146,7 +8146,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "--maxWorkers=1",
         ]);
         const mixed = A.filter(shards, (shard) => A.length(shard.packageNames) > 1);
-        expect(A.length(mixed)).toBe(9);
+        expect(A.length(mixed)).toBe(8);
         expect(A.every(mixed, (shard) => shard.weightSeconds < coverageScopeWeightSeconds(["@beep/repo-cli"]))).toBe(
           true
         );

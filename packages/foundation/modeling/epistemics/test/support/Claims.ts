@@ -1,7 +1,9 @@
 import { makeClaimArrows } from "@beep/epistemics/ClaimCore";
 import { makeClaimCore } from "@beep/epistemics/ClaimCore.schema";
+import { ClaimLogEntry } from "@beep/epistemics/ClaimLog.schema";
 import { $EpistemicsId } from "@beep/identity/packages";
 import { ActivityId } from "@beep/schema/ContentHash";
+import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
@@ -30,8 +32,6 @@ export const Claims = makeClaimCore({
     logicalKey: (p) => `subject:${p.subject}`,
     scope: S.NonEmptyString,
     principal: S.NonEmptyString,
-    action: S.NonEmptyString,
-    revision: S.NonEmptyString,
   },
 });
 
@@ -110,3 +110,18 @@ export const coreAt = ({
     knowledgeStart: DateTime.makeUnsafe(at),
     scope,
   });
+
+/**
+ * Checked fixtures' projection log at explicit native generation end zero.
+ * **Example** (Inspect log construction)
+ * ```ts
+ * import { logOf } from "./Claims"
+ * console.log(logOf([]))
+ * ```
+ * @category testing
+ * @since 0.0.0
+ */
+export const logOf = (records: ReadonlyArray<typeof Claims.ClaimRecord.Type>) =>
+  A.map(records, (record) =>
+    ClaimLogEntry.make({ ...record.core, claim: record.claim, generatedAt: DateTime.makeUnsafe(0) })
+  );

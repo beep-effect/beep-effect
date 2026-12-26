@@ -1,7 +1,7 @@
 import { ConfigEventPayload, ConfigEvents } from "@beep/config-file/ConfigEvent";
 import { ConfigFile } from "@beep/config-file/ConfigFile";
 import { ConfigResolver } from "@beep/config-file/ConfigResolver";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
@@ -44,7 +44,7 @@ const readLayer = (files: Record<string, string>, resolvers = [ConfigResolver.ex
     sharedEventsLayer,
     ConfigFile.layer(AppConfig, {
       schema: AppShape,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       resolvers,
       strategy: MergeStrategy.layeredMerge<AppShape>(),
       events: ConfigEvents,
@@ -56,7 +56,7 @@ const writeLayer = (host: RecordingFs, defaultPath: string) =>
     sharedEventsLayer,
     ConfigFile.layer(AppConfig, {
       schema: AppShape,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       resolvers: [ConfigResolver.explicitPath("/app/.apprc")],
       strategy: MergeStrategy.firstMatch<AppShape>(),
       defaultPath: Effect.succeed(defaultPath),
@@ -283,7 +283,7 @@ describe("ConfigEvent failure variants carry structured errors", () => {
 describe("ConfigEvents opt-in", () => {
   const noEventsLayer = ConfigFile.layer(AppConfig, {
     schema: AppShape,
-    codec: JsonCodec,
+    codec: JsoncCodec,
     resolvers: [ConfigResolver.explicitPath("/app/.apprc")],
     strategy: MergeStrategy.firstMatch<AppShape>(),
   }).pipe(Layer.provide(Layer.mergeAll(MemoryFileSystem.layerWith({ "/app/.apprc": `{"port":8080}` }), Path.layer)));
@@ -326,7 +326,7 @@ describe("ConfigEvents opt-in", () => {
       }),
       ConfigFile.layer(AppConfig, {
         schema: AppShape,
-        codec: JsonCodec,
+        codec: JsoncCodec,
         resolvers: [ConfigResolver.explicitPath("/app/.apprc")],
         strategy: MergeStrategy.firstMatch<AppShape>(),
         events: ConfigEvents,

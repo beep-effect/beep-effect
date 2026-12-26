@@ -1,6 +1,6 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { $MarkdownId } from "@beep/identity/packages";
-import * as Mdx from "@beep/markdown/MarkdownMdx";
+import * as Mdx from "@beep/markdown/internal/nodes";
 import * as Node from "@beep/markdown/MarkdownNode";
 import {
   Blockquote,

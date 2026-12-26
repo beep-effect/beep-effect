@@ -19,8 +19,6 @@
  * LenientManifest    — shape-lenient discovery/sniffing: malformed fields
  * degrade to absence (kept in `rest`, reported on
  * `issues`) instead of failing the document.
- * `@beep/npm-spec` Manifest — shape-blind outside the four dependency fields,
- * for mid-build resolution.
  * PackageJsonFormat  — decode-free text path: anything syntactically JSON.
  *
  * @packageDocumentation
@@ -58,7 +56,7 @@ const $I = $PackageJsonId.create("PackageManifest");
  * For tolerance of malformed fields, use the shape-lenient `LenientManifest`
  * discovery tier — which degrades them to absence, preserved in `rest` and
  * reported on `issues` — or the decode-free {@link PackageJsonFormat} text
- * path (or `@beep/npm-spec`'s shape-blind `Manifest`); here, silently carrying
+ * path; here, silently carrying
  * a value the type claims to have validated would be a lie, and silently
  * dropping it would break round-trip fidelity.
  *

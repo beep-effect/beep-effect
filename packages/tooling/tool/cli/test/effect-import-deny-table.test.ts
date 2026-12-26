@@ -73,11 +73,6 @@ const EXPECTED_ALLOWLISTS: ReadonlyArray<{
   },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/toml/test/**"], allowed: ["smol-toml"] },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/glob/test/**"], allowed: ["minimatch"] },
-  {
-    config: "biome.jsonc",
-    includes: ["packages/foundation/capability/config-file/test/conformance/**"],
-    allowed: ["smol-toml"],
-  },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/managed-section/test/**"], allowed: ["immer"] },
   { config: "packages/foundation/modeling/toml/biome.jsonc", includes: ["test/**"], allowed: ["smol-toml"] },
 ];

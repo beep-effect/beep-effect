@@ -1,4 +1,4 @@
-import { CliAudience, CliFailure, CliRuntime, Render } from "@beep/cli-kit";
+import { CliFailure, CliRuntime, Render } from "@beep/cli-kit";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -329,12 +329,11 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
         error: (...args: ReadonlyArray<unknown>) => err.push(pipe(args, A.map(String), A.join(" "))),
       });
       const tool = Command.make("tool").pipe(
-        Command.withSharedFlags(CliAudience.flags()),
         Command.withSubcommands([
           Command.make("go", {}, () => Effect.failCause(failedUnder(chain({ app: APP, kit: KIT })))),
         ])
       );
-      yield* CliRuntime.main(CliAudience.runWith(tool, { version: "1.0.0" })(["--agent", "go"]), {
+      yield* CliRuntime.main(Command.runWith(tool, { version: "1.0.0" })(["go"]), {
         platform,
         env: {
           ...(spans === undefined ? {} : { spans }),
@@ -356,7 +355,7 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
       return A.join(err, "\n");
     });
 
-    it.effect("defaults to app and keeps the setting through an audience flag's rewrite of the report", () =>
+    it.effect("defaults to app, and all and off reach the report", () =>
       Effect.gen(function* () {
         const byDefault = yield* runTool(undefined);
         assert.include(byDefault, "Config validation failed");

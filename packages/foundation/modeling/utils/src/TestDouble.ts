@@ -9,8 +9,7 @@
  * and the wording lives here once so every package's doubles report it the
  * same way. Both behaviours raise {@link UnstubbedMemberError}: {@link unstubbed}
  * builds members that die as effects, and {@link unstubbedFor} builds members
- * that throw synchronously when called, with {@link unstubbedShapeFor}
- * filling a whole double from a member record.
+ * that throw synchronously when called.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -19,7 +18,6 @@
 import { defect } from "@beep/identity/Defect";
 import { $UtilsId } from "@beep/identity/packages";
 import * as Effect from "effect/Effect";
-import * as R from "effect/Record";
 import * as S from "effect/Schema";
 
 const $I = $UtilsId.create("TestDouble");
@@ -187,70 +185,3 @@ export const unstubbedFor =
     const used = access === "read" ? `${member} was read` : `${member}() was called`;
     return defect(UnstubbedMemberError.make({ message: `${service}.makeTest: ${used} but not stubbed — ${hint}.` }));
   };
-
-/**
- * How an unstubbed member of a whole test-double shape fails: a function that
- * throws when called, or an effect that dies when run.
- *
- * **Example** (Validate a member kind)
- *
- * ```ts
- * import { UnstubbedMember } from "@beep/utils/TestDouble"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(UnstubbedMember)("effect")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const UnstubbedMember = S.Literals(["call", "effect"]).pipe(
-  $I.annoteSchema("UnstubbedMember", {
-    description: "How an unstubbed member fails: a function that throws when called, or an effect that dies when run.",
-  })
-);
-
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type UnstubbedMember = typeof UnstubbedMember.Type;
-
-/**
- * Build a whole test-double shape whose every member fails through
- * {@link unstubbedFor}.
- *
- * **Details**
- *
- * `members` names every key of the shape (the mapped type makes the record
- * exhaustive) and how it fails: a `"call"` member becomes a function that
- * throws, an `"effect"` member an effect that dies when run. A service's
- * `makeTest` spreads its overrides over the result. The final assertion is the
- * one place the member record meets the service's own signatures; a thrower
- * returns `never`, which every member signature accepts.
- *
- * **Example** (Build an all-unstubbed double)
- *
- * ```ts
- * import { unstubbedShapeFor } from "@beep/utils/TestDouble"
- * import * as Effect from "effect/Effect"
- *
- * interface CacheShape {
- *   readonly save: (key: string) => Effect.Effect<void>
- *   readonly size: Effect.Effect<number>
- * }
- *
- * const cache = unstubbedShapeFor({ service: "Cache" })<CacheShape>({ save: "call", size: "effect" })
- * console.log(Effect.isEffect(cache.size)) // true
- * ```
- *
- * @category testing
- * @since 0.0.0
- */
-export const unstubbedShapeFor = (target: UnstubbedTarget.Encoded) => {
-  const thrower = unstubbedFor(target);
-  const memberOf = (kind: UnstubbedMember, member: string) =>
-    kind === "effect" ? Effect.suspend((): Effect.Effect<never> => thrower(member)) : () => thrower(member);
-  return <Shape extends object>(members: { readonly [K in keyof Shape & string]-?: UnstubbedMember }): Shape =>
-    R.map(members, memberOf) as unknown as Shape;
-};

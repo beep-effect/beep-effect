@@ -5,7 +5,6 @@ import {
   InvalidOutputNameError,
   OutputEncodeError,
   RunnerFileUnavailableError,
-  Secret,
 } from "@beep/github-actions";
 import { $GithubActionsId } from "@beep/identity/packages";
 import { MemoryFileSystem } from "@beep/memfs";
@@ -19,12 +18,12 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { dual, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import { deliberatelyInvalid } from "./support/deliberatelyInvalid.ts";
+import { commandLines, isCommand } from "./support/runnerCommands.ts";
 import type { ActionOutputError } from "@beep/github-actions";
 
 const $I = $GithubActionsId.create("test/ActionOutputs.test");
@@ -314,46 +313,9 @@ describe("ActionOutputs", () => {
   });
 
   describe("layerDetached", () => {
-    const S3_SIGNING_SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY";
-
     const consoleTranscript = Effect.map(Effect.zip(TestConsole.logLines, TestConsole.errorLines), ([logs, errors]) =>
       Result.getOrThrowWith(S.encodeResult(Json)([...logs, ...errors]), (error) => error)
     );
-    it.layer(ActionOutputs.layerDetached, { timeout: "30 seconds" })((it) => {
-      it.effect("the incident, as regression: a signing secret never reaches a detached worker's log", () =>
-        Effect.gen(function* () {
-          const key = yield* Secret.forSigning(Redacted.make(S3_SIGNING_SECRET));
-          assert.strictEqual(
-            key,
-            S3_SIGNING_SECRET,
-            "under layerDetached an S3-style signer declassifying via Secret.forSigning still gets raw HMAC bytes"
-          );
-          const captured1 = yield* consoleTranscript;
-          assert.notInclude(
-            captured1,
-            S3_SIGNING_SECRET,
-            "a detached worker's stdout is a log no runner parses, so a mask masks nothing and writes the plaintext"
-          );
-        })
-      );
-    });
-
-    {
-      const files = runnerFiles();
-      it.layer(outputLayer(files), { timeout: "30 seconds" })((it) => {
-        it.effect("the control: the REAL layer writes ::add-mask::<plaintext> — the shipped inversion", () =>
-          Effect.gen(function* () {
-            yield* Secret.forSigning(Redacted.make(S3_SIGNING_SECRET));
-            const captured2 = yield* consoleTranscript;
-            assert.include(
-              captured2,
-              `::add-mask::${S3_SIGNING_SECRET}`,
-              "a uses: step's runner consumes this line; under ActionOutputs.layer in a detached worker it is the leak"
-            );
-          })
-        );
-      });
-    }
     it.layer(ActionOutputs.layerDetached, { timeout: "30 seconds" })((it) => {
       it.effect("setSecret is a silent no-op — the value must not be written anywhere", () =>
         Effect.gen(function* () {
@@ -400,6 +362,26 @@ describe("ActionOutputs", () => {
             "::error::",
             "::error:: means nothing in a worker's log file; emitting it would pretend a runner is listening"
           );
+        })
+      );
+    });
+    it("the oracle flags real commands and a mid-line legacy form (positive controls)", () => {
+      for (const real of ["::error::x", "::group::y", "prefix ##[error]y"]) assert.isTrue(isCommand(real), real);
+      assert.isFalse(isCommand("fine ## heading"));
+    });
+    it.layer(ActionOutputs.layerDetached, { timeout: "30 seconds" })((it) => {
+      it.effect("the setFailed message cannot start a command or hold ##[", () =>
+        Effect.gen(function* () {
+          const outputs = yield* ActionOutputs;
+          yield* outputs.setFailed("bad\n::error::x ##[stop-commands]y");
+          const errorLines4 = yield* TestConsole.errorLines;
+          const errors = A.map(errorLines4, String);
+          assert.deepStrictEqual(
+            commandLines(A.join(errors, "\n")),
+            [],
+            Result.getOrThrowWith(S.encodeResult(Json)(errors), (error) => error)
+          );
+          assert.isAbove(errors.length, 0);
         })
       );
     });

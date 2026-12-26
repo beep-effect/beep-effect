@@ -1,6 +1,6 @@
 # @beep/package-json
 
-package.json manifests as Effect schemas: typed fields, a lossless rest catch-all, canonical formatting, edits, validation and file IO
+package.json manifests as Effect schemas: typed fields, a lossless rest catch-all, canonical formatting, edits and file IO
 
 ## Surface
 

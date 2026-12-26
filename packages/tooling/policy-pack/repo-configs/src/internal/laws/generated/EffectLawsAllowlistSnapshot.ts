@@ -94,25 +94,9 @@ export const ALLOWLIST_SNAPSHOT = {
     },
     {
       "rule": "beep-laws/no-native-runtime",
-      "file": "packages/foundation/ui-system/ui/src/components/banner.tsx",
-      "kind": "object-method",
-      "reason": "The shadcn React banner component composes slot props with Object.assign at the UI boundary to preserve upstream component semantics.",
-      "owner": "@beep/ui-system",
-      "issue": "UI-SHADCN-SLOT-PROP-COMPOSITION"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
       "file": "packages/foundation/ui-system/ui/src/components/dialog.tsx",
       "kind": "object-method",
       "reason": "The shadcn React dialog component composes slot props with Object.assign at the UI boundary to preserve upstream component semantics.",
-      "owner": "@beep/ui-system",
-      "issue": "UI-SHADCN-SLOT-PROP-COMPOSITION"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
-      "file": "packages/foundation/ui-system/ui/src/components/dropdown-menu.tsx",
-      "kind": "object-method",
-      "reason": "The shadcn React dropdown menu component composes slot props with Object.assign at the UI boundary to preserve upstream component semantics.",
       "owner": "@beep/ui-system",
       "issue": "UI-SHADCN-SLOT-PROP-COMPOSITION"
     },

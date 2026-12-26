@@ -7,7 +7,9 @@
  * architecture (the `beep/no-global-process-runtime` lint rule allowlists it).
  * Effect code injects {@link HostProcessPlatform} or
  * {@link HostProcessArchitecture}; sync code and tests import
- * {@link currentHostPlatform} or {@link currentHostArchitecture}.
+ * {@link currentHostPlatform} or {@link currentHostArchitecture}. The reads go
+ * through `globalThis`, never a bare `process` identifier, so a browser bundle
+ * can load this module.
  *
  * @since 0.0.0
  * @packageDocumentation
@@ -20,12 +22,6 @@ import * as O from "effect/Option";
 
 const $I = $RepoUtilsId.create("HostProcess");
 
-/**
- * Host process handle read through `globalThis` (never a bare `process`
- * identifier) so evaluating this module — and the `@beep/utils` barrel — is
- * safe in browser bundles, where the global is absent. Mirrors the lazy
- * `globalThis.process?.getBuiltinModule` idiom in `Path.ts` / `FileSystem.ts`.
- */
 const hostProcess = O.fromUndefinedOr<{ readonly platform?: string; readonly arch?: string }>(globalThis.process);
 
 const hostPlatform = O.flatMapNullishOr(hostProcess, (host) => host.platform);

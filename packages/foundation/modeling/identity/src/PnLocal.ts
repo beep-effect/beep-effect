@@ -1,20 +1,18 @@
 /**
- * Turtle PN_LOCAL parser-side helpers and safe emission fallback.
+ * Turtle local names and prefixes that need no escape.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
 import * as A from "effect/Array";
-import { constant, dual } from "effect/Function";
+import { constant } from "effect/Function";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Str from "effect/String";
 
-const PN_LOCAL_ESCAPABLE = "_~.-!$&'()*+,;=/?#@%";
-const HEX = /^[0-9A-Fa-f]$/;
 // These bounded patterns generate grammar-valid names; the public validators below
 // retain the full, unbounded acceptance rules.
 const pnBaseRange =
@@ -25,22 +23,12 @@ const pnCharsRange = `${pnBaseRange}_0-9\\-\\u00B7\\u0300-\\u036F\\u203F-\\u2040
 const pnLocalFirst = `[${pnBaseRange}_:0-9]`;
 const pnLocalMiddle = `[${pnCharsRange}.:]`;
 const pnLocalFinal = `[${pnCharsRange}:]`;
-const pnEscapedUnit = "(?:%[0-9A-Fa-f]{2}|\\\\[_~.\\-!$&'()*+,;=/?#@%])";
 const SafePnLocalArbitrary = S.String.check(
   S.isPattern(new RegExp(`^${pnLocalFirst}(?:${pnLocalMiddle}{0,38}${pnLocalFinal})?$`, "u"))
 );
 const SafePnPrefixArbitrary = S.String.check(
   S.isPattern(new RegExp(`^[${pnBaseRange}](?:[${pnCharsRange}.]{0,38}[${pnCharsRange}])?$`, "u"))
 );
-const EscapedPnLocalArbitrary = S.String.check(
-  S.isPattern(
-    new RegExp(
-      `^(?:${pnLocalFirst}|${pnEscapedUnit})(?:(?:${pnLocalMiddle}|${pnEscapedUnit}){0,38}(?:${pnLocalFinal}|${pnEscapedUnit}))?$`,
-      "u"
-    )
-  )
-);
-const IriReferenceUnsafeCharacter = /[\u0000-\u0020<>"{}|^`\\]/u;
 
 const codePointOf = (character: string): number | undefined => O.getOrUndefined(Str.codePointAt(0)(character));
 
@@ -50,8 +38,6 @@ const isDigit = (character: string): boolean => {
   const codePoint = codePointOf(character);
   return codePoint !== undefined && isBetween(codePoint, 0x30, 0x39);
 };
-
-const isHex = (character: string): boolean => HEX.test(character);
 
 const isPnCharsBase = (character: string): boolean => {
   const codePoint = codePointOf(character);
@@ -89,22 +75,19 @@ const isPnChars = (character: string): boolean => {
   );
 };
 
-const isEscapable = (character: string): boolean =>
-  character.length === 1 && Str.includes(character)(PN_LOCAL_ESCAPABLE);
-
 const isSafeFirst = (character: string): boolean => isPnCharsU(character) || character === ":" || isDigit(character);
 
 const isSafeMiddle = (character: string): boolean => isPnChars(character) || character === "." || character === ":";
 
 const isSafeFinal = (character: string): boolean => isPnChars(character) || character === ":";
 
-const acceptsFirstMiddleFinal = <Unit>(
-  units: ReadonlyArray<Unit>,
-  isFirst: (unit: Unit) => boolean,
-  isMiddle: (unit: Unit) => boolean,
-  isFinal: (unit: Unit) => boolean
+const acceptsFirstMiddleFinal = (
+  characters: ReadonlyArray<string>,
+  isFirst: (character: string) => boolean,
+  isMiddle: (character: string) => boolean,
+  isFinal: (character: string) => boolean
 ): boolean =>
-  A.matchLeft(units, {
+  A.matchLeft(characters, {
     onEmpty: constant(false),
     onNonEmpty: (first, rest) =>
       isFirst(first) &&
@@ -121,19 +104,6 @@ const isSafeLocalInternal = (local: string): boolean =>
 
 const isSafePrefixInternal = (prefix: string): boolean =>
   acceptsFirstMiddleFinal([...prefix], isPnCharsBase, isSafePrefixMiddle, isPnChars);
-
-const percentEncodeCharacter = (character: string): string => {
-  const codePoint = O.getOrElse(constant(0))(Str.codePointAt(0)(character));
-  return `%${Str.padStart(2, "0")(Str.toUpperCase(codePoint.toString(16)))}`;
-};
-
-const iriReferenceValue = (iri: string): string =>
-  A.join(
-    A.map(A.fromIterable(iri), (character) =>
-      IriReferenceUnsafeCharacter.test(character) ? percentEncodeCharacter(character) : character
-    ),
-    ""
-  );
 
 /**
  * Schema for local names that can be emitted as unescaped Turtle PN_LOCAL values.
@@ -229,8 +199,6 @@ export const SafePnPrefix = S.declare<string>(
  */
 export type SafePnPrefix = typeof SafePnPrefix.Type;
 
-const isSafePnPrefix = S.is(SafePnPrefix);
-
 /**
  * Check whether a local name can be emitted as an unescaped Turtle PN_LOCAL.
  *
@@ -247,202 +215,3 @@ const isSafePnPrefix = S.is(SafePnPrefix);
  * @since 0.0.0
  */
 export const isSafeLocal = (local: string): boolean => isSafePnLocal(local);
-
-/**
- * Check whether a namespace prefix can be emitted as an unescaped Turtle PN_PREFIX.
- *
- * **Example** (Check safe prefixes)
- *
- * ```ts import.meta.vitest name="Check safe prefixes"
- * import { isSafePrefix } from "@beep/identity/PnLocal"
- *
- * isSafePrefix("skos") // => true
- * isSafePrefix("bad:prefix") // => false
- * ```
- *
- * @category predicates
- * @since 0.0.0
- */
-export const isSafePrefix = (prefix: string): boolean => isSafePnPrefix(prefix);
-
-type LocalUnit = { readonly kind: "plx" } | { readonly kind: "raw"; readonly character: string };
-
-type PendingPlx =
-  | { readonly kind: "none" }
-  | { readonly kind: "escape" }
-  | { readonly kind: "percent"; readonly hexDigitsRead: 0 | 1 };
-
-const noPendingPlx: PendingPlx = { kind: "none" };
-
-const tokenizeLocal = (local: string): O.Option<ReadonlyArray<LocalUnit>> => {
-  const units: Array<LocalUnit> = [];
-  let pending: PendingPlx = noPendingPlx;
-
-  for (const character of local) {
-    if (pending.kind === "escape") {
-      if (!isEscapable(character)) {
-        return O.none();
-      }
-      units.push({ kind: "plx" });
-      pending = noPendingPlx;
-    } else if (pending.kind === "percent") {
-      if (!isHex(character)) {
-        return O.none();
-      }
-      if (pending.hexDigitsRead === 1) {
-        units.push({ kind: "plx" });
-        pending = noPendingPlx;
-      } else {
-        pending = { kind: "percent", hexDigitsRead: 1 };
-      }
-    } else if (character === "\\") {
-      pending = { kind: "escape" };
-    } else if (character === "%") {
-      pending = { kind: "percent", hexDigitsRead: 0 };
-    } else {
-      units.push({ kind: "raw", character });
-    }
-  }
-
-  return pending.kind === "none" ? O.some(units) : O.none();
-};
-
-const isFirstUnit = (unit: LocalUnit): boolean => unit.kind === "plx" || isSafeFirst(unit.character);
-
-const isMiddleUnit = (unit: LocalUnit): boolean => unit.kind === "plx" || isSafeMiddle(unit.character);
-
-const isFinalUnit = (unit: LocalUnit): boolean => unit.kind === "plx" || isSafeFinal(unit.character);
-
-const acceptsEscapedUnits = (units: ReadonlyArray<LocalUnit>): boolean =>
-  acceptsFirstMiddleFinal(units, isFirstUnit, isMiddleUnit, isFinalUnit);
-
-const acceptsEscapedLocalInternal = (local: string): boolean => O.exists(tokenizeLocal(local), acceptsEscapedUnits);
-
-/**
- * Schema for escaped local names accepted by Turtle PN_LOCAL parsing.
- *
- * **Example** (Validate escaped local name)
- *
- * ```ts import.meta.vitest name="Validate escaped local name"
- * import * as S from "effect/Schema"
- * import { EscapedPnLocal } from "@beep/identity/PnLocal"
- *
- * S.is(EscapedPnLocal)("Classification.models\\/ClassificationPin") // => true
- * ```
- *
- * @category predicates
- * @since 0.0.0
- */
-export const EscapedPnLocal = S.declare<string>(
-  (value): value is string => P.isString(value) && acceptsEscapedLocalInternal(value),
-  {
-    identifier: "@beep/identity/PnLocal/EscapedPnLocal",
-    title: "Escaped PN_LOCAL",
-    description: "A local name with Turtle PN_LOCAL parser-side escapes accepted at the parser boundary.",
-    toCodecArbitrary: () =>
-      S.link<string>()(
-        EscapedPnLocalArbitrary,
-        SchemaTransformation.transform({ decode: (value) => value, encode: (value) => value })
-      ),
-  }
-);
-
-/**
- * Runtime type for {@link EscapedPnLocal}.
- *
- * **Example** (Type an escaped local)
- *
- * ```ts
- * import type { EscapedPnLocal } from "@beep/identity/PnLocal"
- *
- * const local: EscapedPnLocal = "Classification.models\\/ClassificationPin"
- * console.log(local)
- * ```
- *
- * @category predicates
- * @since 0.0.0
- */
-export type EscapedPnLocal = typeof EscapedPnLocal.Type;
-
-const isEscapedPnLocal = S.is(EscapedPnLocal);
-
-/**
- * Check whether an escaped local name is accepted by Turtle PN_LOCAL parsing.
- *
- * **Example** (Accept escaped local name)
- *
- * ```ts import.meta.vitest name="Accept escaped local name"
- * import { acceptsEscapedLocal } from "@beep/identity/PnLocal"
- *
- * acceptsEscapedLocal("Classification.models\\/ClassificationPin") // => true
- * ```
- *
- * @category predicates
- * @since 0.0.0
- */
-export const acceptsEscapedLocal = (local: string): boolean => isEscapedPnLocal(local);
-
-/**
- * Remove Turtle PN_LOCAL backslash escapes from an escaped local name.
- *
- * **Example** (Unescape local name)
- *
- * ```ts import.meta.vitest name="Unescape local name"
- * import { unescapeLocal } from "@beep/identity/PnLocal"
- *
- * unescapeLocal("Classification.models\\/ClassificationPin") // => "Classification.models/ClassificationPin"
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const unescapeLocal = (local: string): string => Str.replace(/\\([_~.\-!$&'()*+,;=/?#@%])/g, "$1")(local);
-
-/**
- * Escape characters that Turtle permits through PN_LOCAL backslash escapes.
- *
- * **Details**
- *
- * Escaped-local emission currently feeds codec parity tests only. Writer-side
- * identity output uses {@link prefixedNameOrIri} and falls back to full IRIs
- * for unsafe locals.
- *
- * **Example** (Escape local name)
- *
- * ```ts import.meta.vitest name="Escape local name"
- * import { escapeLocal } from "@beep/identity/PnLocal"
- *
- * escapeLocal("Classification.models/ClassificationPin") // => "Classification\\.models\\/ClassificationPin"
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const escapeLocal = (local: string): string => Str.replace(/[_~.\-!$&'()*+,;=/?#@%]/g, "\\$&")(local);
-
-/**
- * Emit a prefixed name only when the prefix and local part are safe, otherwise emit a full IRI reference.
- *
- * **Example** (Emit prefixed name or IRI)
- *
- * ```ts
- * import { prefixedNameOrIri } from "@beep/identity/PnLocal"
- *
- * const rendered = prefixedNameOrIri("Classification.models/ClassificationPin", {
- *   prefix: "beep",
- *   fullIri: "https://beep-effect.com/ns/Classification.models/ClassificationPin"
- * })
- * console.log(rendered) // "<https://beep-effect.com/ns/Classification.models/ClassificationPin>"
- * ```
- *
- * @category formatting
- * @since 0.0.0
- */
-export const prefixedNameOrIri: {
-  (local: string, options: { readonly prefix: string; readonly fullIri: string }): string;
-  (options: { readonly prefix: string; readonly fullIri: string }): (local: string) => string;
-} = dual(2, (local: string, options: { readonly prefix: string; readonly fullIri: string }): string =>
-  isSafePrefix(options.prefix) && isSafeLocal(local)
-    ? `${options.prefix}:${local}`
-    : `<${iriReferenceValue(options.fullIri)}>`
-);

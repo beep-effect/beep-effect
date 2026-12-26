@@ -8,7 +8,7 @@
  * NUL. These parsers intentionally retain separate wire-format contracts.
  *
  * The entry parsers (`parseNameStatus`, `parseStatus`, `parseWorktreeList`,
- * `parseLsTree`, `parseLsFiles`, the `parseLog` family, `parseRevListCount`,
+ * `parseLsTree`, `parseLsFiles`, `parseLogFor`, `parseRevListCount`,
  * `parseMergeTree`, `parseUpstream`) FAIL CLOSED: they answer a
  * `Result` whose failure names the offending record, and the service maps
  * that to a `GitCommandError` instead of inventing a plausible-looking entry.
@@ -386,10 +386,12 @@ const parseLogWith =
   };
 
 /**
- * Parses `GitCommand.log`'s `--name-only` output. Like the other entry
- * parsers this one FAILS CLOSED: the two dates have to decode, and a header
- * that does not carry its six fields cannot be answered with a
- * plausible-looking entry.
+ * The `GitCommand.log` parser for a listing's shape: `--name-only` paths, or
+ * with `nameStatus` the `--name-status` tokens {@link parseNameStatus}
+ * decodes, and with `includeBody` the seventh `%b` header field read into each
+ * entry's `body`. Like the other entry parsers this one FAILS CLOSED: the two
+ * dates have to decode, and a header that does not carry its fields cannot be
+ * answered with a plausible-looking entry.
  *
  * **Details**
  *
@@ -403,55 +405,9 @@ const parseLogWith =
  * The subject `%s` is folded onto one line, and no commit-message byte is a
  * NUL, so the header fields stay unambiguous.
  * Empty stdout is an empty log, as for a pathspec no commit touched.
- *
- * **Example** (Read an empty commit listing)
- *
- * ```ts import.meta.vitest name="Read an empty commit listing"
- * import { parseLog } from "@beep/git/internal/parsers";
- * import * as Result from "effect/Result";
- *
- * Result.isSuccess(parseLog("")) // => true
- * ```
- *
- * @category parsing
- * @since 0.0.0
- */
-export const parseLog: (output: string) => Result.Result<ReadonlyArray<CommitLogEntry>, string> =
-  parseLogWith(nameOnlyBody);
-
-/**
- * Parses `GitCommand.log`'s `--name-status` output: the same six-field
- * header walk as {@link parseLog}, with each record's body read as the
- * `<code>\0<path>\0` / `R<score>\0<old>\0<new>\0` tokens
- * {@link parseNameStatus} decodes. Every entry carries `changes`, and its
- * `paths` is the NEW path of each change. A code git does not emit or a
- * record short of its path tokens fails the whole parse.
- *
- * **Example** (Read a commit that renamed a file)
- *
- * ```ts import.meta.vitest name="Read a commit that renamed a file"
- * import { parseLogNameStatus } from "@beep/git/internal/parsers";
- * import * as Result from "effect/Result";
- *
- * // `\u0000` rather than `\0`: a NUL escape followed by a digit would read as an octal escape.
- * const header = "\u0000abc\u00002026-01-01T00:00:00Z\u00002026-01-01T00:00:00Z\u0000Ada\u0000ada@example.com\u0000move\u0000";
- * const output = `${header}\nR100\u0000old.ts\u0000new.ts\u0000`;
- * const entry = Result.getOrThrow(parseLogNameStatus(output))[0];
- * [entry?.subject, entry?.paths, entry?.changes?.[0]?.oldPath] // => ["move", ["new.ts"], "old.ts"]
- * ```
- *
- * @category parsing
- * @since 0.0.0
- */
-export const parseLogNameStatus: (output: string) => Result.Result<ReadonlyArray<CommitLogEntry>, string> =
-  parseLogWith(nameStatusBody);
-
-/**
- * The `GitCommand.log` parser for a listing's shape: {@link parseLog} or
- * {@link parseLogNameStatus} for the body, and with `includeBody` the
- * seventh `%b` header field read into each entry's `body`.
- *
- * **Details**
+ * With `nameStatus` every entry carries `changes`, and its `paths` is the NEW
+ * path of each change. A code git does not emit or a record short of its path
+ * tokens fails the whole parse.
  *
  * A listing read with `omitPaths` has no body tokens at all, which either
  * body reader answers as `paths: []`. With `includeBody` the body field is

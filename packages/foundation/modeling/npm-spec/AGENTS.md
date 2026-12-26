@@ -1,6 +1,6 @@
 # @beep/npm-spec
 
-npm dependency specifiers, manifests, integrity hashes and workspace catalog resolution
+npm dependency specifiers, integrity hashes and workspace catalog resolution
 
 ## Surface
 

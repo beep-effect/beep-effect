@@ -43,7 +43,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
-    "./client.node": "./src/client.node.ts",
     "./test/*": "./src/test/*.test-kit.ts",
     "./*": "./src/*.ts",
     "./internal/*": null,
@@ -63,7 +62,6 @@
     "exports": {
       ".": "./dist/index.ts",
       "./client": "./dist/client.js",
-      "./client.node": "./dist/client.node.js",
       "./test/*": "./dist/test/*.test-kit.js",
       "./*": "./dist/*.js",
       "./internal/*": null,

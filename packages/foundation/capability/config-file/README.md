@@ -1,10 +1,10 @@
 # @beep/config-file
 
-Composable config file loading for Effect. Declare a resolver chain — an explicit path, an upward walk from the cwd, the workspace or git root, `/etc` — decode every discovered file through an Effect `Schema`, and combine the results with a merge strategy. JSON, JSONC, YAML and TOML all decode with no extra install. Codecs, resolvers and merge strategies are pluggable seams, and failures arrive as tagged errors carrying structured payloads rather than prose, so "no config anywhere" is routable separately from "the config I found is broken".
+Composable config file loading for Effect. Declare a resolver chain — an explicit path, an upward walk from the cwd, the workspace or git root, `/etc` — decode every discovered file through an Effect `Schema`, and combine the results with a merge strategy. JSON, JSONC and YAML decode with no extra install. Codecs, resolvers and merge strategies are pluggable seams, and failures arrive as tagged errors carrying structured payloads rather than prose, so "no config anywhere" is routable separately from "the config I found is broken".
 
 ## Why this package
 
-Config loading is where a well-typed application usually gives up: a library finds a file, parses it, validates it, and reports every one of those distinct failures as the same opaque error with a `reason` string. This package refuses that. Discovery, reading, parsing, validation and persistence each fail with their own tagged error, and each carries its cause structurally — a `ConfigValidationError` hands you the schema issue tree, not `String(ParseError)`. Resolver requirements flow into the layer's type rather than being cast away, the merge step reports every source that contributed rather than only the first, and a loaded document can be handed to `Config` accessors as a v4 `ConfigProvider` layered beneath the environment.
+Config loading is where a well-typed application usually gives up: a library finds a file, parses it, validates it, and reports every one of those distinct failures as the same opaque error with a `reason` string. This package refuses that. Discovery, reading, parsing, validation and persistence each fail with their own tagged error, and each carries its cause structurally — a `ConfigValidationError` hands you the schema issue tree, not `String(ParseError)`. Resolver requirements flow into the layer's type rather than being cast away, and the merge step reports every source that contributed rather than only the first.
 
 ## Usage
 
@@ -15,7 +15,7 @@ Declare a schema, mint a service class for it with `ConfigFile.Service`, and bui
 ```ts
 import { ConfigFile } from "@beep/config-file/ConfigFile";
 import { ConfigResolver } from "@beep/config-file/ConfigResolver";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import { NodeFileSystem, NodePath } from "@effect/platform-node";
 import * as Effect from "effect/Effect";
@@ -31,7 +31,7 @@ class AppConfig extends ConfigFile.Service<AppConfig, AppShape>()("app/Config") 
 
 const AppConfigLive = ConfigFile.layer(AppConfig, {
   schema: AppShape,
-  codec: JsonCodec,
+  codec: JsoncCodec,
   resolvers: [ConfigResolver.upwardWalk({ filename: ".apprc" })],
   strategy: MergeStrategy.firstMatch<AppShape>(),
 });
@@ -83,14 +83,14 @@ Not every caller has a config file — some just have one path a caller already 
 
 ```ts
 import { ConfigFile } from "@beep/config-file/ConfigFile";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { NodeFileSystem } from "@effect/platform-node";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
 class MyConfig extends S.Class<MyConfig>("MyConfig")({ port: S.Finite }) {}
 
-const program = ConfigFile.read("./app.config.json", { schema: MyConfig, codec: JsonCodec });
+const program = ConfigFile.read("./app.config.json", { schema: MyConfig, codec: JsoncCodec });
 
 // With `app.config.json` containing { "port": 3000 }:
 Effect.runPromise(program.pipe(Effect.provide(NodeFileSystem.layer))).then((config) => {
@@ -107,7 +107,7 @@ Effect's decoder ignores unknown keys by default, which for a config loader mean
 ```ts
 import { ConfigFile } from "@beep/config-file/ConfigFile";
 import { ConfigResolver } from "@beep/config-file/ConfigResolver";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import * as Layer from "effect/Layer";
 import * as S from "effect/Schema";
@@ -117,7 +117,7 @@ class SettingsConfig extends ConfigFile.Service<SettingsConfig, Settings>()("app
 
 export const SettingsLive = ConfigFile.layer(SettingsConfig, {
   schema: Settings,
-  codec: JsonCodec,
+  codec: JsoncCodec,
   resolvers: [ConfigResolver.upwardWalk({ filename: ".apprc" })],
   strategy: MergeStrategy.firstMatch<Settings>(),
   parseOptions: { onExcessProperty: "error", errors: "all" },
@@ -143,8 +143,6 @@ Every failure is a tagged error you route on with `Effect.catchTag`. The tags ex
 | `ConfigDefaultPathMissingError` | `save` or `update` was called on a service configured without a `defaultPath`. | A wiring bug, not a data condition. Fix the layer, or call `write` with an explicit path. |
 | `ConfigValidationError` | The document did not satisfy the schema, or a caller-supplied `validate` rejected it. Carries the structured `issue` tree and an optional `path`. | Report the issue; do not run on config you could not validate. |
 | `ConfigCodecError` | The codec could not parse or stringify. Carries `codec`, `operation` and the structural `cause`. | The file is corrupt. Report the path and the cause. |
-| `ConfigMigrationError` | A versioned migration failed. Carries `version`, `name`, `phase` and the structural `cause`. | Report which step failed; the config on disk is left untouched. |
-| `ConfigEncryptionError` | An encrypt, decrypt, key-derivation or base64 step failed. Carries `phase` and the structural `cause`. | A wrong passphrase and a corrupt envelope both land here; inspect `phase`. |
 
 `ConfigLoadError`, `ConfigReadError`, `ConfigEncodeError`, `ConfigWriteError`, `ConfigSaveError` and `ConfigUpdateError` are exported unions naming exactly the failures each method can produce — `ConfigEncodeError` is `ConfigWriteError` minus `ConfigFileWriteError`, because `encode` never touches the disk. Catching one tag narrows the union, leaving the rest to propagate:
 
@@ -172,57 +170,26 @@ console.log(Effect.isEffect(program)) // true
 
 ### Codecs
 
-Four codecs ship in the package, each a free-standing named export:
+Two codecs ship in the package, each a free-standing named export:
 
 | Codec | Format | Engine |
 | ----- | ------ | ------ |
-| `JsonCodec` | JSON | the host `JSON` global, no parser at all |
-| `JsoncCodec` | JSONC | `@beep/jsonc` |
+| `JsoncCodec` | JSON and JSONC | `@beep/jsonc` |
 | `YamlCodec` | YAML | `@beep/yaml` |
-| `TomlCodec` | TOML | `@beep/toml` |
 
-One install covers every format, and you still pay only for the parser you name. The codecs are free-standing exports rather than properties of a namespace object, so importing `TomlCodec` never references the YAML or JSONC bindings, their parsing engines are unreachable from your entrypoint and a bundler drops them. A JSON-only application ships no parser at all.
-
-Codecs compose. `EncryptedCodec` wraps any codec with AES-GCM, and `ConfigMigration.make` wraps any codec so parsed content is brought up to the latest version. Each *widens* the error channel rather than flattening its failures into the inner codec's error:
-
-```ts
-import { ConfigMigration } from "@beep/config-file/ConfigMigration";
-import { EncryptedCodec, EncryptedCodecKey } from "@beep/config-file/EncryptedCodec";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-
-const migrating = ConfigMigration.make({
-  codec: JsonCodec,
-  migrations: [
-    {
-      version: 2,
-      name: "add-port",
-      up: (raw) =>
-        S.decodeUnknownEffect(S.Record(S.String, S.Unknown))(raw).pipe(
-          Effect.map((doc) => ({ ...doc, port: 8080 })),
-        ),
-    },
-  ],
-});
-
-// `parse` now fails with ConfigCodecError | ConfigMigrationError | ConfigEncryptionError.
-export const secret = EncryptedCodec(migrating, EncryptedCodecKey.fromPassphrase("hunter2", new Uint8Array(16)));
-console.log(Effect.isEffect(secret.parse("encrypted-config"))) // true
-```
+One install covers every format, and you still pay only for the parser you name. The codecs are free-standing exports rather than properties of a namespace object, so importing `JsoncCodec` never references the YAML bindings, their parsing engine is unreachable from your entrypoint and a bundler drops it.
 
 ## Features
 
 - `ConfigFile.Service` / `ConfigFile.layer` / `ConfigFile.testLayer` — a per-schema service class and its layers. `testLayer` seeds files into a temp directory and wires the *real* implementation over them, so tests exercise the actual pipeline rather than a stub that can drift from it.
 - `parseOptions` — decode options threaded into every decode, on the layer and on `read`. `onExcessProperty: "error"` is the only way to report a typo'd section or a field the schema deliberately removed.
 - `ConfigFile.read` — the one-shot escape from the service: read, decode and validate one explicit path, schema and codec named per call, with no resolver chain and no write path.
-- `encode` / `write` / `save` / `update` — the write path. `encode(value, options?)` returns the serialized text a `write` would put on disk without writing, emitting an event or naming a path in its errors: the primitive behind a `--dry-run` flag. `write` takes an explicit path the caller vouches for; `save` and `update` resolve the layer's `defaultPath` and create its parent directory. `encode` and `write` accept `{ header }`, text prepended verbatim above the document with exactly one newline between — a `#:schema https://…` directive atop a TOML file, say. The caller owns its validity in the target format; JSON has no comment syntax, so a header on `JsonCodec` yields an unparseable file by construction.
+- `encode` / `write` / `save` / `update` — the write path. `encode(value, options?)` returns the serialized text a `write` would put on disk without writing, emitting an event or naming a path in its errors: the primitive behind a `--dry-run` flag. `write` takes an explicit path the caller vouches for; `save` and `update` resolve the layer's `defaultPath` and create its parent directory. `encode` and `write` accept `{ header }`, text prepended verbatim above the document with exactly one newline between — a `# yaml-language-server: $schema=…` line atop a YAML file, say. The caller owns its validity in the target format.
 - `ConfigResolver` — `explicitPath`, `staticDir`, `upwardWalk`, `workspaceRoot`, `gitRoot` and `systemEtc`. A resolver's error channel is `never` by contract: every filesystem failure becomes `Option.none()`, so one unreadable tier never aborts the chain.
 - `MergeStrategy` — `firstMatch` and `layeredMerge`, combining discovered sources in priority order.
-- `JsonCodec`, `JsoncCodec`, `YamlCodec`, `TomlCodec` — JSON, JSONC, YAML and TOML in the box, exported free-standing so an unused format's engine is tree-shaken away.
-- `ConfigCodec` / `EncryptedCodec` / `ConfigMigration` — a pluggable codec seam, generic in its error type so decorators widen rather than flatten. `ConfigCodec` is the interface: bring your own format by satisfying it.
+- `JsoncCodec`, `YamlCodec` — JSON, JSONC and YAML in the box, exported free-standing so an unused format's engine is tree-shaken away.
+- `ConfigCodec` — a pluggable codec seam, generic in its error type so a codec that wraps another widens rather than flattens. Bring your own format by satisfying it.
 - `ConfigEvents` — an opt-in `PubSub` of `ConfigEvent`, honestly zero-cost when omitted: no `events` option means no context lookup at all. Failure events carry the structured typed error, never a `reason` string.
-- `asConfigProvider` / `layerConfigProvider` — expose a loaded, validated document as a v4 `ConfigProvider`, layered beneath the ambient one so an environment variable overrides the file it was deployed with.
 
 ## Named importers
 
@@ -230,7 +197,6 @@ The capability gate for `foundation/capability` requires at least two importing 
 
 - `@beep/repo-docgen`: `Configuration.ts` reads `package.json` and `docgen.json` through `ConfigFile.read` with `JsoncCodec` (it dropped `jsonc-parser`).
 - `@beep/repo-cli`: `ModelsManifestStore.load` reads the operator models manifest through `ConfigFile.read` with `YamlCodec`; the manifest writers keep the npm `yaml` stringifier and the atomic rename.
-- `@beep/xdg`: `XdgConfig.ts` takes its `ConfigResolver` type from the root entry.
 
 ## Development
 
@@ -246,7 +212,7 @@ bun run test:integration
 bun run docgen
 ```
 
-Tests live in `test/` and import package source through `@beep/config-file/<Module>` aliases; `test/helpers.ts` builds the `@beep/memfs` platforms, and the integration suite in `test/integration` runs on memfs too. `test/conformance/codec-corpus.test.ts` compares the four codecs' parse results with `jsonc-parser`, `yaml` and `smol-toml` over frozen copies of repo config files in `test/fixtures/codec-corpus` (loaded through `test/support/codec-corpus.ts`). `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/config-file/<Module>` aliases; `test/helpers.ts` builds the `@beep/memfs` platforms, and the integration suite in `test/integration` runs on memfs too. `test/conformance/codec-corpus.test.ts` compares both codecs' parse results with `jsonc-parser` and `yaml` over frozen copies of repo config files in `test/fixtures/codec-corpus` (loaded through `test/support/codec-corpus.ts`). `KNOWLEDGE.md` carries the upstream design notes verbatim.
 
 ## Port notes
 
@@ -259,12 +225,11 @@ Tests live in `test/` and import package source through `@beep/config-file/<Modu
 
 One entry per class of change (law- or ruling-forced) and one per behavioural divergence; the full test, upstream behaviour, lab behaviour and reason are on the module's ledger row.
 
-- **native-runtime** — The lab uses Effect Record, Array, Order and DateTime helpers instead of native runtime operations, including a recorded change to migration ordering around NaN. (test/ConfigMigration.test.ts:43; test/MergeStrategy.test.ts:132,171,209)
-- **tagged-errors** — The lab uses schema-tagged version-access and short-ciphertext causes instead of native Error causes while preserving their messages and failure phases. (test/ConfigMigration.test.ts:111,295; test/EncryptedCodec.test.ts:72,83)
-- **schema-first** — The lab uses schema JSON boundaries and schema-derived error guards, changing native JSON causes and rejecting top-level undefined serialization. (test/JsonCodec.test.ts:28,40; test/JsoncCodec.test.ts:59; test/ConfigCodecPath.test.ts:53; test/EncryptedCodec.test.ts:133; test/ConfigMigration.test.ts:123)
-- **numeric-domains** — The lab gives numeric test fixtures and examples finite domains instead of Schema.Number while retaining the upstream numeric domain for migration errors. (test/ConfigFile.test.ts:18; test/ConfigFileEncode.test.ts:35; test/ConfigProvider.test.ts:18; test/MergeStrategy.test.ts:152,184)
-- **type-safety** — The lab replaces unsafe casts with typed unions, nonempty-array and value guards, routing intentional wrong-input tests through the sanctioned helper. (test/ConfigFileEncode.test.ts:103; test/ConfigEvent.test.ts:310; test/ConfigMigration.test.ts:194; test/MergeStrategy.test.ts:158,182)
-- **tsgo-diagnostics** — The lab adds pipeable overloads, schema .make construction, deterministic test keys and a diagnostic-compatible migration version schema to the upstream API shapes. (module suite test/**)
+- **native-runtime** — The lab uses Effect Record and Array helpers instead of native runtime operations. (test/MergeStrategy.test.ts:132,171,209)
+- **schema-first** — The lab uses schema JSON boundaries and schema-derived error guards, changing native JSON causes. (test/JsoncCodec.test.ts:59; test/ConfigCodecPath.test.ts:54)
+- **numeric-domains** — The lab gives numeric test fixtures and examples finite domains instead of Schema.Number. (test/ConfigFile.test.ts:18; test/ConfigFileEncode.test.ts:35; test/MergeStrategy.test.ts:152,184)
+- **type-safety** — The lab replaces unsafe casts with typed unions, nonempty-array and value guards, routing intentional wrong-input tests through the sanctioned helper. (test/ConfigFileEncode.test.ts:103; test/ConfigEvent.test.ts:310; test/MergeStrategy.test.ts:158,182)
+- **tsgo-diagnostics** — The lab adds pipeable overloads, schema .make construction and deterministic test keys to the upstream API shapes. (module suite test/**)
 - **effect-first** — The lab wraps reusable generators with Effect.fn or Effect.fnUntraced and uses direct Effect helpers instead of the upstream callback shapes. (module suite test/**)
 - **effect-imports** — The lab source and tests use dedicated effect/* imports and canonical aliases instead of the upstream root barrel imports. (module suite test/**)
 - **identity-annotations** — The lab uses composed @beep/identity schema and service identities plus annotations instead of upstream short identities and bare fields. (module suite test/**)
@@ -279,13 +244,9 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 Each is pinned by a test:
 
-- `ConfigMigrationError`'s `name` payload field is now `migration`, so it no longer shadows `Error.name`.
 - `ConfigResolver.systemEtc` reads the `HostProcessPlatform` reference from `@beep/utils` instead of `globalThis.process.platform`; provide the reference to pin a platform in tests.
-- `ConfigMatch`, `ConfigProbe`, `ConfigSourceRef`, `ConfigEvent`, `ConfigEncodeOptions` and `LayerConfigProviderOptions` are branded `S.Opaque` schemas. Construct values with `X.make`; option parameters accept `typeof X.Encoded`, so object literals still work. `ConfigEvent` values are no longer class instances, so `instanceof` no longer applies. A hand-written resolver builds its match with `ConfigMatch.make`.
+- `ConfigMatch`, `ConfigProbe`, `ConfigSourceRef`, `ConfigEvent` and `ConfigEncodeOptions` are branded `S.Opaque` schemas. Construct values with `X.make`; option parameters accept `typeof X.Encoded`, so object literals still work. `ConfigEvent` values are no longer class instances, so `instanceof` no longer applies. A hand-written resolver builds its match with `ConfigMatch.make`.
 - `ConfigEventsShape` is the `ConfigEvents` service type.
-- `EncryptedCodec` derives its key once per passphrase key through the internal `PassphraseKeyDerivation` reference; the codec's requirements stay `never`.
-- The codec spans are named `EncryptedCodec.parse`, `EncryptedCodec.stringify` and `ConfigMigration.parse`.
-- `EncryptedCodec` keeps `globalThis.crypto.subtle` for PBKDF2 and AES-GCM, which the effect 4.0 crypto service did not provide (effect 4.1.0 adds them as `effect/crypto/Kdf` and `effect/crypto/Aead`). It is used as an algorithm primitive inside the codec and not re-exposed.
 
 ### Dependency backlog
 

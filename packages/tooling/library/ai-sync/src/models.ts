@@ -132,37 +132,6 @@ export const AiSyncSourceTier = LiteralKit(["tier_1", "tier_2", "tier_3", "tier_
 export type AiSyncSourceTier = typeof AiSyncSourceTier.Type;
 
 /**
- * **Example** (Logging unknown_schema status)
- *
- * ```ts
- * import { AiSyncSupportStatus } from "@beep/ai-sync"
- * console.log(AiSyncSupportStatus.Enum.unknown_schema)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const AiSyncSupportStatus = LiteralKit(["supported", "na", "unknown_schema"]).pipe(
-  $I.annoteSchema("AiSyncSupportStatus", {
-    description: "Whether an agent/domain cell is modeled, unsupported, or intentionally unknown.",
-  })
-);
-
-/**
- * **Example** (Typing support status string)
- *
- * ```ts
- * import type { AiSyncSupportStatus } from "@beep/ai-sync"
- * const status: AiSyncSupportStatus = "supported"
- * console.log(status)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type AiSyncSupportStatus = typeof AiSyncSupportStatus.Type;
-
-/**
  * Drift check strategy for a source.
  *
  * **Example** (Logging hash drift mechanism)
@@ -201,37 +170,6 @@ export const AiSyncDriftMechanism = LiteralKit([
  * @since 0.0.0
  */
 export type AiSyncDriftMechanism = typeof AiSyncDriftMechanism.Type;
-
-/**
- * **Example** (Logging lossless transform status)
- *
- * ```ts
- * import { AiSyncTransformStatus } from "@beep/ai-sync"
- * console.log(AiSyncTransformStatus.Enum.lossless)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const AiSyncTransformStatus = LiteralKit(["lossless", "lossy", "declined"]).pipe(
-  $I.annoteSchema("AiSyncTransformStatus", {
-    description: "Whether a transform is proven lossless, proven lossy, or evidence-declined.",
-  })
-);
-
-/**
- * **Example** (Typing transform status string)
- *
- * ```ts
- * import type { AiSyncTransformStatus } from "@beep/ai-sync"
- * const status: AiSyncTransformStatus = "lossless"
- * console.log(status)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type AiSyncTransformStatus = typeof AiSyncTransformStatus.Type;
 
 /**
  * Stable source-map identifier.
@@ -473,37 +411,6 @@ export class AiSyncSourceMetadata extends S.Opaque<AiSyncSourceMetadata, { reado
 }
 
 /**
- * **Example** (Creating support matrix cell)
- *
- * ```ts
- * import { AiSyncSchemaCell } from "@beep/ai-sync"
- * const cell = AiSyncSchemaCell.make({
- *   agent: "codex",
- *   domain: "config",
- *   status: "supported",
- *   rationale: "Codex publishes a JSON schema."
- * })
- * console.log(cell.status)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class AiSyncSchemaCell extends S.Opaque<AiSyncSchemaCell, { readonly brand: unique symbol }>()(
-  S.Struct({
-    agent: AiSyncAgentId,
-    domain: AiSyncDomainId,
-    status: AiSyncSupportStatus,
-    sourceId: AiSyncSourceId.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    rationale: S.String,
-  }).pipe(
-    $I.annoteSchema("AiSyncSchemaCell", {
-      description: "Agent/domain support status and rationale.",
-    })
-  )
-) {}
-
-/**
  * Drift difference for one upstream source.
  *
  * **Example** (Building drift finding object)
@@ -661,42 +568,6 @@ export class AiSyncDriftReport extends S.Opaque<AiSyncDriftReport, { readonly br
   }).pipe(
     $I.annoteSchema("AiSyncDriftReport", {
       description: "Result of a local, strict, or refresh-oriented drift check.",
-    })
-  )
-) {}
-
-/**
- * Transform proof metadata.
- *
- * **Example** (Building transform evidence object)
- *
- * ```ts
- * import { AiSyncTransformEvidence } from "@beep/ai-sync"
- * const evidence = AiSyncTransformEvidence.make({
- *   id: "codex-mcp-to-claude-mcp",
- *   status: "lossless",
- *   sourceAgent: "codex",
- *   targetAgent: "claude-code",
- *   domain: "mcp-servers",
- *   rationale: "Both shapes preserve command, args, env, and url."
- * })
- * console.log(evidence.status)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class AiSyncTransformEvidence extends S.Opaque<AiSyncTransformEvidence, { readonly brand: unique symbol }>()(
-  S.Struct({
-    id: S.String,
-    status: AiSyncTransformStatus,
-    sourceAgent: AiSyncAgentId,
-    targetAgent: AiSyncAgentId,
-    domain: AiSyncDomainId,
-    rationale: S.String,
-  }).pipe(
-    $I.annoteSchema("AiSyncTransformEvidence", {
-      description: "Evidence ledger entry for a V1 transform candidate.",
     })
   )
 ) {}

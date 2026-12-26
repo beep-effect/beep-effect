@@ -66,7 +66,6 @@ export {
   JsoncPlacementFailure,
 } from "./JsoncModifier.ts";
 export { JsoncNode, JsoncNodeType, JsoncPath, JsoncSegment } from "./JsoncNode.ts";
-export { JsoncVisitor, JsoncVisitorEvent } from "./JsoncVisitor.ts";
 export {
   DuplicateDomainTag,
   definePreimage,

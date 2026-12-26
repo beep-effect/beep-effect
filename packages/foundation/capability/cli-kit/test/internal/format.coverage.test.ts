@@ -1,6 +1,5 @@
-import { formatIssue, issueEntries, issueTreeChildren } from "@beep/cli-kit/internal/format";
+import { issueEntries, issueTreeChildren } from "@beep/cli-kit/internal/format";
 import { assert, it } from "@effect/vitest";
-import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
@@ -8,11 +7,7 @@ it.effect("root issues keep core phrasing and a trie retains root, repeated-path
   Effect.gen(function* () {
     const error = yield* S.decodeUnknownEffect(S.String)(42).pipe(Effect.flip);
     const entries = issueEntries(error.issue);
-    assert.lengthOf(entries, 1);
-    assert.deepStrictEqual(
-      formatIssue(error.issue),
-      A.map(entries, (entry) => entry.message)
-    );
+    assert.deepStrictEqual(entries, [{ message: "Expected string", path: [] }]);
     assert.deepStrictEqual(
       issueTreeChildren([
         { message: "root", path: [] },

@@ -1,7 +1,6 @@
 /**
  * Pure, total operations over the instrument catalog: merging declarations,
- * reading the attribute allowlist, combining tier ceilings, and resolving a
- * span's owning package.
+ * reading the attribute allowlist and combining tier ceilings.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -9,18 +8,10 @@
 import * as A from "effect/Array";
 import { dual } from "effect/Function";
 import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import { isStricterTier, stricterTier, TelemetryTier } from "./Catalog.literals.ts";
-import {
-  catalogConflicts,
-  EmitterContext,
-  Instrument,
-  InstrumentCatalog,
-  instrumentSignal,
-  SpanOwner,
-} from "./Catalog.models.ts";
+import { catalogConflicts, EmitterContext, Instrument, InstrumentCatalog, instrumentSignal } from "./Catalog.models.ts";
 import type { CatalogConflict } from "./Catalog.errors.ts";
 import type { SignalKind } from "./Catalog.literals.ts";
 import type { AttributeKey, InstrumentDeclarations, SpanInstrument } from "./Catalog.models.ts";
@@ -181,36 +172,4 @@ export const effectiveTier: {
 } = dual(
   2,
   (context: EmitterContext, requested: TelemetryTier): TelemetryTier => stricterTier(tierCeiling(context), requested)
-);
-
-/**
- * Package and family that own a span name, for export-time enrichment.
- *
- * **Example** (Resolve an unknown span)
- *
- * ```ts import.meta.vitest name="Resolve an unknown span"
- * import * as O from "effect/Option"
- * import { InstrumentCatalog, packageOf } from "@beep/observability/catalog"
- *
- * const catalog = InstrumentCatalog.make({ attributes: [], instruments: [] })
- * O.isNone(packageOf(catalog, "Parcels.read")) // => true
- * ```
- *
- * @category getters
- * @since 0.0.0
- */
-export const packageOf: {
-  (spanName: string): (catalog: InstrumentCatalog) => O.Option<SpanOwner>;
-  (catalog: InstrumentCatalog, spanName: string): O.Option<SpanOwner>;
-} = dual(
-  2,
-  (catalog: InstrumentCatalog, spanName: string): O.Option<SpanOwner> =>
-    O.map(
-      A.findFirst(
-        catalog.instruments,
-        (instrument): instrument is SpanInstrument =>
-          Instrument.guards.SpanInstrument(instrument) && instrument.name === spanName
-      ),
-      (span) => SpanOwner.make({ package: span.owner, family: span.family })
-    )
 );

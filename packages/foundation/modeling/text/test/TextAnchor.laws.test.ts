@@ -1,12 +1,8 @@
 import { fcRuns } from "@beep/fc-runs";
 import { it } from "@beep/test-runner";
-import { rangeIn } from "@beep/text/Arbitrary";
-import { Anchored } from "@beep/text/Occurrence";
-import { convertPosition, OffsetUnit, Position, slicePosition } from "@beep/text/OffsetUnit";
 import { TextAnchor } from "@beep/text/TextAnchor";
 import { VerifyTextAnchorInput, verifyTextAnchor } from "@beep/text/VerifiedTextAnchor";
 import { expect } from "@effect/vitest";
-import { assertSuccess } from "@effect/vitest/utils";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
@@ -27,19 +23,13 @@ const sameWidthOtherQuote = (quote: string): string => {
 
 it.layer(Digest.layerWebCrypto, { timeout: "10 seconds" })("@beep/text TextAnchor laws", (it) => {
   it.effect.prop(
-    "L1-1 slicing the text at a position yields the quote",
+    "L1-1 slicing the text at an anchor yields the quote",
     [anchoredCase],
-    ([{ text, boundaries, range, source, anchored }]) =>
+    ([{ text, source, anchored }]) =>
       Effect.gen(function* () {
-        const verified = yield* verify(anchored.receipt.anchor, source, text);
-        expect(verified.anchor).toEqual(anchored.receipt.anchor);
-        const quote = Anchored.quote(anchored);
-        assertSuccess(slicePosition(Anchored.range(anchored), text), quote);
-        for (const unit of OffsetUnit.literals) {
-          const sameRangeFromGeneratorBoundaries = Position.make({ unit, ...rangeIn(boundaries[unit])(range) });
-          assertSuccess(slicePosition(sameRangeFromGeneratorBoundaries, text), quote);
-          assertSuccess(convertPosition(Anchored.range(anchored), unit, text), sameRangeFromGeneratorBoundaries);
-        }
+        const { anchor } = yield* verify(anchored.receipt.anchor, source, text);
+        expect(anchor).toEqual(anchored.receipt.anchor);
+        expect(Str.slice(anchor.startChar, anchor.endChar)(text)).toBe(anchor.quote);
       }),
     runs
   );
@@ -58,14 +48,12 @@ it.layer(Digest.layerWebCrypto, { timeout: "10 seconds" })("@beep/text TextAncho
   );
 
   it.effect(
-    "L1-1 the golden anchor after an astral character slices to its quote in every unit",
+    "L1-1 the golden anchor after an astral character verifies, and a forged quote there does not",
     Effect.fnUntraced(function* () {
       const text = citationText;
       const source = citationSource;
-      yield* verify(firstCitation.receipt.anchor, source, text);
-      assertSuccess(slicePosition(Anchored.range(firstCitation), text), "1 U.S. 1");
-      assertSuccess(slicePosition(Position.make({ unit: "unicode-code-point", start: 2, end: 10 }), text), "1 U.S. 1");
-      assertSuccess(slicePosition(Position.make({ unit: "utf8-byte", start: 5, end: 13 }), text), "1 U.S. 1");
+      const verified = yield* verify(firstCitation.receipt.anchor, source, text);
+      expect(verified.anchor.quote).toBe("1 U.S. 1");
       const forged = TextAnchor.make({ startChar: 3, endChar: 11, quote: "1 U.S. 2" });
       expect((yield* Effect.flip(verify(forged, source, text))).reason).toBe("quote-mismatch");
     })

@@ -46,22 +46,6 @@ export const ScanFailureReason = LiteralKit([
 export type ScanFailureReason = typeof ScanFailureReason.Type;
 
 /**
- * The existing ordered list of scanner failure reasons.
- *
- * **Example** (Read the first scanner failure reason)
- *
- * ```ts
- * import { SCAN_FAILURE_REASONS } from "@beep/managed-section/internal/scan";
- *
- * console.log(SCAN_FAILURE_REASONS[0]) // unterminatedSection
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const SCAN_FAILURE_REASONS = ScanFailureReason.literals;
-
-/**
  * A scanner failure retains its required, explicitly undefined-capable key.
  *
  * **Example** (Validate a failure with an unknown key)

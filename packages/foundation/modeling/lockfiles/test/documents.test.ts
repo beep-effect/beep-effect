@@ -1,5 +1,4 @@
 import { Lockfile, LockfileFramingError, LockfileParseError } from "@beep/lockfiles/Lockfile";
-import { PnpmEnvLockfile } from "@beep/lockfiles/PnpmEnvLockfile";
 import { PnpmCatalogPin } from "@beep/lockfiles/PnpmExtension";
 import { isUnsupportedLockfileVersion } from "@beep/lockfiles/UnsupportedLockfileVersion";
 import { assert, describe, it } from "@effect/vitest";
@@ -299,7 +298,7 @@ describe("document framing: a pnpm lockfile is the last document of its YAML str
       })
     );
 
-    it.effect("more than two documents fail 'unexpectedDocuments', the same limit the env reader holds", () =>
+    it.effect("more than two documents fail 'unexpectedDocuments'", () =>
       Effect.gen(function* () {
         const v1 = fixture("pnpm/v1/pnpm-lock.yaml");
         const content = `${configDependenciesPreamble}\n---\n${v1}---\n${v1}`;
@@ -311,14 +310,6 @@ describe("document framing: a pnpm lockfile is the last document of its YAML str
           "outside pnpm's writer contract no document position identifies the lockfile"
         );
         assert.strictEqual(error.documents, 3);
-        const envError = yield* Effect.flip(PnpmEnvLockfile.configDependencies(content));
-        assert.instanceOf(envError, LockfileFramingError);
-        assert.strictEqual(
-          envError.reason,
-          "unexpectedDocuments",
-          "one splitter serves Lockfile.parse and PnpmEnvLockfile, so both refuse this stream alike"
-        );
-        assert.strictEqual(envError.documents, 3);
       })
     );
 

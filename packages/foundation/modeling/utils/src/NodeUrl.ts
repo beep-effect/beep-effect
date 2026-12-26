@@ -4,40 +4,17 @@
  * **Details**
  *
  * Provides typed wrappers around Node's file URL conversion utilities so
- * path and `file:` URL conversions can participate in Effect workflows.
+ * path and `file:` URL conversions can participate in Effect workflows. A
+ * helper resolves `node:url` on its first call through
+ * `process.getBuiltinModule`, so a browser bundle can load this module.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { defect } from "@beep/identity/Defect";
-import { $UtilsId } from "@beep/identity/packages";
 import * as Effect from "effect/Effect";
-import { identity } from "effect/Function";
 import * as O from "effect/Option";
 import * as PlatformError from "effect/PlatformError";
-import * as S from "effect/Schema";
 
-const $I = $UtilsId.create("NodeUrl");
-
-class NodeUrlUnavailableError extends S.TaggedError<NodeUrlUnavailableError, { readonly brand: unique symbol }>(
-  $I`NodeUrlUnavailableError`
-)(
-  "NodeUrlUnavailableError",
-  {
-    module: S.tag("node:url"),
-  },
-  $I.annoteError<NodeUrlUnavailableError>("NodeUrlUnavailableError", {
-    description: "A URL conversion helper was called in a runtime without node:url.",
-  })
-) {}
-
-/**
- * `node:url` handle, resolved lazily via `process.getBuiltinModule` on first
- * call (never via a static Node import) so browser bundles can import this
- * module — and `@beep/utils/Path`, which re-exports from it — without
- * evaluating Node builtins. Only invoking a helper requires a Node-compatible
- * runtime.
- */
 type NodeUrlModule = typeof import("node:url");
 
 let nodeUrlHandle: O.Option<NodeUrlModule> = O.none();
@@ -47,12 +24,6 @@ const loadNodeUrl = (): O.Option<NodeUrlModule> => {
   }
   return nodeUrlHandle;
 };
-
-const NodeUrl = (): NodeUrlModule =>
-  O.match(loadNodeUrl(), {
-    onNone: () => defect(NodeUrlUnavailableError.make({ module: "node:url" })),
-    onSome: identity,
-  });
 
 const withNodeUrl = <A>(
   method: string,
@@ -168,20 +139,3 @@ export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadAr
  */
 export const toFileUrl = (path: string): Effect.Effect<URL, PlatformError.BadArgument> =>
   withNodeUrl("toFileUrl", "Path must be a valid filesystem path", (nodeUrl) => nodeUrl.pathToFileURL(path));
-
-/**
- * Converts a `file:` URL back into a platform path string.
- *
- * **Example** (Convert file URL to path)
- *
- * ```ts
- * import { fileURLToPath } from "@beep/utils/NodeUrl"
- *
- * const path = fileURLToPath(new URL("file:///tmp/beep.txt"))
- * console.log(path)
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const fileURLToPath = (url: string | URL): string => NodeUrl().fileURLToPath(url);

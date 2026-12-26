@@ -13,6 +13,9 @@ ships here as `@beep/toml`, `@effected/yaml` as `@beep/yaml`, `@effected/jsonc` 
 `@beep/jsonc`, `@effected/semver` as `@beep/semver` and `@effected/templates` as
 `@beep/managed-section`.
 
+This package carries only the modules that its README names. The notes below describe the whole
+upstream package.
+
 ---
 <!-- packages/toml/CLAUDE.md -->
 # @effected/toml

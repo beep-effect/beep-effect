@@ -1,15 +1,11 @@
 /**
- * Append-only, schema-validated JSONL journals as a definable Effect service.
+ * JSON Lines text: splitting, parsing and corrupt-tail recovery with UTF-8 byte offsets.
  *
  * **Details**
  *
- * The subject is not the format — one JSON value per line needs no library.
- * The subject is the file as a live object: a journal that only ever grows,
- * whose current state is its last valid line, whose tail may be torn mid-append,
- * and which several processes read while one writes.
- *
- * The pure core is synchronous and `Result`-based so a hook script can read the
- * current state of a journal with no Effect runtime at all.
+ * A journal only ever grows, its current state is its last valid line, and its
+ * tail may be torn mid-append. The code is synchronous and `Result`-based so a
+ * hook script can read the current state of a journal with no Effect runtime.
  *
  * **Example** (Read the last valid snapshot)
  * ```ts import.meta.vitest name="Read the last valid snapshot"
@@ -25,34 +21,6 @@
  * @since 0.0.0
  */
 
-export { Envelope, EnvelopeFrame } from "./Envelope.ts";
-export { AppendOptions, Journal, JournalConfig } from "./Journal.ts";
-export {
-  InvalidData,
-  InvalidJournalConfig,
-  InvalidSlice,
-  InvalidUtf8,
-  JournalClosed,
-  JournalNotFound,
-  JournalResync,
-  JournalResyncReason,
-  JournalUnterminated,
-  JournalWriteConflict,
-  JsonlError,
-  MalformedLine,
-  TerminalViolation,
-  UnknownEvent,
-  UnserializableData,
-} from "./JsonlError.ts";
-export { JsonlEvent, JsonlEventTypeId } from "./JsonlEvent.ts";
+export { MalformedLine } from "./JsonlError.ts";
 export { Line, ParsedLine } from "./Line.ts";
 export { ByteCount, LineSlice } from "./LineSlice.ts";
-export { CursoredSlice, Slice } from "./Slice.ts";
-export type { EnvelopeInput, EnvelopeOf, EnvelopeUnion, EnvelopeWithTag } from "./Envelope.ts";
-export type {
-  JournalClass,
-  JournalReadError,
-  JournalShape,
-  JournalWriteError,
-} from "./Journal.ts";
-export type { DataSchema } from "./JsonlEvent.ts";
