@@ -1,5 +1,5 @@
 import { IdentityAuthority, make } from "@beep/identity";
-import { $EpistemicId, $I } from "@beep/identity/packages";
+import { $I } from "@beep/identity/packages";
 import { it } from "@beep/test-runner";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
 import * as S from "effect/Schema";
@@ -24,17 +24,6 @@ describe("@beep/identity IRI binding", () => {
     expect($I.curie).toBe("beep:");
     expect(x.iri).toBe("https://beep-effect.com/ns/x");
     expect(x.curie).toBe("beep:x");
-  });
-
-  it("roots the shared epistemic vocabulary under the identity authority", () => {
-    const claim = $EpistemicId.create("Claim");
-
-    expectTypeOf($EpistemicId.iri).toEqualTypeOf<"https://beep-effect.com/ns/epistemic">();
-    expectTypeOf(claim.iri).toEqualTypeOf<"https://beep-effect.com/ns/epistemic/Claim">();
-
-    expect($EpistemicId.iri).toBe("https://beep-effect.com/ns/epistemic");
-    expect(claim.iri).toBe("https://beep-effect.com/ns/epistemic/Claim");
-    expect(claim.curie).toBe("beep:epistemic/Claim");
   });
 
   it("derives exact IRI and CURIE literals through create and compose chains", () => {

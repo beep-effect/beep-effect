@@ -1,10 +1,9 @@
 import { fcRuns } from "@beep/fc-runs";
 import { IRI } from "@beep/identity/Iri";
-import { $I as $BeepId, $EpistemicId } from "@beep/identity/packages";
-import { iri, mint, mintEncoded, namespace } from "@beep/identity/Registry";
+import { $I as $BeepId } from "@beep/identity/packages";
+import { iri, mint, namespace } from "@beep/identity/Registry";
 import { it } from "@beep/test-runner";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
-import { assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -22,26 +21,9 @@ const $SemanticFoundation = $BeepId.create("ontology").create("semantic-foundati
 const graphIdentity = $BeepId.create("practice-kg");
 
 describe("kept internal values preserve stored composer bytes and stable instance namespaces", () => {
-  it("declares the claim gate terms and instance base with their stored bytes", () => {
-    expect(iri("epistemic:Claim")).toBe($EpistemicId.create("Claim").iri);
-    expect(iri("epistemic:hasEvidenceQuote")).toBe($EpistemicId.create("hasEvidenceQuote").iri);
-    expect(iri("epistemic:claim")).toBe($EpistemicId.create("claim").iri);
-    assertSuccess(
-      mintEncoded("epistemic:claim", "fixture key/1"),
-      `${$EpistemicId.create("claim").iri}/${encodeURIComponent("fixture key/1")}`
-    );
-  });
-
   it("declares the XMP namespace recorded media carry", () => {
     expect(namespace("beepQA").iri).toBe(`${$BeepId.create("qa").create("1.0").iri}/`);
     expectTypeOf(namespace("beepQA").iri).toEqualTypeOf<"https://beep-effect.com/ns/qa/1.0/">();
-  });
-
-  it("declares the document annotation terms", () => {
-    expect(iri("document:pattern"), "packages/foundation/modeling/rdf/src/Adapters/DocumentAnnotation.ts").toBe(
-      $BeepId.create("document/pattern").iri
-    );
-    expect(iri("document:citation")).toBe($BeepId.create("document/citation").iri);
   });
 
   it("declares the practice KG graph bases, one per node kind", () => {

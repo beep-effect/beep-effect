@@ -78,20 +78,3 @@ export const framed =
  * @since 0.0.0
  */
 export const detailText = framed({ prefix: ": " });
-
-/**
- * A ` with status <status>` suffix for an HTTP refusal.
- *
- * **Example** (Render an optional status)
- *
- * ```ts
- * import { statusText } from "@beep/github-actions/internal/messageText";
- *
- * console.log(`refused${statusText(403)}`) // refused with status 403
- * ```
- *
- * @internal
- * @category formatting
- * @since 0.0.0
- */
-export const statusText = framed({ prefix: " with status " });

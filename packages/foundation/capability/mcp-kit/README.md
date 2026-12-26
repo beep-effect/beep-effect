@@ -67,8 +67,7 @@ provides it, tool handlers read it, the kit never interprets it.
     `prompts/list`, `prompts/get`, `resources/read`), the `_meta` keys and
     `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` injector, the
     `text/event-stream` unwrap, `layerProtocolHttp`, `layerProtocolNdjson`
-    and `connect` (sends `server/discover` first). `@beep/mcp-kit/client.node`
-    binds the NDJSON protocol to a spawned host process.
+    and `connect` (sends `server/discover` first).
 10. **`@beep/mcp-kit/test/Conformance`** (test-only) — `conformance2026(host)`,
     the port of Effect's `2026-07-28` conformance arms a host is responsible
     for, run over HTTP and stdio through the kit client; plus the raw
@@ -139,8 +138,7 @@ const program = Effect.scoped(
 )
 ```
 
-Over stdio, `@beep/mcp-kit/client.node` exposes `layerProtocolStdioCommand` for a spawned host
-(you supply the `ChildProcessSpawner`), and `layerProtocolNdjson` takes any line transport.
+Over stdio, `layerProtocolNdjson` takes any line transport.
 
 Proving a host from a test:
 

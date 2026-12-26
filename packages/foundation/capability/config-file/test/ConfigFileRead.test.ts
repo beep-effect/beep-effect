@@ -1,6 +1,5 @@
 import { ConfigCodecError } from "@beep/config-file/ConfigCodec";
 import { ConfigFile, ConfigFileReadError, ConfigValidationError } from "@beep/config-file/ConfigFile";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
 import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
@@ -26,7 +25,7 @@ describe("ConfigFile.read", () => {
   it.layer(platform({ "/app/.apprc": `{"port":8080}` }), { timeout: "30 seconds" })((it) => {
     it.effect("reads, decodes and validates one explicit path", () =>
       Effect.gen(function* () {
-        const value = yield* ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsonCodec });
+        const value = yield* ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsoncCodec });
         assert.strictEqual(value.port, 8080);
         assert.instanceOf(value, AppShape, "the decoded value is a real class instance, as loadFrom gives");
       })
@@ -50,7 +49,7 @@ describe("ConfigFile.read", () => {
   it.layer(platform({ "/etc/app.json": `{"port":1}` }), { timeout: "30 seconds" })((it) => {
     it.effect("needs no service class, no layer and no tag", () =>
       Effect.gen(function* () {
-        const value = yield* ConfigFile.read("/etc/app.json", { schema: AppShape, codec: JsonCodec });
+        const value = yield* ConfigFile.read("/etc/app.json", { schema: AppShape, codec: JsoncCodec });
         assert.strictEqual(value.port, 1);
       })
     );
@@ -59,7 +58,7 @@ describe("ConfigFile.read", () => {
   it.layer(platform({}), { timeout: "30 seconds" })((it) => {
     it.effect("a missing file fails with ConfigFileReadError, carrying the path", () =>
       Effect.gen(function* () {
-        const error = yield* Effect.flip(ConfigFile.read("/nope.json", { schema: AppShape, codec: JsonCodec }));
+        const error = yield* Effect.flip(ConfigFile.read("/nope.json", { schema: AppShape, codec: JsoncCodec }));
         assert.instanceOf(error, ConfigFileReadError);
         assert.strictEqual(error.path, "/nope.json");
       })
@@ -69,7 +68,7 @@ describe("ConfigFile.read", () => {
   it.layer(platform({ "/app/.apprc": "{ not json" }), { timeout: "30 seconds" })((it) => {
     it.effect("unparseable content fails with ConfigCodecError", () =>
       Effect.gen(function* () {
-        const error = yield* Effect.flip(ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsonCodec }));
+        const error = yield* Effect.flip(ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsoncCodec }));
         assert.instanceOf(error, ConfigCodecError);
       })
     );
@@ -78,7 +77,7 @@ describe("ConfigFile.read", () => {
   it.layer(platform({ "/app/.apprc": `{"port":"nope"}` }), { timeout: "30 seconds" })((it) => {
     it.effect("a schema mismatch fails with ConfigValidationError carrying the STRUCTURED issue", () =>
       Effect.gen(function* () {
-        const error = yield* Effect.flip(ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsonCodec }));
+        const error = yield* Effect.flip(ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsoncCodec }));
         assert.instanceOf(error, ConfigValidationError);
         assert.isDefined(error.issue);
         assert.strictEqual(
@@ -93,7 +92,7 @@ describe("ConfigFile.read", () => {
   it.layer(platform({ "/app/.apprc": `{"port":"nope"}` }), { timeout: "30 seconds" })((it) => {
     it.effect("the path is recorded on a validation failure", () =>
       Effect.gen(function* () {
-        const error = yield* Effect.flip(ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsonCodec }));
+        const error = yield* Effect.flip(ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsoncCodec }));
         assert.instanceOf(error, ConfigValidationError, "a one-shot read always knows its path, unlike validate");
         assertSome(error.path, "/app/.apprc");
       })
@@ -107,7 +106,7 @@ describe("ConfigFile.read", () => {
         assert.strictEqual(
           value.port,
           3000,
-          "the codec is a parameter, so a JSON-only caller never references other codecs"
+          "the codec is a parameter, so a caller never references a codec it does not name"
         );
       })
     );
@@ -119,8 +118,8 @@ describe("ConfigFile.read", () => {
         class NameShape extends S.Class<NameShape, { readonly brand: unique symbol }>("NameShape")({
           name: S.String,
         }) {}
-        const asPort = yield* ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsonCodec });
-        const asName = yield* ConfigFile.read("/app/.apprc", { schema: NameShape, codec: JsonCodec });
+        const asPort = yield* ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsoncCodec });
+        const asName = yield* ConfigFile.read("/app/.apprc", { schema: NameShape, codec: JsoncCodec });
         assert.strictEqual(asPort.port, 8080);
         assert.strictEqual(
           asName.name,
@@ -136,7 +135,7 @@ describe("ConfigFile.read", () => {
     it.layer(platform(withExtra), { timeout: "30 seconds" })((it) => {
       it.effect("drops unknown keys silently by default", () =>
         Effect.gen(function* () {
-          const value = yield* ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsonCodec });
+          const value = yield* ConfigFile.read("/app/.apprc", { schema: AppShape, codec: JsoncCodec });
           assert.strictEqual(value.port, 8080);
         })
       );
@@ -148,7 +147,7 @@ describe("ConfigFile.read", () => {
           const error = yield* Effect.flip(
             ConfigFile.read("/app/.apprc", {
               schema: AppShape,
-              codec: JsonCodec,
+              codec: JsoncCodec,
               parseOptions: { onExcessProperty: "error" },
             })
           );
@@ -167,7 +166,7 @@ describe("ConfigFile.read", () => {
         Effect.gen(function* () {
           const value = yield* ConfigFile.read("/app/.apprc", {
             schema: AppShape,
-            codec: JsonCodec,
+            codec: JsoncCodec,
             parseOptions: { onExcessProperty: "error" },
           });
           assert.strictEqual(value.port, 8080);
@@ -181,7 +180,7 @@ describe("ConfigFile.read", () => {
           const Passthrough = S.StructWithRest(S.Struct({ port: S.Finite }), [S.Record(S.String, S.Unknown)]);
           const value = yield* ConfigFile.read("/app/.apprc", {
             schema: Passthrough,
-            codec: JsonCodec,
+            codec: JsoncCodec,
             parseOptions: { onExcessProperty: "error" },
           });
           assert.strictEqual(value.port, 8080, "a pass-through schema keeps working under onExcessProperty error");

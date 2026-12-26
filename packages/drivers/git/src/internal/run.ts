@@ -156,31 +156,3 @@ export const runCollected = Effect.fnUntraced(function* (
   );
   return Collected.make({ stdout, stderr, exitCode: Number(exitCode) });
 }, Effect.scoped);
-
-/**
- * Whether `command` can be run at all — any COMPLETED run, regardless of exit
- * code, proves the command exists. Only a `PlatformError` (spawn itself
- * failing — e.g. the executable is not found) means `command` is
- * unavailable.
- *
- * **Example** (Construct an executable availability check)
- *
- * ```ts
- * import { available } from "@beep/git/internal/run"
- * import * as Effect from "effect/Effect"
- * import * as ChildProcess from "effect/process/ChildProcess";
- * const program = available(ChildProcess.make("git", ["--version"]))
- *
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category predicates
- * @since 0.0.0
- */
-export const available = (
-  command: ChildProcess.Command
-): Effect.Effect<boolean, never, ChildProcessSpawner.ChildProcessSpawner> =>
-  runCollected(command).pipe(
-    Effect.as(true),
-    Effect.orElseSucceed(() => false)
-  );

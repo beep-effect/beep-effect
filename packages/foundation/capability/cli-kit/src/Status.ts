@@ -202,12 +202,6 @@ export class Status<Names extends string> {
   /**
    * This vocabulary plus `extra`; an entry that reuses a name replaces it.
    *
-   * **Gotchas**
-   *
-   * An entry may replace a core name. Replacing `warning` with a lower rank moves the threshold at which
-   * `CliMessage.status` defaults to stderr for this vocabulary, since that threshold is `warning`'s rank in the
-   * vocabulary it is given.
-   *
    * **Example** (Override a vocabulary entry)
    *
    * ```ts
@@ -308,8 +302,6 @@ export class Status<Names extends string> {
    */
   glyph(name: Names, glyphs: GlyphSet.Encoded): string {
     const def = this.def(name);
-    // A vocabulary is configuration, but one built from data must not paint the terminal: every path that draws a
-    // status glyph (a theme's `status`, `CliMessage`, `CliLog.status`, a document) takes it sanitised, from here.
     return sanitize(glyphs.kind === "ascii" ? def.ascii : def.glyph);
   }
 

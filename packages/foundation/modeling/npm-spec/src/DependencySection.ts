@@ -5,13 +5,8 @@
  *
  * A manifest declares dependencies under four *field names*
  * (`dependencies` … `optionalDependencies`); a consumer usually branches on the
- * four short *kinds* (`prod` … `optional`). Both views, and the bidirectional
- * mapping between them, live here once — instead of package-json's
- * `DependencyKind`, lockfiles' `DependencyType` and workspaces' hand-rolled
- * field names each carrying a private copy.
- *
- * `KIND_TO_FIELD` is the single source of truth; the inverse is derived from it,
- * so the correspondence is written once.
+ * four short *kinds* (`prod` … `optional`). Both spellings live here once,
+ * instead of a private copy in each manifest and lockfile model.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -81,100 +76,3 @@ export const DependencyField = LiteralKit([
  * @since 0.0.0
  */
 export type DependencyField = typeof DependencyField.Type;
-
-const KIND_TO_FIELD = {
-  prod: "dependencies",
-  dev: "devDependencies",
-  peer: "peerDependencies",
-  optional: "optionalDependencies",
-} as const satisfies Record<DependencyKind, DependencyField>;
-
-const FIELD_TO_KIND_DERIVED_SO_THE_MAPPING_IS_WRITTEN_ONCE = {
-  [KIND_TO_FIELD.prod]: "prod",
-  [KIND_TO_FIELD.dev]: "dev",
-  [KIND_TO_FIELD.peer]: "peer",
-  [KIND_TO_FIELD.optional]: "optional",
-} satisfies Record<DependencyField, DependencyKind>;
-
-/**
- * The dependency-section vocabulary: the two literal schemas
- * ({@link (DependencyKind:variable)}, {@link (DependencyField:variable)}) plus
- * the bidirectional mapping between a short kind and its manifest field name.
- *
- * **Example** (Map between dependency kinds and fields)
- *
- * ```ts
- * import { DependencySection } from "@beep/npm-spec/DependencySection";
- *
- * console.log(DependencySection.fieldOf("prod")) // dependencies
- * console.log(DependencySection.kindOf("optionalDependencies")) // optional
- * ```
- *
- * @public
- * @category utilities
- * @since 0.0.0
- */
-export abstract class DependencySection {
-  /**
-   * The short-kind literal schema (`prod` … `optional`).
-   *
-   * **Example** (Validate a short dependency kind)
-   *
-   * ```ts
-   * import { DependencySection } from "@beep/npm-spec/DependencySection";
-   * import * as S from "effect/Schema";
-   *
-   * console.log(S.decodeUnknownSync(DependencySection.Kind)("optional")) // optional
-   * ```
-   *
-   * @since 0.0.0
-   */
-  static readonly Kind = DependencyKind;
-
-  /**
-   * The manifest field-name literal schema (`dependencies` … `optionalDependencies`).
-   *
-   * **Example** (Validate a manifest dependency field)
-   *
-   * ```ts
-   * import { DependencySection } from "@beep/npm-spec/DependencySection";
-   * import * as S from "effect/Schema";
-   *
-   * console.log(S.decodeUnknownSync(DependencySection.Field)("devDependencies")) // devDependencies
-   * ```
-   *
-   * @since 0.0.0
-   */
-  static readonly Field = DependencyField;
-
-  /**
-   * The manifest field name a kind is declared under. See {@link DependencySection.Kind}.
-   *
-   * **Example** (Find the field for a dependency kind)
-   *
-   * ```ts
-   * import { DependencySection } from "@beep/npm-spec/DependencySection";
-   *
-   * console.log(DependencySection.fieldOf("peer")) // peerDependencies
-   * ```
-   *
-   * @since 0.0.0
-   */
-  static readonly fieldOf = (kind: DependencyKind): DependencyField => KIND_TO_FIELD[kind];
-
-  /**
-   * The short kind for a manifest field name. See {@link DependencySection.Field}.
-   *
-   * **Example** (Find the kind for a manifest field)
-   *
-   * ```ts
-   * import { DependencySection } from "@beep/npm-spec/DependencySection";
-   *
-   * console.log(DependencySection.kindOf("dependencies")) // prod
-   * ```
-   *
-   * @since 0.0.0
-   */
-  static readonly kindOf = (field: DependencyField): DependencyKind =>
-    FIELD_TO_KIND_DERIVED_SO_THE_MAPPING_IS_WRITTEN_ONCE[field];
-}

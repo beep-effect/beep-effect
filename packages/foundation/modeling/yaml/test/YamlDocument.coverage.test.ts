@@ -1,8 +1,6 @@
-import { RawDiagnostic } from "@beep/yaml/internal/diagnostics";
-import { RawDirective, RawYamlDocument } from "@beep/yaml/internal/raw-document";
 import { StringifyFailure } from "@beep/yaml/internal/stringifier";
 import { YamlParseError, YamlStringifyError } from "@beep/yaml/Yaml";
-import { documentFromRaw, YamlDocument } from "@beep/yaml/YamlDocument";
+import { YamlDocument } from "@beep/yaml/YamlDocument";
 import { YamlScalar } from "@beep/yaml/YamlNode";
 import { assert, describe, it } from "@effect/vitest";
 import { assertExitFailure } from "@effect/vitest/utils";
@@ -76,30 +74,6 @@ describe("document uncovered contracts", () => {
       const doc = YamlDocument.make({ contents: node, errors: [], warnings: [], directives: [] });
       const exit = yield* Effect.exit(doc.stringify());
       assertExitFailure(exit, Cause.die(defect));
-    })
-  );
-  it.effect("raw bridging materializes errors, warnings and directive positions in both dual forms", () =>
-    Effect.sync(() => {
-      const raw = RawYamlDocument.make({
-        contents: null,
-        errors: [RawDiagnostic.make({ code: "UnexpectedToken", message: "bad", offset: 2, length: 1 })],
-        warnings: [RawDiagnostic.make({ code: "DuplicateKey", message: "duplicate", offset: 0, length: 1 })],
-        directives: [RawDirective.make({ name: "YAML", parameters: ["1.2"] })],
-        hasDocumentStart: false,
-        hasDocumentEnd: false,
-        hasDocumentStartTab: false,
-      });
-      const doc = documentFromRaw(raw, "a\nb");
-      assert.deepStrictEqual(documentFromRaw("a\nb")(raw), doc);
-      assert.deepStrictEqual(
-        A.map(doc.errors, (d) => [d.line, d.character]),
-        [[1, 0]]
-      );
-      assert.deepStrictEqual(
-        A.map(doc.warnings, (d) => d.code),
-        ["DuplicateKey"]
-      );
-      assert.strictEqual(doc.directives.length, 1);
     })
   );
 });

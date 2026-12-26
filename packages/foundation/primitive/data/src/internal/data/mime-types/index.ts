@@ -78,26 +78,7 @@ export const text = _text;
  */
 export const video = _video;
 
-/**
- * Combined record of all MIME type definitions across every category
- * (application, audio, image, text, video, and miscellaneous).
- *
- * **Details**
- *
- * This is the raw merged data object that backs the `mimeTypes` typed record.
- *
- * **Example** (Access CSS MIME definition)
- *
- * ```ts import.meta.vitest name="Access CSS MIME definition"
- * import { mimes } from "@beep/data/MimeTypes"
- *
- * mimes["text/css"].charset // => "UTF-8"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const mimes = {
+const mimes = {
   ...application,
   ...audio,
   ...image,
@@ -126,44 +107,8 @@ export const mimes = {
  */
 export type MimeType = keyof typeof mimes;
 
-/**
- * Union of all known file extension strings (without leading dot) derived
- * from the vendored mime-db data.
- *
- * **Details**
- *
- * Each member is a bare extension like `"json"`, `"html"`, or `"png"`.
- *
- * **Example** (Assign JSON file extension)
- *
- * ```ts import.meta.vitest name="Assign JSON file extension"
- * import type { FileExtension } from "@beep/data"
- *
- * const ext: FileExtension = "json"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type FileExtension = (typeof mimes)[MimeType]["extensions"][number];
+type FileExtension = (typeof mimes)[MimeType]["extensions"][number];
 
-/**
- * Record mapping each known MIME type to its source registry and associated
- * file extensions. The source indicates where the MIME type definition
- * originated (`"iana"`, `"apache"`, or `"nginx"`).
- *
- * **Example** (Read JSON MIME definition)
- *
- * ```ts import.meta.vitest name="Read JSON MIME definition"
- * import { mimeTypes } from "@beep/data/MimeTypes"
- *
- * const json = mimeTypes["application/json"]
- * json.extensions.includes("json") // => true
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
 type MimeTypeDefinition = {
   source: MimeTypeSource;
   extensions: A.NonEmptyArray<FileExtension>;
@@ -183,7 +128,7 @@ for (const type of Struct.keys(mimes)) {
   };
 }
 
-export const mimeTypes: Record<MimeType, MimeTypeDefinition> = mimeTypeDefinitions;
+const mimeTypes: Record<MimeType, MimeTypeDefinition> = mimeTypeDefinitions;
 
 function extname(path: string) {
   return Str.lastIndexOf(".")(path).pipe(
@@ -192,7 +137,6 @@ function extname(path: string) {
   );
 }
 
-const extensions = R.empty<MimeType, FileExtension[]>();
 const types = R.empty<FileExtension, MimeType>();
 
 const normalizeLookupExtension = Fn.flow((input: string) => extname(`x.${input}`), Str.toLowerCase, Str.substring(1));
@@ -221,59 +165,9 @@ function lookupNormalizedExtension(extension: string): false | MimeType {
   );
 }
 
-/**
- * Returns a record mapping each file extension (without leading dot) to its
- * preferred MIME type string. Preference is determined by source priority:
- * IANA, then unspecified, then Apache, then Nginx.
- *
- * **Details**
- *
- * Lazily populates the internal lookup tables on first call; subsequent
- * calls return the same cached object.
- *
- * **Example** (Map extensions to MIME types)
- *
- * ```ts import.meta.vitest name="Map extensions to MIME types"
- * import { getTypes } from "@beep/data/MimeTypes"
- *
- * const types = getTypes()
- * types["json"] // => "application/json"
- * types["html"] // => "text/html"
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export function getTypes(): Record<FileExtension, MimeType> {
-  populateMaps(extensions, types);
+function getTypes(): Record<FileExtension, MimeType> {
+  populateMaps(types);
   return types;
-}
-
-/**
- * Returns a record mapping each known MIME type to an array of its associated
- * file extensions (without leading dots).
- *
- * **Details**
- *
- * Lazily populates the internal lookup tables on first call; subsequent
- * calls return the same cached object.
- *
- * **Example** (Map MIME types to extensions)
- *
- * ```ts import.meta.vitest name="Map MIME types to extensions"
- * import { getExtensions } from "@beep/data/MimeTypes"
- *
- * const extensions = getExtensions()
- * extensions["application/json"].includes("json") // => true
- * extensions["text/html"].includes("html") // => true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export function getExtensions(): Record<MimeType, FileExtension[]> {
-  populateMaps(extensions, types);
-  return extensions;
 }
 
 /**
@@ -355,21 +249,14 @@ function populateTypeMappings(
   type: MimeType,
   exts: A.NonEmptyReadonlyArray<FileExtension>,
   mimeSource: string,
-  extensions: Record<MimeType, FileExtension[]>,
   types: Record<FileExtension, MimeType>
 ) {
-  extensions[type] = A.fromIterable(exts);
-
   for (const extension of exts) {
     setTypeMapping(type, extension, mimeSource, types);
   }
 }
 
-/**
- * Populate the extensions and types maps.
- * @private
- */
-function populateMaps(extensions: Record<MimeType, FileExtension[]>, types: Record<FileExtension, MimeType>) {
+function populateMaps(types: Record<FileExtension, MimeType>) {
   return Match.value(inittedMaps).pipe(
     Match.when(true, () => undefined),
     Match.orElse(() => {
@@ -379,7 +266,7 @@ function populateMaps(extensions: Record<MimeType, FileExtension[]>, types: Reco
         const mime = mimeTypes[type];
         A.match(mime.extensions, {
           onEmpty: () => undefined,
-          onNonEmpty: (nonEmptyExts) => populateTypeMappings(type, nonEmptyExts, mime.source, extensions, types),
+          onNonEmpty: (nonEmptyExts) => populateTypeMappings(type, nonEmptyExts, mime.source, types),
         });
       }
     })

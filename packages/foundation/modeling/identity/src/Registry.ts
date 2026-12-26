@@ -59,9 +59,8 @@ class RegistryInvariantError extends S.TaggedError<RegistryInvariantError, { rea
  *
  * **When to use**
  *
- * Use when a projection needs a namespace's whole term list as literal types,
- * such as the generated `@beep/rdf` term modules; use {@link iri} or
- * {@link CurieFromIri} to resolve one term.
+ * Use when a projection needs a namespace's whole term list as literal types;
+ * use {@link iri} or {@link CurieFromIri} to resolve one term.
  *
  * **Example** (Read a namespace term list)
  *

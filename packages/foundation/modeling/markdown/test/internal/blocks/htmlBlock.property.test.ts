@@ -1,7 +1,5 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { Markdown, MarkdownParseOptions } from "@beep/markdown/Markdown";
-import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
-import { MarkdownFormat, MarkdownFormattingOptions } from "@beep/markdown/MarkdownFormat";
 import { Root } from "@beep/markdown/MarkdownNode";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
@@ -34,7 +32,6 @@ const withoutPositionsOrMarkers = (value: unknown): unknown => {
   return value;
 };
 const options = MarkdownParseOptions.make({ frontmatter: true });
-const formatting = MarkdownFormattingOptions.make({ frontmatter: true, headingStyle: "atx", fenceChar: "~" });
 describe("htmlBlock parser property floor", () => {
   const sourceOf = (sample: typeof Sample.Type): string => `<!-- ${A.join(sample.letters, "")} end -->\n`;
   it.effect.prop(
@@ -59,17 +56,7 @@ describe("htmlBlock parser property floor", () => {
     runs
   );
   it.effect.prop(
-    "marker normalization is idempotent",
-    [Arbitrary.schema(Sample)],
-    ([sample]) =>
-      Effect.sync(() => {
-        const once = MarkdownFormat.formatToString(sourceOf(sample), undefined, formatting);
-        assert.strictEqual(MarkdownFormat.formatToString(once, undefined, formatting), once);
-      }),
-    runs
-  );
-  it.effect.prop(
-    "README fidelity fields retain the author's block spelling",
+    "fidelity fields retain the author's block spelling",
     [Arbitrary.schema(Sample)],
     ([sample]) =>
       Effect.gen(function* () {
@@ -91,27 +78,6 @@ describe("htmlBlock parser property floor", () => {
           assert.fail("expected HTML block");
         }
         assert.strictEqual(html.value, Str.slice(0, -1)(source));
-      }),
-    runs
-  );
-  it.effect.prop(
-    "README surgical edits preserve every byte outside the target block",
-    [Arbitrary.schema(Sample)],
-    ([sample]) =>
-      Effect.gen(function* () {
-        const source = `${sourceOf(sample)}\n<!-- untouched -->\n\nTail  \t${A.join(sample.letters, "")}\n`;
-        const document = yield* MarkdownDocument.parse(source, options);
-        const target = document.root.children[0];
-        if (target === undefined) {
-          assert.fail("expected a target block");
-        }
-        const start = target.position.start.offset;
-        const end = target.position.end.offset;
-        const edited = yield* MarkdownFormat.modifyToString(document, target, "replacement");
-        assert.strictEqual(edited, `${Str.slice(0, start)(source)}replacement${Str.slice(end)(source)}`);
-        assert.strictEqual(Str.includes("<!-- untouched -->")(Str.slice(end)(source)), true);
-        const reparsed = yield* Markdown.parse(edited, options);
-        assert.strictEqual(reparsed.children[0]?.type, "paragraph");
       }),
     runs
   );

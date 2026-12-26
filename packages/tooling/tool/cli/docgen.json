@@ -3,11 +3,9 @@
   "exclude": [
     "src/internal/**/*.ts",
     "src/**/internal/**/*.ts",
-    "src/commands/CreatePackage/ConfigUpdater.ts",
     "src/commands/CreatePackage/FileGenerationPlanService.ts",
     "src/commands/CreatePackage/Handler.ts",
     "src/commands/CreatePackage/TemplateService.ts",
-    "src/commands/CreatePackage/TsMorphIntegrationService.ts",
     "src/commands/Quality/Tasks.ts",
     "src/test/**/*.ts",
     "src/**/*.test.ts",

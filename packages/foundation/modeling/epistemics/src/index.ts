@@ -4,35 +4,6 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-
-/**
- * Scoped admission verification and historical claim eligibility.
- *
- * **Example** (Inspect source resolution cases)
- *
- * ```ts
- * import { SourceResolution } from "@beep/epistemics/Admission"
- * console.log(SourceResolution.cases.Missing.make({}))
- * ```
- *
- * @category exports
- * @since 0.0.0
- */
-export * from "./Admission.ts";
-/**
- * Total owner coordinates and codec-checked update arrows.
- *
- * **Example** (Inspect a refusal coordinate)
- *
- * ```ts
- * import { InvalidAssessment } from "@beep/epistemics/Assessments"
- * console.log(InvalidAssessment.make({ coordinate: "review", issue: "Invalid input" }).coordinate)
- * ```
- *
- * @category exports
- * @since 0.0.0
- */
-export * from "./Assessments.ts";
 /**
  * Review coordinates, evidence signals and valid-time vocabulary for claim owners.
  *
@@ -49,11 +20,12 @@ export * from "./Assessments.ts";
  */
 export * from "./Claim/index.ts";
 /**
- * **Example** (Read claim stances)
+ * **Example** (Check a content address)
  *
  * ```ts
- * import { Stance } from "@beep/epistemics/ClaimCore"
- * console.log(Stance.literals)
+ * import { ClaimId } from "@beep/epistemics/ClaimCore"
+ * import * as S from "effect/Schema"
+ * console.log(S.is(ClaimId)("claim/1"))
  * ```
  *
  * @category exports
@@ -75,7 +47,7 @@ export * from "./ClaimCore.ts";
  */
 export * from "./ClaimImport.schema.ts";
 /**
- * Lawful immutable append projections and derivation closure.
+ * Lawful immutable append projections.
  *
  * **Example** (Check an empty log)
  *
@@ -105,15 +77,14 @@ export * from "./Confidence.ts";
 /**
  * Transaction-time interval exports.
  *
- * **Example** (Check whether a record is current)
+ * **Example** (Decode a current record's interval)
  *
  * ```ts
- * import { KnowledgeInterval, knownAt } from "@beep/epistemics/KnowledgeInterval"
- * import * as DateTime from "effect/DateTime"
+ * import { KnowledgeInterval } from "@beep/epistemics/KnowledgeInterval"
  * import * as S from "effect/Schema"
  *
  * const interval = S.decodeUnknownSync(KnowledgeInterval)({ expiredAt: null, recordedAt: 1_000 })
- * console.log(knownAt(interval, DateTime.makeUnsafe(5_000))) // true
+ * console.log(interval.expiredAt._tag) // "None"
  * ```
  *
  * @category value-objects

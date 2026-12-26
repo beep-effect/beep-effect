@@ -102,7 +102,7 @@ it.
 Consumers: `@effected/github-actions` (a regular dependency: `ActionLogger`
 neutralizes the log text it writes, and the whole actions runtime emits commands
 through `WorkflowCommand`) and `@effected/cli` (a regular dependency: the renderers,
-`CliMessage`, the failure report and the loggers neutralize under GitHub
+the failure report and the loggers neutralize under GitHub
 Actions). See [why the grammar left `github-actions`](../decisions/github-commands-extracted-from-actions.md).
 
 ## What the consumers do with it
@@ -136,7 +136,7 @@ generated:
 `@effected/github-actions`, an integrated-tier package with a required peer on
 `@effect/platform-node`. Neutralizing text so the runner cannot read it as a
 command is the same grammar from the other end, and `@effected/cli` (boundary
-tier) needs it: its renderers, `CliMessage`, the failure report and the loggers
+tier) needs it: its renderers, the failure report and the loggers
 all write consumer-supplied text into a log that the runner parses. `cli` could
 not take `github-actions` for that: layering forbids a boundary package taking
 an integrated one, and it would drag the platform package into every CLI.

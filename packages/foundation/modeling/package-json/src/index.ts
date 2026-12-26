@@ -1,5 +1,5 @@
 /**
- * package.json parsing, editing, validation and file IO as Effect schemas.
+ * package.json parsing, editing and file IO as Effect schemas.
  *
  * **Details**
  *
@@ -17,8 +17,7 @@
  *
  * `PackageJsonFile` is the only IO surface, over core `FileSystem` / `Path`. It
  * is a subpath import (`@beep/package-json/PackageJsonFile`), never this
- * barrel, so the root import closure stays IO-free. {@link PackageValidator}
- * runs rule-based validation over a decoded `Package`; {@link PackageJsonFormat}
+ * barrel, so the root import closure stays IO-free. {@link PackageJsonFormat}
  * sorts and formats without decoding, for hosts that must accept manifests
  * `Package.decode` rejects.
  *
@@ -37,12 +36,6 @@
 
 export { Dependency, isUnresolvedDependency, type UnresolvedDependency } from "./Dependency.ts";
 export { DevEngine, DevEngineOrArray, type DevEngines, DevEnginesSchema } from "./DevEngines.ts";
-export {
-  EntryPointManifest,
-  ResolveEntryPointOptions,
-  resolveEntryPoint,
-  UnresolvedEntryPointError,
-} from "./EntryPoint.ts";
 export { Funding } from "./Funding.ts";
 export { LenientFieldIssue, LenientManifest } from "./LenientManifest.ts";
 export { InvalidSpdxLicenseError, isValidSpdx, licenseExpressionOf, SpdxLicense } from "./License.ts";
@@ -92,14 +85,5 @@ export {
   ScopedPackageName,
   UnscopedPackageName,
 } from "./PackageName.ts";
-export {
-  defaultRules,
-  noLocalDepsRule,
-  noUnresolvedDepsRule,
-  PackageValidationError,
-  PackageValidator,
-  RuleFailure,
-  ValidationRule,
-} from "./PackageValidator.ts";
 export { ManifestEmail, Person } from "./Person.ts";
 export { Bugs, Repository } from "./Repository.ts";

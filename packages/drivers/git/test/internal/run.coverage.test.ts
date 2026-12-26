@@ -1,6 +1,6 @@
-import { available, Collected, runCollected } from "@beep/git/internal/run";
+import { Collected, runCollected } from "@beep/git/internal/run";
 import { assert, describe, it } from "@effect/vitest";
-import { assertExitFailure, assertFalse, assertTrue } from "@effect/vitest/utils";
+import { assertExitFailure } from "@effect/vitest/utils";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as PlatformError from "effect/PlatformError";
@@ -22,8 +22,6 @@ describe("git command collection coverage", () => {
           resultCollected,
           Collected.make({ stdout: "out\nλ\n", stderr: "err\r\n", exitCode: 17 })
         );
-        const available1 = yield* available(command);
-        assertTrue(available1);
       })
     );
   });
@@ -32,12 +30,10 @@ describe("git command collection coverage", () => {
     scripted(() => failure),
     { timeout: "30 seconds" }
   )("missing executable", (it) => {
-    it.effect("preserves the exact spawn failure while availability maps it to false", () =>
+    it.effect("preserves the exact spawn failure", () =>
       Effect.gen(function* () {
         const pipe2 = yield* runCollected(command).pipe(Effect.exit);
         assertExitFailure(pipe2, Cause.fail(failure));
-        const available3 = yield* available(command);
-        assertFalse(available3);
       })
     );
   });

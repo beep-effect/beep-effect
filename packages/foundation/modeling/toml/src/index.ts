@@ -25,9 +25,6 @@ export {
   TomlSemanticErrorCode,
   TomlStringifyErrorCode,
 } from "./TomlDiagnostic.ts";
-export { TomlDocument } from "./TomlDocument.ts";
-export { TomlEdit, TomlRange } from "./TomlEdit.ts";
-export { TomlFormat, TomlFormattingOptions, TomlModificationError } from "./TomlFormat.ts";
 export {
   TomlArray,
   TomlArrayTableHeader,
@@ -47,7 +44,4 @@ export {
   TomlTrivia,
   TomlValueNode,
 } from "./TomlNode.ts";
-export { TomlVisitor, TomlVisitorEvent } from "./TomlVisitor.ts";
 export type { TomlBoundCodec } from "./Toml.ts";
-export type { TomlPath, TomlSegment } from "./TomlEdit.ts";
-export type { TomlRangeLike } from "./TomlFormat.ts";

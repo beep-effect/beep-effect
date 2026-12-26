@@ -17,6 +17,9 @@ names a class's shape, read README.md → Port notes: `ResolvedPackage`, `Worksp
 `bun run check` in this directory, or `bun run beep quality package-verify @beep/lockfiles` from
 the repo root.
 
+This package carries only the modules that its README names. The notes below describe the whole
+upstream package.
+
 ---
 <!-- packages/lockfiles/CLAUDE.md -->
 # @effected/lockfiles

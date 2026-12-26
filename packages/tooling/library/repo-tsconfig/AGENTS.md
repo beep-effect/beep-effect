@@ -1,6 +1,6 @@
 # @beep/repo-tsconfig
 
-Effect tsconfig.json extends-chain loading and config discovery for repo tooling
+Effect tsconfig.json extends-chain loading and strict validation for repo tooling
 
 ## Surface
 

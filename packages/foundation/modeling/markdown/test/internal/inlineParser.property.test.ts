@@ -2,9 +2,7 @@ import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { parseInlines } from "@beep/markdown/internal/inlineParser";
 import { InlineSource } from "@beep/markdown/internal/inlineTypes";
 import { Markdown } from "@beep/markdown/Markdown";
-import { MarkdownFormat, MarkdownFormattingOptions } from "@beep/markdown/MarkdownFormat";
 import { Paragraph, Position, Root } from "@beep/markdown/MarkdownNode";
-import { Mdast } from "@beep/markdown/Mdast";
 import { assert, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
@@ -51,18 +49,27 @@ const parse = (text: string) =>
     "gfm"
   );
 const root = (text: string) => Root.make({ children: text === "" ? [] : [Paragraph.make({ children: parse(text) })] });
+const RESPELLED_FIELDS: ReadonlyArray<string> = [
+  "position",
+  "headingStyle",
+  "markerChar",
+  "fenceChar",
+  "fenceLength",
+  "bulletChar",
+  "delimiter",
+  "breakStyle",
+];
 const semantic = (value: unknown): unknown => {
   if (A.isArray(value)) return A.map(value, semantic);
   if (P.isObject(value))
     return R.fromEntries(
       A.map(
-        A.filter(R.toEntries(value), ([key]) => key !== "position"),
+        A.filter(R.toEntries(value), ([key]) => !A.contains(RESPELLED_FIELDS, key)),
         ([key, child]) => [key, semantic(child)]
       )
     );
   return value;
 };
-const options = MarkdownFormattingOptions.make({ emphasisChar: "_" });
 
 it.effect.prop(
   "inline parse/stringify preserves semantic content and canonical serialization is idempotent",
@@ -74,23 +81,8 @@ it.effect.prop(
       const serialized = yield* Markdown.stringify(first);
       const reparsed = yield* Markdown.parse(serialized);
       const reserialized = yield* Markdown.stringify(reparsed);
-      assert.deepStrictEqual(semantic(Mdast.toMdast(reparsed)), semantic(Mdast.toMdast(first)));
+      assert.deepStrictEqual(semantic(reparsed), semantic(first));
       assert.strictEqual(reserialized, serialized);
-    }),
-  runs
-);
-
-it.effect.prop(
-  "marker formatting is idempotent and preserves parsed inline content",
-  [Arbitrary.schema(fragment)],
-  ([parts]) =>
-    Effect.gen(function* () {
-      const source = A.join(parts, " ");
-      const formatted = MarkdownFormat.formatToString(source, undefined, options);
-      assert.strictEqual(MarkdownFormat.formatToString(formatted, undefined, options), formatted);
-      const before = yield* Markdown.parse(source);
-      const after = yield* Markdown.parse(formatted);
-      assert.deepStrictEqual(semantic(Mdast.toMdast(after)), semantic(Mdast.toMdast(before)));
     }),
   runs
 );

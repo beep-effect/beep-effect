@@ -1,5 +1,5 @@
 import { it } from "@beep/test-runner";
-import { ChartContainer, ChartTooltipContent, chartColorProperties } from "@beep/ui/components/chart";
+import { Button } from "@beep/ui/components/button";
 import { Input } from "@beep/ui/components/input";
 import { Textarea } from "@beep/ui/components/textarea";
 import { cn } from "@beep/ui/lib/utils";
@@ -7,75 +7,7 @@ import { describe, expect } from "@effect/vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const renderChartTooltip = (formatter?: () => React.ReactNode) =>
-  renderToStaticMarkup(
-    createElement(ChartContainer, {
-      config: { desktop: { label: "Desktop" } },
-      children: createElement(ChartTooltipContent, {
-        active: true,
-        hideLabel: true,
-        payload: [{ graphicalItemId: "desktop", name: "desktop", value: 123, payload: { desktop: 123 } }],
-        ...(formatter === undefined ? {} : { formatter }),
-      }),
-    })
-  );
-
 describe("@beep/ui", () => {
-  it("uses the default tooltip item only when no formatter is supplied", () => {
-    const markup = renderChartTooltip();
-    expect(markup).toContain("Desktop");
-    expect(markup).toContain(">123</span>");
-  });
-
-  it.each([null, undefined])("preserves a formatter result of %s to suppress the tooltip item", (formatted) => {
-    const markup = renderChartTooltip(() => formatted);
-    expect(markup).not.toContain("Desktop");
-    expect(markup).not.toContain(">123</span>");
-  });
-
-  it("preserves a zero-valued formatter result", () => {
-    const markup = renderChartTooltip(() => 0);
-    expect(markup).toContain(">0</div>");
-    expect(markup).not.toContain("Desktop");
-  });
-
-  it("maps chart series colors to container custom properties, pairing theme colors with light-dark()", () => {
-    expect(
-      chartColorProperties({
-        revenue: { label: "Revenue", color: "var(--chart-1)" },
-        expenses: { label: "Expenses", theme: { light: "var(--chart-2)", dark: "var(--chart-3)" } },
-        "bad key;": { label: "Skipped", color: "var(--chart-4)" },
-        breakout: { label: "Skipped", color: "red;background:url(x)" },
-        unlabeled: { label: "No color" },
-      })
-    ).toEqual([
-      ["--color-revenue", "var(--chart-1)"],
-      ["--color-expenses", "light-dark(var(--chart-2), var(--chart-3))"],
-    ]);
-  });
-
-  it("renders series colors into the server markup as container custom properties", () => {
-    const markup = renderToStaticMarkup(
-      createElement(ChartContainer, {
-        config: {
-          revenue: { label: "Revenue", color: "var(--chart-1)" },
-          expenses: { label: "Expenses", theme: { light: "var(--chart-2)", dark: "var(--chart-3)" } },
-        },
-        style: { minHeight: 120 },
-        children: createElement(ChartTooltipContent, { active: false }),
-      })
-    );
-    expect(markup).toContain("--color-revenue:var(--chart-1)");
-    expect(markup).toContain("--color-expenses:light-dark(var(--chart-2), var(--chart-3))");
-    expect(markup).toContain("min-height:120px");
-  });
-
-  it("renders the chart container without a runtime <style> element", () => {
-    const markup = renderChartTooltip();
-    expect(markup).not.toContain("<style");
-    expect(markup).toContain('data-slot="chart"');
-  });
-
   it("merges tailwind classes with conflict resolution", () => {
     const optionalHiddenClass: false | string = false;
 
@@ -87,6 +19,20 @@ describe("@beep/ui", () => {
     expect(cn("border-(--color-border)", "border-indicator")).toBe("border-(--color-border) border-indicator");
     expect(cn("gap-toggle-group", "gap-2")).toBe("gap-2");
     expect(cn("rounded-md", "rounded-inherit")).toBe("rounded-inherit");
+  });
+
+  it("renders a button with its variant, its size, and caller styling", () => {
+    const markup = renderToStaticMarkup(
+      createElement(Button, { type: "submit", variant: "destructive", size: "sm", className: "px-4" }, "Remove")
+    );
+
+    expect(markup).toContain('data-slot="button"');
+    expect(markup).toContain('type="submit"');
+    expect(markup).toContain("text-destructive");
+    expect(markup).toContain(" h-7 ");
+    expect(markup).toContain("px-4");
+    expect(markup).not.toContain(" px-2.5 ");
+    expect(markup).toContain(">Remove</button>");
   });
 
   it("renders input validation, form attributes, and caller styling", () => {

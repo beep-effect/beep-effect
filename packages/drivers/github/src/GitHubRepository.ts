@@ -58,76 +58,6 @@ export type RepositorySettings = Rest.Data<"GET /repos/{owner}/{repo}">;
 export type RepositoryPatch = Omit<Rest.Params<"PATCH /repos/{owner}/{repo}">, "owner" | "repo">;
 
 /**
- * A {@link RepositoryPatch} under construction, where an absent field may be
- * spelled as an explicit `undefined`.
- *
- * **Details**
- *
- * The shape you actually have when you are applying only what a user
- * configured. Octokit's generated params spell an optional field as
- * `has_issues?: boolean`, **not** `has_issues?: boolean | undefined`, so under
- * `exactOptionalPropertyTypes` a `Partial<T>` built from your own settings
- * schema does not assign to `RepositoryPatch` at all. This type does, and
- * {@link repositoryPatch} turns it into one.
- *
- * @public
- * @category type-level
- * @since 0.0.0
- */
-export type RepositoryPatchDraft = {
-  readonly [K in keyof RepositoryPatch]?: RepositoryPatch[K] | undefined;
-};
-
-/**
- * A {@link RepositoryPatch} from a draft, dropping every explicitly-`undefined`
- * field.
- *
- * **Details**
- *
- * The supported spelling for "apply only what was configured" — the natural
- * shape for a sync action, without a cast at the call site.
- *
- * Dropping the key rather than sending `undefined` is what the wire needs:
- * `PATCH` treats an absent field as "leave it alone", while an explicit `null`
- * or `undefined` is a value.
- *
- * A key-by-key loop still defeats TypeScript's correlation between two indexed
- * accesses (`draft[key] = source[key]` over a union `key`), which no helper can
- * fix — build the draft as a literal where you can.
- *
- * **Example** (Build a repository patch from configured fields)
- *
- * ```ts
- * import { repositoryPatch } from "@beep/github/GitHubRepository";
- *
- * const config: { has_issues: boolean | undefined; has_wiki: boolean | undefined;
- *   description: string | undefined } = { has_issues: true, has_wiki: undefined, description: "App" };
- *
- * // `config.has_issues` is `boolean | undefined`; absent fields drop out.
- * const patch = repositoryPatch({
- *   has_issues: config.has_issues,
- *   has_wiki: config.has_wiki,
- *   description: config.description,
- * });
- * console.log(patch.has_issues) // true
- * console.log(Object.hasOwn(patch, "has_wiki")) // false
- * ```
- *
- * @param draft - The fields to apply, each of which may be `undefined`.
- * @returns A patch carrying only the fields that were actually set.
- * @public
- * @category constructors
- * @since 0.0.0
- */
-export const repositoryPatch = (draft: RepositoryPatchDraft): RepositoryPatch => {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of R.toEntries<string, unknown>(draft)) {
-    if (value !== undefined) out[key] = value;
-  }
-  return out;
-};
-
-/**
  * **Example** (Validate an owner type)
  *
  * ```ts
@@ -261,8 +191,7 @@ const securityEntry = (key: string, raw: unknown): O.Option<readonly [string, un
  * following the types.
  *
  * Reviewer entries must already carry a numeric `reviewer_id` and
- * `reviewer_type`; resolving those from team slugs is the caller's job — see
- * `Ruleset.teamId`.
+ * `reviewer_type`; resolving those from team slugs is the caller's job.
  *
  * An **empty** `delegated_bypass_reviewers` array is treated as "no change"
  * rather than "no reviewers". GitHub rejects `{ reviewers: [] }` outright when

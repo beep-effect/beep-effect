@@ -15,6 +15,9 @@ Here the pure half of upstream `@effected/tsconfig-json` is `@beep/tsconfig` at
 `pnpm build` commands map to `bun run test` / `bun run build` in the package, or
 `bun run beep quality package-verify @beep/tsconfig` from the repository root.
 
+This package carries only the modules that its README names. The notes below describe the whole
+upstream package.
+
 ---
 <!-- packages/tsconfig-json/CLAUDE.md -->
 # @effected/tsconfig-json

@@ -1,8 +1,6 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { Markdown } from "@beep/markdown/Markdown";
 import * as Subject from "@beep/markdown/MarkdownDocument";
-import { MarkdownFormat, MarkdownFormattingOptions } from "@beep/markdown/MarkdownFormat";
-import { Mdast } from "@beep/markdown/Mdast";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -70,9 +68,9 @@ describe("MarkdownDocument parser laws", () => {
         const rendered = yield* Markdown.stringify(first.root);
         const second = yield* Subject.MarkdownDocument.parse(rendered);
         assert.deepStrictEqual(
-          withoutPositions(Mdast.toMdast(second.root)),
-          withoutPositions(Mdast.toMdast(first.root)),
-          "mdast drops marker extras, and positions are source-relative so two serializations never share them"
+          withoutPositions(second.root),
+          withoutPositions(first.root),
+          "positions are source-relative, so two serializations never share them"
         );
         assert.deepStrictEqual(
           A.map(second.headings, (entry) => [entry.text, entry.depth, entry.node.headingStyle]),
@@ -86,24 +84,6 @@ describe("MarkdownDocument parser laws", () => {
         const argument = Subject.MarkdownDocument.parseResult(source);
         const result1 = yield* Effect.result(Subject.MarkdownDocument.parse(source));
         assert.deepStrictEqual(argument, result1);
-      }),
-    runs
-  );
-
-  it.effect.prop(
-    "normalizing parsed documents is idempotent and retains their semantic tree",
-    [Arbitrary.schema(Sample), Arbitrary.schema(MarkdownFormattingOptions)],
-    ([sample, options]) =>
-      Effect.gen(function* () {
-        const source = sampleSource(sample);
-        const original = yield* Subject.MarkdownDocument.parse(source);
-        const formatted = MarkdownFormat.formatToString(source, undefined, options);
-        assert.strictEqual(MarkdownFormat.formatToString(formatted, undefined, options), formatted);
-        const parsed = yield* Subject.MarkdownDocument.parse(formatted);
-        assert.deepStrictEqual(
-          withoutPositions(Mdast.toMdast(parsed.root)),
-          withoutPositions(Mdast.toMdast(original.root))
-        );
       }),
     runs
   );

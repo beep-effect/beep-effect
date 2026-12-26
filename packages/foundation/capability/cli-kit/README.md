@@ -8,22 +8,22 @@ Everything here shares one property: **you only discover you needed it by shippi
 
 Effect's default logger emits `[00:33:56.619] INFO (#2): message`, which is right for a service and noise for a tool someone is watching. A platform `runMain` reports an unhandled failure through that same default logger, outside the layers your program was given, so it prints on **stdout**, the one stream errors must not use. Colour codes end up in an agent's context window. A prompt fires inside a pipe and hangs. A file name containing `::error::` becomes a workflow command in GitHub Actions. And a decode failure arrives as a structured tree when a user needs a sentence naming the key they got wrong.
 
-This package makes those decisions once, at the edge of the program, from the environment it actually runs in. It builds on `effect`, `@beep/runtime-env` (the audience and terminal services), `@beep/walker` (the project root for editor links) and `@beep/github-commands`, and it never imports a platform package, so it runs unchanged on Node and Bun. `ConfigIssueRenderer` takes the structural `{ readonly issue }`, so the root needs no `@beep/config-file` dependency.
+This package makes those decisions once, at the edge of the program, from the environment it actually runs in. It builds on `effect`, `@beep/runtime-env` (the audience and terminal services), `@beep/walker` (the project root for editor links) and `@beep/github-commands`, and it never imports a platform package, so it runs unchanged on Node and Bun.
 
 ## Usage
 
 ### Quick start
 
-One wiring serves every program: share the audience flags on the root command, run it through `CliAudience.run`, and hand that to `CliRuntime.main` with an `env`.
+One wiring serves every program: run the root command with core's `Command.run` and hand that to `CliRuntime.main` with an `env`.
 
 ```ts
-import { CliAudience, CliExit, CliMessage, CliRuntime, Doc } from "@beep/cli-kit";
+import { CliExit, CliRuntime, Doc, Status } from "@beep/cli-kit";
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import * as Effect from "effect/Effect";
 import * as Command from "effect/cli/Command";
 const sync = Command.make("sync", {}, () =>
   Effect.gen(function* () {
-    yield* CliMessage.info("syncing 2 repositories");
+    yield* Doc.print([Doc.paragraph(Doc.status(Status.core, "info"), " syncing 2 repositories")]);
     yield* Doc.print([
       Doc.table(
         [{ header: "Repository" }, { header: "Files", align: "right" }],
@@ -33,16 +33,16 @@ const sync = Command.make("sync", {}, () =>
         ],
       ),
     ]);
-    yield* CliMessage.warning("acme/gadgets has no default branch");
+    yield* Doc.print([Doc.paragraph(Doc.status(Status.core, "warning"), " acme/gadgets has no default branch")]);
     // A finding, not a crash: the handler succeeds and the run still exits 1.
     yield* CliExit.set(1);
   }),
 );
 
-const root = Command.make("tool").pipe(Command.withSharedFlags(CliAudience.flags()), Command.withSubcommands([sync]));
+const root = Command.make("tool").pipe(Command.withSubcommands([sync]));
 
 NodeRuntime.runMain(
-  CliRuntime.main(CliAudience.run(root, { version: "1.0.0" }), {
+  CliRuntime.main(Command.run(root, { version: "1.0.0" }), {
     platform: NodeServices.layer,
     env: {
       audienceEnvVar: "TOOL_AUDIENCE",
@@ -64,15 +64,15 @@ $ echo $?
 1
 ```
 
-At a colour terminal the glyphs are painted and the header is bold. For an agent (`--agent`, `TOOL_AUDIENCE=agent`, or an agent detected from the environment), in a pipe, or under `NO_COLOR`, the same program writes no escape sequence of any kind. Under GitHub Actions, anything the runner could read as a workflow command is neutralized. A failure anywhere renders as a short report on stderr and exits non-zero.
+At a colour terminal the glyphs are painted and the header is bold. For an agent (`TOOL_AUDIENCE=agent`, or an agent detected from the environment), in a pipe, or under `NO_COLOR`, the same program writes no escape sequence of any kind. Under GitHub Actions, anything the runner could read as a workflow command is neutralized. A failure anywhere renders as a short report on stderr and exits non-zero.
 
 ### Audiences
 
-The audience is decided once per run: an audience flag (`--audience <human|agent|ci>`, `--human`, `--agent`, `--ci`), then the override variable you name, then an agent detected from the environment, then CI, else a human. It decides:
+The audience is decided once per run: the override variable you name, then an agent detected from the environment, then CI, else a human. It decides:
 
 | | Human | Agent | CI |
 | --- | --- | --- | --- |
-| Colour | When the stream has it | Never, even with `FORCE_COLOR` | When the stream has it (messages) |
+| Colour | When the stream has it | Never, even with `FORCE_COLOR` | When the stream has it |
 | `Doc.print` | `ansi`: painted, OSC 8 links | `plain` | `githubLog` under GitHub Actions, else `plain` |
 | Width | The terminal's | Unbounded | Unbounded |
 | Diagnostics (`CliLog`) | Pretty lines | NDJSON | NDJSON |
@@ -82,7 +82,6 @@ Colour follows Node's precedence, per stream: `FORCE_COLOR` decides first and be
 
 ### Output
 
-- **`CliMessage`**: `success`, `info`, `warning`, `failure` and `status(vocab, name, text)`. One themed line each, through `Console` rather than the logger, so no log level silences them. Warnings and failures go to stderr.
 - **`Doc` and `Render`**: a document IR (headings, paragraphs, lists, tables, trees, counts, count tables, collapsibles, callouts, code blocks, diffs, GitHub annotations) and pure `plain`, `ansi`, `markdown` and `githubLog` renderers. `Doc.print` picks the renderer for the audience, and lays out at the terminal's width only when the stream is a terminal: piped output (`tool | grep`) never wraps. `Doc.line(content, { wrap: false })` keeps one line whole at any width, glyph and colour included. `Render.contextOf` renders outside Effect, for example markdown for a step summary.
 - **`CliTheme`, `Token`, `Status`, `Glyphs`**: semantic tokens (`success`, `failure`, `warning`, `info`, `error`, `muted`, `accent`, `emphasis`), an extendable status vocabulary with glyphs and ranks, and Unicode or ASCII glyph sets. Override tokens with `env.theme`.
 - **`CliLinks`**: file links that open in VS Code (`vscode://file/…`) or as `file://` URLs, as OSC 8 hyperlinks where the terminal renders them, never for an agent.
@@ -98,8 +97,6 @@ Every string that enters a document or a message is sanitised: escape sequences 
 - `Cancelled` (a prompt quit) exits `130`, and `NotInteractive` (a prompt with nobody to ask) exits `64`, each as one fixed line.
 - A usage error exits `64`. `helpOnUsageError: "stderr"` keeps stdout clean for a caller piping it into `jq`.
 - Without `main`: `CliRuntime.reportFailures()` is the combinator to apply inside your program, and `CliRuntime.reported(error, code)` marks an error you printed yourself.
-
-`SchemaIssueRenderer.render(issue)` and `ConfigIssueRenderer.render(error)` turn an issue tree into lines like `unknown key at groups.g.rulesetz`.
 
 ### Logging
 
@@ -126,14 +123,14 @@ const profile = Flag.String("profile").pipe(
 
 ### Testing
 
-`@beep/cli-kit/testing` holds the test doubles, and nothing reachable from the root imports it: `CliTest.sandbox` and `CliTest.run` spawn a built bin hermetically and return `{ exitCode, stdout, stderr }` as data, and `TestTerminal` drives core's prompts. In-process, provide the `layerTest`s from `@beep/runtime-env` and `CliTheme.layerTest`, swap in a capturing `Console`, and assert on both streams.
+`@beep/cli-kit/testing` holds the test double, and nothing reachable from the root imports it: `TestTerminal` drives core's prompts. In-process, provide the `layerTest`s from `@beep/runtime-env` and `CliTheme.layerTest`, swap in a capturing `Console`, and assert on both streams.
 
 ## Features
 
-- Audience detection and flags (`CliAudience`), interactivity (`CliInteractive`), colour (`CliColor`) and the environment layer (`CliEnv`).
-- One-line status messages (`CliMessage`), diagnostics (`CliLog`, `CliLogger`), exit codes (`CliExit`) and the program boundary (`CliRuntime`).
+- Interactivity (`CliInteractive`), colour (`CliColor`) and the environment layer (`CliEnv`), which detects the audience.
+- Diagnostics (`CliLog`, `CliLogger`), exit codes (`CliExit`) and the program boundary (`CliRuntime`).
 - A document IR with four pure renderers (`Doc`, `Render`), semantic tokens, statuses and glyph sets (`Token`, `Status`, `Glyphs`, `CliTheme`), and editor links (`CliLinks`, `LinkTarget`).
-- Failure documents (`CliFailure`), issue renderers (`SchemaIssueRenderer`, `ConfigIssueRenderer`), GitHub annotations (`GithubAnnotation`) and prompts with a fallback (`CliPrompt`, `Cancelled`, `NotInteractive`).
+- Failure documents (`CliFailure`) and prompts with a fallback (`CliPrompt`, `Cancelled`, `NotInteractive`).
 - Text formatting with a display-width model (`Fmt`).
 
 Every option bag and record is a branded `S.Opaque` schema with an `X.Encoded` companion: the functions take `X.Encoded`, so plain object literals work, and the schema validates the same shape. The document IR nodes are `S.TaggedStruct`s, one union per family (`Inline`, `Block`, `TreeNode`), built by plain constructors that admit nested records once.
@@ -158,7 +155,7 @@ bun run test
 bun run docgen
 ```
 
-Tests live in `test/` and import package source through `@beep/cli-kit/<Module>` aliases. `test/boundary.test.ts` reads `src` as raw text (`import.meta.glob` with `?raw`) and holds the root boundary: nothing reachable from `.` is a test double, and the root and `./testing` name no Ink, React, lab `./ui`, platform or `node:` module. `CliStdin.test.ts` and `CliTest.test.ts` spawn Node on the fixtures in `test/fixtures`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/cli-kit/<Module>` aliases. `test/boundary.test.ts` reads `src` as raw text (`import.meta.glob` with `?raw`) and holds the root boundary: nothing reachable from `.` is a test double, and the root and `./testing` name no Ink, React, lab `./ui`, platform or `node:` module. `CliStdin.test.ts` spawns Node on the fixtures in `test/fixtures`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
 
 ## Port notes
 
@@ -177,7 +174,7 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 - **tagged-errors** — The lab uses identity-backed schema errors and typed loader wrappers where upstream used native errors or unknown failures, with corresponding constructor, field, name and stack differences. (test/Cancelled.test.ts:72; test/CliRuntime.test.ts:223; scratchpad/test/cli/ui/inkMissing.test.ts:26; scratchpad/test/cli/ui/CliUi.live.lazy.test.ts:34,57; module suite test/**)
 - **schema-first** — The lab derives document, style and key models from executable schemas and named LiteralKit domains where upstream relied on handwritten types and guards. (test/Doc.test.ts:7; scratchpad/test/cli/ui/keys.test.ts:30,38,46; test/Token.test.ts; test/Status.test.ts; test/scanAudience.differential.test.ts)
 - **numeric-domains** — The lab adds finite-number schema domains for document metadata and ExitRequested where upstream exposed unvalidated number fields. (test/Doc.test.ts:7 (schema-valid constructor results); test/CliRuntime.test.ts:223 (ExitRequested payload); module suite test/**)
-- **type-safety** — The lab replaces unsafe casts with typed structures and narrowing, widens Status.def for core names and centralizes deliberate invalid-test casts. (test/deliberatelyInvalid.ts; test/CliAudience.run.test.ts; test/Status.test.ts:69; scratchpad/test/cli/ui/fakeStreams.regressions.test.ts:6,71; module suite test/**)
+- **type-safety** — The lab replaces unsafe casts with typed structures and narrowing, widens Status.def for core names and centralizes deliberate invalid-test casts. (test/deliberatelyInvalid.ts; test/Status.test.ts:69; scratchpad/test/cli/ui/fakeStreams.regressions.test.ts:6,71; module suite test/**)
 - **tsgo-diagnostics** — The lab adds diagnostic-required dual overloads, schema matching, Clock polling and explicit layer provisioning, and replaces async lazy wrappers with promise boundaries. (test/CliLogger.test.ts:44; test/CliTheme.test.ts; scratchpad/test/cli/ui/UiTheme.test.ts; scratchpad/test/cli/ui/keys.test.ts:177; scratchpad/test/cli/ui/CliUi.run.test.ts:290; module suite test/**)
 - **effect-first** — The lab uses Effect function wrappers, native Effect helpers and explicit scoped layers, adding named tracing around helpers that upstream left untraced. (test/CliLog.file.test.ts:100; test/CliRuntime.test.ts; scratchpad/test/cli/ui/CliUi.fallback.test.ts; module suite test/**)
 - **effect-imports** — The lab imports Effect modules through effect/* paths where upstream grouped them through the root effect barrel. (module suite test/**)
@@ -201,8 +198,8 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 - **upstream-bug** — Layout reserves a margin and clips single-row children against current Ink dimensions, including input title, value, validation error and help compared with upstream: textInput, highlighted/plain Toggle and column Tabs rely on lagging hook widths, allowing intended single rows to wrap during immediate resize repaints (scratchpad/test/cli/ui/widget-resize.test.ts:21).
 - **upstream-bug** — screenAfter tracks grapheme heads and continuation cells, applies carriage return and G/H coordinates to display cells and clears complete overwritten graphemes compared with upstream: terminal transcript overwrites use UTF-16 offsets, leaving an orphan emoji surrogate or deleting a suffix after wide CJK text; G cursor commands always reset to column one (scratchpad/test/cli/ui/testing/terminalModel.coverage.test.ts:6; scratchpad/test/cli/ui/testing/terminalModel.property.test.ts:19).
 - **upstream-bug** — TextInput sanitizes the whole value, maps its raw cursor and splits the cleaned result; escape payloads stay hidden and CRLF folds once while raw submission remains unchanged compared with upstream: sanitizing raw cursor slices independently exposes CSI/OSC payload text when the cursor splits an escape, and folds a split CRLF into two spaces (scratchpad/test/cli/ui/widgetText.test.ts:150).
-- **schema-first** — New runtime schema values own EditorLinks, Sandbox, RunOptions, RunResult, CliLogFile, CliPromptTarget, AnnotationLevel, GithubAnnotationProperties, GlyphSet, StatusDef, ConfirmAction, SelectAction, MultiSelectAction, ViewportState, ViewportRow, ViewportMove, TextInputState and TabsAction; AudienceKind literals feed the flag; Doc reuses shared schemas compared with upstream: editorLinks, subprocess data, log/prompt payloads, annotation metadata, GlyphSet, StatusDef, widget actions and viewport/text-input state are erased declarations or duplicate runtime vocabularies (test/CliTest.property.test.ts:11; scratchpad/test/cli/ui/Viewport.property.test.ts:33; test/GithubAnnotation.property.test.ts:55).
-- **numeric-domains** — Their new executable schemas use S.Finite, rejecting NaN and infinities during codec validation while existing subprocess and reducer construction stays unvalidated compared with upstream: runResult.exitCode, GlyphSet.spinnerIntervalMs, viewport state numbers, TextInputState.cursor and TabsAction.jump have only unrestricted TypeScript number contracts (test/CliTest.property.test.ts:30; test/Glyphs.property.test.ts:9; scratchpad/test/cli/ui/Viewport.property.test.ts:33; scratchpad/test/cli/ui/TextInput.property.test.ts:8; scratchpad/test/cli/ui/Tabs.property.test.ts:8).
+- **schema-first** — New runtime schema values own EditorLinks, CliLogFile, CliPromptTarget, AnnotationLevel, GithubAnnotationProperties, GlyphSet, StatusDef, ConfirmAction, SelectAction, MultiSelectAction, ViewportState, ViewportRow, ViewportMove, TextInputState and TabsAction; AudienceKind literals feed the flag; Doc reuses shared schemas compared with upstream: editorLinks, log/prompt payloads, annotation metadata, GlyphSet, StatusDef, widget actions and viewport/text-input state are erased declarations or duplicate runtime vocabularies (scratchpad/test/cli/ui/Viewport.property.test.ts:33; test/GithubAnnotation.property.test.ts:55).
+- **numeric-domains** — Their new executable schemas use S.Finite, rejecting NaN and infinities during codec validation while existing reducer construction stays unvalidated compared with upstream: GlyphSet.spinnerIntervalMs, viewport state numbers, TextInputState.cursor and TabsAction.jump have only unrestricted TypeScript number contracts (test/Glyphs.property.test.ts:9; scratchpad/test/cli/ui/Viewport.property.test.ts:33; scratchpad/test/cli/ui/TextInput.property.test.ts:8; scratchpad/test/cli/ui/Tabs.property.test.ts:8).
 - **identity-annotations** — Meaningful schema/message annotations cover DuplicateToggleKeyError, NoEnabledChoiceError, MissingDocViewThemeError, LiveTickError, ScreenExited, DuplicateItemKey, DuplicateViewportKeyError, MissingUiThemeError, InkNotLoaded, ScreenContextError, LazyViewStateError, ConsoleTrace and CliUiTestError; the first eight gain direct-file exports compared with upstream: thirteen reducer, widget and bridge/test-runtime errors omit schema descriptions or message metadata; several error classes are private to their source modules (scratchpad/test/cli/ui/reducer-error-metadata.test.ts:20; scratchpad/test/cli/ui/widget-error-metadata.test.ts:8; scratchpad/test/cli/ui/bridge-error-metadata.test.ts:18).
 - **tsgo-diagnostics** — refreshFailureTarget separates audience-only and audience-plus-required-settings calls and requires settings for currying; new internal lineTextAround exposes both data-first and curried overloads compared with upstream: refreshFailureTarget advertises optional settings for currying and a combined optional-argument data-first signature; the cursor mapper has no upstream API (test/internal/failureTarget.coverage.test.ts:19; scratchpad/test/cli/ui/widgetText.test.ts:171).
 - **effect-first** — inkChalk recovers only non-interrupt causes, allowing injected filesystem interruption to propagate while retaining unresolved/missing-chalk fallback and the forced Effect/FileSystem shape compared with upstream: upstream Promise filesystem resolution is ported to FileSystem Effects; the previous port catches every cause and turns an injected realPath self-interruption into successful None (scratchpad/test/cli/ui/internal/inkChalk.coverage.test.ts:24).
@@ -226,11 +223,10 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 ### Promotion shifts (wave 4-C)
 
 - `./ui`, `./ui/testing` and `./ui/testing/serializer` are not part of this package: the Ink half is deferred as `@beep/ink`, and it imports this package's leaves (last held at `bb2134fcb952e07580c4cebf2586c901f090ef5b:scratchpad/effected/cli`).
-- `CliMessage.status` dispatches on a `Status` vocabulary in first position; it was `dual(4, …)` with an optional fourth parameter, so a three-argument data-first call ran as data-last (#1928 remedy, W4-j).
 - Optional schema fields are exact optional keys (`S.optionalKey`, EF-40 from #2145), so a present key holding `undefined` is rejected where upstream's `S.optional` accepted it; the explicit-undefined tests pin that rejection (W4-j, EF-40 branch).
 - A `file:` stack frame becomes a path by `fileURLToPath`'s rules without importing `node:url` (#2152): an encoded `/` or `\`, or a host other than `localhost`, leaves the frame as written.
 - Option bags and records are branded `S.Opaque` classes taking `X.Encoded`; the service shapes are derived from their `Context.Service` classes; `Column` is a tagged IR node; `parseHex`, `fileUrlPath` and `capOf` return `Option`.
-- Span names carry their owner (`CliMessage.status`, `Doc.print`, `FileSink.make`, …).
+- Span names carry their owner (`Doc.print`, `FileSink.make`, …).
 - `erasableSyntax.test.ts` and `entrypoints.test.ts` are gone: `tsconfig.base.json`'s `erasableSyntaxOnly` enforces the first, and `boundary.test.ts` absorbs the second.
 
 ## Provenance

@@ -124,15 +124,6 @@ export declare namespace RequestExtras {
 export type Params<R extends Route> = Endpoints[R]["parameters"] & RequestExtras.Encoded;
 
 /**
- * The full response `Route` returns, including `status`, `headers` and `data`.
- *
- * @public
- * @category type-level
- * @since 0.0.0
- */
-export type Response<R extends Route> = Endpoints[R]["response"];
-
-/**
  * The `data` payload `Route` returns. Octokit returns an empty string for
  * bodyless responses; OpenAPI describes their absent content as `never`.
  *

@@ -1,23 +1,22 @@
 import {
-  getExtensions,
-  getTypes,
+  application,
+  audio,
+  image,
   lookup,
-  mimeTypes,
+  misc,
   OfficialMimeTypeDataByTopLevel,
-  OfficialMimeTypeDataByType,
-  OfficialMimeTypeDataMetadata,
-  OfficialMimeTypeDataSourceSha256,
-  OfficialMimeTypeDataSourceUrl,
   OfficialMimeTypeDataTypeValues,
-  OfficialMimeTypeDataUpdated,
+  text,
+  video,
 } from "@beep/data/MimeTypes";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
-import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-describe("mimeTypes", () => {
+describe("MIME type records", () => {
+  const mimeTypes = { ...application, ...audio, ...image, ...text, ...video, ...misc };
+
   it("contains known MIME types", () => {
     expect(mimeTypes["application/json"]).toBeDefined();
     expect(mimeTypes["text/html"]).toBeDefined();
@@ -38,86 +37,11 @@ describe("mimeTypes", () => {
 });
 
 describe("official IANA media types", () => {
-  it("exports generated registry maps and metadata", () => {
-    expect(OfficialMimeTypeDataByType["application/json"].topLevel).toBe("application");
-    expect(OfficialMimeTypeDataByType["text/html"].topLevel).toBe("text");
+  it("exports generated registry values", () => {
     expect(OfficialMimeTypeDataByTopLevel.application["application/json"].name).toBe("json");
     expect(OfficialMimeTypeDataByTopLevel.text["text/html"].name).toBe("html");
     expect(OfficialMimeTypeDataTypeValues).toContain("application/json");
     expect(OfficialMimeTypeDataTypeValues).toContain("text/html");
-    expect(OfficialMimeTypeDataUpdated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(OfficialMimeTypeDataSourceUrl).toBe("https://www.iana.org/assignments/media-types/media-types.xml");
-    expect(OfficialMimeTypeDataSourceSha256).toHaveLength(64);
-    expect(OfficialMimeTypeDataMetadata.sha256).toBe(OfficialMimeTypeDataSourceSha256);
-  });
-});
-
-describe("getTypes", () => {
-  it("returns a record mapping extensions to MIME types", () => {
-    const types = getTypes();
-    expect(types.json).toBe("application/json");
-    expect(types.html).toBe("text/html");
-    expect(types.png).toBe("image/png");
-    expect(types.css).toBe("text/css");
-  });
-
-  it("maps common file extensions correctly", () => {
-    const types = getTypes();
-    expect(types.js).toBe("application/javascript");
-    expect(types.pdf).toBe("application/pdf");
-    expect(types.xml).toBe("application/xml");
-    expect(types.jpg).toBe("image/jpeg");
-    expect(types.gif).toBe("image/gif");
-    expect(types.svg).toBe("image/svg+xml");
-    expect(types.mp4).toBe("video/mp4");
-    expect(types.mp3).toBe("audio/mpeg");
-  });
-
-  it("prefers iana source over apache for shared extensions", () => {
-    const types = getTypes();
-    expect(mimeTypes["application/vnd.ms-pki.stl"].source).toBe("apache");
-    expect(mimeTypes["application/vnd.ms-pki.stl"].extensions).toContain("stl");
-    expect(mimeTypes["model/stl"].source).toBe("iana");
-    expect(mimeTypes["model/stl"].extensions).toContain("stl");
-    expect(types.stl).toBe("model/stl");
-    expect(types.xml).toBeDefined();
-  });
-
-  it("returns the same object on repeated calls", () => {
-    const a = getTypes();
-    const b = getTypes();
-    expect(a).toBe(b);
-  });
-});
-
-describe("getExtensions", () => {
-  it("returns a record mapping MIME types to extension arrays", () => {
-    const extensions = getExtensions();
-    expect(extensions["application/json"]).toContain("json");
-    expect(extensions["application/json"]).toContain("map");
-    expect(extensions["text/html"]).toContain("html");
-    expect(extensions["text/html"]).toContain("htm");
-  });
-
-  it("includes all major MIME type categories", () => {
-    const extensions = getExtensions();
-    const keys = Struct.keys(extensions);
-    const hasApplication = A.some(keys, Str.startsWith("application/"));
-    const hasText = A.some(keys, Str.startsWith("text/"));
-    const hasImage = A.some(keys, Str.startsWith("image/"));
-    const hasAudio = A.some(keys, Str.startsWith("audio/"));
-    const hasVideo = A.some(keys, Str.startsWith("video/"));
-    expect(hasApplication).toBe(true);
-    expect(hasText).toBe(true);
-    expect(hasImage).toBe(true);
-    expect(hasAudio).toBe(true);
-    expect(hasVideo).toBe(true);
-  });
-
-  it("returns the same object on repeated calls", () => {
-    const a = getExtensions();
-    const b = getExtensions();
-    expect(a).toBe(b);
   });
 });
 
@@ -166,6 +90,17 @@ describe("lookup", () => {
     expect(lookup("webp")).toBe("image/webp");
     expect(lookup("woff2")).toBe("font/woff2");
     expect(lookup("webmanifest")).toBe("application/manifest+json");
+    expect(lookup("xml")).toBe("application/xml");
+    expect(lookup("jpg")).toBe("image/jpeg");
+    expect(lookup("gif")).toBe("image/gif");
+  });
+
+  it("prefers iana source over apache for shared extensions", () => {
+    expect(application["application/vnd.ms-pki.stl"].source).toBe("apache");
+    expect(application["application/vnd.ms-pki.stl"].extensions).toContain("stl");
+    expect(misc["model/stl"].source).toBe("iana");
+    expect(misc["model/stl"].extensions).toContain("stl");
+    expect(lookup("stl")).toBe("model/stl");
   });
 
   it("handles media extensions", () => {

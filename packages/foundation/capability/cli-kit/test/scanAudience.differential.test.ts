@@ -1,11 +1,12 @@
-import { CliAudience } from "@beep/cli-kit";
 import { scanAudience, tallyAudience } from "@beep/cli-kit/internal/scanAudience";
 import { MemoryFileSystem } from "@beep/memfs";
+import { AudienceKind } from "@beep/runtime-env/Audience";
 import { assert, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
+import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -19,11 +20,18 @@ import type { AudienceFlagValues } from "@beep/cli-kit/internal/scanAudience";
 
 const Json = S.fromJsonString(S.Unknown);
 
+const audienceFlags = {
+  audience: Flag.Literals("audience", AudienceKind.literals).pipe(Flag.atLeast(0)),
+  human: Flag.Boolean("human").pipe(Flag.atLeast(0)),
+  agent: Flag.Boolean("agent").pipe(Flag.atLeast(0)),
+  ci: Flag.Boolean("ci").pipe(Flag.atLeast(0)),
+};
+
 const parsedBy = Effect.fn("parsedBy")(function* (argv: ReadonlyArray<string>) {
   let seen: AudienceFlagValues.Encoded | undefined;
   const sub = Command.make("init", { rest: Argument.String("rest").pipe(Argument.atLeast(0)) }, () => Effect.void);
   const root = Command.make("tool").pipe(
-    Command.withSharedFlags(CliAudience.flags()),
+    Command.withSharedFlags(audienceFlags),
     Command.withSubcommands([sub]),
     Command.provideEffectDiscard((input) =>
       Effect.sync(() => {

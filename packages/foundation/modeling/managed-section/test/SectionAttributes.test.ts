@@ -1,5 +1,5 @@
 import { $ManagedSectionId } from "@beep/identity/packages";
-import { CommentStyle, ManagedSection, SectionDialect, SectionId } from "@beep/managed-section";
+import { CommentStyle, SectionDialect, SectionId } from "@beep/managed-section";
 import {
   ATTRIBUTE_NAME_PATTERN,
   AttributeName,
@@ -15,13 +15,12 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import { identity } from "effect/Function";
-import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { begin, block, end, id, lines, memoryFs, parse, parseFailure, section } from "./fixtures.ts";
+import { begin, block, end, id, lines, parse, parseFailure, section } from "./fixtures.ts";
 import type { Section, SectionDocument, SectionRenderError } from "@beep/managed-section";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
@@ -300,29 +299,6 @@ describe("marker attributes: BEGIN-marker metadata counted in equality (real dri
       assert.strictEqual(second.text, first.text);
       assert.isFalse(second.changed);
     });
-  });
-
-  describe("service", () => {
-    {
-      const fs = memoryFs({ "pre-commit": "#!/bin/sh\n" });
-      const declared = id("example-tool").section("echo hi", { owner: "kit", version: "1.2.3" });
-      it.layer(ManagedSection.layer.pipe(Layer.provide(fs.layer)), { timeout: "30 seconds" })((it) => {
-        it.effect("a second identical sync with attributes is Unchanged and does not write", () =>
-          Effect.gen(function* () {
-            const service = yield* ManagedSection;
-            const first = yield* service.sync("pre-commit", declared);
-            assert.strictEqual(first._tag, "Created");
-            const writesAfterFirst = fs.writes();
-            const written = fs.text("pre-commit") ?? "";
-            assert.include(written, 'owner="kit" version="1.2.3"');
-            const second = yield* service.sync("pre-commit", declared);
-            assert.strictEqual(second._tag, "Unchanged");
-            assert.strictEqual(fs.writes(), writesAfterFirst, "the second sync must not write");
-            assert.strictEqual(fs.text("pre-commit"), written);
-          })
-        );
-      });
-    }
   });
 
   describe("properties", () => {

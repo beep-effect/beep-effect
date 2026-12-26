@@ -54,12 +54,10 @@ export const $I = Identity.make("beep", { authority: IdentityAuthority, prefix: 
 const generatedComposers = /*#__PURE__*/ $I.compose(
   // Foundation Packages
   "chalk",
-  "colors",
   "data",
   "identity",
   "md",
   "observability",
-  "rdf",
   "schema",
   "types",
   "ui",
@@ -134,7 +132,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "xdg",
   "cli-kit",
   "repo-workspaces",
-  "sbom",
   "github-actions",
   "beep-effect-web",
   "repo-cli-kit",
@@ -233,47 +230,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
  * @since 0.0.0
  */
 export const $SchemaId: Identity.IdentityComposer<"@beep/schema"> = /*#__PURE__*/ $I.create("schema");
-/**
- * Identity composer for the `@beep/rdf` package.
- *
- * **Example** (Make RDF package ID)
- *
- * ```ts import.meta.vitest name="Make RDF package ID"
- * import { $RdfId } from "@beep/identity/packages"
- *
- * const id = $RdfId.make("Iri")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $RdfId: Identity.IdentityComposer<"@beep/rdf"> = /*#__PURE__*/ $I.create("rdf");
-
-/**
- * Identity composer for the epistemic vocabulary (claims, evidence quotes, claim subjects).
- *
- * **Details**
- *
- * No single package owns the vocabulary, so it hangs off the root composer
- * instead of a package composer. Derive terms with
- * `create`; a slash namespace is the composer IRI plus a trailing `/`, because
- * identity segments cannot end in `/`.
- *
- * **Example** (Log epistemic claim class IRI)
- *
- * ```ts import.meta.vitest name="Log epistemic claim class IRI"
- * import { $EpistemicId } from "@beep/identity/packages"
- *
- * const claimSubjectPrefix = `${$EpistemicId.create("claim").iri}/`
- *
- * $EpistemicId.create("Claim").iri // => "https://beep-effect.com/ns/epistemic/Claim"
- * claimSubjectPrefix // => "https://beep-effect.com/ns/epistemic/claim/"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $EpistemicId = /*#__PURE__*/ $I.create("epistemic");
 
 /**
  * Identity composer for the `@beep/types` package.
@@ -428,22 +384,6 @@ export const $SharedDomainId: Identity.IdentityComposer<"@beep/shared-domain"> =
 export const $ObservabilityId: Identity.IdentityComposer<"@beep/observability"> = /*#__PURE__*/ $I.create(
   "observability"
 );
-
-/**
- * Identity composer for the `@beep/colors` package.
- *
- * **Example** (Make colors package ID)
- *
- * ```ts import.meta.vitest name="Make colors package ID"
- * import { $ColorsId } from "@beep/identity/packages"
- *
- * const id = $ColorsId.make("Palette")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $ColorsId: Identity.IdentityComposer<"@beep/colors"> = /*#__PURE__*/ $I.create("colors");
 
 /**
  * Identity composer for the `@beep/chalk` package.
@@ -1182,7 +1122,7 @@ export const $GlobId: Identity.IdentityComposer<"@beep/glob"> = /*#__PURE__*/ $I
  * ```ts import.meta.vitest name="Make package ID"
  * import { $ManagedSectionId } from "@beep/identity/packages"
  *
- * const id = $ManagedSectionId.make("ManagedSection")
+ * const id = $ManagedSectionId.make("SectionDocument")
  * console.log(id)
  * ```
  *
@@ -1504,23 +1444,6 @@ export const $CliKitId: Identity.IdentityComposer<"@beep/cli-kit"> = /*#__PURE__
 export const $RepoWorkspacesId: Identity.IdentityComposer<"@beep/repo-workspaces"> = /*#__PURE__*/ $I.create(
   "repo-workspaces"
 );
-
-/**
- * Identity composer for `@beep/sbom`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $SbomId } from "@beep/identity/packages"
- *
- * const id = $SbomId.make("Sbom")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $SbomId: Identity.IdentityComposer<"@beep/sbom"> = /*#__PURE__*/ $I.create("sbom");
 
 /**
  * Identity composer for `@beep/github-actions`.

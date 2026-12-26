@@ -11,25 +11,20 @@ bun add @beep/observability
 ## Usage
 
 ```ts
-import { classifyCause, ObservabilityCoreConfig } from "@beep/observability"
+import { sanitizeSensitiveText } from "@beep/observability"
 import { layerLocalLgtmServer } from "@beep/observability/server"
-import { layerJson } from "@beep/observability/experimental/server"
 ```
 
-The root entrypoint is browser-safe and only exports shared schemas and helpers.
+The root entrypoint is browser-safe and only exports the sensitive-text sanitizers.
 
-- Use `@beep/observability/server` for OTLP, Prometheus, and devtools wiring.
-- Use `@beep/observability/experimental/server` for OTLP packet capture and devtools relay experiments.
+- Use `@beep/observability/server` for OTLP and devtools wiring.
+- Use `@beep/observability/catalog` to declare instruments and their attributes.
+- Use `@beep/observability/strict` for the shape-only telemetry gate and its encrypted spool.
 
 ## Current Consumers
 
 - `@beep/repo-cli` uses sensitive-text sanitizing and the local LGTM server layer.
 - `@beep/palantiri` and `@beep/practice-kg-mcp` declare their instruments with the `/catalog` entrypoint.
-
-Example entrypoints live under [examples](./examples):
-
-- `examples/packet-lab.ts`
-- `examples/devtools-relay.ts`
 
 ## Development
 
@@ -39,9 +34,6 @@ bun run build
 
 # Type check
 bun run check
-
-# Type check examples
-bun run check:examples
 
 # Test
 bun run test

@@ -141,8 +141,6 @@ export class LockfileParseError extends S.TaggedError<LockfileParseError, { read
  *     format's framing defines: several in a format that defines none
  *     (yarn), or more than the env preamble and the lockfile in a pnpm
  *     stream. Rather than silently picking one, parsing refuses to guess.
- *     `Lockfile.parse` and `PnpmEnvLockfile` share one pnpm splitter, so
- *     both enforce the same at-most-two limit.
  *
  * It carries typed fields rather than a `cause`: unlike
  * {@link LockfileParseError}, there is no underlying engine failure to wrap —
@@ -216,9 +214,7 @@ export class LockfileFramingError extends S.TaggedError<LockfileFramingError, { 
 
 /**
  * Materialize an internal {@link ParseFailure} record into the public error
- * union — the one mapping every public fallible boundary shares, so
- * `Lockfile.parse` and `PnpmEnvLockfile.packageManager` cannot disagree about
- * which failure is which.
+ * union.
  *
  * **Example** (Materialize a framing failure)
  *

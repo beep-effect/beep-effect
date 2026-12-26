@@ -16,7 +16,6 @@
 import * as Effect from "effect/Effect";
 import * as MutableRef from "effect/MutableRef";
 import * as Result from "effect/Result";
-import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import { ConnectionError, SqlError } from "effect/sql/SqlError";
 import { toSqlError } from "./classify.ts";
@@ -30,7 +29,7 @@ const closedGateError = (operation: string): SqlError =>
   SqlError.make({
     reason: ConnectionError.make({
       cause: "closed",
-      message: "DuckDB connection is closed: its client scope has ended",
+      message: "DuckDB connection is closed: its layer scope has ended",
       operation,
     }),
   });
@@ -41,22 +40,18 @@ const closedGateError = (operation: string): SqlError =>
  *
  * **Details**
  *
- * `run` takes the op lock for one native call. `runUnlocked` is for callers
- * that already hold the lock through `withLock` or `holdLock` (statements,
- * incremental streams, prepared-statement cache lookups). On interruption the
- * canceller calls the connection's `interrupt()` once (ignoring failures and
- * fakes without `interrupt`) and then waits for the native promise to settle.
- * A result that resolves after cancellation goes to `onLateSuccess`, which
- * disposes it while the caller still holds the lock. `close` runs its
- * teardown under the lock and then marks the gate closed: every later native
- * call fails with a `ConnectionError` without touching the connection, so a
- * statement queued behind teardown can never start on a connection that is
- * about to be closed.
+ * `run` takes the op lock for one native call. On interruption the canceller
+ * calls the connection's `interrupt()` once (ignoring failures and fakes
+ * without `interrupt`) and then waits for the native promise to settle.
+ * `close` runs its teardown under the lock and then marks the gate closed:
+ * every later native call fails with a `ConnectionError` without touching the
+ * connection, so a statement queued behind teardown can never start on a
+ * connection that is about to be closed.
  *
  * **Gotchas**
  *
- * Never call `withLock`, `run` or `holdLock` while already holding the lock of
- * the same gate: the lock has one permit and is not re-entrant.
+ * Never call `run` inside the teardown of the same gate: the lock has one
+ * permit and is not re-entrant.
  *
  * **Example** (Running one native call under the op lock)
  *
@@ -74,41 +69,12 @@ const closedGateError = (operation: string): SqlError =>
  * @since 0.0.0
  */
 export class NativeGate {
-  readonly #native: InterruptibleNative;
-  readonly #lock: Semaphore.Semaphore;
-
   /**
    * Runs one native call under the op lock.
    *
    * @since 0.0.0
    */
   readonly run: <A>(operation: string, f: () => Promise<A>) => Effect.Effect<A, SqlError>;
-
-  /**
-   * Runs one native call settle-aware, for callers that already hold the op
-   * lock; `onLateSuccess` disposes a result that settles after cancellation.
-   *
-   * @since 0.0.0
-   */
-  readonly runUnlocked: <A>(
-    operation: string,
-    f: () => Promise<A>,
-    onLateSuccess?: ((a: A) => void) | undefined
-  ) => Effect.Effect<A, SqlError>;
-
-  /**
-   * Takes the op lock until the surrounding scope closes.
-   *
-   * @since 0.0.0
-   */
-  readonly holdLock: Effect.Effect<void, never, Scope.Scope>;
-
-  /**
-   * Runs an effect while holding the op lock.
-   *
-   * @since 0.0.0
-   */
-  readonly withLock: <A, E, R>(self: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
 
   /**
    * Runs a teardown effect under the op lock, then closes the gate so later
@@ -119,21 +85,13 @@ export class NativeGate {
   readonly close: <A, E, R>(teardown: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
 
   constructor(native: InterruptibleNative) {
-    this.#native = native;
-    this.#lock = Semaphore.makeUnsafe(1);
-    const lock = this.#lock;
+    const lock = Semaphore.makeUnsafe(1);
     const closed = MutableRef.make(false);
 
-    this.withLock = <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> => lock.withPermit(self);
-
     this.close = <A, E, R>(teardown: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
-      this.withLock(teardown.pipe(Effect.ensuring(Effect.sync(() => MutableRef.set(closed, true)))));
+      lock.withPermit(teardown.pipe(Effect.ensuring(Effect.sync(() => MutableRef.set(closed, true)))));
 
-    this.runUnlocked = <A>(
-      operation: string,
-      f: () => Promise<A>,
-      onLateSuccess?: ((a: A) => void) | undefined
-    ): Effect.Effect<A, SqlError> =>
+    const runUnlocked = <A>(operation: string, f: () => Promise<A>): Effect.Effect<A, SqlError> =>
       Effect.callback<A, SqlError>((resume) => {
         if (MutableRef.get(closed)) {
           resume(Effect.fail(closedGateError(operation)));
@@ -151,8 +109,6 @@ export class NativeGate {
             settled = true;
             if (!cancelled) {
               resume(Effect.succeed(a));
-            } else if (onLateSuccess !== undefined) {
-              ignoreNative(() => onLateSuccess(a));
             }
           },
           (cause: unknown) => {
@@ -165,19 +121,13 @@ export class NativeGate {
         return Effect.suspend(() => {
           cancelled = true;
           if (!settled) {
-            ignoreNative(() => this.#native.interrupt?.());
+            ignoreNative(() => native.interrupt?.());
           }
           return Effect.promise(() => done);
         });
       });
 
     this.run = <A>(operation: string, f: () => Promise<A>): Effect.Effect<A, SqlError> =>
-      this.withLock(this.runUnlocked(operation, f));
-
-    this.holdLock = Effect.uninterruptibleMask((restore) =>
-      Effect.flatMap(Effect.scope, (scope) =>
-        restore(lock.take(1)).pipe(Effect.andThen(Scope.addFinalizer(scope, lock.release(1))))
-      )
-    );
+      lock.withPermit(runUnlocked(operation, f));
   }
 }

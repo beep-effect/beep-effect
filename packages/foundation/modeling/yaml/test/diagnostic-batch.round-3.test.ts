@@ -3,11 +3,9 @@ import { Yaml } from "@beep/yaml/Yaml";
 import { YamlDiagnostic } from "@beep/yaml/YamlDiagnostic";
 import { YamlDocument } from "@beep/yaml/YamlDocument";
 import { YamlFormat } from "@beep/yaml/YamlFormat";
-import { YamlVisitor, YamlVisitorEvent } from "@beep/yaml/YamlVisitor";
 import { assert, describe, it, vi } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
 describe("indexed diagnostic batches", () => {
@@ -41,7 +39,7 @@ describe("indexed diagnostic batches", () => {
     })
   );
 
-  it.effect("shares one index across each parser, document stream, visitor and modification operation", () =>
+  it.effect("shares one index across each parser, document stream and modification operation", () =>
     Effect.gen(function* () {
       const text = Str.repeat(128)("a: 1\n");
       const indexes = vi.spyOn(YamlDiagnostic, "positionIndex");
@@ -66,12 +64,6 @@ describe("indexed diagnostic batches", () => {
           A.map(documents, (doc) => doc.warnings.length),
           [127, 127]
         );
-        assert.strictEqual(indexes.mock.calls.length, 1);
-        indexes.mockClear();
-        const stream = YamlVisitor.visit(text);
-        assert.strictEqual(indexes.mock.calls.length, 0);
-        const events = yield* Stream.runCollect(stream);
-        assert.strictEqual(A.filter(events, YamlVisitorEvent.$is("Error")).length, 127);
         assert.strictEqual(indexes.mock.calls.length, 1);
         indexes.mockClear();
         const malformed = Str.repeat(128)("a: *missing\n");

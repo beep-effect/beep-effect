@@ -1,10 +1,5 @@
 import { GitHubClient } from "@beep/github/GitHubClient";
-import {
-  AppliedSettings,
-  GitHubRepository,
-  repositoryPatch,
-  transformSecurityAndAnalysis,
-} from "@beep/github/GitHubRepository";
+import { AppliedSettings, GitHubRepository, transformSecurityAndAnalysis } from "@beep/github/GitHubRepository";
 import { Repo, RepoRef } from "@beep/github/Repo";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
@@ -489,41 +484,4 @@ describe("GitHubRepository.applySettings reporting", () => {
       assert.deepStrictEqual([...value.rest], []);
     })
   );
-});
-
-describe("repositoryPatch", () => {
-  it("drops explicitly-undefined fields rather than sending them", () => {
-    const patch = repositoryPatch({ has_issues: true, has_wiki: undefined, description: "x" });
-    assert.deepStrictEqual(
-      patch,
-      { has_issues: true, description: "x" },
-      "an explicit undefined would overwrite a setting"
-    );
-    assert.isFalse("has_wiki" in patch, "an unset field must not reach the wire at all");
-  });
-
-  it("keeps a field whose value is legitimately false or empty", () => {
-    const patch = repositoryPatch({ has_issues: false, description: "" });
-    assert.deepStrictEqual(
-      patch,
-      { has_issues: false, description: "" },
-      "the filter is on undefined, not on falsiness"
-    );
-  });
-
-  it("answers an empty patch when nothing was configured", () => {
-    assert.deepStrictEqual(repositoryPatch({ has_issues: undefined, has_wiki: undefined }), {});
-  });
-
-  it("accepts a draft built from a settings source, which is the shape that would not assign", () => {
-    const configured: { has_issues?: boolean | undefined; has_projects?: boolean | undefined } = {
-      has_issues: true,
-    };
-    const patch = repositoryPatch({ has_issues: configured.has_issues, has_projects: configured.has_projects });
-    assert.deepStrictEqual(
-      patch,
-      { has_issues: true },
-      "a boolean | undefined value compiles under exactOptionalPropertyTypes"
-    );
-  });
 });

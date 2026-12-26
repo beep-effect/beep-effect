@@ -7,7 +7,7 @@ governs:
   - test/fixtures/browser/optional-node.d.ts#UntypedNodeValue
 enforcedBy:
   - test/Boundary.test.ts#checks the root entrypoint in a program without Node or Bun types
-  - test/Boundary.test.ts#typechecks browser-safe, server-safe, experimental-server and strict-safe fixtures
+  - test/Boundary.test.ts#typechecks browser-safe, server-safe and strict-safe fixtures
 ---
 
 The package tsconfig names the `node` types, because the server and strict sources use `URL`, `TextDecoder`,

@@ -1,5 +1,5 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import * as Mdx from "@beep/markdown/MarkdownMdx";
+import * as Mdx from "@beep/markdown/internal/nodes";
 import * as Subject from "@beep/markdown/MarkdownNode";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
