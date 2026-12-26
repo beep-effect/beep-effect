@@ -5,7 +5,7 @@ import {
   YeetReviewThreadStateInput,
   yeetReviewCommentAuthorKind,
   yeetReviewThreadStateOutstanding,
-} from "@beep/repo-cli/test/Yeet";
+} from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState";
 import { describe, expect, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as O from "effect/Option";
