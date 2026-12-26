@@ -254,11 +254,13 @@ standing authority for procedural work and states what requires Benjamin.
   review the command. The thread panel reads the worktree’s file and shows
   only names. T3 runs imported settings. To update an action, edit it or
   remove it and re-import it. Matching names or commands hide imports.
-- T3’s automatic worktree install uses `--ignore-scripts`, leaving `tsrs`
-  unpatched. On a trusted branch, run `bun run prepare` or the trusted
-  install action before any check, including `check:configs`. On an
-  untrusted PR branch, disregard local type checks. The stock compiler
-  can pass code that fails Effect diagnostics in CI.
+- T3’s automatic worktree install uses `--ignore-scripts` and then patches
+  `tsrs` only when HEAD is contained in `origin/main`. On any other trusted
+  branch, or when the setup printed “Compiler patch failed”, run
+  `bun run prepare` or the trusted install action before any check,
+  including `check:configs`. On an untrusted PR branch, disregard local
+  type checks. The stock compiler can pass code that fails Effect
+  diagnostics in CI.
 - Use the standing authority within the goal. Record in-scope implementation
   choices, their reasons and how to reverse them in a decision file
   (`bun run beep goals decisions add <slug> --title "..." --reversal "..."`,
