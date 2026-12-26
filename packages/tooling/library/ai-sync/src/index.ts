@@ -1,6 +1,5 @@
 /**
- * Schema-first AI agent configuration schemas, source metadata, drift checks,
- * and validated transforms.
+ * Schema-first AI agent configuration schemas, source metadata, and drift checks.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -29,8 +28,7 @@
  */
 export * from "./drift.ts";
 /**
- * Public data models for source metadata, support status, drift reports, and
- * transform evidence.
+ * Public data models for source metadata and drift reports.
  *
  * **Example** (Access agent ID enum)
  *
@@ -62,38 +60,19 @@ export * from "./models.ts";
  */
 export * from "./schemas.ts";
 /**
- * Source-map constants and V1 support matrix.
+ * Source-map constants.
  *
- * **Example** (Inspect schema coverage)
+ * **Example** (Count the tier-one sources)
  *
  * ```ts
- * import { V1_SCHEMA_COVERAGE } from "@beep/ai-sync"
- * console.log(V1_SCHEMA_COVERAGE.length)
+ * import { TIER_ONE_SOURCES } from "@beep/ai-sync"
+ * console.log(TIER_ONE_SOURCES.length)
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
 export * from "./source-map.ts";
-/**
- * Cross-agent transforms whose semantics are proven for V1.
- *
- * **Example** (Convert Codex MCP servers)
- *
- * ```ts
- * import { CodexConfig, codexMcpServersToClaudeMcpJson } from "@beep/ai-sync"
- *
- * const config = CodexConfig.make({
- *   mcp_servers: { local: { command: "node" } }
- * })
- * const mcpJson = codexMcpServersToClaudeMcpJson(config)
- * console.log(mcpJson.mcpServers.local?.command)
- * ```
- *
- * @category interop
- * @since 0.0.0
- */
-export * from "./transforms.ts";
 /**
  * Repo-local validation helpers.
  *

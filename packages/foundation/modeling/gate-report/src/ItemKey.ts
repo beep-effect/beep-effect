@@ -172,8 +172,7 @@ const occurrenceSuffix: (occurrence: O.Option<Occurrence>) => string = flow(
 );
 
 /**
- * The key as one string, the fingerprint SARIF and CTRF carry and the index a
- * record reader keys on.
+ * The key as one string, the index a record reader keys on.
  *
  * **Details**
  *
@@ -201,40 +200,3 @@ export const fingerprint: (key: ItemKey) => string = ItemKey.match({
     `${encodeKey("diagnostic", [key.file, key.code, key.shape])}${occurrenceSuffix(key.occurrence)}`,
   FaultKey: (key) => encodeKey("fault", [key.unit, key.kind, key.name]),
 });
-
-/**
- * **Details**
- *
- * Widens upstream's `test_history` key (project, module path, full name) with
- * the gate and the branch, so a red test on a lane never relabels the same
- * test on `main`. The history store reads it.
- *
- * **Example** (Build a series key)
- *
- * ```ts
- * import { ItemKey, SeriesKey } from "@beep/gate-report/ItemKey";
- *
- * const series = SeriesKey.make({
- *   gate: "test",
- *   subject: "@beep/glob",
- *   item: ItemKey.cases.TestKey.make({ file: "a.ts", fullName: "x" }),
- *   branch: "main",
- * });
- * console.log(series.branch); // main
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class SeriesKey extends S.Opaque<SeriesKey, { readonly brand: unique symbol }>()(
-  S.Struct({
-    gate: Text,
-    subject: Text,
-    item: ItemKey,
-    branch: Text,
-  }).pipe(
-    $I.annoteSchema("SeriesKey", {
-      description: "The history series of one item: gate, subject, item key and branch.",
-    })
-  )
-) {}

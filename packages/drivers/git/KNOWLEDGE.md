@@ -2,7 +2,7 @@
 
 Provenance: ~/YeeBois/references/effect/effected @ af7566a9da2eff169cb74955efcc5ede1e5de9f8; files listed below.
 Relative `okf/...` and `../../packages/...` links refer to that checkout. Content is carried
-verbatim; port decisions live in README.md → Port notes, not here. Upstream `packages/git/src/`
+verbatim, without the passages on modules this package does not carry; port decisions live in README.md → Port notes, not here. Upstream `packages/git/src/`
 is this package's `src/` (`packages/drivers/git/src/`), and upstream `packages/git/__test__/` is
 `packages/drivers/git/test/`. Upstream `pnpm` commands map to this repository's package scripts:
 `bun run test`, `bun run test:integration` and `bun run beep quality package-verify @beep/git`.
@@ -14,7 +14,7 @@ upstream `@effected/memfs` is `@beep/memfs`, `@effected/commands` is `@beep/comm
 <!-- packages/git/CLAUDE.md -->
 # @effected/git
 
-Typed git introspection over core's `ChildProcessSpawner`: a **read tier** that reads a repository's state at any ref without checking it out, a clearly-marked **mutating tier** that changes it, and a **pure git-config core** (`GitConfig` with `Gitmodules` on top, no subprocess anywhere near them). Boundary tier: `effect` is the only peer, zero runtime dependencies, zero `node:` imports in `src/`.
+Typed git introspection over core's `ChildProcessSpawner`: a **read tier** that reads a repository's state at any ref without checking it out and a clearly-marked **mutating tier** that changes it. Boundary tier: `effect` is the only peer, zero runtime dependencies, zero `node:` imports in `src/`.
 
 Durable knowledge lives in the OKF bundle at the repo root. Start at `okf/modules/git.md`, then load what the task needs:
 
@@ -52,7 +52,7 @@ pnpm build --filter @effected/git   # from the repo root, through turbo
 ---
 type: Module
 title: git
-description: Typed git for the kit — a read tier over a repository's state and a clearly-marked mutating tier, plus a pure git-config document model.
+description: Typed git for the kit — a read tier over a repository's state and a clearly-marked mutating tier.
 status: stable
 kind: package
 resource: ../../packages/git
@@ -321,45 +321,17 @@ rendering targets whitespace-insensitive text consumers.
 
 See [classification happens once](../decisions/git-classification-happens-once.md).
 
-## The pure git-config core
-
-A pure git-config parser/serializer lives inside this package, not as an
-INI codec in `config-file` or as shell-out-only access — git-config is
-not INI. `GitConfig` is text-first and lossless: the document holds its
-source text plus a structural index, `stringify` returns byte-for-byte
-identity on unmodified documents, and every edit compiles to a minimal
-text splice and re-parses, so comments, ordering and whitespace outside
-the edited span survive. The semantics are git-config's, not generic INI:
-case-insensitive section and key names, case-sensitive quoted
-subsections, the deprecated `[a.b]` dotted form (whose subsection compares
-case-insensitively), multi-valued keys, the bare-`key` boolean shorthand,
-quoting, escapes and continuations, and `include`/`includeIf` surfaced by
-`includes()` but never resolved. Malformed input fails typed
-(`GitConfigParseError`), while a hand-built `GitConfig.make` over
-unparseable text dies as a defect — bad wiring, not bad input. `Gitmodules` is the typed view on top: a
-`GitmodulesEntry` per submodule section, with entry-level mutations
-(`setUrl`/`setPath`/`setBranch`/`setShallow`/`add`/`remove`/`rename`)
-compiling into `GitConfig`'s surgical editor so git's own formatting
-survives. Its `update` field stays a raw string deliberately, since git
-accepts `!command` values there.
-
 ## The redaction policy
 
 See [the git redaction policy](../conventions/git-redaction-policy.md).
 
 ## Module layout
 
-Six source modules, per the module-per-concept standard: `GitCommand.ts`
+Source modules, per the module-per-concept standard: `GitCommand.ts`
 (pure invocation constructors, both tiers), `Git.ts` (the service, its
 live layer and test double, the error taxonomy, `classify`/`runClassified`
-and the parsed-result models), `GitConfig.ts` (the lossless document
-model and surgical editor), `Gitmodules.ts` (the typed `.gitmodules`
-view), `internal/run.ts` (the collected-run and `available` helpers over
-`ChildProcessSpawner`, not exported — `available` has no production
-consumer and is kept deliberately with its tests) and `internal/config.ts`
-(the git-config engine: raw scanner records and splice/serialize
-primitives behind the cycle firewall; it never imports the public
-classes, and it recurses nowhere, so no depth cap is needed).
+and the parsed-result models) and `internal/run.ts` (the collected-run
+helper over `ChildProcessSpawner`, not exported).
 
 ## Observability
 
@@ -377,8 +349,7 @@ the absence-family degrades, the option-injection and natural-number
 guards rejecting pre-spawn, the parsers with their opposed rename token
 orders, and redaction surviving through `classify`. Unit tests over
 `GitCommand` constructors assert exact argv and env plus the redaction
-mask, with no spawning. `GitConfig`'s conformance corpus is count-guarded
-and asserts both lookups and byte-for-byte round-trip. Integration tests
+mask, with no spawning. Integration tests
 drive fixture repositories through `@effect/platform-node`'s real
 `ChildProcessSpawner` layer, with the mutating tier isolated in its own
 temp-dir fixtures, using the shared-fixture `beforeAll`/`afterAll`
@@ -514,7 +485,7 @@ one with `detail: "timed out after 30s"` — so a `Git` method's error
 channel only ever sees this package's own typed errors, never core's raw
 plumbing. `log` is the one member whose parser can fail: every other
 parser is total, but two ISO dates must decode and a record short of its
-declared fields cannot be answered plausibly, so `parseLog` returns a
+declared fields cannot be answered plausibly, so `parseLogFor` returns a
 `Result` and both shapes surface as a `GitCommandError` with `detail`,
 never a defect.
 
@@ -1122,10 +1093,8 @@ closing the injection surface wins.
 
 ## What the fix would take
 
-Writing such a value through `GitConfig`'s pure surgical editor on the
-file's text and saving it, which involves no argv at all, or a future git
-version documenting a separator for `config` that the guard could then
-rely on.
+A future git version documenting a separator for `config` that the guard
+could then rely on.
 
 [^git-service]: `packages/git/src/Git.ts` — `configSet` routes `key`,
     `value` and `options.file` through `rejectOptionLikeRefs`.

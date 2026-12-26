@@ -6,12 +6,10 @@
  * @since 0.0.0
  */
 
-import { cast, dual, flow } from "effect/Function";
+import { cast, dual } from "effect/Function";
 import * as P from "effect/Predicate";
 import * as Regex from "effect/RegExp";
 import * as Str from "effect/String";
-import * as A from "./Array.ts";
-import type { LazyArg } from "effect/Function";
 import type * as Ordering from "effect/Ordering";
 import type * as TF from "type-fest";
 
@@ -129,48 +127,6 @@ export const prefix: {
 );
 
 /**
- * Prepends `prefix` to a string and returns a thunk of the result.
- *
- * **Details**
- *
- * Useful for deferred evaluation when building lazy configuration values.
- * Supports both data-first and data-last calling conventions.
- *
- * **Example** (Call `prefixThunk`)
- *
- * ```ts
- * import { pipe } from "effect/Function";
- * import * as Str from "@beep/utils/Str"
- *
- * // Data-first
- * const lazy = Str.prefixThunk("world", "hello-")
- * const value = lazy()
- * // "hello-world"
- *
- * // Data-last (pipeable)
- * const piped = pipe("bar", Str.prefixThunk("foo-"))
- * const result = piped()
- * // "foo-bar"
- *
- * console.log(value)
- * console.log(result)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const prefixThunk: {
-  <const Pre extends string>(prefix: Pre): <S extends string>(str: S) => LazyArg<`${Pre}${S}`>;
-  <const Pre extends string, const S extends string>(prefix: Pre): (str: S) => LazyArg<`${Pre}${S}`>;
-  <const Pre extends string, const S extends string>(str: S, prefix: Pre): LazyArg<`${Pre}${S}`>;
-} = dual(
-  2,
-  <const Pre extends string, const S extends string>(str: S, prefix: Pre): LazyArg<`${Pre}${S}`> =>
-    () =>
-      `${prefix}${str}` as const
-);
-
-/**
  * Selects the template-literal result of {@link postfix}.
  *
  * **Details**
@@ -223,146 +179,6 @@ export const postfix: {
 );
 
 /**
- * Appends `postfix` to a string and returns a thunk of the result.
- *
- * **Details**
- *
- * Useful for deferred evaluation when building lazy configuration values.
- * Supports both data-first and data-last calling conventions.
- *
- * **Example** (Call `postfixThunk`)
- *
- * ```ts
- * import { pipe } from "effect/Function";
- * import * as Str from "@beep/utils/Str"
- *
- * // Data-first
- * const lazy = Str.postfixThunk("hello", "-world")
- * const value = lazy()
- * // "hello-world"
- *
- * // Data-last (pipeable)
- * const piped = pipe("foo", Str.postfixThunk("-bar"))
- * const result = piped()
- * // "foo-bar"
- *
- * console.log(value)
- * console.log(result)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const postfixThunk: {
-  <const Post extends string>(postfix: Post): <S extends string>(str: S) => LazyArg<`${S}${Post}`>;
-  <const Post extends string, const S extends string>(postfix: Post): (str: S) => LazyArg<`${S}${Post}`>;
-  <const Post extends string, const S extends string>(str: S, postfix: Post): LazyArg<`${S}${Post}`>;
-} = dual(
-  2,
-  <const Post extends string, const S extends string>(str: S, postfix: Post): LazyArg<`${S}${Post}`> =>
-    () =>
-      `${str}${postfix}` as const
-);
-
-/**
- * Maps a non-empty string array by prepending each element with `prefix`.
- *
- * **Details**
- *
- * Preserves `NonEmptyReadonlyArray` in the return type. Supports both
- * data-first and data-last calling conventions.
- *
- * **Example** (Call `mapPrefix`)
- *
- * ```ts
- * import { pipe } from "effect/Function";
- * import * as Str from "@beep/utils/Str"
- * import * as A from "effect/Array"
- *
- * const routes: A.NonEmptyReadonlyArray<string> = ["users", "posts"]
- *
- * // Data-first
- * const prefixed = Str.mapPrefix(routes, "/api/")
- *
- * // Data-last (pipeable)
- * const piped = pipe(routes, Str.mapPrefix("/api/"))
- *
- * console.log(prefixed)
- * console.log(piped)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const mapPrefix: {
-  <const Pre extends string>(
-    prefix: Pre
-  ): <Arr extends A.NonEmptyReadonlyArray<string>>(arr: Arr) => A.NonEmptyReadonlyArray<`${Pre}${Arr[number]}`>;
-  <Arr extends A.NonEmptyReadonlyArray<string>, const Pre extends string>(
-    arr: Arr,
-    prefix: Pre
-  ): A.NonEmptyReadonlyArray<`${Pre}${Arr[number]}`>;
-} = dual(2, (arr: A.NonEmptyReadonlyArray<string>, affix: string) => A.mapNonEmptyReadonly(arr, prefix(affix)));
-
-/**
- * Maps a non-empty string array by appending each element with `postfix`.
- *
- * **Details**
- *
- * Preserves `NonEmptyReadonlyArray` in the return type. Supports both
- * data-first and data-last calling conventions.
- *
- * **Example** (Call `mapPostfix`)
- *
- * ```ts
- * import { pipe } from "effect/Function";
- * import * as Str from "@beep/utils/Str"
- * import * as A from "effect/Array"
- *
- * const files: A.NonEmptyReadonlyArray<string> = ["index", "main"]
- *
- * // Data-first
- * const withExt = Str.mapPostfix(files, ".ts")
- *
- * // Data-last (pipeable)
- * const piped = pipe(files, Str.mapPostfix(".ts"))
- *
- * console.log(withExt)
- * console.log(piped)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const mapPostfix: {
-  <const Post extends string>(
-    postfix: Post
-  ): <Arr extends A.NonEmptyReadonlyArray<string>>(arr: Arr) => A.NonEmptyReadonlyArray<`${Arr[number]}${Post}`>;
-  <Arr extends A.NonEmptyReadonlyArray<string>, const Post extends string>(
-    arr: Arr,
-    postfix: Post
-  ): A.NonEmptyReadonlyArray<`${Arr[number]}${Post}`>;
-} = dual(2, (arr: A.NonEmptyReadonlyArray<string>, affix: string) => A.mapNonEmptyReadonly(arr, postfix(affix)));
-
-/**
- * Converts a string to `camelCase` with a type-level `CamelCase` return.
- *
- * **Example** (Call `camelCase`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const value = Str.camelCase("my_cool_name")
- * // "myCoolName"
- * console.log(value)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const camelCase = <TStr extends string>(str: TStr): TF.CamelCase<TStr> => cast(Str.camelCase(str));
-
-/**
  * Converts a string to `snake_case` with a type-level `SnakeCase` return.
  *
  * **Example** (Call `snakeCase`)
@@ -399,26 +215,6 @@ export const snakeCase = <const TStr extends string>(str: TStr): TF.SnakeCase<TS
 export const kebabCase = <const TStr extends string>(str: TStr): TF.KebabCase<TStr> => cast(Str.kebabCase(str));
 
 /**
- * Converts a string to `SCREAMING_SNAKE_CASE` with a type-level
- * `ScreamingSnakeCase` return.
- *
- * **Example** (Call `screamingSnake`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const value = Str.screamingSnake("myCoolName")
- * // "MY_COOL_NAME"
- * console.log(value)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const screamingSnake = <const TStr extends string>(str: TStr): TF.ScreamingSnakeCase<TStr> =>
-  cast(Str.constantCase(str));
-
-/**
  * Converts a string to `PascalCase` with a type-level `PascalCase` return.
  *
  * **Example** (Call `pascalCase`)
@@ -435,82 +231,6 @@ export const screamingSnake = <const TStr extends string>(str: TStr): TF.Screami
  * @since 0.0.0
  */
 export const pascalCase = <const TStr extends string>(str: TStr): TF.PascalCase<TStr> => cast(Str.pascalCase(str));
-
-/**
- * Converts a `PascalCase` string to `snake_case` at both type and value level.
- *
- * **Example** (Call `pascalToSnake`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const value = Str.pascalToSnake("MyCoolName")
- * // "my_cool_name"
- * console.log(value)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const pascalToSnake = <const TStr extends string>(str: TF.PascalCase<TStr>): TF.SnakeCase<TStr> =>
-  cast(Str.pascalToSnake(str));
-
-/**
- * Converts a `snake_case` string to `camelCase` at both type and value level.
- *
- * **Example** (Call `snakeToCamel`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const value = Str.snakeToCamel("my_cool_name")
- * // "myCoolName"
- * console.log(value)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const snakeToCamel = <const TStr extends string>(str: TF.SnakeCase<TStr>): TF.CamelCase<TStr> =>
-  cast(Str.snakeToCamel(str));
-
-/**
- * Converts a `snake_case` string to `kebab-case` at both type and value level.
- *
- * **Example** (Call `snakeToKebab`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const value = Str.snakeToKebab("my_cool_name")
- * // "my-cool-name"
- * console.log(value)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const snakeToKebab = <const TStr extends string>(str: TF.SnakeCase<TStr>): TF.KebabCase<TStr> =>
-  cast(Str.snakeToKebab(str));
-
-/**
- * Converts a `camelCase` string to `snake_case` at both type and value level.
- *
- * **Example** (Call `camelToSnake`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const value = Str.camelToSnake("myCoolName")
- * // "my_cool_name"
- * console.log(value)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const camelToSnake = <const TStr extends string>(str: TF.CamelCase<TStr>): TF.SnakeCase<TStr> =>
-  cast(Str.camelToSnake(str));
 
 /**
  * Converts a `snake_case` string to `PascalCase` at both type and value level.
@@ -530,25 +250,6 @@ export const camelToSnake = <const TStr extends string>(str: TF.CamelCase<TStr>)
  */
 export const snakeToPascal = <const TStr extends TF.SnakeCase<string>>(str: TStr): TF.PascalCase<TStr> =>
   cast(Str.snakeToPascal(str));
-
-/**
- * Converts a `kebab-case` string to `snake_case` at both type and value level.
- *
- * **Example** (Call `kebabToSnake`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const value = Str.kebabToSnake("my-cool-name")
- * // "my_cool_name"
- * console.log(value)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const kebabToSnake = <const TStr extends string>(str: TF.KebabCase<TStr>): TF.SnakeCase<TStr> =>
-  cast(Str.kebabToSnake(str));
 
 /**
  * Type-narrowing predicate that checks whether a string starts with `searchString`.
@@ -845,69 +546,6 @@ export const replaceAllWith: {
 export * from "effect/String";
 
 /**
- * Returns a thunk that lazily trims whitespace from both ends of a string.
- *
- * **Example** (Call `trimThunk`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const lazy = Str.trimThunk("  hello  ")
- * const value = lazy()
- * // "hello"
- *
- * console.log(value)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const trimThunk = (s: string) => () => Str.trim(s);
-
-/**
- * Convert a numeric literal into its string-literal representation.
- *
- * **Example** (Call `fromNumber`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const value = Str.fromNumber(42)
- * console.log(value)
- * ```
- *
- * @category utilities
- * @since 0.0.0
- * @typeParam T - Numeric literal to convert.
- * @param num - The number to convert to a string literal type.
- * @returns The number as a string literal type.
- */
-export const fromNumber = <const T extends number>(num: T): `${T}` => `${num}` as const;
-
-/**
- * Converts arbitrary text into a lowercase kebab-case slug.
- *
- * **Example** (Call `toSlug`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const value = Str.toSlug("Hello, Beep Effect!")
- * console.log(value)
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const toSlug = flow(
-  Str.toLowerCase,
-  Str.replace(/[^a-z0-9\s-]/g, ""),
-  Str.replace(/\s+/g, "-"),
-  Str.replace(/-+/g, "-"),
-  Str.replace(/^-|-$/g, "")
-);
-
-/**
  * Trim text and truncate it to the requested visible character count.
  *
  * **Details**
@@ -947,96 +585,3 @@ export const truncate: {
   }
   return `${Str.slice(0, maxLength)(trimmed)}...`;
 });
-
-/**
- * Returns an empty string if the provided input is null or undefined
- *
- * **Example** (Call `orEmpty`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * const fn = (someStr: string | null | undefined) => console.log(Str.orEmpty(someStr)) // "" if null or undefined
- * ```
- *
- * @category combinators
- * @param str - The nullish string
- * @since 0.0.0
- */
-export const orEmpty = (str: string | null | undefined): string => str ?? "";
-
-/**
- * Selects the statically reachable result of {@link matchEmpty}.
- *
- * @category type-level
- * @since 0.0.0
- */
-export type MatchEmptyResult<Self extends string, OnEmpty, OnNonEmpty> = string extends Self
-  ? OnEmpty | OnNonEmpty
-  : Self extends ""
-    ? OnEmpty
-    : OnNonEmpty;
-
-/**
- * Pattern-matches on a string, handling the empty and non-empty cases
- * separately — the string analogue of `effect/Array`'s `match`.
- *
- * **Details**
- *
- * `onEmpty` is evaluated lazily and only when the string is `""`; `onNonEmpty`
- * receives the non-empty string. Supports both data-first and data-last
- * calling conventions.
- *
- * **Example** (Call `matchEmpty`)
- *
- * ```ts
- * import * as Str from "@beep/utils/Str"
- *
- * // Data-last (pipeable)
- * const summarize = Str.matchEmpty({
- *   onEmpty: () => "<empty>",
- *   onNonEmpty: (s) => `${s.length} chars`
- * })
- * console.log(summarize("")) // "<empty>"
- * console.log(summarize("beep")) // "4 chars"
- *
- * // Data-first
- * const direct = Str.matchEmpty("beep", {
- *   onEmpty: () => 0,
- *   onNonEmpty: (s) => s.length
- * })
- * console.log(direct) // 4
- * ```
- *
- * @category folding
- * @since 0.0.0
- */
-export const matchEmpty: {
-  <const B, const C = B>(options: {
-    readonly onEmpty: LazyArg<B>;
-    readonly onNonEmpty: (self: string) => C;
-  }): <const Self extends string>(self: Self) => MatchEmptyResult<Self, B, C>;
-  <const Self extends string, const B, const C = B>(options: {
-    readonly onEmpty: LazyArg<B>;
-    readonly onNonEmpty: (self: Exclude<Self, "">) => C;
-  }): (self: Self) => MatchEmptyResult<Self, B, C>;
-  <const Self extends string, const B, const C = B>(
-    self: Self,
-    options: {
-      readonly onEmpty: LazyArg<B>;
-      readonly onNonEmpty: (self: Exclude<Self, "">) => C;
-    }
-  ): MatchEmptyResult<Self, B, C>;
-} = dual(
-  2,
-  <Self extends string, B, C = B>(
-    self: Self,
-    {
-      onEmpty,
-      onNonEmpty,
-    }: {
-      readonly onEmpty: LazyArg<B>;
-      readonly onNonEmpty: (self: Exclude<Self, "">) => C;
-    }
-  ): MatchEmptyResult<Self, B, C> => cast(Str.isEmpty(self) ? onEmpty() : onNonEmpty(cast(self)))
-);

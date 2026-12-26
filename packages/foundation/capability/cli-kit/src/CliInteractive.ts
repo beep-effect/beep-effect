@@ -111,10 +111,6 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    * non-interactive scope stays non-interactive. The outer value is restored when `self` ends, whether it
    * succeeds, fails or is interrupted.
    *
-   * A flag that resolves the audience (`--human`, under `CliAudience.runWith` or `provide`) recomputes interactivity
-   * from the terminal facts, so it can override an outer `unless` or a `layerTest(false)`: those narrow the
-   * environment's answer, and the flag is a later, explicit one.
-   *
    * **Example** (Disable prompting for one subtree)
    *
    * ```ts

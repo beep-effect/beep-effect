@@ -1,10 +1,5 @@
 import * as MarkdownExports from "@beep/markdown";
 import * as FrontmatterExports from "@beep/markdown/Frontmatter";
-import * as FrontmatterResolverExports from "@beep/markdown/FrontmatterResolver";
-import * as JsonExports from "@beep/markdown/JsonFrontmatter";
-import * as MdxExports from "@beep/markdown/MarkdownMdx";
-import { Mdast } from "@beep/markdown/Mdast";
-import * as TomlExports from "@beep/markdown/TomlFrontmatter";
 import * as YamlExports from "@beep/markdown/YamlFrontmatter";
 import * as ImportGraph from "@beep/test-utils/ImportGraph";
 import { assert, describe, it } from "@effect/vitest";
@@ -20,27 +15,18 @@ const VITE_INLINED_SOURCES = ImportGraph.fromGlob(
 
 const importClosure = (entry: string) => ImportGraph.closure({ sources: VITE_INLINED_SOURCES, entry });
 
-const CODEC_PACKAGES = ["@beep/yaml", "@beep/toml", "@beep/jsonc"] as const;
+const CODEC_PACKAGES = ["@beep/yaml"] as const;
 
 const exportNames = (module: Readonly<Record<string, unknown>>): ReadonlyArray<string> => R.keys(module);
 
 describe("root barrel", () => {
-  it.effect("exposes the owned core adapters by identity", () =>
-    Effect.sync(() => {
-      assert.strictEqual(MarkdownExports.Mdast, Mdast);
-    })
-  );
-
-  it.effect("is core-only: the typed-frontmatter codecs and the MDX vocabulary are subpath imports", () =>
+  it.effect("is core-only: the typed-frontmatter codec is a subpath import", () =>
     Effect.sync(() => {
       const names = exportNames(MarkdownExports);
-      const subpathOnly = A.flatMap(
-        [FrontmatterExports, FrontmatterResolverExports, JsonExports, MdxExports, TomlExports, YamlExports],
-        exportNames
-      );
+      const subpathOnly = A.flatMap([FrontmatterExports, YamlExports], exportNames);
       assert.isAtLeast(
         subpathOnly.length,
-        29,
+        7,
         "read from the subpath-only modules themselves, so a newly added export cannot slip past the list"
       );
       for (const name of subpathOnly) {
@@ -49,7 +35,7 @@ describe("root barrel", () => {
     })
   );
 
-  it.effect("never reaches @beep/yaml, @beep/toml or @beep/jsonc through its runtime import closure", () =>
+  it.effect("never reaches @beep/yaml through its runtime import closure", () =>
     Effect.gen(function* () {
       const closure = yield* importClosure("index.ts");
       assert.include(
@@ -81,7 +67,7 @@ describe("root barrel", () => {
     })
   );
 
-  it.effect("keeps the codecs reachable from their own subpaths", () =>
+  it.effect("keeps the yaml codec reachable from its own subpath", () =>
     Effect.gen(function* () {
       assert.include((yield* importClosure("YamlFrontmatter.ts")).packages, "@beep/yaml/Yaml");
     })

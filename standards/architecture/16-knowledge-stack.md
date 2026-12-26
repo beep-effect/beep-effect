@@ -41,10 +41,12 @@ use. Three statements carry that purpose:
 ## 2. The eight layers
 
 The layer numbers name roles, not a linear order; the real constraint is the
-dependency DAG in section 3. Five layers are `foundation/modeling` packages,
-L3 has no package today, L5 is a contract that no package holds, and L7 is a
-contract across all of them. Laws are cited by a ledger id such as `L4-6`. The tests are the ledger:
-the title of the test that can falsify a law starts with its id.
+dependency DAG in section 3. L0, L1, L2 and L4 have `foundation/modeling`
+packages, L3 has no package today, L5 and L6 are contracts that no package
+holds, and L7 is a contract across all of them. Laws are cited by a ledger id
+such as `L4-1`. The tests are the ledger: the title of the test that can
+falsify a law starts with its id. A law without a test is part of a contract,
+and the package that takes the contract brings the test.
 
 | Layer | Role | Owner | Lands |
 | --- | --- | --- | --- |
@@ -54,13 +56,13 @@ the title of the test that can falsify a law starts with its id.
 | L3 | Taxonomy and alignments | no package today | P5 |
 | L4 | Claims | `@beep/epistemics` | P4 |
 | L5 | Operations | a contract, no package holds it | P6 |
-| L6 | Interchange | `@beep/rdf`, plus an adapter subpath in each owner | P5 |
+| L6 | Interchange | a contract, no package holds it | P5 |
 | L7 | Agent surface | a contract, not a package | P6 |
 
 ### L0 · Identity
 
 **Owners.** `@beep/identity` imports `effect` only and owns what expansion and
-binding need: the RFC 3987 `IRI` schemas, which moved there from `@beep/rdf`,
+binding need: the RFC 3987 `IRI` schema,
 `Namespace`, `Term`, `TermBinding`, the `Deprecation` record and the
 term-stability snapshot. One generated registry holds them: the source shards
 under `packages/foundation/modeling/identity/registry/namespaces/` are written
@@ -79,8 +81,7 @@ pattern check and the literal domains use `S.Literals`, the standing exception
 for the bottom package that `@beep/schema` itself depends on; `@beep/schema`'s
 tests cross-check both, because an identity test dependency on `@beep/schema`
 would close a workspace cycle. Records that need `@beep/schema` primitives sit
-above it: an external namespace's pin is a row of
-`NamespacePins.data.ts` in `@beep/rdf` (L6). `@beep/schema`
+above it. `@beep/schema`
 owns the digest primitive (`Sha256PrefixedDigest`, `sha256:` plus 64 hex) and
 `ContentHash` over it. `@beep/jsonc` owns canonical JSON (RFC 8785,
 `JsoncFingerprint`) and the one minting function that hashes a versioned,
@@ -108,9 +109,7 @@ its layer. Capture, annotation and run-entity brands are implemented in P3; `Cla
 **Arrows.** CURIE expansion and contraction over every namespace the repo
 speaks (`prov:`, `oa:`, `nif:`, `xsd:`, `gufo:` and `as:` included); code id to term
 IRI through the binding table, never through a module path; record to digest
-through canonical JSON and the minting function. Graph canonicalization lives
-in `@beep/rdf`, which owns the RDF data model; `@beep/identity` never imports
-`@beep/rdf`.
+through canonical JSON and the minting function.
 
 **Laws.** `L0-1` and `L0-3` are tested in `@beep/identity`, `L0-2` in
 `@beep/jsonc`. `L0-1` (expand after contract is the identity on registered terms),
@@ -153,10 +152,10 @@ bundle: the handlers load only the registry-free identity sources, and
 
 **Owner.** `@beep/text` (`packages/foundation/modeling/text`), a
 `foundation/modeling` package that holds the source identity and anchor
-modules and the occurrence, selector and re-anchoring modules beside them. The
+modules and the occurrence and quote selector modules beside them. The
 former provenance package, which held the first three before, is retired and
-has no alias. The package is text identity and anchoring, not PROV; PROV-O
-stays in `@beep/rdf`. It has no `Context` service: every function is pure or
+has no alias. The package is text identity and anchoring, not PROV. It has no
+`Context` service: every function is pure or
 needs only core's `Digest.Digest`, and reading the text of a capture stays with
 the caller.
 
@@ -168,109 +167,53 @@ slice's `domain` can import anchors without the semantic-web stack.
 extractor, normalization version, scope and locator), whose strings are
 well-formed text on decode as well as construction, because RFC 8785 cannot
 canonicalize a lone surrogate; `TextAnchor` and `VerifiedTextAnchor`, which
-keep their shapes; the powerless `TextAnchorVerificationReceipt`; `OffsetUnit`
-(`utf16-code-unit`, `unicode-code-point`, `utf8-byte`; no grapheme clusters in
-identity-bearing positions); `OccurrenceId`; `QuoteKey`, a grouping key over a
-quote that the key itself normalizes under its own `QuoteNormalization`
-version (`nfkc-dehyphenate/v1`), separate from the capture's
-`normalizationVersion`, and explicitly not injective; `Selector` with the cases
-`Position`, `Quote`, `Fragment`, `Refined` and `Range`; `Resolution` with
-`Unique`, `Ambiguous` (a count) and `NotFound`; `LocatorMap`, ordered disjoint
-`Kept` and `Rewritten` segments between two captures, with a gap unmapped;
-`Reanchoring` with `Exact` and `Widened`, which carry the target capture's
-receipt as `Anchored`, and `Unmapped` with its reason; `Anchored`, an
-`S.Opaque` that holds a receipt and reads range and quote from the receipt's
-anchor. The canonical stored unit is `utf16-code-unit`, which `TextAnchor`'s
-width check already assumes; the occurrence preimage spells it as a literal, so
-one range in two units is never two ids.
+keep their shapes; the powerless `TextAnchorVerificationReceipt`;
+`OccurrenceId`; `QuoteSelector` (the exact quote with an optional prefix and
+suffix); `Anchored`, an `S.Opaque` that holds a receipt. The canonical stored
+unit is `utf16-code-unit`, which `TextAnchor`'s width check already assumes;
+the occurrence preimage spells it as a literal.
 
-**Arrows.** `resolve` from a text capture and a selector to a `Resolution`,
-following the W3C model (`Range` ends before its end selector, `Refined` is
-relative to its base, no fragment specification is interpreted over plain
-text); `reanchor` from an occurrence, a locator map and a verified target
-capture to a `Reanchoring`, which is lax because normalization is
-many-to-one; `normalizeText` for NFKC and de-hyphenation, each returning the
-text and the locator segments that map it; unit conversion between the three
-units, which refuses a split boundary, a boundary past the text and ill-formed
-text; verification from a receipt and the source text to a
-`VerifiedTextAnchor`; `TextAnchor` to and from `oa:TextPositionSelector` plus
-`oa:TextQuoteSelector`, implemented in `@beep/rdf`
-(`packages/foundation/modeling/rdf/src/Adapters/WebAnnotation.ts`), whose
-offsets are Unicode code points on the wire, so that codec converts from and
-to the stored `utf16-code-unit` through this unit conversion and fails closed
-on a split surrogate and on selectors that disagree (the NIF codec does the
-same in the P3 annotation adapter); a source map from `@beep/md` nodes to verified anchors
-(`@beep/md/Md.anchors`). `@beep/html` records no text positions today; it gains
-its source map over `@beep/text` when a phase needs one.
+**Arrows.** Verification from a source identity, its text and an anchor to a
+`VerifiedTextAnchor`; a `VerifiedTextAnchor` to its receipt; a receipt to an
+`OccurrenceId` by the minting function.
 
-**Laws.** `L1-1` (slicing the text at the position yields the quote), `L1-2`
-(unit conversion is a bijection on valid boundaries; a split surrogate fails
-closed), `L1-3` (reanchoring is lax-functorial, exact and natural on `Exact`,
-tested with NFKC and de-hyphenation), `L1-4` (`OccurrenceId` is distinct across
-repeated boilerplate and stable under serialization), `L1-5` (`resolve` returns
-`Ambiguous` for a repeated passage), `L1-6` (acceptance: a receipt never
-becomes a `VerifiedTextAnchor` without re-verification). Lax means: when the two
-steps and the composite map are all mapped, the stepwise range lies inside the
-composite range, and `Exact` then `Exact` composes to the same `Exact`; it is
-not claimed against `Unmapped`. All six are tested in `@beep/text`, under
-`packages/foundation/modeling/text/test/`: `TextAnchor.laws.test.ts`,
-`OffsetUnit.laws.test.ts`, `Reanchoring.laws.test.ts`,
-`OccurrenceId.laws.test.ts`, `Resolution.laws.test.ts` and
-`VerifiedTextAnchor.receipt.test.ts`.
+**Laws.** `L1-1` (slicing the text at the position yields the quote), `L1-4`
+(`OccurrenceId` is distinct across repeated boilerplate and stable under
+serialization) and `L1-6` (acceptance: a receipt never becomes a
+`VerifiedTextAnchor` without re-verification). All three are tested in
+`@beep/text`, under `packages/foundation/modeling/text/test/`:
+`TextAnchor.laws.test.ts`, `OccurrenceId.laws.test.ts` and
+`VerifiedTextAnchor.receipt.test.ts`. The contract for a package that resolves
+selectors or carries occurrences between captures: `L1-2` (unit conversion is
+a bijection on valid boundaries; a split surrogate fails closed), `L1-3`
+(re-anchoring is exact and natural on `Exact`, and claims nothing against
+`Unmapped`) and `L1-5` (a repeated passage resolves to `Ambiguous`, never to
+its first hit).
 
 ### L2 · Annotation
 
 **Owner.** `@beep/annotation`, a `foundation/modeling` package created in P3
 with `bun run beep create-package`. Its named consumer is `@beep/epistemics`,
-whose claims cite annotations. Its OA and NIF codec lives in an adapter
-subpath so the base entry stays rdf-free, enforced by its import-boundary test.
+whose claims cite annotations.
 
 **Denotes.** One standoff annotation model over one text capture for every
 annotation layer: document structure, segmentation, mentions, chunks and
 extractor candidates. Content is kept apart from attribution.
 
-**Objects.** `makeAnnotationDocument`, a builder over a caller-supplied kind
-registry (the pattern `makeClaimCore` also follows), whose document holds the text
-capture, an `anchors` table from `OccurrenceId` to `Anchored`, an
-`annotations` map from `AnnotationId` to content, and an `attribution` map from
-`AnnotationId` to a set of `Generation` records. An annotation's content is its
-deduplicated sorted targets, its kind and its body. Kinds come in groups:
-structure (`Section`, `Paragraph`, `Title`, `Figure`),
-segmentation (`Sentence`, `Word`, bound to NIF terms for export), and
-extraction (`Mention`, `Chunk`, `RelationCandidate`, `CorefCandidate`). Each
-kind declares the kinds its body may reference and a function from a body to
-the annotation ids it references; the document check requires every referenced
-id to resolve to an annotation of an allowed kind in the same document.
-Annotation and anchor records carry no id field: the map key is the hash of
-the value. Typed
-refusals are values: `RestrictionNotClosed`, `GenerationTimeConflict`,
-`CaptureMismatch`. Patent structure (claim numbers, dependencies, rejection
-coverage, pinpoints) is not a generic kind; it is a law-practice profile.
+**Objects.** `AnnotationId`, the content address of one annotation;
+`AnnotationTargets`, the deduplicated sorted targets of an annotation;
+`RunEntityId` and `Generation`, the record that one activity produced one
+annotation's content; and `AnnotationDocumentView`, what a claim reads of a
+document: the capture it names and its anchors table. The package holds no
+document builder and no kind registry. Patent structure (claim numbers,
+dependencies, rejection coverage, pinpoints) is not a generic kind; it is a
+law-practice profile.
 
-**Arrows.** `merge`, the pointwise join over compatible documents (same
-capture, no time conflict); `restrict` to a kind set, which refuses unless the
-set is closed under the references each kind declares, and `closure`, which
-computes the closed set; containment uses range inclusion with non-decreasing levels,
-strict levels on equal spans; one
-checked decode entrypoint per boundary, which decodes through the schema
-(resolution, attribution, capture equality, body references) and then runs the
-effectful key verification (each anchors and annotation key equals the hash of
-its value) before it returns. The package exports that entrypoint for wire and
-storage input; the bare schema is exported for composition and generators
-only. The OA and NIF codec (section 10) mints every key through assembly and
-merges generation groups; it reads RDF rather than the document JSON entrypoint.
-The JSON codec refuses repeated table keys and encodes tables and generations canonically.
-
-**Laws.** `L2-1` (merge over one capture is idempotent, commutative and
-associative on content, and attribution unions), `L2-2` (the annotation hash is
-invariant under target permutation and duplication), `L2-3` (every annotation
-has non-empty attribution, and each annotation and activity pair is one
-generation), `L2-4` (referential integrity of targets and body references
-survives merge and restriction, and the checked entrypoint refuses a document
-whose annotation key was replaced), `L2-5` (containment is a strict order with
-a level tie-break on equal spans), `L2-6` (the codec round-trips a document and
-its imported activities exactly, maps third-party input to its normalized
-form, and preserves `resolve`).
+**Laws.** `L2-2` (the target set is invariant under permutation and
+duplication) and `L2-3` (a generation names its run, its content and its
+activity, and states a time only when the producer did). They are tested in
+`AnnotationId.laws.test.ts` and `Generation.laws.test.ts` under
+`packages/foundation/modeling/annotation/test/`.
 
 ### L3 · Taxonomy and alignments
 
@@ -290,13 +233,10 @@ individuals it connects.
 
 ### L4 · Claims
 
-**Owner.** `@beep/epistemics`, with a nanopublication codec in the adapter
-subpath `@beep/epistemics/rdf/NanopubCodec`. `ClaimLifecycle` stays in
-`shared/domain`.
+**Owner.** `@beep/epistemics`. `ClaimLifecycle` stays in `shared/domain`.
 
-**Denotes.** Tenant-free vocabulary for what someone asserts, on what evidence,
-with what stance and when: an immutable hashed core plus records that point at
-it.
+**Denotes.** Tenant-free vocabulary for what someone asserts, on what evidence
+and when: an immutable hashed core and the log that orders the records of it.
 
 **Objects.** `makeClaimCore`, a builder that takes one options object with a slice-supplied proposition and id schemas,
 whose core holds the proposition, the logical key, the set of `OccurrenceId`
@@ -310,12 +250,8 @@ supersedes it and is open otherwise, so several unsuperseded records of one
 partition may be current at once, with disjoint valid intervals.
 Set-valued fields that enter a preimage use one shared codec: a `HashSet` when
 decoded, a deduplicated array sorted by the encoded string when encoded.
-Records that point at a core: `Stance`, `Challenge` (cycles allowed),
-`Admission`, and a retraction record (claim, actor, reason, time). The actor
-of an admission, of a challenge by a person and of a retraction is the
-slice-supplied principal id, not an `AgentRef`. `makeClaimEnvelope` and its `ClaimVersion` were deleted in P4: the
-knowledge-base and holds ledgers store a `makeClaimCore` core plus the separate
-records, and rows that store a `ClaimVersion` keep their bytes behind private,
+`makeClaimEnvelope` and its `ClaimVersion` were deleted in P4: the
+knowledge-base and holds ledgers store a `makeClaimCore` core, and rows that store a `ClaimVersion` keep their bytes behind private,
 format-named read-time readers that return a `LegacyClaimImported` record
 (`@beep/epistemics/ClaimImport.schema`). `makeClaimReview` builds the review
 vocabulary: `ReviewState`, `ReviewerDisposition`, `DependenceAssessment` and
@@ -323,13 +259,10 @@ vocabulary: `ReviewState`, `ReviewerDisposition`, `DependenceAssessment` and
 The present-or-absent carrier and its reasons (`makeSignal`, `AbsenceReason`,
 `Measurement`) ship from `@beep/schema/Signal` since P4, so a
 mapping confidence can be typed without depending on the claims layer.
-`makeAssessments` builds the owner-declared coordinate carrier (section 9).
 
 **Arrows.** `promote` from candidate annotations, verified anchors, a
-proposition and an activity to a core with stance `proposed`; `admit` from a
-core, a grounding witness and a human token to an `Admission`; the nanopub codec (`makeNanopubCodec`: encode, decode and normalize over a
-restricted four-graph profile); a pure checker over a log for the partition
-clauses below.
+proposition and an activity to a proposed core; a pure checker over a log for
+the partition clauses below.
 
 **Laws.** `L4-1` (the log is append-ordered in knowledge time: an append whose
 knowledge start is earlier than that of the log's last record is refused, and
@@ -339,27 +272,27 @@ has passed it; per `(scope, logicalKey)` partition, supersession is acyclic by
 hash construction, a record is superseded at most once and a second superseder
 is a reported fork, a superseder never starts earlier than the record it
 supersedes or than its own generation time, and the records not yet superseded
-have pairwise disjoint valid intervals), `L4-2` (an admission requires
-non-empty grounding that verifies against the current text digest), `L4-3`
+have pairwise disjoint valid intervals), `L4-3`
 (derivation is acyclic by construction: the `ClaimId` changes when
 `derivedFrom` changes, and every log built through the minting function has an
 acyclic derivation graph; every `derivedFrom` parent is already in the log, so
 it starts no later than its child, and the checker reports a missing or later
-parent; challenges may cycle; the support half of the original row is deleted,
-because neither `supportAtCreation` nor an admission's grounding forms a graph
-over claims), `L4-4` (a claim whose `derivedFrom` is non-empty and wholly
-retracted is flagged, transitively), `L4-5` (equivalent propositions have equal
-keys, with an instance in every owning slice), `L4-6` (refusal is a no-op,
+parent), `L4-5` (equivalent propositions have equal keys, with an instance in
+every owning slice) and `L4-7` (acceptance: `Absent{reason}` never coerces to a
+number). The contract for a package that admits claims (sections 7 and 9):
+`L4-2` (an admission requires non-empty grounding that verifies against the
+current text digest), `L4-4` (a claim whose `derivedFrom` is non-empty and
+wholly retracted is flagged, transitively) and `L4-6` (refusal is a no-op,
 independent coordinates commute, gates are monotone and never pass on
-unassessed), `L4-7` (acceptance: `Absent{reason}` never coerces to a number).
+unassessed).
 
 ### L5 · Operations
 
 **Owner.** No package. The objects, arrows and laws below are the contract for a
 `foundation/capability` package that takes this layer, and that package brings
 the law tests with it. Backend output that names an entity or a relation
-participant carries an optional `@beep/text` `Position`, set only when `resolve`
-returns `Unique` (`L1-5`).
+participant carries an optional text position, set only when its passage
+resolves to one place (`L1-5`).
 
 **Denotes.** Effectful transformations as arrows, with provenance recorded by
 construction.
@@ -385,27 +318,22 @@ operation; the throwing `sync` counterexample is the acceptance case), `L5-3`
 
 ### L6 · Interchange
 
-**Owner.** `@beep/rdf` for the RDF data model, serializations and vendored
-vocabularies. Each codec lives with the owner of its source shape: `TextAnchor`
-to `oa:` in `@beep/rdf`, which imports `@beep/text`; the annotation codec in
-`@beep/annotation`'s adapter subpath; the nanopub codec in `@beep/epistemics`'s
-adapter subpath.
+**Owner.** No package. The objects and laws below are the contract for a
+`foundation/modeling` package that takes this layer. Each codec lives with the
+owner of its source shape, in an adapter subpath, so that a base entry stays
+free of RDF.
 
 **Denotes.** The RDF data model at the interchange boundary and the codecs
 into it.
 
 **Objects.** `Dataset`, a set of quads with equality up to blank-node
 isomorphism and a digest on the canonical form; `Literal` with the cases
-`Simple`, `Typed` and `LangTagged`; the `prov:Entity` projection of
-`SourceTextIdentity` through `packages/foundation/modeling/rdf/src/Prov.ts`;
-the namespace pin rows (source, license, version, digest), keyed by prefix,
-beside the vendored vocabularies they describe. The `@beep/rdf` to `@beep/md` edge is
-removed. These landed in P5, except the pin rows, which P1 landed.
+`Simple`, `Typed` and `LangTagged`; a pin row (source, license, version,
+digest) for each external namespace whose terms a codec reads or writes.
 
 **Laws.** `L6-1` (dataset equality up to blank-node isomorphism; digest on the
 canonical form), `L6-2` (a projection is deterministic and its kept fields
-satisfy GetPut and PutGet). The license-and-digest assertion on every external
-namespace's pin is tested in `@beep/rdf`.
+satisfy GetPut and PutGet).
 
 ### L7 · Agent surface
 
@@ -424,24 +352,20 @@ Legal edges:
 
 - `@beep/schema` and `@beep/jsonc` to `@beep/identity`.
 - `@beep/text` to the L0 packages.
-- `@beep/annotation` (base entry) to `@beep/text` and the L0 packages.
-- `@beep/epistemics` (base entry) to `@beep/annotation`, `@beep/text` and the
-  L0 packages.
-- `@beep/rdf` to `@beep/text` and the L0 packages.
-- The adapter subpaths of `@beep/annotation` and `@beep/epistemics` to
-  `@beep/rdf`. A slice that needs no RDF never imports them.
-- `@beep/md` and `@beep/html` to `@beep/text`, for source maps (`@beep/md` has
-  the edge since P2).
+- `@beep/annotation` to `@beep/text` and the L0 packages.
+- `@beep/epistemics` to `@beep/annotation`, `@beep/text` and the L0 packages.
+- A package that takes L6 to `@beep/text` and the L0 packages, and an adapter
+  subpath of `@beep/annotation` or `@beep/epistemics` to that package.
+- `@beep/md` and `@beep/html` to `@beep/text`, for source maps.
 - A capability that takes L5 to `@beep/annotation`, `@beep/epistemics`,
   `@beep/text` and the L0 packages.
 
 Forbidden edges: `@beep/identity` to anything but `effect`, including
 `@beep/schema` (which depends on it), so no identity-owned object is typed
 with a `@beep/schema` primitive; any base entry of
-`@beep/text`, `@beep/annotation` or `@beep/epistemics` to `@beep/rdf`;
-`@beep/rdf` to `@beep/md`; any `foundation/modeling` package to a
-capability; a slice's `domain` or model package to a capability. These hold for `@beep/text` since P2, the annotation base since P3, the
-epistemics base since P4 (its import-boundary test) and `@beep/rdf` since P5.
+`@beep/text`, `@beep/annotation` or `@beep/epistemics` to a package that takes
+L6; any `foundation/modeling` package to a capability; a slice's `domain` or
+model package to a capability.
 
 ## 4. Identity regimes
 
@@ -482,10 +406,8 @@ Identity has two regimes joined by minting.
   hashing. An instance that is not content-addressed is minted under a
   declared term or namespace (`Registry.mint`), never under a code path. P1
   landed the minting function and the first preimage, `activity/v1`. P2 landed
-  `occurrence/v1` and `quote-key/v1` in `@beep/text`, each declared with
-  `definePreimage` and a golden vector. P3 adds capture/v1, annotation/v1, generation/v1 and the two OA import
-  preimages with goldens; P4 adds the claim core preimage, `nanopub/v1` and
-`nanopub-agent/v1`, each with a golden.
+  `occurrence/v1` in `@beep/text` and P4 `claim/v1` in
+  `@beep/epistemics`, each declared with `definePreimage`.
 - **One digest format** binds identifiers minted by the eight layers:
   `sha256:` plus 64 lowercase hex, one brand per domain. The bare hex primitive
   used elsewhere in the repository is out of scope for this rule.
@@ -518,13 +440,11 @@ context. A quote answers "does this string exist here"; an identity must answer
 "which occurrence". So:
 
 - Quotes locate and verify; ranges identify.
-- `resolve` returns `Ambiguous` when a quote matches more than once; it never
-  returns the first hit (`L1-5`).
-- Re-anchoring across two captures is a recorded `Exact`, `Widened` or
-  `Unmapped` outcome over a `LocatorMap`, never an invariant of a hash
-  (`L1-3`). `Exact` and `Widened` carry the target capture's receipt, verified
-  against the target text; the target's id is minted from that receipt, never
-  stored beside it.
+- A quote that matches more than once is ambiguous; no reader takes the first
+  hit (`L1-5`).
+- Carrying an occurrence to another capture is a recorded outcome, never an
+  invariant of a hash (`L1-3`): the target's id is minted from a receipt that
+  was verified against the target text, never stored beside it.
 - A detection that adds meaning to an occurrence derives its identity over the
   `OccurrenceId`.
 
@@ -538,14 +458,8 @@ What a record says and who produced it are kept apart.
   `generation/v1`, the content id and the activity id) that is a
   `prov:specializationOf` the content entity. Attribution is unique per content
   and activity pair, its time is canonical per pair, and merging two records
-  for one pair with different times is a typed refusal, including absent versus stated
+  for one pair with different times is refused, including absent versus stated
   time. `Generation.at` is the stated time, optional for imported input.
-- Third-party input with no stated creator, generator or generating activity
-  is attributed to the import activity, a `prov:Activity` whose id is
-  deterministic: the hash of `import-activity/v1` and the source document
-  digest. The import time is a field of its record outside the id, so the
-  normalized form of an input is a function of the input and its source digest
-  (`L2-6`), implemented in P3.
 - A claim core records only what is true at creation. Stance, challenges,
   admissions and retractions are separate records that point at the core
   (`L4-1`). What a record supersedes is known at creation, so `supersedes`
@@ -558,7 +472,8 @@ What a record says and who produced it are kept apart.
 (what the source says), `proposed` (what a machine or a person put forward)
 and `admitted`. It is not the `SemanticStance` stem of the verdict
 law, and it does not decide whether two claims may be compared; that is a
-separate, open question. Implemented in P4.
+separate, open question. No package holds stance or admission today; this
+section is the contract for the one that does.
 
 An admission is approval for a stated use, not truth. Its actor is the
 slice-supplied principal id. It is bound to that actor, the action, the
@@ -571,7 +486,7 @@ revision and the scope, and it exists only with both witnesses:
 Admission is the governance half of the boundary with the grounding half as a
 required argument. A refused admission and a failed re-verification are typed
 values, not errors. Proposed and admitted worlds are produced on export as
-views over the records; they are not the storage model. Implemented in P4.
+views over the records; they are not the storage model.
 
 ## 8. Signals and triage policies
 
@@ -588,13 +503,12 @@ consumes L4 under this rule.
 
 ## 9. Assessments as owner-declared coordinates
 
-Claim status is not one state machine. `makeAssessments` takes a record from
-coordinate name to a caller-supplied value schema and returns a total carrier:
-every coordinate is present, as `Assessed` with a value or `Unassessed` with a
-reason. A missing coordinate is a decode failure; unassessed is a value a gate
-must handle. A gate is an owner-defined predicate over the carrier. The
-foundation supplies the law harness (`L4-6`); each owner supplies its
-coordinates, value schemas, order per coordinate and transitions. Implemented in P4.
+Claim status is not one state machine. An owner declares a record from
+coordinate name to a value schema, and its carrier is total: every coordinate
+is present, as assessed with a value or unassessed with a reason. A missing
+coordinate is a decode failure; unassessed is a value a gate must handle. A
+gate is an owner-defined predicate over the carrier (`L4-6`). Each owner
+supplies its coordinates, value schemas, order per coordinate and transitions.
 
 `ReviewState` and `ClaimLifecycle` are coordinates. `ReviewerDisposition` is
 the value schema of the reviewer signal, not a status. `ClaimLifecycle` stays in
@@ -604,36 +518,20 @@ the value schema of the reviewer signal, not a status. `ClaimLifecycle` stays in
 
 Upstream-first extends beyond Effect to pinned external vocabularies (OA,
 PROV-O, NIF, DoCO, SKOS, gUFO, LKIF, ELI). Each enters as a registry
-`Namespace` in `@beep/identity`, a pin row with source, license,
-version and digest in `@beep/rdf`, and an adapter at the
-interchange boundary. Internal kinds stay repo-stable; nothing internal is
+`Namespace` in `@beep/identity` and, with its first codec, a pin row with
+source, license, version and digest and an adapter at the interchange
+boundary. Internal kinds stay repo-stable; nothing internal is
 renamed to an external vocabulary until a decision names the kind and its
 consumer. P1 registered six namespaces (`prov:`, `oa:`, `nif:`, `xsd:`,
-`gufo:` and ActivityStreams `as:`) and pinned eleven: those six, `skos:`,
-`doco:` and the SPAR `deo:`, `fabio:` and `cito:`. The registry shards in
-`@beep/identity` list the terms, and
-`src/Vocab/generated/NamespacePins.data.ts` in `@beep/rdf` holds the pins. No
-command acquires the artifacts. SHACL `sh:` and VoID `void:` are registered
-unpinned. LKIF and ELI are
-candidate entries with no commitment, like OntoLex `lexicog`, and enter when a
-decision names their first consumer. The license and digest test over every
-external namespace is `NamespacePin.test.ts` in `@beep/rdf`.
+`gufo:` and ActivityStreams `as:`). The registry shards in `@beep/identity`
+list the terms. LKIF and ELI are candidate entries with no commitment, like
+OntoLex `lexicog`, and enter when a decision names their first consumer.
 
-The annotation codec supports one declared OA profile and nothing else.
-Decoding third-party input returns the annotation document, a table of
-imported activities, typed per-annotation rejections, and a residual dataset that holds every triple outside
-the profile; residual triples are never stored in the document and never
-dropped silently. The encoder takes the document together with its table of
-imported activities, the pair the decoder returns without the residual, so an
-imported activity's original IRI and stated time survive the round trip. NIF
-is export-only for the `Sentence` and `Word` kinds. Every generation is one run
-entity; creator and generator attribution retains its agent IRI. Rejected input
-keeps every reached quad in the residual, including shared quads. OA
-and NIF offsets are Unicode code points on the wire; the codec converts them
-from and to the stored `utf16-code-unit` through the `@beep/text` unit
-conversion and fails closed on a split surrogate, and `L2-6` includes an
-astral-plane fixture. The five OA kinds are Mention, Title, Paragraph, Sentence
-and Word. The codec reads a default graph and normalizes accepted input independently.
+An annotation codec supports one declared OA profile and nothing else.
+Decoding third-party input returns every triple outside the profile as a
+residual that is never stored and never dropped silently. OA and NIF offsets
+are Unicode code points on the wire, so a codec converts them from and to the
+stored `utf16-code-unit` and fails closed on a split surrogate.
 
 ## 11. Matter walls
 
@@ -710,8 +608,6 @@ the claims it made that no law backs are withdrawn after the table.
 | --- | --- | --- |
 | Operations are arrows in the Kleisli category of `Effect`; identity is the unit and composition is associative. | Only for fixed error and requirement channels, and only under a declared observation. | `L5-1` |
 | `product` is the monoidal tensor of the pipeline category. | `product` is sequential; interchange needs a commutation witness, and only `Pure` operations are central. | `L5-2` |
-| Merging independent annotation passes is order-independent. | `merge` is a join over one text capture: idempotent, commutative and associative on content, with attribution unioned. Merging across captures is a refusal. No colimit is claimed. | `L2-1` |
-| Text strata are distinct typed objects that operations cannot confuse. | Kinds come from a caller-supplied registry; containment between annotations is a strict order derived from range inclusion with non-decreasing levels and a level tie-break, not a closure over kinds. | `L2-5` |
 | Provenance is stamped by construction, from `Clock`, never from the wall clock. | Every run emits a `prov:Activity`; `generated` is never earlier than `used`, and every output is attributed. | `L5-3` |
 | Graph theory comes from Effect's `Graph` module, not a local re-derivation. | The duplicate graph-operation module was deleted in P6; acyclicity of derivation is checked with `effect/Graph`. | `L4-3` |
 | Operations a backend cannot perform fail with a typed error rather than throwing. | An unsupported backend operation fails with the typed `BackendNotSupported`, never a defect and never a partial result. | `L5-4` |

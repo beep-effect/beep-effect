@@ -1,5 +1,5 @@
+import { MdxFlowExpression } from "@beep/markdown/internal/nodes";
 import { Markdown } from "@beep/markdown/Markdown";
-import { MdxFlowExpression } from "@beep/markdown/MarkdownMdx";
 import {
   Emphasis,
   Heading,
@@ -11,9 +11,7 @@ import {
   TableRow,
   Text,
 } from "@beep/markdown/MarkdownNode";
-import { Mdast } from "@beep/markdown/Mdast";
 import { assert, describe, it } from "@effect/vitest";
-import { assertFailure } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import { identity } from "effect/Function";
 import * as Result from "effect/Result";
@@ -21,9 +19,6 @@ import * as S from "effect/Schema";
 import type { PhrasingContent } from "@beep/markdown/MarkdownNode";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
-
-const ProjectedRecords = S.Array(S.Record(S.String, S.Unknown));
-const isRecords = S.is(ProjectedRecords);
 
 type EscapeStyle = "canonical" | "literal";
 
@@ -169,36 +164,18 @@ const ROWS = [
   ["some_pkg", "devDependency", "added", "—", "^1.0.0"],
 ];
 
-const plainTable = (escapeStyle: EscapeStyle | undefined): unknown => ({
-  type: "root",
-  children: [
-    {
-      type: "table",
-      align: [null, null, null, null, null],
-      children: A.map([HEADER, ...ROWS], (texts) => ({
-        type: "tableRow",
-        children: A.map(texts, (value) => ({
-          type: "tableCell",
-          children: [{ type: "text", value, ...(escapeStyle === undefined ? {} : { escapeStyle }) }],
-        })),
-      })),
-    },
-  ],
-});
-
-const decodePlain = (input: unknown): Root => {
-  const result = Mdast.fromMdastResult(input);
-  if (Result.isFailure(result)) {
-    assert.fail(`decode failed: ${result.failure.message}`);
-  }
-  return Result.getOrThrow(result);
-};
+const dependencyTable = (escapeStyle: EscapeStyle | undefined): Root =>
+  tableOf(
+    A.map([HEADER, ...ROWS], (texts) =>
+      A.map(texts, (value) => [Text.make({ value, ...(escapeStyle === undefined ? {} : { escapeStyle }) })])
+    )
+  );
 
 describe("Text escapeStyle: literal", () => {
-  describe("a dependency table in the silk-effects consumer shape: plain mdast tableCell > text admitted by fromMdastResult", () => {
+  describe("a dependency table of plain text cells", () => {
     it("emits ranges and package names verbatim in cells", () => {
       assert.strictEqual(
-        out(decodePlain(plainTable("literal"))),
+        out(dependencyTable("literal")),
         A.join(
           [
             "| Dependency | Type | Action | From | To |",
@@ -213,7 +190,7 @@ describe("Text escapeStyle: literal", () => {
     });
 
     it("re-parses to the same cell values", () => {
-      assert.deepStrictEqual(cellValues(parse(out(decodePlain(plainTable("literal"))))), [HEADER, ...ROWS]);
+      assert.deepStrictEqual(cellValues(parse(out(dependencyTable("literal")))), [HEADER, ...ROWS]);
     });
 
     it("leaves the canonical bytes of the same table unchanged", () => {
@@ -227,8 +204,8 @@ describe("Text escapeStyle: literal", () => {
         ],
         "\n"
       );
-      assert.strictEqual(out(decodePlain(plainTable(undefined))), pinned);
-      assert.strictEqual(out(decodePlain(plainTable("canonical"))), pinned);
+      assert.strictEqual(out(dependencyTable(undefined)), pinned);
+      assert.strictEqual(out(dependencyTable("canonical")), pinned);
     });
   });
 
@@ -502,46 +479,10 @@ describe("Text escapeStyle: literal", () => {
     assert.strictEqual(emitted, "a \\{b} \\<c\n\n{x}\n");
   });
 
-  describe("admission and projection", () => {
+  describe("the escapeStyle field", () => {
     it("Text.make carries the field", () => {
       assert.strictEqual(literal("x").escapeStyle, "literal");
       assert.isFalse("escapeStyle" in canonical("x"));
-    });
-
-    it("Mdast.fromMdast admits escapeStyle on a text node", () => {
-      const root = decodePlain({
-        type: "root",
-        children: [{ type: "paragraph", children: [{ type: "text", value: "~1", escapeStyle: "literal" }] }],
-      });
-      const paragraph = root.children[0];
-      assert.isTrue(paragraph?.type === "paragraph" && paragraph.children[0]?.type === "text");
-      if (paragraph?.type === "paragraph" && paragraph.children[0]?.type === "text") {
-        assert.strictEqual(paragraph.children[0].escapeStyle, "literal");
-      }
-    });
-
-    it("Mdast.fromMdast fails typed on an unknown escapeStyle", () => {
-      const result = Mdast.fromMdastResult({
-        type: "root",
-        children: [{ type: "paragraph", children: [{ type: "text", value: "x", escapeStyle: "raw" }] }],
-      });
-      assertFailure(
-        Result.mapError(result, () => undefined),
-        undefined
-      );
-    });
-
-    it("Mdast.toMdast projects escapeStyle only when present", () => {
-      const projected = Mdast.toMdast(paragraphOf(literal("a"), canonical("b")));
-      const children = projected.children;
-      if (!isRecords(children)) assert.fail("expected projected children");
-      const paragraph = children[0];
-      assert.isDefined(paragraph);
-      const textChildren = paragraph.children;
-      if (!isRecords(textChildren)) assert.fail("expected projected text children");
-      const [first, second] = textChildren;
-      assert.strictEqual(first?.escapeStyle, "literal");
-      assert.isFalse(second !== undefined && "escapeStyle" in second);
     });
 
     it("the parser never sets it", () => {

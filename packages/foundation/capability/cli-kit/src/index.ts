@@ -12,10 +12,9 @@
  * machine.** None of it fails a type-check or a review of the code in isolation; the default behaviour is wrong in
  * a way the author cannot see from the call site.
  *
- * **Example** (Run a CLI with audience flags and runtime services)
+ * **Example** (Run a CLI with runtime services)
  *
  * ```ts
- * import { CliAudience } from "@beep/cli-kit/CliAudience"
  * import { CliRuntime } from "@beep/cli-kit/CliRuntime"
  * import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
  * import * as NodeServices from "@effect/platform-node/NodeServices"
@@ -23,12 +22,11 @@
  * const init = Command.make("init")
  * const verify = Command.make("verify")
  * const root = Command.make("tool").pipe(
- *   Command.withSharedFlags(CliAudience.flags()),
  *   Command.withSubcommands([init, verify]),
  * )
  *
  * NodeRuntime.runMain(
- *   CliRuntime.main(CliAudience.run(root, { version: "1.0.0" }), {
+ *   CliRuntime.main(Command.run(root, { version: "1.0.0" }), {
  *     platform: NodeServices.layer,
  *     env: { audienceEnvVar: "TOOL_AUDIENCE", log: { envVar: "TOOL_LOG_LEVEL" } },
  *   }),
@@ -40,12 +38,6 @@
  */
 
 export { Cancelled } from "./Cancelled.ts";
-export {
-  type AudienceFlagInput,
-  CliAudience,
-  type CliAudienceFlagsOptions,
-  type RequiresAudienceFlags,
-} from "./CliAudience.ts";
 export { CliColor } from "./CliColor.ts";
 export {
   CliEnv,
@@ -54,7 +46,7 @@ export {
   type CliEnvTestOptions,
   type CliEnvTestServices,
 } from "./CliEnv.ts";
-export { CliExit, type CliExitShape } from "./CliExit.ts";
+export { CliExit } from "./CliExit.ts";
 export { CliDoc, type CliDocSource, CliFailure, type CliFailureOptions } from "./CliFailure.ts";
 export { CliInteractive } from "./CliInteractive.ts";
 export {
@@ -72,7 +64,6 @@ export {
   type CliLogStatusOptions,
 } from "./CliLog.ts";
 export { CliLogger, type CliLoggerOptions } from "./CliLogger.ts";
-export { CliMessage, type CliMessageOptions } from "./CliMessage.ts";
 export {
   CliPrompt,
   type CliPromptFallbackOptions,
@@ -86,7 +77,6 @@ export {
   type CliThemeTestOptions,
   type StreamTheme,
 } from "./CliTheme.ts";
-export { ConfigIssueRenderer } from "./ConfigIssueRenderer.ts";
 export {
   type AnnotationOptions,
   type Block,
@@ -111,11 +101,11 @@ export {
   type TreeNode,
 } from "./Doc.ts";
 export { Fmt, type PercentOptions, type TruncateOptions } from "./Fmt.ts";
-export { type AnnotationLevel, GithubAnnotation, type GithubAnnotationProperties } from "./GithubAnnotation.ts";
 export { type GlyphSelectOptions, type GlyphSet, Glyphs } from "./Glyphs.ts";
 export { NotInteractive } from "./NotInteractive.ts";
 export { Render, type RenderContext, type RenderContextOfOptions, type RenderContextOptions } from "./Render.ts";
-export { SchemaIssueRenderer } from "./SchemaIssueRenderer.ts";
 export { type CoreStatusName, Status, type StatusDef } from "./Status.ts";
 export { type NamedColor, type Style, Token, type TokenName } from "./Token.ts";
+export type { AudienceFlagInput } from "./CliAudience.ts";
+export type { AnnotationLevel, GithubAnnotationProperties } from "./GithubAnnotation.ts";
 export type { LinkTarget, LinkTargetInput } from "./LinkTarget.ts";

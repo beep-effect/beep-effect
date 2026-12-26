@@ -37,17 +37,13 @@
   "exports": {
     ".": "./src/index.ts",
     "./Md": "./src/Md.ts",
-    "./Md.anchors": "./src/Md.anchors.ts",
     "./Md.behavior": "./src/Md.behavior.ts",
     "./Md.conformance": "./src/Md.conformance.ts",
     "./Md.escape": "./src/Md.escape.ts",
     "./Md.html": "./src/Md.html.ts",
     "./Md.model": "./src/Md.model.ts",
-    "./Md.parse": "./src/Md.parse.ts",
     "./Md.render": "./src/Md.render.ts",
     "./Md.safe": "./src/Md.safe.ts",
-    "./Md.syntax": "./src/Md.syntax.ts",
-    "./MdSections": "./src/MdSections.ts",
     "./internal/*": "./src/internal/*.ts",
     "./package.json": "./package.json"
   },
@@ -65,17 +61,13 @@
     "exports": {
       ".": "./dist/index.js",
       "./Md": "./dist/Md.js",
-      "./Md.anchors": "./dist/Md.anchors.js",
       "./Md.behavior": "./dist/Md.behavior.js",
       "./Md.conformance": "./dist/Md.conformance.js",
       "./Md.escape": "./dist/Md.escape.js",
       "./Md.html": "./dist/Md.html.js",
       "./Md.model": "./dist/Md.model.js",
-      "./Md.parse": "./dist/Md.parse.js",
       "./Md.render": "./dist/Md.render.js",
       "./Md.safe": "./dist/Md.safe.js",
-      "./Md.syntax": "./dist/Md.syntax.js",
-      "./MdSections": "./dist/MdSections.js",
       "./internal/*": "./dist/internal/*.js",
       "./package.json": "./package.json"
     }
@@ -84,9 +76,7 @@
     "@beep/html": "workspace:^",
     "@beep/identity": "workspace:^",
     "@beep/jsonc": "workspace:^",
-    "@beep/markdown": "workspace:^",
     "@beep/schema": "workspace:^",
-    "@beep/text": "workspace:^",
     "@beep/utils": "workspace:^",
     "effect": "catalog:"
   },

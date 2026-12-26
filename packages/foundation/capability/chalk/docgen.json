@@ -1,6 +1,6 @@
 {
   "$schema": "../../../../packages/tooling/tool/docgen/schema.json",
-  "exclude": ["src/internal/**/*.ts", "src/Chalk.browser.ts", "src/index.ts"],
+  "exclude": ["src/internal/**/*.ts", "src/index.ts"],
   "srcLink": "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/capability/chalk/src/",
   "examplesCompilerOptions": {
     "noEmit": true,

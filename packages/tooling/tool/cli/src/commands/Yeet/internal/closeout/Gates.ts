@@ -14,13 +14,6 @@ import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { GhActor, GhComment } from "../../../../internal/github/index.ts";
-import { QualityIssue, QualityIssueCategory, QualityIssueRouting } from "../../Yeet.schemas.ts";
-import {
-  parseYeetReviewBodySignal,
-  YeetReviewBodySignalInput,
-  YeetReviewBodyThreadLocation,
-  yeetReviewBodyAdvisoryCount,
-} from "../ReviewBodySignal.ts";
 import {
   deriveYeetReviewThreadState,
   summarizeYeetReviewThreadStates,
@@ -29,11 +22,18 @@ import {
   YeetReviewThreadStateSource,
   yeetReviewCommentAuthorKind,
   yeetReviewThreadStateInput,
-} from "../ReviewThreadState.ts";
+} from "../../../Pr/internal/ReviewThreadState.ts";
+import { QualityIssue, QualityIssueCategory, QualityIssueRouting } from "../../Yeet.schemas.ts";
+import {
+  parseYeetReviewBodySignal,
+  YeetReviewBodySignalInput,
+  YeetReviewBodyThreadLocation,
+  yeetReviewBodyAdvisoryCount,
+} from "../ReviewBodySignal.ts";
 import { GreptileSummary, PrCloseoutGateState, PrCloseoutOptions } from "./Closeout.schemas.ts";
 import { GhReviewThread } from "./Gh.schemas.ts";
 import { authorLogin, botAuthoredReviewThreadCount, botCommentCount } from "./GreptileSignal.ts";
-import type { YeetReviewThreadStateInput } from "../ReviewThreadState.ts";
+import type { YeetReviewThreadStateInput } from "../../../Pr/internal/ReviewThreadState.ts";
 import type { GhReview } from "./Gh.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/closeout/Gates");

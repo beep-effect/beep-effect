@@ -1,10 +1,10 @@
 # @beep/xdg
 
-XDG Base Directory resolution for Effect. `Xdg` reads the environment (`$HOME`, the four `*_HOME` variables, `$XDG_RUNTIME_DIR` and the `$XDG_CONFIG_DIRS` / `$XDG_DATA_DIRS` search paths) once, at layer construction. `XdgBase` resolves one base directory with its spec default, purely or through `Config`. `AppDirs` turns the environment into the config, data, cache, state and runtime directories of one application namespace, with on-demand creation. `NativeDirs` supplies the macOS and Windows conventions, and the `@beep/xdg/XdgConfig` subpath plugs the whole thing into [`@beep/config-file`](../config-file) as a resolver chain and a save target.
+XDG Base Directory resolution for Effect. `Xdg` reads the environment (`$HOME`, the four `*_HOME` variables, `$XDG_RUNTIME_DIR` and the `$XDG_CONFIG_DIRS` / `$XDG_DATA_DIRS` search paths) once, at layer construction. `XdgBase` resolves one base directory with its spec default, purely or through `Config`. `AppDirs` turns the environment into the config, data, cache, state and runtime directories of one application namespace, with on-demand creation. `NativeDirs` supplies the macOS and Windows conventions.
 
 ## Why this package
 
-Path resolution is not IO, and modeling it as IO poisons everything downstream. The environment is fixed for the life of a process, so `Xdg` reads it exactly once, when the layer is built, and the service's shape *is* the resolved value. `appDirs.dirs.config` is a `string`, not an `Effect<string, XdgEnvError>`, so it drops straight into config-file's `defaultPath` slot.
+Path resolution is not IO, and modeling it as IO poisons everything downstream. The environment is fixed for the life of a process, so `Xdg` reads it exactly once, when the layer is built, and the service's shape *is* the resolved value. `appDirs.dirs.config` is a `string`, not an `Effect<string, XdgEnvError>`.
 
 Taking the spec seriously means three things. Only absolute values count: an empty, whitespace-only or relative `$XDG_*` value is invalid and ignored, as `systemd-path` ignores it, and the two inputs that cannot be ignored, `$HOME` and an explicit `dirs` override, must be absolute or the layer fails. The system search paths are half of XDG: a config lookup probes the app's own config directory and then each `$XDG_CONFIG_DIRS` entry, namespaced, and absorbs failure per candidate. And the runtime directory has no fallback, because there is no defensible one.
 
@@ -79,38 +79,6 @@ Rungs 4 and 5 are deliberately not the spec's per-kind defaults (`~/.config`, `~
 
 The platform is read through `@beep/utils/HostProcess` `HostProcessPlatform`, never a global read; `currentPlatform` maps it onto `XdgPlatform` and treats anything else (a browser, a worker, an unknown OS) as Linux. Pin it in a test with `Layer.succeed(HostProcessPlatform, "win32")` and exercise the Windows paths on a Mac.
 
-### Config files
-
-`XdgConfig` is the bridge into `@beep/config-file`, served from its own `@beep/xdg/XdgConfig` subpath so the root never loads config-file. `resolver` searches the app's whole config search path, `nativeResolver` probes the OS-native directory, and `savePath` names the default write target:
-
-```ts
-import { ConfigFile, JsonCodec, MergeStrategy } from "@beep/config-file";
-import { XdgConfig } from "@beep/xdg/XdgConfig";
-import * as S from "effect/Schema";
-
-class AppShape extends S.Class<AppShape>("AppShape")({
-  port: S.Number,
-  host: S.String,
-}) {}
-
-class AppConfig extends ConfigFile.Service<AppConfig, AppShape>()("myapp/Config") {}
-
-const resolvers = [
-  XdgConfig.resolver({ filename: "config.json" }),
-  XdgConfig.nativeResolver({ namespace: "myapp", filename: "config.json" }),
-];
-
-export const AppConfigLive = ConfigFile.layer(AppConfig, {
-  schema: AppShape,
-  codec: JsonCodec,
-  resolvers,
-  strategy: MergeStrategy.firstMatch<AppShape>(),
-  defaultPath: XdgConfig.savePath("config.json"),
-});
-```
-
-Order matters: put `resolver` before `nativeResolver` so an existing `~/.config/<app>/config.json` still wins over the OS-native directory. `savePath` does not create the directory — `ConfigFile.save` already creates the parent of whatever path it is handed.
-
 ### Errors
 
 | Tag | Means | Recovery |
@@ -122,7 +90,7 @@ A namespace that is empty, or contains a path separator, or is exactly `.` or `.
 
 ### Testing
 
-`@beep/memfs` virtualizes the filesystem, not the platform. `AppDirs` and `XdgConfig` read the platform through `HostProcessPlatform`, which defaults to the host's `process.platform`, so a test that only swaps the filesystem still takes the host's branch. Provide `Layer.succeed(HostProcessPlatform, "linux")` (or `Effect.provideService`) beside `Xdg.layerFrom(...)` and `MemoryFileSystem.layer` to pin it, and drive `Xdg.layer` and `XdgBase` with `ConfigProvider.fromUnknown({ ... })` instead of mutating the real environment.
+`@beep/memfs` virtualizes the filesystem, not the platform. `AppDirs` reads the platform through `HostProcessPlatform`, which defaults to the host's `process.platform`, so a test that only swaps the filesystem still takes the host's branch. Provide `Layer.succeed(HostProcessPlatform, "linux")` (or `Effect.provideService`) beside `Xdg.layerFrom(...)` and `MemoryFileSystem.layer` to pin it, and drive `Xdg.layer` and `XdgBase` with `ConfigProvider.fromUnknown({ ... })` instead of mutating the real environment.
 
 ## Features
 
@@ -132,7 +100,6 @@ A namespace that is empty, or contains a path separator, or is exactly `.` or `.
 - `NativeDirs`: the macOS and Windows conventions, resolved purely from a platform, a namespace and an environment.
 - `currentPlatform`: `HostProcessPlatform` mapped onto `XdgPlatform`.
 - `@beep/xdg/Absolute`: `isAbsolutePosix`, `isAbsoluteWin32` and the `AbsolutePosixPath` / `AbsolutePath` schemas, the one meaning of an absolute root shared with callers that keep a Windows rung beside `XdgBase` (repo-cli person-match cache and `BeepCacheRoot`).
-- `@beep/xdg/XdgConfig` (subpath only): `resolver`, `nativeResolver` and `savePath` for `@beep/config-file`'s `ConfigResolver` and `defaultPath` slots.
 - `XdgEnvError` / `AppDirsError` / `AppDirsNamespaceError` / `AppDirsOverrideError`: tagged errors carrying their cause structurally.
 
 ## Named importers
@@ -157,7 +124,7 @@ bun run test
 bun run docgen
 ```
 
-Tests live in `test/` and import package source through `@beep/xdg/<Module>` aliases. `test/fixtures/systemd-path.golden.json` freezes 900 `systemd-path` answers that `test/XdgBase.test.ts` replays. `test/rootClosure.test.ts` walks the raw `src` modules (`test/support/rawModules.ts`) and pins that the root barrel never loads `XdgConfig`, `@beep/config-file` or `@beep/walker`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/xdg/<Module>` aliases. `test/fixtures/systemd-path.golden.json` freezes 900 `systemd-path` answers that `test/XdgBase.test.ts` replays. `KNOWLEDGE.md` carries the upstream design notes verbatim.
 
 ## Port notes
 
@@ -174,11 +141,10 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 - **native-runtime** — Namespace validation now creates AppDirsNamespaceError instead of native Error while preserving defects and messages (test/AppDirs.test.ts:464,480-485,487).
 - **tagged-errors** — Tagged schema errors now preserve encoded cause stacks, and namespace defects use the added tagged error model (test/Xdg.test.ts:155; test/AppDirs.test.ts:182,464).
-- **schema-first** — LiteralKit domains, schema option values, namespace guards and schema JSON decoding replace upstream literal schemas, interfaces, predicates and JSON.parse (test/Xdg.test.ts:124; test/AppDirs.test.ts:86,112,127,138,487; test/XdgConfig.test.ts:192).
-- **numeric-domains** — The savePath integration fixture now uses S.Finite instead of Schema.Number (test/XdgConfig.test.ts:192,197).
+- **schema-first** — LiteralKit domains, schema option values, namespace guards and schema JSON decoding replace upstream literal schemas, interfaces, predicates and JSON.parse (test/Xdg.test.ts:124; test/AppDirs.test.ts:86,112,127,138,487).
 - **type-safety** — The upstream cause cast is replaced by property narrowing, and later diagnostic skip directives are removed (test/Xdg.test.ts:61,69-71; module suite test/**).
 - **tsgo-diagnostics** — Scoped layer builds and context provision replace effectful Effect.provide fixtures, with corrected instance types and direct platform provision (module suite test/**).
-- **effect-first** — Effect.fn, Bool.match, Effect.asSome and direct service effects replace generator wrappers, Boolean ternaries and redundant helper forms (test/XdgConfig.test.ts:185,192; test/NativeDirs.test.ts:31; module suite test/**).
+- **effect-first** — Effect.fn, Bool.match, Effect.asSome and direct service effects replace generator wrappers, Boolean ternaries and redundant helper forms (test/NativeDirs.test.ts:31; module suite test/**).
 - **effect-imports** — Implementation, tests and the converted AppDirs example now import effect modules individually instead of the root barrel (module suite test/**).
 - **identity-annotations** — Composer keys, identifiers and field annotations replace upstream service keys and short schema identities (module suite test/**).
 - **upstream-bug** — Empty optional environment directory values now become absent keys and follow fallbacks instead of producing relative paths (test/Xdg.test.ts:99; test/AppDirs.test.ts:157).
@@ -188,8 +154,7 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 - **absolute-only** — `Xdg.layer` ignores empty, whitespace-only and relative `$XDG_*_HOME` and `$XDG_RUNTIME_DIR` values, drops relative `$XDG_CONFIG_DIRS` / `$XDG_DATA_DIRS` entries (a list left empty takes the default), and keeps `APPDATA` / `LOCALAPPDATA` only as drive or UNC roots (test/Xdg.test.ts "invalid environment values").
 - **host-platform** — `CurrentPlatform` and its `globalThis.process` read are replaced by `currentPlatform` over `@beep/utils/HostProcess` `HostProcessPlatform` (test/Xdg.coverage.test.ts).
-- **opaque-records** — `XdgPaths`, `NativeDirs`, `ResolvedAppDirs`, `AppDirOverrides` and `AppDirsOptions` are branded `S.Opaque` schemas, admitted once where they are built; `AppDirs.layer` takes `AppDirsOptions.Encoded`, and `AppDirsShape` is derived from the service (test/AppDirs.test.ts).
-- **subpath** — `XdgConfig` is no longer re-exported from the root; import `@beep/xdg/XdgConfig` (test/rootClosure.test.ts).
+- **opaque-records** — `XdgPaths`, `NativeDirs`, `ResolvedAppDirs`, `AppDirOverrides` and `AppDirsOptions` are branded `S.Opaque` schemas, admitted once where they are built; `AppDirs.layer` takes `AppDirsOptions.Encoded` (test/AppDirs.test.ts).
 - **known gaps (closed in 4-X-A)** — 4-X carried two lab gaps where absolute-only did not reach. Both are closed: `Xdg.layer` now fails with `XdgEnvError` on a relative `HOME` instead of keeping it verbatim, and `XdgEnvError`'s message reads "not set to an absolute path" (test/Xdg.test.ts "rejects a relative HOME"); `AppDirOverrides` fields are absolute-path schemas and `AppDirs.layer` dies with `AppDirsOverrideError` on a relative override instead of using it as rung 1 (test/AppDirs.test.ts "the override guard"). A POSIX path, a drive root or a UNC share counts as absolute for both. `XdgBase` still treats a relative `HOME` as absent, because it is HOME-optional.
 - **absolute HOME, two meanings** — `Xdg.layer` and the `AppDirs` overrides take an absolute path of either platform (`src/Absolute.ts` `AbsolutePath`), because `HOME` and an override can name a Windows directory: `HOME="C:/x"` builds the layer on Linux. `XdgBase` takes only an absolute POSIX path (`AbsolutePosixPath`) for both its variable and `HOME`, as the spec and `systemd-path` do, so the same `HOME` is absent to `XdgBase`. Both schemas are built from the same two patterns (test/Xdg.test.ts "keeps an absolute HOME"; test/XdgBase.test.ts).
 - **systemd-path oracle** — `XdgBase` matches `systemd-path` on every recorded case except the documented `passwd-fallback` rows, where `systemd-path` reads the user database and `XdgBase` answers none (test/XdgBase.test.ts).

@@ -7,7 +7,7 @@ governs:
   - src/commands/Pr/Checkout.ts#originUrl
 enforcedBy:
   - test/pr-push.test.ts#sends one unforced ref and prints what origin shows when $when
-  - test/pr-import-boundary.test.ts#reaches no module of the CLI outside itself, so none of Ci, Quality, Worktree, Goals and Yeet
+  - test/pr-import-boundary.test.ts#reaches no module of the CLI outside itself and internal/github, so none of Ci, Quality, Worktree, Goals and Yeet
 ---
 
 `beep push` follows inventory-import at commit `e52d106bdf8ddfdba013a3866d8d84a84bf48313`. From its folder `packages/tooling/tool/cli/src/commands/Pr/` these files were rewritten for this repository:

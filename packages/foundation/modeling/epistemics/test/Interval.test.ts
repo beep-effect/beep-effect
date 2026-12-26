@@ -1,4 +1,4 @@
-import { KnowledgeInterval, KnowledgeIntervalFields, knownAt } from "@beep/epistemics/KnowledgeInterval";
+import { KnowledgeInterval, KnowledgeIntervalFields } from "@beep/epistemics/KnowledgeInterval";
 import { ValidInterval, ValidIntervalFields } from "@beep/epistemics/ValidInterval";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
@@ -55,31 +55,12 @@ describe("KnowledgeInterval", () => {
     })
   );
 
-  it.effect("is known on [recordedAt, expiredAt)", () =>
-    Effect.gen(function* () {
-      const expired = yield* decode({ expiredAt: 2_000, recordedAt: 1_000 });
-      expect(knownAt(expired, at(999))).toBe(false);
-      expect(knownAt(expired, at(1_000))).toBe(true);
-      expect(knownAt(expired, at(1_999))).toBe(true);
-      expect(knownAt(expired, at(2_000))).toBe(false);
-      expect(knownAt(at(1_500))(expired)).toBe(true);
-    })
-  );
-
-  it.effect("is known from recordedAt onward while current", () =>
-    Effect.gen(function* () {
-      const current = yield* decode({ expiredAt: null, recordedAt: 1_000 });
-      expect(knownAt(current, at(999))).toBe(false);
-      expect(knownAt(current, at(4_102_444_800_000))).toBe(true);
-    })
-  );
-
   it.effect("exposes its fields for spreading into flat rows", () =>
     Effect.gen(function* () {
       const Row = S.Struct({ ...KnowledgeIntervalFields, name: S.String });
       const encoded = { expiredAt: null, name: "fact", recordedAt: 1_000 };
       const row = yield* S.decodeEffect(Row)(encoded);
-      expect(knownAt(row, at(1_000))).toBe(true);
+      expect(row.recordedAt).toEqual(at(1_000));
       const value6 = yield* S.encodeEffect(Row)(row);
       expect(value6).toStrictEqual(encoded);
     })

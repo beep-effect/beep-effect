@@ -1,6 +1,6 @@
 # @beep/yaml
 
-YAML 1.2 parsing, editing, formatting and linting as Effect schemas and pure functions
+YAML 1.2 parsing, editing and formatting as Effect schemas and pure functions
 
 ## Surface
 

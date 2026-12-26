@@ -175,11 +175,11 @@ is required only for families that intentionally declare a kind segment;
 ### 8. One Public Origin, One Identity Authority
 
 `beep-effect.com` is the single public origin. Its apex hosts ring-0
-projections of the public substrate only, at the reserved Site Routes owned by
-`@beep/public-site`; `/ns/` is reserved forever for dereferencing identity
+projections of the public substrate only, at the reserved Site Routes listed in the
+`@beep/public-site` README; `/ns/` is reserved forever for dereferencing identity
 IRIs; services and instances that are not projections (a practice instance,
-the proxy, anything authenticated) use subdomains. Hosted URLs come from
-`@beep/public-site` (`hostedUrl`) and IRIs come from
+the proxy, anything authenticated) use subdomains. The origin comes from
+`@beep/public-site` (`PublicOrigin`) and IRIs come from
 `@beep/identity` composers under the identity authority
 `https://beep-effect.com/ns/`; product code outside those two packages never
 writes either as a string literal (tests excepted), and `@beep/identity` never
@@ -1060,17 +1060,18 @@ source-only `/test/<Group>` aliases rather than package exports. Until the
 `@beep/repo-cli/commands/<Group>` and `@beep/repo-cli/test/<Group>`.
 
 `@beep/schema` uses namespace-first schema concept modules. Reusable schema
-concepts publish flat public subpaths such as `@beep/schema/Color`,
-`@beep/schema/HttpHeaders`, and `@beep/schema/HttpProtocol`.
+concepts publish flat public subpaths such as `@beep/schema/FilePath`,
+`@beep/schema/HttpHeaders`, and `@beep/schema/LocalDate`.
 Consumers import the concept namespace and use concise role members:
 
 ```ts
-import * as Color from "@beep/schema/Color"
-import * as HttpProtocol from "@beep/schema/HttpProtocol"
+import * as FilePath from "@beep/schema/FilePath"
+import * as LocalDate from "@beep/schema/LocalDate"
+import * as SecureHeader from "@beep/schema/SecureHeader"
 
-Color.HexColor
-Color.HexToRgb
-HttpProtocol.Schema
+FilePath.WindowsDrivePath
+LocalDate.addDays
+SecureHeader.Schema
 ```
 
 The package root `@beep/schema` remains a curated flat facade for convenience
@@ -1079,15 +1080,13 @@ namespaces. Concept role files live under `src/<Concept>/` and use small,
 reviewable role suffixes:
 
 ```txt
-src/Color/
-  Color.adjust.ts
-  Color.hex.ts
-  Color.oklch.ts
-  Color.rgb.ts
-  Color.scale.ts
-  Color.shared.ts
-  Color.transforms.ts
-  Color.ts
+src/FilePath/
+  FilePath.guards.ts
+  FilePath.roots.ts
+  FilePath.schema.ts
+  FilePath.segments.ts
+  FilePath.shared.ts
+  FilePath.windows.ts
   index.ts
 ```
 
@@ -1099,8 +1098,8 @@ topical source and public paths such as `src/color/`, `src/http/`,
 compatibility surfaces. Suite aggregate modules such as
 @beep/schema/Blockchain, @beep/schema/Dom, @beep/schema/Http,
 @beep/schema/Location, and @beep/schema/Person are retired; import leaf
-concept modules such as `@beep/schema/EvmAddress`,
-`@beep/schema/DomReactNode`, and `@beep/schema/HttpHeaders` instead. `Csv` is a
+concept modules such as `@beep/schema/LocalDate` and
+`@beep/schema/HttpHeaders` instead. `Csv` is a
 same-concept schema module and does not re-export sibling CSV parser,
 formatter, option, or error modules. Retired acronym casing aliases such as
 @beep/schema/ExpectCT and @beep/schema/XSSProtection are not public exports;
@@ -1111,14 +1110,14 @@ is the public concept, for example `@beep/schema/SchemaUtils/collectAnnotationsA
 Core schema role suffixes are `.schema.ts`, `.input.ts`, `.transforms.ts`,
 `.constructors.ts`, `.guards.ts`, `.errors.ts`, and `.types.ts`. Earned
 semantic roles are allowed when they are clearer than forcing the core set,
-such as parser, formatter, SQL projection, or color-conversion roles.
+such as parser, formatter, or SQL projection roles.
 
 Inside a concept namespace, concise role names are canonical: `Schema`,
 `Input`, `FromInput`, `Object`, and `Unit`. Legacy full names such as
-`HttpProtocol.HttpProtocol` may remain as aliases of `HttpProtocol.Schema`
+`SecureHeader.SecureHeader` may remain as aliases of `SecureHeader.Schema`
 during migration.
-Prefer promoted source concepts over per-symbol modules: `Color` is one
-concept module even though it exports many color schemas and conversions.
+Prefer promoted source concepts over per-symbol modules: `FilePath` is one
+concept module even though it exports many path schemas and guards.
 Package-local tests may use source-only test seams such as
 `@beep/schema/test/Markdown`; parser internals
 under `src/internal/` are not public package subpaths. `bun run beep lint

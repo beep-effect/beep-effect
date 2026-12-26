@@ -134,9 +134,7 @@ export declare namespace PnpmStream {
 /**
  * Split a `pnpm-lock.yaml` YAML stream into its env preamble and its main
  * lockfile document. This is the one place pnpm's document framing is
- * decided: `Lockfile.parse` projects the main document out of it and
- * `PnpmEnvLockfile` the preamble, so the two readers cannot disagree about
- * which document is which or how many a stream may carry.
+ * decided: `Lockfile.parse` projects the main document out of it.
  *
  * **Details**
  *
@@ -154,9 +152,8 @@ export declare namespace PnpmStream {
  * - One document: no preamble; that document is the lockfile.
  * - Two documents: the first is the preamble, the second the lockfile.
  * - More than two: outside the writer contract, so no position identifies
- *   either document. Rather than guess (the preamble feeds integrity
- *   verification, where a guess is a trust decision), it fails through the
- *   typed framing channel with `unexpectedDocuments`.
+ *   either document. Rather than guess, it fails through the typed framing
+ *   channel with `unexpectedDocuments`.
  *
  * An empty document composes to `null` and occupies its position as
  * `undefined`. pnpm writes an empty *main* document after a preamble both for

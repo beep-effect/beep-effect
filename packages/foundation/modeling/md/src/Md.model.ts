@@ -366,7 +366,6 @@ export class Text extends S.Opaque<Text, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Text", {
-      po: "atom",
       description: "Plain escaped inline text.",
     })
   )
@@ -424,7 +423,6 @@ export class RawMarkdown extends S.Opaque<RawMarkdown, { readonly brand: unique 
     }),
   }).pipe(
     $I.annoteSchema("RawMarkdown", {
-      po: "atom",
       description: "Trusted raw Markdown inline content.",
     })
   )
@@ -486,7 +484,6 @@ export class RawHtml extends S.Opaque<RawHtml, { readonly brand: unique symbol }
     }),
   }).pipe(
     $I.annoteSchema("RawHtml", {
-      po: "atom",
       description:
         "Raw HTML inline content for adapters that opt into trusted HTML rendering. The built-in HTML adapter escapes this value by default.",
     })
@@ -545,7 +542,6 @@ export class Strong extends S.Opaque<Strong, { readonly brand: unique symbol }>(
     }),
   }).pipe(
     $I.annoteSchema("Strong", {
-      po: "inline",
       description: "Strong inline content.",
     })
   )
@@ -610,7 +606,6 @@ export class Em extends S.Opaque<Em, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Em", {
-      po: "inline",
       description: "Emphasized inline content.",
     })
   )
@@ -675,7 +670,6 @@ export class Del extends S.Opaque<Del, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Del", {
-      po: "inline",
       description: "Deleted inline content.",
     })
   )
@@ -740,7 +734,6 @@ export class Code extends S.Opaque<Code, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Code", {
-      po: "atom",
       description: "Inline code span.",
     })
   )
@@ -805,7 +798,6 @@ export class A extends S.Opaque<A, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("A", {
-      po: "inline",
       description: "Inline hyperlink.",
     })
   )
@@ -884,7 +876,6 @@ export class Img extends S.Opaque<Img, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Img", {
-      po: "milestone",
       description: "Inline image.",
     })
   )
@@ -950,7 +941,6 @@ export declare namespace Img {
 export class Br extends S.Opaque<Br, { readonly brand: unique symbol }>()(
   S.TaggedStruct("br", {}).pipe(
     $I.annoteSchema("Br", {
-      po: "milestone",
       description: "Inline line break.",
     })
   )
@@ -1007,7 +997,6 @@ export class InlineMath extends S.Opaque<InlineMath, { readonly brand: unique sy
     }),
   }).pipe(
     $I.annoteSchema("InlineMath", {
-      po: "atom",
       description: "Inline TeX math content.",
     })
   )
@@ -1066,7 +1055,6 @@ export class FootnoteReference extends S.Opaque<FootnoteReference, { readonly br
     }),
   }).pipe(
     $I.annoteSchema("FootnoteReference", {
-      po: "milestone",
       description: "Inline footnote reference.",
     })
   )
@@ -1531,7 +1519,6 @@ export class P extends S.Opaque<P, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("P", {
-      po: "block",
       description: "Paragraph block.",
     })
   )
@@ -1713,7 +1700,6 @@ export class Heading extends S.Opaque<Heading, { readonly brand: unique symbol }
     }),
   }).pipe(
     $I.annoteSchema("Heading", {
-      po: "block",
       description: "Heading block carrying its level alongside inline content.",
     })
   )
@@ -1791,7 +1777,6 @@ export class Li extends S.Opaque<Li, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Li", {
-      po: "container",
       description: "List item node used by ordered, unordered, and task lists.",
     })
   )
@@ -1922,7 +1907,6 @@ export class Ul extends S.Opaque<Ul, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Ul", {
-      po: "table",
       description: "Unordered list block.",
     })
   )
@@ -2033,7 +2017,6 @@ export class Ol extends S.Opaque<Ol, OlBrandSharedWithoutClassBaseRecursion>()(
     ),
   }).pipe(
     $I.annoteSchema("Ol", {
-      po: "table",
       description: "Ordered list block.",
     })
   )
@@ -2100,7 +2083,6 @@ export class TaskItem extends S.Opaque<TaskItem, { readonly brand: unique symbol
     }),
   }).pipe(
     $I.annoteSchema("TaskItem", {
-      po: "container",
       description: "GFM task list item.",
     })
   )
@@ -2277,7 +2259,6 @@ export class TaskList extends S.Opaque<TaskList, { readonly brand: unique symbol
     }),
   }).pipe(
     $I.annoteSchema("TaskList", {
-      po: "table",
       description: "GFM task list block.",
     })
   )
@@ -2342,7 +2323,6 @@ export class BlockQuote extends S.Opaque<BlockQuote, { readonly brand: unique sy
     }),
   }).pipe(
     $I.annoteSchema("BlockQuote", {
-      po: "container",
       description: "Block quote container.",
     })
   )
@@ -2419,7 +2399,6 @@ export class Pre extends S.Opaque<Pre, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Pre", {
-      po: "field",
       description: "Fenced code block.",
     })
   )
@@ -2490,7 +2469,6 @@ export class TableCell extends S.Opaque<TableCell, { readonly brand: unique symb
     }),
   }).pipe(
     $I.annoteSchema("TableCell", {
-      po: "block",
       description: "Table cell containing inline Markdown content.",
     })
   )
@@ -2556,7 +2534,6 @@ export class TableRow extends S.Opaque<TableRow, { readonly brand: unique symbol
     }),
   }).pipe(
     $I.annoteSchema("TableRow", {
-      po: "table",
       description: "Table row containing cells in column order.",
     })
   )
@@ -2634,7 +2611,6 @@ export class Table extends S.Opaque<Table, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Table", {
-      po: "table",
       description: "Markdown table block with inline cell content.",
     })
   )
@@ -2713,7 +2689,6 @@ export class YouTube extends S.Opaque<YouTube, { readonly brand: unique symbol }
     }),
   }).pipe(
     $I.annoteSchema("YouTube", {
-      po: "meta",
       description: "YouTube video embed block.",
     })
   )
@@ -2779,7 +2754,6 @@ export class MathBlock extends S.Opaque<MathBlock, { readonly brand: unique symb
     }),
   }).pipe(
     $I.annoteSchema("MathBlock", {
-      po: "field",
       description: "Display TeX math block.",
     })
   )
@@ -2846,7 +2820,6 @@ export class FootnoteDefinition extends S.Opaque<FootnoteDefinition, { readonly 
     }),
   }).pipe(
     $I.annoteSchema("FootnoteDefinition", {
-      po: "container",
       description: "Footnote definition block.",
     })
   )
@@ -2934,7 +2907,6 @@ export class Admonition extends S.Opaque<Admonition, { readonly brand: unique sy
     }),
   }).pipe(
     $I.annoteSchema("Admonition", {
-      po: "container",
       description: "Typed admonition block.",
     })
   )
@@ -3020,7 +2992,6 @@ export class Embed extends S.Opaque<Embed, { readonly brand: unique symbol }>()(
     }),
   }).pipe(
     $I.annoteSchema("Embed", {
-      po: "meta",
       description: "Safe generalized block embed rendered by built-in adapters as inert link or figure content.",
     })
   )
@@ -3107,7 +3078,6 @@ export declare namespace Embed {
 export class Hr extends S.Opaque<Hr, { readonly brand: unique symbol }>()(
   S.TaggedStruct("hr", {}).pipe(
     $I.annoteSchema("Hr", {
-      po: "meta",
       description: "Horizontal rule block.",
     })
   )
@@ -3319,7 +3289,6 @@ export class Document extends S.Opaque<Document, { readonly brand: unique symbol
     }),
   }).pipe(
     $I.annoteSchema("Document", {
-      po: "container",
       description: "Root Markdown document AST.",
     })
   )

@@ -4,7 +4,6 @@
  * @since 0.0.0
  */
 import { $JsonlId } from "@beep/identity/packages";
-import { dual } from "effect/Function";
 import * as S from "effect/Schema";
 
 const $I = $JsonlId.create("LineSlice");
@@ -129,29 +128,4 @@ export class LineSlice extends S.Opaque<LineSlice, { readonly brand: unique symb
         "which is why `end - offset` is not always `length`.\n",
     })
   )
-) {
-  /**
-   * Shift a line's byte offsets while preserving its content and terminator metadata.
-   *
-   * **Example** (Rebase a window-local line)
-   * ```ts import.meta.vitest name="Rebase a window-local line"
-   * import { LineSlice } from "@beep/jsonl/LineSlice";
-   * const line = LineSlice.make({ offset: 0, end: 3, length: 2, text: "42", terminated: true });
-   * const rebased = LineSlice.rebase(line, 10);
-   * rebased.offset // => 10
-   * rebased.end // => 13
-   * rebased.text // => "42"
-   * ```
-   * @param offset - Additive UTF-8 byte shift from the containing window's origin.
-   * @category combinators
-   * @since 0.0.0
-   */
-  static readonly rebase: {
-    (line: LineSlice, offset: number): LineSlice;
-    (offset: number): (line: LineSlice) => LineSlice;
-  } = dual(
-    2,
-    (line: LineSlice, offset: number): LineSlice =>
-      LineSlice.make({ ...line, offset: line.offset + offset, end: line.end + offset })
-  );
-}
+) {}

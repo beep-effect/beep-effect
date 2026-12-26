@@ -152,7 +152,7 @@ const SpecificationRevisionKind = LiteralKit([
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { GitCommitRevision, revisionLabel } from "@beep/schema/Conformance"
+ * import { GitCommitRevision } from "@beep/schema/Conformance"
  *
  * const revision = S.decodeUnknownSync(GitCommitRevision)({
  *   kind: "gitCommit",
@@ -160,7 +160,7 @@ const SpecificationRevisionKind = LiteralKit([
  *   commit: "0123456789abcdef0123456789abcdef01234567"
  * })
  *
- * console.log(revisionLabel(revision).startsWith("gitCommit:https%3A%2F%2Fgithub.com")) // => true
+ * console.log(revision.commit) // => "0123456789abcdef0123456789abcdef01234567"
  * ```
  *
  * @category models
@@ -184,11 +184,11 @@ export class GitCommitRevision extends S.Opaque<GitCommitRevision, { readonly br
  * **Example** (Pin a specification to a tagged release)
  *
  * ```ts
- * import { ReleaseRevision, revisionLabel } from "@beep/schema/Conformance"
+ * import { ReleaseRevision } from "@beep/schema/Conformance"
  *
  * const revision = ReleaseRevision.make({ version: "0.31.2" })
  *
- * console.log(revisionLabel(revision)) // => "release:0.31.2"
+ * console.log(revision.version) // => "0.31.2"
  * ```
  *
  * @category models
@@ -212,11 +212,11 @@ export class ReleaseRevision extends S.Opaque<ReleaseRevision, { readonly brand:
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { DatedSnapshotRevision, revisionLabel } from "@beep/schema/Conformance"
+ * import { DatedSnapshotRevision } from "@beep/schema/Conformance"
  *
  * const revision = S.decodeUnknownSync(DatedSnapshotRevision)({ kind: "datedSnapshot", date: "2026-09-30" })
  *
- * console.log(revisionLabel(revision)) // => "datedSnapshot:2026-09-30"
+ * console.log(revision.date) // => "2026-09-30"
  * ```
  *
  * @category models
@@ -239,11 +239,11 @@ export class DatedSnapshotRevision extends S.Opaque<DatedSnapshotRevision, { rea
  * **Example** (Pin a registry entry such as an IANA table)
  *
  * ```ts
- * import { RegistryVersionRevision, revisionLabel } from "@beep/schema/Conformance"
+ * import { RegistryVersionRevision } from "@beep/schema/Conformance"
  *
  * const revision = RegistryVersionRevision.make({ registry: "iana-media-types", version: "2026-08-12" })
  *
- * console.log(revisionLabel(revision)) // => "registryVersion:iana-media-types@2026-08-12"
+ * console.log(revision.registry) // => "iana-media-types"
  * ```
  *
  * @category models
@@ -295,12 +295,11 @@ export class RetrievedSnapshotRevision extends S.Opaque<RetrievedSnapshotRevisio
  * **Example** (Pin a reference implementation package)
  *
  * ```ts
- * import { PackageRevision, Revision, revisionLabel } from "@beep/schema/Conformance"
+ * import { PackageRevision, Revision } from "@beep/schema/Conformance"
  *
  * const revision = PackageRevision.make({ packageName: "@effect/platform", version: "4.0.0" })
  *
  * console.log(Revision.guards.packageRevision(revision)) // => true
- * console.log(revisionLabel(revision)) // => "packageRevision:%40effect%2Fplatform@4.0.0"
  * ```
  *
  * @category models
@@ -446,37 +445,3 @@ export class SpecificationReference extends S.Opaque<SpecificationReference, { r
     })
   )
 ) {}
-
-/**
- * Produce a stable human-readable revision label for RDF and documentation adapters.
- *
- * **Example** (Format a release label)
- *
- * ```ts import.meta.vitest name="Format a release label"
- * import { Revision, revisionLabel } from "@beep/schema/Conformance"
- *
- * const revision = Revision.cases.release.make({
- *   version: "0.31.2"
- * })
- *
- * revisionLabel(revision) // => "release:0.31.2"
- * ```
- *
- * @param revision - Typed source revision to format.
- * @returns Collision-resistant label retaining the revision discriminator and all identity fields.
- * @invariant Distinct revision variants cannot collapse to the same label through discriminator loss.
- * @category formatting
- * @since 0.0.0
- */
-export const revisionLabel = (revision: SpecificationRevision): string =>
-  SpecificationRevision.match(revision, {
-    gitCommit: ({ commit, repository }) =>
-      `gitCommit:${globalThis.encodeURIComponent(repository)}#${globalThis.encodeURIComponent(commit)}`,
-    release: ({ version }) => `release:${globalThis.encodeURIComponent(version)}`,
-    datedSnapshot: ({ date }) => `datedSnapshot:${globalThis.encodeURIComponent(date)}`,
-    registryVersion: ({ registry, version }) =>
-      `registryVersion:${globalThis.encodeURIComponent(registry)}@${globalThis.encodeURIComponent(version)}`,
-    retrievedSnapshot: ({ retrievedOn }) => `retrievedSnapshot:${globalThis.encodeURIComponent(retrievedOn)}`,
-    packageRevision: ({ packageName, version }) =>
-      `packageRevision:${globalThis.encodeURIComponent(packageName)}@${globalThis.encodeURIComponent(version)}`,
-  });

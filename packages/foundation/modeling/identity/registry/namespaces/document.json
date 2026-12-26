@@ -3,7 +3,16 @@
     "prefix": "document",
     "iri": "https://beep-effect.com/ns/document/"
   },
-  "terms": ["citation", "pattern"],
+  "terms": [],
   "bindings": [],
-  "deprecations": []
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/document/citation",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/document/pattern",
+      "since": "6.0.0"
+    }
+  ]
 }

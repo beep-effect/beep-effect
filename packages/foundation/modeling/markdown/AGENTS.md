@@ -1,6 +1,6 @@
 # @beep/markdown
 
-CommonMark 0.31.2 and GFM Markdown parsing, editing, formatting and typed frontmatter as Effect schemas and pure functions
+CommonMark 0.31.2 and GFM Markdown parsing, serializing and yaml frontmatter as Effect schemas and pure functions
 
 ## Surface
 

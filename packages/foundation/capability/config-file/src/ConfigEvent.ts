@@ -194,7 +194,7 @@ export class ConfigEvent extends S.Opaque<ConfigEvent, { readonly brand: unique 
  * ```ts
  * import { ConfigEvents } from "@beep/config-file/ConfigEvent"
  * import { ConfigFile } from "@beep/config-file/ConfigFile"
- * import { JsonCodec } from "@beep/config-file/JsonCodec"
+ * import { JsoncCodec } from "@beep/config-file/JsoncCodec"
  * import { MergeStrategy } from "@beep/config-file/MergeStrategy"
  * import * as Layer from "effect/Layer"
  * import * as S from "effect/Schema"
@@ -205,7 +205,7 @@ export class ConfigEvent extends S.Opaque<ConfigEvent, { readonly brand: unique 
  * const AppLayer = Layer.mergeAll(
  *   events,
  *   ConfigFile.layer(AppConfig, {
- *     schema: AppShape, codec: JsonCodec, resolvers: [],
+ *     schema: AppShape, codec: JsoncCodec, resolvers: [],
  *     strategy: MergeStrategy.firstMatch<AppShape>(), events: ConfigEvents,
  *   }),
  * );

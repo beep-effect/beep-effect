@@ -182,7 +182,7 @@ describe("ci binary closure", () => {
         const { base } = yield* LiveCheckout;
         for (const file of [
           "goals/_template/PLAN.md",
-          "packages/drivers/github/src/CheckRun.ts",
+          "packages/drivers/github/src/index.ts",
           "packages/tooling/tool/cli/src/commands/Yeet/Yeet.command.ts",
           PATTERNS_JSON,
         ]) {

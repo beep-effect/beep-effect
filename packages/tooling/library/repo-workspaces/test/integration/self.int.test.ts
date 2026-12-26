@@ -1,5 +1,4 @@
 import { DependencyGraph, WorkspaceDiscovery, WorkspaceRoot } from "@beep/repo-workspaces";
-import { resolve } from "@beep/utils/Path";
 import { assert, describe, layer } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -9,7 +8,7 @@ import * as O from "effect/Option";
 import * as Str from "effect/String";
 import { nodeHost } from "./utils/nodeFixture.ts";
 
-const cwd = resolve(import.meta.dirname, "..", "..");
+const cwd = A.join(A.dropRight(Str.split(import.meta.dirname, "/"), 2), "/");
 
 const Live = WorkspaceDiscovery.layer({ cwd }).pipe(Layer.provide(WorkspaceRoot.layer), Layer.provide(nodeHost));
 

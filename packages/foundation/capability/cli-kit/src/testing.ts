@@ -1,6 +1,5 @@
 /**
- * Test utilities for CLIs built on `effect/cli`: spawn a built bin in a
- * hermetic sandbox and read its exit code and streams as data.
+ * Test utilities for CLIs built on `effect/cli`: drive core's prompts with a scripted terminal.
  *
  * **Details**
  *
@@ -10,5 +9,4 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-export { CliTest, type RunOptions, type RunResult, type Sandbox } from "./CliTest.ts";
 export { type KeyInput, TestTerminal, type TestTerminalHandle } from "./TestTerminal.ts";

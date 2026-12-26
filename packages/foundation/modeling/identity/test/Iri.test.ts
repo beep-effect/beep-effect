@@ -1,5 +1,5 @@
 import { fcRuns } from "@beep/fc-runs";
-import { AbsoluteIRI, IRI, IRIReference, RelativeIRIReference } from "@beep/identity/Iri";
+import { IRI } from "@beep/identity/Iri";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertExitFailure, assertFalse, assertNone, assertTrue } from "@effect/vitest/utils";
@@ -17,25 +17,10 @@ import * as Struct from "effect/Struct";
 const IRIDecodeEffect = S.decodeEffect(IRI);
 const IRIIs = S.is(IRI);
 const IRIToEquivalence = S.toEquivalence(IRI);
-const AbsoluteIRIDecodeEffect = S.decodeEffect(AbsoluteIRI);
-const AbsoluteIRIIs = S.is(AbsoluteIRI);
-const AbsoluteIRIToEquivalence = S.toEquivalence(AbsoluteIRI);
-const IRIReferenceDecodeEffect = S.decodeEffect(IRIReference);
-const IRIReferenceIs = S.is(IRIReference);
-const IRIReferenceToEquivalence = S.toEquivalence(IRIReference);
-const RelativeIRIReferenceDecodeEffect = S.decodeEffect(RelativeIRIReference);
-const RelativeIRIReferenceIs = S.is(RelativeIRIReference);
-const RelativeIRIReferenceToEquivalence = S.toEquivalence(RelativeIRIReference);
-const decodeAbsoluteIRI = S.decodeUnknownEffect(AbsoluteIRI);
 const decodeIRI = S.decodeUnknownEffect(IRI);
-const decodeIRIReference = S.decodeUnknownEffect(IRIReference);
-const decodeRelativeIRIReference = S.decodeUnknownEffect(RelativeIRIReference);
 
 const isIRI = S.is(IRI);
 const decodeIri = flow(S.decodeUnknownResult(IRI), Result.getOrThrow);
-const decodeAbsoluteIri = flow(S.decodeUnknownResult(AbsoluteIRI), Result.getOrThrow);
-const decodeIriReference = flow(S.decodeUnknownResult(IRIReference), Result.getOrThrow);
-const decodeRelativeIriReference = flow(S.decodeUnknownResult(RelativeIRIReference), Result.getOrThrow);
 
 const canParseWithNativeUrl = (value: string): boolean => {
   try {
@@ -49,37 +34,12 @@ const canParseWithNativeUrl = (value: string): boolean => {
 const bidiFormattingCharacters = ["\u200E", "\u200F", "\u202A", "\u202B", "\u202C", "\u202D", "\u202E"] as const;
 
 describe("IRI", () => {
-  it.effect("accepts representative internationalized and relative forms through the facade", () =>
-    Effect.gen(function* () {
-      const decodedIRI = yield* decodeIRI("https://例え.テスト/δοκιμή?q=値#片段");
-      expect(decodedIRI).toBe("https://例え.テスト/δοκιμή?q=値#片段");
-      const decodedAbsoluteIRI = yield* decodeAbsoluteIRI("mailto:用户@example.org");
-      expect(decodedAbsoluteIRI).toBe("mailto:用户@example.org");
-      const decodedIRIReference = yield* decodeIRIReference("../résumé/δοκιμή?x=値#片段");
-      expect(decodedIRIReference).toBe("../résumé/δοκιμή?x=値#片段");
-      const decodedRelativeIRIReference = yield* decodeRelativeIRIReference("folder/child:leaf");
-      expect(decodedRelativeIRIReference).toBe("folder/child:leaf");
-    })
-  );
-
-  it.effect("rejects invalid facade inputs with the IRI schema diagnostics", () =>
+  it.effect("rejects an invalid IRI with the schema diagnostics", () =>
     Effect.gen(function* () {
       const invalidIri = yield* Effect.exit(decodeIRI("https://example.com/%ZZ"));
       assertExitFailure(Exit.mapError(invalidIri, Struct.get("_tag")), Cause.fail("SchemaError"));
       if (Exit.isFailure(invalidIri)) {
         expect(Cause.pretty(invalidIri.cause)).toContain("Expected a valid RFC 3987 IRI");
-      }
-
-      const invalidAbsolute = yield* Effect.exit(decodeAbsoluteIRI("https://example.com/path#frag"));
-      assertExitFailure(Exit.mapError(invalidAbsolute, Struct.get("_tag")), Cause.fail("SchemaError"));
-      if (Exit.isFailure(invalidAbsolute)) {
-        expect(Cause.pretty(invalidAbsolute.cause)).toContain("Expected a valid RFC 3987 absolute IRI");
-      }
-
-      const invalidRelative = yield* Effect.exit(decodeRelativeIRIReference("folder:child/leaf"));
-      assertExitFailure(Exit.mapError(invalidRelative, Struct.get("_tag")), Cause.fail("SchemaError"));
-      if (Exit.isFailure(invalidRelative)) {
-        expect(Cause.pretty(invalidRelative.cause)).toContain("Expected a valid RFC 3987 relative IRI reference");
       }
     })
   );
@@ -88,39 +48,6 @@ describe("IRI", () => {
     "only generates RFC 3987 IRI values that decode to themselves",
     [Arbitrary.schema(IRI)],
     ([value]) => Effect.map(IRIDecodeEffect(value), (decoded) => IRIIs(value) && IRIToEquivalence(decoded, value)),
-    { arbitrary: fcRuns(50) }
-  );
-
-  it.effect.prop(
-    "only generates RFC 3987 AbsoluteIRI values that decode to themselves",
-    [Arbitrary.schema(AbsoluteIRI)],
-    ([value]) =>
-      Effect.map(
-        AbsoluteIRIDecodeEffect(value),
-        (decoded) => AbsoluteIRIIs(value) && AbsoluteIRIToEquivalence(decoded, value)
-      ),
-    { arbitrary: fcRuns(50) }
-  );
-
-  it.effect.prop(
-    "only generates RFC 3987 IRIReference values that decode to themselves",
-    [Arbitrary.schema(IRIReference)],
-    ([value]) =>
-      Effect.map(
-        IRIReferenceDecodeEffect(value),
-        (decoded) => IRIReferenceIs(value) && IRIReferenceToEquivalence(decoded, value)
-      ),
-    { arbitrary: fcRuns(50) }
-  );
-
-  it.effect.prop(
-    "only generates RFC 3987 RelativeIRIReference values that decode to themselves",
-    [Arbitrary.schema(RelativeIRIReference)],
-    ([value]) =>
-      Effect.map(
-        RelativeIRIReferenceDecodeEffect(value),
-        (decoded) => RelativeIRIReferenceIs(value) && RelativeIRIReferenceToEquivalence(decoded, value)
-      ),
     { arbitrary: fcRuns(50) }
   );
 });
@@ -150,6 +77,7 @@ describe("@beep/identity IRI schemas", () => {
       "mailto:用户@example.org",
       "foo:",
       "foo:/",
+      "foo:/absolute/path",
       "foo://",
       "foo:bar",
       "foo:?q=1",
@@ -232,6 +160,7 @@ describe("@beep/identity IRI schemas", () => {
       "https://exa%mple.com/",
       "https://user%ZZ@example.com/",
       "https:/%ZZ",
+      "https:/ok/%ZZ",
       "https://example.com/ok/%ZZ",
       "foo:%ZZ",
       "foo:ok/%ZZ",
@@ -288,64 +217,21 @@ describe("@beep/identity IRI schemas", () => {
     }
   });
 
-  it.effect("separates absolute, full, and relative IRI references", () =>
-    Effect.gen(function* () {
-      const relativeCases = [
-        "",
-        "#片段",
-        "?κλειδί=値",
-        "../résumé/δοκιμή?x=値#片段",
-        "//例え.テスト/path",
-        "///path",
-        "abc",
-        "/absolute/path",
-        "/segment/%C3%A9",
-        "folder/child:leaf",
-        "folder/%F0%90%8C%80",
-        ".",
-      ] as const;
+  it("rejects the empty string and relative references", () => {
+    expect(() => decodeIri("")).toThrow("IRI values must not be empty");
 
-      expect(decodeAbsoluteIri("https://example.com/δοκιμή?x=1")).toBe("https://example.com/δοκιμή?x=1");
-      expect(decodeAbsoluteIri("mailto:用户@example.org")).toBe("mailto:用户@example.org");
-      expect(() => decodeAbsoluteIri("https://example.com/δοκιμή#frag")).toThrow(
-        "Expected a valid RFC 3987 absolute IRI"
-      );
-      expect(() => decodeAbsoluteIri("")).toThrow("Absolute IRI values must not be empty");
-
-      for (const value of relativeCases) {
-        expect(decodeIriReference(value)).toBe(value);
-        expect(decodeRelativeIriReference(value)).toBe(value);
-      }
-
-      const sampleEffect1 = yield* Arbitrary.sampleEffect(Arbitrary.schema(RelativeIRIReference), { count: 1 });
-      expect(sampleEffect1).toHaveLength(1);
-
-      expect(decodeIriReference("folder:child/leaf")).toBe("folder:child/leaf");
-      expect(decodeRelativeIriReference("folder/child:leaf")).toBe("folder/child:leaf");
-      expect(() => decodeRelativeIriReference("folder:child/leaf")).toThrow(
-        "Expected a valid RFC 3987 relative IRI reference"
-      );
-    })
-  );
-
-  it("rejects malformed relative references", () => {
     const cases = [
-      "foo/%ZZ",
-      "/%ZZ",
-      "/ok/%ZZ",
-      "?%ZZ",
-      "#%ZZ",
-      "folder?%ZZ",
-      "folder#%ZZ",
-      "//user@@example.com/path",
-      "//[2001::db8::1]/",
-      "//[vFabc]/path",
-      "//example.com:port/path",
-      "\u202Erelative/path",
+      "#片段",
+      "?κλειδί=値",
+      "../résumé/δοκιμή?x=値#片段",
+      "//例え.テスト/path",
+      "abc",
+      "/absolute/path",
+      "folder/child:leaf",
     ] as const;
 
     for (const value of cases) {
-      expect(() => decodeRelativeIriReference(value)).toThrow("Expected a valid RFC 3987 relative IRI reference");
+      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI");
     }
   });
 

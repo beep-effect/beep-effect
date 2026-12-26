@@ -1,11 +1,9 @@
 import { Markdown } from "@beep/markdown/Markdown";
 import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
-import { MarkdownFormat } from "@beep/markdown/MarkdownFormat";
 import { Heading, Paragraph, Point, Position, Root, Text } from "@beep/markdown/MarkdownNode";
 import { assert, describe, it } from "@effect/vitest";
 import { assertFailure, assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 
@@ -78,23 +76,9 @@ describe("synthesized trees flow through the render surfaces", () => {
       "re-parses to the same shape: the canonical-stringify contract"
     );
   });
-
-  it.effect("modify accepts a one-line synthesized fragment", () =>
-    Effect.gen(function* () {
-      const document = parseDoc("# Old\n\nbody\n");
-      const heading = document.find("heading");
-      assert.isDefined(heading);
-      const out = yield* MarkdownFormat.modifyToString(
-        document,
-        heading,
-        Heading.make({ depth: 1, children: [Text.make({ value: "New" })] })
-      );
-      assert.strictEqual(out, "# New\n\nbody\n");
-    })
-  );
 });
 
-describe("the default is make-only, leaving the interop corpus's exact-emission contract untouched (controls)", () => {
+describe("the default is make-only (controls)", () => {
   it("decode still requires a full position", () => {
     const decoded = S.decodeUnknownResult(Text)({ type: "text", value: "x" });
     assertFailure(decoded, decoded.pipe(Result.flip, Result.getOrThrow));
