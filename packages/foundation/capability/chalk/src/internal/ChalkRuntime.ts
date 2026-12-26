@@ -59,8 +59,10 @@ class BuilderMeta extends S.Opaque<BuilderMeta, { readonly brand: unique symbol 
 type ChalkFunction = (...arguments_: ReadonlyArray<unknown>) => string;
 type ChalkPrototype = object;
 
+// oxlint-disable-next-line no-restricted-globals -- builder metadata is keyed by function identity and must not retain it
 const builderMetaMap = new WeakMap<ChalkFunction, BuilderMeta>();
 
+// oxlint-disable-next-line no-restricted-globals -- builder metadata is keyed by function identity and must not retain it
 const sharedLevelCellByBuilder = new WeakMap<ChalkFunction, MutableRef.MutableRef<ColorSupportLevelType>>();
 
 const levelMapping: Readonly<Record<ColorSupportLevelType, AnsiRenderLevel>> = {

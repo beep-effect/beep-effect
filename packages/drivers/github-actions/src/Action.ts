@@ -237,7 +237,7 @@ const describeError = (error: unknown): string => {
         : "";
     return `[${String(tagged._tag)}]${detail}`;
   }
-  return error instanceof Error ? `[${error.name}]: ${error.message}` : `[unknown]: ${String(error)}`;
+  return P.isError(error) ? `[${error.name}]: ${error.message}` : `[unknown]: ${String(error)}`;
 };
 
 /**

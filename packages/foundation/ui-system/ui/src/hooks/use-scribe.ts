@@ -169,7 +169,7 @@ const makeScribeError = (message: string): Error => new DOMException(message, "S
 const messageToError = (data: ScribeErrorMessage): Error => makeScribeError(data.error);
 
 const unknownToError = (cause: unknown): Error =>
-  cause instanceof Error ? cause : makeScribeError(P.isString(cause) ? cause : "Unable to start Scribe session");
+  P.isError(cause) ? cause : makeScribeError(P.isString(cause) ? cause : "Unable to start Scribe session");
 
 const closeEventToError = (event: CloseEvent): Error =>
   makeScribeError(event.reason === "" ? `Scribe connection closed with code ${event.code}` : event.reason);

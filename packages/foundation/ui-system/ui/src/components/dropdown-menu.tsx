@@ -465,6 +465,7 @@ function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"kbd
  * @category components
  * @since 0.0.0
  */
+// oxlint-disable-next-line no-restricted-properties -- a React component that carries its parts, as upstream does
 const DropdownMenuWithParts = Object.assign(DropdownMenu, {
   CheckboxItem: DropdownMenuCheckboxItem,
   Content: DropdownMenuContent,

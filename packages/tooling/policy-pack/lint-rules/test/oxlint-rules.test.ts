@@ -141,6 +141,66 @@ describe("oxlint rules", () => {
     expect(Result.getOrThrow(decodeReportedNode(reports[0])).node).toBe(staticArray.callee);
   });
 
+  it("follows a returned Effect.gen to its owner in-process", () => {
+    const reports: Array<unknown> = [];
+    const rule = plugin.rules["no-direct-effect-gen-return"];
+    if (P.isUndefined(rule) || !("create" in rule)) throw new Error("Expected the Effect.gen rule to use create");
+    const visitors = rule.create({ report: (finding: unknown) => reports.push(finding) } as never);
+    const effectCall = (name: string, args: ReadonlyArray<unknown> = []) => ({
+      arguments: args,
+      callee: {
+        computed: false,
+        object: { name: "Effect", type: "Identifier" },
+        property: { name, type: "Identifier" },
+        type: "MemberExpression",
+      },
+      type: "CallExpression",
+    });
+    const program = { parent: null, type: "Program" };
+    const owner = (parent: unknown, generator = false) => ({
+      body: { type: "BlockStatement" },
+      generator,
+      parent,
+      type: "FunctionExpression",
+    });
+    const returned = (parent: unknown) => ({ argument: effectCall("gen"), parent, type: "ReturnStatement" });
+    const method = owner({ kind: "method", parent: program, type: "MethodDefinition" });
+    const arrow = { body: effectCall("gen"), generator: false, parent: program, type: "ArrowFunctionExpression" };
+
+    visitors.ReturnStatement!(returned({ parent: method, type: "BlockStatement" }) as never);
+    visitors.ArrowFunctionExpression!(arrow as never);
+    visitors.ArrowFunctionExpression!({ ...arrow, body: { type: "BlockStatement" } } as never);
+    visitors.ReturnStatement!(returned(program) as never);
+    visitors.ReturnStatement!(returned(owner(program, true)) as never);
+    visitors.ReturnStatement!(returned(owner({ kind: "get", type: "Property" })) as never);
+    visitors.ReturnStatement!(returned(owner({ kind: "set", type: "MethodDefinition" })) as never);
+    visitors.ReturnStatement!(returned(owner(effectCall("fnUntraced"))) as never);
+    visitors.ReturnStatement!(returned(owner({ callee: effectCall("fn"), type: "CallExpression" })) as never);
+
+    expect(A.map(reports, (report) => Result.getOrThrow(decodeReportedNode(report)).node)).toEqual([method, arrow]);
+  });
+
+  it("reads import types and require calls in-process", () => {
+    const reports: Array<unknown> = [];
+    const rule = plugin.rules["no-effect-barrel-reference"];
+    if (P.isUndefined(rule) || !("create" in rule)) throw new Error("Expected the barrel rule to use create");
+    const visitors = rule.create({ report: (finding: unknown) => reports.push(finding) } as never);
+    const literal = (value: string) => ({ type: "Literal", value });
+    const call = (name: string, value: string) => ({
+      arguments: [literal(value)],
+      callee: { name, type: "Identifier" },
+      type: "CallExpression",
+    });
+
+    visitors.TSImportType!({ source: literal("effect"), type: "TSImportType" } as never);
+    visitors.TSImportType!({ source: literal("effect/Effect"), type: "TSImportType" } as never);
+    visitors.CallExpression!(call("require", "effect/http") as never);
+    visitors.CallExpression!(call("require", "effect/http/HttpClient") as never);
+    visitors.CallExpression!(call("load", "effect") as never);
+
+    expect(reports).toHaveLength(2);
+  });
+
   it.layer(OxlintRuns.layer, { timeout: "60 seconds" })((it) => {
     for (const rule of OXLINT_RULES) {
       const { invalid, valid } = OXLINT_SOURCES[rule];
@@ -204,7 +264,7 @@ describe("no-manual-effect-runtime-in-tests legacy baseline", () => {
 });
 
 describe("root oxlint config", () => {
-  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) => {
     it.effect("refuses plain vitest, fast-check and manual runtimes in tests and nowhere else", () =>
       Effect.gen(function* () {
         const imports = 'import { describe, vi } from "vitest";\nimport fc from "fast-check";';
@@ -232,6 +292,103 @@ describe("root oxlint config", () => {
           "pkg/test/support/planted.ts:2 eslint(no-restricted-imports) error",
         ]);
       })
-    )
-  );
+    );
+
+    it.effect("refuses every spelling of an effect barrel and accepts the modules behind them", () =>
+      Effect.gen(function* () {
+        const barrels = A.join(
+          [
+            'import { Effect } from "effect";',
+            'import * as Http from "effect/http";',
+            'import type { Rpc } from "effect/rpc";',
+            'export * from "effect/schema";',
+            'import Root = require("effect");',
+            'export const load = () => import("effect");',
+            'export type Program = import("effect").Effect.Effect<void>;',
+            'export const legacy = require("effect");',
+          ],
+          "\n"
+        );
+        const modules = 'import * as Effect from "effect/Effect";\nimport * as Client from "effect/http/HttpClient";';
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/planted.ts", barrels],
+          ["packages/x/src/allowed.ts", modules],
+          ["packages/x/test/planted.test.ts", 'import { Effect } from "effect";'],
+          ["apps/x/test/planted.test.ts", 'import { Effect } from "effect";'],
+        ]);
+        expect(rows).toEqual([
+          "apps/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:2 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:3 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:4 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:5 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:6 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:7 beep(no-effect-barrel-reference) error",
+          "packages/x/src/planted.ts:8 beep(no-effect-barrel-reference) error",
+          "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
+        ]);
+      })
+    );
+
+    it.effect("refuses relative imports of package source in package tests", () =>
+      Effect.gen(function* () {
+        const rows = yield* lintWithRootConfig([
+          [
+            "packages/x/test/planted.test.ts",
+            'import { a } from "../src/a.ts";\nimport { b } from "../../y/src/b.ts";',
+          ],
+          ["packages/x/test/support/planted.ts", 'export { a } from "../../src";'],
+          [
+            "packages/x/test/allowed.test.ts",
+            'import { a } from "@beep/x";\nimport { b } from "./support/planted.ts";',
+          ],
+          ["packages/x/src/a.ts", 'import { b } from "../src/b.ts";'],
+        ]);
+        expect(rows).toEqual([
+          "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/test/planted.test.ts:2 eslint(no-restricted-imports) error",
+          "packages/x/test/support/planted.ts:1 eslint(no-restricted-imports) error",
+        ]);
+      })
+    );
+
+    it.effect("refuses native collections, errors, helpers and direct Effect.gen in production source only", () =>
+      Effect.gen(function* () {
+        const planted = A.join(
+          [
+            "export const map = new Map<string, number>();",
+            "export const seen = new globalThis.Set<string>();",
+            'export const failure = () => new Error("x");',
+            'export const range = RangeError("x");',
+            "export const names = Object.keys({});",
+            "export const list = Array.from([]);",
+            'export const time = Date.parse("");',
+            'import * as Effect from "effect/Effect";',
+            "export const run = (n: number) => Effect.gen(function* () { return n; });",
+          ],
+          "\n"
+        );
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/planted.ts", planted],
+          ["packages/x/test/helper.ts", planted],
+          ["packages/x/src/planted.test.ts", planted],
+          [
+            "apps/x/src/types.ts",
+            "export type Index = Map<string, Set<string>>;\nexport interface Failure extends Error { readonly cause: Error }",
+          ],
+        ]);
+        expect(rows).toEqual([
+          "packages/x/src/planted.ts:1 eslint(no-restricted-globals) error",
+          "packages/x/src/planted.ts:2 eslint(no-restricted-globals) error",
+          "packages/x/src/planted.ts:3 eslint(no-restricted-globals) error",
+          "packages/x/src/planted.ts:4 eslint(no-restricted-globals) error",
+          "packages/x/src/planted.ts:5 eslint(no-restricted-properties) error",
+          "packages/x/src/planted.ts:6 eslint(no-restricted-properties) error",
+          "packages/x/src/planted.ts:7 eslint(no-restricted-properties) error",
+          "packages/x/src/planted.ts:9 beep(no-direct-effect-gen-return) error",
+        ]);
+      })
+    );
+  });
 });

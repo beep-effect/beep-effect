@@ -294,6 +294,7 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
  * @category components
  * @since 0.0.0
  */
+// oxlint-disable-next-line no-restricted-properties -- a React component that carries its parts, as upstream does
 const DialogWithParts = Object.assign(Dialog, {
   Close: DialogClose,
   Content: DialogContent,

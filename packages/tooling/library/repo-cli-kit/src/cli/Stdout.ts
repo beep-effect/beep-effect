@@ -87,7 +87,7 @@ const formatArgs = (args: ReadonlyArray<unknown>): string =>
     " "
   );
 
-const causeMessage = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
+const causeMessage = (cause: unknown): string => (P.isError(cause) ? cause.message : String(cause));
 
 /**
  * Writes one chunk and reports its completion exactly once, as an optional error message.

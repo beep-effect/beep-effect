@@ -1,7 +1,7 @@
 {
   // Lint-only oxlint lane (P3). Biome stays the formatter + primary linter; oxlint runs
   // the @beep/lint-rules custom plugin for the stateful/path-aware rules that GritQL cannot
-  // express or cannot fix precisely, and the native no-restricted-imports in tests. No native oxlint rule categories are enabled, to avoid
+  // express or cannot fix precisely, and the native no-restricted-* rules for the code laws. No native oxlint rule categories are enabled, to avoid
   // overlap with Biome. Severity is per rule: zero-violation rules are mandatory
   // (error), while rules with existing violations remain advisory (warn).
   // `lint:oxlint` runs in the blocking Lint Policy CI lane (via `beep lint policy`).
@@ -45,7 +45,20 @@
     "beep/namespace-node-imports": "warn",
     "beep/no-global-process-runtime": "warn",
     "beep/no-direct-process-io": "error",
-    "beep/no-inline-schema-compile": "error"
+    "beep/no-inline-schema-compile": "error",
+    "beep/no-effect-barrel-reference": "error",
+    // The root and folder barrels of effect; effect-import-deny-table.test.ts compares this with the installed package.
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "regex": "^effect(?:/[a-z][a-z-]*)?$",
+            "message": "Import the module itself, such as \"effect/Effect\" or \"effect/http/HttpClient\"."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {
@@ -68,7 +81,197 @@
                 "name": "fast-check",
                 "message": "Import \"effect/testing/FastCheck\"."
               }
+            ],
+            "patterns": [
+              {
+                "regex": "^effect(?:/[a-z][a-z-]*)?$",
+                "message": "Import the module itself, such as \"effect/Effect\" or \"effect/http/HttpClient\"."
+              }
             ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/packages/**/test/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "vitest",
+                // Vitest hoists vi.mock and vi.hoisted only when vi comes from "vitest" itself.
+                "allowImportNames": ["vi"],
+                "message": "Import from \"@effect/vitest\". Only vi may come from \"vitest\"."
+              },
+              {
+                "name": "fast-check",
+                "message": "Import \"effect/testing/FastCheck\"."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^effect(?:/[a-z][a-z-]*)?$",
+                "message": "Import the module itself, such as \"effect/Effect\" or \"effect/http/HttpClient\"."
+              },
+              {
+                "regex": "^\\.{1,2}/(?:.*/)?src(?:/|$)",
+                "message": "Import package source through its @beep/* alias."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // Production source. Generated output is left out: its writer decides its text.
+      "files": ["**/{apps,packages}/**/*.{ts,tsx}"],
+      "excludeFiles": [
+        "**/docs/**",
+        "**/_generated/**",
+        "**/test/**",
+        "**/tests/**",
+        "**/*.{test,spec}.{ts,tsx}",
+        "**/*.stories.tsx",
+        "**/*.d.ts",
+        "**/*.generated.{ts,tsx}",
+        "**/packages/foundation/modeling/html/src/Html.meta.ts"
+      ],
+      "rules": {
+        "beep/no-direct-effect-gen-return": "error",
+        "no-restricted-globals": [
+          "error",
+          {
+            "checkGlobalObject": true,
+            "globals": [
+              {
+                "name": "Map",
+                "message": "Use effect/HashMap or effect/MutableHashMap."
+              },
+              {
+                "name": "Set",
+                "message": "Use effect/HashSet or effect/MutableHashSet."
+              },
+              {
+                "name": "WeakMap",
+                "message": "Keep it only where weak identity is required, and say why."
+              },
+              {
+                "name": "WeakSet",
+                "message": "Keep it only where weak identity is required, and say why."
+              },
+              {
+                "name": "AggregateError",
+                "message": "Use S.TaggedError from effect/Schema."
+              },
+              {
+                "name": "Error",
+                "message": "Use S.TaggedError from effect/Schema."
+              },
+              {
+                "name": "EvalError",
+                "message": "Use S.TaggedError from effect/Schema."
+              },
+              {
+                "name": "RangeError",
+                "message": "Use S.TaggedError from effect/Schema."
+              },
+              {
+                "name": "ReferenceError",
+                "message": "Use S.TaggedError from effect/Schema."
+              },
+              {
+                "name": "SyntaxError",
+                "message": "Use S.TaggedError from effect/Schema."
+              },
+              {
+                "name": "TypeError",
+                "message": "Use S.TaggedError from effect/Schema."
+              },
+              {
+                "name": "URIError",
+                "message": "Use S.TaggedError from effect/Schema."
+              }
+            ]
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Object",
+            "property": "assign",
+            "message": "Use effect/Record or effect/Struct."
+          },
+          {
+            "object": "Object",
+            "property": "create",
+            "message": "Use effect/Record or effect/Struct."
+          },
+          {
+            "object": "Object",
+            "property": "entries",
+            "message": "Use effect/Record or effect/Struct."
+          },
+          {
+            "object": "Object",
+            "property": "freeze",
+            "message": "Use effect/Record or effect/Struct."
+          },
+          {
+            "object": "Object",
+            "property": "fromEntries",
+            "message": "Use effect/Record or effect/Struct."
+          },
+          {
+            "object": "Object",
+            "property": "hasOwn",
+            "message": "Use effect/Record or effect/Struct."
+          },
+          {
+            "object": "Object",
+            "property": "keys",
+            "message": "Use effect/Record or effect/Struct."
+          },
+          {
+            "object": "Object",
+            "property": "seal",
+            "message": "Use effect/Record or effect/Struct."
+          },
+          {
+            "object": "Object",
+            "property": "values",
+            "message": "Use effect/Record or effect/Struct."
+          },
+          {
+            "object": "Array",
+            "property": "from",
+            "message": "Use effect/Array."
+          },
+          {
+            "object": "Array",
+            "property": "isArray",
+            "message": "Use effect/Array."
+          },
+          {
+            "object": "Array",
+            "property": "of",
+            "message": "Use effect/Array."
+          },
+          {
+            "object": "Date",
+            "property": "UTC",
+            "message": "Use effect/DateTime or effect/Clock."
+          },
+          {
+            "object": "Date",
+            "property": "now",
+            "message": "Use effect/DateTime or effect/Clock."
+          },
+          {
+            "object": "Date",
+            "property": "parse",
+            "message": "Use effect/DateTime or effect/Clock."
           }
         ]
       }

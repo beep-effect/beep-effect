@@ -59,6 +59,7 @@ const makePropertyRunState = (): PropertyRunState => ({
 });
 
 // decision: execution-state-keyed-by-identity
+// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
 const testExecutions = new WeakMap<TestContext, TestExecutionState>();
 
 const taskName = (task: ResolvedTestTask): string => task.fullTestName || task.name;
@@ -289,6 +290,7 @@ const finishPropertyRuns = (execution: TestExecutionState): Promise<void> =>
   ).pipe(Effect.runPromise);
 
 // Coverage reuses this module across files, while hooks belong to the current suite.
+// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
 const instrumentedSuites = new WeakSet<object>();
 
 const ensureExecutionContext = (): void => {

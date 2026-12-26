@@ -911,15 +911,14 @@ export abstract class CliRuntime {
   static reported<E extends Error>(error: E, exitCode?: number): E | Error;
   static reported(error: unknown, exitCode?: number): Error;
   static reported(error: unknown, exitCode = 1): Error {
-    const marked =
-      error instanceof Error
-        ? error
-        : CliRuntimeError.make({
-            message: Result.getOrElse(
-              Result.try(() => String(error)),
-              () => "[unprintable failure]"
-            ),
-          });
+    const marked = P.isError(error)
+      ? error
+      : CliRuntimeError.make({
+          message: Result.getOrElse(
+            Result.try(() => String(error)),
+            () => "[unprintable failure]"
+          ),
+        });
     const install = (target: Error): Error => {
       // A prototype getter needs an own descriptor rather than assignment.
       for (const [key, value] of [

@@ -412,6 +412,7 @@ const isDeclarationAlreadyExported = (declaration: Node): boolean => {
 };
 
 const collectDocumentedOverloadNames = (sourceFile: SourceFile): ReadonlySet<string> => {
+  // oxlint-disable-next-line no-restricted-globals -- a local index of names, returned as a native read-only set
   const names = new Set<string>();
   for (const statement of sourceFile.getStatements()) {
     if (!Node.isFunctionDeclaration(statement)) continue;

@@ -2113,6 +2113,7 @@ const checkPublicDispatchEnvelope = Effect.fn("FallowQuality.checkPublicDispatch
     O.map((mtime) => mtime.getTime()),
     O.getOrElse(() => -1)
   );
+  // oxlint-disable-next-line no-restricted-properties -- an ISO timestamp of an earlier report, compared with a file time in milliseconds
   const envelopeGeneratedAtMillis = Date.parse(envelope.generatedAt);
   const expectedCommand = renderWrapperCommand(feature, options, paths.relative);
   const rawOutputText = yield* fs.readFileString(rawOutputPath).pipe(Effect.option);

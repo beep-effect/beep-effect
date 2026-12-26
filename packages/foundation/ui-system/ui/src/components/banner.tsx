@@ -220,6 +220,7 @@ const BannerDismiss = ({ className, onDismiss, onClick, ...props }: BannerDismis
  * @category components
  * @since 0.0.0
  */
+// oxlint-disable-next-line no-restricted-properties -- a React component that carries its parts, as upstream does
 const BannerWithParts = Object.assign(Banner, {
   Content: BannerContent,
   Description: BannerDescription,

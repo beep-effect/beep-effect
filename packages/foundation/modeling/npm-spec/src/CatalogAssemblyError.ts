@@ -25,7 +25,7 @@ import * as Str from "effect/String";
 const $I = $NpmSpecId.create("CatalogAssemblyError");
 
 const nonBlankCauseMessage = (cause: unknown): string | undefined => {
-  const text = cause instanceof Error ? cause.message : P.isString(cause) ? cause : undefined;
+  const text = P.isError(cause) ? cause.message : P.isString(cause) ? cause : undefined;
   return text === undefined || Str.trim(text) === "" ? undefined : text;
 };
 

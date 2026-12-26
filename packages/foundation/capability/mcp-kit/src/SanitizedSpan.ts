@@ -398,7 +398,7 @@ const makeToolFailureClassifier = <Tools extends Record<string, AiTool.Any>>(
     error: unknown
   ) => Effect.Effect<unknown, S.SchemaError, AiTool.HandlerServices<Tools[keyof Tools]>>;
   const declaredFailureResult = (error: unknown) =>
-    error instanceof Error
+    P.isError(error)
       ? Effect.succeed(CallToolResult.make({ isError: true, content: [{ type: "text", text: error.message }] }))
       : Effect.map(encodeFailure(error), (encoded) =>
           CallToolResult.make({ isError: true, content: textContent(encoded) })
