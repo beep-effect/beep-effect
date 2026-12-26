@@ -41,6 +41,13 @@ on:
         required: false
         type: string
         default: ""
+    outputs:
+      lane_results:
+        description: >-
+          One JSON object with the result of each heavy lane by lane id:
+          `success`, `failure`, `cancelled` or `skipped`. Empty when the lanes
+          were not admitted.
+        value: ${{ jobs.lane-results.outputs.lane_results }}
 
 permissions:
   contents: read
@@ -417,3 +424,32 @@ jobs:
       BEEP_CI_LANE_INSTALL_TYPOS: "false"
       BEEP_DOCGEN_CONCURRENCY: "3"
     steps: *heavy-lane-steps
+
+  # GitHub gives a caller one result for the whole workflow, where a skipped
+  # lane counts as passed. This job names each lane's own result.
+  lane-results:
+    name: Lane Results
+    needs: [verify, check, docgen-1, docgen-2, docgen-3, doctest, build]
+    if: ${{ !cancelled() && inputs.admitted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      lane_results: ${{ steps.results.outputs.lane_results }}
+    steps:
+      - name: Report each lane's result
+        id: results
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          results="$(jq -ce '
+            def sharded: unique | if length == 1 then .[0] elif index("cancelled") then "cancelled" else "failure" end;
+            {
+              "lint-policy": .verify.result,
+              check: .check.result,
+              docgen: ([."docgen-1", ."docgen-2", ."docgen-3"] | map(.result) | sharded),
+              doctest: .doctest.result,
+              build: .build.result
+            }' <<< "$NEEDS")"
+          echo "lane_results=$results" | tee -a "$GITHUB_OUTPUT"
