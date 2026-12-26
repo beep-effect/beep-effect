@@ -26,10 +26,12 @@ const decision = (governs: string, enforcedBy = "", body = "Raw DDL stays.\n\nRe
 
 const DEMO = "packages/demo/decisions/2026-11-21";
 
+const LINKED_FOLDER = "packages/demo/linked-src";
+
 const BASE_FILES: Readonly<Record<string, string>> = {
   "bun.lock": "",
   "package.json": '{ "name": "root", "overrides": { "zod": "4.6.6" } }\n',
-  "osv-scanner.toml": '[[PackageOverrides]]\nname = "left-pad"\n',
+  "osv-scanner.toml": '[Owner]\nname = "practice"\n\n[[PackageOverrides]]\nname = "left-pad"\n',
   "packages/demo/package.json": "{}\n",
   "packages/demo/src/a.ts": lines(
     "// decision: raw-ddl",
@@ -64,7 +66,9 @@ const BASE_FILES: Readonly<Record<string, string>> = {
     ),
     "test/a.test.ts#guard, test/a.test.ts#refuses dashes, test/a.test.ts#each title, test/a.test.ts#template, lint:beep/x"
   ),
-  "decisions/2026-11-21-pinned.md": decision("package.json#overrides.zod, osv-scanner.toml#left-pad"),
+  "decisions/2026-11-21-pinned.md": decision(
+    "package.json#overrides.zod, osv-scanner.toml#left-pad, osv-scanner.toml#practice"
+  ),
 };
 
 const makeCheckout = Effect.fn("DecisionsTest.makeCheckout")(function* (files: Readonly<Record<string, string>>) {
@@ -79,6 +83,7 @@ const makeCheckout = Effect.fn("DecisionsTest.makeCheckout")(function* (files: R
     }),
     { concurrency: 1, discard: true }
   );
+  yield* fs.symlink("src", path.join(root, LINKED_FOLDER));
   yield* gitFixture(root);
   return root;
 });

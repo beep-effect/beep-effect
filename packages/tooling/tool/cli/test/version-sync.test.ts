@@ -6,6 +6,7 @@ import * as A from "effect/Array";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as FileSystem from "effect/FileSystem";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
@@ -381,6 +382,17 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         yield* repository({ "biome.jsonc": Str.replace("2.5.6", "2.5.1")(agreeing) });
         yield* expectPass(["--skip-network", "--write"]);
         yield* expectFile("biome.jsonc", agreeing);
+      })
+    );
+
+    it.effect(
+      "falls back to the catalog versions without a bun.lock",
+      Effect.fnUntraced(function* () {
+        yield* repository();
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.remove("bun.lock");
+        const refused = yield* expectRefusal(["--skip-network"]);
+        expect(refused).toContain("expected https://biomejs.dev/schemas/2.5.0/schema.json");
       })
     );
 
