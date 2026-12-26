@@ -2,9 +2,12 @@
   "$schema": "https://t3.codes/schema/t3.json",
   "scripts": [
     {
-      "name": "Install locked dependencies without lifecycle scripts",
-      "command": "bun install --frozen-lockfile --ignore-scripts",
+      "name": "Install locked dependencies, patch the compiler on merged code",
+      "command": "timeout 600 bun install --frozen-lockfile --ignore-scripts && { if git merge-base --is-ancestor HEAD origin/main; then timeout 120 bun run prepare || echo 'Compiler patch failed. Run bun run prepare before any type check.'; else echo 'Not merged code, so the compiler stays unpatched. On a trusted branch run bun run prepare.'; fi; }",
+      "icon": "configure",
       "runOnWorktreeCreate": true,
+      "runOnSettle": false,
+      "stopOnSettle": false,
       "async": false
     },
     {
