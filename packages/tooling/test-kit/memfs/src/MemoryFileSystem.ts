@@ -498,7 +498,7 @@ export class MemoryFileSystemHandle extends S.Opaque<MemoryFileSystemHandle, { r
     ),
     /**
      * Read-only ports over the same volume with faults injected — the same
-     * machinery (and unknown-key `RangeError`) as
+     * machinery (and unknown-key `UnknownFaultKeyError`) as
      * {@link MemoryFileSystem.syncFileSystem} and
      * {@link MemoryFileSystem.promisesFileSystem}. The handle's own `sync` and
      * `promises` stay unfaulted, and `options.faults` never reaches them: it
@@ -1045,7 +1045,7 @@ export class MemoryFileSystem {
    * transient-fault counters.
    *
    * Fault keys are checked against the OWN enumerable function members of
-   * `base` (a `RangeError` names any other key). Every `FileSystem.make`-built
+   * `base` (an `UnknownFaultKeyError` names any other key). Every `FileSystem.make`-built
    * service — memfs, the node adapter — has them; a class instance whose
    * methods live on its prototype is rejected, so wrap such a value in
    * `FileSystem.make({ ... })` first.
