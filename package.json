@@ -281,7 +281,6 @@
     "lint:tracked-shell-allowlist": "bun run beep laws tracked-shell-allowlist --check",
     "lint:no-tracked-python": "bun run beep laws no-tracked-python --check",
     "lint:decisions": "bun run beep decisions check",
-    "lint:comment-law": "bun run beep laws comments --check --base \"$BEEP_PROOF_BASE\"",
     "lint:holds": "bun run beep holds lint",
     "goals:index-check": "bun run beep goals index --check",
     "lint:reflection-artifacts": "bun run beep lint reflection-artifacts",

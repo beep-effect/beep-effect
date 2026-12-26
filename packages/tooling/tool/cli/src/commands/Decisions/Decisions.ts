@@ -53,7 +53,7 @@ const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs",
 
 const TEST_CALLEES = HashSet.make("describe", "it", "test", "suite");
 
-const DECISION_FILE_PATH = /^(?:packages|apps)\/(?:.+\/)?decisions\/[^/]+\.md$/u;
+const DECISION_FILE_PATH = /^(?:(?:packages|apps|tools)\/(?:.+\/)?)?decisions\/[^/]+\.md$/u;
 
 const DECISION_FILE_SLUG = /^\d{4}-\d{2}-\d{2}-(.+)\.md$/u;
 
@@ -237,10 +237,10 @@ export const testCallTitles: {
  *
  * **Details**
  *
- * Comments are read from the parse tree's leading comment ranges, so text in
- * string or template literals is never read as a comment, and a comment that
- * follows code on the same line is not a pointer. The comment must be a line
- * comment holding exactly `decision: <slug>`.
+ * Comments are read from the comment ranges around each token of the parse
+ * tree, on their own line or after code, so text in string or template
+ * literals, JSX text or JSDoc is never read as a comment. The comment must be a
+ * line comment holding exactly `decision: <slug>`.
  *
  * **Example** (Find pointers)
  *
@@ -266,9 +266,9 @@ export const decisionPointers: {
   }
   const sourceFile = parseSource(file, text);
   const seen = MutableHashSet.empty<number>();
-  const pointers: Array<CodeDecisionPointer> = [];
-  const collect = (position: number): void => {
-    for (const range of ts.getLeadingCommentRanges(text, position) ?? []) {
+  const found: Array<readonly [position: number, pointer: CodeDecisionPointer]> = [];
+  const collect = (ranges: ReadonlyArray<ts.CommentRange> | undefined): void => {
+    for (const range of ranges ?? []) {
       if (range.kind !== ts.SyntaxKind.SingleLineCommentTrivia || MutableHashSet.has(seen, range.pos)) {
         continue;
       }
@@ -276,19 +276,30 @@ export const decisionPointers: {
       const match = POINTER_COMMENT.exec(Str.slice(range.pos, range.end)(text));
       if (match?.[1] !== undefined) {
         const line = sourceFile.getLineAndCharacterOfPosition(range.pos).line + 1;
-        pointers.push(CodeDecisionPointer.make({ file, line, slug: match[1] }));
+        found.push([range.pos, CodeDecisionPointer.make({ file, line, slug: match[1] })]);
       }
     }
   };
+  const jsxText: Array<ts.JsxText> = [];
   const visit = (node: ts.Node): void => {
-    collect(node.pos);
+    if (ts.isJSDoc(node)) {
+      return;
+    }
+    if (ts.isJsxText(node)) {
+      jsxText.push(node);
+      return;
+    }
+    collect(ts.getLeadingCommentRanges(text, node.pos));
+    collect(ts.getTrailingCommentRanges(text, node.end));
     for (const child of node.getChildren(sourceFile)) {
       visit(child);
     }
   };
   visit(sourceFile);
+  const inJsxText = (position: number): boolean =>
+    A.some(jsxText, (node) => node.pos <= position && position < node.end);
   return A.sort(
-    pointers,
+    A.flatMap(found, ([position, pointer]) => (inJsxText(position) ? [] : [pointer])),
     Order.mapInput(Order.Number, (pointer: CodeDecisionPointer) => pointer.line)
   );
 });
@@ -376,9 +387,7 @@ const loadTracked = Effect.fn("Decisions.loadTracked")(function* (cwd: string) {
   const repoRoot = yield* findRepoRoot(cwd).pipe(
     CodeDecisionsExecutionError.mapError("Failed to locate the repository root")
   );
-  const entries = yield* git
-    .lsFiles(repoRoot, { pathspec: ["packages", "apps"] })
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.lsFiles(), gitErrors)));
+  const entries = yield* git.lsFiles(repoRoot).pipe(Effect.mapError(adaptGitKitError(GitCommand.lsFiles(), gitErrors)));
   const files = pipe(
     entries,
     A.filter((entry) => HashSet.has(REGULAR_FILE_MODES, entry.mode)),
@@ -535,8 +544,8 @@ const anchorProblem = (
  *
  * **Details**
  *
- * Lists tracked files under `packages/` and `apps/`, decodes every
- * `decisions/*.md`, resolves each `governs` anchor to a top-level declaration
+ * Lists every tracked file, decodes each `decisions/*.md` of a package below
+ * `packages/`, `apps/` or `tools/` and of the repository root, resolves each `governs` anchor to a top-level declaration
  * and each `enforcedBy` test anchor to a call title (lint enforcers are not
  * resolved), and resolves each `// decision: <slug>` pointer in tracked
  * source to a `decisions/<YYYY-MM-DD>-<slug>.md` in its owning package.

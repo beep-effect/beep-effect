@@ -3652,7 +3652,7 @@ const policyTrackedDiscoveryTasks = [
   "lint:jsdoc-module-tags",
   "lint:effect-imports-markdown",
 ];
-const policyGitDeltaTasks = ["knowledge:semantic-delta", "knowledge:refs-check", "lint:comment-law"];
+const policyGitDeltaTasks = ["knowledge:semantic-delta", "knowledge:refs-check"];
 // decision: lint-shadcn-owned-by-repo-sanity
 const policyStateTasks = [
   ...policyGitDeltaTasks,

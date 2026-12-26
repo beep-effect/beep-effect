@@ -335,7 +335,6 @@
         "packages/tooling/library/repo-workspaces/package.json",
         "packages/tooling/library/repo-workspaces/src/**",
         "packages/tooling/policy-pack/lint-rules/package.json",
-        "packages/tooling/policy-pack/lint-rules/src/**",
         "packages/tooling/policy-pack/repo-configs/package.json",
         "packages/tooling/policy-pack/repo-configs/src/**",
         "packages/tooling/test-kit/fc-runs/package.json",
@@ -1430,10 +1429,6 @@
       "outputs": [],
       "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:shared"],
       "inputs": [
-        "$TURBO_ROOT$/.oxlintrc.circular.json",
-        "$TURBO_ROOT$/.oxlintrc.deprecated-apis.jsonc",
-        "$TURBO_ROOT$/.oxlintrc.docs.json",
-        "$TURBO_ROOT$/.oxlintrc.json",
         "$TURBO_ROOT$/packages/foundation/capability/chalk/package.json",
         "$TURBO_ROOT$/packages/foundation/capability/chalk/src/Chalk.ts",
         "$TURBO_ROOT$/packages/foundation/capability/chalk/src/index.ts",
@@ -1594,8 +1589,6 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/CheckoutSubject.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/ProductLeaves.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/RepoWorkspaces.ts",
-        "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/artifacts/ArtifactIo.ts",
-        "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/artifacts/index.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/Bytes.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/CommandErrorFields.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/ExitCodeError.ts",
@@ -1623,8 +1616,6 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-workspaces/src/internal/limits.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-workspaces/src/internal/manifestFields.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-workspaces/src/internal/traverse.ts",
-        "$TURBO_ROOT$/packages/tooling/policy-pack/lint-rules/package.json",
-        "$TURBO_ROOT$/packages/tooling/policy-pack/lint-rules/src/rules/comment-grammar.ts",
         "$TURBO_ROOT$/packages/tooling/policy-pack/repo-configs/package.json",
         "$TURBO_ROOT$/packages/tooling/policy-pack/repo-configs/src/internal/laws/EffectLawsAllowlistSchemas.ts",
         "$TURBO_ROOT$/packages/tooling/policy-pack/repo-configs/src/internal/laws/EffectLawsAllowlistSnapshotCodegen.ts",
@@ -1634,10 +1625,6 @@
         "$TURBO_ROOT$/packages/tooling/policy-pack/repo-configs/src/laws/Shared.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/IdiomIndex/IdiomIndex.model.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/AllowlistCheck.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/CommentLaw.model.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/CommentLaw.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/CommentStrip.model.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/CommentStrip.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/EffectFn.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/Laws.command.ts",
@@ -1670,8 +1657,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/docgen/src/Printer.ts",
         "$TURBO_ROOT$/packages/tooling/tool/docgen/src/ProofManifest.ts",
         "$TURBO_ROOT$/packages/tooling/tool/docgen/src/Version.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/docgen/src/internal/JsonFile.ts",
-        "$TURBO_ROOT$/tsdoc.json"
+        "$TURBO_ROOT$/packages/tooling/tool/docgen/src/internal/JsonFile.ts"
       ]
     },
     "@beep/repo-cli#lint:policy-fingerprint:lint": {
@@ -4295,10 +4281,9 @@
         ".oxlintrc.docs.json",
         ".gitignore",
         "**/.gitignore",
-        "*.{js,mjs,cjs,ts,tsx,jsx}",
+        "*.{js,mjs,cjs,ts,tsx,mts,cts,jsx}",
         "scripts/**",
-        "apps/**/*.{ts,tsx,js,jsx,mjs,cjs}",
-        "packages/**/*.{ts,tsx,js,jsx,mjs,cjs}",
+        "{apps,packages,tools}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "packages/tooling/policy-pack/lint-rules/src/**",
         "!**/node_modules/**",
         "!.claude/worktrees/**"
@@ -4864,24 +4849,6 @@
         "!.claude/worktrees/**"
       ]
     },
-    "//#lint:comment-law": {
-      "cache": false,
-      "outputs": [],
-      "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:laws"],
-      "passThroughEnv": ["BEEP_PROOF_BASE"],
-      "inputs": [
-        "{apps,packages,tools}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-        "**/scripts/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-        ".claude/**/*.ts",
-        "*.{ts,mts,cts,js,mjs,cjs}",
-        "standards/comment-law/**",
-        "!**/node_modules/**",
-        "!**/.beep/**",
-        "!**/.turbo/**",
-        "!**/dist/**",
-        "!.claude/worktrees/**"
-      ]
-    },
     "//#lint:markdown-fences": {
       "cache": false,
       "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"],
@@ -5179,9 +5146,13 @@
       "outputs": [],
       "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:decisions"],
       "inputs": [
-        "{apps,packages}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-        "{apps,packages}/**/decisions/*.md",
-        "{apps,packages}/**/package.json",
+        "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+        "{apps,packages,tools}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+        "{.claude,.semgrep}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+        "decisions/*.md",
+        "{apps,packages,tools}/**/decisions/*.md",
+        "package.json",
+        "{apps,packages,tools}/**/package.json",
         "!**/node_modules/**",
         "!**/.beep/**",
         "!**/.turbo/**",

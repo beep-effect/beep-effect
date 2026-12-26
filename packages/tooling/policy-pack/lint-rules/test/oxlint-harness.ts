@@ -37,7 +37,13 @@ import { encodeConfig, jsonReportParser, validateLinterProcess } from "./codec.t
 
 const pluginModuleResolutionRoot = NodeURL.fileURLToPath(new URL("../", import.meta.url));
 
-const rootConfigPath = NodeURL.fileURLToPath(new URL("../../../../../.oxlintrc.json", import.meta.url));
+/**
+ * Path of the root oxlint config.
+ *
+ * @category testing
+ * @since 0.0.0
+ */
+export const rootConfigPath = NodeURL.fileURLToPath(new URL("../../../../../.oxlintrc.json", import.meta.url));
 
 const docsPluginEntry = NodeURL.fileURLToPath(new URL("../src/rules/docs.index.ts", import.meta.url));
 
