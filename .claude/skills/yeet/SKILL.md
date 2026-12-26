@@ -427,9 +427,9 @@ Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
    started end it only when a rerun of their check comes back red); re-run it
    after the fix push. Exit 0 with
    `merge-ready: yes` means the review window has elapsed too: re-read the
-   review threads, then merge it yourself (`bun run beep yeet merge`), or
-   leave it to the orchestrator session at the gate; the monitor never merges on
-   its own.
+   review threads, then merge it yourself (`bun run beep yeet merge`)
+   without reporting to the orchestrator first; the monitor never merges on its
+   own.
    On exit 1 or 3, read the summary line, fix the named blocker, publish, and
    re-submit the monitor. The open applies the `ready-for-heavy` label when it
    creates a ready PR, so a code PR is admitted to the heavy matrix from the

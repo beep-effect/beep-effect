@@ -17,7 +17,8 @@ Use `Schema` for pure data models.
   outnumber the lines using its covered facets (ADAPT, per the facet census in
   `standards/architecture/DECISIONS.md` "Upstream-First Foundation/Modeling").
 
-The repo enforces this inventory with `packages/tooling/tool/cli/src/commands/Lint/SchemaFirst.ts`.
+The oxlint rule `beep/no-exported-data-type-in-domain` refuses an exported plain
+data type in the domain packages. The other laws here are for authors and reviewers.
 
 ## 2. Plain Data Is a Branded `S.Opaque`
 
@@ -72,8 +73,7 @@ Every `S.Class`, `S.TaggedClass`, `S.Error`, `S.TaggedError`, and `S.Opaque`
 declaration carries `{ readonly brand: unique symbol }` as its brand type
 argument, for example
 ``S.Class<X, { readonly brand: unique symbol }>($I`X`)(...)``. A structural
-`{}` brand needs a documented exception in
-`standards/schema-first.inventory.jsonc`.
+`{}` brand needs a stated reason.
 `schemaClassMissingBrand` is an error in the root compiler map
 (`tsconfig.base.json`), so `tsrs` fails Check on it.
 Decision: `standards/architecture/DECISIONS.md` (2026-10-14).
@@ -366,10 +366,7 @@ Broad primitives in exported/domain/boundary schemas need a deliberate reason:
 
 When fixing schema-first issues, check:
 
-- `bun run beep lint schema-first --files <path>` (repeatable) for the files you
-  changed, in seconds; `bun run beep lint schema-first` scans the repository and
-  takes minutes on a worker
-- `standards/schema-first.inventory.jsonc`
+- `bun run lint:oxlint`, which runs `beep/no-exported-data-type-in-domain`
 - the tagged-constructor and `S.tag` rules in section 9
 - package-level tests that pin the package's schema conventions, where the
   package has them

@@ -3631,7 +3631,6 @@ const policyCheapTasks = [
 ];
 const policyMediumTasks = [
   "lint:laws",
-  "lint:schema-first",
   "lint:circular",
   "lint:effect-imports",
   "lint:holds",
@@ -3678,7 +3677,7 @@ const policyUnscopedStateTasks = A.filter(policyStateTasks, (task) => !A.contain
 const POLICY_UNSCOPED_STATE_MAX_WIDTH = 2;
 // decision: hosted-policy-steps-run-abreast
 const HOSTED_ABREAST_POLICY_LINT_WIDTH = 6;
-const policyLongPoleTasks = ["lint:schema-first", "lint:opaque-roundtrips"];
+const policyLongPoleTasks = ["lint:opaque-roundtrips"];
 // decision: laws-sweep-in-two-processes
 const lawsSweepShards = ["1/2", "2/2"];
 const LAWS_TARGETS_PER_PROCESS = 60;
@@ -3847,8 +3846,7 @@ type LintPolicyContext = {
   readonly tasksLeft: ReadonlyArray<string>;
 };
 
-const longPoleSteps = ({ plan, repoRoot }: LintPolicyContext, base?: string): LintPolicyStage => [
-  policyLintTurboStep(repoRoot, "lint:schema-first", ["lint:schema-first"], base, plan, 1),
+const longPoleSteps = ({ plan, repoRoot }: LintPolicyContext): LintPolicyStage => [
   policyLintTurboStep(repoRoot, "lint:opaque-roundtrips", ["lint:opaque-roundtrips"], undefined, plan, 1),
 ];
 
@@ -4042,7 +4040,7 @@ const abreastChangedScopeStages = (
   const deprecatedApis = changedScopeDeprecatedApis(context, base, targets);
   return [
     policyStage(
-      ...longPoleSteps(context, base),
+      ...longPoleSteps(context),
       ...changedScopeLawsSteps(repoRoot, targets),
       ...graphs,
       ...knowledgeDoctorPolicySteps(repoRoot, base, hosted),

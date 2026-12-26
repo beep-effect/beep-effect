@@ -16,9 +16,9 @@
  * workspace list. In delete-package it covers every search whose needle can be
  * the target's package path: the dependents scan (workspace files, root
  * scripts and the root policy files) and the doctor surfaces
- * `derived-rebuild`, `generated-inventory` for the four path-keyed
- * inventories (`fallow-health-baseline`, `fallow-dead-code-baseline`,
- * `schema-first-inventory`), `authored-reference` and
+ * `derived-rebuild`, `generated-inventory` for the path-keyed
+ * inventories (`fallow-health-baseline`, `fallow-dead-code-baseline`),
+ * `authored-reference` and
  * `historical-record`. So `--dry-run`, `--check` and the post-apply doctor
  * judge a path needle the same way. {@link mentionsToken} stays for every
  * needle that cannot be a package path: package names, the identity slug and

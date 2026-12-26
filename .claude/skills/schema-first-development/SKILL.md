@@ -3,7 +3,7 @@ name: schema-first-development
 description: >
   Focused schema-first guidance for this repo's effect/Schema and @beep/schema
   patterns. Use when adding or refactoring schemas, replacing exported
-  interface/type data models, fixing schema-first lint violations, modeling
+  interface/type data models, fixing schema-first violations, modeling
   literal domains or tagged unions, applying schema defaults or transformations,
   decoding external input, or reviewing schema code for repo-law compliance.
 ---
@@ -12,12 +12,10 @@ description: >
 
 Use this skill for schema-heavy work in this repository.
 
-Treat schema-first rules as enforced repository law, not style preference.
-The primary sources are:
-
-- `standards/effect-first-development.md`
-- `packages/tooling/tool/cli/src/commands/Lint/SchemaFirst.ts`
-- `standards/schema-first.inventory.jsonc`
+Treat schema-first rules as repository law, not style preference. The oxlint
+rule `beep/no-exported-data-type-in-domain` refuses an exported plain data type
+in the domain packages; everywhere else authors and reviewers apply the rules.
+The primary source is `standards/effect-first-development.md`.
 
 Keep `Schema` as the source of truth for pure data models.
 

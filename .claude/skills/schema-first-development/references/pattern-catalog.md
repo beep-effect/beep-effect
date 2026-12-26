@@ -6,7 +6,7 @@ Use this file to choose the repo-preferred schema pattern for the task.
 
 Trigger:
 
-- schema-first lint finding
+- `beep/no-exported-data-type-in-domain` finding
 - review note about duplicated type and runtime validation
 - new domain payload proposal written as plain TS
 

@@ -212,7 +212,7 @@ const REPO_CLI_RUNTIME_CLOSURE = A.join(
  * {@link ciOperationalPatterns}' `codeRoots`. The docs roots (`docs/`, `goals/<slug>/` and
  * `explorations/`) hold scripts and tool configuration as well as prose, and hosted
  * lanes read those files anywhere in the tree: SAST scans changed JavaScript and TypeScript,
- * dependency review and OSV read manifests and lockfiles, and the tsconfig sync, schema-first,
+ * dependency review and OSV read manifests and lockfiles, and the tsconfig sync,
  * oxlint, tsgo, Biome, Turbo, docgen and shadcn tasks glob their configuration repo-wide
  * (every `tsconfig*.json` and `.gitignore`, for example). The docs-policy completeness test in
  * `packages/tooling/tool/cli/test/ci-docs-policy.test.ts` checks every root Turbo task against

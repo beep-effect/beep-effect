@@ -11,7 +11,7 @@
  * write: the holder line, "Rulings in force" (when the rulings store has any
  * ruling in force), "Gate snapshot" (when a snapshot is given), "Register"
  * and "Journal pointer" (when `STATE.md` has a line). Every other section is
- * prose the orchestrator writes at the moment of the event (promises, pending
+ * prose the orchestrator writes at the moment of the event (merges, pending
  * decisions, next actions, recipes, routes, the broadcast text) and is carried
  * over verbatim from the existing file, so a re-render never loses what only a
  * person typed. A section the existing file lacks is written as the template's
@@ -53,7 +53,7 @@ const $I = $RepoCliId.create("commands/Session/Handoff");
 export const HandoffSectionKey = LiteralKit([
   "rulings",
   "gate-snapshot",
-  "promises",
+  "merges",
   "decisions",
   "operator-hands",
   "next-actions",
@@ -91,10 +91,10 @@ const SECTIONS: ReadonlyArray<SectionSpec> = [
     placeholder: "Pass `--gate-snapshot <file>` with `bun run beep yeet gate-table` output to render it here.",
   },
   {
-    key: "promises",
-    title: 'Outstanding "final" promises',
+    key: "merges",
+    title: "Merges this role owns",
     placeholder:
-      'A row per PR whose owner said "final <sha>". Cleared when merged or withdrawn.\n\n| PR | final sha | ready at | watch / pending condition | order constraint | owner thread link |\n| --- | --- | --- | --- | --- | --- |',
+      "A row per version bump, S11 or stack merge, or PR whose owner is gone. Owners merge the rest.\n\n| PR | head sha | ready at | watch / pending condition | order constraint | owner thread link |\n| --- | --- | --- | --- | --- | --- |",
   },
   {
     key: "decisions",
@@ -116,7 +116,7 @@ const SECTIONS: ReadonlyArray<SectionSpec> = [
     key: "recipes",
     title: "Recipes",
     placeholder:
-      "List each PR URL, promised SHA and owner for the successor to watch with\n`watch_pull_request`. When a watch update or child completion shows the gate\nis met, the orchestrator runs `bun run beep yeet merge-gate <pr> <sha>`\ndirectly. Record one-time wake deadlines and task IDs, detached non-merge\njob IDs and worker launch arguments (pins and `clientRequestId`).\nKeep private paths and IDs out of git.",
+      "List each PR this role merges, with its URL, head SHA and owner, for the\nsuccessor to watch with `watch_pull_request`. When a watch update shows the\ngate is met, the orchestrator runs `bun run beep yeet merge-gate <pr> <sha>`\ndirectly. Record one-time wake deadlines and task IDs, detached non-merge\njob IDs and worker launch arguments (pins and `clientRequestId`).\nKeep private paths and IDs out of git.",
   },
   {
     key: "register",
@@ -133,7 +133,7 @@ const SECTIONS: ReadonlyArray<SectionSpec> = [
     key: "broadcast",
     title: "Broadcast",
     placeholder:
-      '> orchestrator: the role moved to <successor title> (<successor thread link>) at <instant>. Report blockers, "final <sha>", and review-thread fixes there.',
+      "> orchestrator: the role moved to <successor title> (<successor thread link>) at <instant>. Report blockers you cannot resolve there, and nothing else.",
   },
   {
     key: "journal",
@@ -345,7 +345,7 @@ const generatedBody = (
         )
       ),
     journal: () => O.map(input.journalLine, (line) => `\`STATE.md\` last line at write time:\n\n> ${line}`),
-    promises: keptAsWritten,
+    merges: keptAsWritten,
     decisions: keptAsWritten,
     "operator-hands": keptAsWritten,
     "next-actions": keptAsWritten,

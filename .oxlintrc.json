@@ -41,6 +41,7 @@
     "beep/no-js-extension-imports": "error",
     "beep/no-opaque-instance-fields": "error",
     "beep/no-manual-effect-runtime-in-tests": "error",
+    "beep/no-exported-data-type-in-domain": "error",
     "beep/namespace-node-imports": "warn",
     "beep/no-global-process-runtime": "warn",
     "beep/no-direct-process-io": "error",
