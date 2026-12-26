@@ -33,7 +33,6 @@ const LINT_POLICY_SUBCOMMANDS = subcommands(
   "circular",
   "coverage-owners",
   "deprecated-apis",
-  "effect-vitest",
   "opaque-roundtrips",
   "identity-registry",
   "judge-rubric",

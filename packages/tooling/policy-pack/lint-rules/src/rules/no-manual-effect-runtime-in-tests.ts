@@ -7,21 +7,29 @@
  */
 
 import { defineRule } from "@oxlint/plugins";
+import * as A from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
+import * as MutableHashMap from "effect/MutableHashMap";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import {
   classifyImportSpecifier,
   getPropertyName,
   ImportBinding,
+  identifierName,
   pathMatchesSuffix,
   toRepoPath,
+  unwrapExpression,
   unwrapMemberExpression,
 } from "./utils.ts";
+import type { ESTree, Scope } from "@oxlint/plugins";
 import type { AstNode, MaybeNode } from "./utils.ts";
 
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
+const TEST_FOLDER_PATTERN = /(?:^|\/)test\//u;
+const TEST_REGISTRAR_NAMES = ["it", "test"];
+const SUITE_REGISTRAR_MEMBER = "layer";
 const EFFECT_RUNTIME_METHODS = HashSet.fromIterable([
   "runCallback",
   "runCallbackWith",
@@ -75,6 +83,54 @@ export const MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE = HashMap.fromIterable<string
   ["apps/oip-web/test/oip-web.test.tsx", 4],
 ]);
 
+const registrarRoot = (callee: MaybeNode): O.Option<string> =>
+  O.flatMap(unwrapExpression(callee), (node) => {
+    if (node.type === "Identifier") return O.some(node.name);
+    if (node.type === "CallExpression") return registrarRoot(node.callee);
+    if (node.type === "TaggedTemplateExpression") return registrarRoot(node.tag);
+    if (node.type !== "MemberExpression") return O.none();
+    return O.contains(getPropertyName(node.property), SUITE_REGISTRAR_MEMBER) ? O.none() : registrarRoot(node.object);
+  });
+
+const isTestRegistration = (
+  parent: ESTree.Node,
+  callback: ESTree.Node,
+  registrars: MutableHashSet.MutableHashSet<string>
+): boolean =>
+  parent.type === "CallExpression" &&
+  parent.callee !== callback &&
+  !(parent.parent.type === "CallExpression" && parent.parent.callee === parent) &&
+  O.exists(registrarRoot(parent.callee), (name) => MutableHashSet.has(registrars, name));
+
+const isInsideTestCallback = (
+  node: ESTree.CallExpression,
+  registrars: MutableHashSet.MutableHashSet<string>
+): boolean => {
+  let child: ESTree.Node = node;
+  let parent: ESTree.Node | null = node.parent;
+  let crossedFunction = false;
+  while (parent !== null) {
+    crossedFunction ||= child.type === "ArrowFunctionExpression" || child.type === "FunctionExpression";
+    if (crossedFunction && isTestRegistration(parent, child, registrars)) return true;
+    child = parent;
+    parent = parent.parent;
+  }
+  return false;
+};
+
+const rootIdentifierName = (callee: MaybeNode): O.Option<string> =>
+  O.flatMap(unwrapExpression(callee), (node) =>
+    node.type === "MemberExpression" ? rootIdentifierName(node.object) : identifierName(node)
+  );
+
+const isImportedName = (scope: Scope | null, name: string): boolean => {
+  if (scope === null) return false;
+  const variable = scope.set.get(name);
+  return variable === undefined
+    ? isImportedName(scope.upper, name)
+    : A.some(variable.defs, ({ type }) => type === "ImportBinding");
+};
+
 const baselineFor = (repoPath: string): number => {
   for (const [suffix, count] of MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE) {
     if (pathMatchesSuffix(repoPath, suffix)) return count;
@@ -93,8 +149,14 @@ const baselineFor = (repoPath: string): number => {
  * `effect/Effect` module itself, `ManagedRuntime` as a named import from
  * `effect` or `effect/ManagedRuntime` or that module itself, and the `effect`
  * root namespace reached as `<root>.Effect.run*` or
- * `<root>.ManagedRuntime.make`. Same-named imports from other modules are
- * ignored.
+ * `<root>.ManagedRuntime.make`. It also follows a runner imported by name from
+ * `effect/Effect` or `effect/ManagedRuntime`, renamed or not. Same-named imports
+ * from other modules are ignored, and so is a parameter or variable that hides
+ * the import.
+ *
+ * A `*.test.*` or `*.spec.*` file may hold no manual runner at all. Any other
+ * file below a `test` folder may hold one, except inside the callback of `it` or
+ * `test` (also `it.each`, `it.only` and so on).
  *
  * **Example** (Manual runtime rule description)
  *
@@ -118,13 +180,17 @@ export default defineRule({
     },
   },
   create(context) {
-    if (!TEST_FILE_PATTERN.test(context.filename)) return {};
+    const repoPath = toRepoPath(context.filename, context.cwd);
+    const isTestFile = TEST_FILE_PATTERN.test(repoPath);
+    if (!isTestFile && !TEST_FOLDER_PATTERN.test(repoPath)) return {};
 
-    const allowedCount = baselineFor(toRepoPath(context.filename, context.cwd));
+    const allowedCount = baselineFor(repoPath);
     let occurrenceCount = 0;
     const effectIdentifiers = MutableHashSet.empty<string>();
     const managedRuntimeIdentifiers = MutableHashSet.empty<string>();
     const effectRootNamespaces = MutableHashSet.empty<string>();
+    const namedRunners = MutableHashMap.empty<string, string>();
+    const testRegistrars = MutableHashSet.fromIterable(TEST_REGISTRAR_NAMES);
 
     const isTracked = (node: O.Option<AstNode>, tracked: MutableHashSet.MutableHashSet<string>): boolean =>
       O.exists(node, (expression) => expression.type === "Identifier" && MutableHashSet.has(tracked, expression.name));
@@ -156,6 +222,11 @@ export default defineRule({
       unwrapMemberExpression(callee).pipe(
         O.flatMap((access) =>
           O.flatMap(getPropertyName(access.property), (property) => runnerLabel(access.object, property))
+        ),
+        O.orElse(() =>
+          O.flatMap(O.flatMap(unwrapExpression(callee), identifierName), (name) =>
+            MutableHashMap.get(namedRunners, name)
+          )
         )
       );
 
@@ -165,7 +236,11 @@ export default defineRule({
       if (isNamed(imported, "Effect", EFFECT_NAMED_SOURCES, source)) MutableHashSet.add(effectIdentifiers, local);
       else if (isNamed(imported, "ManagedRuntime", MANAGED_RUNTIME_NAMED_SOURCES, source)) {
         MutableHashSet.add(managedRuntimeIdentifiers, local);
-      }
+      } else if (HashSet.has(EFFECT_MODULE_SOURCES, source) && HashSet.has(EFFECT_RUNTIME_METHODS, imported)) {
+        MutableHashMap.set(namedRunners, local, `Effect.${imported}`);
+      } else if (isNamed(imported, "make", MANAGED_RUNTIME_MODULE_SOURCES, source)) {
+        MutableHashMap.set(namedRunners, local, "ManagedRuntime.make");
+      } else if (A.contains(TEST_REGISTRAR_NAMES, imported)) MutableHashSet.add(testRegistrars, local);
     };
     const recordModule = (local: string, source: string) => {
       if (HashSet.has(EFFECT_MODULE_SOURCES, source)) MutableHashSet.add(effectIdentifiers, local);
@@ -190,8 +265,10 @@ export default defineRule({
         }
       },
       CallExpression(node) {
-        const runner = manualRunnerName(node.callee);
-        if (O.isNone(runner)) return;
+        const runner = O.filter(manualRunnerName(node.callee), () =>
+          O.exists(rootIdentifierName(node.callee), (name) => isImportedName(context.sourceCode.getScope(node), name))
+        );
+        if (O.isNone(runner) || (!isTestFile && !isInsideTestCallback(node, testRegistrars))) return;
 
         occurrenceCount++;
         if (occurrenceCount <= allowedCount) return;

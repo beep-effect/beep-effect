@@ -59,7 +59,7 @@ const buildVerdict = (
   buildYeetVerdictForTesting(
     BuildYeetVerdictInput.make({
       base: "origin/main",
-      branch: "feat/effect-vitest-grouped-report",
+      branch: "feat/grouped-report",
       createdAt: "2026-09-12T00:00:00.000Z",
       executed: [
         YeetExecutedStep.make({
@@ -88,7 +88,7 @@ const buildVerdict = (
       packetPaths: [],
       planned: [step],
       proofTier: O.some("full"),
-      runId: "feat/effect-vitest-grouped-report",
+      runId: "feat/grouped-report",
     })
   );
 
