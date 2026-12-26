@@ -122,9 +122,6 @@
   "@beep/repo-cli/test/Docgen": [
     "./packages/tooling/tool/cli/src/test/Docgen.test-kit.ts"
   ],
-  "@beep/repo-cli/test/Knowledge": [
-    "./packages/tooling/tool/cli/src/test/Knowledge.test-kit.ts"
-  ],
   "@beep/repo-cli/test/Laws": [
     "./packages/tooling/tool/cli/src/test/Laws.test-kit.ts"
   ],
@@ -460,9 +457,6 @@
   ],
   "@beep/html/Html.srcset": [
     "./packages/foundation/modeling/html/src/Html.srcset.ts"
-  ],
-  "@beep/repo-cli/commands/Knowledge": [
-    "./packages/tooling/tool/cli/src/commands/Knowledge/index.ts"
   ],
   "@beep/repo-cli/commands/Runners": [
     "./packages/tooling/tool/cli/src/commands/Runners/index.ts"
