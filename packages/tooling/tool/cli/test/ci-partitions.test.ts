@@ -1,7 +1,5 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
-  BuildVitestShardPlanOptions,
-  buildVitestShardPlan,
   CI_LANE_PARTITIONS,
   CiLanePartition,
   CiLanePartitionShard,
@@ -13,14 +11,14 @@ import {
   checkCiPartitions,
   lptAssign,
   parseHostedTestUnitLog,
-  pruneCiPartitionPlans,
   rebalanceCiPartitions,
   renderCiPartitionReport,
   testUnitJobPartition,
-  VitestShardPlan,
+  VitestFileTimings,
+  vitestFileTimings,
   worstCaseRunTimings,
 } from "@beep/repo-cli/commands/Ci";
-import { NodeCrypto, NodePath } from "@effect/platform-node";
+import { NodePath } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -31,7 +29,6 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -170,39 +167,38 @@ describe("LPT packing", () => {
     ]);
   });
 
-  it("builds a plan that keeps a file's largest measurement and sorts shard members", () => {
+  it("saves each file's largest measurement, listed by path", () => {
     const timing = (partitionId: "repo-cli-1" | "repo-cli-2", file: string, milliseconds: number) =>
       CiPartitionFileTiming.make({ partitionId, file, milliseconds });
-    const plan = buildVitestShardPlan(
-      BuildVitestShardPlanOptions.make({
+    const timings = vitestFileTimings(
+      CiPartitionRunTimings.make({
+        runId: 42554761567,
+        headSha: "b80e11050714191c6d0ff58e8371e9d4c3f17880",
         files: [
           timing("repo-cli-1", "test/z.test.ts", 900),
           timing("repo-cli-2", "test/z.test.ts", 1100),
           timing("repo-cli-1", "test/a.test.ts", 1000),
+          timing("repo-cli-1", "test/a.test.ts", 700),
           timing("repo-cli-2", "test/m.test.ts", 100),
         ],
-        total: 2,
-        sourceRun: 42554761567,
-        sourceCommit: "b80e11050714191c6d0ff58e8371e9d4c3f17880",
+        packages: [],
       })
     );
-    expect(plan.sourceRun).toBe(42554761567);
-    expect(plan.shards).toEqual([["test/z.test.ts"], ["test/a.test.ts", "test/m.test.ts"]]);
-    expect(plan.estimatedMilliseconds).toEqual([1100, 1100]);
-    expect(plan.fileMilliseconds).toEqual({ "test/a.test.ts": 1000, "test/m.test.ts": 100, "test/z.test.ts": 1100 });
+    strictEqual(timings.sourceRun, 42554761567);
+    strictEqual(timings.sourceCommit, "b80e11050714191c6d0ff58e8371e9d4c3f17880");
+    deepStrictEqual(R.toEntries(timings.fileMilliseconds), [
+      ["test/a.test.ts", 1000],
+      ["test/m.test.ts", 100],
+      ["test/z.test.ts", 1100],
+    ]);
   });
 });
 
-// The committed plans, inlined at transform time, seed an in-memory checkout so the budget check
-// reads exactly what is committed without a real filesystem.
-const committedPlans = import.meta.glob<string>(["../vitest.shards.json"], {
+const committedTimings = import.meta.glob<string>(["../vitest.timings.json"], {
   query: "?raw",
   import: "default",
   eager: true,
 });
-// A lazy glob lists the checked-in test files without loading them, so the memory checkout holds
-// exactly the files that exist and the plans' "no longer in" warnings report real drift. Vite's glob
-// omits the importing file, which is added from its own module URL.
 const checkedInTests = R.keys(import.meta.glob("./**/*.test.{ts,tsx}"));
 const cliPackageRoot = "packages/tooling/tool/cli/";
 const selfPath = Str.slice(O.getOrElse(Str.indexOf(cliPackageRoot)(import.meta.url), () => 0))(import.meta.url);
@@ -212,12 +208,12 @@ const CommittedCheckout = Layer.mergeAll(
   MemoryFileSystem.layerWith({
     ...R.fromEntries(A.map(checkedInTests, (key) => [checkoutPath(key), ""] as const)),
     [`/repo/${selfPath}`]: "",
-    "/repo/packages/tooling/tool/cli/vitest.shards.json": committedPlans["../vitest.shards.json"] ?? "",
+    "/repo/packages/tooling/tool/cli/vitest.timings.json": committedTimings["../vitest.timings.json"] ?? "",
   })
 );
 
-it.layer(CommittedCheckout, { timeout: "30 seconds" })("committed partition plans", (it) => {
-  it.effect("keep every Test Unit partition within budget and every sharded weight equal to its plan", () =>
+it.layer(CommittedCheckout, { timeout: "30 seconds" })("committed timings and partition table", (it) => {
+  it.effect("keep every Test Unit partition within budget", () =>
     Effect.gen(function* () {
       const report = yield* checkCiPartitions("/repo");
       const testUnit = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "test-unit");
@@ -229,23 +225,11 @@ it.layer(CommittedCheckout, { timeout: "30 seconds" })("committed partition plan
         A.filter(report.rows, (row) => row.status !== "within"),
         []
       );
-      // Plan files that no longer exist are advisory, never a failure: the plan is refreshed from a
-      // later green run once the deletion has landed.
-      expect(A.every(report.warnings, (warning) => Str.includes("no longer in")(warning))).toBe(true);
-      // The checkout lists this suite itself, which the repo-cli plan schedules.
+      expect(A.every(report.warnings, Str.includes("no longer in"))).toBe(true);
       expect(A.some(report.warnings, Str.includes("test/ci-partitions.test.ts"))).toBe(false);
       const rendered = renderCiPartitionReport(report);
       expect(rendered[0]).toContain("partition");
       strictEqual(A.length(rendered), 1 + A.length(report.rows) + A.length(report.warnings));
-    })
-  );
-
-  it.effect("schedule every test file in one shard only", () =>
-    Effect.gen(function* () {
-      const { shards } = yield* decodePlan(committedPlans["../vitest.shards.json"]);
-      const files = A.flatten(shards);
-      expect(A.length(files)).toBeGreaterThan(A.length(shards));
-      deepStrictEqual(A.dedupe(files), files);
     })
   );
 });
@@ -267,10 +251,18 @@ describe("partition table shape", () => {
       "unit-h"
     );
   });
+
+  it("requires a weight where no shard divides the tests", () => {
+    const bin = { id: "unit-a", lane: "test-unit", packages: ["@beep/glob"] };
+    const decode = S.decodeUnknownOption(CiLanePartition);
+    assertNone(decode(bin));
+    assertTrue(O.isSome(decode({ ...bin, weightSeconds: 30 })));
+    assertTrue(O.isSome(decode({ ...bin, id: "repo-cli-1", shard: { index: 1, total: 14 } })));
+  });
 });
 
 const encodeJson = S.encodeEffect(S.fromJsonString(S.Unknown));
-const decodePlan = S.decodeUnknownEffect(S.fromJsonString(VitestShardPlan));
+const decodeTimings = S.decodeUnknownEffect(S.fromJsonString(VitestFileTimings));
 
 const fixturePackages: ReadonlyArray<readonly [string, string]> = [
   ["@beep/repo-cli", "packages/tooling/tool/cli"],
@@ -282,7 +274,6 @@ const shard = (id: "repo-cli-1" | "repo-cli-2", packageName: string, index: numb
   CiLanePartition.make({
     id,
     lane: "test-unit",
-    weightSeconds: 0,
     packages: [packageName],
     shard: CiLanePartitionShard.make({ index, total: 2 }),
   });
@@ -336,15 +327,7 @@ describe("worst-case fold over runs", () => {
     const folded = worstCaseRunTimings([newer, older]);
     strictEqual(folded.runId, 9);
     strictEqual(folded.headSha, "newer");
-    const plan = buildVitestShardPlan(
-      BuildVitestShardPlanOptions.make({
-        files: folded.files,
-        total: 1,
-        sourceRun: folded.runId,
-        sourceCommit: folded.headSha,
-      })
-    );
-    deepStrictEqual(plan.fileMilliseconds, { "test/a.test.ts": 3000, "test/b.test.ts": 500 });
+    deepStrictEqual(vitestFileTimings(folded).fileMilliseconds, { "test/a.test.ts": 3000, "test/b.test.ts": 500 });
   });
 });
 
@@ -377,22 +360,10 @@ const fixtureRepo = Effect.fn("CiPartitionsTest.fixtureRepo")(function* () {
   return root;
 });
 
-// A bare fixture checkout carries no biome.jsonc, so writing a plan never spawns Biome; the
-// spawner double dies if it ever does.
-const FixtureCheckout = Layer.mergeAll(
-  MemoryFileSystem.layer,
-  NodePath.layer,
-  NodeCrypto.layer,
-  // Own double: dies on any spawn, so a fixture that must not spawn Biome fails loudly;
-  // `ScriptedSpawner` records and answers every spawn instead.
-  Layer.succeed(
-    ChildProcessSpawner.ChildProcessSpawner,
-    ChildProcessSpawner.make(() => Effect.die("a bare fixture checkout must not spawn Biome"))
-  )
-);
+const FixtureCheckout = Layer.mergeAll(MemoryFileSystem.layer, NodePath.layer);
 
 it.layer(FixtureCheckout, { timeout: "30 seconds" })("rebalance from a measured run", (it) => {
-  it.effect("repacks the repo-cli tests into the table's shard counts and proposes the bins", () =>
+  it.effect("saves the repo-cli file timings, reports the shards they give and proposes the bins", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -400,13 +371,20 @@ it.layer(FixtureCheckout, { timeout: "30 seconds" })("rebalance from a measured 
       const lines = yield* rebalanceCiPartitions(root, [7], fixtureTable).pipe(
         Effect.provideService(CiPartitionTimingSource, timingSource(fixtureTimings))
       );
-      const repoPlan = yield* fs
-        .readFileString(path.join(root, "packages/tooling/tool/cli/vitest.shards.json"))
-        .pipe(Effect.flatMap(decodePlan));
-      deepStrictEqual(repoPlan.shards, [["test/a.test.ts"], ["test/b.test.ts", "test/c.test.ts"]]);
-      deepStrictEqual(repoPlan.estimatedMilliseconds, [3000, 2000]);
-      strictEqual(repoPlan.sourceRun, 7);
-      assertTrue(A.some(lines, Str.includes("repo-cli-1: 3.0 s planned; table weightSeconds 0 -> set 3")));
+      const saved = yield* fs
+        .readFileString(path.join(root, "packages/tooling/tool/cli/vitest.timings.json"))
+        .pipe(Effect.flatMap(decodeTimings));
+      strictEqual(saved.sourceRun, 7);
+      deepStrictEqual(saved.fileMilliseconds, {
+        "test/a.test.ts": 3000,
+        "test/b.test.ts": 1000,
+        "test/c.test.ts": 1000,
+      });
+      deepStrictEqual(A.take(lines, 3), [
+        "packages/tooling/tool/cli/vitest.timings.json: 3 files from run 7 (b80e11050714191c6d0ff58e8371e9d4c3f17880)",
+        "  repo-cli-1: 3.0 s of 130 s",
+        "  repo-cli-2: 2.0 s of 130 s",
+      ]);
       assertTrue(A.some(lines, Str.includes("bin proposal: 2 measured packages over 2 bins")));
       // LPT puts the heavier package (@beep/glob, 30 s) in the first bin and the lighter one in the second.
       const proposal = A.dropWhile(lines, (line) => !Str.startsWith("bin proposal")(line));
@@ -440,34 +418,62 @@ it.layer(FixtureCheckout, { timeout: "30 seconds" })("rebalance from a measured 
   );
 });
 
-it.layer(FixtureCheckout, { timeout: "30 seconds" })("prune committed plans", (it) => {
-  it.effect("drops files that no longer exist and re-packs the survivors from their own measurements", () =>
+it.layer(FixtureCheckout, { timeout: "30 seconds" })("check of the saved timings", (it) => {
+  const checkout = Effect.fn("CiPartitionsTest.checkout")(function* (
+    checkedIn: ReadonlyArray<string>,
+    fileMilliseconds: Readonly<Record<string, number>>
+  ) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const root = yield* fixtureRepo();
+    const cli = path.join(root, "packages/tooling/tool/cli");
+    yield* fs.makeDirectory(path.join(cli, "test"));
+    yield* Effect.forEach(checkedIn, (name) => fs.writeFileString(path.join(cli, name), ""), { concurrency: 1 });
+    const timings = yield* encodeJson({ sourceRun: 11, sourceCommit: "abc", fileMilliseconds });
+    yield* fs.writeFileString(path.join(cli, "vitest.timings.json"), timings);
+    return root;
+  });
+
+  it.effect("stays green when a change adds, moves or deletes test files", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fixtureRepo();
-      for (const [, packagePath] of A.take(fixturePackages, 2)) {
-        yield* fs.makeDirectory(path.join(root, packagePath, "test"), { recursive: true });
-        yield* fs.writeFileString(path.join(root, packagePath, "test/a.test.ts"), "");
-        yield* fs.writeFileString(path.join(root, packagePath, "test/b.test.ts"), "");
-      }
-      const committed = yield* encodeJson({
-        sourceRun: 11,
-        sourceCommit: "b80e11050714191c6d0ff58e8371e9d4c3f17880",
-        estimatedMilliseconds: [5000, 3000],
-        shards: [["test/a.test.ts", "test/gone.test.ts"], ["test/b.test.ts"]],
-        fileMilliseconds: { "test/a.test.ts": 1000, "test/b.test.ts": 3000, "test/gone.test.ts": 4000 },
+      const root = yield* checkout(["test/a.test.ts", "test/b.test.ts", "test/moved.test.ts", "test/new.test.ts"], {
+        "test/a.test.ts": 1000,
+        "test/b.test.ts": 3000,
+        "test/deleted.test.ts": 200_000,
       });
-      yield* fs.writeFileString(path.join(root, "packages/tooling/tool/cli/vitest.shards.json"), committed);
-      const lines = yield* pruneCiPartitionPlans(root, fixtureTable);
-      const plan = yield* fs
-        .readFileString(path.join(root, "packages/tooling/tool/cli/vitest.shards.json"))
-        .pipe(Effect.flatMap(decodePlan));
-      deepStrictEqual(plan.shards, [["test/b.test.ts"], ["test/a.test.ts"]]);
-      deepStrictEqual(plan.estimatedMilliseconds, [3000, 1000]);
-      strictEqual(plan.sourceRun, 11);
-      assertTrue(A.some(lines, Str.includes("(1 removed file(s) dropped)")));
-      assertTrue(A.some(lines, Str.includes("repo-cli-1: 3.0 s planned; table weightSeconds 0 -> set 3")));
+      const report = yield* checkCiPartitions(root, fixtureTable);
+      deepStrictEqual(
+        A.map(A.take(report.rows, 2), (row) => [row.partitionId, row.estimatedSeconds, row.status]),
+        [
+          ["repo-cli-1", 3, "within"],
+          ["repo-cli-2", 1, "within"],
+        ]
+      );
+      deepStrictEqual(report.warnings, [
+        "packages/tooling/tool/cli/vitest.timings.json times 1 file(s) no longer in packages/tooling/tool/cli: test/deleted.test.ts (ignored; the next refresh drops them).",
+      ]);
+    })
+  );
+
+  it.effect("marks a shard over budget when the measured files no longer fit", () =>
+    Effect.gen(function* () {
+      const root = yield* checkout(["test/a.test.ts", "test/b.test.ts"], {
+        "test/a.test.ts": 131_000,
+        "test/b.test.ts": 3000,
+      });
+      const report = yield* checkCiPartitions(root, fixtureTable);
+      deepStrictEqual(
+        A.map(A.take(report.rows, 2), (row) => row.status),
+        ["over", "within"]
+      );
+    })
+  );
+
+  it.effect("names the timing file it cannot read", () =>
+    Effect.gen(function* () {
+      const root = yield* fixtureRepo();
+      const error = yield* Effect.flip(checkCiPartitions(root, fixtureTable));
+      strictEqual(error.message, "Cannot read packages/tooling/tool/cli/vitest.timings.json.");
     })
   );
 });

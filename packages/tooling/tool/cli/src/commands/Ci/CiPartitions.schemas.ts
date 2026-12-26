@@ -4,11 +4,11 @@
  * **Details**
  *
  * Two kinds of Test Unit partition exist. A *sharded* partition runs one Vitest `--shard` slice
- * of a single package; its assignment is a committed `vitest.shards.json` plan the package's
- * sequencer applies, and its weight is that shard's planned file time. A *bin* partition runs
- * whole packages three at a time; its weight is the serial sum of its packages' measured walls.
- * `beep ci partitions rebalance` recomputes both from one green `main` run and judges them
- * against the budgets below, which hold every job's median at the 3:30 target.
+ * of a single package; its job divides the package's test files during the run, by the file times
+ * saved in `vitest.timings.json`. A *bin* partition runs whole packages three at a time; its weight
+ * is the serial sum of its packages' measured walls. `beep ci partitions rebalance` measures both
+ * from green `main` runs and judges them against the budgets below, which hold every job's median
+ * at the 3:30 target.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -65,61 +65,41 @@ export const CI_UNIT_BIN_SERIAL_BUDGET_SECONDS = 360;
  */
 export const CI_UNIT_BIN_START_FIRST_SECONDS = 30;
 
-const FileMilliseconds = S.Record(S.String, S.Finite);
-const ShardFiles = S.Array(S.String);
-
 /**
- * A package's committed Vitest shard plan, read and written as `vitest.shards.json`.
+ * A package's saved test file timings, read and written as `vitest.timings.json`.
  *
  * **Details**
  *
- * `shards[i]` holds the package-relative test files hosted shard `i + 1` runs and
- * `estimatedMilliseconds[i]` their measured file time. `fileMilliseconds` keeps the per-file
- * measurements the plan was packed from so `--check` can re-add the bins offline. The sequencer in the
- * root `vitest.shared.ts` reads `shards` only.
+ * `fileMilliseconds` is keyed by package-relative path. A stale entry or a missing one changes how
+ * even the shards are, never which files run ({@link divideTestFiles}).
  *
- * **Example** (Describe a two-shard plan)
+ * **Example** (Describe two timed files)
  *
- * ```ts
- * import { VitestShardPlan } from "@beep/repo-cli/commands/Ci"
+ * ```ts import.meta.vitest name="Describe two timed files"
+ * import { VitestFileTimings } from "@beep/repo-cli/commands/Ci"
  *
- * const plan = VitestShardPlan.make({
+ * const timings = VitestFileTimings.make({
  *   sourceRun: 42554761567,
  *   sourceCommit: "b80e11050714191c6d0ff58e8371e9d4c3f17880",
- *   estimatedMilliseconds: [1200, 800],
- *   shards: [["test/a.test.ts"], ["test/b.test.ts"]],
  *   fileMilliseconds: { "test/a.test.ts": 1200, "test/b.test.ts": 800 },
  * })
- * console.log(plan.shards.length) // 2
+ * timings.fileMilliseconds["test/a.test.ts"] // => 1200
  * ```
  *
+ * @see {@link divideTestFiles} for how the shards use the timings.
  * @category models
  * @since 0.0.0
  */
-export class VitestShardPlan extends S.Opaque<VitestShardPlan, { readonly brand: unique symbol }>()(
+export class VitestFileTimings extends S.Opaque<VitestFileTimings, { readonly brand: unique symbol }>()(
   S.Struct({
     sourceRun: S.Finite,
     sourceCommit: S.String,
-    estimatedMilliseconds: S.Array(S.Finite),
-    shards: S.Array(ShardFiles),
-    fileMilliseconds: S.optionalKey(FileMilliseconds),
-  })
-    .check(
-      S.makeFilter(
-        (plan: { readonly estimatedMilliseconds: ReadonlyArray<number>; readonly shards: ReadonlyArray<unknown> }) =>
-          plan.estimatedMilliseconds.length === plan.shards.length,
-        $I.annote("VitestShardPlanEstimateLengthCheck", {
-          title: "Vitest Shard Plan Estimate Length",
-          description: "Checks that every shard carries exactly one estimate.",
-          message: "estimatedMilliseconds must have one entry per shard.",
-        })
-      )
-    )
-    .pipe(
-      $I.annoteSchema("VitestShardPlan", {
-        description: "Committed LPT assignment of a package's test files to its hosted Vitest shards.",
-      })
-    )
+    fileMilliseconds: S.Record(S.String, S.Finite),
+  }).pipe(
+    $I.annoteSchema("VitestFileTimings", {
+      description: "Saved test file durations of one package and the green run they were measured in.",
+    })
+  )
 ) {}
 
 /**
@@ -160,11 +140,11 @@ export const CiShardedPartitionFamily = LiteralKit(["repo-cli"]).pipe(
 export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type;
 
 /**
- * Where one sharded family's package and committed plan live, and how much a shard may plan.
+ * Where one sharded family's package and saved timings live, and how much a shard may hold.
  *
  * **Details**
  *
- * `fileBudgetSeconds` is the most planned file time one shard may hold. In December 2026 the
+ * `fileBudgetSeconds` is the most measured file time one shard may hold. In December 2026 the
  * repo-cli shards held 134 to 142 s each, on three Vitest workers. Over about 29 pull request runs
  * the fastest shard took 162 s at the median and the slowest 211 s, so 130 s is what fits a 3:30
  * job.
@@ -178,10 +158,10 @@ export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type;
  *   family: "repo-cli",
  *   packageName: "@beep/repo-cli",
  *   packagePath: "packages/tooling/tool/cli",
- *   planPath: "packages/tooling/tool/cli/vitest.shards.json",
+ *   timingsPath: "packages/tooling/tool/cli/vitest.timings.json",
  *   fileBudgetSeconds: 130,
  * })
- * source.planPath // => "packages/tooling/tool/cli/vitest.shards.json"
+ * source.timingsPath // => "packages/tooling/tool/cli/vitest.timings.json"
  * ```
  *
  * @category models
@@ -192,25 +172,25 @@ export class CiShardedPartitionSource extends S.Opaque<CiShardedPartitionSource,
     family: CiShardedPartitionFamily,
     packageName: S.String,
     packagePath: S.String,
-    planPath: S.String,
+    timingsPath: S.String,
     fileBudgetSeconds: S.Finite,
   }).pipe(
     $I.annoteSchema("CiShardedPartitionSource", {
-      description: "Package, committed shard-plan path and per-shard file budget of one sharded Test Unit family.",
+      description: "Package, saved timings path and per-shard file budget of one sharded Test Unit family.",
     })
   )
 ) {}
 
 /**
- * The sharded Test Unit families and their committed plan files.
+ * The sharded Test Unit families and their saved timings.
  *
- * **Example** (List the plan files)
+ * **Example** (List the timing files)
  *
  * ```ts
  * import { CI_SHARDED_PARTITION_SOURCES } from "@beep/repo-cli/commands/Ci"
  * import * as A from "effect/Array"
  *
- * console.log(A.map(CI_SHARDED_PARTITION_SOURCES, (source) => source.planPath))
+ * console.log(A.map(CI_SHARDED_PARTITION_SOURCES, (source) => source.timingsPath))
  * ```
  *
  * @category constants
@@ -221,7 +201,7 @@ export const CI_SHARDED_PARTITION_SOURCES: ReadonlyArray<CiShardedPartitionSourc
     family: "repo-cli",
     packageName: "@beep/repo-cli",
     packagePath: "packages/tooling/tool/cli",
-    planPath: "packages/tooling/tool/cli/vitest.shards.json",
+    timingsPath: "packages/tooling/tool/cli/vitest.timings.json",
     fileBudgetSeconds: 130,
   }),
 ];
@@ -336,47 +316,7 @@ export class ParsedHostedTestUnitLog extends S.Opaque<ParsedHostedTestUnitLog, {
 ) {}
 
 /**
- * **Example** (Describe a two-shard build)
- *
- * ```ts
- * import { BuildVitestShardPlanOptions } from "@beep/repo-cli/commands/Ci"
- *
- * const options = BuildVitestShardPlanOptions.make({
- *   files: [],
- *   total: 2,
- *   sourceRun: 42554761567,
- *   sourceCommit: "b80e11050714191c6d0ff58e8371e9d4c3f17880",
- * })
- * console.log(options.total) // 2
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class BuildVitestShardPlanOptions extends S.Opaque<
-  BuildVitestShardPlanOptions,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    files: S.Array(CiPartitionFileTiming),
-    total: S.Int.check(S.isGreaterThanOrEqualTo(1)),
-    sourceRun: S.Finite,
-    sourceCommit: S.String,
-  }).pipe(
-    $I.annoteSchema("BuildVitestShardPlanOptions", {
-      description: "Measured file timings, target shard count and run provenance of one shard-plan build.",
-    })
-  )
-) {}
-
-/**
- * How one partition stands against its budget and the committed table.
- *
- * **Details**
- *
- * `within` passes. `over` exceeds its budget. `stale-weight` means the table's `weightSeconds`
- * no longer matches the committed plan's estimate. `stale-plan` means the committed plan has a
- * different shard count than the table.
+ * How one partition stands against its budget.
  *
  * **Example** (Recognize a passing status)
  *
@@ -389,7 +329,7 @@ export class BuildVitestShardPlanOptions extends S.Opaque<
  * @category models
  * @since 0.0.0
  */
-export const CiPartitionBudgetStatus = LiteralKit(["within", "over", "stale-weight", "stale-plan"]).pipe(
+export const CiPartitionBudgetStatus = LiteralKit(["within", "over"]).pipe(
   $I.annoteSchema("CiPartitionBudgetStatus", {
     description: "Budget verdict of one hosted Test Unit partition.",
   })
@@ -421,7 +361,6 @@ export type CiPartitionBudgetStatus = typeof CiPartitionBudgetStatus.Type;
  * const row = CiPartitionBudgetRow.make({
  *   partitionId: "law-practice",
  *   estimatedSeconds: 388.3,
- *   weightSeconds: 388,
  *   budgetSeconds: 480,
  *   status: "within",
  * })
@@ -435,12 +374,11 @@ export class CiPartitionBudgetRow extends S.Opaque<CiPartitionBudgetRow, { reado
   S.Struct({
     partitionId: CiLanePartitionId,
     estimatedSeconds: S.Finite,
-    weightSeconds: S.Finite,
     budgetSeconds: S.Finite,
     status: CiPartitionBudgetStatus,
   }).pipe(
     $I.annoteSchema("CiPartitionBudgetRow", {
-      description: "Estimate, table weight, budget and verdict of one hosted Test Unit partition.",
+      description: "Estimate, budget and verdict of one hosted Test Unit partition.",
     })
   )
 ) {}

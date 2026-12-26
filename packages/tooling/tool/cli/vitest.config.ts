@@ -4,30 +4,27 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 import { defineConfig, mergeConfig } from "vitest/config";
+import { BaseSequencer } from "vitest/node";
 import shared, {
   boundVitestMaxWorkers,
   fcDeepSweepActive,
-  makeMeasuredSequencer,
   packageTestTimeout,
   propertySweepInclude,
   vitestDoctestActive,
 } from "../../../../vitest.shared.ts";
 import { repoScanSuites } from "./vitest.repo-scans.config.ts";
-import shardPlan from "./vitest.shards.json" with { type: "json" };
+import { makeTimedSequencer } from "./vitest.sequencer.ts";
+import timings from "./vitest.timings.json" with { type: "json" };
 import type { TestSpecification } from "vitest/node";
 
-// A committed plan keeps every hosted runner on the same assignment. New files use Vitest's
-// hash partition over the unknown set; removed files simply disappear from collection.
-// Other shard counts retain Vitest's default behavior. The plan changes scheduling only;
-// `beep ci partitions rebalance --write --run <id>` refreshes it from a green main run.
-const MeasuredSequencer = makeMeasuredSequencer(shardPlan);
+const TimedSequencer = makeTimedSequencer(timings.fileMilliseconds);
 
 const slowestSweepSuites = ["test/verification-layer1-turbo.test.ts"];
 const isSlowestSweepSuite = (file: TestSpecification): boolean =>
   A.some(slowestSweepSuites, (suite) => Str.endsWith(`/${suite}`)(file.moduleId));
 
 // decision: property-sweep-shares-workers
-class SweepSequencer extends MeasuredSequencer {
+class SweepSequencer extends BaseSequencer {
   override sort(files: TestSpecification[]): Promise<TestSpecification[]> {
     return Effect.promise(() => super.sort(files)).pipe(
       Effect.map((sorted) => [
@@ -183,7 +180,7 @@ const config = mergeConfig(
       // suites share fixtures or the working directory between their tests.
       sequence: {
         concurrent: false,
-        sequencer: fcDeepSweepActive ? SweepSequencer : MeasuredSequencer,
+        sequencer: fcDeepSweepActive ? SweepSequencer : TimedSequencer,
       },
       testTimeout: packageTestTimeout(30_000),
       // Each worker loads most of the repo-cli module graph (12.8 GB peak at 8 workers). Vitest's
