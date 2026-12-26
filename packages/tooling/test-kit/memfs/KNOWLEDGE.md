@@ -69,7 +69,7 @@ Two mtime traps. `file(content, { mtime })` seeds through a `Date`, because `Fil
 
 ## Fault injection (kit extension)
 
-`options.faults` on a seeded constructor, or `makeFaulty(base, faults)` / `layerFaulty(faults)` over any `FileSystem`, wrap delegate-by-default: handlers get the real call arguments and return a replacement (an Effect; a Stream/Sink for `stream`/`sink`/`watch`) or `undefined` (delegate); `failTimes(n, err)` is the transient form, confined to the Effect-returning methods at the type level and counted per execution (so `Effect.retry` attempts consume failures). The wrapper rebuilds through `FileSystem.make`, so faults on core methods propagate into derived members (`access` → `exists`, `readFile` → `readFileString`, `writeFile` → `writeFileString`, `open` → `stream`/`sink`) — and every function-valued member, the lazy trio included, is also directly interceptable. `die(defect)` is the defect arm (what `layerNoop` does to its `make*` members; `Effect.catch` cannot absorb it), and every wrapper also accepts a `(base) => faults` factory whose `base` is the unfaulted filesystem, run once per build. **An unknown fault key throws `RangeError` at construction** (checked against the target's own enumerable function members, so a class instance with prototype methods must be wrapped in `FileSystem.make` first); a promises-port handler that throws synchronously rejects. Modes are metadata, never enforced — fault injection is the sanctioned way to simulate permission failures.
+`options.faults` on a seeded constructor, or `makeFaulty(base, faults)` / `layerFaulty(faults)` over any `FileSystem`, wrap delegate-by-default: handlers get the real call arguments and return a replacement (an Effect; a Stream/Sink for `stream`/`sink`/`watch`) or `undefined` (delegate); `failTimes(n, err)` is the transient form, confined to the Effect-returning methods at the type level and counted per execution (so `Effect.retry` attempts consume failures). The wrapper rebuilds through `FileSystem.make`, so faults on core methods propagate into derived members (`access` → `exists`, `readFile` → `readFileString`, `writeFile` → `writeFileString`, `open` → `stream`/`sink`) — and every function-valued member, the lazy trio included, is also directly interceptable. `die(defect)` is the defect arm (what `layerNoop` does to its `make*` members; `Effect.catch` cannot absorb it), and every wrapper also accepts a `(base) => faults` factory whose `base` is the unfaulted filesystem, run once per build. **An unknown fault key throws `UnknownFaultKeyError` at construction** (checked against the target's own enumerable function members, so a class instance with prototype methods must be wrapped in `FileSystem.make` first); a promises-port handler that throws synchronously rejects. Modes are metadata, never enforced — fault injection is the sanctioned way to simulate permission failures.
 
 ## Testing and building
 
@@ -267,7 +267,7 @@ create a parent only when it is absent.
 
 - **`withFaults({ sync?, promises? })`** returns `{ sync, promises }` —
   faulted ports over the same volume, through the same machinery as
-  `syncFileSystem` / `promisesFileSystem` (unknown-key `RangeError`,
+  `syncFileSystem` / `promisesFileSystem` (unknown-key `UnknownFaultKeyError`,
   async rejection of a synchronous throw). The handle's own `sync` and
   `promises` stay unfaulted.
 - **Mutators join a relative path to `root`, or to `/` without one.** The
@@ -295,7 +295,7 @@ seeded constructor, or through `makeFaulty` / `layerFaulty` over an
 arbitrary base:
 
 - `failTimes(times, error)` — the first `times` intercepted calls fail,
-  then delegation resumes. Armed per build; throws `RangeError` on a
+  then delegation resumes. Armed per build; throws `InvalidFaultCountError` on a
   negative or non-integer count.
 - `die(defect)` — fails the member as a **defect**, the arm
   `FileSystem.layerNoop` uses for its `make*` members. A caller's
@@ -314,7 +314,7 @@ Design decisions worth keeping:
 - **Faults are type-constrained to each method's channel**: an injected
   failure must be a genuine `PlatformError`; `die` is the one deliberate
   exit.
-- **Unknown fault keys throw `RangeError`** naming the key, at
+- **Unknown fault keys throw `UnknownFaultKeyError`** naming the key, at
   construction (`makeFaulty`, the ports) or layer build (`options.faults`
   dies). Keys must be *own enumerable function members* of the target, so
   a class instance with prototype methods must be wrapped in
@@ -850,7 +850,7 @@ Eight layers of proof, largest first:
    member, proving none is silently bypassed by the re-derivation,
    alongside core-to-derived propagation; `watch` replacement *and*
    delegation; `failTimes` under `Effect.retry`, its per-build re-arm
-   across two provides of one bound `const`, and `RangeError` on bad
+   across two provides of one bound `const`, and `InvalidFaultCountError` on bad
    counts; `die` surviving a caller's `Effect.catch`; factories receiving
    the unfaulted base and running once per build; and `@ts-expect-error`
    tests pinning the type enforcement.
