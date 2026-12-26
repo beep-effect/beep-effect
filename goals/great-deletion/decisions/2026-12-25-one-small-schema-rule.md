@@ -12,7 +12,8 @@ Benjamin's answer on 2026-12-25: "Small rule (Recommended)". It refuses an expor
 packages. The rule itself stays in the instructions. On the same day he answered "Replace all (Recommended)" for the
 home-made code style checkers, which covers the tooling variant.
 
-This amends D8, "Every check still runs before merge at the same depth", for these two checkers only: `lint schema-first`
+This amends the rule "every check still runs before merge at the same depth"
+(`packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md`) for these two checkers only: `lint schema-first`
 and `lint tooling-schema-first`.
 
 The job Lint Policy proves what is left. Its oxlint step runs `beep/no-exported-data-type-in-domain`, which refuses an

@@ -9,7 +9,7 @@ Question 10 of 2026-12-25, "Code rules", asked whether standard lint rules may r
 
 Benjamin's answer: "Replace all (Recommended)". The option read: "Then: about 16,000 lines go, and the lost parts above are no longer refused."
 
-This changes D8 ("every check still runs before merge at the same depth") for the commands below only.
+This changes the rule "every check still runs before merge at the same depth" (`packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md`) for the commands below only.
 
 Commands that end:
 

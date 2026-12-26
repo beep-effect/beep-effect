@@ -459,6 +459,34 @@ is repointed. The three browser-QA skills and the research folder follow.
 
 Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit; re-enable the two research timers
 
+### The home-made comment scanner goes; an oxlint rule takes its place, 2026-12-25
+
+Question 10 of 2026-12-25, "Code rules", asked whether standard lint rules may replace several home-made style checkers although they cannot take over everything. It named "the limit on new comments in 50 packages not yet cleaned" among what would be lost.
+
+Benjamin's answer: "Replace all (Recommended)". The option read: "The test-style checker alone was started 5,016 times in 30 days, and 223 of its 238 entries are exceptions. Then: about 16,000 lines go, and the lost parts above are no longer refused."
+
+This changes the rule "every check still runs before merge at the same depth" (`packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md`) for `laws comments` only.
+
+What the required job Repo Sanity still refuses:
+
+- through `lint:oxlint` and the rule `beep/no-comments`: a prose comment, JSDoc on a declaration that is not exported, a directive that switches this rule off, and a suppression that is not allowed, such as `@ts-ignore`. This holds in every linted file outside the override in `.oxlintrc.json`. Lint Policy runs the same task;
+- through `lint:decisions`: a `// decision: <slug>` line that names no decision file.
+
+The override lists 46 package paths and two root files that still hold old comments. A test in `@beep/lint-rules` refuses any path beyond those 48, so no new path can join it.
+
+What nothing refuses any more:
+
+- a new comment in one of those 48 paths. The rule only warns there, and `lint:oxlint` hides warnings. The scanner refused growth;
+- a new comment in a script below `.claude`, which oxlint does not read.
+
+Also gone: the hint in the commit hook, which never blocked a commit, and the scan in the local cheap gates of `yeet`.
+
+Rejected: keeping a count of comments per package, because that count was the pending list the scanner needed.
+
+Lane goals/great-deletion-p7-comment-rule
+
+Reverse: Revert the pull request that adds this file; it restores `laws comments`, its strip tool, its pending list, its tests and its Turbo tasks
+
 ### Effect's own modules replace the parsers first, 2026-12-25
 
 Question: which libraries does P8 try first?
@@ -485,6 +513,92 @@ About 50,000 lines go, with `/explore` and the duty to write a reflection. The
 session log and its start message go too. T3 threads hold that information.
 
 Reverse: Restore the packet commands from git history
+
+### The knowledge checks go; one small link check takes their place, 2026-12-25
+
+Question 11 of 2026-12-25 said that tools check our own notes before each merge: goal folders with a machine-readable
+description, links between plans and statements in documentation. It named the ruling "every check still runs before merge
+at the same depth" and asked: "May goals become plain folders with one simple check?"
+
+Benjamin's answer: "Plain folders (Recommended)". The option read: "A goal is a plan, decisions and a status line. One check
+of about 150 lines refuses dead links and commands that do not exist, and a small `goals done` refuses a goal with open pull
+requests. Then: about 50,000 lines go, with `/explore` and the duty to write a reflection. Nothing checks any more whether
+goal descriptions are complete, statements in documents are still true, or the last checks of a goal were green."
+
+This amends the rule "every check still runs before merge at the same depth"
+(`packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md`) for these checks only: `knowledge doctor`,
+`knowledge semantic-delta`, `knowledge refs --check` and `lint roadmap-refs`.
+
+`beep docs links` takes their place, as the root task `docs:links`. Two jobs run it: Lint Policy, for code pull requests and
+pushes to `main`, and Docs Policy, for pull requests that change only documents. It refuses, in live documents:
+
+- a relative Markdown link to a file or folder that does not exist;
+- a `bun run beep` command, in code, whose words name no command;
+- a document that the Markdown parser cannot read.
+
+Live documents are `AGENTS.md`, `docs/`, `.patterns/`, `.claude/skills/` and the `README.md`, `SPEC.md` and `PLAN.md` of every
+open goal. Dated records in them are not read, and a vendored skill is read for links only.
+
+No longer refused before merge:
+
+- incomplete goal descriptions, statements in documents that are no longer true, and a goal whose last checks were not green;
+- dead references in `standards/`, `explorations/`, `.github/` and the other files of a goal;
+- a repository path in inline code that does not exist;
+- an unknown option of a known command, such as `beep yeet open --nope`;
+- home-relative paths such as `~/src/x`, temporary paths such as `/tmp/x`, the bare name of a machine's folder tree, and home
+  folders of placeholder users.
+
+Still refused elsewhere: the absolute home path of a real user, by `laws private-home-paths` in Repo Sanity.
+
+Lane goals/great-deletion-p7-docs-links
+
+Reverse: Revert the pull request that deleted the `knowledge` group; its baseline and its mint workflow come back with it
+
+### Plain lint rules take the place of the code law scanners, 2026-12-25
+
+Question 10 of 2026-12-25, "Code rules", asked whether standard lint rules may replace the home-made style checkers although they cannot take over everything. It named as lost, among others: "import rules inside examples in documentation; the bans on `typeof` and `switch`" and "small checks on Markdown code blocks, opaque types, tracked shell scripts and compiler settings".
+
+Benjamin's answer: "Replace all (Recommended)". The option read: "Then: about 16,000 lines go, and the lost parts above are no longer refused."
+
+This changes the rule "every check still runs before merge at the same depth" (`packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md`) for the commands below only.
+
+Commands that end:
+
+- `laws effect-imports`, `laws effect-fn`, `laws native-runtime`, `laws terse-effect`, `laws allowlist-check`, `laws tracked-shell-allowlist`, `laws no-tracked-python`;
+- `lint deprecated-apis`, `lint circular`, `lint jsdoc`, `lint opaque-roundtrips`, `laws markdown-fences`, and the scanner of package test imports;
+- `quality tsgo-rules`.
+
+What the Lint Policy job still refuses:
+
+- through `lint:oxlint` and the root `.oxlintrc.json`: the root and folder barrels of `effect`, relative imports of package source in package tests, a function that returns `Effect.gen`, and native collections, errors and Object, Array and Date helpers in production source;
+- through direct oxlint scripts: deprecated APIs (`lint:deprecated-apis`), import cycles (`lint:circular`), exports without JSDoc (`lint:jsdoc`);
+- through `git ls-files`: tracked Python (`lint:no-tracked-python`), also when only documentation changes.
+
+Scripts under `.claude` and generated files keep the import rules only; the last override of `.oxlintrc.json` switches the others off there. Package scripts get every rule.
+
+The required Check job refuses `new Date()` (`globalDate`) and part of the Effect.fn law (`effectFnOpportunity`).
+
+What nothing refuses any more, as the question said:
+
+- barrel and test imports in JSDoc and Markdown examples, and Markdown code blocks that do not compile;
+- `typeof` and `switch`;
+- opaque type round trips, and shell scripts missing from the tracked list;
+- compiler settings that differ from the root map, and `@effect-diagnostics` directives without an accepted reason.
+
+`laws terse-effect` only gave advice. Its advice ends too.
+
+Four smaller changes that the question did not name:
+
+- `lint:deprecated-apis` stops at the first of its three parts with a finding, so later findings appear on the next run. The proof that the parts cover every file is gone, and so is the fallback to the Go engine.
+- `lint:circular` no longer counts the files it read. It still fails when a target holds no source file.
+- `lint:no-tracked-python` no longer exempts gitlinks, which makes it stricter.
+- `yeet repair` no longer rewrites imports and terse forms by itself.
+
+Kept, because `tsconfig-sync --check` does not refuse the same cases: `lint tsconfig-overlay` and `lint package-test-typecheck`.
+
+Lane goals/great-deletion-p7-laws-to-rules
+
+Reverse: Revert the pull request that adds this file; the scanners, their Turbo tasks, tests and allowlist come back with it
 
 ### Machine tools move out of this repository, 2026-12-25
 
@@ -572,6 +686,49 @@ keep one.
 
 Reverse: Restore the saved merge rules and the old required check names
 
+### One small oxlint rule replaces the schema-first checkers, 2026-12-25
+
+Question: a 5,300-line checker enforces the rule that data models are written as schemas first, with a list of 127
+entries that are all accepted exceptions. May one small rule replace it?
+
+Benjamin's answer on 2026-12-25: "Small rule (Recommended)". It refuses an exported plain type for data in the domain
+packages. The rule itself stays in the instructions. On the same day he answered "Replace all (Recommended)" for the
+home-made code style checkers, which covers the tooling variant.
+
+This amends the rule "every check still runs before merge at the same depth"
+(`packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md`) for these two checkers only: `lint schema-first`
+and `lint tooling-schema-first`.
+
+The job Lint Policy proves what is left. Its oxlint step runs `beep/no-exported-data-type-in-domain`, which refuses an
+exported interface or object type under the source folder of every domain package. It has no list of exceptions. Like the
+old checker it allows a type that shares its name with an exported schema, and a shape whose members are all functions.
+
+The rule reads syntax only. It does not see data written as an array, `Record`, `Partial`, `Pick`, a mapped or conditional
+type, a generic with a default, a plain class, or an interface inside an exported namespace.
+
+No longer refused before merge:
+
+- an exported plain data type outside the domain packages;
+- a plain data model written as `S.Class`, and a redundant `as const` inside `LiteralKit`;
+- `object-struct-schema`: a top-level exported schema that is a bare `S.Struct` instead of a branded `S.Opaque` over it;
+- `SFV4-fn-schema`: an inline object type as a parameter or return type of an exported, non-generic function, in a `.ts`
+  file that already builds schemas;
+- `SFV4-codec-static`: a new use of `withCodecStatics`, or of `withStatics` to attach a schema codec function (decode,
+  encode, `is`, `asserts`, `toEquivalence`) to the schema;
+- `SFV4-opaque-wrapper`: a new use of the `Defect` or `OpaqueUnknown` wrapper from `@beep/schema` instead of `S.Defect` or
+  `S.Unknown`;
+- the other pattern cards of the old checker: hand-written guards, normalization, null returns, Option spreads, wrappers
+  around upstream defaults, broad number and string domains, unused static helpers, missing arbitrary tests, equivalence
+  overrides, codecs at boundaries and defaults outside the schema;
+- in the tooling packages: file names, exported interfaces, `Data.taggedEnum`, service identifiers and annotations, and
+  native runtime calls in four files. No job ran that checker.
+
+Still refused elsewhere: a schema class without a brand, `JSON.parse` and `S.Number`, by the Effect diagnostics in Check.
+
+Lane goals/great-deletion-p7-schema-lint
+
+Reverse: Revert the pull request that deleted the checkers; the inventory and the policy file come back with it
+
 ### Only the fingerprint code of the parsers stays, 2026-12-25
 
 Question: which code of the parser packages is left after P8?
@@ -614,10 +771,44 @@ Rules of oxlint replace the other checkers, about 16,000 lines. Lost on purpose:
 - small checks on Markdown code blocks, opaque types, tracked shell scripts and
   compiler settings
 
-Both change the ruling d08 of `goals/ci-under-five-minutes`. The pull requests that
-make the change add a decision file there.
+Both change the rule in `docs/runbooks/ci-hosted-settings.md` that no check is
+dropped for speed. The pull requests that make the change add a decision file to
+this goal.
 
 Reverse: Restore a checker and its ledger from git history
+
+### The home-made test-style checker goes; two oxlint rules take its place, 2026-12-25
+
+Question 10 of 2026-12-25, "Code rules", asked whether standard lint rules may replace several home-made style checkers although they cannot take over everything. It named "some rules on how Effect tests are written" among what would be lost.
+
+Benjamin's answer: "Replace all (Recommended)". The option read: "The test-style checker alone was started 5,016 times in 30 days, and 223 of its 238 entries are exceptions. Then: about 16,000 lines go, and the lost parts above are no longer refused."
+
+This changes the rule "every check still runs before merge at the same depth" (`packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md`) for `lint effect-vitest` only.
+
+What the Lint Policy job still refuses, through `lint:oxlint` and the root `.oxlintrc.json`:
+
+- `no-restricted-imports`: a test file or test helper that imports `vitest` (other than `vi`) or `fast-check`. The old rule EV011 refused plain `vitest` only beside Effect code, so this one is wider. `vi` stays allowed because Vitest hoists `vi.mock` and `vi.hoisted` only when `vi` comes from `vitest`.
+- `beep/no-manual-effect-runtime-in-tests`: a test that runs an Effect by hand (old rule EV001). It was a warning and is now an error. In a `*.test.*` or `*.spec.*` file it refuses every manual runner, also one imported by name from `effect/Effect`. In any other file below a `test` folder it refuses a runner inside the callback of `it` or `test`, also `it.each`, `it.only` and `it.effect`. A helper there may still run an Effect outside such a callback. It is wider than EV001 in one respect: it also refuses `ManagedRuntime.make`, `runPromiseExit`, `runCallback` and the `*With` runners.
+
+The rule's debt table still admits four runners in `apps/oip-web/test/oip-web.test.tsx`, which the old inventory accepted too.
+
+The Effect diagnostics of the type check still cover part of the layer and scope advice: `strictEffectProvide`, `multipleEffectProvide` and `floatingEffectInVitest`.
+
+What nothing refuses any more:
+
+- a part of EV001, only in files below a `test` folder that are not named `*.test.*` or `*.spec.*`: a runner in a function of the same file that a test callback calls, or that is passed to `it` by name; and a runner in a test registered other than through `it` or `test`, such as the bare `effect`, `live`, `prop` and `layer` exports of `@effect/vitest`, a namespace import (`V.it`), or an `it.layer` callback parameter with another name;
+- a layer provided per test (EV002), a hand-written resource wrapper (EV003), `Effect.scoped` around a whole test body (EV004);
+- `Effect.result` where `Effect.exit` fits (EV005), hand-written assertions on Option and Result (EV006), property assertions that bypass `it.effect.prop` (EV007);
+- a TestClock that can stall (EV008), `it.live` without a reason (EV009), a shared TestClock moved by one test (EV015);
+- the real file system in a test (EV010), a hand-made service mock (EV012), a retry loop (EV013), a resource layer without a hook timeout (EV014).
+
+Also gone: the pass over changed test files in `yeet final-check` on a worker, the census and its timings, and the finding counts that `yeet ready` compared after a merge of `main`.
+
+Rejected: porting the other rules to oxlint, because their entries were almost all accepted exceptions.
+
+Lane goals/great-deletion-p7-test-style-lint
+
+Reverse: Restore `lint effect-vitest`, its two ledgers, its tests and its Turbo tasks from the parent of the commit that adds this file
 
 ### The md package goes with the parsers, 2026-12-25
 
@@ -640,8 +831,9 @@ generated interface pages (Docgen) and the limit on type check work per package.
 Code examples are still compiled and run before each merge, and every package keeps
 its type check.
 
-This changes the ruling d08 of `goals/ci-under-five-minutes` for these three. The
-pull request that ends them adds a decision file there with the name of each check.
+This changes the rule in `docs/runbooks/ci-hosted-settings.md` that no check is
+dropped for speed, for these three. The pull request that ends them adds a decision
+file to this goal with the name of each check.
 
 Reverse: Restore the jobs and their baselines from git history
 
