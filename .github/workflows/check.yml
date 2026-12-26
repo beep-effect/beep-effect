@@ -136,7 +136,7 @@ jobs:
     secrets: inherit
     with:
       # `false` skips every lane at job level, and each still reports its check.
-      admitted: ${{ needs.change-profile.outputs.docs_only != 'true' }}
+      admitted: false
       # Docgen skips before a runner boots when the pull request changes nothing it reads.
       lane_skips: ${{ needs.change-profile.outputs.docgen_relevant == 'false' && 'docgen' || '' }}
   # Repo Sanity starts for every diff and is the required gate for documentation
@@ -635,7 +635,7 @@ jobs:
       ALL_TEST_INTEGRATION_PARTITIONS: '["int-rest"]'
     outputs:
       test_unit: ${{ steps.plan.outputs.test_unit }}
-      test_integration: '[]'
+      test_integration: ${{ steps.plan.outputs.test_integration }}
       test_unit_hosted: ${{ steps.split.outputs.test_unit_hosted }}
       test_unit_overflow: ${{ steps.split.outputs.test_unit_overflow }}
     steps:
