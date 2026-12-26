@@ -98,7 +98,7 @@ import { provideYeetHeadMoveClassifier } from "./HeadMove.ts";
 import { MergeGateCheckRun, mergeGateGoodConclusion } from "./MergeGate.schemas.ts";
 import { readYeetReviewWindow, renderYeetReviewWindow, YeetReviewWindow } from "./ReviewWindow.ts";
 import { readYeetRulesetRequiredContexts } from "./Settle.ts";
-import { broadcastPacketSiblings } from "./Siblings.ts";
+import { tellPacketSiblings } from "./Siblings.ts";
 import {
   readSquashCommitlint,
   renderSquashCommitlintVerdict,
@@ -2020,10 +2020,7 @@ const runMergeGateStack = Effect.fnUntraced(function* (
   // B2 (2026-11-05), once per layer the stack merge landed.
   yield* Effect.forEach(
     O.getOrElse(O.fromUndefinedOr(executed.layers), A.empty<YeetStackMergedLayer>),
-    (layer) =>
-      broadcastPacketSiblings(context, layer.prNumber, layer.mergeSha).pipe(
-        Effect.catch(warnAfterMerge("the packet sibling broadcast"))
-      ),
+    (layer) => tellPacketSiblings(context, layer.prNumber, layer.mergeSha),
     { concurrency: 1, discard: true }
   );
   return top;
@@ -2074,9 +2071,7 @@ const runMergeGateAsGhLogin = Effect.fnUntraced(function* (context: RepoRunConte
     yield* cancelMergedHeadRuns(decision.headSha);
   }
   // B2 (2026-11-05): every open PR on a goal packet this merge touched is told to merge main now.
-  yield* broadcastPacketSiblings(context, merged.prNumber, merged.mergeSha).pipe(
-    Effect.catch(warnAfterMerge("the packet sibling broadcast"))
-  );
+  yield* tellPacketSiblings(context, merged.prNumber, merged.mergeSha);
   return decision;
 });
 

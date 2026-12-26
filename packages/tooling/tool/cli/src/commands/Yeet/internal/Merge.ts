@@ -45,6 +45,7 @@ import { renderYeetMergeSettlement, settleYeetMerge, YeetMergeSettlement } from 
 import { provideYeetGhLogin, withYeetGithubCredentialHint } from "./GhOps.ts";
 import { provideYeetHeadMoveClassifier } from "./HeadMove.ts";
 import { readYeetReviewWindow, renderYeetReviewWindow } from "./ReviewWindow.ts";
+import { tellPacketSiblings } from "./Siblings.ts";
 import {
   readSquashCommitlintForPullRequest,
   renderSquashCommitlintVerdict,
@@ -253,7 +254,7 @@ const readMergeRefusal = Effect.fn("Yeet.readMergeRefusal")(function* (
  * @param pinnedHead - The head the merge is pinned to; GitHub refuses it if the head moved.
  * @param linted - The squash message whose commitlint verdict admitted the merge; sent verbatim.
  * @param options - Confirmation poll budget; defaults to {@link defaultMergePrOptions}.
- * @returns The confirmed pull request view.
+ * @returns The confirmed pull request view and the squash commit it merged as.
  * @category workflows
  * @since 0.0.0
  */
@@ -262,7 +263,7 @@ export const mergeYeetPullRequestAtHead = Effect.fn("Yeet.mergePullRequestAtHead
   pinnedHead: string,
   linted: SquashCommitMessage,
   options: MergePrOptions = defaultMergePrOptions
-): Effect.fn.Return<GhPrView, YeetCommandError, YeetGithubServices> {
+): Effect.fn.Return<GhPrView & { readonly mergeSha: string }, YeetCommandError, YeetGithubServices> {
   const mergeCommand = `gh api -X PUT repos/{owner}/{repo}/pulls/${pullRequestNumber}/merge-async -f sha=${pinnedHead}`;
   const refused = (message: string, cause?: unknown) =>
     YeetCommandError.make({
@@ -293,9 +294,10 @@ export const mergeYeetPullRequestAtHead = Effect.fn("Yeet.mergePullRequestAtHead
     return yield* refused(renderYeetMergeSettlement(settled));
   }
   yield* Console.log(`[yeet] #${pullRequestNumber}: ${renderYeetMergeSettlement(settled)}`);
-  return yield* confirmMerged(pullRequestNumber).pipe(
+  const view = yield* confirmMerged(pullRequestNumber).pipe(
     Effect.retry({ times: options.pollAttempts, schedule: Schedule.spaced(options.pollInterval) })
   );
+  return { ...view, mergeSha: settled.sha };
 });
 
 /**
@@ -305,11 +307,12 @@ export const mergeYeetPullRequestAtHead = Effect.fn("Yeet.mergePullRequestAtHead
  *
  * The squash message is linted first, exactly as the merge will send it
  * (`<PR title> (#n)` plus the folded body); a failing verdict refuses before
- * anything is sent. Then three phases, in order and never reordered: the async
+ * anything is sent. Then four phases, in order and never reordered: the async
  * squash merge pinned to the viewed head (`PUT pulls/{n}/merge-async`, settled by
  * {@link settleYeetMerge}), which deletes no branch; a bounded poll
  * until the REST pull request read reports it merged; then
- * {@link executeSweep}, which owns every ref update and deletion under its own
+ * {@link tellPacketSiblings}, which asks every open pull request on the same goal
+ * packet to merge main and only warns when it fails; then {@link executeSweep}, which owns every ref update and deletion under its own
  * worktree-aware safety rails. A merge that cannot be confirmed fails here, so no
  * deletion is ever attempted against an unconfirmed merge. A pull request in a
  * native stack whose merge would land anything but itself, or whose stack cannot
@@ -408,6 +411,12 @@ export const mergePr = Effect.fn("Yeet.mergePr")(function* (
   }
   const confirmed = yield* mergeYeetPullRequestAtHead(view.number, pinnedHead.value, squash.message, options).pipe(
     provideYeetGhLogin(context.repoRoot)
+  );
+  yield* tellPacketSiblings(context, confirmed.number, confirmed.mergeSha).pipe(
+    provideYeetGhLogin(context.repoRoot),
+    Effect.catch((error) =>
+      Console.error(`[yeet] warning: no GitHub login for the packet sibling broadcast; continuing: ${error.message}`)
+    )
   );
 
   return MergeOutcome.make({
