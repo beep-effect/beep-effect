@@ -56,7 +56,7 @@ const download = Effect.fn("VersionSync.download")(function* (url: string, file:
  * console.log(lookup)
  * ```
  *
- * @param version - The Bun version.
+ * @param version - Release to look up, such as `1.5.0`.
  * @returns The 64 hexadecimal digits listed for `bun-linux-x64.zip`.
  * @category use-cases
  * @since 0.0.0
@@ -82,7 +82,7 @@ export const bunChecksum = Effect.fn("VersionSync.bunChecksum")(function* (versi
  * console.log(lookup)
  * ```
  *
- * @param version - The `effect` version.
+ * @param version - Release to look up, such as `4.2.2`.
  * @returns The 40 hexadecimal digits GitHub gives for the release tag.
  * @category use-cases
  * @since 0.0.0
