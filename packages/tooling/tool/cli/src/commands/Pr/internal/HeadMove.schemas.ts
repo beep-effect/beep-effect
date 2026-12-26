@@ -25,7 +25,7 @@ const $I = $RepoCliId.create("commands/Yeet/internal/HeadMove.schemas");
  * **Example** (YeetHeadMoveChange evidence)
  *
  * ```ts
- * import { YeetHeadMoveChange } from "@beep/repo-cli/test/Yeet"
+ * import { YeetHeadMoveChange } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * console.log(YeetHeadMoveChange.is.patch("patch")) // true
  * ```
  *
@@ -53,7 +53,7 @@ export type YeetHeadMoveChange = typeof YeetHeadMoveChange.Type;
  * **Example** (YeetHeadMoveRequest evidence)
  *
  * ```ts
- * import { YeetHeadMoveRequest } from "@beep/repo-cli/test/Yeet"
+ * import { YeetHeadMoveRequest } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * const request = YeetHeadMoveRequest.make({ before: "b", after: "a", base: "s" })
  * console.log(request.base) // "s"
  * ```
@@ -73,7 +73,7 @@ export class YeetHeadMoveRequest extends S.Opaque<YeetHeadMoveRequest, { readonl
  * **Example** (YeetHeadMoveUnchanged evidence)
  *
  * ```ts
- * import { YeetHeadMoveUnchanged } from "@beep/repo-cli/test/Yeet"
+ * import { YeetHeadMoveUnchanged } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * console.log(YeetHeadMoveUnchanged.make({ before: "b", after: "a", base: "s", commits: 1 }).commits) // 1
  * ```
  *
@@ -97,7 +97,7 @@ export class YeetHeadMoveUnchanged extends S.Opaque<YeetHeadMoveUnchanged, { rea
  * **Example** (YeetHeadMoveChanged evidence)
  *
  * ```ts
- * import { YeetHeadMoveChanged } from "@beep/repo-cli/test/Yeet"
+ * import { YeetHeadMoveChanged } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * console.log(YeetHeadMoveChanged.make({ before: "b", after: "a", base: "s", change: "patch", detail: "x" }).change) // "patch"
  * ```
  *
@@ -118,7 +118,7 @@ export class YeetHeadMoveChanged extends S.Opaque<YeetHeadMoveChanged, { readonl
  * **Example** (YeetHeadMoveUnknown evidence)
  *
  * ```ts
- * import { YeetHeadMoveUnknown } from "@beep/repo-cli/test/Yeet"
+ * import { YeetHeadMoveUnknown } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * console.log(YeetHeadMoveUnknown.make({ before: "b", after: "a", reason: "missing object" })._tag) // "unknown"
  * ```
  *
@@ -137,7 +137,7 @@ export class YeetHeadMoveUnknown extends S.Opaque<YeetHeadMoveUnknown, { readonl
  * **Example** (YeetHeadMove evidence)
  *
  * ```ts
- * import { YeetHeadMove } from "@beep/repo-cli/test/Yeet"
+ * import { YeetHeadMove } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * console.log(YeetHeadMove.guards.unknown({ _tag: "unknown", before: "b", after: "a", reason: "missing" })) // true
  * ```
  *
@@ -161,7 +161,7 @@ export type YeetHeadMove = typeof YeetHeadMove.Type;
  * **Example** (YeetBaseMergeUnchanged evidence)
  *
  * ```ts
- * import { YeetBaseMergeUnchanged } from "@beep/repo-cli/test/Yeet"
+ * import { YeetBaseMergeUnchanged } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * const proof = YeetBaseMergeUnchanged.make({ before: "b", after: "h", base: "s", merged: "m" })
  * console.log(proof.merged) // "m"
  * ```
@@ -193,7 +193,7 @@ export class YeetBaseMergeUnchanged extends S.Opaque<YeetBaseMergeUnchanged, { r
  * **Example** (YeetBaseMerge evidence)
  *
  * ```ts
- * import { YeetBaseMerge } from "@beep/repo-cli/test/Yeet"
+ * import { YeetBaseMerge } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * console.log(YeetBaseMerge.guards.unknown({ _tag: "unknown", before: "b", after: "h", reason: "shallow" })) // true
  * ```
  *

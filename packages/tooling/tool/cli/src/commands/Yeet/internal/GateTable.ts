@@ -56,15 +56,20 @@ import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { GithubCommitStatusRecord, GithubRest } from "../../../internal/github/index.ts";
+import { provideYeetHeadMoveClassifier } from "../../Pr/internal/HeadMove.ts";
+import { MERGE_GATE_OWNER_HOLD_LABEL, mergeGateLatestRunPerName } from "../../Pr/internal/MergeDecision.ts";
+import { MergeGateCheckRun, mergeGateGoodConclusion } from "../../Pr/internal/MergeGate.schemas.ts";
+import { readYeetReviewWindow, YeetReviewWindow } from "../../Pr/internal/ReviewWindow.ts";
+import {
+  gateCountsCheck,
+  HeadWorkflowSuitesField,
+  headWorkflowSuites,
+  hiddenRequiredChecksOf,
+} from "../../Pr/internal/SuiteShadow.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { provideYeetGhLogin, yeetGithubFailure } from "./GhOps.ts";
 import { hydrateYeetReadOnlyContext } from "./Handler.ts";
-import { provideYeetHeadMoveClassifier } from "./HeadMove.ts";
-import { MergeGateCheckRun } from "./MergeGate.schemas.ts";
-import { MERGE_GATE_OWNER_HOLD_LABEL, mergeGateGoodConclusion, mergeGateLatestRunPerName } from "./MergeGate.ts";
-import { readYeetReviewWindow, YeetReviewWindow } from "./ReviewWindow.ts";
 import { yeetStackRulesBranch } from "./Stack.ts";
-import { gateCountsCheck, HeadWorkflowSuitesField, headWorkflowSuites, hiddenRequiredChecksOf } from "./SuiteShadow.ts";
 import type { Git } from "@beep/git/Git";
 import type { Repo } from "@beep/github/Repo";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -73,7 +78,7 @@ import type * as Path from "effect/Path";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { GithubCheckRunRecord, GithubPullRequestRecord } from "../../../internal/github/index.ts";
 import type { RepoRunContext } from "../../../internal/repo-run/index.ts";
-import type { HeadCheckVerdict, HiddenRequiredCheck, HiddenRequiredState } from "./SuiteShadow.ts";
+import type { HeadCheckVerdict, HiddenRequiredCheck, HiddenRequiredState } from "../../Pr/internal/SuiteShadow.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/GateTable");
 

@@ -5,7 +5,7 @@
  */
 import { Git } from "@beep/git/Git";
 import { $RepoCliId } from "@beep/identity/packages";
-import { runFoldedStdout } from "@beep/repo-cli-kit/process/StepExec";
+import { formatCommandLine, runFoldedStdout } from "@beep/repo-cli-kit/process/StepExec";
 import { guardLiteralArg } from "@beep/repo-utils";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
@@ -21,8 +21,7 @@ import * as PlatformError from "effect/PlatformError";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { YeetCommandError } from "../Yeet.errors.ts";
-import { runGitFoldedStdout } from "./GitExec.ts";
+import { PrError } from "../Pr.errors.ts";
 import {
   YeetBaseMergeUnchanged,
   YeetHeadMoveChanged,
@@ -30,6 +29,7 @@ import {
   YeetHeadMoveUnknown,
 } from "./HeadMove.schemas.ts";
 import { finalCheckPatchIdentityDigest, PATCH_IDENTITY_DIFF_FLAGS } from "./PatchIdentity.ts";
+import type { RunFoldedStdoutOptions } from "@beep/repo-cli-kit/process/StepExec";
 import type * as DateTime from "effect/DateTime";
 import type { YeetBaseMerge, YeetHeadMove, YeetHeadMoveChange, YeetHeadMoveRequest } from "./HeadMove.schemas.ts";
 
@@ -90,9 +90,28 @@ const textFold = Effect.fn("Yeet.headMoveTextFold")((stdout: Stream.Stream<Uint8
     );
   })
 );
-const raw = Effect.fn("Yeet.headMoveRaw")((root: string, args: ReadonlyArray<string>) =>
-  runGitFoldedStdout(root, args, textFold)
-);
+const foldGit = Effect.fn("Yeet.headMoveFoldGit")(function* (
+  root: string,
+  args: ReadonlyArray<string>,
+  fold: RunFoldedStdoutOptions["fold"],
+  env?: RunFoldedStdoutOptions["env"]
+) {
+  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-22): the kit buffers decoded text and takes no environment per call
+  const result = yield* runFoldedStdout({
+    command: "git",
+    args,
+    cwd: root,
+    extendEnv: true,
+    stdin: "ignore",
+    env,
+    fold,
+  });
+  if (result.exitCode === 0) return result.value;
+  return yield* PrError.make({
+    message: `${formatCommandLine("git", args)} failed with exit code ${result.exitCode}.\n${result.stderr}`,
+  });
+});
+const raw = Effect.fn("Yeet.headMoveRaw")((root: string, args: ReadonlyArray<string>) => foldGit(root, args, textFold));
 const read = Effect.fn("Yeet.headMoveRead")((root: string, args: ReadonlyArray<string>) =>
   raw(root, args).pipe(Effect.map(Str.trim))
 );
@@ -143,17 +162,7 @@ const fetchObjects = Effect.fn("Yeet.headMoveFetchObjects")(function* (root: str
   // KEEP (D-22): `Git.fetch` takes one ref and no `--no-auto-maintenance`, and the kit reads its environment
   // once at `make`, so it cannot pass this fetch's per-call `GIT_TERMINAL_PROMPT` and BatchMode
   // `GIT_SSH_COMMAND`.
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-22), reason above
-  const result = yield* runFoldedStdout({
-    command: "git",
-    args,
-    cwd: root,
-    extendEnv: true,
-    stdin: "ignore",
-    env: { GIT_TERMINAL_PROMPT: "0", ...sshEnv },
-    fold: textFold,
-  }).pipe(Effect.timeout("60 seconds"));
-  if (result.exitCode !== 0) return yield* YeetCommandError.new("Head-move object fetch failed.")(result.stderr);
+  yield* foldGit(root, args, textFold, { GIT_TERMINAL_PROMPT: "0", ...sshEnv }).pipe(Effect.timeout("60 seconds"));
 });
 // Step 10 runs first. The object probes run on `Git.refExists` (`cat-file -e`, W8, SPEC D-22); a
 // failed probe reads as missing, as the capture it replaces did. An object this process already tried
@@ -178,12 +187,7 @@ const ensureObjects = Effect.fn("Yeet.headMoveEnsureObjects")(function* (root: s
       git.refExists(root, `${sha}^{commit}`).pipe(
         Effect.filterOrFail(
           (exists) => exists,
-          () =>
-            YeetCommandError.make({
-              message: `Head-move object ${sha} is still missing after the fetch.`,
-              command: `git cat-file -e ${sha}^{commit}`,
-              exitCode: 1,
-            })
+          () => PrError.make({ message: `Head-move object ${sha} is still missing after the fetch.` })
         )
       ),
     { concurrency: 1 }
@@ -335,7 +339,7 @@ const rawEntries = Effect.fn("Yeet.headMoveRawEntries")(function* (root: string,
 // delta copies bytes by offset and would miss a base change to the bytes around the edit.
 // `--literal-pathspecs` keeps a path such as `:(top)a` from being read as pathspec magic.
 const patchDigest = Effect.fn("Yeet.headMovePatchDigest")((root: string, range: PatchRange, path: string) =>
-  runGitFoldedStdout(
+  foldGit(
     root,
     ["--literal-pathspecs", "diff", ...PATCH_IDENTITY_DIFF_FLAGS, range.from, range.to, "--", path],
     finalCheckPatchIdentityDigest
@@ -521,8 +525,7 @@ const classifyBaseMergeKnown = Effect.fn("Yeet.headMoveClassifyBaseMergeKnown")(
   yield* ensureObjects(root, request);
   // A shallow boundary hides parents and merge bases, so the identity cannot be established.
   const shallow = yield* git.isShallow(root);
-  if (shallow)
-    return yield* YeetCommandError.make({ message: "Base-merge evidence needs a full history.", exitCode: 1 });
+  if (shallow) return yield* PrError.make({ message: "Base-merge evidence needs a full history." });
   const parents = yield* readParents(root, request.after);
   yield* requireStep(baseMergeShape(request, parents));
   // In bounds by construction: the shape step requires two parents.
@@ -574,7 +577,8 @@ const unknownMove = (request: YeetHeadMoveRequest) =>
  * **Example** (Classify with deterministic evidence)
  *
  * ```ts
- * import { YeetHeadMoveClassifier, YeetHeadMoveRequest, YeetHeadMoveUnknown, layerYeetHeadMoveClassifierTest } from "@beep/repo-cli/test/Yeet"
+ * import { YeetHeadMoveClassifier, layerYeetHeadMoveClassifierTest } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
+ * import { YeetHeadMoveRequest, YeetHeadMoveUnknown } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * import * as Effect from "effect/Effect"
  * const layer = layerYeetHeadMoveClassifierTest((request) => YeetHeadMoveUnknown.make({ ...request, reason: "unavailable" }))
  * const verdict = YeetHeadMoveClassifier.use((classifier) => classifier.classify(YeetHeadMoveRequest.make({ before: "b", after: "a", base: "s" }))).pipe(Effect.provide(layer))
@@ -598,7 +602,7 @@ export class YeetHeadMoveClassifier extends Context.Service<
    * **Example** (Build a checkout classifier)
    *
    * ```ts
-   * import { YeetHeadMoveClassifier } from "@beep/repo-cli/test/Yeet"
+   * import { YeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
    * console.log(YeetHeadMoveClassifier.layer("/repo"))
    * ```
    * @param repoRoot - Checkout whose objects and identity supply the evidence.
@@ -687,7 +691,8 @@ const fixtureMissing =
  * **Example** (Return unreadable evidence)
  *
  * ```ts
- * import { layerYeetHeadMoveClassifierTest, YeetHeadMoveUnknown } from "@beep/repo-cli/test/Yeet"
+ * import { layerYeetHeadMoveClassifierTest } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
+ * import { YeetHeadMoveUnknown } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * console.log(layerYeetHeadMoveClassifierTest((request) => YeetHeadMoveUnknown.make({ ...request, reason: "fixture" })))
  * ```
  * @param lookup - Deterministic request-to-verdict function.
@@ -709,7 +714,8 @@ export const layerYeetHeadMoveClassifierTest = (lookup: (request: YeetHeadMoveRe
  * **Example** (Refuse every base merge)
  *
  * ```ts
- * import { layerYeetBaseMergeClassifierTest, YeetHeadMoveChanged } from "@beep/repo-cli/test/Yeet"
+ * import { layerYeetBaseMergeClassifierTest } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
+ * import { YeetHeadMoveChanged } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
  * const layer = layerYeetBaseMergeClassifierTest((request) =>
  *   YeetHeadMoveChanged.make({ ...request, change: "merge-conflict", detail: "fixture" })
  * )
@@ -728,7 +734,7 @@ export const layerYeetBaseMergeClassifierTest = (lookup: (request: YeetHeadMoveR
  *
  * **Example** (Build a provision function)
  * ```ts
- * import { provideYeetHeadMoveClassifier } from "@beep/repo-cli/test/Yeet"
+ * import { provideYeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
  * console.log(typeof provideYeetHeadMoveClassifier("/repo")) // "function"
  * ```
  * @param repoRoot - Checkout used when no classifier is already provided.

@@ -17,8 +17,8 @@ import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
+import { YeetReviewWindow } from "../../Pr/internal/ReviewWindow.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
-import { YeetReviewWindow } from "./ReviewWindow.ts";
 import { YeetWatchCheck } from "./WatchStream.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/Status.schemas");
