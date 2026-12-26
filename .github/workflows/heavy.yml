@@ -201,11 +201,8 @@ jobs:
               run_lane ci lane "${{ env.BEEP_CI_LANE_ID }}" "${shape_args[@]}"
               ;;
             lint-policy)
-              # Perf audit K1: pull requests run the changed scope, which
-              # `beep lint policy --affected` widens to the full sweep when the
-              # change set escalates it; pushes get no affected shape and run
-              # --full. A PR checkout whose CLI predates the affected lane
-              # body accepts these flags and still runs --full.
+              # Pull requests run the changed scope: every root policy task, and the
+              # deprecated-API lint on the affected packages. Pushes run --full.
               run_lane ci lane "${{ env.BEEP_CI_LANE_ID }}" "${shape_args[@]}"
               ;;
             docgen)
