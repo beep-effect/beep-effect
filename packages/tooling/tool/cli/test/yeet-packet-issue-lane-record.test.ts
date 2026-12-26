@@ -179,6 +179,9 @@ describe("yeet packet issue lane record", () => {
   it("uses diagnostic order rather than catalog order within an uncollected lane", () => {
     const hint = knownSubLaneHintFromOutput("typos finished\nrepo-sanity:tsconfig-sync failed");
     expect(O.getOrThrow(hint)).toMatchObject({ category: "repo-law", subCategory: "tsconfig-sync" });
+
+    const reversed = knownSubLaneHintFromOutput("repo-sanity:tsconfig-sync finished\ntypos failed");
+    expect(O.getOrThrow(reversed)).toMatchObject({ category: "lint-tool", subCategory: "typos" });
   });
 
   it("does not infer a failed lane from passing siblings when the record is missing", () => {
