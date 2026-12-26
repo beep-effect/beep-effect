@@ -328,6 +328,7 @@ describe("lane-run hint helpers", () => {
       )
     );
     assertNone(laneOutputSegment(fullProofOutput, "quality:docgen", siblings));
+    assertNone(laneOutputSegment(undefined, "quality:docgen", siblings));
   });
 
   it("cuts a segment at a sibling launch line when the lane never printed an outcome", () => {
