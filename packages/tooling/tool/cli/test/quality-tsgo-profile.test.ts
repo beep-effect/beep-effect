@@ -2,7 +2,7 @@ import {
   collectTsconfigInheritanceDiagnosticsForTesting,
   collectTsgoPluginProfileDiagnosticsForTesting,
 } from "@beep/repo-cli/commands/Quality/Quality.command";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@effect/vitest";
 
 const BaseDiagnosticSeverity = {
   missedPipeableOpportunity: "error",

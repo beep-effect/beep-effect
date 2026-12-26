@@ -77,7 +77,6 @@ import { ChangeAtomKind, RouteSentinel } from "../../Ci/Route.schemas.ts";
 import { ChangeClassifier, ClassifyInput } from "../../Ci/Route.service.ts";
 import { ChangeClassifierLive } from "../../Ci/RouteClassify.ts";
 import { routeFootprintCanonicalJson, routeLaneDecision } from "../../Ci/RouteFootprints.ts";
-import { isEffectVitestScopePath } from "../../Lint/Lint.schemas.ts";
 import { CoverageSelectedScope } from "../../Quality/internal/CoverageScope.ts";
 import {
   hasReusableLaneProof,
@@ -890,22 +889,6 @@ const workerStep =
         })
       : entry;
 
-const FINAL_CHECK_EFFECT_VITEST_FILES_CONTEXT =
-  "Heavy / Lint Policy (lint:effect-vitest over the diff's test files; the rest of Lint Policy is hosted-only on worker)";
-
-const effectVitestFilesStep = (cwd: string, files: A.NonEmptyReadonlyArray<string>): FinalCheckPlannedStep =>
-  FinalCheckPlannedStep.make({
-    gate: "lint",
-    hostedContext: FINAL_CHECK_EFFECT_VITEST_FILES_CONTEXT,
-    takesHostSlot: false,
-    step: QualityTaskStep.make({
-      label: "final-check:lint:effect-vitest-files",
-      command: "bun",
-      args: ["run", "beep", "lint", "effect-vitest", ...A.flatMap(files, (file) => ["--files", file])],
-      cwd,
-    }),
-  });
-
 /**
  * Narrow the planned steps to what the compute profile may run locally.
  *
@@ -915,10 +898,7 @@ const effectVitestFilesStep = (cwd: string, files: A.NonEmptyReadonlyArray<strin
  * decision lives here rather than in `beep ci lane` because hosted runners
  * execute that same lane and must keep the full scan. With `--force-local` on
  * `worker`, coverage runs its prebuild, shards and Turbo graph one task at a
- * time (`--concurrency=1`). Lint Policy never
- * runs on `worker`, so the `lint` gate gains `lint effect-vitest --files` over
- * the diff's files in the effect-vitest scope: the part of Lint Policy that
- * costs one syntax parse per file. `workstation` keeps the plan unchanged.
+ * time (`--concurrency=1`). `workstation` keeps the plan unchanged.
  *
  * **Example** (Route repo-sanity to hosted CI)
  *
@@ -936,8 +916,8 @@ const effectVitestFilesStep = (cwd: string, files: A.NonEmptyReadonlyArray<strin
  * console.log(O.isNone(step)) // true
  * ```
  *
- * @param input - The planned steps, the resolved profile, whether
- *   `--force-local` was passed, and the diff's added or modified files.
+ * @param input - The planned steps, the resolved profile and whether
+ *   `--force-local` was passed.
  * @returns The steps to run on this host, in plan order.
  * @category policies
  * @since 0.0.0
@@ -946,26 +926,16 @@ export const routeFinalCheckStepsForProfile = ({
   planned,
   profile,
   forceLocal,
-  changedFiles = [],
 }: {
   readonly planned: ReadonlyArray<FinalCheckPlannedStep>;
   readonly profile: ComputeProfile;
   readonly forceLocal: boolean;
-  readonly changedFiles?: ReadonlyArray<string>;
 }): ReadonlyArray<FinalCheckPlannedStep> => {
   if (profile !== "worker") return planned;
-  const routed = A.map(
+  return A.map(
     A.filter(planned, (entry) => entry.gate !== "repo-sanity"),
     workerStep(forceLocal)
   );
-  const lastLint = A.findLastIndex(routed, (entry) => entry.gate === "lint");
-  return A.match(A.filter(changedFiles, isEffectVitestScopePath), {
-    onEmpty: () => routed,
-    onNonEmpty: (files) =>
-      A.flatMap(routed, (entry, index) =>
-        O.contains(lastLint, index) ? [entry, effectVitestFilesStep(entry.step.cwd, files)] : [entry]
-      ),
-  });
 };
 
 /**
@@ -2116,7 +2086,6 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
       ),
       profile: computeProfile,
       forceLocal: options.forceLocal,
-      changedFiles,
     });
   const planningWidths = options.dryRun
     ? resolveLiveQualityConcurrencyPlan(undefined, false)

@@ -24,9 +24,7 @@ const $I = $RepoCliId.create("internal/repo-run/GateRoute.schemas");
  *
  * **Details**
  *
- * The first nine ids are the `yeet final-check` gate families;
- * `effect-vitest-files` is the scoped `lint effect-vitest --files` replay a
- * worker runs over the diff's test files while Lint Policy is deferred.
+ * The ids are the `yeet final-check` gate families.
  *
  * **Example** (Recognize a gate route id)
  *
@@ -50,7 +48,6 @@ export const GateRouteId = LiteralKit([
   "doctest",
   "fallow",
   "coverage",
-  "effect-vitest-files",
 ]).pipe(
   $I.annoteSchema("GateRouteId", {
     description: "A gate family routed by compute profile.",
@@ -125,9 +122,6 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
   doctest: hostedOnlyOnWorker,
   fallow: hostedOnlyOnWorker,
   coverage: hostedOnlyOnWorker,
-  // One syntax-only parse per test file of the diff (0.5 s, 166 MB on dankserver, 2026-11-13):
-  // the cheap part of Lint Policy a worker can see before hosted CI.
-  "effect-vitest-files": everywhereLocal,
 };
 
 /**
@@ -135,8 +129,8 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
  *
  * **Details**
  *
- * On `worker`, `expectation-rewrite`, package-scoped `lint`
- * and `effect-vitest-files` stay local; `cheap-gates`, `lint-policy`, `check`, `docgen`, `fallow`,
+ * On `worker`, `expectation-rewrite` and package-scoped `lint`
+ * stay local; `cheap-gates`, `lint-policy`, `check`, `docgen`, `fallow`,
  * `repo-sanity` and `coverage` are hosted-only. On `workstation` every
  * gate is local. The table is built from a total record, so a new
  * {@link GateRouteId} without a row fails to compile.

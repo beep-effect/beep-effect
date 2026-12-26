@@ -1,0 +1,12 @@
+{
+  "$schema": "https://v2-11-17.turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.oxlintrc.json"]
+    },
+    "coverage": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.oxlintrc.json"]
+    }
+  }
+}
