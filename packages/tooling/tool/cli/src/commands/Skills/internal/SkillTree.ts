@@ -39,10 +39,14 @@ class SkillFile extends S.Opaque<SkillFile, { readonly brand: unique symbol }>()
 const textEncoder = new TextEncoder();
 const decodeSha256HexFromBytes = S.decodeUnknownEffect(Sha256HexFromBytes);
 
-const hashBytes = (bytes: Uint8Array, label: string): Effect.Effect<Sha256Hex, SkillsCommandError, Digest.Digest> =>
-  decodeSha256HexFromBytes(bytes).pipe(
+const hashBytes = Effect.fn("SkillTree.hashBytes")(function* (
+  bytes: Uint8Array,
+  label: string
+): Effect.fn.Return<Sha256Hex, SkillsCommandError, Digest.Digest> {
+  return yield* decodeSha256HexFromBytes(bytes).pipe(
     SkillsCommandError.mapError(`Failed to compute the SHA-256 digest of ${label}.`, label)
   );
+});
 
 const readSkillFiles = Effect.fn("SkillTree.readSkillFiles")(function* (
   skillDir: string,

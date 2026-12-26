@@ -182,6 +182,7 @@ const checkLock = Effect.fn("Skills.checkLock")(function* (
     drift: stale ? [`${SKILLS_LOCK_PATH} is not the text its skill files give`] : drift,
     lost: [...unrecorded, ...dropped, ...absent],
     rendered,
+    text,
     unlisted,
   };
 });
@@ -213,26 +214,48 @@ const writeMirror = Effect.fn("Skills.writeMirror")(function* (repoRoot: string)
 });
 
 const replaceFiles = Effect.fn("Skills.replaceFiles")(function* (
-  files: ReadonlyArray<readonly [file: string, target: string, text: string]>
+  files: ReadonlyArray<{
+    readonly file: string;
+    readonly target: string;
+    readonly was: string;
+    readonly text: string;
+  }>
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const drafts = yield* Effect.forEach(
     files,
-    Effect.fnUntraced(function* ([file, target, text]) {
+    Effect.fnUntraced(function* ({ file, target, text }) {
       const directory = path.dirname(target);
       const folder = yield* fs
         .makeTempDirectoryScoped({ directory, prefix: ".skills-" })
         .pipe(SkillsCommandError.mapError(`Failed to write ${file}.`, target));
       const draft = path.join(folder, path.basename(target));
-      yield* fs.writeFileString(draft, text).pipe(SkillsCommandError.mapError(`Failed to write ${file}.`, target));
-      return [file, target, draft] as const;
+      yield* fs.writeFileString(draft, text).pipe(
+        Effect.andThen(fs.stat(target)),
+        Effect.flatMap(({ mode }) => fs.chmod(draft, mode & 0o777)),
+        SkillsCommandError.mapError(`Failed to write ${file}.`, target)
+      );
+      return { file, target, draft };
     }),
     { concurrency: 1 }
   );
   yield* Effect.forEach(
+    files,
+    Effect.fnUntraced(function* ({ file, target, was }) {
+      const now = yield* fs.readFileString(target).pipe(SkillsCommandError.mapError(`Failed to read ${file}.`, target));
+      if (now !== was) {
+        return yield* SkillsCommandError.make({
+          file: target,
+          message: `${file} was edited while this command ran, so nothing was replaced. Run it again.`,
+        });
+      }
+    }),
+    { concurrency: 1, discard: true }
+  );
+  yield* Effect.forEach(
     drafts,
-    ([file, target, draft]) =>
+    ({ draft, file, target }) =>
       fs.rename(draft, target).pipe(SkillsCommandError.mapError(`Failed to replace ${file}.`, target)),
     { concurrency: 1, discard: true }
   );
@@ -307,7 +330,9 @@ const driftRefusal = (lock: CheckedLock, driftCount: number, write: boolean): O.
  * unlisted folder as `local`, which it prints. It writes nothing while a front
  * matter issue is open or while the lock would lose the record of a locked
  * skill: an entry with files goes only when its folder is gone, no unlisted
- * folder is there and {@link LockedSkill} no longer names it.
+ * folder is there and {@link LockedSkill} no longer names it. A replaced file
+ * keeps its permissions, and `write` replaces nothing when the lock or the Codex
+ * settings changed while it ran.
  *
  * **Example** (Build the check)
  *
@@ -367,8 +392,8 @@ export const checkSkills = Effect.fn("Skills.checkSkills")(function* (
     return yield* refusal.value;
   }
   yield* replaceFiles([
-    [SKILLS_LOCK_PATH, lockPath, lock.rendered],
-    [CODEX_CONFIG_PATH, configPath, desiredConfig],
+    { file: SKILLS_LOCK_PATH, target: lockPath, was: lock.text, text: lock.rendered },
+    { file: CODEX_CONFIG_PATH, target: configPath, was: config, text: desiredConfig },
   ]);
   if (!mirrored) {
     yield* writeMirror(repoRoot);

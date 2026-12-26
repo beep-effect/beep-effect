@@ -555,6 +555,48 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
     })
   );
 
+  it.effect.each([{ file: LOCK }, { file: CONFIG }])("replaces nothing when $file is saved meanwhile", ({ file }) =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* writeProjectFile(root, ".claude/skills/gamma/SKILL.md", skillText("gamma"));
+      const before = yield* Effect.forEach([LOCK, CONFIG], (name) => readProjectFile(root, name), { concurrency: 1 });
+      const original = yield* readProjectFile(root, file);
+      const saved = `${original}\n`;
+      const savedMeanwhile = FileSystem.FileSystem.of({
+        ...fs,
+        makeTempDirectoryScoped: (options) =>
+          fs.writeFileString(`${root}/${file}`, saved).pipe(Effect.andThen(fs.makeTempDirectoryScoped(options))),
+      });
+
+      const error = yield* checkSkills(root, true).pipe(
+        Effect.provideService(FileSystem.FileSystem, savedMeanwhile),
+        Effect.flip
+      );
+
+      expect(error.message).toContain(`${file} was edited while this command ran`);
+      const after = yield* Effect.forEach([LOCK, CONFIG], (name) => readProjectFile(root, name), { concurrency: 1 });
+      expect(after).toEqual(A.map(before, (text, index) => ([LOCK, CONFIG][index] === file ? saved : text)));
+    })
+  );
+
+  it.effect("keeps the permissions of the files it replaces", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* writeProjectFile(root, ".claude/skills/gamma/SKILL.md", skillText("gamma"));
+      yield* fs.chmod(`${root}/${CONFIG}`, 0o600);
+      yield* fs.chmod(`${root}/${LOCK}`, 0o640);
+
+      yield* checkSkills(root, true);
+
+      const config = yield* fs.stat(`${root}/${CONFIG}`);
+      const lock = yield* fs.stat(`${root}/${LOCK}`);
+      expect(config.mode & 0o777).toBe(0o600);
+      expect(lock.mode & 0o777).toBe(0o640);
+    })
+  );
+
   it.effect("names every front matter issue, advises on a long file and writes nothing", () =>
     Effect.gen(function* () {
       const root = yield* currentRepository;
