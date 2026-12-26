@@ -203,6 +203,12 @@ jobs:
           echo "verdict=skip-satisfied" >> "$GITHUB_OUTPUT"
           echo "admitted=false" >> "$GITHUB_OUTPUT"
 
+      # check.yml says why.
+      - name: Give up on an unanswered connection after 20 seconds
+        if: env.ADMISSION_LABEL_EVENT == 'true'
+        continue-on-error: true
+        run: sudo -n sysctl -w net.ipv4.tcp_syn_retries=3
+
       - name: Checkout repository
         id: checkout
         if: env.ADMISSION_LABEL_EVENT == 'true'

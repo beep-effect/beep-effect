@@ -44,6 +44,15 @@ jobs:
       sast_relevant: ${{ steps.profile.outputs.sast_relevant }}
       security_relevant: ${{ steps.profile.outputs.security_relevant }}
     steps:
+      # When GitHub does not answer, Linux keeps trying to connect for 134
+      # seconds. With three retries it gives up after 20, and the checkout
+      # then tries again.
+      - &connect-limit
+        name: Give up on an unanswered connection after 20 seconds
+        if: runner.environment == 'github-hosted'
+        continue-on-error: true
+        run: sudo -n sysctl -w net.ipv4.tcp_syn_retries=3
+
       - name: Checkout repository
         id: checkout
         # A checkout takes 10 seconds, but about one in 140 sat on a slow
@@ -88,6 +97,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      - *connect-limit
       - name: Checkout repository
         id: checkout
         continue-on-error: true
@@ -140,6 +150,7 @@ jobs:
       # Heavy lanes that skip for a reason other than the route.
       lane_skips: ${{ steps.decide.outputs.lane_skips }}
     steps:
+      - *connect-limit
       - &checkout
         name: Checkout repository
         id: checkout
@@ -276,6 +287,7 @@ jobs:
       BEEP_CI_LANE_ID: repo-sanity
       BEEP_CI_LANE_NAME: Repo Sanity
     steps: &verification-steps
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -494,6 +506,7 @@ jobs:
       BEEP_CI_LANE_ID: docs-policy
       BEEP_CI_LANE_NAME: Docs Policy
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -562,6 +575,7 @@ jobs:
       matrix:
         partition: [lint-a, lint-b]
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -738,6 +752,7 @@ jobs:
       test_unit_hosted: ${{ steps.split.outputs.test_unit_hosted }}
       test_unit_overflow: ${{ steps.split.outputs.test_unit_overflow }}
     steps:
+      - *connect-limit
       - name: Checkout repository
         id: checkout
         if: github.event_name == 'pull_request' || vars.BEEP_SHARD_OVERFLOW == 'on'
@@ -944,6 +959,7 @@ jobs:
       matrix:
         partition: ${{ fromJSON(needs.test-plan.outputs.test_unit_hosted) }}
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -1196,6 +1212,7 @@ jobs:
       matrix:
         partition: ${{ fromJSON(needs.test-plan.outputs.test_integration) }}
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -1354,6 +1371,7 @@ jobs:
     permissions:
       contents: read
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -1518,6 +1536,7 @@ jobs:
       matrix:
         partition: [repo-cli-1, repo-cli-2, foundation, drivers-tooling, rest]
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -1652,6 +1671,7 @@ jobs:
     permissions:
       contents: read
     steps:
+      - *connect-limit
       - name: Checkout repository
         id: checkout
         continue-on-error: true
@@ -1844,6 +1864,7 @@ jobs:
     permissions:
       contents: read
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -1929,6 +1950,7 @@ jobs:
     permissions:
       contents: read
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -2040,6 +2062,7 @@ jobs:
     permissions:
       contents: read
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -2164,6 +2187,7 @@ jobs:
       contents: read
       actions: read
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
@@ -2220,6 +2244,7 @@ jobs:
     permissions:
       contents: read
     steps:
+      - *connect-limit
       - *checkout
       - *checkout-again
 
