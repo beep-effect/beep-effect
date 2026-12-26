@@ -258,23 +258,6 @@ export const VideoMimeTypeValues: typeof official.VideoMimeTypeValues = official
  */
 export const MiscMimeTypeValues: typeof official.MiscMimeTypeValues = official.MiscMimeTypeValues;
 
-/**
- * Official IANA media type entries grouped for schema category helpers.
- *
- * **Example** (Group MIME types by top level)
- *
- * ```ts import.meta.vitest name="Group MIME types by top level"
- * import { OfficialMimeTypeDataByTopLevel } from "@beep/data/MimeTypes"
- *
- * console.assert(OfficialMimeTypeDataByTopLevel.application["application/json"].name === "json")
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const OfficialMimeTypeDataByTopLevel: typeof official.OfficialMimeTypeDataByTopLevel =
-  official.OfficialMimeTypeDataByTopLevel;
-
 // -------------------------------------------------------------------------------------
 // lookups
 // -------------------------------------------------------------------------------------

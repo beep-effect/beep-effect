@@ -479,33 +479,6 @@ const validateRepoConfigWithSafetyPolicy = Effect.fn("AiSync.validateRepoConfigW
 });
 
 /**
- * Validate the mandatory V1 dogfood config.
- *
- * **Example** (Validate dogfood relative path)
- *
- * ```ts
- * import * as NodeServices from "@effect/platform-node/NodeServices"
- * import * as Effect from "effect/Effect";
- * import { validateDogfoodConfig } from "@beep/ai-sync"
- *
- * const program = validateDogfoodConfig("/workspace/repo").pipe(
- *   Effect.map((result) => result.relativePath),
- *   Effect.provide(NodeServices.layer)
- * )
- *
- * Effect.runPromise(program).then(console.log)
- * ```
- *
- * @effects Reads `.codex/config.toml` from the supplied repository root,
- * validates its native schema, and applies the repository safety policy.
- * @category validation
- * @since 0.0.0
- */
-export const validateDogfoodConfig = Effect.fn("AiSync.validateDogfoodConfig")(function* (repoRoot: string) {
-  return yield* validateRepoConfigWithSafetyPolicy({ repoRoot, config: ".codex/config.toml" });
-});
-
-/**
  * Validate every mandatory repo-local agent config.
  *
  * **Example** (Validate Codex and Claude dogfood configs)
@@ -561,34 +534,6 @@ export const validateDogfoodConfigs = Effect.fn("AiSync.validateDogfoodConfigs")
 export const defaultRepoRoot = Effect.fn("AiSync.defaultRepoRoot")(function* () {
   const path = yield* Path.Path;
   return path.resolve(import.meta.dirname, "..", "..", "..", "..", "..");
-});
-
-/**
- * Validate the mandatory V1 config from the current checkout.
- *
- * **Example** (Validate current checkout dogfood)
- *
- * ```ts
- * import * as NodeServices from "@effect/platform-node/NodeServices"
- * import * as Effect from "effect/Effect";
- * import { validateCurrentCheckoutDogfood } from "@beep/ai-sync"
- *
- * const program = validateCurrentCheckoutDogfood().pipe(
- *   Effect.map((result) => result.schemaId),
- *   Effect.provide(NodeServices.layer)
- * )
- *
- * Effect.runPromise(program).then(console.log)
- * ```
- *
- * @effects Resolves this package's checkout root and validates the mandatory
- * Codex config through its native schema and repository safety policy.
- * @category validation
- * @since 0.0.0
- */
-export const validateCurrentCheckoutDogfood = Effect.fn("AiSync.validateCurrentCheckoutDogfood")(function* () {
-  const repoRoot = yield* defaultRepoRoot();
-  return yield* validateDogfoodConfig(repoRoot);
 });
 
 /**

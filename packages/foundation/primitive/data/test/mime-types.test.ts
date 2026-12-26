@@ -4,7 +4,6 @@ import {
   image,
   lookup,
   misc,
-  OfficialMimeTypeDataByTopLevel,
   OfficialMimeTypeDataTypeValues,
   text,
   video,
@@ -38,8 +37,6 @@ describe("MIME type records", () => {
 
 describe("official IANA media types", () => {
   it("exports generated registry values", () => {
-    expect(OfficialMimeTypeDataByTopLevel.application["application/json"].name).toBe("json");
-    expect(OfficialMimeTypeDataByTopLevel.text["text/html"].name).toBe("html");
     expect(OfficialMimeTypeDataTypeValues).toContain("application/json");
     expect(OfficialMimeTypeDataTypeValues).toContain("text/html");
   });
