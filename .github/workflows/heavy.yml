@@ -9,32 +9,14 @@ on:
           `false` skips it before runner allocation while retaining its exact
           `Heavy / <lane>` check context. Dynamic job names cannot be skipped
           this way: they report `Heavy / matrix.name` (probe #1164).
-          Callers pass `false` only for `skip-satisfied` admission verdicts:
-          a documentation-only diff, or heavy-admit.yml re-reporting a head
-          an earlier Heavy Admit run on the same SHA already proved green.
+          The caller passes `false` only for a documentation-only diff.
         required: false
         type: boolean
         default: true
 
-      route_skips:
-        description: Comma-separated heavy lane ids satisfied by the enforced verification route.
-        required: false
-        type: string
-        default: ""
-
-      route_receipt:
-        description: >-
-          Compact verification route receipt with footprint, atom counts and
-          skip reasons. Heavy Admission prints it; no lane reads it, because
-          the skips are decided at job level.
-        required: false
-        type: string
-        default: ""
-
       lane_skips:
         description: >-
-          Comma-separated heavy lane ids Heavy Admission skips for a reason
-          other than the route: every lane on a goals-only pull request, and
+          Comma-separated heavy lane ids that Change Profile found no work for:
           docgen on a pull request whose diff has no Docgen-relevant path.
           Each lane job skips at job level before a runner boots; no lane
           decides in the VM.
@@ -66,10 +48,11 @@ jobs:
     # and reports Lint Policy when one of them fails or skips. Build is not a
     # required lane, so not needed.
     needs: [check, docgen, doctest]
-    # A lane in `lane_skips`, or a pull request lane in `route_skips`,
-    # is skipped here before a Spot VM boots; the skipped literal-named job
-    # still reports its exact `Heavy / <lane>` context.
-    if: ${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',lint-policy,')) }}
+    # A lane in `lane_skips` is skipped here before a Spot VM boots; the
+    # skipped literal-named job still reports its exact `Heavy / <lane>` context.
+    # No lane runs for a fork. The caller has the same condition, but a pull
+    # request runs its own copy of the caller and cannot change this file.
+    if: ${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: beep-fleet-heavy
     timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
@@ -296,7 +279,7 @@ jobs:
 
   check:
     name: Check
-    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',check,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',check,')) }}
+    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',check,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: beep-fleet-heavy
     timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
@@ -316,7 +299,7 @@ jobs:
   # without breaking its check context.
   docgen-1:
     name: Docgen (1)
-    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',docgen,')) }}
+    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: beep-fleet-heavy
     timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
@@ -333,7 +316,7 @@ jobs:
 
   docgen-2:
     name: Docgen (2)
-    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',docgen,')) }}
+    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: beep-fleet-heavy
     timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
@@ -350,7 +333,7 @@ jobs:
 
   docgen-3:
     name: Docgen (3)
-    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',docgen,')) }}
+    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: beep-fleet-heavy
     timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
@@ -372,7 +355,7 @@ jobs:
     name: Docgen
     timeout-minutes: 5
     needs: [docgen-1, docgen-2, docgen-3]
-    if: ${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',docgen,')) && !(needs.docgen-1.result == 'success' && needs.docgen-2.result == 'success' && needs.docgen-3.result == 'success') }}
+    if: ${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !(needs.docgen-1.result == 'success' && needs.docgen-2.result == 'success' && needs.docgen-3.result == 'success') }}
     runs-on: ubuntu-24.04
     steps:
       - name: Require every Docgen shard
@@ -385,7 +368,7 @@ jobs:
 
   doctest:
     name: Doctest
-    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',doctest,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',doctest,')) }}
+    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',doctest,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: beep-fleet-heavy
     timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
@@ -403,7 +386,7 @@ jobs:
   # pushes stay unscoped and own cache writes; this path owns fleet access.
   build:
     name: Build
-    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',build,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',build,')) }}
+    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',build,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: beep-fleet-heavy
     timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}

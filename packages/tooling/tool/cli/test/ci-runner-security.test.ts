@@ -100,7 +100,7 @@ const LANE_WRITE_TOKEN =
 const SECRET_INPUT_LINES = [...A.map(SECRET_INPUTS, secretInputLine), `turbo-token: ${LANE_WRITE_TOKEN}`];
 const SECRET_REFERENCES = A.map(SECRET_INPUTS, ([, name]) => `secrets.${callerSecret(name)}`);
 const HEAVY_VERIFY_IF =
-  "${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',lint-policy,')) }}";
+  "${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}";
 
 const WorkflowStep = S.Struct({
   name: S.optionalKey(S.String),
@@ -1790,7 +1790,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         assert.include(guard, `!contains(format(',{0},', inputs.lane_skips), ',${lane},')`, job);
         assert.include(
           guard,
-          `(github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',${lane},'))`,
+          "(github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)",
           job
         );
       }
@@ -3587,13 +3587,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(yamlAt(workflow, ["jobs", "windows-pipe", "steps", 1, "shell"])).toBe("powershell");
     })
   );
-  it.effect("calls Heavy with the skips Change Profile decided and leaves its route inputs at their defaults", () =>
+  it.effect("calls Heavy with the skips Change Profile decided", () =>
     Effect.gen(function* () {
       const policy = yield* readCredentialPolicySources();
-      for (const name of ["route_skips", "route_receipt", "lane_skips"]) {
-        expect(yamlAt(policy.heavyWorkflow, ["on", "workflow_call", "inputs", name, "type"])).toBe("string");
-        expect(yamlAt(policy.heavyWorkflow, ["on", "workflow_call", "inputs", name, "default"])).toBe("");
-      }
+      const inputs = yield* decodeYamlRecord(yamlAt(policy.heavyWorkflow, ["on", "workflow_call", "inputs"]));
+      expect(R.keys(inputs)).toEqual(["admitted", "lane_skips"]);
       expect(yamlAt(policy.workflow, ["jobs", "heavy", "with"])).toEqual({
         admitted: "${{ needs.change-profile.outputs.docs_only != 'true' }}",
         lane_skips: "${{ needs.change-profile.outputs.docgen_relevant == 'false' && 'docgen' || '' }}",
