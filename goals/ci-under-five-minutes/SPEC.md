@@ -307,6 +307,7 @@ No longer refused before merge:
 - incomplete goal descriptions, statements in documents that are no longer true, and a goal whose last checks were not green;
 - dead references in `standards/`, `explorations/`, `.github/` and the other files of a goal;
 - a repository path in inline code that does not exist;
+- an unknown option of a known command, such as `beep yeet open --nope`;
 - home-relative paths such as `~/src/x`, temporary paths such as `/tmp/x`, the bare name of a machine's folder tree, and home
   folders of placeholder users.
 

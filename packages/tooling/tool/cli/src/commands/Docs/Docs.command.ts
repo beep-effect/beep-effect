@@ -46,7 +46,9 @@ const docsLinksCommand = Command.make(
   "links",
   {},
   Effect.fn("Docs.links")(function* () {
-    const { documents, findings } = yield* readDeadDocReferences(yield* findRepoRoot(), yield* CommandTree);
+    const repoRoot = yield* findRepoRoot();
+    const root = yield* CommandTree;
+    const { documents, findings } = yield* readDeadDocReferences(repoRoot, root);
     yield* Effect.forEach(findings, ({ file, line, message }) => Console.error(`${file}:${line} ${message}`), {
       concurrency: 1,
       discard: true,

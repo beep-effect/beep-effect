@@ -148,37 +148,39 @@ const unknownCommands = (
  * import * as Command from "effect/cli/Command"
  * import * as HashSet from "effect/HashSet"
  *
- * const dead = findDeadDocReferences(
- *   { file: "docs/a.md", text: "[b](b.md) [c](c.md)", readsCommands: true },
- *   { paths: HashSet.make("docs/b.md"), resolve: (_file, target) => `docs/${target}`, root: Command.make("beep") }
- * )
+ * const dead = findDeadDocReferences({
+ *   file: "docs/a.md",
+ *   text: "[b](b.md) [c](c.md)",
+ *   readsCommands: true,
+ *   paths: HashSet.make("docs/b.md"),
+ *   resolve: (_file, target) => `docs/${target}`,
+ *   root: Command.make("beep")
+ * })
  *
  * dead.length // => 1
  * dead[0]?.message // => "dead link: c.md"
  * ```
  *
- * @param document - Repository path, text, and whether its commands are ours.
- * @param checkout - Files and folders of the checkout, the link resolver, and the root command.
+ * @param input - The document with its path and text, whether its commands are ours, the files and
+ * folders of the checkout, the link resolver, and the root command.
  * @returns The dead references in line order.
  * @category utilities
  * @since 0.0.0
  */
-export const findDeadDocReferences = (
-  document: { readonly file: string; readonly text: string; readonly readsCommands: boolean },
-  checkout: {
-    readonly paths: HashSet.HashSet<string>;
-    readonly resolve: (file: string, target: string) => string;
-    readonly root: Command.Command.Any;
-  }
-): ReadonlyArray<DeadDocReference> => {
-  const { file, text } = document;
+export const findDeadDocReferences = (input: {
+  readonly file: string;
+  readonly text: string;
+  readonly readsCommands: boolean;
+  readonly paths: HashSet.HashSet<string>;
+  readonly resolve: (file: string, target: string) => string;
+  readonly root: Command.Command.Any;
+}): ReadonlyArray<DeadDocReference> => {
+  const { file, paths, readsCommands, resolve, root, text } = input;
   const found = (line: number, message: string) => DeadDocReference.make({ file, line: PosInt.make(line), message });
   const lineOf = (node: DocumentNode): number => Number(node.position?.start.line);
-  const isPresent = (target: string): boolean => HashSet.has(checkout.paths, checkout.resolve(file, target));
+  const isPresent = (target: string): boolean => HashSet.has(paths, resolve(file, target));
   const commandsIn = (code: string, firstLine: number): ReadonlyArray<DeadDocReference> =>
-    document.readsCommands
-      ? A.map(unknownCommands(checkout.root, code), ({ line, message }) => found(firstLine + line, message))
-      : [];
+    readsCommands ? A.map(unknownCommands(root, code), ({ line, message }) => found(firstLine + line, message)) : [];
   const problemsOf = (node: DocumentNode): ReadonlyArray<DeadDocReference> =>
     Match.value(node).pipe(
       Match.discriminator("type")("link", "image", "definition", ({ url }) =>
@@ -239,19 +241,24 @@ export const readDeadDocReferences = Effect.fn("Docs.readDeadDocReferences")(fun
   const git = yield* Git;
   const readText = Effect.fnUntraced(function* (file: string) {
     const absolute = path.join(repoRoot, file);
-    return (yield* fs.exists(absolute)) ? O.some(yield* fs.readFileString(absolute)) : O.none<string>();
+    const isPresent = yield* fs.exists(absolute);
+    return yield* isPresent ? Effect.asSome(fs.readFileString(absolute)) : Effect.succeedNone;
   });
   const isOpenGoal = Effect.fnUntraced(function* (slug: string) {
-    const manifest = yield* Effect.transposeOption(
-      O.map(yield* readText(`goals/${slug}/ops/manifest.json`), decodeGoalStatus)
-    );
+    const text = yield* readText(`goals/${slug}/ops/manifest.json`);
+    const manifest = yield* Effect.transposeOption(O.map(text, decodeGoalStatus));
     return !O.exists(manifest, ({ initiative }) => isClosedStatus(initiative.status));
   });
-  const tracked = A.map(yield* git.lsFiles(repoRoot), (entry) => entry.path);
-  const files = A.appendAll(tracked, yield* git.untrackedFiles(repoRoot));
+  const tracked = yield* git.lsFiles(repoRoot);
+  const untracked = yield* git.untrackedFiles(repoRoot);
+  const files = A.appendAll(
+    A.map(tracked, (entry) => entry.path),
+    untracked
+  );
   const decisionFolders = A.map(files, Str.replace(/^(goals\/[^/]+)\/.*$/, "$1/decisions"));
   const paths = withFolders(A.flatten([files, GENERATED_DOCUMENTS, decisionFolders]));
-  const lock = yield* Effect.transposeOption(O.map(yield* readText("skills-lock.json"), decodeSkillsLock));
+  const lockText = yield* readText("skills-lock.json");
+  const lock = yield* Effect.transposeOption(O.map(lockText, decodeSkillsLock));
   const skills = O.match(lock, { onNone: R.empty<string, { readonly _tag: string }>, onSome: (value) => value.skills });
   const isVendored = (file: string): boolean =>
     pipe(
@@ -277,7 +284,7 @@ export const readDeadDocReferences = Effect.fn("Docs.readDeadDocReferences")(fun
         O.match({
           onNone: A.empty<DeadDocReference>,
           onSome: (text) =>
-            findDeadDocReferences({ file, text, readsCommands: !isVendored(file) }, { paths, resolve, root }),
+            findDeadDocReferences({ file, text, readsCommands: !isVendored(file), paths, resolve, root }),
         })
       ),
     { concurrency: 8 }

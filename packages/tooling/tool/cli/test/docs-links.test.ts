@@ -7,7 +7,6 @@ import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as R from "effect/Record";
@@ -28,14 +27,14 @@ const root = Command.make("beep").pipe(
 
 const deadIn = (text: string, readsCommands = true): ReadonlyArray<string> =>
   A.map(
-    findDeadDocReferences(
-      { file: "docs/page.md", text, readsCommands },
-      {
-        paths: HashSet.make("docs/here.md", "docs/my file.md", "docs/a#b.md"),
-        resolve: (_file, target) => `docs/${target}`,
-        root,
-      }
-    ),
+    findDeadDocReferences({
+      file: "docs/page.md",
+      text,
+      readsCommands,
+      paths: HashSet.make("docs/here.md", "docs/my file.md", "docs/a#b.md"),
+      resolve: (_file, target) => `docs/${target}`,
+      root,
+    }),
     ({ line, message }) => `${line} ${message}`
   );
 
@@ -160,7 +159,7 @@ const checkoutLayer = (files: Readonly<Record<string, string>>, indexed: Readonl
       lsFiles: () =>
         Effect.succeed(
           A.map(A.appendAll(R.keys(files), indexed), (path) =>
-            LsFilesEntry.make({ mode: "100644", oid: "0".repeat(40), stage: 0, path })
+            LsFilesEntry.make({ mode: "100644", oid: Str.repeat(40)("0"), stage: 0, path })
           )
         ),
       untrackedFiles: () => Effect.succeed(["docs/new.md"]),
@@ -169,54 +168,52 @@ const checkoutLayer = (files: Readonly<Record<string, string>>, indexed: Readonl
 
 const runDocsLinks = Command.runWith(docsCommand, { version: "0.0.0" })(["links"]);
 
-describe("beep docs links", () => {
-  it.effect("names every dead reference of a live document and exits 1", () =>
-    pipe(
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(runDocsLinks);
-        const errorLines = yield* TestConsole.errorLines;
-        const logLines = yield* TestConsole.logLines;
-        expectReportedExit(exit);
-        expect(A.take(errorLines, 3)).toStrictEqual([
-          "AGENTS.md:1 dead link: gone.md",
-          "AGENTS.md:3 unknown command: bun run beep knowledge doctor",
-          ".claude/skills/theirs/SKILL.md:1 dead link: gone.md",
-        ]);
-        expect(logLines).toStrictEqual(["[docs:links] documents=2 findings=3"]);
-      }),
-      Effect.provide(
-        checkoutLayer({
-          "AGENTS.md": "[a](gone.md)\n\n`bun run beep knowledge doctor`",
-          ".claude/skills/theirs/SKILL.md": "[a](gone.md) `bun run beep nope`",
-          "skills-lock.json": '{ "skills": { "theirs": { "_tag": "vendored" } } }',
-        })
-      )
-    )
+it.layer(
+  checkoutLayer({
+    "AGENTS.md": "[a](gone.md)\n\n`bun run beep knowledge doctor`",
+    ".claude/skills/theirs/SKILL.md": "[a](gone.md) `bun run beep nope`",
+    "skills-lock.json": '{ "skills": { "theirs": { "_tag": "vendored" } } }',
+  })
+)("beep docs links in a checkout with dead references", (it) => {
+  it.effect(
+    "names every dead reference of a live document and exits 1",
+    Effect.fnUntraced(function* () {
+      const exit = yield* Effect.exit(runDocsLinks);
+      const errorLines = yield* TestConsole.errorLines;
+      const logLines = yield* TestConsole.logLines;
+      expectReportedExit(exit);
+      expect(A.take(errorLines, 3)).toStrictEqual([
+        "AGENTS.md:1 dead link: gone.md",
+        "AGENTS.md:3 unknown command: bun run beep knowledge doctor",
+        ".claude/skills/theirs/SKILL.md:1 dead link: gone.md",
+      ]);
+      expect(logLines).toStrictEqual(["[docs:links] documents=2 findings=3"]);
+    })
   );
+});
 
-  it.effect("passes live links and leaves dated records, closed goals and other files unread", () =>
-    pipe(
-      Effect.gen(function* () {
-        yield* runDocsLinks;
-        const logLines = yield* TestConsole.logLines;
-        expect(logLines).toStrictEqual(["[docs:links] documents=5 findings=0"]);
-      }),
-      Effect.provide(
-        checkoutLayer(
-          {
-            "docs/README.md": "[r](..) [n](new.md) [d](../docs/) [i](../goals/INDEX.md) `bun run beep docs links`",
-            "docs/reports/old.md": "[a](gone.md)",
-            "goals/README.md": "[o](./open/SPEC.md)",
-            "goals/open/SPEC.md": "[d](./decisions/)",
-            "goals/open/research/PLAN.md": "[a](gone.md)",
-            "goals/open/ops/manifest.json": goalManifest("active"),
-            "goals/done/PLAN.md": "[a](gone.md)",
-            "goals/done/ops/manifest.json": goalManifest("completed-retained"),
-            "packages/a/README.md": "[a](gone.md)",
-          },
-          ["docs/absent-from-this-checkout.md"]
-        )
-      )
-    )
+it.layer(
+  checkoutLayer(
+    {
+      "docs/README.md": "[r](..) [n](new.md) [d](../docs/) [i](../goals/INDEX.md) `bun run beep docs links`",
+      "docs/reports/old.md": "[a](gone.md)",
+      "goals/README.md": "[o](./open/SPEC.md)",
+      "goals/open/SPEC.md": "[d](./decisions/)",
+      "goals/open/research/PLAN.md": "[a](gone.md)",
+      "goals/open/ops/manifest.json": goalManifest("active"),
+      "goals/done/PLAN.md": "[a](gone.md)",
+      "goals/done/ops/manifest.json": goalManifest("completed-retained"),
+      "packages/a/README.md": "[a](gone.md)",
+    },
+    ["docs/absent-from-this-checkout.md"]
+  )
+)("beep docs links in a checkout without dead references", (it) => {
+  it.effect(
+    "passes live links and leaves dated records, closed goals and other files unread",
+    Effect.fnUntraced(function* () {
+      yield* runDocsLinks;
+      const logLines = yield* TestConsole.logLines;
+      expect(logLines).toStrictEqual(["[docs:links] documents=5 findings=0"]);
+    })
   );
 });
