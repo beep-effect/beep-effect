@@ -53,5 +53,6 @@ export {
   SkillGitRevision,
   SkillLicense,
   SkillsLockDocument,
+  SkillsLockEntry,
   VendoredSkillLockEntry,
 } from "./SkillsLock.schemas.ts";

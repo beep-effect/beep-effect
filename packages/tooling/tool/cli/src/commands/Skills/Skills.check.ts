@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 
+import { $RepoCliId } from "@beep/identity/packages";
 import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json";
 import { A, O, Str } from "@beep/utils";
 import * as Console from "effect/Console";
@@ -17,9 +18,11 @@ import { decodeCodexSkillsConfig, renderCodexConfigWithSkills } from "./CodexSki
 import { checkInstalledSkills } from "./internal/SkillFrontmatterCheck.ts";
 import { readSkillsLockDocument, readSkillTree, SKILLS_LOCK_PATH } from "./internal/SkillTree.ts";
 import { SkillFrontmatterError, SkillsCommandError, SkillsDriftError } from "./Skills.errors.ts";
-import { LocalSkillLockEntry, LockedSkill, SkillsLockDocument } from "./SkillsLock.schemas.ts";
+import { LocalSkillLockEntry, LockedSkill, SkillsLockDocument, SkillsLockEntry } from "./SkillsLock.schemas.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type { SkillLockedTree } from "./SkillsLock.schemas.ts";
+
+const $I = $RepoCliId.create("commands/Skills/Skills.check");
 
 const CLAUDE_SKILLS_DIR = ".claude/skills";
 const AGENTS_SKILLS_DIR = ".agents/skills";
@@ -29,13 +32,17 @@ const CODEX_CONFIG_PATH = ".codex/config.toml";
 const isLockedSkill = S.is(LockedSkill);
 const isVendoredSkill = S.is(LockedSkill.omit(["adhd"]));
 
-type SkillsLockEntry = SkillsLockDocument["skills"][string];
-
-type CheckedEntry = {
-  readonly skill: string;
-  readonly entry: SkillsLockEntry;
-  readonly drift: ReadonlyArray<string>;
-};
+class CheckedEntry extends S.Opaque<CheckedEntry, { readonly brand: unique symbol }>()(
+  S.Struct({
+    skill: S.String,
+    entry: SkillsLockEntry,
+    drift: S.Array(S.String),
+  }).pipe(
+    $I.annoteSchema("CheckedEntry", {
+      description: "One installed skill: the entry its files give and how the recorded entry differs from it.",
+    })
+  )
+) {}
 
 const requireInsideRepo = Effect.fn("Skills.requireInsideRepo")(function* (
   repoRoot: string,
@@ -116,15 +123,19 @@ const checkEntry = Effect.fn("Skills.checkEntry")(function* (
   const path = yield* Path.Path;
   if (O.isNone(locked)) {
     const drift = [`${SKILLS_LOCK_PATH} has no entry for ${CLAUDE_SKILLS_DIR}/${skill}`];
-    return { skill, entry: LocalSkillLockEntry.make({}), drift };
+    return CheckedEntry.make({ skill, entry: LocalSkillLockEntry.make({}), drift });
   }
   const entry = locked.value;
   const fault = lockFault(skill, entry);
   if (entry.tree === undefined) {
-    return { skill, entry, drift: fault };
+    return CheckedEntry.make({ skill, entry, drift: fault });
   }
   const tree = yield* readSkillTree(path.join(repoRoot, CLAUDE_SKILLS_DIR, skill), skill);
-  return { skill, entry: { ...entry, tree }, drift: [...fault, ...treeDrift(skill, entry.tree, tree)] };
+  return CheckedEntry.make({
+    skill,
+    entry: { ...entry, tree },
+    drift: [...fault, ...treeDrift(skill, entry.tree, tree)],
+  });
 });
 
 const checkLock = Effect.fn("Skills.checkLock")(function* (
@@ -200,6 +211,32 @@ const writeMirror = Effect.fn("Skills.writeMirror")(function* (repoRoot: string)
       SkillsCommandError.mapError(`Failed to link ${AGENTS_SKILLS_DIR} to ${CLAUDE_SKILLS_DIR}.`, mirror)
     );
 });
+
+const replaceFiles = Effect.fn("Skills.replaceFiles")(function* (
+  files: ReadonlyArray<readonly [file: string, target: string, text: string]>
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const drafts = yield* Effect.forEach(
+    files,
+    Effect.fnUntraced(function* ([file, target, text]) {
+      const directory = path.dirname(target);
+      const folder = yield* fs
+        .makeTempDirectoryScoped({ directory, prefix: ".skills-" })
+        .pipe(SkillsCommandError.mapError(`Failed to write ${file}.`, target));
+      const draft = path.join(folder, path.basename(target));
+      yield* fs.writeFileString(draft, text).pipe(SkillsCommandError.mapError(`Failed to write ${file}.`, target));
+      return [file, target, draft] as const;
+    }),
+    { concurrency: 1 }
+  );
+  yield* Effect.forEach(
+    drafts,
+    ([file, target, draft]) =>
+      fs.rename(draft, target).pipe(SkillsCommandError.mapError(`Failed to replace ${file}.`, target)),
+    { concurrency: 1, discard: true }
+  );
+}, Effect.scoped);
 
 const printFrontmatterReport = Effect.fn("Skills.printFrontmatterReport")(function* (
   report: Effect.Success<ReturnType<typeof checkInstalledSkills>>
@@ -329,12 +366,10 @@ export const checkSkills = Effect.fn("Skills.checkSkills")(function* (
   if (O.isSome(refusal)) {
     return yield* refusal.value;
   }
-  yield* fs
-    .writeFileString(lockPath, lock.rendered)
-    .pipe(SkillsCommandError.mapError(`Failed to write ${SKILLS_LOCK_PATH}.`, lockPath));
-  yield* fs
-    .writeFileString(configPath, desiredConfig)
-    .pipe(SkillsCommandError.mapError(`Failed to write ${CODEX_CONFIG_PATH}.`, configPath));
+  yield* replaceFiles([
+    [SKILLS_LOCK_PATH, lockPath, lock.rendered],
+    [CODEX_CONFIG_PATH, configPath, desiredConfig],
+  ]);
   if (!mirrored) {
     yield* writeMirror(repoRoot);
   }

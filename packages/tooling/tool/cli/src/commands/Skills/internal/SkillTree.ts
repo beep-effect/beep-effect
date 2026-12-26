@@ -6,6 +6,7 @@
  * @since 0.0.0
  */
 
+import { $RepoCliId } from "@beep/identity/packages";
 import { concatBytes } from "@beep/repo-cli-kit/cli/Bytes";
 import { Sha256HexFromBytes } from "@beep/schema";
 import * as A from "effect/Array";
@@ -21,7 +22,19 @@ import type { Sha256Hex } from "@beep/schema";
 import type * as Digest from "effect/crypto/Digest";
 import type { SkillsLockDocument } from "../SkillsLock.schemas.ts";
 
-type SkillFile = { readonly path: string; readonly mode: SkillLockedFile["mode"]; readonly bytes: Uint8Array };
+const $I = $RepoCliId.create("commands/Skills/internal/SkillTree");
+
+class SkillFile extends S.Opaque<SkillFile, { readonly brand: unique symbol }>()(
+  S.Struct({
+    path: SkillLockedFile.fields.path,
+    mode: SkillLockedFile.fields.mode,
+    bytes: S.Uint8Array,
+  }).pipe(
+    $I.annoteSchema("SkillFile", {
+      description: "One file of an installed skill folder, before it is hashed.",
+    })
+  )
+) {}
 
 const textEncoder = new TextEncoder();
 const decodeSha256HexFromBytes = S.decodeUnknownEffect(Sha256HexFromBytes);
@@ -44,14 +57,14 @@ const readSkillFiles = Effect.fn("SkillTree.readSkillFiles")(function* (
     const relative = path.relative(skillDir, file);
     const link = yield* Effect.option(fs.readLink(file));
     if (O.isSome(link)) {
-      return [{ path: relative, mode: "120000", bytes: textEncoder.encode(link.value) }];
+      return [SkillFile.make({ path: relative, mode: "120000", bytes: textEncoder.encode(link.value) })];
     }
     const stat = yield* fs.stat(file).pipe(SkillsCommandError.mapError(`Failed to inspect ${file}.`, file, skill));
     if (stat.type === "Directory") {
       return yield* walk(file);
     }
     const bytes = yield* fs.readFile(file).pipe(SkillsCommandError.mapError(`Failed to read ${file}.`, file, skill));
-    return [{ path: relative, mode: (stat.mode & 0o111) === 0 ? "100644" : "100755", bytes }];
+    return [SkillFile.make({ path: relative, mode: (stat.mode & 0o111) === 0 ? "100644" : "100755", bytes })];
   });
 
   const walk = Effect.fn("SkillTree.walk")(function* (

@@ -7,6 +7,7 @@
  */
 
 import { decodeAgentSkillFrontmatterStrict } from "@beep/ai-sync";
+import { $RepoCliId } from "@beep/identity/packages";
 import { FrontmatterSource } from "@beep/markdown/FrontmatterSource";
 import { Frontmatter } from "@beep/markdown/MarkdownNode";
 import { YamlFrontmatter } from "@beep/markdown/YamlFrontmatter";
@@ -16,17 +17,26 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { SkillFrontmatterIssue } from "../SkillFrontmatter.schemas.ts";
 import { SkillsCommandError } from "../Skills.errors.ts";
 import type { FrontmatterSourceBlock } from "@beep/markdown/FrontmatterSource";
 
+const $I = $RepoCliId.create("commands/Skills/internal/SkillFrontmatterCheck");
+
 const RECOMMENDED_LINE_LIMIT = 500;
 
-type SkillFrontmatterReport = {
-  readonly issues: ReadonlyArray<SkillFrontmatterIssue>;
-  readonly advisories: ReadonlyArray<{ readonly skill: string; readonly lines: number; readonly limit: number }>;
-};
+class SkillFrontmatterReport extends S.Opaque<SkillFrontmatterReport, { readonly brand: unique symbol }>()(
+  S.Struct({
+    issues: S.Array(SkillFrontmatterIssue),
+    advisories: S.Array(S.Struct({ skill: S.String, lines: S.Int, limit: S.Int })),
+  }).pipe(
+    $I.annoteSchema("SkillFrontmatterReport", {
+      description: "Front matter that breaks the format, and SKILL.md files longer than the recommended limit.",
+    })
+  )
+) {}
 
 const countLines = (text: string): number =>
   Str.isEmpty(text) ? 0 : A.length(Str.split(text, "\n")) - (Str.endsWith("\n")(text) ? 1 : 0);
@@ -105,5 +115,5 @@ export const checkInstalledSkills = Effect.fn("Skills.checkInstalledSkills")(fun
     }
   }
 
-  return { issues, advisories };
+  return SkillFrontmatterReport.make({ issues, advisories });
 });

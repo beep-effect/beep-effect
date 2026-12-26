@@ -24,6 +24,7 @@ import * as Toml from "effect/encoding/Toml";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
@@ -134,6 +135,27 @@ const lockedRepository = Effect.gen(function* () {
   yield* checkSkills(root, true);
   return root;
 }).pipe(Effect.withSpan("SkillsCommandTest.lockedRepository"));
+
+const stoppingInTheMiddleOf = Effect.fn("SkillsCommandTest.stoppingInTheMiddleOf")(function* (name: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return FileSystem.FileSystem.of({
+    ...fs,
+    writeFileString: Effect.fn("FileSystem.writeFileString")(function* (
+      ...[file, text, options]: Parameters<FileSystem.FileSystem["writeFileString"]>
+    ) {
+      if (!Str.endsWith(name)(file)) {
+        return yield* fs.writeFileString(file, text, options);
+      }
+      yield* fs.writeFileString(file, Str.takeLeft(text, 9), options);
+      return yield* PlatformError.systemError({
+        _tag: "Unknown",
+        module: "FileSystem",
+        method: "writeFileString",
+        description: "no space left",
+      });
+    }),
+  });
+});
 
 const newLines = Effect.fn("SkillsCommandTest.newLines")(function* <Value, Failure, Needs>(
   action: Effect.Effect<Value, Failure, Needs>
@@ -500,6 +522,36 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       const config = yield* readProjectFile(root, CONFIG);
       expect(config).toContain('name = "gamma"');
       expect(config).not.toContain('name = "alpha"');
+    })
+  );
+
+  it.effect.each([
+    { file: LOCK, name: "skills-lock.json" },
+    { file: CONFIG, name: "config.toml" },
+  ])("changes no file when the write of $file stops half-way", ({ file, name }) =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* writeProjectFile(root, ".claude/skills/gamma/SKILL.md", skillText("gamma"));
+      const folders = [root, `${root}/.codex`];
+      const names = yield* Effect.forEach(folders, (folder) => fs.readDirectory(folder), { concurrency: 1 });
+      const lock = yield* readProjectFile(root, LOCK);
+      const config = yield* readProjectFile(root, CONFIG);
+      const failing = yield* stoppingInTheMiddleOf(name);
+
+      const error = yield* checkSkills(root, true).pipe(
+        Effect.provideService(FileSystem.FileSystem, failing),
+        Effect.flip
+      );
+
+      expect(error.message).toContain(`Failed to write ${file}.`);
+      expect(error.message).toContain("no space left");
+      const lockAfter = yield* readProjectFile(root, LOCK);
+      const configAfter = yield* readProjectFile(root, CONFIG);
+      const namesAfter = yield* Effect.forEach(folders, (folder) => fs.readDirectory(folder), { concurrency: 1 });
+      expect(lockAfter).toBe(lock);
+      expect(configAfter).toBe(config);
+      expect(namesAfter).toEqual(names);
     })
   );
 

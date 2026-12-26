@@ -219,12 +219,30 @@ export class LocalSkillLockEntry extends S.Opaque<LocalSkillLockEntry, { readonl
   )
 ) {}
 
-const SkillsLockEntry = S.Union([VendoredSkillLockEntry, LocalSkillLockEntry]).pipe(
+/**
+ * **Example** (Tell the two kinds apart)
+ *
+ * ```ts import.meta.vitest name="Tell the two kinds apart"
+ * import { LocalSkillLockEntry, SkillsLockEntry } from "@beep/repo-cli/commands/Skills"
+ *
+ * SkillsLockEntry.guards.local(LocalSkillLockEntry.make({})) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const SkillsLockEntry = S.Union([VendoredSkillLockEntry, LocalSkillLockEntry]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("SkillsLockEntry", {
     description: "One installed skill, vendored or local.",
   })
 );
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type SkillsLockEntry = typeof SkillsLockEntry.Type;
 
 /**
  * **Example** (An empty lock)
