@@ -122,7 +122,7 @@ describe("HANDOFF.md rendering", () => {
     expect(headings(text)).toStrictEqual([
       "## Rulings in force",
       "## Gate snapshot",
-      '## Outstanding "final" promises',
+      "## Merges this role owns",
       "## Pending operator decisions",
       "## Operator-hands items",
       "## Next actions (ordered)",

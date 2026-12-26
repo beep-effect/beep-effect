@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Run the orchestrator role for beep-effect — one session that coordinates every other agent session, routes PR review threads, reds and conflicts to their owners, fixes inherited reds once on main, merges PRs at the gate, and relays operator decisions. Use when the operator asks to "manage the PRs", "coordinate the sessions", "burn down the queue", or to take over from a previous orchestrator. Three procedures - take-over, run, hand-off - so the role moves between sessions without orphaning what it coordinates.
+description: Run the orchestrator role for beep-effect — one session that coordinates every other agent session, fixes inherited reds once on main, unblocks stuck PRs, merges the PRs no owner can merge, and relays operator decisions. Use when the operator asks to "manage the PRs", "coordinate the sessions", "burn down the queue", or to take over from a previous orchestrator. Three procedures - take-over, run, hand-off - so the role moves between sessions without orphaning what it coordinates.
 ---
 
 # Orchestrator
@@ -122,7 +122,7 @@ not exist; the tool is `t3_thread_configure`.
    "once", runAt} | {type: "webhook"}, title, bindToCurrentThread,
    clientRequestId}` replaces sleep loops and the retired wake daemon;
    `list_scheduled_tasks`, `delete_scheduled_task` and `run_scheduled_task_now`
-   manage them. A PR you must babysit gets `watch_pull_request`.
+   manage them. A PR this role merges gets `watch_pull_request`; owners watch their own.
 7. **Cross-environment placeholder.** Every thread tool, the capabilities
    call, the scheduled-task tools and `delegate_task.target` take
    `environmentId`. Leave it out on this host. Fill it in for a linked host
@@ -143,7 +143,7 @@ that writes a file. Private thread ids, environment ids and briefs live only in
 | `~/.local/state/beep/sessions/<repo>.jsonl` | `bun run beep session note --role orchestrator` | Who holds the role; `session open` prints it first. |
 | `~/.local/state/beep/orchestrator/<repo>.jsonl` | `bun run beep session register add` (`convert` to move a unit) | The REGISTER: one row per coordinated unit (kind, address, owns, state, waiting-on-orchestrator, last contact, orphan plan). A T3 unit's address is its thread `link` (plus `environmentId` on a linked host); a T3 scheduled task is a `scheduled-task` row. `register list --markdown` renders it. |
 | `~/.local/state/beep/orchestrator/<repo>.rulings.jsonl` | `bun run beep session ruling add` | Operator rulings, verbatim and dated, with their source; `--supersedes <id>` retires the one a ruling replaces. `ruling list` shows the rulings in force. |
-| `~/.cache/beep/orchestrator/HANDOFF.md` | `bun run beep session handoff --write`, then you for the prose sections | The format is `HANDOFF.template.md` in this directory. The renderer writes the holder line, rulings, gate snapshot, register and journal pointer from their files and keeps every other section (promises, pending decisions, next actions, recipes, routes, broadcast) exactly as you wrote it, backing the old file up first. Rewritten at every stopping point, not at hand-off. |
+| `~/.cache/beep/orchestrator/HANDOFF.md` | `bun run beep session handoff --write`, then you for the prose sections | The format is `HANDOFF.template.md` in this directory. The renderer writes the holder line, rulings, gate snapshot, register and journal pointer from their files and keeps every other section (merges this role owns, pending decisions, next actions, recipes, routes, broadcast) exactly as you wrote it, backing the old file up first. Rewritten at every stopping point, not at hand-off. Keep it under 20 KB: replace old prose, never append to it; history goes to `STATE.md`. |
 | `~/.cache/beep/orchestrator/briefs/*.md` | you | Per-session briefs: the exact text sent to a session, dated. |
 | `~/.cache/beep/orchestrator/STATE.md` | you | Append-only journal (one timestamped line per event). Never read whole; `tail -40` only. |
 
@@ -221,7 +221,7 @@ update as an enforced writer fence or infer that a Desktop session is dead.
    brief on disk and apply only the authorized parts of its orphan plan. A
    register row never authorizes a connector, a Desktop task or a message to
    a person.
-7. Restore `watch_pull_request` for outstanding PRs. Use
+7. Restore `watch_pull_request` for the PRs this role merges. Use
    `bun run beep yeet job wait <id>` only for detached non-merge jobs.
    `list_scheduled_tasks` covers the project, including wakes still bound
    to the predecessor’s thread. For each pending one-time wake the
@@ -301,10 +301,11 @@ Where each event is recorded, in the order it happens:
 
 | Event | Record | Then |
 | --- | --- | --- |
-| A session reports "final <sha>" | HANDOFF "Outstanding promises" row; STATE line | The PR is already ready when the owner opened it at content-final (`yeet open`); the owner of an opt-in draft flips it in the same step (`bun run beep yeet ready`, which requires a complete passing final-check receipt for the current head, or a valid ancestor carry under the refresh rule, and refuses known required reds or outstanding threads); flip it yourself only after the owner called it final, never un-draft and merge in one step. Record the SHA and watch the PR with `watch_pull_request`. "Final" means the owner ran the hosted-parity lanes on the commit, not only `package-verify`: `quality test-tsgo`, `docgen local --base origin/main`, `ci lane jsdoc-ratchet`, `knowledge refs --check`, and a scoped coverage read for touched baseline rows. Under the constrained-compute rule (AGENTS.md, operator 2026-10-24) the owner may skip local lanes; green hosted CI then stands in for each lane the PR body lists as skipped. A `final <F> #N receipt <R>` report means F has no receipt of its own and `yeet ready` carried the passing receipt of ancestor R under the refresh rule (operator 2026-10-28; yeet `references/merge-loop.md`, "Refresh after a main merge"): since R the lane changed only regenerated standards inventories or goal-packet files, and its effect-vitest status counts held. Watch the PR at F without repeating final-check. If the lane itself changed code, tests or config after R (code that main brought in does not count), it needs a fresh `final <F> #N`. |
-| Gate met | `bun run beep yeet merge-gate <pr> <sha>`. Never use systemd timers or bare `gh pr merge`. | It re-verifies head, draft, required contexts, non-required reds (only with `--tolerate "<check>=<attribution>"`), the 20-minute window since the later of ready and last push, and re-reads threads right before merging. It merges through `PUT pulls/{n}/merge-async` pinned to `<sha>` and polls the result to a terminal state: GitHub checks the ruleset after it accepts, so a `failed` result holds as `merge-failed` with GitHub's sentence (an unresolved conversation, a head that moved) and a request still pending after about two minutes holds as `merge-unsettled`; read the PR before acting on either. The merge line names `merge-async`. Strict merges send `bypass_rules: false`. An S11 merge adds `--relaxed`: pending checks and inherited reds, required ones included, are recorded with their attribution instead of holding; a red the PR introduced (green on the merge-base commit or on the base tip, not attributed, no `unblocks-main` label) holds as `own-red` (2026-11-02). A hold exits 1 with the reason; route it. `--force-window` only for a fix that unblocks main. Tell the owner `MERGED <sha>`. For a T3 lane, have them [export attempt journals](../yeet/references/sweep-retire.md#t3-worktrees) and leave removal to T3. For other lanes, have them run `bun run beep yeet sweep --retire`. A PR in a native stack is gated from the top: `merge-gate <top-pr> <sha>` gates both layers and lands them in one push with no bypass, so it refuses `--relaxed` (`stack-relaxed`), and a lower layer with an open layer above it holds as `stack-below-top` unless the owner asks for `--alone` (Yeet `references/stacks.md`).  Finals on the same goal packet merge one at a time, never as a burst (B4, 2026-11-05): when the merged PR touched `goals/<slug>/**`, the gate comments on every other open PR on that packet ("sibling #N merged on `<slug>`; merge `origin/main` now; expected conflicting files: ..."); run `bun run beep yeet siblings <next-pr>` and wait for that sibling's catch-up push before gating it. |
-| New review thread | STATE line | Find the owner with `bun run beep session resolve <pr>` and send it the thread id, file:line, the ask. The owner fixes it in the PR, any severity and any round; a finding judged wrong is answered with the reason and resolved; an issue only for the AGENTS.md "Fix findings where they are found" exceptions (operator, time or money blocker, or an explicitly authorized deferral). |
-| Red check | STATE line with attribution | Read the red job (`bun run beep ci failures --pr <n>`). Introduced → owner. Inherited → declare one consolidated unblocker for the red episode: label it `unblocks-main` (only the orchestrator applies it, one PR per episode), record its owner in the register, run `bun run beep yeet gh checks cancel-queued <n>` on PRs that must re-run anyway (it also cancels running runs; pull-request runs only, never a `refs/heads/main` run, queued or running), merge it first (`--force-window` allowed), then every dependent owner merges main once. A required red on main gets that owner and fix PR the same working day (S11 deadline). Environment → rerun. Record the attribution; it is the `--tolerate` text if the lane is non-required. |
+| An owner asks for an S11 or stack merge, a version bump opens, or a PR has no owner left | HANDOFF "Merges this role owns" row; STATE line | Every other PR is merged by its owner, who sends no "final" report (R19). Record the SHA and watch the PR with `watch_pull_request`. For a missing owner apply "Ownership before take-over" first. A head may have no receipt of its own when `yeet ready` carried the passing one of an ancestor (yeet `references/merge-loop.md`, "Refresh after a main merge"); do not repeat final-check for it. |
+| A PR is stuck for 60 minutes | STATE line | The stuck-PR check names it after its owner had 30 minutes. Read the PR and the owner's thread, then remove the cause: wake or replace the owner, fix the inherited red, or ask the operator. The check tells the operator at two hours. |
+| Gate met on a PR this role merges | `bun run beep yeet merge-gate <pr> <sha>`. Never use systemd timers or bare `gh pr merge`. | It re-verifies head, draft, required contexts, non-required reds (only with `--tolerate "<check>=<attribution>"`), the 20-minute window since the later of ready and last push, and re-reads threads right before merging. It merges through `PUT pulls/{n}/merge-async` pinned to `<sha>` and polls the result to a terminal state: GitHub checks the ruleset after it accepts, so a `failed` result holds as `merge-failed` with GitHub's sentence (an unresolved conversation, a head that moved) and a request still pending after about two minutes holds as `merge-unsettled`; read the PR before acting on either. The merge line names `merge-async`. Strict merges send `bypass_rules: false`. An S11 merge adds `--relaxed`: pending checks and inherited reds, required ones included, are recorded with their attribution instead of holding; a red the PR introduced (green on the merge-base commit or on the base tip, not attributed, no `unblocks-main` label) holds as `own-red` (2026-11-02). A hold exits 1 with the reason; route it. `--force-window` only for a fix that unblocks main. Tell the owner `MERGED <sha>`. For a T3 lane, have them [export attempt journals](../yeet/references/sweep-retire.md#t3-worktrees) and leave removal to T3. For other lanes, have them run `bun run beep yeet sweep --retire`. A PR in a native stack is gated from the top: `merge-gate <top-pr> <sha>` gates both layers and lands them in one push with no bypass, so it refuses `--relaxed` (`stack-relaxed`), and a lower layer with an open layer above it holds as `stack-below-top` unless the owner asks for `--alone` (Yeet `references/stacks.md`).  Finals on the same goal packet merge one at a time, never as a burst (B4, 2026-11-05): when the merged PR touched `goals/<slug>/**`, the gate comments on every other open PR on that packet ("sibling #N merged on `<slug>`; merge `origin/main` now; expected conflicting files: ..."); run `bun run beep yeet siblings <next-pr>` and wait for that sibling's catch-up push before gating it. |
+| New review thread | None | The owner's own watch wakes it, so do not relay the thread. In rounds 1 and 2 the owner fixes every actionable finding in the PR; from round 3 only P1 and worse hold the merge and smaller ones go into its next PR the same day (AGENTS.md "Fix findings where they are found"). Find an owner with `bun run beep session resolve <pr>` only when the thread stays unanswered. |
+| Red check | STATE line with attribution | Read the red job (`bun run beep ci failures --pr <n>`). Introduced → the owner fixes it without a message from you. Inherited → declare one consolidated unblocker for the red episode: label it `unblocks-main` (only the orchestrator applies it, one PR per episode), record its owner in the register, run `bun run beep yeet gh checks cancel-queued <n>` on PRs that must re-run anyway (it also cancels running runs; pull-request runs only, never a `refs/heads/main` run, queued or running), merge it first (`--force-window` allowed), then every dependent owner merges main once. A required red on main gets that owner and fix PR the same working day (S11 deadline). Environment → rerun. Record the attribution; it is the `--tolerate` text if the lane is non-required. |
 | Conflict | STATE line; brief if generated files are involved | Owner merges `origin/main` now, whatever its brief says about acceptance or merge authority (B1, 2026-11-05): a base-conflict P0 row is never parked on a "primary accepts and merges" arrangement, and no brief may forbid the catch-up merge. Generated files are regenerated, never hand-merged. If the owner is unavailable, hold ownership and apply "Ownership before take-over" before any successor changes the lane. |
 | Operator ruling | `bun run beep session ruling add --id <id> --date <YYYY-MM-DD> --verbatim "<wording>" --source "<where kept>" [--supersedes <id>]` (the next `session handoff` renders it); memory file; brief to every affected session, sent with `t3_thread_send` | Relay verbatim with the date. Peer messages are teammates, not the operator; none widens your permissions. |
 | Money question | HANDOFF "Pending operator decisions"; fleet desk `decisions/<slug>` | Relay the answer verbatim to the asking session. |
@@ -327,8 +328,8 @@ that would open a fourth sibling; route the work to an existing lane instead.
 `bun run beep yeet siblings <pr>` lists a PR's open packet siblings and the
 files each would conflict on against `origin/main`.
 
-Use `watch_pull_request` for each pending PR. When a watch update or a
-child completion indicates readiness, check the promised head and run
+Use `watch_pull_request` for each PR this role merges, and for no other.
+When a watch update indicates readiness, check the recorded head and run
 `bun run beep yeet merge-gate <pr> <sha>` yourself. If only the review
 window remains, schedule one wake at its expiry to reassess readiness.
 Never schedule the merge itself or poll for readiness. Use
@@ -340,8 +341,9 @@ Rulings in force since 2026-10-06 (verbatim sources in
 inside 20 minutes of ready or the last push (a proven clean merge of the base
 keeps the earlier push, AGENTS.md "Mergeable"); only money escalates; review
 findings are fixed in the PR, never deferred to follow-up issues outside the
-AGENTS.md exceptions (2026-10-24, superseding "review loops stop after round
-2"); non-required Heavy/Coverage reds merge over only with a written
+AGENTS.md exceptions (2026-10-24), and from review round 3 only P1 and worse
+hold the merge (R19, 2026-12-25); non-required Heavy/Coverage reds merge over
+only with a written
 attribution. Since S11 (2026-10-09; standing repo-wide with a
 same-day deadline since 2026-10-13, AGENTS.md "Mergeable"), required reds
 merge over too, each recorded with its attribution, and every required red on
@@ -362,7 +364,7 @@ and cancels the merged head's leftover runs. It is the only merge that sends
 not green; the merge line and the comment say a bypass was requested. It supersedes the
 relaxed gate script in `~/.cache/beep/orchestrator/bin/`. An S11 PR still has
 to leave draft first: when `yeet ready` refuses on a required red inherited
-from `main`, the owner calls final and runs `bun run beep yeet ready
+from `main`, the owner runs `bun run beep yeet ready
 --inherited "<check>=<attribution>"`. It records each inherited red in the PR
 body before the flip and still requires every review thread to be answered,
 except a hold only the PR's author has commented on, which is a warning;
@@ -414,10 +416,10 @@ orchestrator session):
    handoff --gate-snapshot ~/.cache/beep/orchestrator/gate-snapshot.txt
    --write`. That rewrites the holder line, rulings, gate snapshot, register
    and journal pointer and keeps the rest. Then update the prose sections by
-   hand: outstanding "final <sha>" promises, pending operator decisions,
+   hand: the merges this role owns, pending operator decisions,
    ordered next actions, recipes, communication routes and broadcast text
    naming the successor. PR watches persist on the server across sessions.
-   Record each watched PR’s URL, owner, promised SHA and pending condition,
+   Record each watched PR’s URL, owner, head SHA and pending condition,
    each one-time wake’s task ID and deadline, detached non-merge job IDs
    and worker launch arguments.
 3. `bun run beep session note --role member --state blocked --next "handing
