@@ -71,3 +71,9 @@
 15. **The shard plan counts test time only.** Doing: sizing the repo CLI shards (#3898). Evidence:
     loading and transforming files is about half of a shard's wall time and is not in the plan.
     Prevention: record the whole Vitest duration per shard and plan with it.
+16. **Deleting a test file can drop the only test of code that stays.** Doing: removing the grouped
+    test jobs on main (#3945). Evidence: `ci-push-legs.test.ts` went with the grouping code, and it
+    also held the only pins on the Test Unit job's coverage path, the partition in its artifact
+    name, and its timings command. Every check stayed green, and only an audit of removed checks
+    found it. Prevention: the pull request that
+    deletes a test file lists each assertion whose subject survives, and where it is tested now.

@@ -4812,52 +4812,59 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     );
 
-    // A hosted pull request runs changed-scope; it must still report every phase, not stop after cheap.
-    it.effect("collects every phase of a hosted changed-scope run after a red cheap phase", () =>
-      Effect.andThen(
-        temporaryRepository,
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const root = process.cwd();
-          yield* fs.makeDirectory(`${root}/standards`, { recursive: true });
-          yield* fs.writeFileString(
-            `${root}/standards/lint-policy.sweeps.jsonc`,
-            '{"schemaVersion":"lint-policy-sweeps/v1","deprecatedApis":"oxlint"}'
-          );
-          yield* fs.writeFileString(
-            `${root}/standards/policy-tools.fingerprint.json`,
-            '{"schemaVersion":"policy-tools-fingerprint/v2","shared":[],"sharedTasks":[],"check":[],"entries":[]}'
-          );
-          yield* withEnvVarEffect(
-            "CI",
-            "true",
-            withEnvVarEffect(
-              "TURBO_CACHE",
-              "local:rw",
-              withEnvVarEffect(
-                "BEEP_QUALITY_CHECK_CONCURRENCY",
-                "4",
-                Effect.gen(function* () {
-                  const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", undefined, true);
-                  const cheap = O.getOrThrow(A.findFirst(plan, (step) => step.label === "lint:policy:cheap"));
-                  const spawner = cheapGatesSpawner([policyStepCommand(cheap)], policyCommandKey);
-                  const exit = yield* runRootLintPolicyTask(false, "review-base").pipe(
-                    Effect.provideServiceEffect(Git, Git.make),
-                    provideSpawner(spawner),
-                    Effect.exit
-                  );
-                  expectPolicyGroupFailure(exit, "lint:policy:cheap");
-                  expectPolicySpawns(spawner, plan, false);
-                })
-              )
-            )
-          );
-        })
-      ).pipe(
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        TestClock.withLive
-      )
+    it.effect(
+      "runs every step of a hosted changed scope after a red one, in the staged plan and the all-at-once plan",
+      () =>
+        Effect.andThen(
+          temporaryRepository,
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem;
+            const root = process.cwd();
+            yield* fs.makeDirectory(`${root}/standards`, { recursive: true });
+            yield* fs.writeFileString(
+              `${root}/standards/lint-policy.sweeps.jsonc`,
+              '{"schemaVersion":"lint-policy-sweeps/v1","deprecatedApis":"oxlint"}'
+            );
+            yield* fs.writeFileString(
+              `${root}/standards/policy-tools.fingerprint.json`,
+              '{"schemaVersion":"policy-tools-fingerprint/v2","shared":[],"sharedTasks":[],"check":[],"entries":[]}'
+            );
+            for (const { failedLabel, width } of [
+              { width: "4", failedLabel: "lint:policy:cheap" },
+              { width: "6", failedLabel: "lint:schema-first" },
+            ]) {
+              yield* withEnvVarEffect(
+                "CI",
+                "true",
+                withEnvVarEffect(
+                  "TURBO_CACHE",
+                  "local:rw",
+                  withEnvVarEffect(
+                    "BEEP_QUALITY_CHECK_CONCURRENCY",
+                    width,
+                    Effect.gen(function* () {
+                      const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", undefined, true);
+                      const first = O.getOrThrow(A.head(plan));
+                      expect(first.label).toBe(failedLabel);
+                      const spawner = cheapGatesSpawner([policyStepCommand(first)], policyCommandKey);
+                      const exit = yield* runRootLintPolicyTask(false, "review-base").pipe(
+                        Effect.provideServiceEffect(Git, Git.make),
+                        provideSpawner(spawner),
+                        Effect.exit
+                      );
+                      expectPolicyGroupFailure(exit, failedLabel);
+                      expectPolicySpawns(spawner, plan, false);
+                    })
+                  )
+                )
+              );
+            }
+          })
+        ).pipe(
+          Effect.provideServiceEffect(Console.Console, TestConsole.make),
+          Effect.provideServiceEffect(Console.Console, TestConsole.make),
+          TestClock.withLive
+        )
     );
 
     it("applies Biome lint fixes in the changed-file lint fix fast path", () => {

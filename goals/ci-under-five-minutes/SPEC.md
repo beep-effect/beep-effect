@@ -54,7 +54,8 @@ judged.
 - [ ] A repo check fails when a job's median runner time passes 4:00.
 - [ ] Every job that is not a deploy has a kill limit of seven minutes or less.
 - [ ] A full pull-request run asks for at most 70 hosted jobs.
-- [ ] Each removed check is listed with the job that still proves it.
+- [x] Each removed check is listed with the job that still proves it, in
+      [`research/removed-checks.md`](./research/removed-checks.md).
 - [ ] No unrelated refactors or formatting churn.
 
 ## Verification Matrix
