@@ -609,6 +609,7 @@ const renderCondition = (expression: string, context: Readonly<Record<string, st
         Str.replaceAll("${{", ""),
         Str.replaceAll("}}", ""),
         Str.replaceAll("!cancelled()", "'ok' == 'ok'"),
+        Str.replaceAll("always()", "'ok' == 'ok'"),
         // GitHub's `contains(text, 'item')` on a string is a substring test: a bash glob match.
         Str.replaceAll(/contains\(([a-z0-9_.-]+), ('[^']*')\)/gu, "$1 == *$2*"),
         Str.replaceAll("!(", "! ("),
@@ -643,7 +644,8 @@ const simulateJobs = (workflow: unknown, scenario: RunnerScenario): Readonly<Rec
     if (!isWorkflowText(guard)) {
       return A.every(needed, ({ result }) => result === "success") ? "success" : "skipped";
     }
-    if (!Str.includes("cancelled()")(guard) && A.some(needed, ({ result }) => result !== "success")) {
+    const runsAfterRed = Str.includes("cancelled()")(guard) || Str.includes("always()")(guard);
+    if (!runsAfterRed && A.some(needed, ({ result }) => result !== "success")) {
       return "skipped";
     }
     const context = R.fromEntries([
@@ -687,8 +689,17 @@ const docsOutputs = {
   "test-plan.test_unit_overflow": "[]",
   "test-plan.test_integration": "[]",
 };
-// What a documentation diff can fail, plus the three jobs that classify or label every pull request.
-const docsRunnerJobs = ["change-profile", "commitlint", "docs-policy", "pr-size", "secrets", "test-plan", "verify"];
+// What a documentation diff can fail, the three jobs that classify or label every pull request, and Gate.
+const docsRunnerJobs = [
+  "change-profile",
+  "commitlint",
+  "docs-policy",
+  "gate",
+  "pr-size",
+  "secrets",
+  "test-plan",
+  "verify",
+];
 const aggregateJobs = ["lint", "property-laws", "test-integration", "test-unit"];
 const shardJobs = ["lint-shard", "property-laws-shard", "test-integration-shard", "test-unit-shard"];
 

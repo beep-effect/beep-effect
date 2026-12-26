@@ -2182,3 +2182,103 @@ jobs:
           include-hidden-files: true
           retention-days: 30
           if-no-files-found: warn
+
+  # One verdict over the checks a merge needs. It reads the shard jobs, not the
+  # joins Lint, Test Unit and Test Integration: those are skipped when all is
+  # well. A job may be skipped only for a reason the plan states, and a missing,
+  # held or cancelled result is red. Lint Policy and Build are printed and do
+  # not decide. A draft and a pull request from a fork run no heavy lane, so
+  # both are red here.
+  gate:
+    name: Gate
+    needs:
+      - change-profile
+      - test-plan
+      - verify
+      - codegen
+      - lint-shard
+      - heavy
+      - test-unit-shard
+      - test-unit-overflow
+      - test-integration-shard
+      - commitlint
+      - jsdoc-ratchet
+      - sast
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Require every check a merge needs
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          HEAVY_LANES_RUN: ${{ github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository) }}
+        run: |
+          set -euo pipefail
+          report="$(jq --raw-output --arg heavy_lanes_run "$HEAVY_LANES_RUN" '
+            . as $needs
+            | def result($job): $needs[$job].result // "missing";
+              def output($job; $name): $needs[$job].outputs[$name] // "";
+              def parsed: try fromjson catch null;
+              def plan($name): output("test-plan"; $name) | parsed | if type == "array" then . else null end;
+              def row($name; $green; $found): {name: $name, green: $green, found: $found};
+              def job($name; $id; $may_skip):
+                result($id) as $found
+                | row($name; $found == "success" or ($found == "skipped" and $may_skip); $found);
+              def half($partitions; $found):
+                $found == (if $partitions == [] then "skipped" else "success" end);
+              def irrelevant($lane): output("change-profile"; $lane + "_relevant") == "false";
+              output("change-profile"; "docs_only") as $docs_only
+            | ($docs_only == "true") as $docs
+            | (result("test-plan") == "success") as $planned
+            | plan("test_unit") as $unit
+            | plan("test_unit_hosted") as $hosted
+            | plan("test_unit_overflow") as $overflow
+            | plan("test_integration") as $integration
+            | result("test-unit-shard") as $hosted_found
+            | result("test-unit-overflow") as $overflow_found
+            | result("test-integration-shard") as $integration_found
+            | result("heavy") as $heavy_found
+            | (output("heavy"; "lane_results") | parsed | if type == "object" then . else {} end) as $lanes
+            | def lane($name; $id; $may_skip):
+                ($lanes[$id] // "missing") as $found
+                | if $heavy_lanes_run != "true" then row($name; false; "not run for a draft or a fork")
+                  elif $docs then
+                    row($name;
+                      ($heavy_found == "success" or $heavy_found == "skipped") and all($lanes[]; . == "skipped");
+                      "documentation only, heavy " + $heavy_found)
+                  else row($name; $found == "success" or ($found == "skipped" and $may_skip); $found)
+                  end;
+              [
+                row("Change Profile";
+                  result("change-profile") == "success" and ($docs or $docs_only == "false");
+                  "\(result("change-profile")), docs_only \($docs_only | tojson)"),
+                job("Repo Sanity"; "verify"; false),
+                job("Codegen Drift"; "codegen"; $docs or irrelevant("codegen")),
+                job("Lint"; "lint-shard"; $docs),
+                lane("Heavy / Check"; "check"; false),
+                lane("Heavy / Docgen"; "docgen"; irrelevant("docgen")),
+                lane("Heavy / Doctest"; "doctest"; false),
+                row("Test Unit";
+                  $planned and $unit != null and $hosted != null and $overflow != null
+                    and ($hosted + $overflow | sort) == ($unit | sort)
+                    and ($hosted + $overflow | unique | length) == ($unit | length)
+                    and half($overflow; $overflow_found)
+                    and (if $docs then $overflow == [] and $hosted_found == "skipped" else half($hosted; $hosted_found) end);
+                  "plan \(result("test-plan")) with \($unit | length), hosted \($hosted_found), overflow \($overflow_found)"),
+                row("Test Integration";
+                  $planned and $integration != null
+                    and (if $docs then $integration_found == "skipped"
+                      else any($integration[]; . == "int-rest") and $integration_found == "success" end);
+                  "plan \(result("test-plan")) with \($integration | length), shards \($integration_found)"),
+                job("Commitlint"; "commitlint"; false),
+                job("JSDoc Ratchet"; "jsdoc-ratchet"; $docs),
+                job("SAST"; "sast"; $docs or irrelevant("sast"))
+              ] as $rows
+            | ($rows[] | "\(if .green then "green" else "RED  " end) \(.name): \(.found)"),
+              ("lint-policy", "build" | "info  \(.): \($lanes[.] // "missing")"),
+              (if all($rows[]; .green) then "Gate: green" else "Gate: red" end)' <<<"$NEEDS")"
+          printf '%s\n' "$report"
+          [[ "${report##*$'\n'}" == "Gate: green" ]]

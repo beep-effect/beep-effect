@@ -294,6 +294,38 @@ const readInboxRows = Effect.fn("readInboxRows")(function* (root: string) {
 describe("collectYeetWatchSnapshot", () => {
   it.layer(
     scriptedSpawnerLayer(
+      A.map([true, false], (draft) => {
+        const output = checksJson([
+          { name: "Lint", bucket: "pass", state: "SUCCESS" },
+          { name: "Gate", bucket: "fail", state: "FAILURE" },
+        ]);
+        return {
+          view: { exitCode: 0, output: viewJson("OPEN", "aaa111", "CLEAN", null, draft) },
+          checks: { exitCode: 0, output },
+          threads: { exitCode: 0, output: threadsJson([]) },
+        };
+      }),
+      codeDiff,
+      MemoryLayer
+    ),
+    { timeout: "10 seconds" }
+  )("reads a red Gate as skipped on a draft only", (it) => {
+    it.effect("keeps the other checks as they are", () =>
+      Effect.gen(function* () {
+        const read = Effect.map(collectYeetWatchSnapshot(context), ({ checks, criteria }) => ({
+          outcomes: A.map(checks, (check) => check.outcome),
+          green: criteria.requiredChecksGreen,
+        }));
+        const draft = yield* read;
+        const ready = yield* read;
+        expect(draft).toEqual({ outcomes: ["pass", "skip"], green: true });
+        expect(ready).toEqual({ outcomes: ["pass", "fail"], green: false });
+      })
+    );
+  });
+
+  it.layer(
+    scriptedSpawnerLayer(
       [
         {
           view: { exitCode: 0, output: viewJson("OPEN", "aaa111") },

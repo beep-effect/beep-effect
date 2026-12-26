@@ -61,7 +61,7 @@ import {
 import { yeetReviewWindowElapsed } from "../../Pr/internal/ReviewWindow.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { runArtifactPathForContext } from "./ArtifactPaths.ts";
-import { YeetCheckOutcome } from "./CheckOutcome.ts";
+import { draftRequiredRows, skipDraftGate, YeetCheckOutcome } from "./CheckOutcome.ts";
 import { closeoutIssueFromReviewThread, PrCloseoutReportJson } from "./Closeout.ts";
 import { convergeYeetInbox, YeetConvergeObservation } from "./Converge.ts";
 import { provideYeetGhLogin, readYeetReviewWindowAsGhLogin } from "./GhOps.ts";
@@ -299,9 +299,12 @@ export const collectYeetWatchSnapshot = Effect.fn("Yeet.collectYeetWatchSnapshot
     Effect.mapError(YeetCommandError.new("Failed to decode gh pr view JSON for yeet watch."))
   );
 
-  const [checkRows, requiredCheckRows] = yield* Effect.all([checksRead(context, false), checksRead(context, true)], {
-    concurrency: 1,
-  });
+  const settledRows = Effect.map(skipDraftGate(view.isDraft)<WatchCheckRow>);
+  const [checkRows, markedRequiredRows] = yield* Effect.all(
+    [settledRows(checksRead(context, false)), settledRows(checksRead(context, true))],
+    { concurrency: 1 }
+  );
+  const requiredCheckRows = draftRequiredRows(view.isDraft)(checkRows, markedRequiredRows);
 
   const threadStates = yield* reviewThreadStatesRead(view.id).pipe(provideYeetGhLogin(context.repoRoot));
 

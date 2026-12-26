@@ -2432,6 +2432,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         // Publishes the compiled pre-toolchain binary from main; a release step, not a quality lane.
         "beep-ci-binary.yml:Publish Beep CI Binary",
         "check.yml:Heavy",
+        // One verdict over the other jobs of the run (ci-gate-job.test.ts executes it).
+        "check.yml:Gate",
         // Decides which shard jobs a run allocates; the aggregates and Coverage Regression judge them.
         "check.yml:Test Plan",
         "check.yml:Lint (${{ matrix.partition }})",
