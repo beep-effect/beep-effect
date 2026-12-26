@@ -107,7 +107,7 @@ export const productionConfig: StackConfig = StackConfig.make({
     allowSquashMerge: true,
     allowMergeCommit: true,
     allowRebaseMerge: true,
-    allowAutoMerge: true,
+    allowAutoMerge: false,
     deleteBranchOnMerge: true,
     topics: [
       "base-ui",

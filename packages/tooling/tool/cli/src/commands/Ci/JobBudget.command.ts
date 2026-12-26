@@ -21,6 +21,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -56,6 +57,7 @@ const WINDOW_DAYS = 30;
 const PAGE_SIZE = 100;
 const LAST_SERVED_RUN_PAGE = 10;
 const READ_CONCURRENCY = 4;
+const MEASURABLE_CONCLUSIONS = ["success", "failure", "timed_out", "cancelled"];
 
 const decodeWorkflows = S.decodeUnknownEffect(CiJobBudgetWorkflowsPage);
 const decodeRuns = S.decodeUnknownEffect(CiJobBudgetRunsPage);
@@ -65,6 +67,8 @@ const populationQuery = CiJobBudgetPopulation.match({
   main: () => "branch=main",
   "pull-request": () => "event=pull_request",
 });
+
+const newestRunFirst = Order.flip(Order.mapInput(Order.String, (run: CiJobBudgetRun) => run.created_at));
 
 const readWorkflows = Effect.fn("Ci.readJobBudgetWorkflows")(function* (repoRoot: string) {
   const github = yield* CiLaneTimingGithubClient;
@@ -95,13 +99,15 @@ const readRuns = Effect.fn("Ci.readJobBudgetRuns")(function* (
   const github = yield* CiLaneTimingGithubClient;
   const now = yield* DateTime.now;
   const since = now.pipe(DateTime.subtract({ days: WINDOW_DAYS }), DateTime.formatIsoDateUtc);
-  const readPage = (
-    page: number,
-    earlier: ReadonlyArray<CiJobBudgetRun>
+  const readListing = (
+    status: string,
+    whenCutShort: (total: number) => Effect.Effect<ReadonlyArray<CiJobBudgetRun>, CiCommandError>,
+    page = 1,
+    earlier: ReadonlyArray<CiJobBudgetRun> = A.empty()
   ): Effect.Effect<ReadonlyArray<CiJobBudgetRun>, CiCommandError> =>
     github
       .getJson(
-        `repos/{owner}/{repo}/actions/workflows/${workflow.id}/runs?status=completed&created=${encodeURIComponent(`>=${since}`)}&${populationQuery(population)}&per_page=${PAGE_SIZE}&page=${page}`
+        `repos/{owner}/{repo}/actions/workflows/${workflow.id}/runs?status=${status}&created=${encodeURIComponent(`>=${since}`)}&${populationQuery(population)}&per_page=${PAGE_SIZE}&page=${page}`
       )
       .pipe(
         Effect.flatMap(decodeRuns),
@@ -112,13 +118,21 @@ const readRuns = Effect.fn("Ci.readJobBudgetRuns")(function* (
           return hasEveryCiJobBudgetRun(measured) || total_count <= page * PAGE_SIZE
             ? Effect.succeed(measured)
             : page === LAST_SERVED_RUN_PAGE
-              ? CiCommandError.make({
-                  message: `GitHub serves only the newest ${page * PAGE_SIZE} of ${total_count} runs of ${workflow.name} (${population}), and too few of them are finished.`,
-                })
-              : readPage(page + 1, runs);
+              ? whenCutShort(total_count)
+              : readListing(status, whenCutShort, page + 1, runs);
         })
       );
-  return yield* readPage(1, A.empty());
+  const readEachConclusion = Effect.forEach(
+    MEASURABLE_CONCLUSIONS,
+    (conclusion) =>
+      readListing(conclusion, (total) =>
+        CiCommandError.make({
+          message: `GitHub serves only the newest ${LAST_SERVED_RUN_PAGE * PAGE_SIZE} of ${total} runs of ${workflow.name} (${population}) that ended as ${conclusion}, and the check needs older ones.`,
+        })
+      ),
+    { concurrency: 1 }
+  ).pipe(Effect.map((listings) => ciJobBudgetRuns(A.sort(A.flatten(listings), newestRunFirst), population)));
+  return yield* readListing("completed", () => readEachConclusion);
 });
 
 const readFirstAttempt = Effect.fn("Ci.readJobBudgetFirstAttempt")(function* (
