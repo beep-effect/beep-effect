@@ -237,7 +237,6 @@ Run these from the package directory, or `bun run beep quality package-verify @b
 ```sh
 bun run check             # tsrs over src and test
 bun run lint              # biome
-bun run lint:laws         # Effect laws
 bun run test              # unit and property tests
 bun run docgen            # API docs, with every JSDoc example typechecked
 ```

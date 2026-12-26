@@ -9,9 +9,7 @@ follow [the architecture standard](../standards/ARCHITECTURE.md),
 [Effect-first development](../standards/effect-first-development.md), and the
 applicable package's `AGENTS.md`.
 
-Every TypeScript example below is compiled by
-`bun run beep laws markdown-fences --check` against the public `effect/*`
-modules. The six fences marked `skip-type-checking` are verbatim-style excerpts
+The six fences marked `skip-type-checking` are verbatim-style excerpts
 of upstream source files: their relative imports (`./Effect.ts`,
 `./internal/core.ts`) resolve only inside the Effect source tree. A displayed
 directory tree must still be checked against the current Effect reference

@@ -47,7 +47,7 @@ reviewing; never review from generic taste:
   buckets)
 - `standards/effect-laws-v1.md`, `standards/effect-first-development.md`
 - `.patterns/jsdoc-documentation.md`
-- inventories/allowlists: `standards/effect-laws.allowlist.jsonc` and the JSDoc inventory report that
+- the JSDoc inventory report that
   `bun run beep quality jsdoc-inventory` writes under the ignored .beep/ci/ directory
 - package READMEs
 

@@ -143,8 +143,6 @@ Each gate also runs on its own from `packages/foundation/modeling/jsonl`:
 ```sh
 bun run check              # tsrs over src and test
 bun run lint               # biome
-bun run lint:laws          # repository Effect laws
-bun run lint:jsdoc         # JSDoc law
 bun run test               # unit, property and deviation suites
 bun run test:integration   # real Node FileSystem group
 bun run coverage

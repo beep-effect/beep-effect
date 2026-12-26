@@ -42,7 +42,7 @@ From the repository root:
 bun run beep quality package-verify @beep/github-commands
 ```
 
-From the package directory: `bun run check`, `bun run lint`, `bun run test`, `bun run test:integration`, `bun run lint:laws` and `bun run docgen`.
+From the package directory: `bun run check`, `bun run lint`, `bun run test`, `bun run test:integration` and `bun run docgen`.
 
 ## Reference material
 

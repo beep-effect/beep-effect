@@ -68,8 +68,8 @@ configuration files can change verification.
 Some files stay on the code route wherever they sit, including inside a docs
 root (`ciCodeShapedPathPatterns`):
 
-- JavaScript and TypeScript in every module variant. SAST, oxlint and
-  effect-imports read them.
+- JavaScript and TypeScript in every module variant. SAST and oxlint
+  read them.
 - Dependency manifests and lockfiles: every file GitHub's dependency graph recognizes
   (npm, Composer, Maven, Gradle, NuGet, pip, Poetry, RubyGems, Cargo, Go, pub, Swift, Bazel,
   OpenTofu and others). Dependency review and OSV read them.

@@ -12,7 +12,7 @@ refreshed **only in dedicated chore PRs**, never on feature branches.
 The JSDoc documentation inventory used to sit in this table. It is no longer
 committed; see "Uncommitted scans" below.
 
-Hand-maintained files (e.g. `standards/effect-laws.allowlist.jsonc`) are out of
+Hand-maintained files (e.g. `standards/fallow.health.regression-baseline.jsonc`) are out of
 scope — they are edited, not regenerated.
 
 ## The rule

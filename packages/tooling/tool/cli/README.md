@@ -153,7 +153,6 @@ bun run beep quality github-checks repo-sanity
 bun run beep quality bun-audit
 bun run beep quality test-tsgo
 bun run beep quality tsgo-smoke
-bun run beep quality tsgo-rules
 bun run beep quality jsdoc-module-tags
 bun run beep quality jsdoc-inventory
 ```

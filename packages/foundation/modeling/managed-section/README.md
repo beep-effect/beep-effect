@@ -119,7 +119,7 @@ From the repository root:
 bun run beep quality package-verify @beep/managed-section
 ```
 
-Inside the package, `bun run check`, `bun run lint`, `bun run lint:laws`, `bun run lint:jsdoc`, `bun run test`, `bun run test:integration` and `bun run docgen` run the individual gates.
+Inside the package, `bun run check`, `bun run lint`, `bun run test`, `bun run test:integration` and `bun run docgen` run the individual gates.
 
 ## Provenance
 

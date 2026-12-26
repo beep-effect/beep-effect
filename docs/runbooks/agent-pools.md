@@ -368,7 +368,7 @@ resolve a compute profile.
 | hosted runners | n/a | n/a | posture `hosted`, never a profile | — |
 
 On 2026-11-08 a T3 thread ran `yeet final-check` on dankserver; its `cheap-gates` step
-(`beep laws effect-imports --check`) held 4.97 GB in the slice for more than 100 minutes and
+(an import scan, since deleted) held 4.97 GB in the slice for more than 100 minutes and
 stalled `t3 serve`.
 
 Gate routes. The table in `packages/tooling/tool/cli/src/internal/repo-run/GateRoute.schemas.ts`

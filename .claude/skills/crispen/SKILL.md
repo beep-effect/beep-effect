@@ -121,10 +121,7 @@ line of the output. When the reason must live with the code, record it under
 ## Verify
 
 ```bash
-bun run beep laws terse-effect --check
-bun run beep laws effect-fn --check
-bun run beep laws native-runtime --check
-bun run beep laws effect-imports --check
+bunx oxlint <changed files>
 bun run beep lint schema-topology
 bun run beep yeet verify                    # full proof
 ```
