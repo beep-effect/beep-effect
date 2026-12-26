@@ -2,6 +2,7 @@ import { gunzipSync } from "node:zlib";
 import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import {
   ChangeAtom,
+  CI_LANE_ID_VALUES,
   CI_LANE_PARTITIONS,
   CiOperationalPatterns,
   ciOperationalPatterns,
@@ -10,7 +11,7 @@ import {
   docgenLaneModeForChangedPaths,
   HeavyAdmissionEvent,
   plannedCiLanePartitions,
-  routeLaneDecisions,
+  routeLaneDecision,
 } from "@beep/repo-cli/commands/Ci";
 import { ChangedPathStatus, pathAtomKind } from "@beep/repo-cli/commands/Ci/RouteClassify";
 import { oncePerKey } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service";
@@ -256,7 +257,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             (left: ChangeAtom, right: ChangeAtom) => left.kind === right.kind
           );
           const route = new Map(
-            A.map(routeLaneDecisions(atoms, []), ({ lane, decision }) => [lane, decision !== "skipped"] as const)
+            A.map(
+              CI_LANE_ID_VALUES,
+              (lane) => [lane, routeLaneDecision(atoms, lane, []).decision !== "skipped"] as const
+            )
           );
           const admission = admissionForPaths(paths);
           const heavy = admission.verdict === "run";
