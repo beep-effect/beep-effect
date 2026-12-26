@@ -96,8 +96,8 @@ merge. It does not, and nothing may.
   `head_ref_force_pushed` on its timeline and then adopts the rewritten head
   with `git switch -C`. That layer is not probed. A stacked sibling whose
   relation to the merged pull request could not be read is told both cases.
-- **The broadcast.** When `yeet merge-gate` merges a PR that touched
-  `goals/<slug>/**`, it comments on every other open PR touching the same
+- **The broadcast.** When `yeet merge` or `yeet merge-gate` merges a PR that
+  touched `goals/<slug>/**`, it comments on every other open PR touching the same
   packet in the same run, naming the merged sibling, the slug, the base it
   probed, and the files `git merge-tree --write-tree origin/main <head>`
   predicts will conflict (or "no conflicts predicted" when the catch-up is
@@ -148,15 +148,15 @@ headers and hunk line numbers) differs. It passes
 only when every own change is on the allowlist:
 
 - regenerated standards inventories:
-  `schema-first.inventory.jsonc`, `fallow.boundaries.generated.jsonc`,
+  `fallow.boundaries.generated.jsonc`,
   `effect-laws.allowlist.jsonc`;
 - goal-packet files: `goals/<slug>/SPEC.md`, `PLAN.md`, `README.md`,
   `ops/manifest.json`, and any `reuse-ledger.md` under the packet.
 
 Code, tests and config always need a full final-check. A pass prints R, the own
-changes with their allowance, and R's skipped gates; report it to the
-orchestrator as `final <F> #N receipt <R>`, where F is the head `yeet ready`
-reports. A refusal names R and the files that broke it.
+changes with their allowance, and R's skipped gates. F, the head `yeet ready`
+reports, then needs no receipt of its own. A refusal names R and the files that
+broke it.
 
 It then asks `beep-reviewer` for the review, because the reviewer ignores heads
 pushed while draft. For a PR the shared login authored it posts an exact-head

@@ -244,7 +244,6 @@ report it, and do not edit the ledger or the votes to get it through.
 Second commit, mechanical only:
 
 - import reordering Biome asks for (`bunx biome check --write <files>`);
-- the inventory that stores line numbers: `bun run beep lint schema-first --write`;
 - tests that read source text by line or offset: rerun the package tests;
 - `bun run beep laws comments --write` removes every pending scope that now
   holds zero banned comments; the shard only shrinks. A scope that still holds

@@ -126,8 +126,6 @@ const isolatedSuites = [
   "test/quality-command-dispatch.test.ts",
   "test/quality-tasks.test.ts",
   "test/reflection-lint.test.ts",
-  "test/schema-first-files.test.ts",
-  "test/schema-first-parity.test.ts",
   "test/schema-idioms-command.test.ts",
   "test/schema-topology.test.ts",
   "test/session-ledger.test.ts",

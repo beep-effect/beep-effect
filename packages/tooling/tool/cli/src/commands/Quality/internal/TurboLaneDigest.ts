@@ -47,13 +47,13 @@ const TurboSummaryExecution = S.Struct({ exitCode: S.Finite.pipe(S.NullOr, S.opt
  * import { TurboSummaryTask } from "@beep/repo-cli/test/Quality"
  *
  * const task = TurboSummaryTask.make({
- *   taskId: "//#lint:schema-first",
- *   task: "lint:schema-first",
+ *   taskId: "//#lint:oxlint",
+ *   task: "lint:oxlint",
  *   hash: "0d5970886d36b416",
  *   cache: { status: "MISS" },
  *   execution: { exitCode: 0 },
  * })
- * console.log(task.task) // "lint:schema-first"
+ * console.log(task.task) // "lint:oxlint"
  * ```
  *
  * @category models

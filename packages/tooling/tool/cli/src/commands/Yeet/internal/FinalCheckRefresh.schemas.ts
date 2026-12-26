@@ -99,7 +99,7 @@ export type FinalCheckRefreshRefusalReason = typeof FinalCheckRefreshRefusalReas
  * import * as O from "effect/Option"
  *
  * const change = FinalCheckRefreshOwnChange.make({
- *   path: "standards/schema-first.inventory.jsonc",
+ *   path: "standards/fallow.boundaries.generated.jsonc",
  *   allowance: O.some("standards-inventory"),
  * })
  * console.log(O.isSome(change.allowance)) // true
@@ -145,7 +145,7 @@ export class FinalCheckRefreshOwnChange extends S.Opaque<
  *     finishedAt: "2026-10-28T00:40:00.000Z", steps: [], expectationRewrites: [],
  *   }),
  *   finalHead: "f".repeat(40),
- *   ownChanges: ["standards/schema-first.inventory.jsonc"],
+ *   ownChanges: ["standards/fallow.boundaries.generated.jsonc"],
  * })
  * console.log(facts.ownChanges.length) // 1
  * ```

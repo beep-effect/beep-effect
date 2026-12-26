@@ -64,7 +64,7 @@ const pathSegments = (value: string): ReadonlyArray<string> => Str.split(PATH_SE
  * ```ts
  * import { coverageReaderBasename } from "@beep/repo-cli/test/Quality"
  *
- * console.log(coverageReaderBasename("standards/schema-first.inventory.jsonc")) // "schema-first.inventory.jsonc"
+ * console.log(coverageReaderBasename("standards/fallow.boundaries.generated.jsonc")) // "fallow.boundaries.generated.jsonc"
  * ```
  *
  * @param repositoryPath - Repository-relative file or directory path.
@@ -334,7 +334,7 @@ const rowOwnersFor = (readerPath: string): ReadonlyArray<string> =>
  * import { CoverageReaderSource, CoverageScopeOwner, coverageOwnerDriftRows } from "@beep/repo-cli/test/Quality"
  *
  * const owners = [CoverageScopeOwner.make({ packageName: "@beep/a", packagePath: "packages/a", hasCoverage: true })]
- * const sources = [CoverageReaderSource.make({ filePath: "packages/a/test/A.test.ts", text: '"standards/schema-first.inventory.jsonc"' })]
+ * const sources = [CoverageReaderSource.make({ filePath: "packages/a/test/A.test.ts", text: '"standards/fallow.boundaries.generated.jsonc"' })]
  * console.log(coverageOwnerDriftRows(owners, sources).length > 0) // true
  * ```
  *

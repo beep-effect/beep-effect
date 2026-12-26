@@ -229,12 +229,6 @@ const knownSubLaneHints: ReadonlyArray<KnownSubLaneHint> = [
       "Run `bun run beep laws effect-imports --write`, inspect the changes, then rerun the cheap-gates tier.",
   },
   {
-    needle: "lint:schema-first",
-    subCategory: "schema-first",
-    category: "schema-first-policy",
-    remediation: "Run `bun run beep lint schema-first`, fix every finding, then rerun the cheap-gates tier.",
-  },
-  {
     needle: "lint:allowlist",
     subCategory: "allowlist-check",
     category: "repo-law",

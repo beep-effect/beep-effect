@@ -3,9 +3,12 @@ import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as P from "effect/Predicate";
+import * as Str from "effect/String";
+import { parseSync } from "oxc-parser";
+import { OXLINT_SOURCES } from "./oxlint-sources.ts";
 
 type RuleName = keyof typeof plugin.rules;
-type SourceText = (node: { readonly value?: string }) => string;
+type SourceText = (node: { readonly value?: string; readonly start?: number; readonly end?: number }) => string;
 
 const identifier = (name: string) => ({ name, type: "Identifier" });
 const literal = (value: string) => ({
@@ -116,6 +119,18 @@ const manualRuntimeReports = (
 const processExit = () => call(member(identifier("process"), "exit"));
 
 describe("oxlint rules in process", () => {
+  it("reports exported data types only in the source of a domain package", () => {
+    const { invalid, valid } = OXLINT_SOURCES["no-exported-data-type-in-domain"];
+    for (const { count, filename = "", scenario, source } of [...invalid, ...valid]) {
+      const reports: Array<unknown> = [];
+      const rule = createRule("no-exported-data-type-in-domain", `/repo/${filename}`, reports, ({ start, end }) =>
+        Str.slice(start, end)(source)
+      );
+      rule.Program?.(parseSync("fixture.ts", source).program as never);
+      expect(reports, scenario).toHaveLength(count);
+    }
+  });
+
   it("reports relative javascript specifiers across import and export forms", () => {
     const reports: Array<unknown> = [];
     const rule = createRule("no-js-extension-imports", "/repo/packages/example/src/fixture.ts", reports);

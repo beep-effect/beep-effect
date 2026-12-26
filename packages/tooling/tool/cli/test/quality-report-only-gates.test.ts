@@ -105,7 +105,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               reportLane(root, "lint:effect-imports"),
               reportLane(root, "goals:index-check", "exit 23"),
               reportLane(root, "lint:effect-imports-markdown", "exit 24"),
-              reportLane(root, "lint:schema-first", "exit 26"),
+              reportLane(root, "lint:holds", "exit 26"),
             ];
             yield* holdEnvironment({
               BEEP_YEET_PROOF_BASE: undefined,

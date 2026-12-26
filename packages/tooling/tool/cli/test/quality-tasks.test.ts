@@ -1432,7 +1432,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:tracked-shell-allowlist",
         "lint:no-tracked-python",
         "lint:holds",
-        "lint:schema-first",
         "lint:allowlist",
         "goals:doctor",
         "lint:oxlint",
@@ -3545,7 +3544,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const path = yield* Path.Path;
         const tempDir = yield* fs.makeTempDirectoryScoped();
         const artifactPath = path.join(tempDir, "cheap-gates.ndjson");
-        const laneIds = ["goals:index-check", "lint:schema-first", "lint:allowlist", "goals:doctor"];
+        const laneIds = ["goals:index-check", "lint:holds", "lint:allowlist", "goals:doctor"];
         const result = yield* withEnvVarEffect(
           QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
           artifactPath,
@@ -3558,7 +3557,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                   // The first-declared red finishes last; a later red and a
                   // later green finish first.
                   githubCheckTestLane("goals:index-check", "preflight", "setTimeout(() => process.exit(2), 400)"),
-                  githubCheckTestLane("lint:schema-first", "preflight", "setTimeout(() => process.exit(0), 200)"),
+                  githubCheckTestLane("lint:holds", "preflight", "setTimeout(() => process.exit(0), 200)"),
                   githubCheckTestLane("lint:allowlist", "preflight", "process.exit(3)"),
                   githubCheckTestLane("goals:doctor", "preflight", "process.exit(0)"),
                 ],
@@ -3577,7 +3576,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(result.report.skippedAfterRed).toBe(0);
         expect(A.map(result.report.lanes, (lane) => [lane.id, lane.status])).toEqual([
           ["goals:index-check", "failed"],
-          ["lint:schema-first", "passed"],
+          ["lint:holds", "passed"],
           ["lint:allowlist", "failed"],
           ["goals:doctor", "passed"],
         ]);
@@ -4397,7 +4396,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
       expect(taskNames(O.getOrThrow(A.get(local, 1)))).toEqual([
         "lint:laws",
-        "lint:schema-first",
         "lint:circular",
         "lint:effect-imports",
         "lint:holds",
@@ -4461,7 +4459,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
       expect(taskNames(O.getOrThrow(A.get(full, 1)))).toEqual([
         "lint:laws",
-        "lint:schema-first",
         "lint:circular",
         "lint:effect-imports",
         "lint:holds",
@@ -4564,7 +4561,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:deprecated-apis",
         "knowledge:semantic-delta",
         "knowledge:refs-check",
-        "lint:schema-first",
         "lint:laws",
         "lint:jsdoc",
         "lint:identity-registry",
@@ -4586,7 +4582,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:policy-fingerprint",
         "lint:typos",
       ];
-      expect(before).toHaveLength(24);
+      expect(before).toHaveLength(23);
       for (const base of [undefined, "review-base"]) {
         const steps = stagedHostedPolicySteps(undefined, base);
         const after = pipe(
@@ -4825,9 +4821,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               `${root}/standards/policy-tools.fingerprint.json`,
               '{"schemaVersion":"policy-tools-fingerprint/v2","shared":[],"sharedTasks":[],"check":[],"entries":[]}'
             );
-            for (const { failedLabel, width } of [
-              { width: "4", failedLabel: "lint:policy:cheap" },
-              { width: "6", failedLabel: "lint:schema-first" },
+            for (const { staged, width } of [
+              { width: "4", staged: true },
+              { width: "6", staged: false },
             ]) {
               yield* withEnvVarEffect(
                 "CI",
@@ -4841,14 +4837,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                     Effect.gen(function* () {
                       const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", undefined, true);
                       const first = O.getOrThrow(A.head(plan));
-                      expect(first.label).toBe(failedLabel);
+                      expect(first.label === "lint:policy:cheap").toBe(staged);
                       const spawner = cheapGatesSpawner([policyStepCommand(first)], policyCommandKey);
                       const exit = yield* runRootLintPolicyTask(false, "review-base").pipe(
                         Effect.provideServiceEffect(Git, Git.make),
                         provideSpawner(spawner),
                         Effect.exit
                       );
-                      expectPolicyGroupFailure(exit, failedLabel);
+                      expectPolicyGroupFailure(exit, first.label);
                       expectPolicySpawns(spawner, plan, false);
                     })
                   )
@@ -9979,7 +9975,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       parseQualityTaskInvocation(["lint", "deprecated-apis"]).pipe(assertNone);
       parseQualityTaskInvocation(["lint", "package-test-imports"]).pipe(assertNone);
       parseQualityTaskInvocation(["lint", "policy"]).pipe(assertNone);
-      parseQualityTaskInvocation(["lint", "schema-first"]).pipe(assertNone);
     });
 
     it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {

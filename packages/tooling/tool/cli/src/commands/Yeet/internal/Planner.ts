@@ -226,7 +226,6 @@ export const emptyTurboPlanSnapshot = (warnings: ReadonlyArray<string>): TurboPl
 // going red on them. The collected cheap tier runs before formatting, docgen,
 // or affected feedback can consume heavyweight work. terse-effect applies only
 // safe rewrites here; its manual candidates stay advisory during verification.
-// Schema-first remains excluded from repair.
 const repairSteps = (context: RepoRunContext): ReadonlyArray<RepoPlanStep> => [
   bunRunStep(
     context,

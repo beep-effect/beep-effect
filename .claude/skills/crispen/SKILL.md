@@ -125,7 +125,6 @@ bun run beep laws terse-effect --check
 bun run beep laws effect-fn --check
 bun run beep laws native-runtime --check
 bun run beep laws effect-imports --check
-bun run beep lint schema-first
 bun run beep lint schema-topology
 bun run beep yeet verify                    # full proof
 ```

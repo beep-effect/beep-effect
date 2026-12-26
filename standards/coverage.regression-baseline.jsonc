@@ -12670,18 +12670,6 @@
             "functions": 10
           }
         },
-        "packages/tooling/tool/cli/src/commands/Lint/Lint.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Lint/LintCircular.command.ts": {
           "lines": 89.47,
           "statements": 89.47,
@@ -12838,30 +12826,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Lint/SchemaFirst.render.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/SchemaFirst.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Lint/SchemaTopology.ts": {
           "lines": 90.51,
           "statements": 89.43,
@@ -12872,18 +12836,6 @@
             "statements": 15,
             "branches": 7,
             "functions": 4
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/ToolingSchemaFirst.command.ts": {
-          "lines": 62.22,
-          "statements": 61.15,
-          "branches": 40.84,
-          "functions": 62.5,
-          "uncovered": {
-            "lines": 51,
-            "statements": 54,
-            "branches": 42,
-            "functions": 9
           }
         },
         "packages/tooling/tool/cli/src/commands/Lint/TsconfigOverlay.ts": {
@@ -12944,102 +12896,6 @@
             "statements": 0,
             "branches": 1,
             "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/SchemaFirstArbitraryCoverage.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 95.65,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 3,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/SchemaFirstDetectors.ts": {
-          "lines": 96.78,
-          "statements": 96.94,
-          "branches": 90.57,
-          "functions": 98.97,
-          "uncovered": {
-            "lines": 24,
-            "statements": 24,
-            "branches": 54,
-            "functions": 3
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/SchemaFirstParity.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/SchemaFirstPolicy.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/SchemaFirstProject.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/SchemaFirstScan.ts": {
-          "lines": 99.45,
-          "statements": 98.02,
-          "branches": 95.23,
-          "functions": 97.5,
-          "uncovered": {
-            "lines": 1,
-            "statements": 4,
-            "branches": 3,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/SchemaFirstSchemaClass.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 98.27,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 2,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/SchemaFirstStore.ts": {
-          "lines": 76.92,
-          "statements": 76.92,
-          "branches": 75,
-          "functions": 37.5,
-          "uncovered": {
-            "lines": 6,
-            "statements": 6,
-            "branches": 1,
-            "functions": 5
           }
         },
         "packages/tooling/tool/cli/src/commands/Models/Models.apply.service.ts": {
@@ -15707,18 +15563,6 @@
           }
         },
         "packages/tooling/tool/cli/src/internal/github/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/quality/SchemaFirstPolicyFinding.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

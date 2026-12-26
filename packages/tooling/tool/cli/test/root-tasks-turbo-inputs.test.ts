@@ -212,7 +212,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:package-scripts": "packages/fixture/vitest.config.ts",
   "knowledge:semantic-delta": "docs/c3-probe.md",
   "knowledge:refs-check": "docs/c3-probe.md",
-  "lint:schema-first": "standards/schema-first.inventory.jsonc",
   "lint:identity-registry": "tools/fixture/c3-probe.ts",
   "lint:circular": "packages/foundation/fixture/src/c3-probe.ts",
   "lint:effect-imports": "apps/fixture/c3-probe.mts",
@@ -754,7 +753,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       "ignores generated job artifacts in qualified root input boundaries",
       Effect.fnUntraced(function* () {
         const { root, tasks, binary } = yield* fixture();
-        const scannerOwnedInputs = ["//#lint:allowlist", "//#lint:schema-first", "//#lint:tsgo-rules"];
+        const scannerOwnedInputs = ["//#lint:allowlist", "//#lint:tsgo-rules"];
         const ids = A.map(
           A.filter(R.toEntries(tasks), ([id, task]) => task.cache && !A.contains(scannerOwnedInputs, id)),
           ([id]) => id
@@ -845,7 +844,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#lint:identity-registry",
           "//#lint:jsdoc-module-tags",
           "//#lint:jsdoc:root",
-          "//#lint:schema-first",
           "//#lint:tsgo-rules",
         ];
         // `lint:markdown-fences` keeps hashing the residue (uncached, `**/*.ts` with no residue

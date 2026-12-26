@@ -317,8 +317,8 @@ export const LintPolicySubcommand = LiteralKit(LINT_POLICY_SUBCOMMANDS).pipe(
  * ```ts
  * import type { LintPolicySubcommand } from "@beep/repo-cli/commands/Quality/Quality.schemas"
  *
- * const subcommand: LintPolicySubcommand = "schema-first"
- * console.log(subcommand) // "schema-first"
+ * const subcommand: LintPolicySubcommand = "circular"
+ * console.log(subcommand) // "circular"
  * ```
  *
  * @category type-level
