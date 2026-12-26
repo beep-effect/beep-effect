@@ -447,7 +447,7 @@ describe("root oxlint config", () => {
         const rows = yield* lintWithRootConfig([
           [
             "packages/x/test/planted.test.ts",
-            'import { a } from "../src/a.ts";\nimport { b } from "../../y/src/b.ts";\nimport { c } from "../src/fixtures/c.ts";',
+            'import { a } from "../src/a.ts";\nimport { b } from "../../y/src/b.ts";\nimport { c } from "../src/fixtures/c.ts";\nimport { d } from "./support/../../src/d.ts";\nimport { e } from "./fixtures/../../src";',
           ],
           ["packages/x/test/support/planted.ts", 'export { a } from "../../src";'],
           [
@@ -464,6 +464,8 @@ describe("root oxlint config", () => {
           "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
           "packages/x/test/planted.test.ts:2 eslint(no-restricted-imports) error",
           "packages/x/test/planted.test.ts:3 eslint(no-restricted-imports) error",
+          "packages/x/test/planted.test.ts:4 eslint(no-restricted-imports) error",
+          "packages/x/test/planted.test.ts:5 eslint(no-restricted-imports) error",
           "packages/x/test/support/planted.ts:1 eslint(no-restricted-imports) error",
         ]);
       })
@@ -509,6 +511,9 @@ describe("root oxlint config", () => {
             'export const time = Date.parse("");',
             'import * as Effect from "effect/Effect";',
             "export const run = (n: number) => Effect.gen(function* () { return n; });",
+            'export const quoted = (n: number) => Effect["gen"](function* () { return n; });',
+            'const gen = "succeed";',
+            "export const chosen = (n: number) => Effect[gen](n);",
           ],
           "\n"
         );
@@ -523,6 +528,7 @@ describe("root oxlint config", () => {
         ]);
         expect(rows).toEqual([
           "packages/x/src/planted.ts:1 eslint(no-restricted-globals) error",
+          "packages/x/src/planted.ts:10 beep(no-direct-effect-gen-return) error",
           "packages/x/src/planted.ts:2 eslint(no-restricted-globals) error",
           "packages/x/src/planted.ts:3 eslint(no-restricted-globals) error",
           "packages/x/src/planted.ts:4 eslint(no-restricted-globals) error",

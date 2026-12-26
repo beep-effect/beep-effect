@@ -106,9 +106,6 @@ Read when a publish, proof, or hosted check fails and the summary line is not en
 - The root docgen lint check uses package-local docgen proof manifests. A
   package with a current `.beep/docgen/proof.json` can skip duplicate docgen
   metadata analysis; missing or stale manifests fall back to the normal check.
-- Terse-effect output separates `blocking`, `rewritable`, and `informational`
-  files. Use `--write` only for the rewritable helper subset; manual candidates
-  still need direct edits.
 - If there is no open PR for `yeet monitor`, open the PR first (`yeet open`) or run
   `bun run audit:github pre-push` as the full local fallback.
 - If `yeet closeout` reports Greptile score/issues as unknown, Greptile has not
