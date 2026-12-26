@@ -45,7 +45,9 @@ const GOAL_FOLDER = /^goals\/([^/]+)\//;
 const SKILL_FOLDER = /^\.claude\/skills\/([^/]+)\//;
 const NOT_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|[/#]|$)/i;
 const FENCE = /^[`~]/;
-const BEEP_COMMAND = /\bbun run beep((?:[ \t]+[a-z][a-z0-9-]*(?![^\s,;:.)'"`]))+)/g;
+const WORD_GAP = /(?:[ \t]|\\\n)+/g;
+const BEEP_COMMAND =
+  /\bbun(?:[ \t]|\\\n)+run(?:[ \t]|\\\n)+beep((?:(?:[ \t]|\\\n)+[a-z][a-z0-9-]*(?![^\s\\,;:.)'"`]))+)/gi;
 const GENERATED_DOCUMENTS = [PORTFOLIO_INDEX_PATH, EXPLORATION_ATLAS_PATH];
 
 /**
@@ -126,11 +128,12 @@ const unknownCommands = (
 ): ReadonlyArray<{ readonly line: number; readonly message: string }> =>
   pipe(
     A.fromIterable(Str.matchAll(BEEP_COMMAND)(code)),
-    A.filter((match) => namesNoCommand(root, Str.split(/[ \t]+/)(Str.trim(`${match[1]}`)))),
     A.map((match) => ({
       line: A.length(Str.split("\n")(Str.slice(0, match.index)(code))) - 1,
-      message: `unknown command: ${match[0]}`,
-    }))
+      words: Str.split(" ")(Str.trim(Str.replace(WORD_GAP, " ")(`${match[1]}`))),
+    })),
+    A.filter(({ words }) => namesNoCommand(root, words)),
+    A.map(({ line, words }) => ({ line, message: `unknown command: bun run beep ${A.join(words, " ")}` }))
   );
 
 /**

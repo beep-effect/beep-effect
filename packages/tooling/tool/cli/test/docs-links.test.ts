@@ -106,6 +106,33 @@ describe("findDeadDocReferences", () => {
     ]);
   });
 
+  it("reads a command over continued lines and in capital letters", () => {
+    expect(
+      deadIn(
+        A.join(
+          [
+            "```sh",
+            "bun run beep \\",
+            "  nope links",
+            "bun run beep yeet \\",
+            "  job \\",
+            "  nope --x",
+            "bun run \\",
+            "  beep docs \\",
+            "  links",
+            "bun run beep DOCS links",
+            "```",
+          ],
+          "\n"
+        )
+      )
+    ).toStrictEqual([
+      "2 unknown command: bun run beep nope links",
+      "4 unknown command: bun run beep yeet job nope",
+      "10 unknown command: bun run beep DOCS links",
+    ]);
+  });
+
   it("counts the lines of indented code and of fences in quotes and lists", () => {
     expect(
       deadIn(
