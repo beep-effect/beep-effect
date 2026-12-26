@@ -107,21 +107,6 @@
         "count": 1
       }
     },
-    "packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/DockerResolver.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/NodeResolver.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/tooling/tool/cli/src/commands/VersionSync/internal/updaters/YamlFileUpdater.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/tooling/tool/cli/src/commands/Yeet/internal/MonitorLoop.ts": {
       "complexity_high": {
         "count": 1

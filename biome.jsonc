@@ -64,7 +64,6 @@
       "!**/bun.lock",
       "!**/dist",
       "!standards/fallow.boundaries.generated.jsonc",
-      "!hold-ledger/syncpack-held.generated.json",
       "!standards/fallow.dead-code.regression-baseline.jsonc",
       "!standards/repo-exports.catalog.jsonc",
       "!**/fixtures/f1/documents",

@@ -123,9 +123,6 @@
   "@beep/repo-cli/test/Quality": [
     "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
   ],
-  "@beep/repo-cli/test/VersionSync": [
-    "./packages/tooling/tool/cli/src/test/VersionSync.test-kit.ts"
-  ],
   "@beep/repo-cli/test/Yeet": [
     "./packages/tooling/tool/cli/src/test/Yeet.test-kit.ts"
   ],

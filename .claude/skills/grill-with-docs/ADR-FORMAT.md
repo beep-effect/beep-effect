@@ -88,7 +88,8 @@ or schema, an assertion, a test title, or exported JSDoc `**Gotchas**`.
 
 Each decision is `<package>/decisions/<YYYY-MM-DD>-<slug>.md`. Frontmatter:
 `title`, `date`, `reversal`, `governs` (non-empty list of
-`<package-relative path>#<declaration>` anchors), `enforcedBy` (list, may be
+`<package-relative path>#<declaration>` anchors; a JSON file takes
+`#<section>.<key>`, an array of strings `#<array>.<string>`), `enforcedBy` (list, may be
 empty, of `<test path>#<describe or test title>` or `lint:<rule>`, written
 only after the stated reversal turned that check red in a scratch copy),
 optional `supersedes` and `pullRequest`. The body holds at most 12 lines and

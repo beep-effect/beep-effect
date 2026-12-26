@@ -211,7 +211,7 @@
     "coverage": "beep-cli coverage",
     "coverage:baseline:write": "beep-cli coverage -- --write-baseline --concurrency=3",
     "create-package": "bun run beep create-package",
-    "deps:update": "bun run beep holds update && bunx syncpack update --target=latest --dependency-types=catalog && bun run beep version-sync --write",
+    "deps:update": "bunx syncpack update --target=latest --dependency-types=catalog && bun run beep version-sync --write",
     "dev": "bunx turbo run dev",
     "docgen": "bun run beep docgen local --full",
     "docgen:local": "bun run beep docgen local",

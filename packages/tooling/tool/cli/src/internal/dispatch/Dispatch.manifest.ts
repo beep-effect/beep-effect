@@ -144,7 +144,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Goals/index.ts").then((module) => module.goalsCommand)),
   groupRoute(
-    { name: "holds", description: "Temporary repo decisions as probe-backed holds" },
+    { name: "holds", description: "Package versions held back or forced, each with a decision file" },
     []
   )(() => import("../../commands/Holds/index.ts").then((module) => module.holdsCommand)),
   groupRoute(
@@ -275,7 +275,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     {
       name: "version-sync",
       description:
-        "Detect and fix version drift across Bun runtime pins and checksums, Node pins, CI workflows, Docker images, Biome, the root Effect catalog, and turbo.json schema URLs",
+        "Compare and rewrite the Bun, Node, Biome, Turbo, Effect and tsrs versions written in more than one place",
     },
     ["fs-utils"]
   )(() => import("../../commands/VersionSync/index.ts").then((module) => module.versionSyncCommand)),

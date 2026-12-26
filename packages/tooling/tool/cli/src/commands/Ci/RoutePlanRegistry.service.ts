@@ -166,7 +166,7 @@ const rules = RoutePlanRules.make({
           "packages/tooling/tool/cli/src/commands/Quality/Quality.schemas.ts",
           "packages/tooling/tool/cli/src/commands/Quality/Tasks.ts",
           "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",
-          "packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts",
+          "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts",
           "packages/tooling/tool/cli/src/internal/repo-run/ChangedFiles.ts",
           "turbo.json",
           "tsconfig.base.json",

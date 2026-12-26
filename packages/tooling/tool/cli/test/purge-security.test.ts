@@ -1,224 +1,124 @@
-import { purgeAtRoot } from "@beep/repo-cli/commands/Purge";
-import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
+import { purgeCommand } from "@beep/repo-cli/commands/Purge";
 import { it } from "@beep/test-runner";
-import { NodeServices } from "@effect/platform-node";
-import { expect } from "@effect/vitest";
-import { assertExitFailure, assertInstanceOf, assertTrue } from "@effect/vitest/utils";
+import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
+import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as PlatformError from "effect/PlatformError";
-import * as Ref from "effect/Ref";
+import * as TestConsole from "effect/testing/TestConsole";
+import {
+  gitFixture,
+  NodeCommandTestLayer,
+  temporaryWorkingDirectory,
+  writeProjectFile,
+} from "./support/CommandTest.ts";
 
-const testLayer = Layer.mergeAll(NodeServices.layer, FsUtilsLive.pipe(Layer.provide(NodeServices.layer)));
+const TestLayer = Layer.mergeAll(NodeCommandTestLayer, TestConsole.layer);
 
-const outsideWorkspaceScenario = Effect.fnUntraced(function* () {
+const purge = Command.runWith(purgeCommand, { version: "0.0.0" });
+
+const OUTPUTS = [
+  "dist/app.js",
+  "node_modules/left-pad/index.js",
+  "docs/generated/index.md",
+  "packages/kept/dist/index.js",
+  "packages/kept/build/index.js",
+  "packages/kept/tsconfig.tsbuildinfo",
+] as const;
+
+const KEPT = [
+  "bun.lock",
+  "docs/guide.md",
+  "packages/kept/.env",
+  "packages/kept/docs/tracked.md",
+  "scratch/dist/other.js",
+] as const;
+
+const IGNORED = "dist/\nbuild/\nnode_modules/\n*.tsbuildinfo\n.env\nscratch/\n/docs/generated/\n";
+
+const presentOf = Effect.fn("PurgeTest.presentOf")(function* (files: ReadonlyArray<string>) {
   const fs = yield* FileSystem.FileSystem;
-  const tmpDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-purge-repo-" });
-  const externalDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-purge-external-" });
-  const path = yield* Path.Path;
-  const workspaceDir = path.join(tmpDir, "packages", "pkg-outside");
-  const externalDistDir = path.join(externalDir, "dist");
-  const externalSentinelPath = path.join(externalDistDir, "sentinel.txt");
-
-  yield* fs.writeFileString(
-    path.join(tmpDir, "package.json"),
-    '{ "name": "@beep/test-root", "workspaces": ["packages/*"] }\n'
-  );
-  yield* fs.makeDirectory(path.dirname(workspaceDir), { recursive: true });
-  yield* fs.writeFileString(
-    path.join(externalDir, "package.json"),
-    '{ "name": "@beep/outside-workspace", "version": "1.0.0" }\n'
-  );
-  yield* fs.makeDirectory(externalDistDir, { recursive: true });
-  yield* fs.writeFileString(externalSentinelPath, "keep\n");
-  yield* fs.symlink(externalDir, workspaceDir);
-
-  const succeeded = yield* purgeAtRoot(tmpDir, false).pipe(Effect.isSuccess);
-
-  // Since 4-A3 discovery skips a member whose real path leaves the root before
-  // reading it (`@beep/repo-workspaces` `containWithinRoot`), where the retired
-  // repo-utils reader failed the whole purge. Either way nothing outside the
-  // root is a purge target.
-  expect(succeeded).toBe(true);
-  const exists1 = yield* fs.exists(externalDistDir);
-  expect(exists1).toBe(true);
-  const readFileString2 = yield* fs.readFileString(externalSentinelPath);
-  expect(readFileString2).toBe("keep\n");
+  return yield* Effect.filter(files, (file) => fs.exists(file));
 });
 
-const canonicalRootScenario = Effect.fnUntraced(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const tmpDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-purge-repo-" });
-  const externalDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-purge-external-" });
-  const path = yield* Path.Path;
-  const repoAlias = path.join(externalDir, "repo-alias");
-  const workspaceDir = path.join(tmpDir, "packages", "pkg-a");
-  const rootNodeModules = path.join(tmpDir, "node_modules");
-  const workspaceDist = path.join(workspaceDir, "dist");
-
-  yield* fs.writeFileString(
-    path.join(tmpDir, "package.json"),
-    '{ "name": "@beep/test-root", "workspaces": ["packages/*"] }\n'
-  );
-  yield* fs.makeDirectory(workspaceDir, { recursive: true });
-  yield* fs.writeFileString(path.join(workspaceDir, "package.json"), '{ "name": "@beep/pkg-a", "version": "1.0.0" }\n');
-  yield* fs.makeDirectory(rootNodeModules, { recursive: true });
-  yield* fs.makeDirectory(workspaceDist, { recursive: true });
-  yield* fs.symlink(tmpDir, repoAlias);
-
-  const succeeded = yield* purgeAtRoot(repoAlias, false).pipe(Effect.isSuccess);
-
-  expect(succeeded).toBe(true);
-  const exists3 = yield* fs.exists(rootNodeModules);
-  expect(exists3).toBe(false);
-  const exists4 = yield* fs.exists(workspaceDist);
-  expect(exists4).toBe(false);
+const expectPresent = Effect.fn("PurgeTest.expectPresent")(function* (
+  files: ReadonlyArray<string>,
+  expected: ReadonlyArray<string>
+) {
+  const present = yield* presentOf(files);
+  expect(present).toEqual(expected);
 });
 
-it.layer(testLayer, { timeout: "5 seconds" })("purge security", (it) => {
-  it.effect(
-    "skips a symlinked workspace outside the repo root and never deletes its artifacts",
-    outsideWorkspaceScenario
-  );
+const checkout = Effect.gen(function* () {
+  const root = yield* temporaryWorkingDirectory;
+  yield* writeProjectFile(".gitignore", IGNORED);
+  yield* writeProjectFile("package.json", '{ "name": "@beep/root", "workspaces": ["packages/*"] }\n');
+  yield* writeProjectFile("packages/kept/package.json", '{ "name": "@beep/kept", "version": "1.0.0" }\n');
+  yield* Effect.forEach(KEPT, (file) => writeProjectFile(file, "keep\n"), { concurrency: 1 });
+  yield* gitFixture(root);
+  yield* Effect.forEach(OUTPUTS, (file) => writeProjectFile(file, "built\n"), { concurrency: 1 });
+  return root;
+});
 
-  it.effect(
-    "accepts a symlinked repo root when every purge target stays inside the canonical repository",
-    canonicalRootScenario
-  );
-  for (const mode of [
-    "second acquisition failure",
-    "second acquisition interruption",
-    "repository cleanup failure",
-    "external cleanup failure",
-  ]) {
+it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
+  describe("beep purge", () => {
     it.effect(
-      `purge fixture owns both acquisitions during ${mode}`,
+      "removes the outputs of the root and its workspaces and keeps every other file",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const roots = yield* Ref.make(A.empty<string>());
-        const acquisitions = yield* Ref.make(0);
-        const removalError = yield* Ref.make<O.Option<PlatformError.PlatformError>>(O.none());
-        const failure = PlatformError.systemError({
-          _tag: "PermissionDenied",
-          module: "FileSystem",
-          method: "makeTempDirectoryScoped",
-          pathOrDescriptor: "second fixture root",
-          description: "injected acquisition failure",
-        });
-        yield* Effect.addFinalizer(
-          Effect.fnUntraced(function* () {
-            for (const directory of yield* Ref.get(roots)) {
-              if (yield* fs.exists(directory).pipe(Effect.orDie)) {
-                yield* fs.chmod(directory, 0o700).pipe(Effect.orDie);
-                yield* fs.remove(directory, { recursive: true }).pipe(Effect.orDie);
-              }
-            }
-          })
-        );
-        const failAcquisition = mode === "second acquisition failure" || mode === "second acquisition interruption";
-        const failedReleaseIndex = mode === "repository cleanup failure" ? 0 : 1;
-        const observedFs = FileSystem.FileSystem.of({
-          ...fs,
-          makeTempDirectoryScoped: Effect.fnUntraced(function* (
-            options: Parameters<FileSystem.FileSystem["makeTempDirectoryScoped"]>[0]
-          ) {
-            const count = yield* Ref.updateAndGet(acquisitions, (n) => n + 1);
-            if (count === 2 && failAcquisition) {
-              if (mode === "second acquisition interruption") {
-                return yield* Effect.interrupt;
-              }
-              return yield* failure;
-            }
-            const directory = yield* Effect.acquireRelease(fs.makeTempDirectory(options), (directory) =>
-              fs.remove(directory, { recursive: true }).pipe(
-                Effect.tapError((error) => Ref.set(removalError, O.some(error))),
-                Effect.orDie
-              )
-            );
-            yield* Ref.update(roots, A.append(directory));
-            return directory;
-          }),
-          writeFileString: Effect.fnUntraced(function* () {
-            const acquired = yield* Ref.get(roots);
-            expect(acquired).toHaveLength(2);
-            const deniedRoot = acquired[failedReleaseIndex];
-            // Narrow before using the indexed root so a missing acquisition cannot pass the control.
-            assertTrue(deniedRoot !== undefined);
-            yield* fs.writeFileString(path.join(deniedRoot, "cleanup-witness"), "retained\n");
-            yield* fs.chmod(deniedRoot, 0o000);
-            return yield* failure;
-          }),
-        });
-        const exit = yield* outsideWorkspaceScenario().pipe(
-          Effect.provideService(FileSystem.FileSystem, observedFs),
-          Effect.scoped,
-          Effect.exit
-        );
-        assertTrue(exit._tag === "Failure");
-        const got = yield* Ref.get(acquisitions);
-        expect(got).toBe(2);
-        const acquired = yield* Ref.get(roots);
-        if (failAcquisition) {
-          expect(acquired).toHaveLength(1);
-          if (mode === "second acquisition interruption") {
-            exit.cause.pipe(Cause.hasInterruptsOnly, assertTrue);
-          } else {
-            const expected = Cause.annotate(Cause.fail(failure), Cause.annotations(exit.cause));
-            assertExitFailure(exit, expected);
-            expect(() =>
-              assertExitFailure(Exit.failCause(Cause.combine(expected, Cause.die("extra defect"))), expected)
-            ).toThrow();
-            expect(() =>
-              assertExitFailure(Exit.failCause(Cause.combine(expected, Cause.fail("extra failure"))), expected)
-            ).toThrow();
-          }
-          for (const directory of acquired) {
-            const exists2 = yield* fs.exists(directory);
-            expect(exists2).toBe(false);
-          }
-          return;
-        }
-        {
-          const got5 = yield* Ref.get(removalError);
-          const error = O.getOrThrow(got5);
-          assertInstanceOf(error.reason, PlatformError.SystemError);
-          expect(error.reason._tag).toBe("PermissionDenied");
-          expect(error.reason.method).toBe("remove");
-          expect(error.reason.pathOrDescriptor).toBe(acquired[failedReleaseIndex]);
-          const expected = Cause.annotate(
-            Cause.combine(Cause.die(failure), Cause.die(error)),
-            Cause.annotations(exit.cause)
-          );
-          assertExitFailure(exit, expected);
-          const wrongDie = Cause.annotate(
-            Cause.combine(Cause.die(failure), Cause.die(new Error("boom"))),
-            Cause.annotations(exit.cause)
-          );
-          expect(() => assertExitFailure(Exit.failCause(wrongDie), expected)).toThrow();
-          expect(() =>
-            assertExitFailure(Exit.failCause(Cause.combine(expected, Cause.die("extra defect"))), expected)
-          ).toThrow();
-          expect(() =>
-            assertExitFailure(Exit.failCause(Cause.combine(expected, Cause.fail("extra failure"))), expected)
-          ).toThrow();
-          expect(acquired).toHaveLength(2);
-          yield* Effect.forEach(
-            acquired,
-            Effect.fnUntraced(function* (directory, index) {
-              const exists6 = yield* fs.exists(directory);
-              expect(exists6).toBe(index === failedReleaseIndex);
-            }),
-            { concurrency: 1, discard: true }
-          );
-        }
+        yield* checkout;
+        yield* purge([]);
+        yield* expectPresent(OUTPUTS, []);
+        yield* expectPresent(KEPT, KEPT);
+        const lines = yield* TestConsole.logLines;
+        expect(lines).toContain("Purged the root and 1 workspace(s). Run bun install to restore them.");
+        yield* purge(["--lock"]);
+        yield* expectPresent(KEPT, A.drop(KEPT, 1));
       })
     );
-  }
+
+    it.effect(
+      "keeps another Git repository inside an output and says which output it left",
+      Effect.fnUntraced(function* () {
+        const root = yield* checkout;
+        yield* writeProjectFile("node_modules/linked/index.js", "keep\n");
+        yield* gitFixture(`${root}/node_modules/linked`);
+        yield* purge([]);
+        yield* expectPresent(["node_modules/linked/index.js", ...OUTPUTS], ["node_modules/linked/index.js"]);
+        const lines = yield* TestConsole.logLines;
+        expect(lines).toContain("Left 1 output(s) that hold another Git repository: node_modules");
+      })
+    );
+
+    it.effect(
+      "keeps the files behind a link that leaves the repository",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const outside = yield* fs.makeTempDirectoryScoped();
+        yield* fs.makeDirectory(`${outside}/dist`);
+        yield* fs.writeFileString(`${outside}/dist/sentinel.txt`, "keep\n");
+        yield* fs.writeFileString(`${outside}/package.json`, '{ "name": "@beep/outside", "version": "1.0.0" }\n');
+        const root = yield* checkout;
+        yield* fs.symlink(outside, `${root}/packages/outside`);
+        yield* fs.symlink(`${outside}/dist`, `${root}/packages/kept/coverage`);
+        yield* purge([]);
+        const sentinel = yield* fs.readFileString(`${outside}/dist/sentinel.txt`);
+        expect(sentinel).toBe("keep\n");
+        yield* expectPresent(["packages/kept/coverage", ...OUTPUTS], []);
+      })
+    );
+
+    it.effect(
+      "purges a repository that is reached through a link",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const elsewhere = yield* fs.makeTempDirectoryScoped();
+        const root = yield* checkout;
+        yield* fs.symlink(root, `${elsewhere}/alias`);
+        yield* Effect.sync(() => process.chdir(`${elsewhere}/alias`));
+        yield* purge([]);
+        yield* expectPresent(OUTPUTS, []);
+      })
+    );
+  });
 });

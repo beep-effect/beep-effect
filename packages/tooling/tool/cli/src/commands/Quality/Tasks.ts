@@ -70,15 +70,15 @@ import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { isHeavyDocsOnlyPath } from "../Ci/CiOperational.schemas.ts";
-import { coverageEnvironment, coverageNodeVersion } from "../VersionSync/internal/CoverageEnvironment.ts";
 import { withCheckoutMoveReport } from "./internal/CheckoutMove.ts";
 import { CoverageDiagnostic } from "./internal/CoverageDiagnostic.schemas.ts";
 import { reportCoverageDiagnostics } from "./internal/CoverageDiagnostics.service.ts";
+import { coverageEnvironment, coverageNodeVersion } from "./internal/CoverageEnvironment.ts";
 import { defaultJSDocTotalsBaselinePath } from "./internal/JSDocRatchet.ts";
 import { readJsonc } from "./internal/QualityArtifactSupport.ts";
 import type { LsTreeEntry } from "@beep/git/Git";
 
-export { coverageProducerEnvironment } from "../VersionSync/internal/CoverageEnvironment.ts";
+export { coverageProducerEnvironment } from "./internal/CoverageEnvironment.ts";
 
 import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
 import { PACKAGE_CHECK_GATE_COMMAND } from "@beep/repo-cli-kit/package-scripts/CheckGate";

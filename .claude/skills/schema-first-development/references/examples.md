@@ -111,7 +111,7 @@ Why it matters:
 
 File:
 
-- `packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.schemas.ts`
+- `packages/tooling/library/repo-utils/src/TSMorph/TSMorph.model.ts`
 
 Use this file when you need:
 
@@ -121,7 +121,7 @@ Use this file when you need:
 
 What to copy:
 
-- `VersionCategoryReport`
+- `TsMorphDiagnostic`
 
 Why it matters:
 
@@ -159,7 +159,6 @@ Why it matters:
   Start with `packages/tooling/tool/cli/src/commands/Docgen/Docgen.schemas.ts`
 - Need a `kind` or `type` tagged union:
   Start with `packages/tooling/tool/cli/src/commands/CreatePackage/FileGenerationPlanService.ts`
-  or `packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.schemas.ts`
 - Need a static API refresher:
   Start with `packages/foundation/modeling/schema/test/LiteralKit.test.ts`
 - Need schema-derived property test scaffolding:
