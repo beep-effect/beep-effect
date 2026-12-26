@@ -244,7 +244,7 @@ describe("checks a heavy hosted runner leaves to a required lane", () => {
         "jsdoc:ratchet:check",
         "lint:private-home-paths",
       ]);
-      expect(kept).toContain("lint:comment-law");
+      expect(kept).toContain("lint:oxlint");
     }
   });
 

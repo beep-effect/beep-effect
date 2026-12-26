@@ -619,7 +619,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
  */
 export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly brand: unique symbol }>()(
   S.Struct({
-    push: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     affected: S.Boolean,
     base: S.String,
     head: S.String,
@@ -1835,15 +1834,7 @@ export const ciLaneStepsForTesting: {
             "--stamp-only",
           ]),
           homePaths,
-          bunRunStep(repoRoot, "lint:comment-law", [
-            "beep",
-            "laws",
-            "comments",
-            "--check",
-            "--base",
-            options.base,
-            ...(options.push ? ["--push"] : []),
-          ]),
+          rootTaskStep(repoRoot, "lint:oxlint", "lint:oxlint"),
           bunRunStep(repoRoot, "lint:coverage-owners", ["beep", "lint", "coverage-owners"]),
           rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
           ...skillsLock,
@@ -3119,10 +3110,7 @@ export const ciLaneCommand = Command.make(
     const base = yield* resolveCiLaneBase(baseFlag, eventBase).pipe(
       Effect.catchTag("CiCommandError", reportCiCommandError)
     );
-    const eventName = yield* configStringOption("GITHUB_EVENT_NAME");
-    const push = O.contains(eventName, "push");
     const options = CiLaneRunOptions.make({
-      push,
       affected,
       base,
       head,

@@ -229,7 +229,6 @@ describe("lint policy plan stages", () => {
     expect(turboTaskNames(state)).toEqual([
       "knowledge:semantic-delta",
       "knowledge:refs-check",
-      "lint:comment-law",
       "goals:doctor",
       "lint:oxlint",
       "lint:identity-registry",

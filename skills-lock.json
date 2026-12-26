@@ -148,13 +148,6 @@
         ".agents/skills/crispen"
       ]
     },
-    "delete-comment": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/delete-comment",
-        ".agents/skills/delete-comment"
-      ]
-    },
     "deps-update": {
       "_tag": "local",
       "installedTargets": [
