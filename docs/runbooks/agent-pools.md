@@ -794,14 +794,6 @@ disposable files. For `beep models`, unsupported exchange fails closed with a
 typed `ModelsLocatorError` (`exchange-unsupported` or `exchange-probe-failed`);
 there is no unverified-concurrency fallback for home or repository files.
 
-`beep skills update` publishes `skills-lock.json`, `.codex/config.toml` and
-`.claude/skills/<name>` through the same capability and journals them under
-`.beep/skills-backups/journals`; `beep skills recover` reconciles interrupted
-skill publications. For `beep skills`, an existing target on a filesystem that
-cannot exchange fails closed, before any backup or journal, with a typed
-`SkillPublicationError` whose reason is `exchange-unsupported` or
-`exchange-probe-failed`.
-
 Publication atomically exchanges the staged file and live path, then checks the
 actual displaced entry kind, inode and hash against the planned pre-image. A
 displaced symlink is refused even when its target has the planned inode/hash. A mismatch is a

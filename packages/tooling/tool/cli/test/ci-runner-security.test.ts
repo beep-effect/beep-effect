@@ -242,35 +242,6 @@ const stepsReferencing = Effect.fnUntraced(function* (jobs: WorkflowJobs, needle
   );
 });
 
-const APP_TOKEN_STEP = "Create push App token";
-
-// The App token is minted after a fail-closed credential check, in the step right before the
-// push, with `contents: write` only, and only the push step reads it.
-const assertAppTokenPush = (steps: ReadonlyArray<WorkflowStep>, pushStep: string): void => {
-  const mint = stepIndexByName(steps, APP_TOKEN_STEP);
-  expect(stepIndexByName(steps, "Check the push App credential")).toBe(mint - 1);
-  expect(stepIndexByName(steps, pushStep)).toBe(mint + 1);
-  expect(stepByName(steps, APP_TOKEN_STEP).uses).toBe(
-    "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e"
-  );
-  expect(stepInputs(stepByName(steps, APP_TOKEN_STEP))).toEqual({
-    "client-id": "${{ vars.KNOWLEDGE_MINT_APP_CLIENT_ID }}",
-    "private-key": "${{ secrets.KNOWLEDGE_MINT_APP_PRIVATE_KEY }}",
-    "permission-contents": "write",
-  });
-  expect(stepEnvironment(stepByName(steps, "Check the push App credential"))).toEqual({
-    APP_CLIENT_ID: "${{ vars.KNOWLEDGE_MINT_APP_CLIENT_ID }}",
-  });
-  expect(stepRun(steps, pushStep)).toContain("https://x-access-token:${PUSH_TOKEN}@github.com/");
-  expect(
-    A.map(
-      A.filter(steps, (step) => A.contains(R.values(stepEnvironment(step)), "${{ steps.app-token.outputs.token }}")),
-      (step) => step.name
-    )
-  ).toEqual([pushStep]);
-  expect(stepEnvironment(stepByName(steps, pushStep)).PUSH_TOKEN).toBe("${{ steps.app-token.outputs.token }}");
-};
-
 // Every step that saves an Actions cache, as `job/step` labels.
 const cacheSaveSteps = (jobs: WorkflowJobs): ReadonlyArray<string> =>
   A.flatMap(R.toEntries(jobs), ([jobId, job]) =>
@@ -2442,8 +2413,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
-  // Reusable Heavy is trusted at main; caller, scheduled, and skill-train orchestration jobs are exemptions.
-  // Skills Replay comments on PRs; Relock and Batch Issue are the skill-train writers.
   it.effect(
     "maps every hosted job to a descriptor or explicit orchestration exemption",
     Effect.fnUntraced(function* () {
@@ -2496,9 +2465,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "property-laws-nightly.yml:Property Laws Sweep (${{ matrix.slice }})",
         "property-laws-nightly.yml:Property Laws Sweep",
         "rerun-runner-loss.yml:Rerun Runner Loss",
-        "skills-update-train.yml:Skills Replay",
-        "skills-update-train.yml:Skills Relock",
-        "skills-update-train.yml:Skills Train Batch Issue",
         // Vercel app deploys: a release step gated on Turbo's affected set, not a quality lane.
         "vercel-deploy.yml:Plan Vercel deploys",
         "vercel-deploy.yml:Deploy ${{ matrix.project }} (${{ matrix.target }})",
@@ -2530,21 +2496,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       }
       // A stale exemption would silently admit a future job of that name without a lane descriptor.
       expect(A.filter(exemptions, (exemption) => !A.contains(observedContexts, exemption))).toEqual([]);
-    })
-  );
-
-  it.effect("pushes skill relocks with an App token minted right before the push", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const relockText = yield* fs.readFileString(`${root}/.github/workflows/skills-update-train.yml`);
-      expect(relockText).not.toContain("BEEP_SKILLS_TRAIN_TOKEN");
-      const relockJobs = yield* workflowJobs(parseWorkflowYaml(relockText));
-      assertAppTokenPush(jobSteps(relockJobs, "relock"), "Push the relock to the Renovate branch");
-      // The relock job runs repository commands over Renovate-bumped trees: its own token is read only.
-      expect(yamlAt(parseWorkflowYaml(relockText), ["jobs", "relock", "permissions"])).toEqual({ contents: "read" });
-      const relockSecrets = yield* stepsReferencing(relockJobs, "secrets.");
-      expect(relockSecrets).toEqual(["relock/Create push App token"]);
     })
   );
 

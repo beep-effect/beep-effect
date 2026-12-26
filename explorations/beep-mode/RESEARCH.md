@@ -35,7 +35,7 @@ Tan). A local checkout was used for the following reports:
 
 - Skill root and sharing: `.claude/skills` (source of truth) →
   `.agents/skills` symlink (Codex) → `.codex/config.toml` skills table, all
-  kept in sync by `bun run beep skills update`
+  kept in sync by `bun run beep skills check --write`
   (`packages/tooling/tool/cli/src/commands/Skills/Skills.command.ts`,
   `skills-lock.json`). Grok CLI scans `.claude/skills` + `.agents/skills`
   (per the locally installed Grok skills guide); Cursor scans `.agents/skills`,

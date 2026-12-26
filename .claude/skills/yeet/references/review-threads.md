@@ -46,6 +46,16 @@ they set `yeet closeout`'s own exit code and print on the
 `closeout-gates-passed` criterion that briefly held merges on them is retired;
 verdicts written while it existed decode against their remaining criteria.
 
+## Rounds
+
+Round 1 reviews the PR as opened, and each review of a later fix push is one
+more. In rounds 1 and 2 fix every actionable finding in the PR. From round 3
+only P1 and worse findings hold the merge (R19). Answer a smaller one with
+where you will fix it, let `yeet reply` resolve it, and fix it in your next PR
+the same day. The thread still gates until it is answered and resolved. Rate a
+finding without a severity yourself: wrong results, lost data or a security
+hole is P1.
+
 ## Review bodies and advisories
 
 A review body — CodeRabbit's summary, a Greptile-format review — is read for its

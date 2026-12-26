@@ -67,7 +67,7 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import { readSkillsLockDocument } from "../Skills/internal/LockFile.ts";
+import { readSkillsLockDocument } from "../Skills/internal/SkillTree.ts";
 import { messageGitErrorAdapter, scanTrackedTextFiles } from "./internal/TrackedTextFiles.ts";
 import { typescriptFences } from "./internal/TypeScriptFences.ts";
 import { MarkdownFencesCompilerError, MarkdownFencesExecutionError } from "./Laws.errors.ts";

@@ -210,8 +210,8 @@ type RenderPrettyCommandJsonOptions = {
  *
  * **Details**
  *
- * The one owner of the format-and-apply renderer the Skills renderers and the
- * other command adapters once copied: when `maxLength` is supplied and the
+ * The one owner of the format-and-apply renderer the command adapters once
+ * copied: when `maxLength` is supplied and the
  * encoded payload exceeds it, the input is returned single-line with a trailing
  * newline; otherwise it is reformatted by `JsoncFormatter` (the byte-compatible
  * port of `jsonc-parser`'s `format`) with the supplied (or default) formatting

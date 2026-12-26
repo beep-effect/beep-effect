@@ -9,11 +9,15 @@ or regenerate the baseline.
 
 The Test Unit partitions are `unit-a` through `unit-h`, `law-practice`
 and `repo-cli-1` through `repo-cli-14`. A sharded partition runs three Vitest workers. The
-sharded partitions follow the committed `vitest.shards.json` plan of their
-package, packed by `bun run beep ci partitions rebalance --write --run <id>`
-from green runs (repeat `--run` to pack each file at its worst measurement
-across them; hosted durations swing between runs) and judged by
-`rebalance --check` against the budgets in `CiPartitions.schemas.ts`. Each unit partition runs its packages three at a
+sharded partitions divide their package's test files during the run. Every
+shard job packs the files Vitest collected by the times saved in the package's
+`vitest.timings.json`, so all shards of a run agree and each file runs in one of
+them. A new test file needs no edit there: without a saved time it counts as an
+average file. When the shards become uneven, save new times with
+`bun run beep ci partitions rebalance --write --run <id>` from green `main` runs
+(repeat `--run` to keep each file's worst measurement, because hosted durations
+swing between runs). `rebalance --check` judges the result against the budgets in
+`CiPartitions.schemas.ts`. Each unit partition runs its packages three at a
 time with buffered output. They run each package's canonical coverage
 commands, preserving environment assignments, configuration and test selection.
 Node invocations use V8; Bun invocations use Istanbul. The CLI's partitions

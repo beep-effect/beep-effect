@@ -135,10 +135,9 @@ export type CiLanePartitionId = typeof CiLanePartitionId.Type;
 /**
  * **Details**
  *
- * Vitest hashes each spec path and slices the sorted list into `total`
- * contiguous ranges, so the split is deterministic per file set. `index` is
- * one-based and never exceeds `total`; `total` is at least two because a
- * single-shard partition is just an unsharded bin.
+ * The package's Vitest sequencer divides its test files over `total` shards
+ * during the run. `index` is one-based and never exceeds `total`; `total` is
+ * at least two because a single-shard partition is just an unsharded bin.
  *
  * **Example** (Describe the first of two halves)
  *
@@ -179,7 +178,8 @@ export class CiLanePartitionShard extends S.Opaque<CiLanePartitionShard, { reado
  *
  * A partition that carries `shard` runs a Vitest slice of its single package
  * instead of the whole task; sibling partitions with the same package and
- * total together cover every file once.
+ * total together cover every file once. Such a partition has no
+ * `weightSeconds`, because its job works out its share during the run.
  * `startFirst` names the packages a Test Unit bin starts before the rest,
  * heaviest first ({@link ciLaneStartOrder}); it is a scheduling input, unlike
  * the weight.
@@ -200,14 +200,26 @@ export class CiLanePartition extends S.Opaque<CiLanePartition, { readonly brand:
     id: CiLanePartitionId,
     lane: PartitionedCiLane,
     packages: S.Array(S.String),
-    weightSeconds: S.Finite,
+    weightSeconds: S.optionalKey(S.Finite),
     shard: S.optionalKey(CiLanePartitionShard),
     startFirst: S.String.pipe(S.Array, S.optionalKey),
-  }).pipe(
-    $I.annoteSchema("CiLanePartition", {
-      description: "Schema-backed package assignment and measured p95 weight for one CI lane partition.",
-    })
-  )
+  })
+    .check(
+      S.makeFilter(
+        (partition: { readonly shard?: unknown; readonly weightSeconds?: number }) =>
+          P.isNotUndefined(partition.shard) || P.isNotUndefined(partition.weightSeconds),
+        $I.annote("CiLanePartitionBinWeightCheck", {
+          title: "CI Lane Partition Bin Weight",
+          description: "Checks that a partition of whole packages carries its measured weight.",
+          message: "A partition without a shard needs weightSeconds.",
+        })
+      )
+    )
+    .pipe(
+      $I.annoteSchema("CiLanePartition", {
+        description: "Schema-backed package assignment of one CI lane partition, with the measured weight of a bin.",
+      })
+    )
 ) {}
 
 /**
@@ -217,14 +229,15 @@ export class CiLanePartition extends S.Opaque<CiLanePartition, { readonly brand:
  *
  * Lint bins come from measured p95 package-task weights: candidates ordered
  * by descending p95 weight with task id as the stable tie-break, each assigned
- * to the currently lightest bin. Test Unit isolates `@beep/repo-cli` (fourteen
- * Vitest `--shard` slices, `packages/tooling/tool/cli/vitest.shards.json`),
- * run on three Vitest workers; a sharded weight is the shard's planned file
- * time. The unit bins share every other package by its mean Vitest seconds
- * in PR runs 51704780716, 51707982968, 51713651016 and 51725205950.
- * `beep ci partitions rebalance --write --run <id>`
- * refreshes the plans and prints the bin repack; `--check` fails when a weight
- * drifts from its plan or a partition exceeds its budget. The weights are
+ * to the currently lightest bin. Test Unit isolates `@beep/repo-cli` in
+ * fourteen Vitest `--shard` slices on three Vitest workers each; every slice
+ * works out its files during the run from the saved times in
+ * `packages/tooling/tool/cli/vitest.timings.json`. The unit bins share every
+ * other package by its mean Vitest seconds in PR runs 51704780716,
+ * 51707982968, 51713651016 and 51725205950.
+ * `beep ci partitions rebalance --write --run <id>` refreshes the saved times
+ * and prints the bin repack; `--check` fails when a partition exceeds its
+ * budget. The weights are
  * evidence, not runtime scheduling inputs; a bin's `startFirst` list is the one
  * scheduling input, the order its heaviest packages start in.
  * A package the table does not name is placed by `ciLaneDefaultPlacements`, so
@@ -304,98 +317,84 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "repo-cli-1",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 1, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-2",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 2, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-3",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 3, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-4",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 4, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-5",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 5, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-6",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 6, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-7",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 7, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-8",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 8, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-9",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 9, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-10",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 10, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-11",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 11, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-12",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 12, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-13",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 13, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-14",
     lane: "test-unit",
-    weightSeconds: 111,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 14, total: 14 }),
   }),

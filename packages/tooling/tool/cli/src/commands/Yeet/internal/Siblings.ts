@@ -659,6 +659,46 @@ export const broadcastPacketSiblings = Effect.fn("Yeet.broadcastPacketSiblings")
 });
 
 /**
+ * Run {@link broadcastPacketSiblings} after a merge, printing a failure as a warning.
+ *
+ * **Details**
+ *
+ * The merge already happened, so nothing here may fail the command. Both merge
+ * commands use it: `yeet merge` for an owner and `yeet merge-gate` for the
+ * orchestrator.
+ *
+ * **Example** (Build the notice)
+ *
+ * ```ts
+ * import { tellPacketSiblings } from "@beep/repo-cli/test/Yeet"
+ *
+ * console.log(typeof tellPacketSiblings) // "function"
+ * ```
+ *
+ * @param context - The run context.
+ * @param mergedPr - The merged pull request.
+ * @param mergeSha - Its squash commit.
+ * @returns Nothing; the count or the warning is printed.
+ * @category workflows
+ * @since 0.0.0
+ */
+export const tellPacketSiblings = Effect.fn("Yeet.tellPacketSiblings")(function* (
+  context: RepoRunContext,
+  mergedPr: number,
+  mergeSha: string
+): Effect.fn.Return<
+  void,
+  never,
+  GithubRest | ChildProcessSpawner.ChildProcessSpawner | SecureRandom.SecureRandom | Git
+> {
+  yield* broadcastPacketSiblings(context, mergedPr, mergeSha).pipe(
+    Effect.catch((error) =>
+      Console.error(`[yeet] warning: the packet sibling broadcast failed after the merge; continuing: ${error.message}`)
+    )
+  );
+});
+
+/**
  * The `yeet siblings` flags as the CLI parses them.
  *
  * **Example** (Describe an invocation)
