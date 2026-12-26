@@ -197,10 +197,14 @@ export type MemberAccess = {
   readonly property: MaybeNode;
 };
 
+const staticProperty = ({ computed, property }: ESTree.MemberExpression): MaybeNode =>
+  computed && property.type !== "Literal" ? null : property;
+
 /**
  * Peel wrappers off `node`, confirm it is a `MemberExpression`, and expose its
  * unwrapped `object` plus raw `property`. Shared prologue for every rule that
- * inspects `<receiver>.<member>` access.
+ * inspects `<receiver>.<member>` access. The slot is empty for a computed key that
+ * is not a literal: `Effect[gen]` does not name the member `gen`.
  *
  * **Example** (Null yields None)
  *
@@ -220,7 +224,7 @@ export type MemberAccess = {
 export const unwrapMemberExpression = (node: MaybeNode): O.Option<MemberAccess> =>
   O.flatMap(unwrapExpression(node), (expression) =>
     expression.type === "MemberExpression"
-      ? O.some({ object: unwrapExpression(expression.object), property: expression.property })
+      ? O.some({ object: unwrapExpression(expression.object), property: staticProperty(expression) })
       : O.none()
   );
 

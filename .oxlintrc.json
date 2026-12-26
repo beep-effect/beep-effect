@@ -115,14 +115,10 @@
               },
               {
                 "group": [
-                  "../**/src",
-                  "../**/src/**",
-                  "./../**/src",
-                  "./../**/src/**",
-                  "!../**/fixtures/**/src",
-                  "!../**/fixtures/**/src/**",
-                  "!./../**/fixtures/**/src",
-                  "!./../**/fixtures/**/src/**"
+                  "**/../**/src",
+                  "**/../**/src/**",
+                  "!**/../**/fixtures/**/src",
+                  "!**/../**/fixtures/**/src/**"
                 ],
                 "message": "Import package source through its @beep/* alias."
               }

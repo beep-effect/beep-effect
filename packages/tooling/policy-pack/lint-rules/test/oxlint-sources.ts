@@ -750,6 +750,11 @@ export const OXLINT_SOURCES: {
     ],
     valid: [
       {
+        scenario: "A computed key does not name the member it is spelled like.",
+        count: 0,
+        source: `export const read = (platform: "pid") => process[platform];`,
+      },
+      {
         scenario: "A `process` parameter shadows the global -> not flagged.",
         count: 0,
         source: `export const f = (process: { platform: string }) => process.platform;`,
