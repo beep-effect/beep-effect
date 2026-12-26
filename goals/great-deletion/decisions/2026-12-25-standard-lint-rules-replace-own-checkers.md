@@ -17,5 +17,6 @@ Rules of oxlint replace the other checkers, about 16,000 lines. Lost on purpose:
 - small checks on Markdown code blocks, opaque types, tracked shell scripts and
   compiler settings
 
-Both change the ruling d08 of `goals/ci-under-five-minutes`. The pull requests that
-make the change add a decision file there.
+Both change the rule in `docs/runbooks/ci-hosted-settings.md` that no check is
+dropped for speed. The pull requests that make the change add a decision file to
+this goal.

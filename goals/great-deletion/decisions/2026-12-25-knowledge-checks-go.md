@@ -14,7 +14,8 @@ of about 150 lines refuses dead links and commands that do not exist, and a smal
 requests. Then: about 50,000 lines go, with `/explore` and the duty to write a reflection. Nothing checks any more whether
 goal descriptions are complete, statements in documents are still true, or the last checks of a goal were green."
 
-This amends D8, "Every check still runs before merge at the same depth", for these checks only: `knowledge doctor`,
+This amends the rule "every check still runs before merge at the same depth"
+(`packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md`) for these checks only: `knowledge doctor`,
 `knowledge semantic-delta`, `knowledge refs --check` and `lint roadmap-refs`.
 
 `beep docs links` takes their place, as the root task `docs:links`. Two jobs run it: Lint Policy, for code pull requests and
