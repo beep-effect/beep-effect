@@ -15,13 +15,7 @@ import {
 } from "@beep/repo-cli/commands/Ci";
 import { ChangedPathStatus, pathAtomKind } from "@beep/repo-cli/commands/Ci/RouteClassify";
 import { oncePerKey } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service";
-import {
-  LintPolicyChangeFacts,
-  planCoverageAffectedScope,
-  planLintPolicyScope,
-  readLintPolicySeal,
-  workspaceCoverageScopeOwners,
-} from "@beep/repo-cli/test/Quality";
+import { planCoverageAffectedScope, workspaceCoverageScopeOwners } from "@beep/repo-cli/test/Quality";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
@@ -217,8 +211,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             run: 'bun run beep ci lane test-integration --plan-partitions --affected --base "origin/${GITHUB_BASE_REF:-main}"',
           }),
         ]);
-        const policySeal = yield* readLintPolicySeal(root).pipe(Effect.flatMap(Effect.fromOption));
-        const seal = O.some(policySeal);
         const owners = yield* workspaceCoverageScopeOwners(root);
         const workspaces = yield* workspaceManifests(root);
         const workspacesByPath = workspaces.pipe(
@@ -284,22 +276,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             selected: (scope) => scope.packageNames,
             noop: A.empty<string>,
           });
-          const lintPolicy = planLintPolicyScope(
-            LintPolicyChangeFacts.make({
-              changedPaths: paths,
-              deletedPaths: A.getSomes(
-                A.map(entries, ([status, fact]) =>
-                  O.map(
-                    O.filter(O.fromUndefinedOr(fact), () => status === "D"),
-                    ({ file }) => file
-                  )
-                )
-              ),
-              deprecationPaths: [],
-            }),
-            seal,
-            "corpus-base"
-          );
           const stagedPaths = A.getSomes(
             A.map(entries, ([status, fact]) =>
               O.map(
@@ -327,7 +303,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             ...disagreement("lint-policy", {
               route: route.get("lint-policy") === true,
               heavy: !A.contains(heavySkips, "lint-policy"),
-              scope: lintPolicy._tag === "full",
               jsdocHook: hookRuns.get("jsdoc") === true,
             }),
             ...disagreement("lint", { route: route.get("lint") === true, biomeHook: hookRuns.get("biome") === true }),

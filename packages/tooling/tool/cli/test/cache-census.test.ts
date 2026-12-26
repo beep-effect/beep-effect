@@ -84,11 +84,11 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("executable cache census",
       const rootWorkspace = CacheCensusWorkspace.make({
         name: "//",
         directory: ".",
-        scripts: { "lint:policy-fingerprint": "bun run beep lint policy-fingerprint --check" },
+        scripts: { "lint:holds": "bun run beep lint holds" },
       });
       const rootTask = {
-        ...node("lint:policy-fingerprint", O.getOrThrow(R.get(rootWorkspace.scripts, "lint:policy-fingerprint"))),
-        taskId: "//#lint:policy-fingerprint",
+        ...node("lint:holds", O.getOrThrow(R.get(rootWorkspace.scripts, "lint:holds"))),
+        taskId: "//#lint:holds",
         package: "//",
       };
       const lint = { ...node("lint", "biome check ."), dependencies: [rootTask.taskId] };

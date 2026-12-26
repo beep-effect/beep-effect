@@ -3,11 +3,7 @@ import { Git } from "@beep/git/Git";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { LenientManifest } from "@beep/package-json/LenientManifest";
 import { ChangeAtom, ChangeAtomKind, ChangeClassifier, ChangeSet, RouteError } from "@beep/repo-cli/commands/Ci";
-import {
-  LintPolicySweeps,
-  QualityHostBudgetFile,
-  QualityProfileDetectionInput,
-} from "@beep/repo-cli/commands/Quality/Quality.schemas";
+import { QualityHostBudgetFile, QualityProfileDetectionInput } from "@beep/repo-cli/commands/Quality/Quality.schemas";
 import {
   CoverageFullScope,
   CoverageNoopScope,
@@ -504,9 +500,7 @@ describe("planFinalCheckSteps", () => {
       })
     );
     const doctest = withEnvVars({ CI: undefined, TURBO_CONCURRENCY: undefined, VITEST_MAX_WORKERS: undefined }, () =>
-      doctestStepOf(
-        planFinalCheckSteps("/repo", BASE, [], undefined, resolveQualityConcurrencyPlan(detection, {}, O.none()))
-      )
+      doctestStepOf(planFinalCheckSteps("/repo", BASE, [], resolveQualityConcurrencyPlan(detection, {}, O.none())))
     );
     expect(doctest.step.args).toEqual(["turbo", "run", "doctest", "--affected", "--concurrency=2"]);
     expect(doctest.step.env).toEqual({ TURBO_SCM_BASE: BASE, VITEST_MAX_WORKERS: "3" });
@@ -560,8 +554,7 @@ describe("planFinalCheckSteps", () => {
     ]);
     expect(doctest.step.env?.TURBO_SCM_BASE).toBe(BASE);
     expect(argv("final-check:repo-sanity")).toEqual(["run", "beep", "ci", "lane", "repo-sanity"]);
-    expect(argv("final-check:lint-policy:laws")).toEqual(["run", "beep", "lint", "policy", "--base", BASE]);
-    expect(argv("final-check:lint-policy:deprecated-apis")).toEqual(["run", "lint:deprecated-apis"]);
+    expect(argv("final-check:lint-policy")).toEqual(["run", "beep", "lint", "policy", "--full", "--base", BASE]);
     const coverage = O.getOrThrow(A.findFirst(steps, (step) => step.gate === "coverage")).step;
     expect(coverage.args).toEqual(["run", "coverage", "--affected"]);
     expect(coverage.env).toEqual({ TURBO_SCM_BASE: BASE });
@@ -763,34 +756,11 @@ describe("forced final-check on a worker", () => {
 });
 
 describe("full-policy final-check planning", () => {
-  it("forces full policy and preserves its config in both calling forms", () => {
-    const sweeps = LintPolicySweeps.make({ schemaVersion: "lint-policy-sweeps/v1", deprecatedApis: "oxlint" });
-    const allSteps = planFinalCheckSteps("/repo", BASE, [], sweeps);
+  it("plans one full policy run in both calling forms", () => {
+    const allSteps = planFinalCheckSteps("/repo", BASE, []);
     const steps = A.filter(allSteps, (entry) => entry.gate === "lint-policy");
-    expect(planFinalCheckSteps(BASE, [], sweeps)("/repo")).toEqual(allSteps);
-    expect(A.map(steps, (entry) => entry.step.label)).toEqual(["final-check:lint-policy:laws"]);
-    expect(steps[0]?.step.args).toEqual(["run", "beep", "lint", "policy", "--full", "--base", BASE]);
-  });
-
-  it("retains the independent full deprecated sweep when policy uses Turbo", () => {
-    const steps = A.filter(
-      planFinalCheckSteps(
-        "/repo",
-        BASE,
-        [],
-        LintPolicySweeps.make({
-          schemaVersion: "lint-policy-sweeps/v1",
-          deprecatedApis: "turbo",
-        })
-      ),
-      (entry) => entry.gate === "lint-policy"
-    );
-    expect(A.map(steps, (entry) => entry.step.label)).toEqual([
-      "final-check:lint-policy:laws",
-      "final-check:lint-policy:deprecated-apis",
-    ]);
-    expect(steps[0]?.step.args).toContain("--full");
-    expect(steps[1]?.step.args).toEqual(["run", "lint:deprecated-apis"]);
+    expect(planFinalCheckSteps(BASE, [])("/repo")).toEqual(allSteps);
+    expect(A.map(steps, (entry) => entry.step.label)).toEqual(["final-check:lint-policy"]);
   });
 });
 

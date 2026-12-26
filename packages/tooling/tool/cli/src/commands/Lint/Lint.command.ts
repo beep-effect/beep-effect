@@ -16,14 +16,12 @@ import { lintJudgeRubricCommand } from "./JudgeRubric.ts";
 import { lintPolicyCommand } from "./LintPolicy.command.ts";
 import { lintPackageScriptsCommand } from "./PackageScripts.command.ts";
 import { lintPackageTestTypecheckCommand } from "./PackageTestTypecheck.ts";
-import { lintPolicyFingerprintCommand } from "./PolicyFingerprint.ts";
 import { lintReflectionArtifactsCommand } from "./ReflectionArtifact.ts";
 import { lintSchemaTopologyCommand } from "./SchemaTopology.ts";
 import { lintTsconfigOverlayCommand } from "./TsconfigOverlay.ts";
 
 const lintSubcommands = [
   lintPackageScriptsCommand,
-  lintPolicyFingerprintCommand,
   lintCoverageOwnersCommand,
   lintIdentityRegistryCommand,
   lintJudgeRubricCommand,

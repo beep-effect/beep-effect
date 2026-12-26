@@ -91,7 +91,7 @@ export {
 export * from "../commands/Quality/internal/JSDocDocumentationInventory.ts";
 export * from "../commands/Quality/internal/JSDocRatchet.ts";
 export * from "../commands/Quality/internal/LaneProofReuse.ts";
-export * from "../commands/Quality/internal/LintPolicyScope.ts";
+export * from "../commands/Quality/internal/LintPolicyTargets.ts";
 export * from "../commands/Quality/internal/PackageVerify.ts";
 export {
   collectFiles,

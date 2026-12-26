@@ -1,4 +1,4 @@
-import { LintPolicySweeps, QualityProfileDetectionInput, QualityTaskInvocation } from "@beep/repo-cli/commands/Quality";
+import { QualityProfileDetectionInput, QualityTaskInvocation } from "@beep/repo-cli/commands/Quality";
 import {
   detectQualityProfileForTesting,
   LintPolicyAffectedTargets,
@@ -89,17 +89,12 @@ describe("lint policy steps on a heavy hosted runner", () => {
 
   it("starts every step of a changed scope at once", () => {
     const stages = hostedStages({ base: BASE, targets });
-    expect(labels(stages)).toEqual([
-      ["lint:policy:medium", "lint:policy:state", "lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"],
-    ]);
-    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(4);
-    expect(turboWidth(stepLabelled(stages, "lint:policy:state"))).toBe(2);
-    expect(stepLabelled(stages, "lint:policy:state").env?.BEEP_PROOF_BASE).toBe(BASE);
+    expect(labels(stages)).toEqual([["lint:policy:medium", "lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"]]);
+    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(6);
   });
 
   it("keeps the Turbo graphs of a stage within the policy width", () => {
-    const sweeps = LintPolicySweeps.make({ schemaVersion: "lint-policy-sweeps/v1", deprecatedApis: "turbo" });
-    for (const request of [{}, { sweeps }, { base: BASE }, { base: BASE, targets }, { base: BASE, targets, sweeps }]) {
+    for (const request of [{}, { base: BASE }, { base: BASE, targets }]) {
       for (const stage of hostedStages(request)) {
         expect(A.reduce(stage, 0, (sum, step) => sum + turboWidth(step))).toBeLessThanOrEqual(heavyPlan.policyLint);
       }
@@ -125,13 +120,10 @@ describe("lint policy steps on a heavy hosted runner", () => {
     }
   });
 
-  it("gives a Turbo deprecated-API sweep the whole width in a stage of its own", () => {
-    const sweeps = LintPolicySweeps.make({ schemaVersion: "lint-policy-sweeps/v1", deprecatedApis: "turbo" });
-    for (const request of [{ sweeps }, { base: BASE }, { base: BASE, targets, sweeps }]) {
-      const stages = hostedStages(request);
-      expect(A.drop(labels(stages), 1)).toEqual([["lint:deprecated-apis"]]);
-      expect(turboWidth(stepLabelled(stages, "lint:deprecated-apis"))).toBe(heavyPlan.policyLint);
-    }
+  it("gives the per-package deprecated-API graph the whole width in a stage of its own", () => {
+    const stages = hostedStages({ base: BASE });
+    expect(A.drop(labels(stages), 1)).toEqual([["lint:deprecated-apis"]]);
+    expect(turboWidth(stepLabelled(stages, "lint:deprecated-apis"))).toBe(heavyPlan.policyLint);
   });
 });
 

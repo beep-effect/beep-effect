@@ -48,14 +48,13 @@ const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
  * ```ts
  * import { COVERAGE_GENERATED_STANDARDS_OWNER_ROWS } from "@beep/repo-cli/test/Quality"
  *
- * console.log(COVERAGE_GENERATED_STANDARDS_OWNER_ROWS.map(([readerPath]) => readerPath).includes("standards/policy-tools.fingerprint.json")) // true
+ * console.log(COVERAGE_GENERATED_STANDARDS_OWNER_ROWS.map(([readerPath]) => readerPath).includes("standards/root-package.projection.generated.json")) // true
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
 export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
-  ["standards/policy-tools.fingerprint.json", "standards/policy-tools.fingerprint.json", "@beep/repo-cli"],
   ["standards/fallow.boundaries.generated.jsonc", "standards/fallow.boundaries.generated.jsonc", "@beep/repo-cli"],
   [
     "standards/check-census.regression-baseline.jsonc",

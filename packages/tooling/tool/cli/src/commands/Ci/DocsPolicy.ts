@@ -94,6 +94,17 @@ const fallowTasks = [
   "fallow:security:advisory",
 ] as const;
 
+const MANIFEST_REASON =
+  "Reads package manifests, tsconfig files, version pins and code, which are all code-route files; Heavy / Lint Policy or Repo Sanity's code path runs it.";
+
+const manifestTasks = [
+  "config-sync:check",
+  "lint:package-scripts",
+  "lint:package-test-typecheck",
+  "lint:tsconfig-overlay",
+  "repo-sanity:versions",
+] as const;
+
 /**
  * Root Turbo tasks that read docs-classified paths or are uncached, kept out of Docs Policy.
  *
@@ -126,5 +137,10 @@ export const DOCS_POLICY_EXCLUSIONS: ReadonlyArray<DocsPolicyExclusion> = [
     task: "repo-sanity:bun-audit",
     reason: "Audits bun.lock, a code-route manifest, against the live advisory database; main pushes keep that signal.",
   }),
+  DocsPolicyExclusion.make({
+    task: "topo-sort",
+    reason: "Prints the package order from package.json files, which are code-route files; no lane gates on it.",
+  }),
   ...A.map(fallowTasks, (task) => DocsPolicyExclusion.make({ task, reason: FALLOW_REASON })),
+  ...A.map(manifestTasks, (task) => DocsPolicyExclusion.make({ task, reason: MANIFEST_REASON })),
 ];

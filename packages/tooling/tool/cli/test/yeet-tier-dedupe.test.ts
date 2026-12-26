@@ -1,5 +1,4 @@
 import { CiLocalStepPlan } from "@beep/repo-cli/commands/Ci";
-import { LintPolicySweeps } from "@beep/repo-cli/commands/Quality/Quality.schemas";
 import { formatCommandLine } from "@beep/repo-cli/test/Process";
 import {
   githubCheckPrePushLanes,
@@ -508,21 +507,10 @@ const finalCheckCommand = (
 
 describe("resumable final-check steps", () => {
   it.layer(NodeCommandTestLayer, { timeout: "60 seconds" })("over a real checkout", (it) => {
-    it.effect("does not invent root-sweep successes when the explicit full policy command fails", () =>
+    it.effect("records the failure of the explicit full policy command", () =>
       Effect.gen(function* () {
         const { root, base } = yield* fixture();
-        const planned = A.filter(
-          planFinalCheckSteps(
-            root,
-            base,
-            [],
-            LintPolicySweeps.make({
-              schemaVersion: "lint-policy-sweeps/v1",
-              deprecatedApis: "oxlint",
-            })
-          ),
-          (entry) => entry.gate === "lint-policy"
-        );
+        const planned = A.filter(planFinalCheckSteps(root, base, []), (entry) => entry.gate === "lint-policy");
         const controlled = A.map(planned, (entry) =>
           FinalCheckPlannedStep.make({
             ...entry,
@@ -541,7 +529,7 @@ describe("resumable final-check steps", () => {
           false
         );
         expect(A.map(result.steps, ({ label, status, reason }) => ({ label, status, reason }))).toEqual([
-          { label: "final-check:lint-policy:laws", status: "failed", reason: "exit 7" },
+          { label: "final-check:lint-policy", status: "failed", reason: "exit 7" },
         ]);
       })
     );

@@ -20,44 +20,6 @@ export { QualityHostBudgetFile, QualityPositiveWidth } from "../../internal/repo
 const $I = $RepoCliId.create("commands/Quality/Quality.schemas");
 
 /**
- * **Example** (Select the bounded Oxlint program)
- * ```ts
- * import { PolicySweepProgram } from "@beep/repo-cli/commands/Quality"
- * console.log(PolicySweepProgram.Enum.oxlint)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const PolicySweepProgram = LiteralKit(["oxlint", "turbo"]).pipe(
-  $I.annoteSchema("PolicySweepProgram", { description: "Executable program selected for a full policy sweep." })
-);
-
-/**
- * @see {@link PolicySweepProgram} for the literal domain this type decodes from.
- * @category configuration
- * @since 0.0.0
- */
-export type PolicySweepProgram = typeof PolicySweepProgram.Type;
-
-/**
- * **Example** (Keep the bounded Oxlint sweep)
- * ```ts
- * import { LintPolicySweeps } from "@beep/repo-cli/commands/Quality"
- * console.log(LintPolicySweeps.make({ schemaVersion: "lint-policy-sweeps/v1", deprecatedApis: "oxlint" }))
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export class LintPolicySweeps extends S.Opaque<LintPolicySweeps, { readonly brand: unique symbol }>()(
-  S.Struct({
-    schemaVersion: S.tag("lint-policy-sweeps/v1"),
-    deprecatedApis: PolicySweepProgram,
-  }).pipe($I.annoteSchema("LintPolicySweeps", { description: "Versioned full-scope lint policy program selection." }))
-) {}
-
-/**
  * Concurrency values supported by the hosted Check lane.
  *
  * **Example** (Inspect supported worker counts)

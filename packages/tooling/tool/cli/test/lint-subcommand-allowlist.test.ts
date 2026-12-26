@@ -143,9 +143,8 @@ it.layer(CommandTestLayer, { timeout: "5 seconds" })((it) => {
       expect(sortedNames(LintPolicySubcommand.literals)).toEqual(sortedNames(registered));
     });
 
-    it("routes the package scripts and fingerprint gates through the lint command tree", () => {
+    it("routes the package scripts gate through the lint command tree", () => {
       expect(LintPolicySubcommand.literals).toContain("package-scripts");
-      expect(LintPolicySubcommand.literals).toContain("policy-fingerprint");
     });
 
     // `beep lint --log-level=<level>` misses the quality-task route and lands on
