@@ -73,35 +73,7 @@
             "do_not_enforce_on_create": false,
             "required_status_checks": [
               {
-                "context": "Lint",
-                "integration_id": 15368
-              },
-              {
-                "context": "Heavy / Check",
-                "integration_id": 15368
-              },
-              {
-                "context": "Test Unit",
-                "integration_id": 15368
-              },
-              {
-                "context": "Heavy / Test Integration",
-                "integration_id": 15368
-              },
-              {
-                "context": "Heavy / Docgen",
-                "integration_id": 15368
-              },
-              {
-                "context": "Codegen Drift",
-                "integration_id": 15368
-              },
-              {
-                "context": "Repo Sanity",
-                "integration_id": 15368
-              },
-              {
-                "context": "Commitlint",
+                "context": "Gate",
                 "integration_id": 15368
               },
               {
@@ -110,18 +82,6 @@
               },
               {
                 "context": "Security",
-                "integration_id": 15368
-              },
-              {
-                "context": "SAST",
-                "integration_id": 15368
-              },
-              {
-                "context": "Heavy / Doctest",
-                "integration_id": 15368
-              },
-              {
-                "context": "JSDoc Ratchet",
                 "integration_id": 15368
               }
             ]

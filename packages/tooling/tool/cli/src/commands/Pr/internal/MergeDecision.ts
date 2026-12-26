@@ -53,6 +53,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
+import { identity } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
@@ -60,6 +61,7 @@ import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { GATE_CHECK, withChecksBehindGate } from "./BehindGate.ts";
 import { MergeGateCheckRun, mergeGateGoodConclusion } from "./MergeGate.schemas.ts";
 import { renderYeetReviewWindow, YeetReviewWindow } from "./ReviewWindow.ts";
 import { renderSquashCommitlintVerdict, SquashCommitlintReport } from "./SquashCommitlint.ts";
@@ -701,7 +703,6 @@ const runsHold = (
 ): O.Option<MergeGateHold> => holdWhen(A.isReadonlyArrayNonEmpty(runs), prNumber, reason, `${prefix}: ${names(runs)}`);
 
 const isPending = (run: MergeGateCheckRun): boolean => run.status !== "completed";
-const GATE_CHECK = "Gate";
 const isRed = ({ conclusion, name }: MergeGateCheckRun): boolean =>
   name === GATE_CHECK ? conclusion !== "success" : !mergeGateGoodConclusion(conclusion);
 const isGreen = (run: MergeGateCheckRun): boolean => !isPending(run) && !isRed(run);
@@ -1066,7 +1067,7 @@ const threadsHold = (read: MergeGateRead): O.Option<MergeGateHold> =>
 
 const judge = (input: MergeGateInput) => {
   const { read, options } = input;
-  const contexts = requiredContextsStep(read);
+  const contexts = Result.map(requiredContextsStep(read), options.relaxed ? withChecksBehindGate : identity);
   const ruleset = Result.getOrElse(contexts, A.empty<string>);
   const live = mergeGateLatestRunPerName(countedRuns(read, ruleset));
   const hidden = hiddenOf(read, ruleset);
@@ -1167,7 +1168,10 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * the cheap structural refusals first and the two judgment calls (window,
  * threads) last, matching the hand-run gate.
  *
- * With `relaxed` (S11) a pending check never holds, and a red one holds only
+ * With `relaxed` (S11) a required `Gate` is judged together with each check
+ * behind it, so a red `Gate` on the base excuses only the checks that are red
+ * there. An attribution for one of these checks does not cover `Gate`.
+ * A pending check never holds, and a red one holds only
  * when the PR introduced it: a required red whose check is a completed success
  * on the merge-base commit or on the base tip, that neither `--tolerate` nor
  * the PR body (on this head) attributes, on a PR without the `unblocks-main`

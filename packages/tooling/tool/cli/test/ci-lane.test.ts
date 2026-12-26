@@ -34,6 +34,7 @@ import {
   withCiLaneDefaultPlacements,
 } from "@beep/repo-cli/commands/Ci";
 import * as CiCoverage from "@beep/repo-cli/commands/Ci/CiCoverage";
+import { GATE_CHECK, withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate";
 import { CHECK_CENSUS_BASELINE_PATH } from "@beep/repo-cli/commands/Quality/CheckCensusGate";
 import { CiCoverageArtifactPlan } from "@beep/repo-cli/commands/Quality/Tasks";
 import { CoverageProducerIdentity, CoverageScopeOwner } from "@beep/repo-cli/test/Quality";
@@ -389,8 +390,8 @@ describe("CI lane descriptors", () => {
       // The reviewer App owns this optional context outside the workflow lane inventory (D41).
       expect(requiredContexts).toEqual(
         pipe(
-          snapshot.requiredStatusChecks,
-          A.filter((context) => context !== "beep-reviewer"),
+          withChecksBehindGate(snapshot.requiredStatusChecks),
+          A.filter((context) => context !== "beep-reviewer" && context !== GATE_CHECK),
           A.sort(Order.String)
         )
       );
