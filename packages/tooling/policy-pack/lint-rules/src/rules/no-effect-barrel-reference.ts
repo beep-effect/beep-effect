@@ -11,7 +11,7 @@ import * as O from "effect/Option";
 import { identifierName, literalStringValue } from "./utils.ts";
 import type { MaybeNode } from "./utils.ts";
 
-const EFFECT_BARREL = /^effect(?:\/[a-z][a-z-]*)?$/u;
+const EFFECT_BARREL = /^effect(?:\/[a-z][a-z-]*)*$/u;
 
 const MESSAGE = 'Import the module itself, such as "effect/Effect" or "effect/http/HttpClient".';
 

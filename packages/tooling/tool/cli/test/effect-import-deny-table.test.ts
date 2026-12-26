@@ -203,14 +203,17 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
         const manifest = yield* Effect.flatMap(readJsonc("node_modules/effect/package.json"), decodeEffectManifest);
         const refused = new RegExp(config.rules["no-restricted-imports"][1].patterns[0].regex, "u");
         const specifiers = A.map(R.keys(manifest.exports), (key) => `effect${Str.slice(1)(key)}`);
-        const barrels = A.filter(specifiers, (specifier) => refused.test(specifier));
+        const targetOf = (specifier: string) =>
+          String(manifest.exports[specifier === "effect" ? "." : `.${Str.slice(6)(specifier)}`]);
+        const barrels = A.filter(specifiers, (specifier) => Str.endsWith("/index.js")(targetOf(specifier)));
 
         expect(barrels).toContain("effect");
         expect(barrels).toContain("effect/http");
+        expect(barrels).toContain("effect/ui/html/testing");
         expect(barrels.length).toBeGreaterThanOrEqual(27);
-        for (const barrel of barrels) {
-          const target = manifest.exports[barrel === "effect" ? "." : `.${Str.slice(6)(barrel)}`];
-          expect(target === null || Str.endsWith("/index.js")(String(target)), barrel).toBe(true);
+        for (const specifier of specifiers) {
+          if (targetOf(specifier) === "null") continue;
+          expect(refused.test(specifier), specifier).toBe(A.contains(barrels, specifier));
         }
         for (const module of ["effect/Effect", "effect/http/HttpClient", ...R.keys(EFFECT_MODULE_NEEDS)]) {
           expect(refused.test(module), module).toBe(false);

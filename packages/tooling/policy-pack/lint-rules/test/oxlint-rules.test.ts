@@ -306,6 +306,8 @@ describe("root oxlint config", () => {
             'export const load = () => import("effect");',
             'export type Program = import("effect").Effect.Effect<void>;',
             'export const legacy = require("effect");',
+            'import * as Testing from "effect/ui/html/testing";',
+            'export type Html = import("effect/ui/html").Html;',
           ],
           "\n"
         );
@@ -326,6 +328,8 @@ describe("root oxlint config", () => {
           "packages/x/src/planted.ts:6 eslint(no-restricted-imports) error",
           "packages/x/src/planted.ts:7 beep(no-effect-barrel-reference) error",
           "packages/x/src/planted.ts:8 beep(no-effect-barrel-reference) error",
+          "packages/x/src/planted.ts:9 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:10 beep(no-effect-barrel-reference) error",
           "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
         ]);
       })
@@ -341,7 +345,7 @@ describe("root oxlint config", () => {
           ["packages/x/test/support/planted.ts", 'export { a } from "../../src";'],
           [
             "packages/x/test/allowed.test.ts",
-            'import { a } from "@beep/x";\nimport { b } from "./support/planted.ts";',
+            'import { a } from "@beep/x";\nimport { b } from "./support/planted.ts";\nimport { c } from "./fixtures/app/src/main.ts";\nimport { d } from "./src/fixture.ts";',
           ],
           ["packages/x/src/a.ts", 'import { b } from "../src/b.ts";'],
         ]);
@@ -349,6 +353,33 @@ describe("root oxlint config", () => {
           "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
           "packages/x/test/planted.test.ts:2 eslint(no-restricted-imports) error",
           "packages/x/test/support/planted.ts:1 eslint(no-restricted-imports) error",
+        ]);
+      })
+    );
+
+    it.effect("applies only the import rules to agent scripts and generated output", () =>
+      Effect.gen(function* () {
+        const planted =
+          'import { Effect } from "effect";\nexport const map = new Map<string, number>();\nexport const run = (n: number) => Effect.gen(function* () { return n; });\nexport const legacy = require("effect");';
+        const rows = yield* lintWithRootConfig([
+          [".claude/skills/x/scripts/planted.ts", planted],
+          ["packages/x/src/generated/planted.ts", planted],
+          ["packages/x/src/planted.gen.ts", planted],
+          ["packages/x/test/generated/planted.ts", 'export { a } from "../../src";'],
+          ["packages/x/scripts/planted.ts", planted],
+        ]);
+        expect(rows).toEqual([
+          ".claude/skills/x/scripts/planted.ts:1 eslint(no-restricted-imports) error",
+          ".claude/skills/x/scripts/planted.ts:4 beep(no-effect-barrel-reference) error",
+          "packages/x/scripts/planted.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/scripts/planted.ts:2 eslint(no-restricted-globals) error",
+          "packages/x/scripts/planted.ts:3 beep(no-direct-effect-gen-return) error",
+          "packages/x/scripts/planted.ts:4 beep(no-effect-barrel-reference) error",
+          "packages/x/src/generated/planted.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/src/generated/planted.ts:4 beep(no-effect-barrel-reference) error",
+          "packages/x/src/planted.gen.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.gen.ts:4 beep(no-effect-barrel-reference) error",
+          "packages/x/test/generated/planted.ts:1 eslint(no-restricted-imports) error",
         ]);
       })
     );

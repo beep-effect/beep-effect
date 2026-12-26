@@ -24,13 +24,9 @@
     "**/.next/**",
     "**/.turbo/**",
     "**/coverage/**",
-    "**/generated/**",
-    "**/*.gen.*",
     ".repos/**",
     ".codex/**",
-    ".claude/**",
     "docs/generated/**",
-    "**/scripts/**",
     "goals/**",
     // Deliberate Semgrep positive/negative cases; see the header of .semgrep/first-party.ts.
     ".semgrep/**",
@@ -53,7 +49,7 @@
       {
         "patterns": [
           {
-            "regex": "^effect(?:/[a-z][a-z-]*)?$",
+            "regex": "^effect(?:/[a-z][a-z-]*)*$",
             "message": "Import the module itself, such as \"effect/Effect\" or \"effect/http/HttpClient\"."
           }
         ]
@@ -84,7 +80,7 @@
             ],
             "patterns": [
               {
-                "regex": "^effect(?:/[a-z][a-z-]*)?$",
+                "regex": "^effect(?:/[a-z][a-z-]*)*$",
                 "message": "Import the module itself, such as \"effect/Effect\" or \"effect/http/HttpClient\"."
               }
             ]
@@ -112,11 +108,11 @@
             ],
             "patterns": [
               {
-                "regex": "^effect(?:/[a-z][a-z-]*)?$",
+                "regex": "^effect(?:/[a-z][a-z-]*)*$",
                 "message": "Import the module itself, such as \"effect/Effect\" or \"effect/http/HttpClient\"."
               },
               {
-                "regex": "^\\.{1,2}/(?:.*/)?src(?:/|$)",
+                "regex": "^(?:\\./)?\\.\\./(?:.*/)?src(?:/|$)",
                 "message": "Import package source through its @beep/* alias."
               }
             ]
@@ -274,6 +270,24 @@
             "message": "Use effect/DateTime or effect/Clock."
           }
         ]
+      }
+    },
+    {
+      // Agent scripts and generated output: only the import rules apply. Keep this block last.
+      "files": ["**/.claude/**", "**/generated/**", "**/*.gen.*"],
+      "rules": {
+        "beep/no-comments": "off",
+        "beep/no-js-extension-imports": "off",
+        "beep/no-opaque-instance-fields": "off",
+        "beep/no-manual-effect-runtime-in-tests": "off",
+        "beep/no-exported-data-type-in-domain": "off",
+        "beep/namespace-node-imports": "off",
+        "beep/no-global-process-runtime": "off",
+        "beep/no-direct-process-io": "off",
+        "beep/no-inline-schema-compile": "off",
+        "beep/no-direct-effect-gen-return": "off",
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off"
       }
     }
   ]

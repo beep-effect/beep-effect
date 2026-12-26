@@ -3553,6 +3553,7 @@
         "**/.gitignore",
         "*.{js,mjs,cjs,ts,tsx,jsx}",
         "scripts/**",
+        ".claude/**/*.{ts,tsx,js,jsx,mjs,cjs}",
         "apps/**/*.{ts,tsx,js,jsx,mjs,cjs}",
         "packages/**/*.{ts,tsx,js,jsx,mjs,cjs}",
         "packages/tooling/policy-pack/lint-rules/src/**",

@@ -604,15 +604,13 @@ describe("routeFinalCheckStepsForProfile", () => {
   });
 
   it("keeps the whole plan on workstation, test files included", () => {
-    const changed = ["packages/a/test/a.test.ts"];
-    const withTests = planFinalCheckSteps("/repo", BASE, changed);
+    const withTests = planFinalCheckSteps("/repo", BASE, ["packages/a/test/a.test.ts"]);
     expect(routeFinalCheckStepsForProfile({ planned, profile: "workstation", forceLocal: false })).toEqual(planned);
     expect(
       routeFinalCheckStepsForProfile({
         planned: withTests,
         profile: "workstation",
         forceLocal: true,
-        changedFiles: changed,
       })
     ).toEqual(withTests);
   });

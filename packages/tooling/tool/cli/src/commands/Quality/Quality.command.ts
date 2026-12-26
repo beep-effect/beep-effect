@@ -30,6 +30,7 @@ import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
 import { constant, dual, flow, pipe } from "effect/Function";
 import * as HM from "effect/HashMap";
+import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -2374,8 +2375,9 @@ const catalogUsageCommand = Command.make("catalog-usage", {}, () =>
     findRepoRoot().pipe(
       QualityScriptCommandError.mapError("Failed to locate repository root."),
       Effect.flatMap((repoRoot) =>
-        runCatalogUsageCheck(repoRoot).pipe(
-          Effect.provide(CatalogUsageSourceLive),
+        Layer.build(CatalogUsageSourceLive).pipe(
+          Effect.flatMap((context) => Effect.provideContext(runCatalogUsageCheck(repoRoot), context)),
+          Effect.scoped,
           Effect.mapError((error) =>
             QualityScriptCommandError.new(error, error.message, {
               command: "bun run beep quality catalog-usage",
