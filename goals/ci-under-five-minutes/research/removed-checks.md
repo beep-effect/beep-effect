@@ -94,6 +94,7 @@ files say what takes their place and list what nothing refuses any more. They mo
 | #3953 | `lint schema-first`, `lint tooling-schema-first` | `2026-12-25-one-small-schema-rule.md` |
 | #3958 | `laws comments` | `2026-12-25-comment-scanner-goes.md` |
 | #3960 | `knowledge doctor`, `knowledge semantic-delta`, `knowledge refs --check`, `lint roadmap-refs` | `2026-12-25-knowledge-checks-go.md` |
+| #3966 | The code law scanners, among them `laws effect-imports`, `laws native-runtime`, `lint opaque-roundtrips`, `laws markdown-fences` and `quality tsgo-rules` | `2026-12-25-law-scanners-become-lint-rules.md` |
 
 Two scheduled workflows went as well: `skills-update-train.yml` (#3949), because skills are now edited in the
 repository, and `knowledge-baseline-mint.yml` (#3960), because its baseline is gone.
