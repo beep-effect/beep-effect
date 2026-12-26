@@ -41,7 +41,7 @@ const BASE_FILES: Readonly<Record<string, string>> = {
     "interface D {}",
     "type E = 1;",
     "enum F {}",
-    'const text = "// decision: in-string"; // decision: trailing',
+    'const text = "// decision: in-string"; // decision: raw-ddl',
     "const u = {",
     "  // decision: raw-ddl",
     "};"
@@ -94,7 +94,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
       "passes package and root decisions whose anchors, enforcers and pointers resolve",
       Effect.fnUntraced(function* () {
         const report = yield* Effect.flatMap(makeCheckout({}), checkDecisions);
-        expect(report).toEqual({ decisions: 2, unenforced: 1, pointers: 2, problems: [] });
+        expect(report).toEqual({ decisions: 2, unenforced: 1, pointers: 3, problems: [] });
       })
     );
 
@@ -137,6 +137,53 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         expect(problems).toEqual([
           "packages/loose.ts:1  unresolved-pointer: decision: raw-ddl names no tracked decisions/<YYYY-MM-DD>-raw-ddl.md.",
           "packages/other/src/b.ts:2  unresolved-pointer: decision: raw-ddl names no tracked packages/other/decisions/<YYYY-MM-DD>-raw-ddl.md.",
+        ]);
+      })
+    );
+
+    it.effect(
+      "reads pointers after code, once each, and none from JSX text, JSDoc or a template",
+      Effect.fnUntraced(function* () {
+        const problems = yield* problemsOf({
+          "packages/demo/src/b.tsx": lines(
+            "/**",
+            " * const x = 1; // decision: in-jsdoc",
+            " */",
+            "export const Page = () => (",
+            "  <p>",
+            "    // decision: own-line-jsx-text",
+            "    <b>x</b> // decision: jsx-text-after-an-element",
+            "  </p>",
+            "); // decision: after-jsx",
+            "const s = `${Page} // decision: in-template",
+            "`;",
+            "call(s, /* first */ 1); // decision: after-call",
+            "// decision: last-line"
+          ),
+        });
+        expect(A.map(problems, (problem) => Str.split("  ")(problem)[0])).toEqual([
+          "packages/demo/src/b.tsx:12",
+          "packages/demo/src/b.tsx:13",
+          "packages/demo/src/b.tsx:9",
+        ]);
+      })
+    );
+
+    it.effect(
+      "checks tools and hidden folders, and leaves the decision files of goals alone",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeCheckout({
+          ".claude/hooks/guard.mjs": "// decision: missing\n",
+          "goals/demo/decisions/2026-11-21-goal-choice.md": "# Not a package decision\n",
+          "tools/shim/package.json": "{}\n",
+          "tools/shim/decisions/2026-11-21-shim-choice.md": decision("shim.js#s"),
+          "tools/shim/shim.js": "// decision: shim-choice\nconst s = 1; // decision: missing\n",
+        });
+        const { decisions, pointers, problems } = yield* checkDecisions(root);
+        expect({ decisions, pointers }).toEqual({ decisions: 3, pointers: 6 });
+        expect(problems).toEqual([
+          ".claude/hooks/guard.mjs:1  unresolved-pointer: decision: missing names no tracked decisions/<YYYY-MM-DD>-missing.md.",
+          "tools/shim/shim.js:2  unresolved-pointer: decision: missing names no tracked tools/shim/decisions/<YYYY-MM-DD>-missing.md.",
         ]);
       })
     );

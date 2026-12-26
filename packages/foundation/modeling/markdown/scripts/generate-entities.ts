@@ -16,7 +16,7 @@ import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { identity, pipe } from "effect/Function";
+import { flow, identity, pipe } from "effect/Function";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -32,6 +32,8 @@ import * as Tuple from "effect/Tuple";
 const SOURCE = "https://html.spec.whatwg.org/entities.json";
 
 const EntitiesDocument = S.Record(S.String, S.Struct({ characters: S.String }));
+
+const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrowWith(identity));
 
 const byName: Order.Order<readonly [string, string]> = Order.mapInput(Order.String, ([name]) => name);
 
@@ -64,7 +66,7 @@ import * as HashMap from "effect/HashMap";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 
-const DATA = ${Result.getOrThrowWith(S.encodeUnknownResult(S.fromJsonString(S.Unknown))(Result.getOrThrowWith(S.encodeUnknownResult(S.fromJsonString(S.Unknown))(entries), identity)), identity)};
+const DATA = ${encodeJson(encodeJson(entries))};
 
 const decodeEntities = S.Tuple([S.String, S.String]).pipe(S.Array, S.fromJsonString, S.decodeResult);
 

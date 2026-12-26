@@ -312,7 +312,7 @@ describe("ciFailureCauses", () => {
           "[beep-cli] lint:model-first output:",
           "  - 12 boundaries hold",
           "[beep-cli] lint:model-first: ok in 900ms",
-          "[beep-cli] lint:comment-law: bun run beep laws comments --check",
+          "[beep-cli] lint:oxlint: bunx turbo run lint:oxlint",
           "[beep-cli] ci:repo-sanity output:",
           "[beep-cli] repo-sanity:versions: bun run version-sync",
           "bun is 1.3 here and 1.4 there",
@@ -324,16 +324,16 @@ describe("ciFailureCauses", () => {
           "[beep-cli] ci:repo-sanity:repo-scans output:",
           "test/census.test.ts is green",
           "[beep-cli] ci:repo-sanity:repo-scans: ok in 69000ms",
-          "[beep-cli] lint:comment-law output:",
-          "src/a.ts holds a new comment",
-          "[beep-cli] lint:comment-law: failed in 22000ms",
+          "[beep-cli] lint:oxlint output:",
+          "src/a.ts holds a comment",
+          "[beep-cli] lint:oxlint: failed in 22000ms",
           "[beep-cli] lint:coverage-owners output:",
           "",
           "[beep-cli] lint:coverage-owners: failed in 6000ms",
         ]),
         [
           { source: "repo-sanity:versions", lines: ["bun is 1.3 here and 1.4 there"] },
-          { source: "lint:comment-law", lines: ["src/a.ts holds a new comment"] },
+          { source: "lint:oxlint", lines: ["src/a.ts holds a comment"] },
           silent("lint:coverage-owners"),
         ]
       );
@@ -398,16 +398,16 @@ describe("ciFailureCauses", () => {
   });
 
   it("prints a finding list once when a failing step already printed it", () => {
-    const heading = "[comment-law] 1 comment(s) introduced since the merge base:";
-    const finding = "  - packages/a/test/a.test.ts:235  prose";
+    const heading = "[effect-imports] 1 root import(s) introduced since the merge base:";
+    const finding = "  - packages/a/test/a.test.ts:235  effect";
     deepStrictEqual(
       causesOf([
-        "[beep-cli] lint:comment-law: beep laws comments",
+        "[beep-cli] lint:effect-imports: beep laws effect-imports",
         heading,
         finding,
-        "[beep-cli] lint:comment-law: failed in 4ms",
+        "[beep-cli] lint:effect-imports: failed in 4ms",
       ]),
-      [{ source: "lint:comment-law", lines: [heading, finding] }]
+      [{ source: "lint:effect-imports", lines: [heading, finding] }]
     );
   });
 

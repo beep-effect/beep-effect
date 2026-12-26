@@ -36,7 +36,7 @@ const $I = $RepoCliId.create("commands/Decisions/Decisions");
 
 const READ = { concurrency: 32 } as const;
 const BODY_MAX_LINES = 12;
-const DECISION_FILE = /^(?:.+\/)?decisions\/[^/]+\.md$/u;
+const DECISION_FILE = /^(?:(?:packages|apps|tools)\/(?:.+\/)?)?decisions\/[^/]+\.md$/u;
 const DATED_SLUG = /^\d{4}-\d{2}-\d{2}-(.+)\.md$/u;
 const SOURCE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const KEYED_FILE = /\.(?:json|toml)$/u;
@@ -173,17 +173,23 @@ export const governableNames = ({ file, text }: SourceText): O.Option<ReadonlyAr
 const pointersIn = (file: string, text: string) => {
   if (!Str.includes("decision:")(text)) return [];
   const source = parseSource(file, text);
-  const visit = (node: ts.Node): ReadonlyArray<ts.CommentRange> => [
-    ...(ts.getLeadingCommentRanges(text, node.pos) ?? []),
-    ...A.flatMap(node.getChildren(source), visit),
-  ];
+  const outsideJsDoc = (node: ts.Node): ReadonlyArray<ts.Node> =>
+    ts.isJSDoc(node) ? [] : [node, ...A.flatMap(node.getChildren(source), outsideJsDoc)];
+  const nodes = outsideJsDoc(source);
+  const jsxTexts = A.filter(nodes, ts.isJsxText);
+  const inJsxText = (position: number) => A.some(jsxTexts, ({ end, pos }) => pos <= position && position < end);
   return pipe(
-    visit(source),
-    A.dedupeWith((left, right) => left.pos === right.pos),
+    nodes,
+    A.flatMap(({ end, pos }) => [
+      ...(ts.getLeadingCommentRanges(text, pos) ?? []),
+      ...(ts.getTrailingCommentRanges(text, end) ?? []),
+    ]),
     A.flatMap(({ end, pos }) => {
       const slug = POINTER.exec(Str.slice(pos, end)(text))?.[1];
-      return slug === undefined ? [] : [{ line: source.getLineAndCharacterOfPosition(pos).line + 1, slug }];
-    })
+      return slug === undefined || inJsxText(pos) ? [] : [{ pos, slug }];
+    }),
+    A.dedupeWith((left, right) => left.pos === right.pos),
+    A.map(({ pos, slug }) => ({ line: source.getLineAndCharacterOfPosition(pos).line + 1, slug }))
   );
 };
 
@@ -200,7 +206,7 @@ const loadTracked = Effect.fn("Decisions.loadTracked")(function* (cwd: string) {
     Effect.mapError(DomainError.newCause("Failed to locate the repository root"))
   );
   const entries = yield* git
-    .lsFiles(root, { pathspec: ["packages", "apps", "decisions", ":(glob)*"] })
+    .lsFiles(root)
     .pipe(Effect.mapError((cause) => DomainError.newCause(`git ls-files failed: ${cause.message}`)(cause)));
   const files = A.flatMap(entries, ({ mode, path: file }) => (Str.startsWith("100")(mode) ? [file] : []));
   const packages = pipe(
@@ -351,9 +357,12 @@ const pointerOutcomes = Effect.fn("Decisions.pointerOutcomes")(function* (
 });
 
 /**
- * Check every decision file, the names in it, and every `// decision: <slug>` line in tracked source.
+ * Check every decision file, the names in it, and every `// decision: <slug>` comment in tracked source.
  *
  * **Details**
+ *
+ * Decision files belong to the root or to a package below `packages/`, `apps/` or `tools/`. A pointer can stand on
+ * its own line or after code; the same text in a string, JSX text or JSDoc is not a pointer.
  *
  * `governs` can hold every name {@link governableNames} gives.
  *

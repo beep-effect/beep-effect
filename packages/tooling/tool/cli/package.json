@@ -186,7 +186,6 @@
     "@beep/identity": "workspace:^",
     "@beep/jsonc": "workspace:^",
     "@beep/jsonl": "workspace:^",
-    "@beep/lint-rules": "workspace:^",
     "@beep/lockfiles": "workspace:^",
     "@beep/m365": "workspace:^",
     "@beep/managed-section": "workspace:^",

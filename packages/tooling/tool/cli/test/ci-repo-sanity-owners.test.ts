@@ -40,7 +40,8 @@ const STAMP_FLAG = "--stamp-only";
 const STAMP_STEP = "ci:repo-sanity:check-census-stamp";
 const HOME_PATHS_LAW = "private-home-paths";
 const HOME_PATHS_TASK = "lint:private-home-paths";
-const COMMENT_LAW_TASK = "lint:comment-law";
+const OXLINT_TASK = "lint:oxlint";
+const DECISIONS_TASK = "lint:decisions";
 const MARKER_FILE = "target-ran.txt";
 const isQualityTaskGroupFailed = S.is(QualityTaskGroupFailed);
 
@@ -232,7 +233,8 @@ describe("one hosted check-census stamp owner", () => {
 describe("one hosted home path law owner", () => {
   const runsHomePaths = (step: QualityTaskStep): boolean =>
     A.contains(step.args, HOME_PATHS_LAW) || A.contains(turboTaskNames(step), HOME_PATHS_TASK);
-  const runsCommentLaw = (step: QualityTaskStep): boolean => A.contains(turboTaskNames(step), COMMENT_LAW_TASK);
+  const runsOxlint = (step: QualityTaskStep): boolean => A.contains(turboTaskNames(step), OXLINT_TASK);
+  const runsDecisions = (step: QualityTaskStep): boolean => A.contains(turboTaskNames(step), DECISIONS_TASK);
   const everyPolicyScope = [
     { owner: "lint-policy:full", event: "any" },
     { owner: "lint-policy:unprobed", event: "any" },
@@ -268,9 +270,16 @@ describe("one hosted home path law owner", () => {
     expect(lintPolicyOwners(runsHomePaths, ["Lint", "JSDoc Ratchet"])).toEqual(everyPolicyScope);
   });
 
-  it("keeps the comment law in Lint Policy, because the documentation body of Repo Sanity does not run it", () => {
-    expect(A.some(docsOnlyBody, (step) => step.label === COMMENT_LAW_TASK)).toBe(false);
-    expect(lintPolicyOwners(runsCommentLaw, ["Repo Sanity"])).toEqual(everyPolicyScope);
+  it("runs oxlint in the code body of Repo Sanity and in every Lint Policy scope", () => {
+    const codeBody = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions);
+    expect(A.map(A.filter(codeBody, runsOxlint), (step) => step.label)).toEqual([OXLINT_TASK]);
+    expect(A.some(docsOnlyBody, runsOxlint)).toBe(false);
+    expect(lintPolicyOwners(runsOxlint, ["Repo Sanity"])).toEqual(everyPolicyScope);
+  });
+
+  it("checks decision pointers in the code body of Repo Sanity", () => {
+    const codeBody = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions);
+    expect(A.map(A.filter(codeBody, runsDecisions), (step) => step.label)).toEqual([DECISIONS_TASK]);
   });
 });
 

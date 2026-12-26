@@ -75,7 +75,6 @@ const TURBO_CONFIG_PROOF_TASK_VALUES = [
   "//#lint:tracked-shell-allowlist",
   "//#lint:no-tracked-python",
   "//#lint:decisions",
-  "//#lint:comment-law",
   "//#lint:holds",
   "//#goals:index-check",
   "//#lint:reflection-artifacts",
