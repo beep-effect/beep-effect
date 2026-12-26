@@ -152,6 +152,21 @@ const hiddenByCancelledRuns =
       ? listingOf(page(Number(pipe(endpoint, Str.split("&page="), A.lastNonEmpty))), total)
       : listingOf([]);
 
+const SKIPPED_PAGE = A.makeBy(100, (id) => run(id, { conclusion: "skipped" }));
+
+const hiddenBySkippedRuns = (served: Readonly<Record<string, ReadonlyArray<CiJobBudgetRun>>>) => (endpoint: string) =>
+  !isCheckOnMain(endpoint)
+    ? listingOf([])
+    : Str.includes("status=completed&")(endpoint)
+      ? listingOf(SKIPPED_PAGE, 2000)
+      : listingOf(
+          pipe(
+            R.toEntries(served),
+            A.findFirst(([status]) => Str.includes(`status=${status}&`)(endpoint)),
+            O.match({ onNone: () => A.empty<CiJobBudgetRun>(), onSome: ([, runs]) => runs })
+          )
+        );
+
 const measureWith = Effect.fn("CiJobBudgetTest.measureWith")(function* (
   answers: GithubAnswers,
   endpoints: Array<string> = []
@@ -634,6 +649,40 @@ describe("ci job budget measurement", () => {
       })
     );
 
+    it.effect("measures the newest runs of every conclusion when skipped ones fill all GitHub serves", () =>
+      Effect.gen(function* () {
+        const endpoints: Array<string> = [];
+        const { rows } = yield* measureWith(
+          answersWith({
+            jobs: (endpoint) => ({
+              jobs: [Str.includes("/actions/runs/30/")(endpoint) ? killedJob("Rerun", 425) : job("Rerun", 250)],
+              total_count: 1,
+            }),
+            runs: hiddenBySkippedRuns({
+              cancelled: [cancelledRun(30, 430, { created_at: daysBeforeNow(1) })],
+              failure: [run(20, { conclusion: "failure", created_at: daysBeforeNow(2) })],
+              success: A.makeBy(40, (index) => run(100 + index, { created_at: daysBeforeNow(index) })),
+            }),
+          }),
+          endpoints
+        );
+
+        expect(A.map(rows, (row) => [row.job, row.samples, row.slowestSeconds, row.verdict])).toEqual([
+          ["Rerun", 9, 425, "over-budget"],
+        ]);
+        expect(A.filter(endpoints, Str.includes("/actions/runs/20/")).length).toBe(1);
+        expect(A.filter(endpoints, Str.includes("/actions/runs/139/")).length).toBe(0);
+      })
+    );
+
+    it.effect("names a workflow whose runs were all skipped and does not fail on it", () =>
+      Effect.gen(function* () {
+        const report = yield* measureWith(answersWith({ runs: hiddenBySkippedRuns({}) }));
+
+        expect(report.unmeasured).toEqual(["Check", "Dependabot Updates"]);
+      })
+    );
+
     it.effect.each([
       { conclusion: "skipped", reads: 12, title: "every chosen run while a job has fewer than nine green times" },
       { conclusion: "success", reads: 9, title: "nine runs when they hold nine green times of every job" },
@@ -706,7 +755,8 @@ describe("ci job budget measurement", () => {
             page === 1 ? A.append(A.drop(CANCELLED_PAGE, 1), run(700)) : CANCELLED_PAGE
           ),
         },
-        message: "GitHub serves only the newest 1000 of 1001 runs of Check (main), and too few of them are finished.",
+        message:
+          "GitHub serves only the newest 1000 of 1001 runs of Check (main) that ended as success, and the check needs older ones.",
       },
     ])("fails on $title", ({ answers, message }) =>
       Effect.gen(function* () {
