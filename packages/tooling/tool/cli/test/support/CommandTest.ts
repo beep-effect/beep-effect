@@ -271,11 +271,6 @@ export const readProjectFile = Effect.fn(function* (relativePath: string) {
   return yield* fs.readFileString(projectFilePath1);
 });
 
-export const writeDefaultTsconfig = writeProjectFile(
-  "tsconfig.json",
-  A.join(["{", '  "compilerOptions": {', '    "target": "ES2022",', '    "module": "ESNext"', "  }", "}"], "\n")
-);
-
 export const expectReportedExit: {
   (exitCode?: number): (exit: Exit.Exit<unknown, unknown>) => void;
   (exit: Exit.Exit<unknown, unknown>, exitCode?: number): void;
