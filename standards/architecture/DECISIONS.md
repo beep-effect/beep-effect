@@ -3488,3 +3488,30 @@ Reversal:
 Revert the change. The removed assertion functions can be restored from the
 parent commit; `defect` and `@beep/test-throw` can be inlined back to `throw`
 statements at their call sites.
+
+## 2026-12-26: The Annotation And Claims Packages Go; Their Layers Stay As Contracts
+
+- **Status:** Active
+- **Amends:** "Epistemic Vocabulary Is Foundation; Party Is A Product Slice;
+  Propositions Are Slice-Owned" (2026-10-21) and "L2 Annotation Documents and
+  Lossless Extraction Handoff" (2026-11-22), in where the code lives. What they
+  say about ownership and meaning stays.
+
+Decision:
+
+`@beep/epistemics` and `@beep/annotation` are deleted, with
+`@beep/schema/Signal`, which only claims used. L2 and L4 of
+[`16-knowledge-stack.md`](16-knowledge-stack.md) become contracts that no
+package holds. Benjamin chose this when asked. "Ground before cite" in
+[`citation-grounding.md`](../../docs/product/citation-grounding.md) does not
+change, and the anchors it needs stay in `@beep/text`.
+
+Rationale:
+
+Nothing outside their own tests imported them after the epistemic slices went.
+Library code without a user costs checks, reviews and reading time.
+
+Reversal:
+
+Restore both packages and `Signal` from commit `3d2ffaec111`, then run
+`bun run beep tsconfig-sync`.

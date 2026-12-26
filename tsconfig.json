@@ -684,22 +684,6 @@
       "@beep/runtime-env/internal/*": [
         "./packages/foundation/capability/runtime-env/src/internal/*"
       ],
-      "@beep/epistemics": [
-        "./packages/foundation/modeling/epistemics/src/index.ts"
-      ],
-      "@beep/epistemics/*": ["./packages/foundation/modeling/epistemics/src/*"],
-      "@beep/epistemics/Claim": [
-        "./packages/foundation/modeling/epistemics/src/Claim/index.ts"
-      ],
-      "@beep/epistemics/Factory": [
-        "./packages/foundation/modeling/epistemics/src/Factory/index.ts"
-      ],
-      "@beep/epistemics/KnowledgeInterval": [
-        "./packages/foundation/modeling/epistemics/src/KnowledgeInterval/index.ts"
-      ],
-      "@beep/epistemics/ValidInterval": [
-        "./packages/foundation/modeling/epistemics/src/ValidInterval/index.ts"
-      ],
       "@beep/markdown": [
         "./packages/foundation/modeling/markdown/src/index.ts"
       ],
@@ -904,13 +888,8 @@
         "./packages/tooling/tool/cli/src/commands/Identity/index.ts"
       ],
       "@beep/text": ["./packages/foundation/modeling/text/src/index.ts"],
-      "@beep/text/*": ["./packages/foundation/modeling/text/src/*"],
-      "@beep/annotation": [
-        "./packages/foundation/modeling/annotation/src/index.ts"
-      ],
-      "@beep/annotation/*": ["./packages/foundation/modeling/annotation/src/*"],
-      "@beep/schema/Signal": [
-        "./packages/foundation/modeling/schema/src/Signal.ts"
+      "@beep/text/*": [
+        "./packages/foundation/modeling/text/src/*"
       ],
       "@beep/law-practice-domain/values/MatterScope": [
         "./packages/law-practice/domain/src/values/MatterScope/index.ts"

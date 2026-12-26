@@ -122,7 +122,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "walker",
   "github",
   "runtime-env",
-  "epistemics",
   "markdown",
   "github-reporting",
   "repo-tsconfig",
@@ -149,7 +148,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "csv",
   "repo-gate-vitest",
   "text",
-  "annotation",
   "test-throw",
   "corpus-restore",
   "practice-service"
@@ -1270,23 +1268,6 @@ export const $GithubId: Identity.IdentityComposer<"@beep/github"> = /*#__PURE__*
 export const $RuntimeEnvId: Identity.IdentityComposer<"@beep/runtime-env"> = /*#__PURE__*/ $I.create("runtime-env");
 
 /**
- * Identity composer for `@beep/epistemics`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $EpistemicsId } from "@beep/identity/packages"
- *
- * const id = $EpistemicsId.make("Epistemics")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $EpistemicsId: Identity.IdentityComposer<"@beep/epistemics"> = /*#__PURE__*/ $I.create("epistemics");
-
-/**
  * Identity composer for `@beep/markdown`.
  *
  * **Example** (Make package ID)
@@ -1754,23 +1735,6 @@ export const $RepoGateVitestId: Identity.IdentityComposer<"@beep/repo-gate-vites
  * @since 0.0.0
  */
 export const $TextId: Identity.IdentityComposer<"@beep/text"> = /*#__PURE__*/ $I.create("text");
-
-/**
- * Identity composer for `@beep/annotation`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $AnnotationId } from "@beep/identity/packages"
- *
- * const id = $AnnotationId.make("Annotation")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $AnnotationId: Identity.IdentityComposer<"@beep/annotation"> = /*#__PURE__*/ $I.create("annotation");
 
 /**
  * Identity composer for `@beep/test-throw`.

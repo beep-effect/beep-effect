@@ -426,10 +426,9 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     id: "unit-b",
     lane: "test-unit",
     weightSeconds: 232,
-    startFirst: ["@beep/annotation", "@beep/practice-service", "@beep/package-json"],
+    startFirst: ["@beep/practice-service", "@beep/package-json"],
     packages: [
       "@beep/ai-sync",
-      "@beep/annotation",
       "@beep/config-file",
       "@beep/fc-runs",
       "@beep/jsonl",
@@ -452,7 +451,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     startFirst: ["@beep/glob", "@beep/technical-drawing", "@beep/lockfiles"],
     packages: [
       "@beep/alchemy-vercel",
-      "@beep/epistemics",
       "@beep/glob",
       "@beep/libpff",
       "@beep/lockfiles",
