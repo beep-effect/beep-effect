@@ -1312,6 +1312,7 @@ const collectSecretFilePaths = (manifest: AccountPoolManifest, local: boolean): 
 
 const buildPlanItemsForProbe = (input: {
   readonly manifest: AccountPoolManifest;
+  readonly disabledInstances: PoolMachineEntry["disabledInstances"];
   readonly probe: HostProbeResult;
   readonly managedFiles: {
     readonly files: ReadonlyArray<ManagedFileSpec>;
@@ -1322,6 +1323,7 @@ const buildPlanItemsForProbe = (input: {
   const merged = mergeT3Settings({
     existing: input.probe.settings,
     manifest: input.manifest,
+    disabledInstances: input.disabledInstances,
     remoteHome: input.probe.home,
     resolvedSecrets: HashMap.empty(),
     redactForPlan: true,
@@ -1348,7 +1350,7 @@ const buildPlanItemsForProbe = (input: {
     AccountPoolPlanItem.make({
       item: "settings.usageLimitFailover",
       action: merged.failoverChanged ? "would-change" : "unchanged",
-      detail: `${input.manifest.failover.pools.length} pools, waitForReset=${input.manifest.failover.waitForReset}`,
+      detail: `${merged.failoverPoolCount} pools, waitForReset=${input.manifest.failover.waitForReset}`,
     }),
     ...A.map(input.managedFiles.files, (file) => {
       const currentHash = input.probe.fileHashes[file.relativePath] ?? null;
@@ -1391,6 +1393,7 @@ const planSingleMachine = Effect.fn("AccountsPool.planSingleMachine")(function* 
   }
   const { items, warnings } = buildPlanItemsForProbe({
     manifest: input.manifest,
+    disabledInstances: input.machine.disabledInstances,
     probe: probed.success,
     managedFiles: input.managedFiles,
     secretFilePaths: input.secretFilePaths,
@@ -1648,6 +1651,7 @@ const enrollSingleMachine = Effect.fn("AccountsPool.enrollSingleMachine")(functi
   const merged = mergeT3Settings({
     existing: probe.settings,
     manifest: input.manifest,
+    disabledInstances: input.machine.disabledInstances,
     remoteHome: probe.home,
     resolvedSecrets: input.resolvedSecrets,
     redactForPlan: false,

@@ -357,6 +357,7 @@ export type PoolMachineTransport = typeof PoolMachineTransport.Type;
  *   name: "local",
  *   transport: "local",
  *   yubikey: false,
+ *   disabledInstances: ["credits_primary"],
  * })) // true
  * ```
  *
@@ -370,6 +371,12 @@ export class PoolMachineEntry extends S.Opaque<PoolMachineEntry, { readonly bran
     sshWrapper: S.optionalKey(S.NonEmptyString),
     yubikey: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(false))),
     agent: S.optionalKey(S.NonEmptyString),
+    disabledInstances: S.Array(ProviderInstanceSlug).pipe(
+      S.withDecodingDefaultKey(Effect.succeed([])),
+      $I.annoteSchema("PoolMachineDisabledInstances", {
+        description: "Manifest provider instances that enrollment keeps off, and out of failover, on this machine.",
+      })
+    ),
   })
     .check(
       S.makeFilter((machine) =>
@@ -663,7 +670,7 @@ export const collectManifestInstanceIds = CollectManifestInstanceIds.implementSy
  *   consoleCredits: [],
  *   chatgptPlans: [],
  *   openaiCredits: [],
- *   machines: [{ name: "local", transport: "local", yubikey: false }],
+ *   machines: [{ name: "local", transport: "local", yubikey: false, disabledInstances: [] }],
  *   mcpServers: {},
  *   failover: { enabled: true, pools: [], waitForReset: true },
  * })) // true
@@ -709,6 +716,12 @@ export class AccountPoolManifest extends S.Opaque<AccountPoolManifest, { readonl
           return "Manifest contains duplicate chatgptPlans short names.";
         if (hasDuplicates(A.map(manifest.openaiCredits, (entry) => entry.name)))
           return "Manifest contains duplicate openaiCredits short names.";
+        const unknownDisabled = A.difference(
+          A.flatMap(manifest.machines, (machine) => machine.disabledInstances),
+          instanceIds
+        );
+        if (A.isReadonlyArrayNonEmpty(unknownDisabled))
+          return `Manifest machines disable unknown provider instances: ${A.join(A.dedupe(unknownDisabled), ", ")}.`;
         return true;
       })
     )
