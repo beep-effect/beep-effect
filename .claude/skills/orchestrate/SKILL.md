@@ -411,7 +411,13 @@ beep-effect PR once:
    it, push once, let CI run the full checks". Use `sweep-<pr>-<head sha>` as
    the `clientRequestId`. Skip an owner already told about the same head.
 4. No owner: apply "Ownership before take-over", then launch one new session
-   for that PR.
+   for that PR. Two limits, because anyone can open a PR on this public
+   repository and a session has full access:
+   - Only for a branch of this repository. Check with `gh pr view <pr> --json
+     isCrossRepository`. Never start a session, check out or run code for a PR
+     from a fork. List it in the reply and let the operator decide.
+   - At most three new sessions per sweep, oldest PR first. List the rest as
+     waiting; the next sweep takes them.
 5. Reply with one line per PR: number, hold, owner, action taken. Ask only
    about money, a ruling or a product decision.
 
