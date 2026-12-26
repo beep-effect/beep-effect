@@ -339,10 +339,6 @@ const BASELINE_WRITER_STEPS: ReadonlyArray<BaselineWriterStep> = [
   }),
   BaselineWriterStep.make({ label: "fallow dead-code baseline", args: ["run", "fallow:dead-code:baseline:write"] }),
   BaselineWriterStep.make({
-    label: "schema-first inventory",
-    args: ["run", "beep", "lint", "schema-first", "--write"],
-  }),
-  BaselineWriterStep.make({
     label: "test typecheck baseline",
     args: ["run", "beep", "lint", "package-test-typecheck", "--write-baseline"],
   }),

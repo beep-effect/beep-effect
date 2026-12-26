@@ -122,7 +122,7 @@ describe("HANDOFF.md rendering", () => {
     expect(headings(text)).toStrictEqual([
       "## Rulings in force",
       "## Gate snapshot",
-      '## Outstanding "final" promises',
+      "## Merges this role owns",
       "## Pending operator decisions",
       "## Operator-hands items",
       "## Next actions (ordered)",
@@ -152,6 +152,18 @@ describe("HANDOFF.md rendering", () => {
     const order = headings(text);
     expect(A.takeRight(order, 3)).toStrictEqual(["## Broadcast", "## Scratch", "## Journal pointer"]);
     expect(text).toContain("> - last line");
+  });
+
+  it("keeps the rows of the retired promises section once, beside the merges section, across renders", () => {
+    const row = "| #7 | lane/seven | final abc1234 |";
+    const existing = `# old\n\n## Outstanding "final" promises\n\n${row}\n`;
+    const first = renderHandoff(input({ existing: O.some(existing) }));
+    const second = renderHandoff(input({ existing: O.some(first) }));
+    A.forEach([first, second], (text) => {
+      expect(A.filter(headings(text), Str.includes("promises"))).toStrictEqual(['## Outstanding "final" promises']);
+      expect(headings(text)).toContain("## Merges this role owns");
+      expect(Str.split(text, row).length).toBe(2);
+    });
   });
 
   it("writes a section kept with no body as its heading alone", () => {

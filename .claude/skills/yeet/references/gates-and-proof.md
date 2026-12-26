@@ -9,8 +9,7 @@ authoritative proof, and `bun run beep yeet verify` (full tier) is an
 on-demand tool for iterating on a red hosted lane locally, never an automatic
 publish step. The full tier's first step still runs the cheap-gates tier. The
 cheap tier collects its current lane set in scheduling waves, including config
-sync, tsgo rule parity, Effect imports, schema-first, goals checks, Fallow,
-and the JSDoc
+sync, tsgo rule parity, Effect imports, goals checks, Fallow, and the JSDoc
 ratchets against both the committed inventory and an inventory of current source.
 Use `githubCheckCheapGateLanes` and `githubCheckLanePlan` in
 `commands/Quality/internal/GithubChecks.ts` for the current lane set and waves;

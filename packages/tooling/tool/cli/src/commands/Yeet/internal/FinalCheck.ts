@@ -488,12 +488,14 @@ export const planFinalCheckSteps: {
         }),
       });
     return [
-      command(
+      command("cheap-gates", "Repo Sanity, JSDoc Ratchet, Lint Policy (cheap tier: oxlint)", "cheap-gates", [
+        "bun",
+        "run",
+        "beep",
+        "quality",
+        "github-checks",
         "cheap-gates",
-        "Repo Sanity, JSDoc Ratchet, Lint Policy (cheap tier: schema-first, oxlint)",
-        "cheap-gates",
-        ["bun", "run", "beep", "quality", "github-checks", "cheap-gates"]
-      ),
+      ]),
       command(
         "lint-policy",
         O.isSome(fullPolicy)

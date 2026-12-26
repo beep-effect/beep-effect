@@ -1498,7 +1498,7 @@ it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })("yeet merge at the p
       Effect.gen(function* () {
         const github = mergeGithub(enqueued);
         const confirmed = yield* mergeYeetPullRequestAtHead(7, HEAD_SHA, LINTED, noWait).pipe(github.provide);
-        expect([confirmed.number, confirmed.state]).toEqual([7, "MERGED"]);
+        expect([confirmed.number, confirmed.state, confirmed.mergeSha]).toEqual([7, "MERGED", MERGE_SHA]);
         expect(A.map(github.calls, githubCallLine)).toEqual([
           "GET {repo}/pulls/7",
           "PUT {repo}/pulls/7/merge-async",

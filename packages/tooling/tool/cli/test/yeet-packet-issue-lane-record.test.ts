@@ -167,6 +167,7 @@ describe("yeet packet issue lane record", () => {
     ["pr-review", "github:gh-address-comments", "Actionable PR review thread"],
     ["greptile-review", "quality-review-fix-loop", "Greptile closeout gate failure"],
     ["bot-review", "quality-review-fix-loop", "Hosted review bot finding"],
+    ["schema-first-policy", "schema-first-development", "Schema-first policy finding"],
   ])("routes %s to its remediation skill with an actionable reason", (category, skill, reason) => {
     expect(routeForCategory(category)).toEqual([{ skill, reason }]);
   });
@@ -176,8 +177,8 @@ describe("yeet packet issue lane record", () => {
   });
 
   it("uses diagnostic order rather than catalog order within an uncollected lane", () => {
-    const hint = knownSubLaneHintFromOutput("typos finished\nlint:schema-first failed");
-    expect(O.getOrThrow(hint)).toMatchObject({ category: "schema-first-policy", subCategory: "schema-first" });
+    const hint = knownSubLaneHintFromOutput("typos finished\nlint:allowlist failed");
+    expect(O.getOrThrow(hint)).toMatchObject({ category: "repo-law", subCategory: "allowlist-check" });
   });
 
   it("does not infer a failed lane from passing siblings when the record is missing", () => {

@@ -8,8 +8,8 @@
  *
  * A case may set `filename` when the rule's behavior depends on the path: the
  * `*.test.ts` gate of `no-manual-effect-runtime-in-tests`, and the host-process reference
- * file exemption of `no-global-process-runtime`, and the production/host gates
- * of `no-direct-process-io`.
+ * file exemption of `no-global-process-runtime`, the production/host gates of
+ * `no-direct-process-io`, and the domain package gate of `no-exported-data-type-in-domain`.
  */
 
 import * as A from "effect/Array";
@@ -32,6 +32,8 @@ export type OxlintRuleSources = {
 const lines = (...parts: ReadonlyArray<string>): string => A.join(parts, "\n");
 
 const HOST_PROCESS_SUFFIX_MATCHED_PATH = "packages/foundation/modeling/utils/src/HostProcess.ts";
+
+const DOMAIN_MODEL_PATH = "packages/law-practice/domain/src/values/Widget/Widget.model.ts";
 
 export const OXLINT_SOURCES: {
   readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources;
@@ -111,6 +113,122 @@ export const OXLINT_SOURCES: {
           ["runtime file.js", `export default "spaced";`],
           ["rüntime.js", `export default "unicode";`],
         ],
+      },
+    ],
+  },
+  "no-exported-data-type-in-domain": {
+    invalid: [
+      {
+        scenario: "An exported interface and every spelling of an exported object type.",
+        count: 7,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `export interface Widget { readonly id: string }`,
+          `export type Plain = { readonly id: string };`,
+          `export type Frozen = Readonly<{ id: string }>;`,
+          `export type Extended = Base & { readonly extra: string };`,
+          `export type Either = string | ({ readonly b: string });`,
+          `export default interface Settings { readonly name: string }`,
+          `export declare interface Ambient { readonly name: string }`,
+          `type Base = typeof BaseSchema.Type;`
+        ),
+      },
+      {
+        scenario: "Local declarations exported further down.",
+        count: 3,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `interface Widget { readonly id: string }`,
+          `type Plain = { readonly id: string };`,
+          `interface Chosen { readonly id: string }`,
+          `export type { Widget, Plain as Renamed };`,
+          `export default Chosen;`
+        ),
+      },
+      {
+        scenario: "One data member beside a function makes a shape data.",
+        count: 4,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `export interface Mixed { readonly id: string; readonly get: (id: string) => string }`,
+          `export type MixedType = { run(): void; readonly id: string };`,
+          `export type Untyped = { readonly id };`,
+          `export type Indexed = { readonly [key: string]: number };`
+        ),
+      },
+      {
+        scenario: "A value of the same name that is no exported schema, and an extended type, are no excuse.",
+        count: 5,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `export interface Widget { readonly id: string }`,
+          `export const Widget = { id: "one" };`,
+          `export interface Hidden { readonly id: string }`,
+          `const Hidden = S.Struct({ id: S.String });`,
+          `export interface Bare { readonly id: string }`,
+          `export class Bare {}`,
+          `export interface Extended extends Widget {}`,
+          `export interface Taken { readonly id: string }`,
+          `export const { Taken } = S.Struct({ Taken: S.String }).fields;`,
+          `export let Pending: string;`
+        ),
+      },
+    ],
+    valid: [
+      {
+        scenario: "Types derived from a schema, branded, template literal, generic and local types.",
+        count: 0,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `import * as S from "effect/Schema";`,
+          `import type * as Brand from "effect/Brand";`,
+          `export const Widget = S.Struct({ id: S.String });`,
+          `export type Widget = typeof Widget.Type;`,
+          `export type WidgetInput = typeof Widget.Encoded;`,
+          `export type Frozen = Readonly<typeof Widget.Type>;`,
+          `export type Unapplied = Readonly;`,
+          `export type WidgetId = Brand.Branded<string, "WidgetId">;`,
+          "export type TableName<Slice extends string, Name extends string> = `${Slice}_${Name}`;",
+          `export type DefinitionFor<Name extends string> = Omit<Widget, "id"> & { readonly name: Name };`,
+          `export declare namespace Widget { export type Encoded = { readonly id: string } }`,
+          `type Local = { readonly id: string };`,
+          `export const read = (value: Local): string => value.id;`,
+          `export type { Local as Elsewhere } from "./Elsewhere.ts";`
+        ),
+      },
+      {
+        scenario: "A companion that shares its name with a schema exported from the same file.",
+        count: 0,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `import * as S from "effect/Schema";`,
+          `export const Foo = S.Struct({ id: S.String });`,
+          `export interface Foo extends S.Schema.Type<typeof Foo> {}`,
+          `export class Bar extends S.Opaque<Bar, { readonly brand: unique symbol }>()(Foo) {}`,
+          `export interface Bar { readonly id: string }`,
+          `const Later = S.Struct({ id: S.String });`,
+          `interface Later extends S.Schema.Type<typeof Later> {}`,
+          `export { Later };`
+        ),
+      },
+      {
+        scenario: "Shapes whose members are all functions, and an empty shape.",
+        count: 0,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `export interface Svc { readonly get: (id: string) => string }`,
+          `export type Handler = { readonly run: () => void };`,
+          `export interface Methods { get(id: string): string; (id: string): string; new (id: string): Methods }`,
+          `export type Wrapped = { readonly run?: (() => void); readonly make: new () => Svc };`,
+          `export type Handlers = { readonly [key: string]: () => void };`,
+          `export interface Empty {}`
+        ),
+      },
+      {
+        scenario: "Only the source of a domain package is in scope.",
+        count: 0,
+        filename: "packages/law-practice/server/src/Widget.ts",
+        source: `export interface Widget { readonly id: string }`,
       },
     ],
   },

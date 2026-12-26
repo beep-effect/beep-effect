@@ -13,7 +13,7 @@ When the law fingerprint changes, Turbo started 216 CLI processes. They cost 613
 
 Each finding line starts with its package directory, and every package reports before the run fails. A package whose scan breaks is listed with its cause, and the packages after it are still scanned. Each package gets a TSMorph service of its own, so a process holds one package's syntax trees at a time.
 
-The hosted sweep neither reads nor writes the Turbo cache for `lint:laws`. Each half is estimated at 80 to 120 seconds with nothing cached, and it runs beside `lint:schema-first`, which takes 107 to 130 seconds. A cache hit would therefore not shorten the lane. The package task and its cache are unchanged for local runs, which now find fewer entries in the remote cache.
+The hosted sweep neither reads nor writes the Turbo cache for `lint:laws`. Each half is estimated at 80 to 120 seconds with nothing cached, and it ran beside a scan of 107 to 130 seconds that is now deleted. A cache hit would therefore not have shortened the lane then; that has not been measured again. The package task and its cache are unchanged for local runs, which now find fewer entries in the remote cache.
 
 Rejected: one process, because about 200 seconds of scanning would become the longest step of the lane. Also rejected: more than two, because each repeats the startup and the manifest walk, and the six Turbo slots leave two of 8 cores.
 

@@ -23,7 +23,7 @@ type Stages = ReadonlyArray<ReadonlyArray<QualityTaskStep>>;
 
 const BASE = "origin/main";
 const lintInvocation = QualityTaskInvocation.make({ task: "lint", args: [], fix: false });
-const LONG_SCANS = ["lint:schema-first", "lint:opaque-roundtrips"];
+const LONG_SCANS = ["lint:opaque-roundtrips"];
 const decodeWidth = S.decodeUnknownOption(S.FiniteFromString);
 
 const planOn = (ci: boolean, cpuCount: number, memoryGiB: number) =>
@@ -94,7 +94,7 @@ describe("hosted lint policy width", () => {
 });
 
 describe("lint policy steps on a heavy hosted runner", () => {
-  it("starts every step of the full sweep at once, the two longest scans first", () => {
+  it("starts every step of the full sweep at once, the longest scan first", () => {
     const stages = hostedStages({});
     expect(labels(stages)).toEqual([
       [
@@ -108,10 +108,10 @@ describe("lint policy steps on a heavy hosted runner", () => {
         "quality:test-tsgo",
       ],
     ]);
-    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(4);
+    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(5);
   });
 
-  it("starts every step of a changed scope at once, the two longest scans first", () => {
+  it("starts every step of a changed scope at once, the longest scan first", () => {
     const stages = hostedStages({ base: BASE, targets });
     expect(labels(stages)).toEqual([
       [
@@ -125,7 +125,7 @@ describe("lint policy steps on a heavy hosted runner", () => {
         "quality:test-tsgo",
       ],
     ]);
-    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(2);
+    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(3);
     expect(turboWidth(stepLabelled(stages, "lint:policy:state"))).toBe(2);
     expect(stepLabelled(stages, "lint:policy:state").env?.BEEP_PROOF_BASE).toBe(BASE);
   });

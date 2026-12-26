@@ -12,6 +12,7 @@ import {
   renderSiblingBroadcast,
   SiblingBroadcast,
   SiblingsCommandOptions,
+  tellPacketSiblings,
 } from "@beep/repo-cli/test/Yeet";
 import { NodeCrypto } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
@@ -484,6 +485,32 @@ it.layer(Layer.mergeAll(NodeCrypto.layer, TestConsole.layer), { timeout: "30 sec
           A.some(logged, (line) =>
             Str.includes("told 1 of 1 open sibling PR(s) on `alpha` to catch up (1 to merge origin/main)")(String(line))
           )
+        ).toBe(true);
+      })
+    );
+
+    it.effect("the notice after a merge posts the same comment, and a failed read is only a warning", () =>
+      Effect.gen(function* () {
+        const github = recordedGithub(routes);
+        yield* tellPacketSiblings(context, 7, MERGE_SHA).pipe(
+          github.provide,
+          Effect.provideServiceEffect(Git, Git.make),
+          provideSpawner(scriptedGit([]))
+        );
+        expect(A.some(github.calls, (call) => call.path === "{repo}/issues/8/comments")).toBe(true);
+
+        const unreadable = recordedGithub((call) =>
+          call.path === "{repo}/pulls/7/files" ? { status: 404, body: { message: "Not Found" } } : routes(call)
+        );
+        yield* tellPacketSiblings(context, 7, MERGE_SHA).pipe(
+          unreadable.provide,
+          Effect.provideServiceEffect(Git, Git.make),
+          provideSpawner(scriptedGit([]))
+        );
+        expect(A.some(unreadable.calls, (call) => call.method === "POST")).toBe(false);
+        const warned = yield* TestConsole.errorLines;
+        expect(
+          A.some(warned, (line) => Str.includes("the packet sibling broadcast failed after the merge")(String(line)))
         ).toBe(true);
       })
     );
