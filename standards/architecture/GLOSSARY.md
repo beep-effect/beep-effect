@@ -83,15 +83,14 @@ model does not own meaningful behavior.
 A standoff record over one text capture: a kind, a body, and a set of
 [occurrence](#occurrence) targets. Its id is the hash of its content
 (deduplicated sorted targets, kind and body). Who produced it is kept apart as
-[Generation](#generation-attribution) records. The ids, the target set and the
-generation record live in `@beep/annotation` (`foundation/modeling`).
+[Generation](#generation-attribution) records. No package holds it today.
 
 ## Annotation Document
 
 A standoff document over one source capture, with anchors keyed by
 OccurrenceId, annotation content keyed by AnnotationId and generation sets keyed
-by content. `@beep/annotation` owns the view of it that a claim reads
-(`AnnotationDocumentView`): the capture and the anchors.
+by content. A claim reads a view of it: the capture and the anchors. No package
+holds it today.
 
 ## App Layer Helper
 
@@ -148,10 +147,8 @@ and the scope. Its knowledge interval ends at the knowledge start of the
 record that supersedes it, so several unsuperseded records of one partition
 may be current, with disjoint valid intervals. Stance,
 challenges, admissions and retractions are separate records that point at the
-core. The core is built by `makeClaimCore` in `@beep/epistemics`, which
-replaced `makeClaimEnvelope` and its `ClaimVersion` in P4; a patent
-claim, a Hohfeld legal position and a review verdict are not claims in this
-sense.
+core. No package holds it today. A patent claim, a Hohfeld legal position and a
+review verdict are not claims in this sense.
 
 ## Client Package
 
@@ -192,7 +189,7 @@ driver.
 
 `ContentHash` in `@beep/schema/ContentHash`: `sha256:` plus 64 lowercase hex,
 the one digest format of a content-addressed identifier. The preimage is
-domain-tagged and versioned (`activity/v1`), hashed as RFC 8785 canonical JSON
+domain-tagged and versioned (`occurrence/v1`), hashed as RFC 8785 canonical JSON
 by the one minting function in `@beep/jsonc/Mint`, and each identifier domain
 has its own brand over it (`ActivityId`, `OccurrenceId`). A changed preimage
 takes a new domain tag version; it never re-hashes under the old one.

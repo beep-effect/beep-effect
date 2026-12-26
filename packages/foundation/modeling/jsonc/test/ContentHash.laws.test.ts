@@ -1,6 +1,4 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { IRI } from "@beep/identity/Iri";
-import { ActivityPin, ActivityPreimage, mintActivityId, mintActivityIdResult } from "@beep/jsonc/ActivityStart";
 import { JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
 import {
   DuplicateDomainTag,
@@ -12,14 +10,12 @@ import {
 } from "@beep/jsonc/Mint";
 import { CanonicalHashSet } from "@beep/schema/CanonicalHashSet";
 import { ContentHash, DomainTag } from "@beep/schema/ContentHash";
-import { Sha256PrefixedDigest } from "@beep/schema/Sha256";
 import { WellFormedText } from "@beep/schema/WellFormedText";
 import { assert, describe, it } from "@effect/vitest";
 import { assertFailure, assertSuccess, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
@@ -49,6 +45,15 @@ const ProbePreimage = definePreimage({
   golden: {
     preimage: [{ label: "a", count: 1, tags: ["x", "y"], nested: { note: "n", flags: [] } }],
     hash: ContentHash.make("sha256:ddd15834784fbd86fd5a4e93aac42aa69ed0e398046cdda2f7c899faf8af7c5d"),
+  },
+});
+
+const NotePreimage = definePreimage({
+  domainTag: DomainTag.make("note/v1"),
+  schema: S.Tuple([WellFormedText]),
+  golden: {
+    preimage: ["a"],
+    hash: ContentHash.make("sha256:44da07127ddac1ee888bfce049db05a9d02cb265967584e1161ec81c77d21208"),
   },
 });
 
@@ -133,20 +138,6 @@ const KeyOrders = Arbitrary.all([Arbitrary.schema(Probe), Arbitrary.schema(Scram
   })
 );
 
-const goldenStart = {
-  operation: IRI.make("https://example.org/ops/extract"),
-  pin: ActivityPin.cases.Model.make({ model: "claude-opus-5-5", version: "2026-11-01" }),
-  promptDigest: Sha256PrefixedDigest.makeOption(
-    "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-  ),
-  used: HashSet.make(
-    ContentHash.make("sha256:fcde2b2edba56bf408601fb721fe9b5c338d10ee429ea04fae5511b68fbf8fb9"),
-    ContentHash.make("sha256:2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"),
-    ContentHash.make("sha256:fcde2b2edba56bf408601fb721fe9b5c338d10ee429ea04fae5511b68fbf8fb9")
-  ),
-  started: DateTime.makeUnsafe(1_763_510_400_000),
-};
-
 describe("ContentHash laws: RFC 8785 sorts object keys only, so set order rests on CanonicalHashSet in the preimage schema", () => {
   it.prop(
     "L0-2 equivalent records hash alike under key order and under two orderings and duplications of one set",
@@ -193,44 +184,36 @@ describe("ContentHash laws: RFC 8785 sorts object keys only, so set order rests 
     );
 
     it.effect("L0-2 the golden vectors hold through the Digest service", () =>
-      Effect.fromResult(PreimageRegistry.make([ActivityPreimage, ProbePreimage])).pipe(
+      Effect.fromResult(PreimageRegistry.make([NotePreimage, ProbePreimage])).pipe(
         Effect.flatMap((registry) => registry.verifyGoldens())
       )
-    );
-
-    it.effect("L0-2 the activity id minted through the Digest service is the golden", () =>
-      mintActivityId(goldenStart).pipe(Effect.map((id) => assert.strictEqual(id, ActivityPreimage.golden.hash)))
     );
   });
 
   describe("golden vectors", () => {
     it("L0-2 every declared preimage mints its committed golden hash", () => {
-      const registry = PreimageRegistry.make([ActivityPreimage, ProbePreimage]);
+      const registry = PreimageRegistry.make([NotePreimage, ProbePreimage]);
       assertTrue(registry.pipe(Result.isSuccess));
       assertSuccess(registry.pipe(Result.flatMap((declared) => declared.verifyGoldensResult(sha256))), undefined);
     });
 
-    it("L0-2 the activity/v1 golden hashes these canonical bytes", () => {
+    it("L0-2 the probe/v1 golden hashes these canonical bytes, domain tag first", () => {
       assertSuccess(
-        JsoncFingerprint.canonicalizeResult(A.prepend(ActivityPreimage.golden.preimage, ActivityPreimage.domainTag)),
-        '["activity/v1","https://example.org/ops/extract",{"_tag":"Model","model":"claude-opus-5-5","version":"2026-11-01"},"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",["sha256:2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae","sha256:fcde2b2edba56bf408601fb721fe9b5c338d10ee429ea04fae5511b68fbf8fb9"],1763510400000]'
+        JsoncFingerprint.canonicalizeResult(A.prepend(ProbePreimage.golden.preimage, ProbePreimage.domainTag)),
+        '["probe/v1",{"count":1,"label":"a","nested":{"flags":[],"note":"n"},"tags":["x","y"]}]'
       );
-    });
-
-    it("L0-2 an activity id ignores the order and the repeats of its used set", () => {
-      assertSuccess(mintActivityIdResult(sha256)(goldenStart), ActivityPreimage.golden.hash);
     });
 
     it("L0-2 a duplicate domain tag is refused", () => {
       assertFailure(
-        PreimageRegistry.make([ActivityPreimage, ProbePreimage, ActivityPreimage]),
-        DuplicateDomainTag.make({ domainTag: ActivityPreimage.domainTag })
+        PreimageRegistry.make([NotePreimage, ProbePreimage, NotePreimage]),
+        DuplicateDomainTag.make({ domainTag: NotePreimage.domainTag })
       );
     });
 
     it("L0-2 a registry finds each declared domain tag and misses an undeclared one", () => {
-      const registry = Result.getOrThrow(PreimageRegistry.make([ActivityPreimage, ProbePreimage]));
-      assert.deepStrictEqual(registry.get(ActivityPreimage.domainTag), O.some(ActivityPreimage));
+      const registry = Result.getOrThrow(PreimageRegistry.make([NotePreimage, ProbePreimage]));
+      assert.deepStrictEqual(registry.get(NotePreimage.domainTag), O.some(NotePreimage));
       assert.deepStrictEqual(registry.get(ProbeDomainTag), O.some(ProbePreimage));
       assert.deepStrictEqual(registry.get(DomainTag.make("unknown/v1")), O.none());
     });
@@ -238,13 +221,13 @@ describe("ContentHash laws: RFC 8785 sorts object keys only, so set order rests 
     it("L0-2 a golden that records another hash is refused", () => {
       const stale = definePreimage({
         ...ProbePreimage,
-        golden: { ...ProbePreimage.golden, hash: ActivityPreimage.golden.hash },
+        golden: { ...ProbePreimage.golden, hash: NotePreimage.golden.hash },
       });
       assertFailure(
         stale.verifyGoldenResult(sha256),
         PreimageGoldenMismatch.make({
           domainTag: ProbeDomainTag,
-          expected: ActivityPreimage.golden.hash,
+          expected: NotePreimage.golden.hash,
           actual: ProbePreimage.golden.hash,
         })
       );

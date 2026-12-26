@@ -49,7 +49,8 @@ bun run beep accounts pool status [--host <name> ...]
   MCP servers, `usageLimitFailover` pools, and CLI wrappers (`grokc`, `grokx`,
   `claude-<plan>`) differ from the manifest on each machine. Every secret is
   redacted; disabled `openaiCredits` entries are shown as `skipped` (`not
-  claimed`) and written nowhere.
+  claimed`) and written nowhere. An instance in the machine's
+  `disabledInstances` is shown as `disabled on this machine`.
 - **`pool enroll`**: Run after adding or rotating a token, changing the failover
   order, updating shared MCP servers, or bringing up a machine. Safe to re-run:
   a second run reports `unchanged` for every converged item. Plans whose token
@@ -96,6 +97,9 @@ All paths below are relative to the enrolled user’s home directory. In credit 
   - `usageLimitFailover` pools in manifest order (`claude-plans`,
     `console-credits`, `chatgpt-plans`, `openai-credits` with enabled entries
     only) with `waitForReset: true`
+  - An instance listed in the machine's `disabledInstances` is written with
+    `enabled: false` when it exists, never created, and left out of every pool.
+    A pool that this empties is not written. Its wrapper and key files stay.
 - `.local/bin/grokc` (0755), `.grok-console/config.toml` (0644), and
   `.config/beep/account-pool/console-<plan>-<ref-hash>.key` (dir 0700, file 0600).
 - `.local/bin/grokx` (0755), `.grok-openai/config.toml` (0644), and

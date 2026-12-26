@@ -16,22 +16,6 @@
  */
 
 export {
-  ActivityOutcome,
-  ActivityRecord,
-  ActivityRecordInvalid,
-  ActivityRecordInvalidReason,
-  verifyActivityRecord,
-} from "./ActivityRecord.ts";
-export {
-  ActivityPin,
-  ActivityPreimage,
-  ActivityStart,
-  ActivityStartFields,
-  type ActivityStartView,
-  mintActivityId,
-  mintActivityIdResult,
-} from "./ActivityStart.ts";
-export {
   Jsonc,
   JsoncParseError,
   JsoncParseErrorCode,

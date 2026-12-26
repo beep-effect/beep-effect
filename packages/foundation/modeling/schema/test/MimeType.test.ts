@@ -1,7 +1,7 @@
 import { MimeTypesData } from "@beep/data";
 import { extractMimeExtensions, MimeType } from "@beep/schema";
 import { it } from "@beep/test-runner";
-import { Struct } from "@beep/utils";
+import { A, Str, Struct } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 
 describe("MimeType helpers", () => {
@@ -33,15 +33,16 @@ describe("MimeType kinds", () => {
     expect(MimeType.kinds.Audio.literals).toContain("audio/mpeg");
   });
 
-  it("keeps the category kits aligned with the generated IANA media type data", () => {
-    expect(MimeType.literals).toEqual(MimeTypesData.OfficialMimeTypeDataTypeValues);
-    expect(MimeType.kinds.Application.literals).toEqual(
-      Struct.keys(MimeTypesData.OfficialMimeTypeDataByTopLevel.application)
+  it("splits the generated IANA media types into its categories", () => {
+    const { Application, Audio, Image, Misc, Text, Video } = MimeType.kinds;
+    const named = { "application/": Application, "audio/": Audio, "image/": Image, "text/": Text, "video/": Video };
+    const all: ReadonlyArray<string> = MimeTypesData.OfficialMimeTypeDataTypeValues;
+    expect(MimeType.literals).toEqual(all);
+    for (const [prefix, kind] of Struct.entries(named)) {
+      expect(kind.literals).toEqual(A.filter(all, Str.startsWith(prefix)));
+    }
+    expect(Misc.literals).toEqual(
+      A.filter(all, (type) => !A.some(Struct.keys(named), (prefix) => Str.startsWith(prefix)(type)))
     );
-    expect(MimeType.kinds.Video.literals).toEqual(Struct.keys(MimeTypesData.OfficialMimeTypeDataByTopLevel.video));
-    expect(MimeType.kinds.Text.literals).toEqual(Struct.keys(MimeTypesData.OfficialMimeTypeDataByTopLevel.text));
-    expect(MimeType.kinds.Image.literals).toEqual(Struct.keys(MimeTypesData.OfficialMimeTypeDataByTopLevel.image));
-    expect(MimeType.kinds.Audio.literals).toEqual(Struct.keys(MimeTypesData.OfficialMimeTypeDataByTopLevel.audio));
-    expect(MimeType.kinds.Misc.literals).toEqual(Struct.keys(MimeTypesData.OfficialMimeTypeDataByTopLevel.misc));
   });
 });

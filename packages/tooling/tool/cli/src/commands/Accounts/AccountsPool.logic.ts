@@ -1162,18 +1162,58 @@ const applyPresentations = (
 };
 const buildDesiredFailover = (
   manifest: AccountPoolManifest,
-  skippedInstanceIds: MutableHashSet.MutableHashSet<string>
-): Record<string, unknown> => ({
+  skippedInstanceIds: MutableHashSet.MutableHashSet<string>,
+  disabledInstances: ReadonlyArray<string>
+) => ({
   enabled: manifest.failover.enabled,
-  pools: A.map(manifest.failover.pools, (pool) => ({
-    name: pool.name,
-    members: A.map(
-      A.filter(pool.members, (member) => !MutableHashSet.has(skippedInstanceIds, member.instanceId)),
+  pools: A.flatMap(manifest.failover.pools, (pool) => {
+    const isDisabled = (member: FailoverMember) => A.contains(disabledInstances, member.instanceId);
+    const members = A.map(
+      A.filter(
+        pool.members,
+        (member) => !isDisabled(member) && !MutableHashSet.has(skippedInstanceIds, member.instanceId)
+      ),
       (member) => ({ instanceId: member.instanceId, model: member.model })
-    ),
-  })),
+    );
+    return A.isReadonlyArrayEmpty(members) && A.some(pool.members, isDisabled) ? [] : [{ name: pool.name, members }];
+  }),
   waitForReset: manifest.failover.waitForReset,
 });
+
+const withoutDisabledInstances = (
+  manifest: AccountPoolManifest,
+  disabledInstances: ReadonlyArray<string>
+): AccountPoolManifest => {
+  const isEnabled = (entry: { readonly instanceId: string }) => !A.contains(disabledInstances, entry.instanceId);
+  return {
+    ...manifest,
+    claudePlans: A.filter(manifest.claudePlans, isEnabled),
+    consoleCredits: A.filter(manifest.consoleCredits, isEnabled),
+    chatgptPlans: A.filter(manifest.chatgptPlans, isEnabled),
+    openaiCredits: A.filter(manifest.openaiCredits, isEnabled),
+  };
+};
+
+const turnOffDisabledInstances = (input: {
+  readonly disabledInstances: ReadonlyArray<string>;
+  readonly existingInstances: Readonly<Record<string, unknown>>;
+  readonly nextInstances: Record<string, unknown>;
+  readonly instanceChanges: Array<InstanceChangeEntry>;
+}): void => {
+  for (const instanceId of A.dedupe(input.disabledInstances)) {
+    const existing = input.existingInstances[instanceId];
+    if (!isPlainRecord(existing)) {
+      input.instanceChanges.push({ instanceId, action: "skipped", detail: "disabled on this machine" });
+      continue;
+    }
+    input.nextInstances[instanceId] = { ...existing, enabled: false };
+    input.instanceChanges.push({
+      instanceId,
+      action: existing.enabled === false ? "unchanged" : "changed",
+      detail: "disabled on this machine",
+    });
+  }
+};
 
 /**
  * **Example** (Merge account pool settings into an existing settings object)
@@ -1200,7 +1240,7 @@ const buildDesiredFailover = (
  * console.log(merged.next.theme) // "dark"
  * ```
  *
- * @param input - Existing settings, manifest, home path, secrets, and optional fingerprints.
+ * @param input - Existing settings, manifest, home path, secrets, optional fingerprints, and the machine's disabled instances.
  * @returns Merged settings object, change summaries, and updated secret fingerprints.
  * @category combinators
  * @since 0.0.0
@@ -1212,8 +1252,11 @@ export const mergeT3Settings = (input: {
   readonly resolvedSecrets: ResolvedSecrets;
   readonly redactForPlan?: boolean;
   readonly knownSecretFingerprints?: Readonly<Record<string, string>>;
+  readonly disabledInstances?: ReadonlyArray<string>;
 }) => {
-  const { existing, manifest, remoteHome, resolvedSecrets } = input;
+  const { existing, remoteHome, resolvedSecrets } = input;
+  const disabledInstances = input.disabledInstances ?? [];
+  const manifest = withoutDisabledInstances(input.manifest, disabledInstances);
   const redactForPlan = input.redactForPlan ?? false;
   const knownSecretFingerprints = input.knownSecretFingerprints ?? {};
   const nextSecretFingerprints: Record<string, string> = { ...knownSecretFingerprints };
@@ -1258,6 +1301,7 @@ export const mergeT3Settings = (input: {
     entries: manifest.openaiCredits,
   });
 
+  turnOffDisabledInstances({ disabledInstances, existingInstances, nextInstances, instanceChanges });
   applyPresentations(manifest, instanceChanges, existingInstances, nextInstances, redactForPlan);
   const existingMcp = isPlainRecord(existing.mcpServers) ? existing.mcpServers : {};
   const { nextMcp, skippedMcpSecrets, mcpServerChanges } = mergeMcpServers({
@@ -1269,7 +1313,7 @@ export const mergeT3Settings = (input: {
     nextSecretFingerprints,
   });
 
-  const desiredFailover = buildDesiredFailover(manifest, skippedInstanceIds);
+  const desiredFailover = buildDesiredFailover(manifest, skippedInstanceIds, disabledInstances);
   const failoverChanged = !canonicalEqual(existing.usageLimitFailover, desiredFailover);
   const next: Record<string, unknown> = {
     ...existing,
@@ -1288,6 +1332,7 @@ export const mergeT3Settings = (input: {
     instanceChanges,
     mcpServerChanges,
     failoverChanged,
+    failoverPoolCount: desiredFailover.pools.length,
     secretFingerprints: nextSecretFingerprints,
   };
 };

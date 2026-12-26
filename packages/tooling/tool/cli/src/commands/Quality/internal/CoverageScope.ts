@@ -178,7 +178,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/config-file": 7.2,
   "@beep/data": 1.7,
   "@beep/duckdb": 79.7,
-  "@beep/epistemics": 2.9,
   "@beep/fc-runs": 1.2,
   "@beep/file-processing": 4.4,
   "@beep/git": 7.3,

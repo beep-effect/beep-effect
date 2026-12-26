@@ -662,22 +662,6 @@
         "bun-types": "catalog:",
       },
     },
-    "packages/foundation/modeling/annotation": {
-      "name": "@beep/annotation",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/text": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/test-runner": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
     "packages/foundation/modeling/csv": {
       "name": "@beep/csv",
       "version": "0.0.0",
@@ -688,25 +672,6 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
-    "packages/foundation/modeling/epistemics": {
-      "name": "@beep/epistemics",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/annotation": "workspace:^",
-        "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/text": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -830,7 +795,6 @@
       },
       "devDependencies": {
         "@beep/fc-runs": "workspace:^",
-        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -2164,8 +2128,6 @@
 
     "@beep/alchemy-vercel": ["@beep/alchemy-vercel@workspace:packages/tooling/library/alchemy-vercel"],
 
-    "@beep/annotation": ["@beep/annotation@workspace:packages/foundation/modeling/annotation"],
-
     "@beep/anthropic": ["@beep/anthropic@workspace:packages/drivers/anthropic"],
 
     "@beep/beep-effect-web": ["@beep/beep-effect-web@workspace:apps/beep-effect-web"],
@@ -2187,8 +2149,6 @@
     "@beep/data": ["@beep/data@workspace:packages/foundation/primitive/data"],
 
     "@beep/duckdb": ["@beep/duckdb@workspace:packages/drivers/duckdb"],
-
-    "@beep/epistemics": ["@beep/epistemics@workspace:packages/foundation/modeling/epistemics"],
 
     "@beep/fc-runs": ["@beep/fc-runs@workspace:packages/tooling/test-kit/fc-runs"],
 

@@ -12,7 +12,8 @@ code to it had phases P1 to P7, and all have landed: P1 made the L0 rules true, 
 one exception section 4 names, P2 the L1 rules, P3 the L2 rules, P4 the L4
 rules, P5 the L3 and L6 rules, P6 the L5 and L7 rules, and P7 retired the
 former nlp and schema-org packages. A phase named beside a rule records when it
-landed. The decisions behind the chapter are the 2026-11-19 entries
+landed. The packages of L2 and L4 were deleted on 2026-12-26, because nothing
+used them; their rules stay here as contracts. The decisions behind the chapter are the 2026-11-19 entries
 in [`DECISIONS.md`](DECISIONS.md); the vocabulary is in
 [`GLOSSARY.md`](GLOSSARY.md).
 
@@ -41,8 +42,8 @@ use. Three statements carry that purpose:
 ## 2. The eight layers
 
 The layer numbers name roles, not a linear order; the real constraint is the
-dependency DAG in section 3. L0, L1, L2 and L4 have `foundation/modeling`
-packages, L3 has no package today, L5 and L6 are contracts that no package
+dependency DAG in section 3. L0 and L1 have `foundation/modeling` packages,
+L3 has no package today, L2, L4, L5 and L6 are contracts that no package
 holds, and L7 is a contract across all of them. Laws are cited by a ledger id
 such as `L4-1`. The tests are the ledger: the title of the test that can
 falsify a law starts with its id. A law without a test is part of a contract,
@@ -52,9 +53,9 @@ and the package that takes the contract brings the test.
 | --- | --- | --- | --- |
 | L0 | Identity | `@beep/identity`, `@beep/schema` (digest), `@beep/jsonc` (canonical JSON) | P1 |
 | L1 | Text identity and anchoring | `@beep/text` | P2 |
-| L2 | Annotation | `@beep/annotation` (`foundation/modeling`) | P3 |
+| L2 | Annotation | a contract, no package holds it | P3 |
 | L3 | Taxonomy and alignments | no package today | P5 |
-| L4 | Claims | `@beep/epistemics` | P4 |
+| L4 | Claims | a contract, no package holds it | P4 |
 | L5 | Operations | a contract, no package holds it | P6 |
 | L6 | Interchange | a contract, no package holds it | P5 |
 | L7 | Agent surface | a contract, not a package | P6 |
@@ -100,11 +101,11 @@ per minted identifier (`OccurrenceId`, `AnnotationId`, `RunEntityId`,
 (IRI, namespace, local name); `TermBinding` (code id, term, since);
 `Deprecation` (term, since, replacement). `ActivityId` is minted from what is known when a run starts: `activity/v1`, the operation
 term, the agent or engine pin, the prompt digest when there is one, the sorted
-ids the run used, and its start time (`@beep/jsonc/ActivityStart`). What the
+ids the run used, and its start time. No package mints it today. What the
 run generated and when it ended are fields of the activity record, outside the
 id, because an output id that contains the activity id cannot also be inside
 it. `OccurrenceId` landed with L1 in P2; each other domain brand lands with
-its layer. Capture, annotation and run-entity brands are implemented in P3; `ClaimId` in P4.
+the package that takes its layer.
 
 **Arrows.** CURIE expansion and contraction over every namespace the repo
 speaks (`prov:`, `oa:`, `nif:`, `xsd:`, `gufo:` and `as:` included); code id to term
@@ -192,9 +193,10 @@ its first hit).
 
 ### L2 · Annotation
 
-**Owner.** `@beep/annotation`, a `foundation/modeling` package created in P3
-with `bun run beep create-package`. Its named consumer is `@beep/epistemics`,
-whose claims cite annotations.
+**Owner.** No package. The objects and laws below are the contract for a
+`foundation/modeling` package that takes this layer, and that package brings
+the law tests with it. Commit `3d2ffaec111` holds the last implementation,
+`@beep/annotation`.
 
 **Denotes.** One standoff annotation model over one text capture for every
 annotation layer: document structure, segmentation, mentions, chunks and
@@ -204,16 +206,14 @@ extractor candidates. Content is kept apart from attribution.
 `AnnotationTargets`, the deduplicated sorted targets of an annotation;
 `RunEntityId` and `Generation`, the record that one activity produced one
 annotation's content; and `AnnotationDocumentView`, what a claim reads of a
-document: the capture it names and its anchors table. The package holds no
+document: the capture it names and its anchors table. The layer holds no
 document builder and no kind registry. Patent structure (claim numbers,
 dependencies, rejection coverage, pinpoints) is not a generic kind; it is a
 law-practice profile.
 
 **Laws.** `L2-2` (the target set is invariant under permutation and
 duplication) and `L2-3` (a generation names its run, its content and its
-activity, and states a time only when the producer did). They are tested in
-`AnnotationId.laws.test.ts` and `Generation.laws.test.ts` under
-`packages/foundation/modeling/annotation/test/`.
+activity, and states a time only when the producer did).
 
 ### L3 · Taxonomy and alignments
 
@@ -233,7 +233,10 @@ individuals it connects.
 
 ### L4 · Claims
 
-**Owner.** `@beep/epistemics`. `ClaimLifecycle` stays in `shared/domain`.
+**Owner.** No package. The objects, arrows and laws below are the contract for
+a `foundation/modeling` package that takes this layer, and that package brings
+the law tests with it. Commit `3d2ffaec111` holds the last implementation,
+`@beep/epistemics`.
 
 **Denotes.** Tenant-free vocabulary for what someone asserts, on what evidence
 and when: an immutable hashed core and the log that orders the records of it.
@@ -250,15 +253,11 @@ supersedes it and is open otherwise, so several unsuperseded records of one
 partition may be current at once, with disjoint valid intervals.
 Set-valued fields that enter a preimage use one shared codec: a `HashSet` when
 decoded, a deduplicated array sorted by the encoded string when encoded.
-`makeClaimEnvelope` and its `ClaimVersion` were deleted in P4: the
-knowledge-base and holds ledgers store a `makeClaimCore` core, and rows that store a `ClaimVersion` keep their bytes behind private,
-format-named read-time readers that return a `LegacyClaimImported` record
-(`@beep/epistemics/ClaimImport.schema`). `makeClaimReview` builds the review
+`makeClaimReview` builds the review
 vocabulary: `ReviewState`, `ReviewerDisposition`, `DependenceAssessment` and
 `EvidenceSignals`, the five typed signals, each present or `Absent{reason}`.
-The present-or-absent carrier and its reasons (`makeSignal`, `AbsenceReason`,
-`Measurement`) ship from `@beep/schema/Signal` since P4, so a
-mapping confidence can be typed without depending on the claims layer.
+The present-or-absent carrier and its reasons sit below the claims layer, so a
+mapping confidence can be typed without depending on it.
 
 **Arrows.** `promote` from candidate annotations, verified anchors, a
 proposition and an activity to a proposed core; a pure checker over a log for
@@ -352,19 +351,18 @@ Legal edges:
 
 - `@beep/schema` and `@beep/jsonc` to `@beep/identity`.
 - `@beep/text` to the L0 packages.
-- `@beep/annotation` to `@beep/text` and the L0 packages.
-- `@beep/epistemics` to `@beep/annotation`, `@beep/text` and the L0 packages.
+- A package that takes L2 to `@beep/text` and the L0 packages.
+- A package that takes L4 to the L2 package, `@beep/text` and the L0 packages.
 - A package that takes L6 to `@beep/text` and the L0 packages, and an adapter
-  subpath of `@beep/annotation` or `@beep/epistemics` to that package.
+  subpath of the L2 or L4 package to that package.
 - `@beep/md` and `@beep/html` to `@beep/text`, for source maps.
-- A capability that takes L5 to `@beep/annotation`, `@beep/epistemics`,
-  `@beep/text` and the L0 packages.
+- A capability that takes L5 to the L2 and L4 packages, `@beep/text` and the
+  L0 packages.
 
 Forbidden edges: `@beep/identity` to anything but `effect`, including
 `@beep/schema` (which depends on it), so no identity-owned object is typed
 with a `@beep/schema` primitive; any base entry of
-`@beep/text`, `@beep/annotation` or `@beep/epistemics` to a package that takes
-L6; any `foundation/modeling` package to a capability; a slice's `domain` or
+`@beep/text` or of the L2 or L4 package to a package that takes L6; any `foundation/modeling` package to a capability; a slice's `domain` or
 model package to a capability.
 
 ## 4. Identity regimes
@@ -405,9 +403,9 @@ Identity has two regimes joined by minting.
   object keys only, so every set-valued field is sorted on the preimage before
   hashing. An instance that is not content-addressed is minted under a
   declared term or namespace (`Registry.mint`), never under a code path. P1
-  landed the minting function and the first preimage, `activity/v1`. P2 landed
-  `occurrence/v1` in `@beep/text` and P4 `claim/v1` in
-  `@beep/epistemics`, each declared with `definePreimage`.
+  landed the minting function; its `activity/v1` preimage is deleted. P2 landed
+  `occurrence/v1` in `@beep/text`. The packages that take L2 and L4 declare the
+  others with `definePreimage`.
 - **One digest format** binds identifiers minted by the eight layers:
   `sha256:` plus 64 lowercase hex, one brand per domain. The bare hex primitive
   used elsewhere in the repository is out of scope for this rule.
@@ -464,7 +462,7 @@ What a record says and who produced it are kept apart.
   admissions and retractions are separate records that point at the core
   (`L4-1`). What a record supersedes is known at creation, so `supersedes`
   is in the hashed core and the knowledge interval it closes is derived, never
-  stored. Implemented in P4.
+  stored.
 
 ## 7. Stance and admission
 

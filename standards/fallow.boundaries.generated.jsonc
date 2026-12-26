@@ -30,12 +30,6 @@
         ]
       },
       {
-        "name": "@beep/annotation",
-        "patterns": [
-          "packages/foundation/modeling/annotation/src/**"
-        ]
-      },
-      {
         "name": "@beep/anthropic",
         "patterns": [
           "packages/drivers/anthropic/src/**"
@@ -99,12 +93,6 @@
         "name": "@beep/duckdb",
         "patterns": [
           "packages/drivers/duckdb/src/**"
-        ]
-      },
-      {
-        "name": "@beep/epistemics",
-        "patterns": [
-          "packages/foundation/modeling/epistemics/src/**"
         ]
       },
       {
@@ -636,23 +624,6 @@
         ]
       },
       {
-        "from": "@beep/annotation",
-        "allow": [
-          "@beep/annotation",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/text"
-        ],
-        "allowTypeOnly": [
-          "@beep/annotation",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/text"
-        ]
-      },
-      {
         "from": "@beep/anthropic",
         "allow": [
           "@beep/anthropic",
@@ -855,29 +826,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/epistemics",
-        "allow": [
-          "@beep/annotation",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text"
-        ],
-        "allowTypeOnly": [
-          "@beep/annotation",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text"
         ]
       },
       {
@@ -1153,7 +1101,6 @@
           "@beep/identity",
           "@beep/jsonc",
           "@beep/schema",
-          "@beep/test-runner",
           "@beep/utils"
         ],
         "allowTypeOnly": [
@@ -1161,7 +1108,6 @@
           "@beep/identity",
           "@beep/jsonc",
           "@beep/schema",
-          "@beep/test-runner",
           "@beep/utils"
         ]
       },
