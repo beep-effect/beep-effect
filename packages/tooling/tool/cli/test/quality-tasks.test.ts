@@ -10,7 +10,6 @@ import {
   ciLocalStepsForTesting,
 } from "@beep/repo-cli/commands/Ci";
 import {
-  LintPolicySweeps,
   QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
   QUALITY_TASK_LANE_RUN_PARENT_ID_ENV,
   QualityAdmissionLoad,
@@ -32,7 +31,6 @@ import {
   coverageProducerEnvironment,
   isFocusedTestSelectionForTesting,
   parseTestLaneSelectionForTesting,
-  readLintPolicySweeps,
   resolveAffectedCoverageScope,
   resolveCiCoverageArtifactPlan,
   resolveCoverageSelector,
@@ -245,7 +243,6 @@ import {
 import { initializeLaneProofRepository, laneProofTestLane, runGit } from "./support/LaneProofRepository.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
 import type { CiLaneId } from "@beep/repo-cli/commands/Ci";
-import type { PolicySweepProgram } from "@beep/repo-cli/commands/Quality";
 import type { GithubCheckLaneWave, QualityTaskInvocation } from "@beep/repo-cli/test/Quality";
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
@@ -459,31 +456,10 @@ const workstationDetection = detectQualityProfileForTesting(
   QualityProfileDetectionInput.make({ ci: false, cpuCount: 64, totalMemoryBytes: 128 * 1024 * 1024 * 1024 })
 );
 
-const policyTurboStep = (
-  label: string,
-  base?: string,
-  deprecatedApis: PolicySweepProgram = "oxlint"
-): QualityTaskStep =>
-  O.getOrThrow(
-    A.findFirst(
-      rootLintPolicyStepsForTesting(
-        "/repo",
-        undefined,
-        base,
-        LintPolicySweeps.make({ schemaVersion: "lint-policy-sweeps/v1", deprecatedApis })
-      ),
-      (entry) => entry.label === label
-    )
-  );
+const policyTurboStep = (label: string, base?: string): QualityTaskStep =>
+  O.getOrThrow(A.findFirst(rootLintPolicyStepsForTesting("/repo", undefined, base), (entry) => entry.label === label));
 const stagedHostedPolicySteps = (files?: ReadonlyArray<string>, base?: string): ReadonlyArray<QualityTaskStep> =>
-  withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", "4", () =>
-    rootLintPolicyStepsForTesting("/repo", files, base, undefined, true)
-  );
-const expectSweepConfigurationFailure = Effect.fnUntraced(function* (root: string) {
-  const error = yield* readLintPolicySweeps(root).pipe(Effect.flip);
-  expect(error._tag).toBe("QualityTaskConfigurationError");
-  expect(error.message).toContain(`${root}/standards/lint-policy.sweeps.jsonc`);
-});
+  withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", "4", () => rootLintPolicyStepsForTesting("/repo", files, base, true));
 const policyTurboScmBase = (step: QualityTaskStep): string | undefined => step.env?.TURBO_SCM_BASE;
 // The cache posture itself is proven in `turbo-cache.test.ts`; these step
 // assertions prove that whatever the resolver decides is what reaches turbo.
@@ -4348,92 +4324,60 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(steps[0]?.args).toEqual(expectedTurboArgs("lint:fix", ["--concurrency=1"]));
     });
 
-    it("plans ordered D10 policy runs with bare affected selectors and unfiltered state checks", () => {
-      const local = stagedHostedPolicySteps(["README.md"], "review-base");
-      expect(A.map(local, (step) => step.label)).toEqual([
+    it("plans the same ordered root policy runs in both scopes and scopes only the deprecated-API lint", () => {
+      const policyLabels = [
         "lint:policy:cheap",
         "lint:policy:medium",
-        "lint:policy:state",
         "lint:jsdoc",
         "lint:deprecated-apis",
         "quality:test-tsgo",
-      ]);
+      ];
+      const labelsOf = (steps: ReadonlyArray<QualityTaskStep>) => A.map(steps, (step) => step.label);
+      const labelled = (steps: ReadonlyArray<QualityTaskStep>, label: string) =>
+        O.getOrThrow(A.findFirst(steps, (step) => step.label === label));
       const taskNames = (step: QualityTaskStep) =>
         A.takeWhile(A.drop(step.args, 2), (arg) => !Str.startsWith("--")(arg));
-      expect(taskNames(O.getOrThrow(A.get(local, 0)))).toEqual([
+      const changed = stagedHostedPolicySteps(["README.md"], "review-base");
+      const full = stagedHostedPolicySteps();
+      expect(labelsOf(full)).toEqual(policyLabels);
+      expect(A.sort(labelsOf(changed), Order.String)).toEqual(A.sort(policyLabels, Order.String));
+      for (const label of ["lint:policy:cheap", "lint:policy:medium"]) {
+        expect(labelled(changed, label)).toEqual(labelled(full, label));
+        expect(labelled(changed, label).args).toContain("--summarize");
+        expect(labelled(changed, label).args).toContain("--continue=dependencies-successful");
+      }
+      expect(taskNames(labelled(full, "lint:policy:cheap"))).toEqual([
         "lint:package-scripts",
         "lint:deprecated-imports",
-        "lint:policy-fingerprint",
         "goals:index-check",
         "lint:reflection-artifacts",
         "lint:judge-rubric",
       ]);
-      expect(taskNames(O.getOrThrow(A.get(local, 1)))).toEqual([
+      expect(taskNames(labelled(full, "lint:policy:medium"))).toEqual([
         "lint:circular",
         "lint:holds",
         "lint:tsconfig-overlay",
         "lint:package-test-typecheck",
-        "jsdoc:inventory:check",
-        "jsdoc:ratchet:check",
-      ]);
-      // D2 git-delta/clock checks and the uncertified binary walkers stay unfiltered.
-      expect(taskNames(O.getOrThrow(A.get(local, 2)))).toEqual([
         "goals:doctor",
         "lint:oxlint",
         "lint:identity-registry",
         "lint:typos",
+        "jsdoc:inventory:check",
+        "jsdoc:ratchet:check",
         "docs:links",
         "lint:private-home-paths",
         "lint:no-tracked-python",
         "lint:decisions",
         "lint:jsdoc-module-tags",
       ]);
-      for (const index of [0, 1, 4]) {
-        const step = O.getOrThrow(A.get(local, index));
-        expect(step.args).toContain("--affected");
-        expect(policyTurboScmBase(step)).toBe("review-base");
-        expect(A.some(step.args, Str.startsWith("//#"))).toBe(false);
-      }
-      expect(local[2]?.args).not.toContain("--affected");
-      expect(policyTurboScmBase(O.getOrThrow(A.get(local, 2)))).toBeUndefined();
-      for (const step of A.filter(A.take(local, 5), (planned) => planned.label !== "lint:jsdoc")) {
-        expect(step.args).toContain("--summarize");
-        expect(step.args).toContain("--continue=dependencies-successful");
-      }
-      {
-        const optionUnderTest = A.last(local);
-        const expectedOptionValue = expect.objectContaining({
-          args: repoCliEntryArgs("quality", "test-tsgo"),
-        });
-        optionUnderTest.pipe(O.isSome, assertTrue);
-        expect(O.getOrThrow(optionUnderTest)).toEqual(expectedOptionValue);
-      }
-      const full = stagedHostedPolicySteps();
-      expect(A.map(full, (step) => step.label)).toEqual([
-        "lint:policy:cheap",
-        "lint:policy:medium",
-        "lint:jsdoc",
+      const deprecatedApis = labelled(changed, "lint:deprecated-apis");
+      expect(deprecatedApis.args).toContain("--affected");
+      expect(policyTurboScmBase(deprecatedApis)).toBe("review-base");
+      expect(labelsOf(A.filter(changed, (step) => A.contains(step.args, "--affected")))).toEqual([
         "lint:deprecated-apis",
-        "quality:test-tsgo",
       ]);
-      expect(taskNames(O.getOrThrow(A.get(full, 1)))).toEqual([
-        "lint:circular",
-        "lint:holds",
-        "lint:tsconfig-overlay",
-        "lint:package-test-typecheck",
-        "goals:doctor",
-        "lint:oxlint",
-        "lint:identity-registry",
-        "lint:typos",
-        "jsdoc:inventory:check",
-        "jsdoc:ratchet:check",
-        "docs:links",
-        "lint:private-home-paths",
-        "lint:no-tracked-python",
-        "lint:decisions",
-        "lint:jsdoc-module-tags",
-      ]);
-      const localFull = rootLintPolicyStepsForTesting("/repo", undefined, undefined, undefined, false);
+      expect(labelled(changed, "quality:test-tsgo")).toMatchObject({ args: repoCliEntryArgs("quality", "test-tsgo") });
+      const localFull = rootLintPolicyStepsForTesting("/repo", undefined, undefined, false);
       expect(A.map(localFull, (step) => step.label)).toEqual(A.map(full, (step) => step.label));
       expect(pipe(A.get(localFull, 1), O.getOrThrow, taskNames)).toEqual(pipe(A.get(full, 1), O.getOrThrow, taskNames));
       expect(A.every(full, (step) => !A.contains(step.args, "--affected"))).toBe(true);
@@ -4445,14 +4389,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "--max-warnings=0",
         `--threads=${localQualityConcurrencyPlan().oxlintThreads}`,
       ]);
-      expect(rootLintPolicyStepsForTesting("/repo", undefined, undefined, undefined, true, "abc123")).toContainEqual(
+      expect(rootLintPolicyStepsForTesting("/repo", undefined, undefined, true, "abc123")).toContainEqual(
         expect.objectContaining({ label: "lint:jsdoc", args: expect.arrayContaining([".oxlintrc.docs.json"]) })
       );
       expect(policyTurboStep("lint:deprecated-apis").args).toEqual(["run", "lint:deprecated-apis"]);
-      expect(policyTurboStep("lint:deprecated-apis", undefined, "turbo").args).toContain("turbo");
-      expect(policyTurboStep("lint:deprecated-apis", "review-base", "turbo")).toEqual(
-        policyTurboStep("lint:deprecated-apis", "review-base", "oxlint")
-      );
       expect(rootQualityStepsForTesting("/repo", getInvocation(["lint"]))).toEqual([
         expect.objectContaining({ label: "lint", args: expectedRootTurboArgs("lint", [AGGREGATE_LINT_CONTINUE_ARG]) }),
         ...rootLintPolicyStepsForTesting("/repo"),
@@ -4470,7 +4410,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         A.map(steps, (step) => ({ ...step, args: A.filter(step.args, (arg) => !A.contains(jsdocPair, arg)) }));
       for (const base of [undefined, "review-base"]) {
         const plan = (hosted: boolean, options?: { readonly requiredContexts: ReadonlyArray<string> }) =>
-          rootLintPolicyStepsForTesting("/repo", undefined, base, undefined, hosted, undefined, options);
+          rootLintPolicyStepsForTesting("/repo", undefined, base, hosted, undefined, options);
         const hostedRequired = plan(true, required);
         const hostedNotRequired = plan(true, notRequired);
         for (const task of jsdocPair) {
@@ -4502,10 +4442,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:reflection-artifacts",
         "lint:judge-rubric",
         "lint:package-scripts",
-        "lint:policy-fingerprint",
         "lint:typos",
       ];
-      expect(before).toHaveLength(15);
+      expect(before).toHaveLength(14);
       for (const base of [undefined, "review-base"]) {
         const steps = stagedHostedPolicySteps(undefined, base);
         const after = pipe(
@@ -4537,37 +4476,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(A.every(after, (name) => A.contains(before, name) || A.contains(additions, name))).toBe(true);
       }
     });
-
-    it.effect(
-      "decodes sweep JSONC and rejects missing or malformed sweep files",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const root = yield* fs.makeTempDirectoryScoped();
-            const file = `${root}/standards/lint-policy.sweeps.jsonc`;
-            yield* expectSweepConfigurationFailure(root);
-            yield* fs.makeDirectory(`${root}/standards`);
-            for (const content of [
-              "{",
-              "{}",
-              '{"schemaVersion":"old","deprecatedApis":"turbo"}',
-              '{"schemaVersion":"lint-policy-sweeps/v1","deprecatedApis":"invalid"}',
-            ]) {
-              yield* fs.writeFileString(file, content);
-              yield* expectSweepConfigurationFailure(root);
-            }
-            yield* fs.writeFileString(
-              file,
-              '{ /* measured */ "schemaVersion":"lint-policy-sweeps/v1","deprecatedApis":"turbo", }'
-            );
-            expect((yield* readLintPolicySweeps(root)).deprecatedApis).toBe("turbo");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
 
     it("bounds policy Turbo concurrency using Check overrides over the profile's budget", () => {
       withEnvVar("CI", "true", () => {
@@ -4632,11 +4540,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           const fakeBunxPath = path.join(binDir, "bunx");
           const fakeBunPath = path.join(binDir, "bun");
 
-          yield* fs.makeDirectory(path.join(tmpDir, "standards"), { recursive: true });
-          yield* fs.writeFileString(
-            path.join(tmpDir, "standards/lint-policy.sweeps.jsonc"),
-            '{"schemaVersion":"lint-policy-sweeps/v1","deprecatedApis":"oxlint"}'
-          );
           yield* fs.makeDirectory(binDir, { recursive: true });
           yield* fs.writeFileString(fakeBunxPath, A.join(["#!/usr/bin/env sh", "exit 0", ""], "\n"));
           yield* fs.writeFileString(fakeBunPath, A.join(["#!/usr/bin/env sh", "exit 0", ""], "\n"));
@@ -4670,27 +4573,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       Effect.andThen(
         temporaryRepository,
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
           const root = process.cwd();
-          yield* fs.makeDirectory(`${root}/standards`, { recursive: true });
-          yield* fs.writeFileString(
-            `${root}/standards/lint-policy.sweeps.jsonc`,
-            '{"schemaVersion":"lint-policy-sweeps/v1","deprecatedApis":"oxlint"}'
-          );
-          // A readable seal keeps the empty change set changed-scope instead of escalating it.
-          yield* fs.writeFileString(
-            `${root}/standards/policy-tools.fingerprint.json`,
-            '{"schemaVersion":"policy-tools-fingerprint/v2","shared":[],"sharedTasks":[],"check":[],"entries":[]}'
-          );
           yield* withoutCiEffect(
             withEnvVarEffect(
               "TURBO_CACHE",
               "local:rw",
               Effect.gen(function* () {
                 for (const full of [false, true]) {
-                  for (const failedLabel of full
-                    ? ["lint:policy:cheap", "lint:policy:medium"]
-                    : ["lint:policy:cheap", "lint:policy:state"]) {
+                  for (const failedLabel of ["lint:policy:cheap", "lint:policy:medium"]) {
                     const plan = rootLintPolicyStepsForTesting(root, undefined, full ? undefined : "review-base");
                     const failed = pipe(
                       plan,
@@ -4724,17 +4614,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         Effect.andThen(
           temporaryRepository,
           Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
             const root = process.cwd();
-            yield* fs.makeDirectory(`${root}/standards`, { recursive: true });
-            yield* fs.writeFileString(
-              `${root}/standards/lint-policy.sweeps.jsonc`,
-              '{"schemaVersion":"lint-policy-sweeps/v1","deprecatedApis":"oxlint"}'
-            );
-            yield* fs.writeFileString(
-              `${root}/standards/policy-tools.fingerprint.json`,
-              '{"schemaVersion":"policy-tools-fingerprint/v2","shared":[],"sharedTasks":[],"check":[],"entries":[]}'
-            );
             for (const { staged, width } of [
               { width: "4", staged: true },
               { width: "6", staged: false },
@@ -4749,7 +4629,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                     "BEEP_QUALITY_CHECK_CONCURRENCY",
                     width,
                     Effect.gen(function* () {
-                      const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", undefined, true);
+                      const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", true);
                       const first = O.getOrThrow(A.head(plan));
                       expect(first.label === "lint:policy:cheap").toBe(staged);
                       const spawner = cheapGatesSpawner([policyStepCommand(first)], policyCommandKey);

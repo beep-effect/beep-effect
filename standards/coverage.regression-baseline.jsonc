@@ -12052,30 +12052,6 @@
             "functions": 6
           }
         },
-        "packages/tooling/tool/cli/src/commands/Lint/PolicyFingerprint.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/PolicyFingerprint.ts": {
-          "lines": 95.57,
-          "statements": 94.89,
-          "branches": 87.61,
-          "functions": 91.3,
-          "uncovered": {
-            "lines": 13,
-            "statements": 17,
-            "branches": 13,
-            "functions": 12
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Lint/ReflectionArtifact.ts": {
           "lines": 97.67,
           "statements": 96.59,
@@ -12133,30 +12109,6 @@
             "lines": 1,
             "statements": 1,
             "branches": 2,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/PolicyFingerprintJson.ts": {
-          "lines": 97.87,
-          "statements": 91.52,
-          "branches": 86.66,
-          "functions": 85.71,
-          "uncovered": {
-            "lines": 1,
-            "statements": 5,
-            "branches": 4,
-            "functions": 3
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/PolicyRootFiles.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 95.23,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 1,
             "functions": 0
           }
         },

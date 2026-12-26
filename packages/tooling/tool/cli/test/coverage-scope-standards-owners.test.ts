@@ -41,7 +41,6 @@ const unrelated = CoverageScopeOwner.make({
 const owners = [repoCli, repoCliKit, unrelated];
 
 const SAMPLE_CHANGED_FILES = [
-  "standards/policy-tools.fingerprint.json",
   "standards/fallow.boundaries.generated.jsonc",
   "standards/check-census.regression-baseline.jsonc",
   "standards/root-package.projection.generated.json",
@@ -73,7 +72,8 @@ describe("coverage owners for generated standards inventories", () => {
         reasons: [`${UNMAPPED_STANDARDS_FILE}: no current workspace owner`],
       });
       expect(
-        planCoverageAffectedScope(owners, ["standards/policy-tools.fingerprint.json", UNMAPPED_STANDARDS_FILE])._tag
+        planCoverageAffectedScope(owners, ["standards/root-package.projection.generated.json", UNMAPPED_STANDARDS_FILE])
+          ._tag
       ).toBe("full");
     });
 
@@ -89,41 +89,52 @@ describe("coverage owners for generated standards inventories", () => {
 
     it("does not map a sibling that only shares a name prefix", () => {
       expect(planCoverageAffectedScope(owners, ["standards/example-dir.jsonc"])._tag).toBe("full");
-      expect(planCoverageAffectedScope(owners, ["standards/policy-tools.fingerprint.json.bak"])._tag).toBe("full");
+      expect(planCoverageAffectedScope(owners, ["standards/root-package.projection.generated.json.bak"])._tag).toBe(
+        "full"
+      );
     });
   });
 
   describe("reader scan", () => {
-    const target = "standards/policy-tools.fingerprint.json";
+    const target = "standards/root-package.projection.generated.json";
 
     it("sees a seeded path.join read with the basename as its own argument", () => {
       const text =
-        'import * as path from "node:path";\nconst p = path.join(root, "standards", "policy-tools.fingerprint.json");\n';
+        'import * as path from "node:path";\nconst p = path.join(root, "standards", "root-package.projection.generated.json");\n';
       expect(coverageSourceReadsPath(source("seed.ts", text), target)).toBe(true);
     });
 
     it("sees a basename folded from literal concatenation and template parts", () => {
-      expect(coverageSourceReadsPath(source("a.ts", 'const p = "policy-tools" + ".fingerprint.json";'), target)).toBe(
-        true
-      );
       expect(
-        coverageSourceReadsPath(source("a.ts", "const p = `${root}/standards/policy-tools.fingerprint.json`;"), target)
+        coverageSourceReadsPath(source("a.ts", 'const p = "root-package" + ".projection.generated.json";'), target)
+      ).toBe(true);
+      expect(
+        coverageSourceReadsPath(
+          source("a.ts", "const p = `${root}/standards/root-package.projection.generated.json`;"),
+          target
+        )
       ).toBe(true);
     });
 
     it("ignores comments and segments that only contain the basename", () => {
       expect(
-        coverageSourceReadsPath(source("a.ts", "// standards/policy-tools.fingerprint.json\nconst x = 1;"), target)
+        coverageSourceReadsPath(
+          source("a.ts", "// standards/root-package.projection.generated.json\nconst x = 1;"),
+          target
+        )
       ).toBe(false);
       expect(
-        coverageSourceReadsPath(source("a.ts", "/** reads standards/policy-tools.fingerprint.json */"), target)
+        coverageSourceReadsPath(source("a.ts", "/** reads standards/root-package.projection.generated.json */"), target)
       ).toBe(false);
       expect(
-        coverageSourceReadsPath(source("a.ts", 'const p = "standards/policy-tools.fingerprint.json.bak";'), target)
+        coverageSourceReadsPath(
+          source("a.ts", 'const p = "standards/root-package.projection.generated.json.bak";'),
+          target
+        )
       ).toBe(false);
-      expect(coverageSourceReadsPath(source("a.ts", 'const p = "old-policy-tools.fingerprint.json";'), target)).toBe(
-        false
-      );
+      expect(
+        coverageSourceReadsPath(source("a.ts", 'const p = "old-root-package.projection.generated.json";'), target)
+      ).toBe(false);
     });
 
     it("takes the last non-empty segment and falls back on degenerate paths", () => {
@@ -155,7 +166,7 @@ describe("coverage owners for generated standards inventories", () => {
         workspaceDependencies: ["@beep/unrelated"],
       });
       const graph = [...owners, dependent];
-      const read = '"standards/policy-tools.fingerprint.json"';
+      const read = '"standards/root-package.projection.generated.json"';
       expect(coverageReaderOwners(graph, [source("packages/unrelated/test/A.test.ts", read)], target)).toEqual([
         "@beep/unrelated",
       ]);

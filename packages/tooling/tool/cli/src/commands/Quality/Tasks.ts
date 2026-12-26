@@ -9,7 +9,6 @@ import { Git } from "@beep/git/Git";
 import { GlobPattern } from "@beep/glob/GlobPattern";
 import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { Line } from "@beep/jsonl/Line";
 import { REPO_CLI_ENTRY_PATH } from "@beep/repo-cli-kit/cli/EntryPath";
 import {
@@ -61,7 +60,6 @@ import * as Inspectable from "effect/Inspectable";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
-import * as N from "effect/Number";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
@@ -140,13 +138,7 @@ import {
   prepareLaneProofSession,
   renderLaneProofRefusal,
 } from "./internal/LaneProofReuse.ts";
-import {
-  LINT_POLICY_TARGET_TASKS,
-  LintPolicyFullScope,
-  LintPolicyScope,
-  lintPolicyAffectedTargetsFromDryRun,
-  resolveLintPolicyScope,
-} from "./internal/LintPolicyScope.ts";
+import { LINT_POLICY_TARGET_TASKS, lintPolicyAffectedTargetsFromDryRun } from "./internal/LintPolicyTargets.ts";
 import { recordQuarantineHistory } from "./internal/QuarantineHistory.ts";
 import {
   appendTurboLaneLedger,
@@ -173,7 +165,6 @@ import {
   GithubCheckLaneRunStatus,
   GithubCheckMode,
   GithubCheckRunReport,
-  LintPolicySweeps,
   PackageTaskProfile,
   QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
   QUALITY_TASK_LANE_RUN_PARENT_ID_ENV,
@@ -204,7 +195,7 @@ import type { CoverageSnapshotEntry } from "./internal/CoverageRegression.ts";
 import type { CoverageAffectedScope, CoverageBaselineRowDelta, CoverageScopeMode } from "./internal/CoverageScope.ts";
 import type { FlakeQuarantineTask } from "./internal/FlakeQuarantine.ts";
 import type { LaneProofSession } from "./internal/LaneProofReuse.ts";
-import type { LintPolicyAffectedTargets } from "./internal/LintPolicyScope.ts";
+import type { LintPolicyAffectedTargets } from "./internal/LintPolicyTargets.ts";
 import type { TurboLaneDigest } from "./internal/TurboLaneDigest.ts";
 import type { UnexpectedQualityTaskFailure } from "./Quality.errors.ts";
 import type { GithubCheckLaneSpec, GithubCheckLaneWaveSpec, QualityConcurrencyPlan } from "./Quality.schemas.ts";
@@ -3595,50 +3586,16 @@ const policyLintTurboStep = (
   });
 };
 
-const withProofBase = (step: QualityTaskStep, base: string): QualityTaskStep =>
-  QualityTaskStep.make({ ...step, env: { ...step.env, BEEP_PROOF_BASE: base } });
-
 const deprecatedApisTurboStep = (
   repoRoot: string,
   base?: string,
   plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
 ): QualityTaskStep => policyLintTurboStep(repoRoot, "lint:deprecated-apis", ["lint:deprecated-apis"], base, plan);
 
-const decodeLintPolicySweeps = Jsonc.bind(LintPolicySweeps).decode;
-const oxlintPolicySweeps = LintPolicySweeps.make({ schemaVersion: "lint-policy-sweeps/v1", deprecatedApis: "oxlint" });
-
-/**
- * Read the required repository sweep selection, failing on missing or invalid JSONC.
- *
- * **Example** (Read the sweep configuration)
- * ```ts
- * import { readLintPolicySweeps } from "@beep/repo-cli/commands/Quality"
- * import * as Effect from "effect/Effect"
- * console.log(Effect.isEffect(readLintPolicySweeps("/repo")))
- * ```
- *
- * @param repoRoot - Repository containing the required standards file.
- * @returns The validated sweep configuration.
- * @category configuration
- * @since 0.0.0
- */
-export const readLintPolicySweeps = Effect.fn("QualityTasks.readLintPolicySweeps")(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(repoRoot, "standards/lint-policy.sweeps.jsonc");
-  return yield* fs
-    .readFileString(file)
-    .pipe(
-      Effect.flatMap(decodeLintPolicySweeps),
-      QualityTaskConfigurationError.mapError(`Cannot read lint policy sweep configuration: ${file}`)
-    );
-});
-
 // decision: policy-cheap-tasks-partition
 const policyCheapTasks = [
   "lint:package-scripts",
   "lint:deprecated-imports",
-  "lint:policy-fingerprint",
   "goals:index-check",
   "lint:reflection-artifacts",
   "lint:judge-rubric",
@@ -3663,17 +3620,11 @@ const policyStateTasks = [
   "jsdoc:ratchet:check",
   ...policyTrackedDiscoveryTasks,
 ];
-const policyCachedStateTasks = ["jsdoc:inventory:check", "jsdoc:ratchet:check"];
 // decision: lint-policy-leaves-home-paths-to-repo-sanity
 const requiredLanePolicyTasks = [
-  { context: "JSDoc Ratchet", tasks: policyCachedStateTasks },
+  { context: "JSDoc Ratchet", tasks: ["jsdoc:inventory:check", "jsdoc:ratchet:check"] },
   { context: "Repo Sanity", tasks: ["lint:private-home-paths"] },
 ];
-const fullScopeStateTasks = (hosted: boolean, tasksLeft: ReadonlyArray<string>): ReadonlyArray<string> =>
-  hosted ? A.difference(policyStateTasks, tasksLeft) : policyStateTasks;
-const policyUnscopedStateTasks = A.filter(policyStateTasks, (task) => !A.contains(policyCachedStateTasks, task));
-// decision: policy-state-width-from-remaining-slots
-const POLICY_UNSCOPED_STATE_MAX_WIDTH = 2;
 // decision: hosted-policy-steps-run-abreast
 const HOSTED_ABREAST_POLICY_LINT_WIDTH = 6;
 const rootDocsArgs = (docsConfig: string, plan: QualityConcurrencyPlan): ReadonlyArray<string> => [
@@ -3810,7 +3761,6 @@ type LintPolicyContext = {
   readonly hosted: boolean;
   readonly plan: QualityConcurrencyPlan;
   readonly repoRoot: string;
-  readonly sweeps: LintPolicySweeps;
   readonly tasksLeft: ReadonlyArray<string>;
 };
 
@@ -3844,47 +3794,38 @@ const deprecatedApisTargetsStep = (
     },
   });
 
+const stateTasksOf = ({ hosted, tasksLeft }: LintPolicyContext): ReadonlyArray<string> =>
+  hosted ? A.difference(policyStateTasks, tasksLeft) : policyStateTasks;
+
+// decision: changed-scope-runs-every-root-policy-task
+const rootPolicyGraphStep = (
+  { plan, repoRoot }: LintPolicyContext,
+  label: string,
+  tasks: ReadonlyArray<string>
+): QualityTaskStep => policyLintTurboStep(repoRoot, label, tasks, undefined, plan);
+
+const abreastRootGraphStep = (context: LintPolicyContext): QualityTaskStep =>
+  rootPolicyGraphStep(context, "lint:policy:medium", [
+    ...policyCheapTasks,
+    ...policyMediumTasks,
+    ...stateTasksOf(context),
+  ]);
+
+const stagedRootGraphStages = (context: LintPolicyContext): ReadonlyArray<LintPolicyStage> => [
+  policyStage(rootPolicyGraphStep(context, "lint:policy:cheap", policyCheapTasks)),
+  policyStage(rootPolicyGraphStep(context, "lint:policy:medium", [...policyMediumTasks, ...stateTasksOf(context)])),
+];
+
 const fullScopeTailSteps = (context: LintPolicyContext): LintPolicyStage => [
   docsStep(context),
-  ...optionalQualityTaskStep({
-    enabled: context.sweeps.deprecatedApis === "oxlint",
-    step: () => deprecatedApisSweepStep(context),
-  }),
+  deprecatedApisSweepStep(context),
   testTsgoStep(context.repoRoot),
 ];
 
-const fullScopeRollbackStages = ({ plan, repoRoot, sweeps }: LintPolicyContext): ReadonlyArray<LintPolicyStage> =>
-  sweeps.deprecatedApis === "oxlint" ? [] : [policyStage(deprecatedApisTurboStep(repoRoot, undefined, plan))];
-
-const stagedFullScopeStages = (context: LintPolicyContext): ReadonlyArray<LintPolicyStage> => {
-  const { hosted, plan, repoRoot, tasksLeft } = context;
-  return [
-    policyStage(policyLintTurboStep(repoRoot, "lint:policy:cheap", policyCheapTasks, undefined, plan)),
-    policyStage(
-      policyLintTurboStep(
-        repoRoot,
-        "lint:policy:medium",
-        [...policyMediumTasks, ...fullScopeStateTasks(hosted, tasksLeft)],
-        undefined,
-        plan
-      )
-    ),
-    policyStage(...fullScopeTailSteps(context)),
-    ...fullScopeRollbackStages(context),
-  ];
-};
-
-const abreastFullScopeStages = (context: LintPolicyContext): ReadonlyArray<LintPolicyStage> => {
-  const { hosted, plan, repoRoot, tasksLeft } = context;
-  const grouped = [...policyCheapTasks, ...policyMediumTasks, ...fullScopeStateTasks(hosted, tasksLeft)];
-  return [
-    policyStage(
-      policyLintTurboStep(repoRoot, "lint:policy:medium", grouped, undefined, plan),
-      ...fullScopeTailSteps(context)
-    ),
-    ...fullScopeRollbackStages(context),
-  ];
-};
+const fullScopeStages = (context: LintPolicyContext, abreast: boolean): ReadonlyArray<LintPolicyStage> =>
+  abreast
+    ? [policyStage(abreastRootGraphStep(context), ...fullScopeTailSteps(context))]
+    : [...stagedRootGraphStages(context), fullScopeTailSteps(context)];
 
 type ChangedScopeDeprecatedApis = {
   readonly abreast: ReadonlyArray<QualityTaskStep>;
@@ -3896,65 +3837,32 @@ const changedScopeDeprecatedApis = (
   base: string,
   targets: O.Option<LintPolicyAffectedTargets>
 ): ChangedScopeDeprecatedApis =>
-  O.match(
-    O.filter(targets, () => context.sweeps.deprecatedApis === "oxlint"),
-    {
-      onNone: () => ({
-        abreast: [],
-        wholeWidth: [deprecatedApisTurboStep(context.repoRoot, base, context.plan)],
+  O.match(targets, {
+    onNone: () => ({
+      abreast: [],
+      wholeWidth: [deprecatedApisTurboStep(context.repoRoot, base, context.plan)],
+    }),
+    onSome: ({ deprecatedApis }) => ({
+      abreast: optionalQualityTaskStep({
+        enabled: A.isReadonlyArrayNonEmpty(deprecatedApis),
+        step: () => deprecatedApisTargetsStep(context, deprecatedApis),
       }),
-      onSome: ({ deprecatedApis }) => ({
-        abreast: optionalQualityTaskStep({
-          enabled: A.isReadonlyArrayNonEmpty(deprecatedApis),
-          step: () => deprecatedApisTargetsStep(context, deprecatedApis),
-        }),
-        wholeWidth: [],
-      }),
-    }
-  );
+      wholeWidth: [],
+    }),
+  });
 
-const changedScopeGraphSteps = (
-  { plan, repoRoot, tasksLeft }: LintPolicyContext,
-  base: string,
-  affectedTasks: ReadonlyArray<string>
-): readonly [medium: QualityTaskStep, state: QualityTaskStep] => {
-  const width = plan.policyLint;
-  const stateWidth = N.clamp(width - 2, { minimum: 1, maximum: POLICY_UNSCOPED_STATE_MAX_WIDTH });
-  const mediumWidth = width < 3 ? width : width - stateWidth;
-  const mediumTasks = A.difference([...affectedTasks, ...policyCachedStateTasks], tasksLeft);
-  const stateTasks = A.difference(policyUnscopedStateTasks, tasksLeft);
-  return [
-    policyLintTurboStep(repoRoot, "lint:policy:medium", mediumTasks, base, plan, mediumWidth),
-    withProofBase(policyLintTurboStep(repoRoot, "lint:policy:state", stateTasks, undefined, plan, stateWidth), base),
-  ];
-};
-
-const stagedChangedScopeStages = (
+const changedScopeStages = (
   context: LintPolicyContext,
+  abreast: boolean,
   base: string,
   targets: O.Option<LintPolicyAffectedTargets>
 ): ReadonlyArray<LintPolicyStage> => {
-  const { plan, repoRoot } = context;
-  const [medium, state] = changedScopeGraphSteps(context, base, policyMediumTasks);
   const deprecatedApis = changedScopeDeprecatedApis(context, base, targets);
-  const tail = [docsStep(context), ...deprecatedApis.abreast, ...deprecatedApis.wholeWidth, testTsgoStep(repoRoot)];
+  const tail: LintPolicyStage = [docsStep(context), ...deprecatedApis.abreast, testTsgoStep(context.repoRoot)];
   return [
-    policyStage(policyLintTurboStep(repoRoot, "lint:policy:cheap", policyCheapTasks, base, plan)),
-    ...(plan.policyLint < 3 ? [policyStage(medium), policyStage(state)] : [policyStage(medium, state)]),
-    ...A.map(tail, (step) => policyStage(step)),
-  ];
-};
-
-const abreastChangedScopeStages = (
-  context: LintPolicyContext,
-  base: string,
-  targets: O.Option<LintPolicyAffectedTargets>
-): ReadonlyArray<LintPolicyStage> => {
-  const { repoRoot } = context;
-  const graphs = changedScopeGraphSteps(context, base, [...policyCheapTasks, ...policyMediumTasks]);
-  const deprecatedApis = changedScopeDeprecatedApis(context, base, targets);
-  return [
-    policyStage(...graphs, docsStep(context), ...deprecatedApis.abreast, testTsgoStep(repoRoot)),
+    ...(abreast
+      ? [policyStage(abreastRootGraphStep(context), ...tail)]
+      : [...stagedRootGraphStages(context), ...A.map(tail, (step) => policyStage(step))]),
     ...A.map(deprecatedApis.wholeWidth, (step) => policyStage(step)),
   ];
 };
@@ -3965,7 +3873,6 @@ const runsPolicyStepsAbreast = ({ hosted, plan }: LintPolicyContext): boolean =>
 const rootRepoLintPolicyStages = (
   repoRoot: string,
   base: string | undefined,
-  sweeps: LintPolicySweeps,
   hosted: boolean,
   _docsCacheKey: string,
   plan: QualityConcurrencyPlan = localQualityConcurrencyPlan(),
@@ -3976,15 +3883,13 @@ const rootRepoLintPolicyStages = (
     hosted,
     plan,
     repoRoot,
-    sweeps,
     tasksLeft: tasksLeftToRequiredLanes(hosted, options),
   };
   const abreast = runsPolicyStepsAbreast(context);
   const targets = O.fromUndefinedOr(options.targets);
   const stages = O.match(O.fromUndefinedOr(base), {
-    onNone: () => (abreast ? abreastFullScopeStages(context) : stagedFullScopeStages(context)),
-    onSome: (ref) =>
-      abreast ? abreastChangedScopeStages(context, ref, targets) : stagedChangedScopeStages(context, ref, targets),
+    onNone: () => fullScopeStages(context, abreast),
+    onSome: (ref) => changedScopeStages(context, abreast, ref, targets),
   });
   return A.map(stages, (stage) => A.map(stage, withPolicyCaptureTimeout(runsInGithubJob())));
 };
@@ -3993,13 +3898,12 @@ const rootRepoLintPolicySteps = (
   repoRoot: string,
   _files: ReadonlyArray<string> | undefined,
   base: string | undefined,
-  sweeps: LintPolicySweeps,
   hosted: boolean,
   docsCacheKey: string,
   plan: QualityConcurrencyPlan = localQualityConcurrencyPlan(),
   options: LintPolicyPlanOptions = {}
 ): ReadonlyArray<QualityTaskStep> =>
-  A.flatten(rootRepoLintPolicyStages(repoRoot, base, sweeps, hosted, docsCacheKey, plan, options));
+  A.flatten(rootRepoLintPolicyStages(repoRoot, base, hosted, docsCacheKey, plan, options));
 
 const stopsAfterCheapRed = (step: QualityTaskStep, collectAll: boolean, result: QualityTaskStepOutput): boolean =>
   !collectAll && step.label === "lint:policy:cheap" && result.exitCode !== 0;
@@ -4051,8 +3955,7 @@ const runPolicyStages = Effect.fn("QualityTasks.runPolicyStages")(function* (
  *
  * @param repoRoot - Repository root directory.
  * @param files - Compatibility input; Turbo now owns file selection from the caller base.
- * @param base - Caller base for affected Turbo tasks; omitted for full scope.
- * @param sweeps - Explicit sweep selection; pure test plans default to oxlint.
+ * @param base - Caller base for the affected deprecated-API lint; omitted for full scope.
  * @param hosted - Whether the plan is a hosted (CI) plan; a local full-scope plan leaves the
  *   git-delta checks to the hosted run. Defaults to the live CI detection.
  * @param docsCacheKey - Documentation input digest; the runtime digests the docs
@@ -4067,7 +3970,6 @@ export const rootLintPolicyStepsForTesting: {
   (
     files?: ReadonlyArray<string>,
     base?: string,
-    sweeps?: LintPolicySweeps,
     hosted?: boolean,
     docsCacheKey?: string,
     options?: LintPolicyPlanOptions
@@ -4076,7 +3978,6 @@ export const rootLintPolicyStepsForTesting: {
     repoRoot: string,
     files?: ReadonlyArray<string>,
     base?: string,
-    sweeps?: LintPolicySweeps,
     hosted?: boolean,
     docsCacheKey?: string,
     options?: LintPolicyPlanOptions
@@ -4087,19 +3988,17 @@ export const rootLintPolicyStepsForTesting: {
     repoRoot: string,
     files?: ReadonlyArray<string>,
     base?: string,
-    sweeps = oxlintPolicySweeps,
     hosted = isCiSync(),
     docsCacheKey = UNKEYED_ROOT_DOCS_CACHE,
     options: LintPolicyPlanOptions = {}
   ): ReadonlyArray<QualityTaskStep> =>
-    rootRepoLintPolicySteps(repoRoot, files, base, sweeps, hosted, docsCacheKey, localQualityConcurrencyPlan(), options)
+    rootRepoLintPolicySteps(repoRoot, files, base, hosted, docsCacheKey, localQualityConcurrencyPlan(), options)
 );
 
 type LintPolicyStagesRequest = LintPolicyPlanOptions & {
   readonly plan?: QualityConcurrencyPlan | undefined;
   readonly base?: string | undefined;
   readonly hosted?: boolean | undefined;
-  readonly sweeps?: LintPolicySweeps | undefined;
 };
 
 /**
@@ -4107,30 +4006,27 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
  *
  * **Details**
  *
- * A base means a scoped local run and no base means full scope. Policy lint
- * takes its width from the concurrency plan (`BEEP_QUALITY_CHECK_CONCURRENCY`
- * over the profile's policy budget), and graphs running abreast split it.
- * Stages run in order and the steps of one stage run abreast.
+ * No base means full scope. A base scopes the deprecated-API lint alone: every
+ * root policy task runs in both scopes, because a scan that reads the whole
+ * repository has no smaller changed form. Policy lint takes its width from the
+ * concurrency plan (`BEEP_QUALITY_CHECK_CONCURRENCY` over the profile's policy
+ * budget). Stages run in order and the steps of one stage run abreast.
  *
- * Changed scope
- * splits the state phase: certified cached tasks join the affected medium graph,
- * while clock and uncertified checks stay unfiltered in a graph
- * running abreast of it. A hosted plan whose ruleset snapshot requires
- * `JSDoc Ratchet` leaves the JSDoc inventory and ratchet to that lane, and one
- * whose snapshot requires `Repo Sanity` leaves the home path law to that lane; a
- * local plan, a pure plan and a hosted plan without the snapshot keep all three.
+ * A hosted plan whose ruleset snapshot requires `JSDoc Ratchet` leaves the JSDoc
+ * inventory and ratchet to that lane, and one whose snapshot requires `Repo Sanity`
+ * leaves the home path law to that lane; a local plan, a pure plan and a hosted
+ * plan without the snapshot keep all three.
  *
  * The documentation lint is one root oxlint process over the whole tree in
  * every scope. With a Turbo target probe, the changed-scope deprecated-API lint
  * is one root oxlint process over the selected directories, and an empty
  * selection plans no step; a pure plan keeps the per-package task. The full sweep's tail
  * runs the root documentation lint, the deprecated-API sweep and the test-file
- * typecheck abreast, while the Turbo rollback sweep takes the whole width in a
- * stage of its own.
+ * typecheck abreast.
  *
  * A hosted plan on a runner wide enough for six Turbo slots puts every step in
- * one stage, where the Turbo tasks share one graph (two for a changed scope).
- * It plans the same checks as the staged form.
+ * one stage, where the root Turbo tasks share one graph. It plans the same
+ * checks as the staged form.
  *
  * **Example** (Inspect the changed-scope stages)
  *
@@ -4143,8 +4039,8 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
  *
  * @param repoRoot - Repository root directory.
  * @param request - Scope base (omitted for full scope), hosted posture (defaults to the live CI
- *   detection), sweep selection (defaults to the oxlint sweep), documentation config and Turbo
- *   target probe, with an optional concurrency plan for deterministic profile tests.
+ *   detection), documentation config and Turbo target probe, with an optional concurrency plan
+ *   for deterministic profile tests.
  * @returns The plan's stages; each stage's steps run abreast.
  * @category utilities
  * @since 0.0.0
@@ -4158,7 +4054,6 @@ export const rootLintPolicyStagesForTesting: {
     rootRepoLintPolicyStages(
       repoRoot,
       request.base,
-      request.sweeps ?? oxlintPolicySweeps,
       request.hosted ?? isCiSync(),
       UNKEYED_ROOT_DOCS_CACHE,
       request.plan ?? localQualityConcurrencyPlan(),
@@ -4221,25 +4116,6 @@ const probeLintPolicyAffectedTargets = Effect.fn("QualityTasks.probeLintPolicyAf
   return probe;
 });
 
-const LINT_POLICY_SCOPE_LOGGED_ESCALATIONS = 10;
-
-const lintPolicyScopeLine = (scope: LintPolicyScope): string =>
-  LintPolicyScope.match(scope, {
-    affected: ({ changedFileCount }) => `changed (${changedFileCount} files)`,
-    full: ({ escalations }) =>
-      A.match(escalations, {
-        onEmpty: () => "full",
-        onNonEmpty: (all) => {
-          const shown = A.map(
-            A.take(all, LINT_POLICY_SCOPE_LOGGED_ESCALATIONS),
-            ({ trigger, path }) => `${trigger} ${path}`
-          );
-          const hidden = A.length(all) - A.length(shown);
-          return `full (escalated: ${A.join(shown, "; ")}${hidden > 0 ? `; +${hidden} more` : ""})`;
-        },
-      }),
-  });
-
 const runRootLintPolicyTaskInternal = Effect.fn("QualityTasks.runRootLintPolicyTask")(function* (
   full: boolean,
   base: string
@@ -4247,22 +4123,19 @@ const runRootLintPolicyTaskInternal = Effect.fn("QualityTasks.runRootLintPolicyT
   const path = yield* Path.Path;
   const cwd = path.resolve(process.cwd());
   const repoRoot = yield* findRepoRoot(cwd);
-  const sweeps = yield* readLintPolicySweeps(repoRoot);
-  const scope = full ? LintPolicyFullScope.make({ escalations: [] }) : yield* resolveLintPolicyScope(repoRoot, base);
-  yield* Console.log(`[beep-cli] lint:policy: scope=${lintPolicyScopeLine(scope)}`);
-  const runFull = scope._tag === "full";
-  const targets = runFull ? O.none() : yield* probeLintPolicyAffectedTargets(repoRoot, base);
+  yield* Console.log(`[beep-cli] lint:policy: scope=${full ? "full" : "changed"}`);
+  const targets = full ? O.none() : yield* probeLintPolicyAffectedTargets(repoRoot, base);
   const docsConfig = yield* prepareDocsOxlintConfig(repoRoot);
   const docsCacheKey = yield* rootDocsCacheKey(repoRoot);
   const plan = yield* qualityConcurrencyPlan;
   const requiredContexts = yield* readRequiredContexts(repoRoot, isCiSync());
   yield* runPolicyStages(
-    rootRepoLintPolicyStages(repoRoot, runFull ? undefined : base, sweeps, isCiSync(), docsCacheKey, plan, {
+    rootRepoLintPolicyStages(repoRoot, full ? undefined : base, isCiSync(), docsCacheKey, plan, {
       docsConfig,
       targets: O.getOrUndefined(targets),
       requiredContexts,
     }),
-    runFull || isCiSync()
+    full || isCiSync()
   );
 });
 
@@ -4291,7 +4164,7 @@ const runRootLintPolicyTaskInternal = Effect.fn("QualityTasks.runRootLintPolicyT
  *
  * @param full - Run the full-repo sweep instead of the changed-scope default; the
  *   command decides this from `--full` or `CI`, so the task never reads the environment.
- * @param base - Caller base for changed files and affected Turbo tasks.
+ * @param base - Caller base for the affected deprecated-API lint.
  * @returns The lint policy battery effect.
  * @category tasks
  * @since 0.0.0
@@ -4316,7 +4189,7 @@ const rootLintPolicyStages = (
   plan: QualityConcurrencyPlan
 ): ReadonlyArray<LintPolicyStage> =>
   runsRootLintPolicy(args, fix)
-    ? rootRepoLintPolicyStages(repoRoot, undefined, oxlintPolicySweeps, isCiSync(), UNKEYED_ROOT_DOCS_CACHE, plan, {
+    ? rootRepoLintPolicyStages(repoRoot, undefined, isCiSync(), UNKEYED_ROOT_DOCS_CACHE, plan, {
         docsConfig,
       })
     : A.empty<LintPolicyStage>();

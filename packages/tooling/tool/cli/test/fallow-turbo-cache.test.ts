@@ -158,7 +158,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("Fallow Turbo cache restore",
           ])
         ),
       });
-      // The policy-fingerprint seals are other tasks; the restore contract is per row.
       yield* writeJson(root, "turbo.json", {
         tasks: R.fromEntries(A.map(cached, ([id, task]) => [id, R.set(task, "dependsOn", [])])),
       });

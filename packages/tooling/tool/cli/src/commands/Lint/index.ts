@@ -59,20 +59,6 @@ export {
   TestTypecheckBlindSpotSummary,
 } from "./PackageTestTypecheck.ts";
 /**
- * Per-task policy fingerprint schema export.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./PolicyFingerprint.schemas.ts";
-/**
- * Per-task policy fingerprint command and service export.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./PolicyFingerprint.ts";
-/**
  * Schema topology lint utilities.
  *
  * @category cli-commands

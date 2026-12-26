@@ -182,8 +182,8 @@ describe("yeet final-check command", () => {
         assertInclude(planned, "final-check plan for");
         assertInclude(planned, "skip coverage: hosted proves it");
         assertInclude(planned, "expectation-rewrite: scan the diff's test files");
-        assertInclude(planned, "scope probe unavailable; retaining standalone root sweeps");
-        assertInclude(planned, "lint-policy: bun run lint:deprecated-apis");
+        assertInclude(planned, "lint-policy: bun run beep lint policy --full --base");
+        expect(planned).not.toContain("bun run lint:deprecated-apis");
         assertInclude(planned, "lint: bunx biome check --files-ignore-unknown=true --no-errors-on-unmatched README.md");
 
         expect((yield* finalCheck(["--gates", "heavy"]).pipe(Effect.flip)).message).toContain(
@@ -234,45 +234,6 @@ describe("yeet final-check command", () => {
         expect(headsAfterMove).toEqual(heads);
         const receiptDirAfterMove = yield* fs.readDirectory(`${root}/${FINAL_CHECK_RECEIPT_DIR}`);
         expect(receiptDirAfterMove).toEqual(["subsets"]);
-      })
-    );
-
-    it.effect(
-      "plans full policy explicitly and retains affected-scope root guards",
-      Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const root = yield* temporaryWorkingDirectory;
-        yield* runFixtureGit(root, ["init", "-q"]);
-        yield* commit(root, ".gitignore", ".beep/\n", "ignore yeet state");
-        yield* fs.makeDirectory(`${root}/standards`, { recursive: true });
-        yield* commit(
-          root,
-          "standards/lint-policy.sweeps.jsonc",
-          '{"schemaVersion":"lint-policy-sweeps/v1","deprecatedApis":"oxlint"}\n',
-          "sweep configuration"
-        );
-        yield* commit(root, "README.md", "head\n", "head");
-        const before = yield* TestConsole.logLines;
-        yield* finalCheck(["--base", "HEAD~1", "--gates", "lint-policy", "--dry-run"]);
-        const after = yield* TestConsole.logLines;
-        const planned = A.join(A.map(A.drop(after, A.length(before)), String), "\n");
-        assertInclude(planned, "lint-policy: bun run beep lint policy --full --base");
-        expect(planned).not.toContain("bunx oxlint");
-        expect(planned).not.toContain("lint:deprecated-apis");
-
-        yield* commit(
-          root,
-          "standards/policy-tools.fingerprint.json",
-          '{"schemaVersion":"policy-tools-fingerprint/v2","shared":[],"sharedTasks":[],"check":[],"entries":[]}\n',
-          "readable seal"
-        );
-        yield* commit(root, "README.md", "source-only change\n", "source-only change");
-        const affectedBefore = yield* TestConsole.logLines;
-        yield* finalCheck(["--base", "HEAD~1", "--gates", "lint-policy", "--dry-run"]);
-        const affectedAfter = yield* TestConsole.logLines;
-        const affected = A.join(A.map(A.drop(affectedAfter, A.length(affectedBefore)), String), "\n");
-        expect(affected).not.toContain("lint policy --full");
-        assertInclude(affected, "lint-policy: bun run lint:deprecated-apis");
       })
     );
 

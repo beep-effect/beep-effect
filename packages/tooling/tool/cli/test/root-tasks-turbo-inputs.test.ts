@@ -1,4 +1,3 @@
-import { GlobPattern } from "@beep/glob/GlobPattern";
 import { $RepoCliId } from "@beep/identity/packages";
 import { ReportOnlyInertLaneId } from "@beep/repo-cli/commands/Quality";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
@@ -28,36 +27,11 @@ import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
 
 const $I = $RepoCliId.create("test/root-tasks-turbo-inputs");
-const fingerprintId = "//#lint:policy-fingerprint";
-// Generated seal tasks are script-less `@beep/repo-cli` tasks owned and checked by `beep lint policy-fingerprint`.
-const isSealId = Str.startsWith("@beep/repo-cli#lint:policy-fingerprint:");
-const turboRoot = "$TURBO_ROOT$/";
 const nonInput = ".beep/c3-fixture-excluded.bin";
 const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 const isProofTaskName = S.is(TurboConfigProofTaskName);
 const Strings = S.Array(S.String).pipe(S.withDecodingDefaultKey(Effect.succeed([])));
 
-// These domains are disjoint from accepted docs/reports/*.md changes. The
-// shared glob compiler proves literalness; patterns and every other config
-// input remain exact, including literal Markdown outside the accepted roots.
-const GeneratedSourceInput = S.String.check(
-  S.isPattern(
-    /^\$TURBO_ROOT\$\/(?:apps|packages|tools|scripts|goals|explorations|research|\.claude|\.github)\/.*\.(?:[cm]?[jt]sx?)$/u
-  ),
-  S.isTrimmed()
-).pipe(
-  $I.annoteSchema("GeneratedSourceInput", {
-    description: "One generated source literal outside accepted report paths.",
-  })
-);
-const GeneratedWorkspaceManifestInput = S.String.check(
-  S.isPattern(/^\$TURBO_ROOT\$\/(?:apps|packages|tools)\/(?:[\p{L}\p{N}_-][\p{L}\p{N}_.-]*\/)*package\.json$/u),
-  S.isTrimmed()
-).pipe(
-  $I.annoteSchema("GeneratedWorkspaceManifestInput", {
-    description: "One literal workspace package.json, disjoint from Markdown report changes.",
-  })
-);
 const SupportedWorkspacePattern = S.String.check(
   S.isPattern(/^!?(?:apps|packages|tools)(?:\/(?:[\p{L}\p{N}_-][\p{L}\p{N}_.-]*|\*|\*\*))*$/u),
   S.isTrimmed()
@@ -66,8 +40,6 @@ const SupportedWorkspacePattern = S.String.check(
     description: "Workspace pattern confined to the scanner guard's existing root domains.",
   })
 );
-const isGeneratedSourceInput = S.is(GeneratedSourceInput);
-const isGeneratedWorkspaceManifestInput = S.is(GeneratedWorkspaceManifestInput);
 const isSupportedWorkspacePattern = S.is(SupportedWorkspacePattern);
 const workspaceRootDomains = (patterns: ReadonlyArray<string>) => {
   const normalized = WorkspacePatterns.forMatching(patterns);
@@ -79,45 +51,6 @@ const workspaceRootDomains = (patterns: ReadonlyArray<string>) => {
     )
   );
 };
-const DeclarationRecord = S.Record(S.String, S.Unknown).pipe(
-  $I.annoteSchema("DeclarationRecord", {
-    description: "Raw task declaration retaining unknown configuration fields in the qualification contract.",
-  })
-);
-const decodeDeclarationRecord = S.decodeUnknownEffect(DeclarationRecord);
-const normalizeReportOnlyDeclaration = Effect.fn("normalizeReportOnlyDeclaration")(function* (
-  id: string,
-  raw: unknown,
-  inputs: ReadonlyArray<string>
-) {
-  if (!isSealId(id)) return raw;
-  const task = yield* decodeDeclarationRecord(raw);
-  const classified = yield* Effect.forEach(
-    inputs,
-    (input) =>
-      GlobPattern.compile(input).pipe(
-        Effect.map((pattern) => {
-          const kind = pattern.literalPath.pipe(
-            O.filter((literal) => isGeneratedSourceInput(literal) || isGeneratedWorkspaceManifestInput(literal)),
-            O.map((literal) => (isGeneratedSourceInput(literal) ? "source" : "workspace-manifest"))
-          );
-          return Tuple.make(input, kind);
-        })
-      ),
-    { concurrency: 1 }
-  );
-  return {
-    task: {
-      ...task,
-      inputs: A.map(
-        A.filter(classified, ([, kind]) => O.isNone(kind)),
-        Tuple.get(0)
-      ),
-    },
-    reportDisjointLiteralInputClasses: A.sort(A.dedupe(A.getSomes(A.map(classified, Tuple.get(1)))), Order.String),
-  };
-});
-
 class RootTask extends S.Opaque<RootTask, { readonly brand: unique symbol }>()(
   S.Struct({
     cache: S.Boolean,
@@ -140,12 +73,6 @@ class TaskSummary extends S.Opaque<TaskSummary, { readonly brand: unique symbol 
     })
   )
 ) {}
-class SealTask extends S.Opaque<SealTask, { readonly brand: unique symbol }>()(
-  S.Struct({ inputs: Strings, dependsOn: Strings }).pipe(
-    $I.annoteSchema("SealTask", { description: "A generated seal task's inputs and parent edge." })
-  )
-) {}
-const decodeSeal = S.decodeUnknownEffect(SealTask);
 const Configuration = S.Struct({
   tasks: S.Record(S.String, S.Unknown),
   global: S.Unknown,
@@ -187,10 +114,19 @@ const nonReusableTasks: ReadonlyArray<string> = [
   "lint:typos",
   "fallow:audit:check",
   "repo-sanity:bun-audit",
+  "config-sync:check",
+  "goals:index-check",
+  "lint:holds",
+  "lint:judge-rubric",
+  "lint:package-scripts",
+  "lint:package-test-typecheck",
+  "lint:reflection-artifacts",
+  "lint:tsconfig-overlay",
+  "repo-sanity:versions",
+  "topo-sort",
 ];
 
 const directInputs: Readonly<Record<string, string>> = {
-  "lint:policy-fingerprint": "standards/policy-tools.fingerprint.json",
   "lint:package-scripts": "packages/fixture/vitest.config.ts",
   "docs:links": "docs/c3-probe.md",
   "lint:identity-registry": "tools/fixture/c3-probe.ts",
@@ -240,11 +176,12 @@ const writeJson = Effect.fn("RootTasksFixture.writeJson")(function* (root: strin
   yield* writeFile(root, file, `${yield* jsonStringifyPretty(value)}\n`);
 });
 const rootScriptName = Str.slice(3);
+const rootTaskIsCached = (tasks: Readonly<Record<string, RootTask>>, id: string): boolean =>
+  O.exists(R.get(tasks, id), (task) => task.cache);
 const isFallowEnvelope = (name: string): boolean =>
   Str.startsWith("fallow:")(name) && name !== "fallow:boundaries:config-check";
-const expectsFingerprintEdge = (id: string, script: string): boolean =>
-  id !== fingerprintId &&
-  (Str.startsWith("bun run beep")(script) || Str.startsWith("beep-cli")(script) || id === "//#repo-sanity:versions");
+const runsRepoCli = (script: string): boolean =>
+  Str.startsWith("bun run beep")(script) || Str.startsWith("beep-cli")(script);
 const expectedOutputs = (id: string, name: string): ReadonlyArray<string> => {
   if (isFallowEnvelope(name)) {
     const lane = O.getOrThrow(A.get(Str.split(":")(name), 1));
@@ -253,21 +190,13 @@ const expectedOutputs = (id: string, name: string): ReadonlyArray<string> => {
   }
   return id === "//#jsdoc:inventory:check" ? [".beep/ci/jsdoc-documentation.inventory.*"] : [];
 };
-// One row of the §2.2 contract: script presence, fingerprint edge, cache flag, env and outputs.
+// One row of the §2.2 contract: script presence, dependency edge, cache flag, env and outputs.
 const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Record<string, string>>): void => {
   const name = rootScriptName(id);
   expect(isProofTaskName(id), id).toBe(true);
   expect(R.has(directInputs, name), id).toBe(true);
   expect(R.has(scripts, name), id).toBe(true);
-  if (expectsFingerprintEdge(id, O.getOrThrow(R.get(scripts, name)))) {
-    // Exactly one generated seal per policy task; the JSDoc ratchet also compares
-    // the inventory its producer task restores from cache.
-    expect(A.length(A.filter(task.dependsOn, isSealId)), id).toBe(1);
-    expect(
-      A.filter(task.dependsOn, (dependency) => !isSealId(dependency)),
-      id
-    ).toEqual(id === "//#jsdoc:ratchet:check" ? ["//#jsdoc:inventory:check"] : []);
-  }
+  expect(task.dependsOn, id).toEqual(name === "jsdoc:ratchet:check" ? ["//#jsdoc:inventory:check"] : []);
   expect(task.cache, id).toBe(!A.contains(nonReusableTasks, name));
   const environment = Match.value(name).pipe(
     Match.when(isFallowEnvelope, () => ["BEEP_PROOF_BASE"]),
@@ -279,6 +208,12 @@ const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Re
   expect(task.outputs, id).toEqual(expectedOutputs(id, name));
 };
 
+const REPO_CLI_SOURCES = [
+  "packages/tooling/tool/cli/src/bin-main.ts",
+  "packages/tooling/library/repo-utils/src/c3-probe.ts",
+];
+const TOOLCHAIN_PINS = ["bun.lock"];
+
 const fixture = Effect.fn("RootTasksFixture.make")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -289,23 +224,13 @@ const fixture = Effect.fn("RootTasksFixture.make")(function* () {
   const readFileString2 = yield* fs.readFileString(path.join(repo, "package.json"));
   const manifest = yield* decodeManifest(readFileString2);
   const rootEntries = yield* Effect.forEach(
-    A.filter(R.toEntries(configuration.tasks), ([id]) => Str.startsWith("//#")(id) && !isSealId(id)),
+    A.filter(R.toEntries(configuration.tasks), ([id]) => Str.startsWith("//#")(id)),
     Effect.fnUntraced(function* ([id, raw]) {
       const decodedTask3 = yield* decodeTask(raw);
       return Tuple.make(id, decodedTask3);
     }),
     { concurrency: 1 }
   );
-  const seals = R.fromEntries(A.filter(R.toEntries(configuration.tasks), ([id]) => isSealId(id)));
-  const forEach4 = yield* Effect.forEach(
-    R.toEntries(seals),
-    Effect.fnUntraced(function* ([id, raw]) {
-      const decodedSeal = yield* decodeSeal(raw);
-      return Tuple.make(id, decodedSeal);
-    }),
-    { concurrency: 1 }
-  );
-  const decodedSeals = R.fromEntries(forEach4);
   const tasks = R.fromEntries(rootEntries);
   expect(A.length(rootEntries)).toBe(A.length(R.keys(directInputs)));
   for (const [id, task] of rootEntries) {
@@ -317,45 +242,19 @@ const fixture = Effect.fn("RootTasksFixture.make")(function* () {
     name: "root-tasks-fixture",
     private: true,
     packageManager: "bun@1.4.2",
-    workspaces: ["packages/fixture", "packages/tooling/tool/cli"],
+    workspaces: ["packages/fixture"],
     scripts: manifest.scripts,
   });
-  // The seals belong to the CLI workspace; a manifest is all Turbo needs to host them.
-  yield* writeJson(root, "packages/tooling/tool/cli/package.json", { name: "@beep/repo-cli", private: true });
   yield* Effect.forEach(A.dedupe([...R.values(directInputs), nonInput]), (file) => writeFile(root, file, "{}\n"), {
     concurrency: 1,
   });
   yield* writeJson(root, "packages/fixture/package.json", { name: "@fixture/member" });
-  // Candidate tool reads omitted from many direct row inputs, but carried by D15.
-  // All are real entries in the production fingerprint declaration.
-  yield* Effect.forEach(closureInputs, (file) => writeFile(root, file, "{}\n"), { concurrency: 1 });
-  yield* writeJson(root, "turbo.json", { ...configuration, tasks: { ...tasks, ...seals } });
-  return { root, tasks, seals: decodedSeals, binary: path.join(repo, "node_modules/.bin/turbo") };
-});
-// Candidate tool reads: the CLI shell (shared by every command) and root checker configuration, which
-// the fingerprint routes to the seals whose closure reads it. All are real production seal inputs.
-const closureInputs = [
-  ".fallowrc.jsonc",
-  ".oxlintrc.json",
-  "_typos.toml",
-  "biome.jsonc",
-  "tsdoc.json",
-  "packages/tooling/tool/cli/src/bin-main.ts",
-];
-// A seal input without its root prefix; a negated glob keeps its leading `!`.
-const sealInput = (input: string): string =>
-  Str.startsWith("!")(input)
-    ? `!${Str.slice(1 + Str.length(turboRoot))(input)}`
-    : Str.slice(Str.length(turboRoot))(input);
-// Every root-relative input a seal chain declares.
-const chainInputs = (seals: Readonly<Record<string, SealTask>>, id: string): ReadonlyArray<string> =>
-  O.match(R.get(seals, id), {
-    onNone: A.empty<string>,
-    onSome: (seal) => [
-      ...A.map(seal.inputs, sealInput),
-      ...A.flatMap(seal.dependsOn, (parent) => chainInputs(seals, parent)),
-    ],
+  yield* Effect.forEach(A.appendAll(REPO_CLI_SOURCES, TOOLCHAIN_PINS), (file) => writeFile(root, file, "{}\n"), {
+    concurrency: 1,
   });
+  yield* writeJson(root, "turbo.json", { ...configuration, tasks });
+  return { root, scripts: manifest.scripts, tasks, binary: path.join(repo, "node_modules/.bin/turbo") };
+});
 const dryRun = Effect.fn("RootTasksFixture.dryRun")(function* (
   root: string,
   binary: string,
@@ -373,11 +272,7 @@ const dryRun = Effect.fn("RootTasksFixture.dryRun")(function* (
   });
   expect(result.exitCode, result.output).toBe(0);
   expect(result.truncated).toBe(false);
-  // Seal rows ride along as dependencies; they are reported only when requested.
-  return A.filter(
-    (yield* decodeSummary(result.output)).tasks,
-    (row) => !isSealId(row.taskId) || A.contains(taskIds, row.taskId)
-  );
+  return (yield* decodeSummary(result.output)).tasks;
 });
 const rowFor = (rows: ReadonlyArray<TaskSummary>, id: string) =>
   O.getOrThrow(A.findFirst(rows, (row) => row.taskId === id));
@@ -434,16 +329,7 @@ const selectedIds = (rows: ReadonlyArray<TaskSummary>) =>
     Str.Order
   );
 const withDependencies = (ids: ReadonlyArray<string>, rows: ReadonlyArray<TaskSummary>) =>
-  A.sort(
-    A.dedupe([
-      ...ids,
-      ...A.filter(
-        A.flatMap(ids, (id) => rowFor(rows, id).dependencies),
-        (id) => !isSealId(id)
-      ),
-    ]),
-    Str.Order
-  );
+  A.sort(A.dedupe([...ids, ...A.flatMap(ids, (id) => rowFor(rows, id).dependencies)]), Str.Order);
 
 describe("Stage C root task inputs", { concurrent: false }, () => {
   it.effect.prop(
@@ -516,79 +402,19 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       })
     );
 
-    it.effect("accepts ordinary future source and package additions within supported roots", () =>
-      Effect.gen(function* () {
-        const id = "@beep/repo-cli#lint:policy-fingerprint:fixture";
-        const inputs = [
-          "$TURBO_ROOT$/packages/existing/src/index.ts",
-          "$TURBO_ROOT$/packages/existing/package.json",
-          "tsconfig.json",
-        ];
-        const raw = { cache: true, inputs, dependsOn: ["shared"], unknownConfig: "preserved" };
-        const before = yield* normalizeReportOnlyDeclaration(id, raw, inputs);
-        const future = [
-          "$TURBO_ROOT$/apps/future/src/index.ts",
-          "$TURBO_ROOT$/apps/future/package.json",
-          ...inputs,
-          "$TURBO_ROOT$/packages/existing/src/index.ts",
-          "$TURBO_ROOT$/packages/existing/package.json",
-        ];
-        const after = yield* normalizeReportOnlyDeclaration(id, { ...raw, inputs: future }, future);
-        expect(after).toEqual(before);
-        expect(workspaceRootDomains(["apps/existing", "packages/existing"])).toEqual(
-          workspaceRootDomains(["apps/existing", "packages/existing", "packages/future", "apps/*"])
-        );
-      })
-    );
-
-    for (const input of [
-      "$TURBO_ROOT$/docs/reports/probe.md",
-      "$TURBO_ROOT$/docs/reports/**",
-      "$TURBO_DEFAULT$",
-      "$TURBO_ROOT$/packages/*/src/*.ts",
-      "$TURBO_ROOT$/standards/future-config.json",
-      "$TURBO_ROOT$/new-root/future.ts",
-      "!$TURBO_ROOT$/packages/existing/src/index.ts",
-      "$TURBO_ROOT$/packages/{one,two}/src/index.ts",
-    ]) {
-      it.effect(`keeps unknown or report-related generated input exact: ${input}`, () =>
-        Effect.gen(function* () {
-          const id = "@beep/repo-cli#lint:policy-fingerprint:fixture";
-          const inputs = ["$TURBO_ROOT$/packages/existing/src/index.ts"];
-          const before = yield* normalizeReportOnlyDeclaration(id, { cache: true, inputs }, inputs);
-          const future = [...inputs, input];
-          const after = yield* normalizeReportOnlyDeclaration(id, { cache: true, inputs: future }, future);
-          expect(after).not.toEqual(before);
-        })
+    it("reads workspace roots from existing domains and refuses unsupported ones", () => {
+      expect(workspaceRootDomains(["apps/existing", "packages/existing"])).toEqual(
+        workspaceRootDomains(["apps/existing", "packages/existing", "packages/future", "apps/*"])
       );
-    }
-    it.effect("preserves command structure and refuses unsupported workspace roots", () =>
-      Effect.gen(function* () {
-        const id = "@beep/repo-cli#lint:policy-fingerprint:fixture";
-        const inputs = ["$TURBO_ROOT$/packages/existing/src/index.ts"];
-        const before = yield* normalizeReportOnlyDeclaration(
-          id,
-          { cache: true, inputs, dependsOn: ["shared"] },
-          inputs
-        );
-        const changed = yield* normalizeReportOnlyDeclaration(
-          id,
-          { cache: false, inputs, dependsOn: ["other"], futureConfig: true },
-          inputs
-        );
-        expect(changed).not.toEqual(before);
-        const direct = yield* normalizeReportOnlyDeclaration("//#jsdoc:ratchet:check", { inputs }, inputs);
-        expect(direct).toEqual({ inputs });
-        for (const pattern of [
-          "future-root/*",
-          "docs/reports/*",
-          "packages/../../outside",
-          "packages/{..,safe}",
-          "packages/future\n",
-        ])
-          assertNone(workspaceRootDomains([pattern]));
-      })
-    );
+      for (const pattern of [
+        "future-root/*",
+        "docs/reports/*",
+        "packages/../../outside",
+        "packages/{..,safe}",
+        "packages/future\n",
+      ])
+        assertNone(workspaceRootDomains([pattern]));
+    });
 
     it.effect("locks the selected source tasks and every dependency against prose input expansion", () =>
       Effect.gen(function* () {
@@ -609,13 +435,9 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           expect(task.cache, id).toBe(true);
           expect(A.isReadonlyArrayNonEmpty(task.inputs), id).toBe(true);
           expect(A.contains(task.inputs, "$TURBO_DEFAULT$"), id).toBe(false);
-          const normalized = yield* normalizeReportOnlyDeclaration(id, raw, task.inputs);
-          closure = A.append(closure, [id, normalized]);
+          closure = A.append(closure, [id, raw]);
           pending = A.appendAll(pending, task.dependsOn);
         }
-        // Structural declarations, patterns, config and dependency edges stay
-        // exact. Generated literal sources/manifests are name-disjoint from
-        // reports, so ordinary source/package additions need no manual hash.
         const workspacePatterns = yield* WorkspacePatterns.read(repo);
         const encoded = yield* jsonStringifyPretty({
           workspaceRoots: O.getOrThrow(workspaceRootDomains(workspacePatterns)),
@@ -626,7 +448,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("112690b7431b180716ed0a98e2242c8d85df06cead6ebaf53f3e97e4f7f4e879");
+        expect(Hex.encode(bytes)).toBe("944671c1b982845efb96426fb7ecf55dc1c3f07b928094535054549ba04fd3e0");
       })
     );
   });
@@ -821,43 +643,28 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
     );
 
     it.effect(
-      "closes tool reads through the fingerprint for every CLI-backed task, and only those",
+      "replays every cached root task when the code or the pinned tool that scans for it changes",
       Effect.fnUntraced(function* () {
-        const { root, tasks, seals, binary } = yield* fixture();
-        const ids = R.keys(tasks);
-        expect(A.filter(ids, isSealId)).toEqual([]);
-        const baseline = yield* dryRun(root, binary, ids, false);
-        const sealed = A.filter(R.toEntries(tasks), ([, task]) => A.some(task.dependsOn, isSealId));
-        expect(A.length(sealed)).toBeGreaterThan(0);
-        const declares = (id: string, task: RootTask, file: string) =>
-          R.has(rowFor(baseline, id).inputs, file) ||
-          A.some(A.filter(task.dependsOn, isSealId), (seal) => A.contains(chainInputs(seals, seal), file));
-        // The shell is in every chain; each checker configuration is in some chain and absent from another.
-        const shell = "packages/tooling/tool/cli/src/bin-main.ts";
-        expect(A.every(sealed, ([id, task]) => declares(id, task, shell))).toBe(true);
-        for (const file of A.filter(closureInputs, (candidate) => candidate !== shell)) {
-          expect(
-            A.some(sealed, ([id, task]) => declares(id, task, file)),
-            file
-          ).toBe(true);
-        }
-        expect(A.some(sealed, ([id, task]) => !declares(id, task, "biome.jsonc"))).toBe(true);
-        for (const file of closureInputs) {
+        const { root, scripts, tasks, binary } = yield* fixture();
+        const cached = A.filter(R.keys(tasks), (id) => rootTaskIsCached(tasks, id));
+        const runsCli = A.filter(cached, (id) => O.exists(R.get(scripts, rootScriptName(id)), runsRepoCli));
+        expect(runsCli).toEqual(expect.arrayContaining(["//#fallow:health:check", "//#jsdoc:ratchet:check"]));
+        const baseline = yield* dryRun(root, binary, cached, false);
+        const replayedBy = Effect.fnUntraced(function* (file: string, ids: ReadonlyArray<string>) {
           yield* mutate(
             root,
             file,
             Effect.gen(function* () {
-              const changed = yield* dryRun(root, binary, ids, false);
-              for (const [id, task] of sealed) {
-                expect(rowFor(changed, id).hash !== rowFor(baseline, id).hash, `${id}: ${file}`).toBe(
-                  declares(id, task, file)
-                );
-              }
+              const changed = yield* dryRun(root, binary, cached, false);
+              const reused = A.filter(ids, (id) => rowFor(changed, id).hash === rowFor(baseline, id).hash);
+              expect(reused, file).toEqual([]);
             })
           );
-        }
+        });
+        yield* Effect.forEach(REPO_CLI_SOURCES, (file) => replayedBy(file, runsCli), { concurrency: 1 });
+        yield* Effect.forEach(TOOLCHAIN_PINS, (file) => replayedBy(file, cached), { concurrency: 1 });
       }),
-      { timeout: 180_000 }
+      { timeout: 60_000 }
     );
 
     it.effect(

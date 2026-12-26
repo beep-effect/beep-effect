@@ -290,8 +290,6 @@
     "test/palantiri-mcp-session.test.ts": 119,
     "test/palantiri-parcels-command.test.ts": 74,
     "test/permission-notice.test.ts": 1802,
-    "test/policy-fingerprint-closure.test.ts": 384,
-    "test/policy-fingerprint-turbo-inputs.test.ts": 26608,
     "test/pr-body.test.ts": 93,
     "test/pr-checkout.test.ts": 22,
     "test/pr-gh.test.ts": 29,

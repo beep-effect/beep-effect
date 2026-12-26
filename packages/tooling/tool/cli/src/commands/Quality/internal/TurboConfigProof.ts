@@ -37,7 +37,6 @@ const TURBO_CONFIG_PROOF_TASK_VALUES = [
   "docgen",
   "doctest",
   "lint:deprecated-apis",
-  "//#lint:policy-fingerprint",
   "//#lint:package-scripts",
   "//#lint:identity-registry",
   "//#lint:oxlint",
