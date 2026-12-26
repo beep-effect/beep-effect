@@ -1,7 +1,7 @@
 {
   "name": "@beep/npm-spec",
   "version": "0.0.0",
-  "description": "npm dependency specifiers, manifests, integrity hashes and workspace catalog resolution",
+  "description": "npm dependency specifiers, integrity hashes and workspace catalog resolution",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -63,7 +63,6 @@
     "@beep/identity": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/semver": "workspace:^",
-    "@beep/utils": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {

@@ -1,9 +1,7 @@
 import { fcRuns } from "@beep/fc-runs";
 import { mintContentHashResult } from "@beep/jsonc/Mint";
 import { it } from "@beep/test-runner";
-import { anchoredOn, sourceFor, textDigestOf, wellFormedTextWith } from "@beep/text/Arbitrary";
 import { Anchored, mintOccurrenceId, OccurrencePreimage } from "@beep/text/Occurrence";
-import { mintQuoteKey } from "@beep/text/QuoteKey";
 import { SourceTextExtractor, SourceTextIdentity, SourceTextLocator } from "@beep/text/SourceTextIdentity";
 import { TextAnchor } from "@beep/text/TextAnchor";
 import { TextAnchorVerificationReceipt } from "@beep/text/VerifiedTextAnchor";
@@ -18,9 +16,16 @@ import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { anchoredCase, sha256, wellFormedText } from "./support/generators.ts";
 import {
-  citationQuoteKey,
+  anchoredCase,
+  anchoredOn,
+  sha256,
+  sourceFor,
+  textDigestOf,
+  wellFormedText,
+  wellFormedTextWith,
+} from "./support/generators.ts";
+import {
   firstCitation,
   firstCitationId,
   memoryNote,
@@ -35,8 +40,7 @@ const AnchoredJson = S.fromJsonString(Anchored);
 const mintSync = OccurrencePreimage.mintResult(sha256);
 
 const idsOf = (rows: ReadonlyArray<Anchored>) => Effect.forEach(rows, mintOccurrenceId, { concurrency: 1 });
-const keysOf = (rows: ReadonlyArray<Anchored>) =>
-  Effect.forEach(rows, (row) => mintQuoteKey(Anchored.quote(row), "nfkc-dehyphenate/v1"), { concurrency: 1 });
+const quotesOf = (rows: ReadonlyArray<Anchored>) => A.map(rows, (row) => row.receipt.anchor.quote);
 
 const boilerplateThriceWithFillerCase = Arbitrary.flatMap(
   Arbitrary.all({
@@ -48,9 +52,9 @@ const boilerplateThriceWithFillerCase = Arbitrary.flatMap(
     const q = passage.text;
     const text = `${q}${first.text}${q}${second.text}${q}`;
     const starts = [0, Str.length(q) + Str.length(first.text), text.length - Str.length(q)];
-    return Arbitrary.map(sourceFor(sha256)(text), (source) => ({
+    return Arbitrary.map(sourceFor(text), (source) => ({
       quote: q,
-      rows: A.map(starts, (start) => anchoredOn(source, text, { start, end: start + Str.length(q) })),
+      rows: A.map(starts, (start) => anchoredOn({ source, text, start, end: start + Str.length(q) })),
     }));
   }
 );
@@ -85,12 +89,9 @@ const singleFieldChangesUnderNonEmptySalt: ReadonlyArray<
   ],
   [
     "sourceDigest",
-    (a, salt) => withFields(a, { sourceDigest: textDigestOf(sha256)(`${a.receipt.source.sourceDigest}${salt}`) }),
+    (a, salt) => withFields(a, { sourceDigest: textDigestOf(`${a.receipt.source.sourceDigest}${salt}`) }),
   ],
-  [
-    "textDigest",
-    (a, salt) => withFields(a, { textDigest: textDigestOf(sha256)(`${a.receipt.source.textDigest}${salt}`) }),
-  ],
+  ["textDigest", (a, salt) => withFields(a, { textDigest: textDigestOf(`${a.receipt.source.textDigest}${salt}`) })],
   [
     "extractor name",
     (a, salt) => withExtractor(a, { ...a.receipt.source.extractor, name: `${a.receipt.source.extractor.name}${salt}` }),
@@ -146,9 +147,7 @@ it.layer(Digest.layerWebCrypto, { timeout: "10 seconds" })("@beep/text Occurrenc
       Effect.gen(function* () {
         const ids = yield* idsOf(rows);
         expect(HashSet.size(HashSet.fromIterable(ids))).toBe(3);
-        const keys = yield* keysOf(rows);
-        expect(HashSet.size(HashSet.fromIterable(keys))).toBe(1);
-        expect(A.map(rows, Anchored.quote)).toEqual([quote, quote, quote]);
+        expect(quotesOf(rows)).toEqual([quote, quote, quote]);
         for (const [row, id] of A.zip(rows, ids)) {
           const reread = yield* S.encodeEffect(AnchoredJson)(row).pipe(Effect.flatMap(S.decodeEffect(AnchoredJson)));
           const rereadId = yield* mintOccurrenceId(reread);
@@ -193,7 +192,7 @@ it.layer(Digest.layerWebCrypto, { timeout: "10 seconds" })("@beep/text Occurrenc
   );
 
   it.effect(
-    "L1-4 the occurrence and quote-key goldens, through the Digest service and the sync twin",
+    "L1-4 the occurrence goldens, through the Digest service and the sync twin",
     Effect.fnUntraced(function* () {
       for (const [row, golden] of [
         [firstCitation, firstCitationId],
@@ -204,31 +203,24 @@ it.layer(Digest.layerWebCrypto, { timeout: "10 seconds" })("@beep/text Occurrenc
         expect(id).toBe(golden);
         assertSuccess(mintSync(row), golden);
       }
-      const keys = yield* keysOf([firstCitation, secondCitation]);
-      expect(keys).toEqual([citationQuoteKey, citationQuoteKey]);
     })
   );
 
   it.effect(
-    "L1-4 examiner boilerplate repeated three times is three occurrences and one quote key",
+    "L1-4 examiner boilerplate repeated three times is three occurrences",
     Effect.fnUntraced(function* () {
       const boilerplate = "The examiner maintains the rejection.";
       const brokenAcrossALine = "The exam-\niner maintains the rejection.";
       const copies = [boilerplate, boilerplate, brokenAcrossALine];
       const text = A.join(copies, " Claim. ");
-      const source = withFields(firstCitation, { textDigest: textDigestOf(sha256)(text) }).receipt.source;
+      const source = withFields(firstCitation, { textDigest: textDigestOf(text) }).receipt.source;
       const starts = A.scan(A.dropRight(copies, 1), 0, (start, copy) => start + Str.length(copy) + 8);
       const rows = A.map(A.zip(starts, copies), ([start, copy]) =>
-        anchoredOn(source, text, { start, end: start + Str.length(copy) })
+        anchoredOn({ source, text, start, end: start + Str.length(copy) })
       );
-      expect(A.map(rows, Anchored.quote)).toEqual(copies);
+      expect(quotesOf(rows)).toEqual(copies);
       const ids = yield* idsOf(rows);
       expect(HashSet.size(HashSet.fromIterable(ids))).toBe(3);
-      const keys = yield* keysOf(rows);
-      expect(
-        HashSet.size(HashSet.fromIterable(keys)),
-        "the copy broken across a line shares the quote key through normalization, not equal bytes"
-      ).toBe(1);
     })
   );
 });

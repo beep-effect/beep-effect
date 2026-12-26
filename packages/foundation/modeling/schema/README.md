@@ -31,18 +31,18 @@ retirement in `foundation/modeling`".
 Canonical schema concept imports are namespace-first:
 
 ```ts
-import * as Color from "@beep/schema/Color"
-import * as HttpProtocol from "@beep/schema/HttpProtocol"
+import * as LocalDate from "@beep/schema/LocalDate"
+import * as Port from "@beep/schema/Port"
 
-Color.HexColor
-Color.HexToRgb
-HttpProtocol.Schema
+LocalDate.LocalDateFromString
+LocalDate.addDays
+Port.Port
 ```
 
 The package root remains a curated flat facade:
 
 ```ts
-import { HexColor, LiteralKit } from "@beep/schema"
+import { LiteralKit, LocalDateFromString } from "@beep/schema"
 ```
 
 Root flat exports are convenience and compatibility, not the canonical home for
@@ -51,15 +51,9 @@ full concept namespaces.
 Leaf concept modules use small role files:
 
 ```txt
-src/Color/
-  Color.adjust.ts
-  Color.hex.ts
-  Color.oklch.ts
-  Color.rgb.ts
-  Color.scale.ts
-  Color.shared.ts
-  Color.transforms.ts
-  Color.ts
+src/LocalDate/
+  LocalDate.calendarDay.ts
+  LocalDate.schema.ts
   index.ts
 ```
 
@@ -69,14 +63,13 @@ leaves when direct helper imports are the intended API.
 
 Public package subpaths are explicit. `SchemaUtils` helper leaves such as
 `@beep/schema/SchemaUtils/collectAnnotationsAt` remain intentional public imports, but concept
-role files such as `@beep/schema/Color/Color.hex` are private source
+role files such as `@beep/schema/LocalDate/LocalDate.schema` are private source
 topology.
 
 Former topical families are represented by PascalCase leaf concept modules and
 canonical public subpaths:
 
 ```ts
-import * as Color from "@beep/schema/Color"
 import * as LocalDate from "@beep/schema/LocalDate"
 import * as HttpHeaders from "@beep/schema/HttpHeaders"
 ```
@@ -84,8 +77,7 @@ import * as HttpHeaders from "@beep/schema/HttpHeaders"
 Do not create broad suite aggregators such as `@beep/schema/Blockchain`,
 `@beep/schema/Dom`, `@beep/schema/Http`, `@beep/schema/Location`, or
 `@beep/schema/Person`. Lowercase topical source and public paths such as
-`src/color/`, `src/http/`, `@beep/schema/color`, and
-`@beep/schema/http/headers` are retired.
+`src/http/` and `@beep/schema/http/headers` are retired.
 
 Package-local tests may use source-only test seams such as
 `@beep/schema/test/Markdown`. Parser internals
@@ -109,11 +101,11 @@ bun add @beep/schema
 ## Usage
 
 ```ts
-import * as Color from "@beep/schema/Color"
+import { LocalDateFromString } from "@beep/schema/LocalDate"
 import * as S from "effect/Schema"
 
-const decodeHexColor = S.decodeUnknownEffect(Color.HexColor)
-console.log(decodeHexColor)
+const decodeLocalDate = S.decodeUnknownEffect(LocalDateFromString)
+console.log(decodeLocalDate("2026-01-31"))
 ```
 
 ## Development

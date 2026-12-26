@@ -38,9 +38,8 @@ Verdict S, and a defect to fix: the error should name the head.
 
 ## S by attachment
 
-`packages/drivers/git/src/Gitmodules.ts:396` describes rendering a `.gitmodules`
-document and sits on `renderGitBoolean`. The sentence is true of another
-function. S, note names that function. Move nothing.
+A comment in a git driver module describes rendering a `.gitmodules` document and
+sits on `renderGitBoolean`. The sentence is true of another function. S, note names that function. Move nothing.
 
 ## X, one family, not four rows
 

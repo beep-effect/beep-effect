@@ -61,7 +61,7 @@ export class RequoteScalarInput extends S.Opaque<RequoteScalarInput, { readonly 
  *
  * **Details**
  *
- * See the decision `shared-requote-modes`: `"conservative"` = lint-fix semantics, `"escaping"` = format-path semantics.
+ * See the decision `shared-requote-modes`: `"conservative"` keeps the raw inner bytes, `"escaping"` keeps the value.
  *
  * **Example** (Choose value-based quote escaping)
  *

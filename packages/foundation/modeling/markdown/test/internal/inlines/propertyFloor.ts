@@ -1,17 +1,11 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { Markdown, MarkdownDialect, MarkdownParseOptions } from "@beep/markdown/Markdown";
-import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
-import { MarkdownEdit } from "@beep/markdown/MarkdownEdit";
-import { MarkdownFormat, MarkdownFormattingOptions } from "@beep/markdown/MarkdownFormat";
-import { Heading, Text } from "@beep/markdown/MarkdownNode";
-import { Mdast } from "@beep/markdown/Mdast";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as O from "effect/Option";
-import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -58,14 +52,27 @@ export const codePointWord = (prefix: string) =>
     )
   );
 
-const isArray = S.is(S.Array(S.Unknown));
-const isRecord = S.is(S.Record(S.String, S.Unknown));
+const RESPELLED_FIELDS: ReadonlyArray<string> = [
+  "position",
+  "headingStyle",
+  "markerChar",
+  "fenceChar",
+  "fenceLength",
+  "bulletChar",
+  "delimiter",
+  "breakStyle",
+  "unterminated",
+];
 
-const withoutPositions = (value: unknown): unknown => {
-  if (isArray(value)) return A.map(value, withoutPositions);
-  if (isRecord(value)) return R.map(R.remove(value, "position"), withoutPositions);
-  return value;
-};
+const inlineMeaning = (root: unknown): string =>
+  Result.getOrThrowWith(
+    S.encodeUnknownResult(
+      S.fromJsonString(S.Unknown, {
+        replacer: (key, value: unknown) => (A.contains(RESPELLED_FIELDS, key) ? undefined : value),
+      })
+    )(root),
+    identity
+  );
 
 const parseDocument: FloorParse = (source, dialect) => Markdown.parse(source, MarkdownParseOptions.make({ dialect }));
 
@@ -91,26 +98,6 @@ export const describePropertyFloor = ({
 
   describe(`${name} parser property floor`, () => {
     it.effect.prop(
-      "surgical heading edits keep unrelated inline spelling and whitespace byte-identical",
-      [floorWord, dialects],
-      ([word, dialect]) =>
-        Effect.gen(function* () {
-          for (const fragment of sources(word)) {
-            const suffix = `\n\n<!-- untouched -->\n\n${fragment}\n`;
-            const doc = yield* MarkdownDocument.parse(`# Original${suffix}`, MarkdownParseOptions.make({ dialect }));
-            const target = doc.root.children[0];
-            if (target === undefined) assert.fail("expected heading");
-            const changed = yield* MarkdownFormat.modifyToString(
-              doc,
-              target,
-              Heading.make({ depth: 1, children: [Text.make({ value: "Changed" })] })
-            );
-            assert.strictEqual(changed, `# Changed${suffix}`);
-          }
-        }),
-      floorRuns
-    );
-    it.effect.prop(
       "canonical formatting is idempotent",
       [floorWord, dialects],
       ([word, dialect]) =>
@@ -126,7 +113,7 @@ export const describePropertyFloor = ({
       floorRuns
     );
     it.effect.prop(
-      "parse(stringify(parse(x))) preserves every semantic mdast field",
+      "parse(stringify(parse(x))) preserves every field but the marker spelling",
       [floorWord, dialects],
       ([word, dialect]) =>
         Effect.gen(function* () {
@@ -135,9 +122,9 @@ export const describePropertyFloor = ({
             const rendered = yield* Markdown.stringify(parsed);
             const reparsed = yield* parse(rendered, dialect);
             assert.deepStrictEqual(
-              withoutPositions(Mdast.toMdast(reparsed)),
-              withoutPositions(Mdast.toMdast(parsed)),
-              "positions refer to different source spellings after canonical serialization, so the round trip compares every other mdast field"
+              inlineMeaning(reparsed),
+              inlineMeaning(parsed),
+              "positions and marker choices belong to one source spelling, so the round trip compares every other field"
             );
           }
         }),
@@ -145,27 +132,6 @@ export const describePropertyFloor = ({
     );
   });
 };
-
-const RESPELLED_FIELDS: ReadonlyArray<string> = [
-  "position",
-  "headingStyle",
-  "markerChar",
-  "fenceChar",
-  "fenceLength",
-  "bulletChar",
-  "delimiter",
-  "breakStyle",
-];
-
-const inlineMeaning = (root: unknown): string =>
-  Result.getOrThrowWith(
-    S.encodeUnknownResult(
-      S.fromJsonString(S.Unknown, {
-        replacer: (key, value: unknown) => (A.contains(RESPELLED_FIELDS, key) ? undefined : value),
-      })
-    )(root),
-    identity
-  );
 
 /**
  * Declare the meaning-preservation floor for one construct over `sources`.
@@ -204,45 +170,6 @@ export const describeConstructFloor = ({
           const parsed4 = yield* Markdown.parse(once);
           const twice = yield* Markdown.stringify(parsed4);
           assert.strictEqual(twice, once);
-        }),
-      floorRuns
-    );
-
-    it.effect.prop(
-      "marker normalization is idempotent and preserves inline meaning",
-      [sources],
-      ([source]) =>
-        Effect.gen(function* () {
-          const options = MarkdownFormattingOptions.make({ emphasisChar: "_" });
-          const once = MarkdownFormat.formatToString(source, undefined, options);
-          assert.strictEqual(MarkdownFormat.formatToString(once, undefined, options), once);
-          const parsed5 = yield* Markdown.parse(once);
-          const argument = inlineMeaning(parsed5);
-          const parsed2 = yield* Markdown.parse(source);
-          assert.deepStrictEqual(argument, inlineMeaning(parsed2));
-        }),
-      floorRuns
-    );
-
-    it.effect.prop(
-      "README surgical-edit guarantee preserves surrounding bytes",
-      [sources, Arbitrary.schema(S.String)],
-      ([inline, replacement]) =>
-        Effect.gen(function* () {
-          const source = `<!-- keep  spacing -->\n\n# Target\n\n${inline}\n\n<!-- keep tail -->\n`;
-          const doc = yield* MarkdownDocument.parse(source);
-          const target = doc.find("text");
-          if (target === undefined) return assert.fail("expected heading text");
-          const edits = yield* MarkdownFormat.modify(doc, target, replacement);
-          const edit = edits[0];
-          if (edit === undefined) return assert.fail("expected replacement edit");
-          const changed = MarkdownEdit.applyAll(source, edits);
-          assert.strictEqual(Str.slice(0, edit.offset)(changed), Str.slice(0, edit.offset)(source));
-          assert.strictEqual(
-            Str.slice(edit.offset + edit.content.length)(changed),
-            Str.slice(edit.offset + edit.length)(source)
-          );
-          yield* Markdown.parse(changed);
         }),
       floorRuns
     );

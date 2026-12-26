@@ -1,7 +1,7 @@
 {
   "name": "@beep/repo-tsconfig",
   "version": "0.0.0",
-  "description": "Effect tsconfig.json extends-chain loading and config discovery for repo tooling",
+  "description": "Effect tsconfig.json extends-chain loading and strict validation for repo tooling",
   "license": "MIT",
   "private": true,
   "type": "module",

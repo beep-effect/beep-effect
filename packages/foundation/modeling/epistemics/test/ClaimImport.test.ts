@@ -1,6 +1,6 @@
+import { ClaimId } from "@beep/epistemics/ClaimCore.schema";
 import {
   ClaimImportLedger,
-  ClaimImportLink,
   ClaimReference,
   claimReferenceKey,
   MissingClaimCreationFact,
@@ -49,7 +49,7 @@ describe("ClaimImport", () => {
       const holds = ClaimReference.cases.Imported.make({ ledger: "holds", oldId: "claim/1" });
       expect(claimReferenceKey(imported)).toBe("imported:kb:claim/1");
       expect(claimReferenceKey(holds)).not.toBe(claimReferenceKey(imported));
-      const nativeId = yield* S.decodeUnknownEffect(ClaimImportLink.fields.claim)(claim);
+      const nativeId = yield* S.decodeUnknownEffect(ClaimId)(claim);
       expect(claimReferenceKey(ClaimReference.cases.Native.make({ claim: nativeId }))).toBe(`native:${claim}`);
       assertTrue(ClaimImportLedger.is.holds("holds"));
       assertTrue(MissingClaimCreationFact.is.assertedBy("assertedBy"));
@@ -77,18 +77,6 @@ describe("ClaimImport", () => {
       exit.pipe(Exit.isFailure, assertTrue);
       const foreignLedger = yield* Effect.exit(S.decodeUnknownEffect(Imported)({ ...row, ledger: "holds" }));
       foreignLedger.pipe(Exit.isFailure, assertTrue);
-    })
-  );
-
-  it.effect("decodes an explicit import-to-core link", () =>
-    Effect.gen(function* () {
-      const link = yield* S.decodeUnknownEffect(ClaimImportLink)({
-        ledger: "holds",
-        oldId: "hold@1",
-        payloadDigest: digest,
-        claim,
-      });
-      expect(link.oldId).toBe("hold@1");
     })
   );
 });

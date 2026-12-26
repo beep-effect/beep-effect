@@ -440,7 +440,7 @@ describe("YamlFormat", () => {
       assert.strictEqual(
         YamlFormat.formatToString("k: 'say \"hi\"'\n", undefined, requoteDouble),
         'k: "say \\"hi\\""\n',
-        'an inner double quote must be escaped as \\": the conservative lint fix skips this shape; the format path escapes it'
+        'an inner double quote must be escaped as \\"; the format path escapes it'
       );
       assert.strictEqual(
         YamlFormat.formatToString("k: 'a\\b'\n", undefined, requoteDouble),

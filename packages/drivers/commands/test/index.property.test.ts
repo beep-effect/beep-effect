@@ -1,23 +1,4 @@
-import {
-  CommandFailedError,
-  CommandOutput,
-  CommandOutputError,
-  ExecContext,
-  Launcher,
-  LocalExecError,
-  MismatchPolicy,
-  ResolvedSource,
-  ResolvedTool,
-  Tool,
-  ToolNotFoundError,
-  ToolRefusedError,
-  ToolSource,
-  ToolVersionMismatchError,
-  VersionFlag,
-  VersionJson,
-  VersionNone,
-  VersionProbe,
-} from "@beep/commands";
+import { CommandFailedError, CommandOutput, CommandOutputError } from "@beep/commands";
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -45,22 +26,7 @@ const roundTrips = <T, E>(name: string, schema: S.Codec<T, E>): void => {
 };
 
 describe("commands public barrel schema property floor", () => {
-  roundTrips("ExecContext", ExecContext);
-  roundTrips("Launcher", Launcher);
-  roundTrips("LocalExecError", LocalExecError);
   roundTrips("CommandFailedError", CommandFailedError);
   roundTrips("CommandOutput", CommandOutput);
   roundTrips("CommandOutputError", CommandOutputError);
-  roundTrips("MismatchPolicy", MismatchPolicy);
-  roundTrips("Tool", Tool);
-  roundTrips("ToolSource", ToolSource);
-  roundTrips("VersionFlag", VersionFlag);
-  roundTrips("VersionJson", VersionJson);
-  roundTrips("VersionNone", VersionNone);
-  roundTrips("VersionProbe", VersionProbe);
-  roundTrips("ResolvedSource", ResolvedSource);
-  roundTrips("ResolvedTool", ResolvedTool);
-  roundTrips("ToolNotFoundError", ToolNotFoundError);
-  roundTrips("ToolRefusedError", ToolRefusedError);
-  roundTrips("ToolVersionMismatchError", ToolVersionMismatchError);
 });

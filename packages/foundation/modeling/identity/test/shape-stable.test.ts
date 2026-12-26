@@ -43,7 +43,6 @@ const currentRootTypeOnlyNamedImports = [
 
 const currentRootRuntimeNamedImports = [
   "$AnthropicId",
-  "$ColorsId",
   "$FileProcessingId",
   "$HtmlId",
   "$HubspotId",
@@ -76,7 +75,6 @@ const currentPackagesRuntimeNamedImports = [
   "$McpKitId",
   "$ObservabilityId",
   "$OipWebId",
-  "$RdfId",
   "$RepoCliId",
   "$RepoDocgenId",
   "$RepoUtilsId",
@@ -93,7 +91,6 @@ const expectedPackageComposerIdentities = {
   $IdentityId: "@beep/identity",
   $SchemaId: "@beep/schema",
   $TextId: "@beep/text",
-  $RdfId: "@beep/rdf",
   $TypesId: "@beep/types",
   $UtilsId: "@beep/utils",
   $UiId: "@beep/ui",
@@ -103,7 +100,6 @@ const expectedPackageComposerIdentities = {
   $TestUtilsId: "@beep/test-utils",
   $SharedDomainId: "@beep/shared-domain",
   $ObservabilityId: "@beep/observability",
-  $ColorsId: "@beep/colors",
   $ChalkId: "@beep/chalk",
   $RepoDocgenId: "@beep/repo-docgen",
   $LawPracticeDomainId: "@beep/law-practice-domain",
@@ -310,7 +306,7 @@ describe("@beep/identity shape-stable harness", () => {
     const representatives = [
       IdentityPackages.$I,
       IdentityPackages.$SchemaId,
-      IdentityPackages.$RdfId.create("Classification.models").create("ClassificationPin"),
+      IdentityPackages.$TextId.create("Classification.models").create("ClassificationPin"),
       IdentityPackages.$M365McpId.create("Server"),
     ];
 
@@ -323,7 +319,7 @@ describe("@beep/identity shape-stable harness", () => {
   });
 
   it("keeps annote and annoteSchema existing record keys and values stable while allowing additions", () => {
-    const $I = IdentityPackages.$RdfId.create("Classification.models");
+    const $I = IdentityPackages.$TextId.create("Classification.models");
     const annotation = $I.annote("ClassificationPin", {
       description: "Regression model for classification pin annotations.",
     });
@@ -336,14 +332,14 @@ describe("@beep/identity shape-stable harness", () => {
 
     expectExistingAnnotationShape(
       annotation,
-      "@beep/rdf/Classification.models/ClassificationPin",
+      "@beep/text/Classification.models/ClassificationPin",
       "ClassificationPin",
       ["description"]
     );
     expect(annotation.description).toBe("Regression model for classification pin annotations.");
     expectExistingAnnotationShape(
       schemaAnnotations,
-      "@beep/rdf/Classification.models/ClassificationPinLabel",
+      "@beep/text/Classification.models/ClassificationPinLabel",
       "ClassificationPinLabel",
       ["description"]
     );
@@ -372,7 +368,7 @@ describe("@beep/identity shape-stable harness", () => {
   });
 
   it("keeps generated create-package accessor exports available", () => {
-    for (const accessorName of ["$RdfId", "$RepoCliId", "$M365McpId"]) {
+    for (const accessorName of ["$TextId", "$RepoCliId", "$M365McpId"]) {
       expect(getProperty(Identity, accessorName), `generated import { ${accessorName} }`).not.toBeUndefined();
       expect(getProperty(IdentityPackages, accessorName), `generated composers.${accessorName}`).not.toBeUndefined();
     }

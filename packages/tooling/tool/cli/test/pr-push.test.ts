@@ -2,17 +2,10 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { pushCommand } from "@beep/repo-cli/commands/Pr/Push.command";
 import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
-import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
-import * as Stdio from "effect/Stdio";
 import * as Str from "effect/String";
-import * as Terminal from "effect/Terminal";
-import * as TestConsole from "effect/testing/TestConsole";
-import { provideSpawner } from "./support/ScriptedProcess.ts";
+import { PrCliLayer, printedLines } from "./support/PrCommandTest.ts";
 import type { ScriptResult } from "@beep/commands/ScriptedSpawner";
 
 const ORIGIN = "git@github.com:beep-effect/beep-effect.git";
@@ -53,12 +46,7 @@ const pushesOf = (git: ScriptedSpawner) =>
 
 const runPush = Command.runWith(pushCommand, { version: "test" });
 
-const linesOf = (git: ScriptedSpawner, args: ReadonlyArray<string>) =>
-  runPush(args).pipe(
-    Effect.andThen(TestConsole.logLines),
-    Effect.provideServiceEffect(Console.Console, TestConsole.make),
-    provideSpawner(git)
-  );
+const linesOf = (git: ScriptedSpawner, args: ReadonlyArray<string>) => runPush(args).pipe(printedLines(git));
 
 const ACCEPTED: ReadonlyArray<{ readonly when: string; readonly answers: Answers }> = [
   { when: "origin has only that branch", answers: {} },
@@ -124,24 +112,7 @@ const FAILED: ReadonlyArray<{ readonly when: string; readonly answers: Answers; 
   },
 ];
 
-const CliLayer = Layer.mergeAll(
-  FileSystem.layerNoop({}),
-  Path.layer,
-  Stdio.layerTest({}),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void,
-    })
-  )
-);
-
-it.layer(CliLayer, { timeout: "60 seconds" })("beep push", (it) => {
+it.layer(PrCliLayer, { timeout: "60 seconds" })("beep push", (it) => {
   it.effect.each(ACCEPTED)("sends one unforced ref and prints what origin shows when $when", ({ answers }) =>
     Effect.gen(function* () {
       const git = gitWith(answers);

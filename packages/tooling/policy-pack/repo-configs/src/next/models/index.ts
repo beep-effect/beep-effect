@@ -75,32 +75,6 @@ export * from "./ExperimentalConfig.schema.ts";
  */
 export * from "./ImageConfig.schema.ts";
 /**
- * **Example** (Import PrefetchInliningConfig schema)
- *
- * ```ts
- * import { PrefetchInliningConfig } from "@beep/repo-configs/next"
- * const schema = PrefetchInliningConfig
- * console.log(schema)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./PrefetchInliningConfig.schema.ts";
-/**
- * **Example** (Import Rewrite schema)
- *
- * ```ts
- * import { Rewrite } from "@beep/repo-configs/next"
- * const schema = Rewrite
- * console.log(schema)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./Routes.schema.ts";
-/**
  * Shared Next.js config helper schemas.
  *
  * **Example** (Import SizeLimit schema)

@@ -1,12 +1,5 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import {
-  DiagnosticKeyInput,
-  diagnosticKey,
-  fingerprint,
-  ItemKey,
-  messageShape,
-  SeriesKey,
-} from "@beep/gate-report/ItemKey";
+import { DiagnosticKeyInput, diagnosticKey, fingerprint, ItemKey, messageShape } from "@beep/gate-report/ItemKey";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
@@ -122,10 +115,4 @@ describe("stable item keys: file and full name for a test; file, code or rule, a
       }),
     { arbitrary: fcRuns(200) }
   );
-
-  it("a series key carries the gate, subject, item key and branch", () => {
-    const item = ItemKey.cases.TestKey.make({ file: "src/a.test.ts", fullName: "x" });
-    const series = SeriesKey.make({ gate: "test", subject: "@beep/glob", item, branch: "main" });
-    assert.isTrue(equivalent(series.item, item));
-  });
 });

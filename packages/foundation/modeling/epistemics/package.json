@@ -1,7 +1,7 @@
 {
   "name": "@beep/epistemics",
   "version": "0.0.0",
-  "description": "Tenant-free epistemic vocabulary: claim records and logs, admission, assessments, reported confidence and intervals.",
+  "description": "Tenant-free epistemic vocabulary: claim records and logs, reported confidence and intervals.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -71,7 +71,6 @@
     "@beep/annotation": "workspace:^",
     "@beep/identity": "workspace:^",
     "@beep/jsonc": "workspace:^",
-    "@beep/rdf": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/text": "workspace:^",
     "effect": "catalog:"

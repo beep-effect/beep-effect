@@ -127,10 +127,7 @@ describe("the compliance field set is complete against the mapping (funding has 
         "bugs",
         "homepage",
       ] as const) {
-        assert.isDefined(
-          pkg[field],
-          `${field} should be modeled and populated: SbomMetadataSource.fromPackage reads it`
-        );
+        assert.isDefined(pkg[field], `${field} should be modeled and populated`);
       }
     })
   );

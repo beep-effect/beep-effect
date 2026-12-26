@@ -143,7 +143,7 @@ describe("Curie laws", () => {
 
   it("L0-1 the kept internal terms expand and contract back", () => {
     const accepted = [
-      ["annotation:Mention", "https://beep-effect.com/ns/annotation/Mention"],
+      ["practice-kg:client", "https://beep-effect.com/ns/practice-kg/client"],
       ["practice-kg:docket_family", "https://beep-effect.com/ns/practice-kg/docket_family"],
     ] as const;
     for (const [curie, iri] of accepted) {

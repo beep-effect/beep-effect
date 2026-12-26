@@ -1,7 +1,7 @@
 import { ConfigCodecError } from "@beep/config-file/ConfigCodec";
 import { ConfigDefaultPathMissingError, ConfigFile, ConfigFileWriteError } from "@beep/config-file/ConfigFile";
 import { ConfigResolver } from "@beep/config-file/ConfigResolver";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
@@ -23,7 +23,7 @@ const JsonValue = S.fromJsonString(S.Unknown);
 class AppShape extends S.Class<AppShape, { readonly brand: unique symbol }>("AppShape")({ port: S.Finite }) {}
 class AppConfig extends ConfigFile.Service<AppConfig, AppShape>()("test/WriteConfig") {}
 
-const layerFor = (host: RecordingFs, defaultPath?: string, codec: ConfigCodecShape = JsonCodec) =>
+const layerFor = (host: RecordingFs, defaultPath?: string, codec: ConfigCodecShape = JsoncCodec) =>
   ConfigFile.layer(AppConfig, {
     schema: AppShape,
     codec,
@@ -78,7 +78,7 @@ describe("ConfigFile.write", () => {
     const host = recordingFs({});
     const brokenCodec: ConfigCodecShape = {
       name: "broken",
-      parse: JsonCodec.parse,
+      parse: JsoncCodec.parse,
       stringify: () =>
         Effect.fail(ConfigCodecError.make({ codec: "broken", operation: "stringify", cause: new Error("nope") })),
     };
@@ -243,7 +243,7 @@ describe("ConfigFile.layer with an empty resolver chain", () => {
     const host = recordingFs({});
     const writeOnlyLayer = ConfigFile.layer(AppConfig, {
       schema: AppShape,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       resolvers: [],
       strategy: MergeStrategy.firstMatch<AppShape>(),
       defaultPath: Effect.succeed("/write-only/.apprc"),
@@ -285,7 +285,7 @@ describe("ConfigFile.update — concurrency", () => {
     const host = yieldingFs({ "/app/.apprc": `{"port":0}` });
     const layer = ConfigFile.layer(AppConfig, {
       schema: AppShape,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       resolvers: [ConfigResolver.explicitPath("/app/.apprc")],
       strategy: MergeStrategy.firstMatch<AppShape>(),
       defaultPath: Effect.succeed("/app/.apprc"),

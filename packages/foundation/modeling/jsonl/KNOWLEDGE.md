@@ -6,6 +6,9 @@ Relative `okf/...` links refer to that checkout, as do upstream paths such as
 this package (`@beep/jsonl`) keeps its source in `src/` and its tests in `test/`.
 Content is carried verbatim; port decisions live in README.md → Port notes, not here.
 
+This package carries only the modules that its README names. The notes below describe the whole
+upstream package.
+
 ---
 <!-- packages/jsonl/CLAUDE.md -->
 # CLAUDE.md — @effected/jsonl

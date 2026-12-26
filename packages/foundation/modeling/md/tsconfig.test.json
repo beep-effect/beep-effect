@@ -24,13 +24,7 @@
       "path": "../jsonc/tsconfig.json"
     },
     {
-      "path": "../markdown/tsconfig.json"
-    },
-    {
       "path": "../schema/tsconfig.json"
-    },
-    {
-      "path": "../text/tsconfig.json"
     },
     {
       "path": "../utils/tsconfig.json"

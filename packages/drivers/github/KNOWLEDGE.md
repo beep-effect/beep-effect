@@ -2,49 +2,46 @@
 
 Provenance: ~/YeeBois/references/effect/effected @ af7566a9da2eff169cb74955efcc5ede1e5de9f8; files listed below.
 Relative `okf/...` and `../../packages/...` links refer to that checkout. Content is carried
-verbatim; port decisions live in README.md → Port notes, not here. Upstream `packages/github/src/`
+verbatim, without the passages on modules this package does not carry; port decisions live in README.md → Port notes, not here. Upstream `packages/github/src/`
 is this package's `src/` (`packages/drivers/github/src/`, with `src/internal/` unchanged), and
 upstream `packages/github/__test__/` is `packages/drivers/github/test/`. Upstream `pnpm` commands
 map to this repository's package scripts: `bun run test`, `bun run check` and
 `bun run beep quality package-verify @beep/github`. Upstream package names map the same way:
 upstream `@effected/github` is this package, `@beep/github`, `@effected/semver` is `@beep/semver`,
 `@effected/git` is `@beep/git` and `@effected/commands` is `@beep/commands`. Upstream
-`@effected/github-references` has no counterpart here. Two upstream facts below do not hold here:
-the nonce hash is `blake2b` from `@noble/hashes` rather than `blakejs`, so the default-import
-interop rule for `blakejs` does not apply; and this package has no issue-reference re-export, which
-`okf/decisions/github-compat-re-export-droppable.md` describes.
+`@effected/github-references` has no counterpart here. One upstream fact below does not hold here:
+this package has no issue-reference re-export, which
+`okf/decisions/github-compat-re-export-droppable.md` describes. The passages on modules this
+package does not carry are left out.
 
 ---
 <!-- packages/github/CLAUDE.md -->
 # CLAUDE.md — @effected/github
 
 Typed GitHub REST and GraphQL over octokit's core request surface, with App
-auth, one resource service per GitHub noun, and the configuration-write half.
+auth and one resource service per GitHub noun.
 **Integrated tier** — it owns the octokit runtime so nothing downstream has to.
 
 Durable knowledge lives in the bundle, not here. Start at
 `okf/modules/github.md` and load the child a task needs:
 
 - `okf/modules/github.md` — Load when: starting any work here. Tier and
-  dependency table, why `@octokit/rest` / `@octokit/auth-app` are absent and
-  the crypto pair is confined, the measured bundle-reachability invariant,
+  dependency table, why `@octokit/rest` / `@octokit/auth-app` are absent, the
+  measured bundle-reachability invariant,
   module topology, the per-call `Repo` coordinate, Actions decoupling, the
   test harnesses and the fixture client's contract.
 - `okf/interfaces/github-rest-client.md` — Load when: adding or changing a
-  REST call, the route table, `requestDecoded`, `repositoryPatch`, resource
-  id narrowing, or pagination.
+  REST call, the route table, `requestDecoded`, resource id narrowing, or
+  pagination.
 - `okf/interfaces/github-errors-and-retry.md` — Load when: touching the
   error taxonomy, classification or the retry policy.
 - `okf/interfaces/github-app-auth.md` — Load when: working on GitHub App
   auth, the token lifecycle, bot identity and signoff, or the
   Actions-runtime seam.
 - `okf/interfaces/github-resources.md` — Load when: changing a resource
-  service, an upsert, a projection, a normalising write or the
-  configuration-write six.
+  service, an upsert, a projection or a normalising write.
 - `okf/interfaces/github-graphql.md` — Load when: adding a typed GraphQL
   document or changing response decoding.
-- `okf/gotchas/branch-reset-closes-pull-request.md` — Load when: composing
-  `GitBranch.upsert` with `GitCommit.commitFiles`.
 - `okf/gotchas/repaired-fixtures-go-green-on-impossible-state.md` — Load
   when: a source change moves a call to a new route and the fixture suites
   die with `no fixture for`.
@@ -66,10 +63,8 @@ Durable knowledge lives in the bundle, not here. Start at
   (`__test__/fixtures.ts`); every service ships `makeTest` / `layerTest`.
 - Read `__test__/reachability.test.ts` before adding any import between
   `src/` modules or any dependency: it pins the import graph the bundle's
-  reachability table describes, that every `src/` module is re-exported from
-  `src/index.ts`, and that `RepositorySecret` alone reaches the crypto pair.
-- Import `blakejs` as a default import only, and keep `internal/crypto.ts`
-  imported by `RepositorySecret` and nothing else.
+  reachability table describes, and that every `src/` module is re-exported
+  from `src/index.ts`.
 - Wrap a `static readonly layer` factory in an arrow; classify status codes
   only in `GitHubError.fromOctokit`; narrow ids only through
   `internal/ids.ts`; paginate every list read.
@@ -107,9 +102,8 @@ Three properties define the package:
    returned data from the route literal alone — see
    [the REST client interface](../interfaces/github-rest-client.md).
 2. **A light consumer cannot reach a heavy engine.** The client, the repo
-   coordinate and most resource services import only octokit core and its
-   paginator; the JWT signer and the sealed-box crypto pair are each confined
-   to one module. See [Bundle reachability](#bundle-reachability).
+   coordinate and the resource services import only octokit core and its
+   paginator; the JWT signer is confined to one module. See [Bundle reachability](#bundle-reachability).
 3. **Errors are sized to what consumers read**: a reason string, a status, an
    operation name and a structural `kind` — see
    [errors and retry](../interfaces/github-errors-and-retry.md).
@@ -131,9 +125,7 @@ The contract lives in five child interfaces:
   the token lifecycle, and the seam `@effected/github-actions` builds its
   bridge on.
 - [The resource services](../interfaces/github-resources.md) — what each
-  resource owns: upserts, say-once semantics, projections, the
-  configuration-write half, the permission comparator, and attestation
-  metadata.
+  resource owns: upserts, projections and the permission comparator.
 - [GraphQL](../interfaces/github-graphql.md) — typed documents and which of
   them this package owns.
 
@@ -152,21 +144,7 @@ package named for it.
 | `@octokit/plugin-paginate-rest` | the composable paginator over a bare core instance, plus the type that statically rejects paginating a non-paginating route |
 | `@octokit/types` | the generated endpoint map; ships no JavaScript — types only |
 | `universal-github-app-jwt` | signs the App JWT; zero dependencies |
-| `tweetnacl` + `blakejs` | the libsodium sealed box GitHub's secrets API requires, reachable only from `RepositorySecret` |
-| `@effected/semver` (`workspace:^`) | semver-aware tag selection; pure tier, so the edge is free |
 | `@effected/github-references` (`workspace:^`) | the compat re-export of six issue-reference names — see [`github-references`](github-references.md) |
-
-**The crypto pair is not a free-hand choice, and `node:crypto` is not an
-alternative.** A sealed box is `crypto_box` under an ephemeral keypair with a
-nonce derived as `blake2b(ephemeral_pk ‖ recipient_pk, 24)`
-(`packages/github/src/internal/crypto.ts`); Node ships neither X25519
-`crypto_box` nor blake2b, so the choice was these two leaves or a full
-libsodium build. Treat a third non-octokit dependency added here as a fresh
-decision, not a free ride on this one. `blakejs`'s `blake2b` must be imported
-as a default import: Node's `cjs-module-lexer` detects `blake2b` as a named
-export and not its nine siblings, so a named import works for one function
-and throws for its neighbour at runtime after a clean build
-(`packages/github/src/internal/crypto.ts:5-13`).
 
 `@octokit/rest` and `@octokit/auth-app` are deliberately absent and must not
 be reintroduced. `@octokit/rest` bundles a request-log plugin this package
@@ -184,9 +162,8 @@ The tree-shakability invariant is measured:
 
 | A consumer that imports… | links | does **not** link |
 | --- | --- | --- |
-| the client, the repo coordinate, the route vocabulary, any resource service but `RepositorySecret` | octokit core and the paginator | the JWT signer, the crypto pair |
-| the App service or its client layer | the above plus the JWT signer | the crypto pair |
-| `RepositorySecret` | the above plus `tweetnacl` and `blakejs` | the JWT signer |
+| the client, the repo coordinate, the route vocabulary, any resource service | octokit core and the paginator | the JWT signer |
+| the App service or its client layer | the above plus the JWT signer | |
 | the pure classes | nothing but `effect` | all octokit |
 
 Three mechanisms carry it:
@@ -213,8 +190,7 @@ This invariant gets a test rather than a promise:
 `packages/github/__test__/reachability.test.ts` walks the runtime import
 graph of `src` statically (type-only imports skipped, since they are erased),
 asserting the token-only client does not reach the JWT signer and that the
-App module does, and that `RepositorySecret` reaches the crypto pair while no
-other resource service does. It constrains the import graph, not the
+App module does. It constrains the import graph, not the
 resolver graph: the claim is "no edge exists, so a tree-shaking bundler can
 drop it," not "it is absent from any particular consumer's bundle."
 
@@ -224,7 +200,7 @@ Module-per-concept, no barrels, `src/index.ts` re-exports only. `src/` holds
 the route vocabulary and the client, the App module, the repo coordinate,
 resilience, GraphQL, one module per resource service, and the pure permission
 comparator; `src/internal/` holds the octokit factory, the pagination
-engine, the crypto leaf, the id funnel and header parsing.
+engine, the id funnel and header parsing.
 
 Repository settings live on `GitHubRepository`, not in a service of their
 own, because the endpoint a settings service would want is one
@@ -285,19 +261,9 @@ runnable anywhere.
 
 ## Shared vocabulary
 
-- **One canonical semver model.** `@effected/semver` is pure tier, so the
-  edge is free, and returning a real semver value is what lets a consumer
-  compare tags without re-parsing.
-- **The repo reference, pull-request info, installation tokens and
-  release data are canonical here**, and
-  `@effected/github-actions` consumes rather than duplicates them.
-- **A digest is a small deliberate duplication.** An attestation subject
-  digest and a lockfile integrity hash are different concepts wearing
-  similar clothes, and taking a dependency edge across a seam to share a
-  branded string is not worth it; this package declares its own.
-- **The release-tag format authority stays in `@effected/workspaces`.** This
-  package's tag-name-to-version extraction is a parsing convention, not the
-  tag-format authority.
+- **The repo reference, pull-request info and installation tokens are
+  canonical here**, and `@effected/github-actions` consumes rather than
+  duplicates them.
 
 ## Testing
 
@@ -369,7 +335,6 @@ error at import time while typechecking clean
   grammar and the compat re-export back into this package.
 - [why `github` owns the octokit runtime](../decisions/github-owns-octokit-runtime.md)
 - [the GraphQL schema is not owned here](../limitations/github-graphql-schema-not-owned.md)
-- [branch reset closes an open pull request](../gotchas/branch-reset-closes-pull-request.md)
 - [repaired fixtures go green on an impossible state](../gotchas/repaired-fixtures-go-green-on-impossible-state.md)
 - [the compat re-export is droppable](../decisions/github-compat-re-export-droppable.md)
 - [the github-split program](../glossary/github-split.md)
@@ -434,23 +399,6 @@ Two narrowings against octokit's own surface are deliberate:
 There is no `operation: string` parameter: the route names the endpoint and
 the span carries it.
 
-### `repositoryPatch` owns the cast consumers were writing
-
-`RepositoryPatch` is octokit's generated parameter type, and octokit spells
-an optional field as `has_issues?: boolean` — not `has_issues?: boolean |
-undefined`. Under `exactOptionalPropertyTypes` (on in this repo's tsconfig
-base), a `Partial<T>` assembled from a consumer's own settings schema does
-not assign to `RepositoryPatch` at all, so every consumer applying "only
-what the user configured" was writing the same `as`.
-
-`RepositoryPatchDraft` is a shape with every field optional and explicitly
-`undefined`-able, and `repositoryPatch(draft)` narrows it by dropping keys
-whose value is `undefined` — `PATCH` reads an absent field as "leave it
-alone," while an explicit `null` or `undefined` is a value. A key-by-key loop
-still defeats TypeScript's correlation between two indexed accesses over a
-union key, so this residual limitation is recorded rather than fixed: build
-the draft as a literal where possible.
-
 ### Resource ids come off the wire as `number | bigint`
 
 `@octokit/types` v17 widened every GitHub resource id to `number | bigint`,
@@ -459,8 +407,7 @@ stays `id: number`: REST payloads arrive through `JSON.parse`, which never
 yields a bigint, so the union is a claim about a future that has not
 happened. One internal leaf, `packages/github/src/internal/ids.ts`, narrows
 it, and every response-mapping site that reads an id goes through it — the
-comment record, the App identity's user id, the
-issue-comment writes. A new mapping site adds a call to that funnel, never a
+comment record, the App identity's user id. A new mapping site adds a call to that funnel, never a
 cast. If GitHub ever crosses 2^53, the coercion is not the fix: the `id:
 number` fields on the record classes would need redesigning, and the funnel
 is where that would show up.
@@ -469,10 +416,7 @@ is where that would show up.
 
 A route GitHub does not document in its OpenAPI schema, or one whose live
 shape differs from it, goes through a decoding request that takes a
-**mandatory** schema. Two real cases: release-asset upload (omitted by
-octokit's generator because it takes a raw binary body on the upload host)
-and the attestation reads (a pinned API version, so the live contract
-differs from the description).
+**mandatory** schema.
 
 A hand-written route owns its query parameters in the template. Outside the
 generated map, nothing tells octokit that a given parameter is a query
@@ -835,9 +779,8 @@ generated:
 # @effected/github resource services
 
 The resource services are the package's domain half: one context service per
-GitHub noun a consumer needs typed — repositories, git objects, issues and
-pull requests, releases, and the configuration surfaces a fleet
-writes — each turning a set of endpoints into an operation stated once. The
+GitHub noun a consumer needs typed — repositories, contents, pull requests
+and review threads — each turning a set of endpoints into an operation stated once. The
 module names in `packages/github/src/` are the authority on which nouns
 exist; an endpoint earns a resource method when a consumer needs it typed,
 and everything else stays reachable through the typed request surface.
@@ -856,79 +799,19 @@ package-wide framing is in [the `github` module](../modules/github.md).
 Without a structured "already exists" discriminant, a consumer distinguishes
 "someone else created it" from a real failure with a check-then-create-then-fetch
 preamble — up to four round trips for one intent — or by string-matching the
-message. `GitBranch.upsert` and `GitTag.upsert` are the answer: create, and
-on an already-exists failure force-update. One round trip in the common
-case, two in the raced one, and the recovery still resets rather than
-inheriting a branch a concurrent creator rooted elsewhere. Prefer the upsert
-over catching the discriminant yourself.
+message. `PullRequest.upsert` and `PullRequestComment.upsert` are the
+answer. Prefer the upsert over catching the discriminant yourself.
 
 Absence is not an error: an existence check degrades a not-found to `false`,
 and the option-returning read variants degrade it to none.
 
-## Say-once is a different idempotence from say-again
-
-`GitHubIssue.commentOnce` posts a marked comment once, and never edits it:
-find the marker, or create it. The guarantee is idempotence across
-sequential invocations — a re-run workflow, the motivating case — not mutual
-exclusion across concurrent ones. It is the counterpart to
-`PullRequestComment.upsert`, not a variant of it: an upsert edits in place,
-which is right for a status comment that must converge on the current truth,
-while a one-time announcement — "this shipped in release X" on the issue it
-closed — must never be rewritten, since an edit either restates a fact that
-was true when it was said, or re-notifies everyone watching.
-
-The marker is the existence check, appended to the body in exactly the
-spelling `upsert` uses, so a comment either member writes stays findable by
-the other. `isCrossReferencedBy` is the obvious wrong guess: an issue
-reached through `linkedIssues` is cross-referenced by construction, from the
-moment the pull request named it, so the check is `true` before anything has
-been said — only the marker answers "have I commented yet?". The lookup
-paginates, for the same reason every list read on this package does: a
-first-page-only check on a busy issue finds no marker and announces again.
-
-The remaining race is named rather than implied away: GitHub offers no
-conditional create, so two runs that both miss the marker both post. The
-window is a page read wide and the failure is one duplicate comment,
-documented on the member rather than papered over — a caller who needs
-mutual exclusion must serialize externally. The result value is a
-`CommentOnceResult` carrying `wrote` and the comment either way, so a caller
-can report "already announced" without a second read.
-
-## The hazard that costs production data
-
-Never spell a rebase as an upsert to the target head followed by a commit.
-Each call is correct and each is documented; the hazard is in their
-sequence. Resetting a release branch to its base makes an open pull request
-from that branch have an empty diff, and GitHub auto-closes a pull request
-in that state — see
-[branch reset closes an open pull request](../gotchas/branch-reset-closes-pull-request.md).
-
-The correct spelling is one operation with no observable intermediate state:
-read the target commit for its tree, create a tree on it, create a commit
-with the target as parent, then upsert once to the finished sha. The branch
-never rests on the bare target head, so no pull request is ever momentarily
-empty. No API changed to fix this: the members needed to compose it
-correctly already existed. What was missing was the warning, so both
-members' documentation carries it.
-
 ## Projections that replace consumer code
 
-- **A commit read returning its tree sha.** Consumers reach for a commit
-  purely to get a tree for the Git Data API; the projection drops a whole
-  client requirement out of the consumer's function signature.
 - **Repository settings as a faithful projection plus narrow accessors.**
   Consumers hit the same endpoint for different subsets — the full settings
   block, the default branch, the node id — so both the full projection and
   narrow accessors exist. All of it lives on `GitHubRepository`, which
   already owns the route.
-- **Semver-aware tag selection.** Returning tag strings forces a consumer
-  into an effect per parse and per comparison to find its latest release.
-  Here parsing and comparison are the sync primitives `@effected/semver`
-  already exports, so the whole selection is one pass over the page stream
-  with no effect round trips. The tag-name-to-version convention is
-  documented and pluggable — the default strips a leading `v` and takes the
-  substring after the last `@` — with an override for anything else, and
-  prereleases excluded unless asked for.
 - **Associated pull requests, named for what they answer.** A method a
   consumer cannot find gets a cast instead, which is a discoverability
   failure as much as a typing one.
@@ -936,16 +819,11 @@ members' documentation carries it.
 ## Shapes corrected against the domain rather than against fixtures
 
 - **A file list answers with typed entries, not paths** — path and status,
-  plus line counts and any pre-rename path, the same projection the
-  commit-diff read returns, because GitHub answers both endpoints with the
-  same wire shape.
+  plus line counts and any pre-rename path.
 - **Head and base shas are required fields.** GitHub always reports both.
   Whether a pull request has merged is likewise a fact GitHub always
   reports, so it is a real option rather than an optional key, and the
   projection constructs that option rather than decoding one.
-- **A commit summary carries its parents**, required — empty for a root
-  commit, two or more for a merge — so "which commit did this come from"
-  never needs a raw route.
 - **A content read keeps all three of its guards**: reject a directory
   listing, reject a non-file type, and reject any encoding other than
   base64, because an over-size file comes back with a different encoding
@@ -956,29 +834,9 @@ members' documentation carries it.
 - **Auto-merge is an explicit method**, not an option that fired a mutation
   from a tap after create or update, which is how a failure could surface
   from a call that had already succeeded.
-- **A poll-to-completion loop has no sentinel error.** The loop repeats with
-  a predicate over the success value and a genuine timeout fails as an
-  ordinary rejected error, rather than encoding "not done yet" as an error
-  value.
 
-## The configuration-write half
+## Repository settings writes
 
-Secrets, variables, rulesets, deployment environments, security features and
-CodeQL default setup write a repository's configuration, repeatedly, across
-a fleet — a different kind of surface from the read-and-report services.
-
-- **A repository-scoped write must never be able to reach an organization's
-  object.** `GET /repos/{owner}/{repo}/rulesets` returns rulesets inherited
-  from the organization alongside the repository's own, indistinguishable
-  without `source_type`. `upsert` filters on `source_type` before matching:
-  when a listing mixes scopes, the scope discriminant is not an optional
-  field of the projection, it is the projection's reason for existing.
-- **A truncated list read is worse than a failed one, because it looks
-  complete.** Secrets, variables, rulesets, environments and the workflow
-  listing all paginate: a cleanup policy deleting undeclared resources
-  seeing a subset, or a ruleset upsert's existence check missing an existing
-  ruleset past page one and creating a duplicate instead of updating, are
-  both wrong decisions rather than missing data.
 - **A normaliser must also accept the form its own parameter type
   declares.** `GitHubRepository.updateSettings` wraps a bare `"enabled"` in
   `security_and_analysis` into the `{ status }` form GitHub requires, and
@@ -992,18 +850,6 @@ a fleet — a different kind of surface from the read-and-report services.
   GraphQL keys that actually went out, in the caller's own names — which
   diverge from the input exactly when preparation drops a field GitHub
   would reject.
-- **Secret writes carry the sealed box, and it is not optional.** GitHub's
-  secrets API accepts only libsodium sealed-box ciphertext.
-  `packages/github/src/internal/crypto.ts` carries the algorithm's own trap:
-  both the concatenation order and the 24-byte nonce length are fixed by
-  libsodium, and getting either wrong produces a box GitHub accepts and
-  cannot decrypt.
-- **A workflow listing belongs on the service that already owns the route
-  family.** `WorkflowDispatch.list` reports GitHub's state string without
-  interpreting it — whether a disabled workflow counts is a server-side
-  rule this package cannot test — and a repository with no workflows
-  answers with an empty array, so absence stays distinguishable from being
-  unable to ask.
 
 ## The permission comparator is not a service
 
@@ -1014,27 +860,10 @@ need a whole-behaviour test double reimplementing the entire ranking; as a
 pure class it needs none. There is no "warn on over-permission" member: the
 comparison returns the extras and the caller decides what to log.
 
-## Attestation and artifact metadata
-
-Attestation upload and listing are the REST half of a three-way split —
-SBOM and statement assembly are `@beep/sbom`'s, signing is the effected lab
-signer's, and the mint-sign-build-attest
-pipeline is consumer composition. Two behaviours are deliberate: the pinned
-API version, which is why this surface uses the decoding request with an
-owned schema rather than a generated response type, and two distinct
-statuses both meaning "no attestations", degraded to an empty list.
-
-Artifact metadata's endpoint is org-scoped rather than repository-scoped,
-and the organization is nonetheless resolved from the repo coordinate's
-owner like every other resource, rather than taken as a positional
-argument — the scoped override covers the cross-org case exactly as it
-covers the cross-repository one.
-
 ## One internal projection stays internal
 
 The raw wire shape a file list decodes from is exported from its own
-module — shared between the two endpoints that answer with it — but
-deliberately not from the entry point, because it is octokit's vocabulary
+module but deliberately not from the entry point, because it is octokit's vocabulary
 rather than this package's. The typed entry is the public type; the raw
 shape is how it gets built.
 
@@ -1099,9 +928,7 @@ structurally there is nothing left for it to do.
 The rule that sorts documents between the kit and its consumers:
 
 - **A document whose subject is a GitHub primitive this package already
-  models is owned here** — linked issues, cross-reference timeline probes,
-  creating a branch linked to an issue (which has no REST equivalent, and is
-  the clearest case for owning a document at all), and enabling or disabling
+  models is owned here** — review threads, and enabling or disabling
   auto-merge behind
   [the resource method](github-resources.md#shapes-corrected-against-the-domain-rather-than-against-fixtures).
 - **A document that merely happens to be spelled in GraphQL has no place
@@ -1119,69 +946,6 @@ The rule that sorts documents between the kit and its consumers:
 Where two spellings of one owned document exist, the strict superset wins
 and the resource method exposes its extra filter rather than shipping two
 documents.
-
-
----
-<!-- okf/gotchas/branch-reset-closes-pull-request.md -->
----
-type: Gotcha
-title: Resetting a branch to its pull request's base closes that pull request
-description: GitBranch.upsert's reset path makes a branch's head equal its pull request's base, and GitHub auto-closes any pull request whose diff goes empty as a result — even when a follow-up commit was already planned to re-add content.
-status: stable
-resource: ../../packages/github/src/GitBranch.ts
-stale_after: "2027-03-13T00:00:00Z"
-tags:
-  - dx
-generated:
-  by: "okfit/claude-code"
-  at: 2026-09-13T05:33:04Z
-  body_sha256: 6375701b67552d797f3d5698eb9228f5fab97bbe52f925a93ebe5b8a51498403
----
-
-# Resetting a branch to its pull request's base closes that pull request
-
-## What a reader sees
-
-Code calls `GitBranch.upsert(branch, targetHead)` to reset an existing
-branch to a target commit — say, back to `main`'s current head — intending
-to follow it a few seconds later with a new commit that re-adds content.
-The reset call succeeds. Shortly after, the branch's open pull request
-shows as closed, with no error reported anywhere in the calling code.
-
-## What they would wrongly conclude
-
-That the pull request closed for an unrelated reason, or that something
-external interfered, since the reset call itself reported success and the
-plan to re-add content immediately afterward seemed to make the closure
-window irrelevant.
-
-## What is actually true
-
-A reset is observable, and GitHub's own pull-request lifecycle reacts to
-it. `upsert(branch, targetHead)` resets rather than inheriting a branch a
-concurrent creator rooted somewhere else — the correct recovery semantics
-for a race — but when that reset target equals the pull request's base,
-the branch's head becomes equal to its base, and GitHub auto-closes any
-pull request whose diff is empty at that moment. This happened in
-practice: a consumer ran `upsert(releaseBranch, mainHead)` intending to
-re-add content with a commit roughly three seconds later, and GitHub
-closed the open release pull request inside that window while the overall
-run still reported success — the closure landed silently in a gap between
-two calls that each succeeded individually.
-
-## The check
-
-Treat any `GitBranch.upsert` call whose target head could equal an open
-pull request's base as capable of closing that pull request, regardless
-of how quickly a follow-up commit is planned. Where the branch must stay
-open across a reset-then-recommit sequence, reopen the pull request
-explicitly after the follow-up commit lands, or restructure the sequence
-so the branch's diff against its base is never empty at any point GitHub
-observes it.[^git-branch]
-
-[^git-branch]: `packages/github/src/GitBranch.ts:50-70` — the `upsert`
-    doc comment states the reset-then-auto-close mechanism and the
-    ~3-second race window a real consumer hit.
 
 
 ---
@@ -1260,7 +1024,7 @@ fixture client's contract.
 ---
 type: Decision
 title: "@effected/github owns the octokit runtime"
-description: Why the octokit client and the sealed-box crypto pair live in @effected/github rather than being pushed to consumers.
+description: Why the octokit client lives in @effected/github rather than being pushed to consumers.
 status: draft
 tags: [architecture, bundle]
 generated:
@@ -1283,13 +1047,7 @@ concern every consumer of the kit needs, typed, at least once.
 ## Decision
 
 `@effected/github` carries the octokit runtime — `@octokit/core`,
-`@octokit/plugin-paginate-rest`, `@octokit/types` — plus the two
-non-octokit runtime dependencies a sealed box requires: `tweetnacl` and
-`blakejs`. A sealed box is `crypto_box` under an ephemeral keypair with a
-nonce derived as `blake2b(ephemeral_pk ‖ recipient_pk, 24)`
-(`packages/github/src/internal/crypto.ts`); Node ships neither X25519
-`crypto_box` nor blake2b, so the alternative was a full libsodium build, not
-`node:crypto`. `universal-github-app-jwt` signs the App JWT and is the same
+`@octokit/plugin-paginate-rest`, `@octokit/types`. `universal-github-app-jwt` signs the App JWT and is the same
 zero-dependency leaf the official GitHub auth package uses internally.
 
 This makes `@effected/github` integrated tier by the kit's dependency
@@ -1298,11 +1056,8 @@ accepted rather than fought, because the alternative — pushing octokit
 itself, or a hand-rolled REST client, onto every consumer — is exactly the
 duplication a kit exists to end.
 
-The tier does not move when the crypto pair is added on top of the octokit
-edge, because the package is already integrated and nothing depends on it
-but `@effected/github-actions`, itself integrated. A third non-octokit
-runtime dependency added here must be treated as a fresh decision rather
-than a free ride on this one.
+A second non-octokit runtime dependency added here must be treated as a
+fresh decision rather than a free ride on this one.
 
 ## Alternatives rejected
 
@@ -1316,16 +1071,12 @@ than a free ride on this one.
   user-auth factory, making hundreds of kilobytes of OAuth app, user and
   device-flow machinery reachable from a package that only ever mints
   installation tokens.
-- **A full libsodium build**, in place of `tweetnacl` + `blakejs`, for the
-  sealed box. Rejected as unnecessary weight for the single algorithm
-  actually needed.
 
 ## Consequences
 
 `@effected/github` must maintain the bundle-reachability invariant that
-keeps the JWT signer and the crypto pair confined to the modules that
-actually need them (`GitHubApp.ts`, `RepositorySecret.ts`), so that a
-token-only REST consumer never pays for either — see
+keeps the JWT signer confined to the module that actually needs it
+(`GitHubApp.ts`), so that a token-only REST consumer never pays for it — see
 [bundle reachability](../modules/github.md#bundle-reachability). A
 consumer that wants none of octokit at all — only the pure permission
 comparator, or the extracted issue-reference grammar — reaches for the

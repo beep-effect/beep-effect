@@ -1,7 +1,7 @@
 {
   "name": "@beep/public-site",
   "version": "0.0.0",
-  "description": "Public origin and reserved site routes for beep-effect.com",
+  "description": "Public origin of beep-effect.com",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -63,7 +63,6 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/schema": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {

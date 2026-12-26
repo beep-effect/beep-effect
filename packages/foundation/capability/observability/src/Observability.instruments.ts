@@ -28,12 +28,9 @@ const owner = PackageName.make("@beep/observability");
  *
  * **Details**
  *
- * The catalog enrichment layer counts three refusals:
- * `attribute-not-allowed` for an attribute whose key is not allowed on spans
- * at the `shape-only` tier, `stamped-key-override` for an attempt to set a key
- * the layer stamps itself, and `span-event-dropped` for a span event dropped
- * at the `shape-only` tier. The strict-tier gate (`@beep/observability/strict`)
- * adds one tag per thing it drops or rewrites: a span whose name is not a tool
+ * The strict-tier gate (`@beep/observability/strict`) counts one tag per
+ * thing it drops or rewrites: a span attribute whose key is not allowed at the
+ * `shape-only` tier, a span event, a span whose name is not a tool
  * id, a span link, a span status message, a log record, an input resource it
  * replaced, a metric or series whose name or kind is not allowed, a metric
  * point carrying a key or value that is not allowed, a raw histogram
@@ -58,7 +55,6 @@ const owner = PackageName.make("@beep/observability");
  */
 export const TelemetryRefusalTag = LiteralKit([
   "attribute-not-allowed",
-  "stamped-key-override",
   "span-event-dropped",
   "span-name-not-allowed",
   "span-link-dropped",

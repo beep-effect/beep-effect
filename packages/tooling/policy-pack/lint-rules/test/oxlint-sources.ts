@@ -158,7 +158,7 @@ export const OXLINT_SOURCES: {
       },
       {
         scenario: "A value of the same name that is no exported schema, and an extended type, are no excuse.",
-        count: 4,
+        count: 5,
         filename: DOMAIN_MODEL_PATH,
         source: lines(
           `export interface Widget { readonly id: string }`,
@@ -168,6 +168,8 @@ export const OXLINT_SOURCES: {
           `export interface Bare { readonly id: string }`,
           `export class Bare {}`,
           `export interface Extended extends Widget {}`,
+          `export interface Taken { readonly id: string }`,
+          `export const { Taken } = S.Struct({ Taken: S.String }).fields;`,
           `export let Pending: string;`
         ),
       },
@@ -719,6 +721,20 @@ export const OXLINT_SOURCES: {
         filename: "other.test.ts",
         source: lines(`import { runPromise } from "./runner.ts";`, `export const a = runPromise(program);`),
       },
+      {
+        scenario: "A parameter or variable that hides the imported runner is not a runner.",
+        count: 0,
+        filename: "hidden.test.ts",
+        source: lines(
+          `import { runSync as run } from "effect/Effect";`,
+          `import * as Effect from "effect/Effect";`,
+          `export const invoke = (run: () => number) => run();`,
+          `export const local = (host: Host) => {`,
+          `  const Effect = host.effects;`,
+          `  return () => Effect.runSync(program);`,
+          `};`
+        ),
+      },
     ],
   },
 
@@ -790,11 +806,6 @@ export const OXLINT_SOURCES: {
       },
       { count: 0, filename: "packages/demo/test/example.test.ts", source: `process.exit(1);` },
       { count: 0, filename: "packages/demo/src/fixture.js", source: `process.exit(1);` },
-      {
-        count: 0,
-        filename: "packages/foundation/capability/observability/src/server/ErrorReporting.ts",
-        source: `globalThis.process.stderr.write("synchronous reporter");`,
-      },
       {
         count: 0,
         filename: "packages/tooling/tool/cli/src/bin-main.ts",

@@ -1,7 +1,7 @@
 {
   "name": "@beep/github-actions",
   "version": "0.0.0",
-  "description": "The GitHub Actions runtime for Effect: env, inputs, outputs, state, logging, cache, artifacts, blob storage, OIDC and the token bridge.",
+  "description": "The GitHub Actions runner for Effect: the runner environment, step outputs, exported variables, the job summary and log masks.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -59,22 +59,12 @@
     }
   },
   "dependencies": {
-    "@azure/storage-blob": "catalog:",
-    "@beep/github": "workspace:^",
     "@beep/github-commands": "workspace:^",
-    "@beep/glob": "workspace:^",
     "@beep/identity": "workspace:^",
-    "@beep/npm-spec": "workspace:^",
-    "@beep/sbom": "workspace:^",
-    "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
-    "@beep/walker": "workspace:^",
-    "@effect/platform-node": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@azure/core-http-compat": "catalog:",
-    "@azure/core-rest-pipeline": "catalog:",
     "@beep/fc-runs": "workspace:^",
     "@beep/memfs": "workspace:^",
     "@beep/test-utils": "workspace:^",

@@ -19,10 +19,10 @@ import * as HashSet from "effect/HashSet";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { GitOptions } from "../Git.models.ts";
 import { GitCommand } from "../GitCommand.ts";
 import { runClassified } from "./classification.ts";
 import { BASE_ENV, OPENSSH_VARIANTS, sshEnv } from "./sshEnvironment.ts";
+import type { GitOptions } from "../Git.models.ts";
 import type { GitInvocation } from "../GitCommand.ts";
 import type { ClassifiedFor, ClassifyKind, RunFor } from "./classification.ts";
 
@@ -57,10 +57,11 @@ const isNonBlank = (value: string): boolean => Str.isNonEmpty(Str.trim(value));
  * **Example** (Select a bound local runner)
  *
  * ```ts import.meta.vitest name="Select a bound local runner"
- * import { make } from "@beep/git/internal/execution";
+ * import { GitOptions } from "@beep/git/Git";
+ * import { makeWith } from "@beep/git/internal/execution";
  * import * as Effect from "effect/Effect";
  *
- * const local = Effect.map(make, (execution) => execution.runFor);
+ * const local = Effect.map(makeWith(GitOptions.make({})), (execution) => execution.runFor);
  * Effect.isEffect(local) // => true
  * ```
  *
@@ -169,23 +170,3 @@ export const makeWith = Effect.fnUntraced(function* (options: GitOptions) {
   const execution: Execution = { runFor, runForNetwork };
   return execution;
 });
-
-/**
- * {@link makeWith} under the default {@link GitOptions}: a 16 MiB per-stream
- * output ceiling and a 30 s per-run timeout.
- *
- * **Example** (Describe execution construction)
- *
- * ```ts import.meta.vitest name="Describe execution construction"
- * import { make } from "@beep/git/internal/execution";
- * import * as Effect from "effect/Effect";
- *
- * Effect.isEffect(make) // => true
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const make: Effect.Effect<Execution, never, ChildProcessSpawner.ChildProcessSpawner> = makeWith(
-  GitOptions.make({})
-);

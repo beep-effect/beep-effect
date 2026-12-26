@@ -177,7 +177,7 @@ describe("block pass", () => {
       assert.strictEqual(
         sliceOf(source, code),
         "    foo",
-        "the span keeps the four indent columns (mdast-util's convention, pinned by the interop corpus) and drops trailing blanks"
+        "the span keeps the four indent columns (mdast-util's convention) and drops trailing blanks"
       );
       assert.strictEqual(code?.type === "code" ? code.value : "", "foo\n");
     });

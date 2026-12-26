@@ -5,8 +5,7 @@
  *
  * `existsSync` is a synchronous, layer-free `Effect` wrapper over Node's
  * `node:fs`, so callers can run it with `Effect.runSync` without providing a
- * `FileSystem` layer. Everything else goes through `effect/FileSystem`; path
- * helpers live in the sibling `Path` module.
+ * `FileSystem` layer. Everything else goes through `effect/FileSystem`.
  *
  * @packageDocumentation
  * @since 0.0.0

@@ -269,48 +269,6 @@ export const WindowsSegments = S.NonEmptyArray(ValidWindowsPathSegment).pipe(
 export type WindowsSegments = typeof WindowsSegments.Type;
 
 /**
- * Branded schema for the tail segment list of a UNC file path after the server
- * and share segments.
- *
- * **Example** (Decode UNC rest segments)
- *
- * ```ts
- * import { ValidWindowsUncRest } from "@beep/schema/FilePath"
- * import * as S from "effect/Schema"
- *
- * const rest = S.decodeUnknownSync(ValidWindowsUncRest)(["folder", "file.txt"])
- * console.log(rest.length)
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const ValidWindowsUncRest = S.NonEmptyArray(ValidWindowsPathSegment).pipe(
-  S.brand("ValidWindowsUncRest"),
-  $I.annoteSchema("ValidWindowsUncRest", {
-    description: "The non-empty remainder segment list of a UNC file path after the server and share segments.",
-  })
-);
-
-/**
- * Type for {@link ValidWindowsUncRest}.
- *
- * **Example** (Type annotated UNC rest)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { ValidWindowsUncRest } from "@beep/schema/FilePath"
- *
- * const value: ValidWindowsUncRest = S.decodeUnknownSync(ValidWindowsUncRest)(["folder", "file.txt"])
- * console.log(value.length)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type ValidWindowsUncRest = typeof ValidWindowsUncRest.Type;
-
-/**
  * Branded schema for a full UNC segment list `[server, share, ...rest]`.
  *
  * **Example** (Decode full UNC segments)

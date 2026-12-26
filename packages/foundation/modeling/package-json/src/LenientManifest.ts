@@ -14,7 +14,6 @@
  * Package         — strict, publishable.
  * PackageManifest — presence-lenient, shape-on-presence strict.
  * LenientManifest — shape-lenient discovery/sniffing (this module).
- * `@beep/npm-spec` Manifest — shape-blind outside the four dependency fields.
  * PackageJsonFormat — decode-free text path.
  *
  * @packageDocumentation

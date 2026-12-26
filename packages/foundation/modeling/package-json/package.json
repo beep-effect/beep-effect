@@ -1,7 +1,7 @@
 {
   "name": "@beep/package-json",
   "version": "0.0.0",
-  "description": "package.json manifests as Effect schemas: typed fields, a lossless rest catch-all, canonical formatting, edits, validation and file IO",
+  "description": "package.json manifests as Effect schemas: typed fields, a lossless rest catch-all, canonical formatting, edits and file IO",
   "license": "MIT",
   "private": true,
   "type": "module",

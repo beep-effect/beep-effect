@@ -1,10 +1,8 @@
 import {
   DuckDb,
-  DuckDbClient,
   DuckDbConnectionOptions,
   DuckDbError,
   DuckDbErrorFromUnknownOptions,
-  DuckDbMigrator,
   DuckDbOperation,
   DuckDbRow,
   DuckDbRows,
@@ -28,14 +26,11 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Result from "effect/Result";
-import * as Reactivity from "effect/reactivity/Reactivity";
 import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import * as SqlClient from "effect/sql/SqlClient";
 import * as TestClock from "effect/testing/TestClock";
 import type { DuckDBConnection } from "@duckdb/node-api";
+import type { SqlError, SqlErrorReason } from "effect/sql/SqlError";
 
 const provideScopedLayer =
   <ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) =>
@@ -57,17 +52,6 @@ const nativeDirectoryLayer = Layer.effect(
     return yield* fs.makeTempDirectoryScoped();
   })
 ).pipe(Layer.provideMerge(NodeServices.layer));
-
-const acquireNativeDuckDbConnection = Effect.gen(function* () {
-  const instance = yield* Effect.acquireRelease(
-    Effect.promise(() => DuckDBInstance.create(":memory:")),
-    (instance) => Effect.sync(() => instance.closeSync())
-  );
-  return yield* Effect.acquireRelease(
-    Effect.promise(() => instance.connect()),
-    (connection) => Effect.sync(() => connection.closeSync())
-  );
-});
 
 const patchDuckDbInstanceCreate = (create: typeof DuckDBInstance.create) =>
   Effect.acquireRelease(
@@ -394,7 +378,7 @@ describe("@beep/duckdb", { concurrent: false }, () => {
   it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
     (it) => {
       it.effect(
-        "keeps legacy query permits held until interrupted native operations settle",
+        "keeps query permits held until interrupted native operations settle",
         Effect.fnUntraced(function* () {
           const firstStarted = makeLatch();
           const releaseFirst = makeLatch();
@@ -450,7 +434,7 @@ describe("@beep/duckdb", { concurrent: false }, () => {
   it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
     (it) => {
       it.effect(
-        "keeps legacy run permits held until interrupted native operations settle",
+        "keeps run permits held until interrupted native operations settle",
         Effect.fnUntraced(function* () {
           const runStarted = makeLatch();
           const releaseRun = makeLatch();
@@ -506,9 +490,9 @@ describe("@beep/duckdb", { concurrent: false }, () => {
   );
 
   it.effect(
-    "closes a legacy scoped instance when connection acquisition fails",
+    "closes a scoped instance when connection acquisition fails",
     Effect.fnUntraced(function* () {
-      const connectError = new Error("legacy connect failed");
+      const connectError = new Error("connect failed");
       let instanceCloseAttempts = 0;
       const fakeInstance = {
         closeSync: () => {
@@ -534,14 +518,14 @@ describe("@beep/duckdb", { concurrent: false }, () => {
   );
 
   it.effect(
-    "closes a legacy scoped instance even when connection close fails",
+    "closes a scoped instance even when connection close fails",
     Effect.fnUntraced(function* () {
       let connectionCloseAttempts = 0;
       let instanceCloseAttempts = 0;
       const fakeConnection = {
         closeSync: () => {
           connectionCloseAttempts += 1;
-          throw new Error("legacy connection close failed");
+          throw new Error("connection close failed");
         },
         run: () => Promise.resolve(fakeRunResult),
         runAndReadAll: () => Promise.resolve(fakeRowReader([] satisfies DuckDbRows)),
@@ -567,7 +551,7 @@ describe("@beep/duckdb", { concurrent: false }, () => {
   );
 
   it.effect(
-    "registers legacy scoped cleanup when first acquisition is interrupted",
+    "registers scoped cleanup when first acquisition is interrupted",
     Effect.fnUntraced(function* () {
       const connectStarted = makeLatch();
       const connect = Promise.withResolvers<DuckDBConnection>();
@@ -621,7 +605,7 @@ describe("@beep/duckdb", { concurrent: false }, () => {
   it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
     (it) => {
       it.effect(
-        "rolls back legacy transactions interrupted after delayed begin",
+        "rolls back transactions interrupted after delayed begin",
         Effect.fnUntraced(function* () {
           const beginStarted = makeLatch();
           const releaseBegin = makeLatch();
@@ -676,7 +660,7 @@ describe("@beep/duckdb", { concurrent: false }, () => {
   it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
     (it) => {
       it.effect(
-        "does not roll back legacy transactions when begin fails",
+        "does not roll back transactions when begin fails",
         Effect.fnUntraced(function* () {
           const beginError = new Error("begin failed");
           const rollbackStarted = makeLatch();
@@ -755,791 +739,52 @@ describe("@beep/duckdb", { concurrent: false }, () => {
   });
 });
 
-const setupResult = {
-  closeSync: () => undefined,
-  returnType: 3,
-  rowsChanged: 0,
-  convertRowObjects: () => Promise.resolve([{ database_name: "memory", path: null }]),
-  convertRows: () => Promise.resolve([]),
-};
-
-const isSetupStatement = (sql: string): boolean => /^SET TimeZone|duckdb_databases/.test(sql);
-
-const fakeQueryResult = (rows: ReadonlyArray<Record<string, unknown>>) => ({
-  closeSync: () => undefined,
-  returnType: 3,
-  rowsChanged: 0,
-  convertRowObjects: () => Promise.resolve(rows),
-  convertRows: () => Promise.resolve([]),
-});
-
 const reasonTagOf = (error: { readonly reason: { readonly _tag: string } }): string => error.reason._tag;
 
-describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
-  it.layer(Reactivity.layer, { timeout: "30 seconds" })((it) => {
+const DIFFERENT_CONFIGURATION = "Can't open a connection to same database file with a different configuration";
+
+describe("DuckDb instance sharing", { concurrent: false }, () => {
+  it.layer(nativeDirectoryLayer, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "adopts a caller-owned live connection without closing it",
-      Effect.fnUntraced(function* () {
-        const liveConnection = yield* acquireNativeDuckDbConnection;
-        const clientScope = yield* Scope.make();
-        const client = yield* DuckDbClient.fromConnection({ connection: liveConnection }).pipe(
-          Scope.provide(clientScope)
-        );
-        const sql = client.withoutTransforms();
-
-        yield* sql`CREATE TABLE live_connection_events (id VARCHAR)`;
-        yield* sql`INSERT INTO live_connection_events VALUES (${"live-1"})`;
-        const rows = yield* sql`SELECT id FROM live_connection_events ORDER BY id`;
-        expect(rows).toEqual([{ id: "live-1" }]);
-
-        yield* Scope.close(clientScope, Exit.void);
-        const closed = yield* Effect.flip(sql`SELECT 1 AS n`);
-        expect(reasonTagOf(closed)).toBe("ConnectionError");
-        const after = yield* Effect.promise(() =>
-          liveConnection.runAndReadAll("SELECT count(*)::INTEGER AS n FROM live_connection_events")
-        );
-        expect(after.getRowObjectsJson()).toEqual([{ n: 1 }]);
-      })
-    );
-  });
-
-  it.layer(Reactivity.layer, { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "fails a catalog-context statement after the client scope closes with ConnectionError",
-      Effect.fnUntraced(function* () {
-        const liveConnection = yield* acquireNativeDuckDbConnection;
-        const clientScope = yield* Scope.make();
-        const client = yield* DuckDbClient.fromConnection({ connection: liveConnection }).pipe(
-          Scope.provide(clientScope)
-        );
-        const sql = client.withoutTransforms();
-
-        yield* sql`SELECT ${1} AS n`;
-        yield* Scope.close(clientScope, Exit.void);
-
-        const exit = yield* Effect.exit(sql.unsafe("USE memory"));
-        expect(
-          Exit.hasInterrupts(exit),
-          "the bound SELECT filled the prepared cache; USE after close must not reach invalidateAll on it"
-        ).toBe(false);
-        assertSome(exit.pipe(Exit.findErrorOption, O.map(reasonTagOf)), "ConnectionError");
-      })
-    );
-  });
-
-  it.layer(Reactivity.layer, { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "closes a created instance when connection acquisition fails",
-      Effect.fnUntraced(function* () {
-        let instanceCloseAttempts = 0;
-        const fakeInstance = {
-          closeSync: () => {
-            instanceCloseAttempts += 1;
-          },
-          connect: () => Promise.reject(new Error("connect failed")),
-        };
-        const fakeCreate: typeof DuckDBInstance.create = () =>
-          Promise.resolve(fakeInstance as unknown as Awaited<ReturnType<typeof DuckDBInstance.create>>);
-        yield* patchDuckDbInstanceCreate(fakeCreate);
-
-        const clientScope = yield* Scope.make();
-        const exit = yield* DuckDbClient.make({ databasePath: ":memory:" }).pipe(
-          Scope.provide(clientScope),
-          Effect.exit
-        );
-        yield* Scope.close(clientScope, Exit.void);
-
-        pipe(exit, Exit.isFailure, assertTrue);
-        expect(instanceCloseAttempts).toBe(1);
-      })
-    );
-  });
-
-  it.layer(Reactivity.layer, { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "closes the managed instance even when connection close fails",
-      Effect.fnUntraced(function* () {
-        let connectionCloseAttempts = 0;
-        let instanceCloseAttempts = 0;
-        const fakeConnection = {
-          closeSync: () => {
-            connectionCloseAttempts += 1;
-            throw new Error("connection close failed");
-          },
-          interrupt: () => undefined,
-          prepare: () => Promise.reject(new Error("prepare unavailable")),
-          run: () => Promise.resolve(setupResult),
-        };
-        const fakeInstance = {
-          closeSync: () => {
-            instanceCloseAttempts += 1;
-          },
-          connect: () => Promise.resolve(fakeConnection as unknown as DuckDBConnection),
-        };
-        const fakeCreate: typeof DuckDBInstance.create = () =>
-          Promise.resolve(fakeInstance as unknown as Awaited<ReturnType<typeof DuckDBInstance.create>>);
-        yield* patchDuckDbInstanceCreate(fakeCreate);
-
-        const clientScope = yield* Scope.make();
-        yield* DuckDbClient.make({ databasePath: ":memory:" }).pipe(Scope.provide(clientScope));
-        yield* Scope.close(clientScope, Exit.void);
-
-        expect(connectionCloseAttempts).toBe(1);
-        expect(instanceCloseAttempts).toBe(1);
-      })
-    );
-  });
-
-  it.layer(Reactivity.layer, { timeout: "30 seconds" })((it) => {
-    it.effect("closes an appender acquired after interruption before reusing the connection", () =>
-      Effect.gen(function* () {
-        const native = yield* acquireNativeDuckDbConnection;
-        const client = yield* DuckDbClient.fromConnection({ connection: native });
-        yield* client`CREATE TABLE append_cancel (id INTEGER)`;
-        const started = makeLatch();
-        const release = makeLatch();
-        const original = native.createAppender.bind(native);
-        let closed = 0;
-        native.createAppender = (...args) =>
-          original(...args).then((appender) => {
-            const close = appender.closeSync.bind(appender);
-            appender.closeSync = () => {
-              closed += 1;
-              close();
-            };
-            started.resolve();
-            return release.promise.then(() => appender);
-          });
-        const fiber = yield* client
-          .appendRows({ table: "append_cancel", rows: [[1]] })
-          .pipe(Effect.forkChild({ startImmediately: true }));
-        yield* awaitLatch(started);
-        const interrupted = yield* Fiber.interrupt(fiber).pipe(Effect.forkChild({ startImmediately: true }));
-        release.resolve();
-        yield* Fiber.join(interrupted);
-        expect(closed).toBe(1);
-        const value23 = yield* client`SELECT count(*) AS n FROM append_cancel`;
-        expect(value23).toEqual([{ n: 0 }]);
-      })
-    );
-
-    it.effect("discards buffered rows when interrupted between appender rows", () =>
-      Effect.gen(function* () {
-        const native = yield* acquireNativeDuckDbConnection;
-        const client = yield* DuckDbClient.fromConnection({ connection: native });
-        yield* client`CREATE TABLE append_cancel_buffer (id INTEGER)`;
-        const original = native.createAppender.bind(native);
-        let interruptAppend = () => {};
-        let endedRows = 0;
-        let closed = 0;
-        native.createAppender = (...args) =>
-          original(...args).then((appender) => {
-            const endRow = appender.endRow.bind(appender);
-            const close = appender.closeSync.bind(appender);
-            appender.endRow = () => {
-              endRow();
-              endedRows += 1;
-              interruptAppend();
-            };
-            appender.closeSync = () => {
-              closed += 1;
-              close();
-            };
-            return appender;
-          });
-        const fiber = yield* client
-          .appendRows({ table: "append_cancel_buffer", rows: [[1], [2]] })
-          .pipe(Effect.forkChild({ startImmediately: true }));
-        interruptAppend = () => fiber.interruptUnsafe();
-        const await24 = yield* Fiber.await(fiber);
-        expect(Exit.hasInterrupts(await24)).toBe(true);
-        expect(endedRows).toBe(1);
-        expect(closed).toBe(1);
-        const value25 = yield* client`SELECT count(*) AS n FROM append_cancel_buffer`;
-        expect(value25).toEqual([{ n: 0 }]);
-        yield* client.appendRows({ table: "append_cancel_buffer", rows: [[3]] });
-        const value26 = yield* client`SELECT * FROM append_cancel_buffer`;
-        expect(value26).toEqual([{ id: 3 }]);
-      })
-    );
-
-    it.effect("serializes statements on the shared native connection", () =>
-      Effect.gen(function* () {
-        const liveConnection = yield* acquireNativeDuckDbConnection;
-        const client = yield* DuckDbClient.fromConnection({ connection: liveConnection });
-        const sql = client.withoutTransforms();
-
-        const firstStarted = makeLatch();
-        const releaseFirst = makeLatch();
-        const secondStarted = makeLatch();
-        let firstRun = true;
-        let activeExecutions = 0;
-        let maxActiveExecutions = 0;
-        const run = liveConnection.run.bind(liveConnection);
-        liveConnection.run = (...args: Parameters<DuckDBConnection["run"]>) => {
-          activeExecutions += 1;
-          maxActiveExecutions = activeExecutions > maxActiveExecutions ? activeExecutions : maxActiveExecutions;
-          if (firstRun) {
-            firstRun = false;
-            firstStarted.resolve();
-            return releaseFirst.promise
-              .then(() => run(...args))
-              .finally(() => {
-                activeExecutions -= 1;
-              });
-          }
-          secondStarted.resolve();
-          return run(...args).finally(() => {
-            activeExecutions -= 1;
-          });
-        };
-
-        yield* Effect.gen(function* () {
-          const firstFiber = yield* sql
-            .unsafe<{ readonly value: number }>("SELECT 1 AS value")
-            .unprepared.pipe(Effect.forkChild({ startImmediately: true }));
-          yield* awaitLatch(firstStarted);
-          const secondFiber = yield* sql
-            .unsafe<{ readonly value: number }>("SELECT 2 AS value")
-            .unprepared.pipe(Effect.forkChild({ startImmediately: true }));
-          const latchResolvesWithin27 = yield* latchResolvesWithin(secondStarted, 50);
-          expect(latchResolvesWithin27).toBe(false);
-          releaseFirst.resolve();
-          const latchResolvesWithin28 = yield* latchResolvesWithin(secondStarted, 1000);
-          expect(latchResolvesWithin28).toBe(true);
-          const join29 = yield* Fiber.join(firstFiber);
-          expect(join29).toEqual([{ value: 1 }]);
-          const join30 = yield* Fiber.join(secondFiber);
-          expect(join30).toEqual([{ value: 2 }]);
-          expect(maxActiveExecutions).toBe(1);
-        }).pipe(Effect.ensuring(Effect.sync(() => releaseFirst.resolve())));
-      })
-    );
-  });
-
-  it.layer(Reactivity.layer, { timeout: "30 seconds" })((it) => {
-    it.effect("streams rows through native streaming results", () =>
-      Effect.gen(function* () {
-        const liveConnection = yield* acquireNativeDuckDbConnection;
-        const client = yield* DuckDbClient.fromConnection({ connection: liveConnection });
-        const sql = client.withoutTransforms();
-
-        yield* sql`CREATE TABLE stream_events (id VARCHAR)`;
-        yield* sql`INSERT INTO stream_events VALUES (${"stream-1"}), (${"stream-2"})`;
-
-        let streamCalls = 0;
-        let runCalls = 0;
-        const stream = liveConnection.stream.bind(liveConnection);
-        const run = liveConnection.run.bind(liveConnection);
-        liveConnection.stream = (...args: Parameters<DuckDBConnection["stream"]>) => {
-          streamCalls += 1;
-          return stream(...args);
-        };
-        liveConnection.run = (...args: Parameters<DuckDBConnection["run"]>) => {
-          runCalls += 1;
-          return run(...args);
-        };
-
-        const streamedRows = yield* Stream.runCollect(sql`SELECT id FROM stream_events ORDER BY id`.stream);
-
-        expect(A.fromIterable(streamedRows)).toEqual([{ id: "stream-1" }, { id: "stream-2" }]);
-        expect(streamCalls).toBe(1);
-        expect(runCalls).toBe(0);
-      })
-    );
-  });
-
-  it.layer(Reactivity.layer, { timeout: "30 seconds" })((it) => {
-    it.effect("keeps the connection locked until an interrupted native operation settles", () =>
-      Effect.gen(function* () {
-        const firstStarted = makeLatch();
-        const releaseFirst = makeLatch();
-        const secondStarted = makeLatch();
-        let firstRun = true;
-        const fakeConnection = {
-          closeSync: () => undefined,
-          interrupt: () => undefined,
-          prepare: () => Promise.reject(new Error("prepare unavailable")),
-          run: (sql: string) => {
-            if (isSetupStatement(sql)) {
-              return Promise.resolve(setupResult);
-            }
-            if (firstRun) {
-              firstRun = false;
-              firstStarted.resolve();
-              return releaseFirst.promise.then(() => fakeQueryResult([{ value: 1 }]));
-            }
-            secondStarted.resolve();
-            return Promise.resolve(fakeQueryResult([{ value: 2 }]));
-          },
-        };
-        const client = yield* DuckDbClient.fromConnection({
-          connection: fakeConnection as unknown as DuckDBConnection,
-        });
-
-        yield* Effect.gen(function* () {
-          const firstFiber = yield* client
-            .unsafe<{ readonly value: number }>("SELECT 1 AS value")
-            .unprepared.pipe(Effect.forkChild({ startImmediately: true }));
-          yield* awaitLatch(firstStarted);
-          const interruption = yield* Fiber.interrupt(firstFiber).pipe(Effect.forkChild({ startImmediately: true }));
-          const secondFiber = yield* client
-            .unsafe<{ readonly value: number }>("SELECT 2 AS value")
-            .unprepared.pipe(Effect.forkChild({ startImmediately: true }));
-          const latchResolvesWithin31 = yield* latchResolvesWithin(secondStarted, 50);
-          expect(latchResolvesWithin31).toBe(false);
-          releaseFirst.resolve();
-          const latchResolvesWithin32 = yield* latchResolvesWithin(secondStarted, 1000);
-          expect(latchResolvesWithin32).toBe(true);
-          const join33 = yield* Fiber.join(secondFiber);
-          expect(join33).toEqual([{ value: 2 }]);
-          yield* Fiber.join(interruption);
-          const await34 = yield* Fiber.await(firstFiber);
-          pipe(await34, Exit.hasInterrupts, assertTrue);
-        }).pipe(Effect.ensuring(Effect.sync(() => releaseFirst.resolve())));
-      })
-    );
-  });
-
-  it.layer(Reactivity.layer, { timeout: "30 seconds" })((it) => {
-    it.effect("destroys a statement whose prepare settles after its caller was interrupted", () =>
-      Effect.gen(function* () {
-        const firstStarted = makeLatch();
-        const releaseFirst = makeLatch();
-        const secondStarted = makeLatch();
-        let destroyCalls = 0;
-        let firstPrepare = true;
-        const makeStatement = (rows: ReadonlyArray<Record<string, unknown>>) => ({
-          bind: () => undefined,
-          clearBindings: () => undefined,
-          destroySync: () => {
-            destroyCalls += 1;
-          },
-          run: () => Promise.resolve(fakeQueryResult(rows)),
-        });
-        const fakeConnection = {
-          closeSync: () => undefined,
-          interrupt: () => undefined,
-          prepare: () => {
-            if (firstPrepare) {
-              firstPrepare = false;
-              firstStarted.resolve();
-              return releaseFirst.promise.then(() => makeStatement([{ value: 1 }]));
-            }
-            secondStarted.resolve();
-            return Promise.resolve(makeStatement([{ value: 2 }]));
-          },
-          run: () => Promise.resolve(setupResult),
-        };
-        const client = yield* DuckDbClient.fromConnection({
-          connection: fakeConnection as unknown as DuckDBConnection,
-        });
-
-        yield* Effect.gen(function* () {
-          const firstFiber = yield* client
-            .unsafe<{ readonly value: number }>("select ? as value", [1])
-            .pipe(Effect.forkChild({ startImmediately: true }));
-          yield* awaitLatch(firstStarted);
-          const interruption = yield* Fiber.interrupt(firstFiber).pipe(Effect.forkChild({ startImmediately: true }));
-          const secondFiber = yield* client
-            .unsafe<{ readonly value: number }>("select ? as value", [2])
-            .pipe(Effect.forkChild({ startImmediately: true }));
-          const latchResolvesWithin35 = yield* latchResolvesWithin(secondStarted, 50);
-          expect(latchResolvesWithin35).toBe(false);
-          releaseFirst.resolve();
-          const latchResolvesWithin36 = yield* latchResolvesWithin(secondStarted, 1000);
-          expect(latchResolvesWithin36).toBe(true);
-          const join37 = yield* Fiber.join(secondFiber);
-          expect(join37).toEqual([{ value: 2 }]);
-          yield* Fiber.join(interruption);
-          expect(destroyCalls).toBe(1);
-          const await38 = yield* Fiber.await(firstFiber);
-          pipe(await38, Exit.hasInterrupts, assertTrue);
-        }).pipe(Effect.ensuring(Effect.sync(() => releaseFirst.resolve())));
-      })
-    );
-  });
-
-  it.effect("caches the direct-run fallback when native prepare rejects multiple statements", () =>
-    Effect.gen(function* () {
-      let prepares = 0;
-      const runs: Array<ReadonlyArray<unknown>> = [];
-      const fakeConnection = {
-        interrupt: () => undefined,
-        prepare: () => {
-          prepares += 1;
-          return Promise.reject(new Error("Invalid Input Error: Cannot prepare multiple statements at once"));
-        },
-        run: (text: string, binds?: ReadonlyArray<unknown>) => {
-          if (text === "select ? as value; select 2") {
-            runs.push(binds ?? []);
-            return Promise.resolve(fakeQueryResult([{ value: binds?.[0] }]));
-          }
-          return Promise.resolve(setupResult);
-        },
-      };
-      const client = yield* DuckDbClient.fromConnection({
-        connection: fakeConnection as unknown as DuckDBConnection,
-      });
-      const unsafe39 = yield* client.unsafe("select ? as value; select 2", [1]);
-      expect(unsafe39).toEqual([{ value: 1 }]);
-      const unsafe40 = yield* client.unsafe("select ? as value; select 2", [3]);
-      expect(unsafe40).toEqual([{ value: 3 }]);
-      expect(prepares).toBe(1);
-      expect(runs).toEqual([[1], [3]]);
-    }).pipe(Effect.provideServiceEffect(Reactivity.Reactivity, Reactivity.make))
-  );
-
-  it.effect(
-    "re-prepares a cached bound statement once its prepareCacheTTL expires, on a TestClock no other test shares",
-    () =>
-      Effect.gen(function* () {
-        const events: Array<string> = [];
-        let prepared = 0;
-        const fakeConnection = {
-          closeSync: () => undefined,
-          interrupt: () => undefined,
-          prepare: () => {
-            prepared += 1;
-            const generation = prepared;
-            events.push(`prepare ${generation}`);
-            return Promise.resolve({
-              bind: () => undefined,
-              clearBindings: () => undefined,
-              destroySync: () => {
-                events.push(`destroy ${generation}`);
-              },
-              run: () => Promise.resolve(fakeQueryResult([{ generation }])),
-            });
-          },
-          run: () => Promise.resolve(setupResult),
-        };
-        const client = yield* DuckDbClient.fromConnection({
-          connection: fakeConnection as unknown as DuckDBConnection,
-          prepareCacheTTL: "50 millis",
-        });
-        const select = client.unsafe<{ readonly generation: number }>("select ? as generation", [1]);
-
-        const select41 = yield* select;
-        expect(select41).toEqual([{ generation: 1 }]);
-        yield* TestClock.adjust("30 millis");
-        const select42 = yield* select;
-        expect(select42, "a use inside the TTL reuses the statement").toEqual([{ generation: 1 }]);
-        yield* TestClock.adjust("20 millis");
-        const select43 = yield* select;
-        expect(select43, "the reuse inside the TTL did not extend the statement's lifetime").toEqual([
-          { generation: 2 },
-        ]);
-        expect(events).toEqual(["prepare 1", "destroy 1", "prepare 2"]);
-        yield* TestClock.adjust("49 millis");
-        const select44 = yield* select;
-        expect(select44).toEqual([{ generation: 2 }]);
-        expect(events).toEqual(["prepare 1", "destroy 1", "prepare 2"]);
-      }).pipe(Effect.provideServiceEffect(Reactivity.Reactivity, Reactivity.make))
-  );
-
-  it.layer(Reactivity.layer, { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "fails with ConnectionError when the database directory does not exist",
-      Effect.fnUntraced(function* () {
-        const error = yield* DuckDbClient.make({ databasePath: "/nonexistent-duckdb-dir/nested/x.duckdb" }).pipe(
-          Effect.flip
-        );
-        expect(reasonTagOf(error)).toBe("ConnectionError");
-      })
-    );
-  });
-
-  it.layer(Layer.merge(nativeDirectoryLayer, Reactivity.layer), { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "exports and imports FK data and sequence state in CSV and Parquet",
-      Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const path = yield* Path.Path;
-        const fs = yield* FileSystem.FileSystem;
-        const sourceScope = yield* Scope.make();
-        const databasePath = path.join(tmpDir, "export-source.duckdb");
-        const source = yield* DuckDbClient.make({ databasePath }).pipe(Scope.provide(sourceScope));
-        yield* source`CREATE SEQUENCE serial START 1`;
-        yield* source`CREATE TABLE z_parent (id INTEGER PRIMARY KEY DEFAULT nextval('serial'))`;
-        yield* source`CREATE TABLE a_child (id INTEGER PRIMARY KEY, parent INTEGER REFERENCES z_parent(id))`;
-        yield* source`INSERT INTO z_parent VALUES (DEFAULT), (DEFAULT), (DEFAULT)`;
-        yield* source`INSERT INTO a_child VALUES (1, 3)`;
-        const refusedDir = path.join(tmpDir, "refused-export");
-        const refused = yield* source
-          .withTransaction(source.exportDatabase({ directory: refusedDir }))
-          .pipe(Effect.flip);
-        expect(refused.reason._tag).toBe("UnknownError");
-        const exists45 = yield* fs.exists(refusedDir);
-        expect(exists45).toBe(false);
-        for (const format of ["csv", "parquet"] as const) {
-          const directory = path.join(tmpDir, format);
-          yield* source.exportDatabase({ directory, format });
-          const target = yield* DuckDbClient.make({ databasePath: path.join(tmpDir, `import-${format}.duckdb`) });
-          yield* target.importDatabase({ directory });
-          const value46 = yield* target`SELECT * FROM a_child`;
-          expect(value46).toEqual([{ id: 1, parent: 3 }]);
-          const value47 = yield* target`SELECT count(*) AS n FROM z_parent`;
-          expect(value47).toEqual([{ n: 3 }]);
-          const value48 = yield* target`SELECT nextval('serial') AS n`;
-          expect(value48).toEqual([{ n: 4 }]);
-          expect((yield* target.importDatabase({ directory }).pipe(Effect.flip)).reason._tag).toBe("SqlSyntaxError");
-        }
-        yield* Scope.close(sourceScope, Exit.void);
-        const reader = yield* DuckDbClient.make({ databasePath, readOnly: true });
-        const directory = path.join(tmpDir, "readonly-export");
-        yield* reader.exportDatabase({ directory });
-        const exists49 = yield* fs.exists(path.join(directory, "schema.sql"));
-        expect(exists49).toBe(true);
-      })
-    );
-
-    it.effect(
-      "dumps deterministic catalog DDL and migration history only after applied migrations",
-      Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const source = yield* DuckDbClient.make({ databasePath: ":memory:" });
-        yield* source`ATTACH ':memory:' AS ignored`;
-        yield* source`CREATE TABLE ignored.main.outside (id INTEGER)`;
-        const run = DuckDbMigrator.run({
-          schemaDirectory: path.join(tmpDir, "dump"),
-          loader: DuckDbMigrator.fromRecord({
-            "1_catalog": Effect.gen(function* () {
-              const sql = yield* SqlClient.SqlClient;
-              yield* sql`CREATE TYPE mood AS ENUM ('good', 'isn''t bad')`;
-              yield* sql`CREATE SEQUENCE serial START 7`;
-              yield* sql`CREATE TABLE base (id INTEGER DEFAULT nextval('serial'), mood mood)`;
-              yield* sql`CREATE MACRO from_base() AS TABLE SELECT * FROM base`;
-              yield* sql`CREATE MACRO plus_one(x) AS x + 1`;
-              yield* sql`CREATE MACRO typed(a INTEGER) AS 'int', (a VARCHAR) AS 'str'`;
-              yield* sql`CREATE MACRO overloaded(x) AS x + 1, (x, y) AS x + y`;
-              yield* sql`CREATE MACRO overloaded_table(x) AS TABLE (SELECT x AS n),
-                (x, y) AS TABLE (SELECT x + y AS n)`;
-              yield* sql`CREATE VIEW scalar_view AS SELECT plus_one(41) AS n`;
-              yield* sql`CREATE VIEW table_view AS SELECT * FROM from_base()`;
-              yield* sql`CREATE VIEW nested_view AS SELECT * FROM scalar_view`;
-              yield* sql`CREATE INDEX mood_idx ON base(mood)`;
-              yield* sql`CREATE SCHEMA custom`;
-              yield* sql`CREATE TABLE custom.other (id INTEGER)`;
-              yield* sql`UPDATE effect_sql_migrations SET created_at = TIMESTAMP '2024-01-01 00:00:00'`;
-            }),
-          }),
-        }).pipe(Effect.provideService(SqlClient.SqlClient, source));
-        const result50 = yield* run;
-        expect(result50).toEqual([[1, "catalog"]]);
-        const file = path.join(tmpDir, "dump", "_schema.sql");
-        const text = yield* fs.readFileString(file);
-        expect(text).not.toContain("outside");
-        const target = yield* DuckDbClient.make({ databasePath: ":memory:" });
-        yield* target.unsafe(text);
-        const value51 = yield* target`SELECT * FROM nested_view`;
-        expect(value51).toEqual([{ n: 42 }]);
-        const value52 = yield* target`SELECT typed(42) AS a, typed('hello') AS b`;
-        expect(value52).toEqual([{ a: "int", b: "str" }]);
-        const value53 = yield* target`SELECT overloaded(41) AS a, overloaded(20, 22) AS b`;
-        expect(value53).toEqual([{ a: 42, b: 42 }]);
-        const value54 = yield* target`SELECT * FROM overloaded_table(42)`;
-        expect(value54).toEqual([{ n: 42 }]);
-        const value55 = yield* target`SELECT * FROM overloaded_table(20, 22)`;
-        expect(value55).toEqual([{ n: 42 }]);
-        const value56 = yield* target`SELECT * FROM table_view`;
-        expect(value56).toEqual([]);
-        yield* target`INSERT INTO base (mood) VALUES ('good')`;
-        const value57 = yield* target`SELECT * FROM base`;
-        expect(value57).toEqual([{ id: 7, mood: "good" }]);
-        const value58 = yield* target`SELECT index_name FROM duckdb_indexes()`;
-        expect(value58).toEqual([{ index_name: "mood_idx" }]);
-        const value59 = yield* target`SELECT * FROM custom.other`;
-        expect(value59).toEqual([]);
-        const value60 = yield* target`SELECT * FROM effect_sql_migrations`;
-        const expectation9 = expect(value60);
-        const value16 = yield* source`SELECT * FROM effect_sql_migrations`;
-        expectation9.toEqual(value16);
-        yield* fs.writeFileString(file, "unchanged");
-        const result61 = yield* run;
-        expect(result61).toEqual([]);
-        const readFileString62 = yield* fs.readFileString(file);
-        expect(readFileString62).toBe("unchanged");
-        yield* source`DELETE FROM effect_sql_migrations`;
-        const redump = DuckDbMigrator.run({
-          schemaDirectory: path.join(tmpDir, "redump"),
-          loader: DuckDbMigrator.fromRecord({
-            "1_catalog": source`UPDATE effect_sql_migrations SET created_at = TIMESTAMP '2024-01-01 00:00:00'`,
-          }),
-        }).pipe(Effect.provideService(SqlClient.SqlClient, source));
-        yield* redump;
-        const second = yield* fs.readFileString(path.join(tmpDir, "redump", "_schema.sql"));
-        expect(second, "re-applying the no-op migration dumps the same catalog; both runs pin created_at").toBe(text);
-      })
-    );
-
-    it.effect(
-      "pins ALTER dependencies beyond OID order and replacement OID renewal",
-      Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const source = yield* DuckDbClient.make({ databasePath: ":memory:" });
-        yield* source`CREATE TABLE early (id INTEGER)`;
-        yield* source`CREATE SEQUENCE late`;
-        yield* source`ALTER TABLE early ALTER COLUMN id SET DEFAULT nextval('late')`;
-        yield* source`CREATE VIEW before_view AS SELECT 1 AS n`;
-        yield* source`CREATE VIEW after_view AS SELECT 2 AS n`;
-        yield* source`CREATE OR REPLACE VIEW before_view AS SELECT * FROM after_view`;
-        const value63 = yield* source`SELECT view_name FROM duckdb_views() WHERE NOT internal ORDER BY view_oid`;
-        expect(value63).toEqual([{ view_name: "after_view" }, { view_name: "before_view" }]);
-        yield* DuckDbMigrator.run({
-          schemaDirectory: path.join(tmpDir, "alter"),
-          loader: DuckDbMigrator.fromRecord({ "1_noop": Effect.void }),
-        }).pipe(Effect.provideService(SqlClient.SqlClient, source));
-        const text = yield* fs.readFileString(path.join(tmpDir, "alter", "_schema.sql"));
-        const tableIndex = Str.indexOf("CREATE TABLE early")(text);
-        const sequenceIndex = Str.indexOf("CREATE SEQUENCE late")(text);
-        expect(O.getOrThrow(tableIndex)).toBeLessThan(O.getOrThrow(sequenceIndex));
-        const target = yield* DuckDbClient.make({ databasePath: ":memory:" });
-        const error = yield* target.unsafe(text).pipe(Effect.flip);
-        expect(error.reason._tag).toBe("SqlSyntaxError");
-        expect(error.reason.cause).toMatchObject({
-          message: expect.stringContaining("Sequence with name late does not exist"),
-        });
-      })
-    );
-
-    it.effect(
-      "keeps applied migrations when writing the schema artifact fails",
-      Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const source = yield* DuckDbClient.make({ databasePath: ":memory:" });
-        const schemaDirectory = path.join(tmpDir, "not-a-directory");
-        yield* fs.writeFileString(schemaDirectory, "preserved");
-        const pipe64 = yield* DuckDbMigrator.run({
-          schemaDirectory,
-          loader: DuckDbMigrator.fromRecord({ "1_noop": Effect.void }),
-        }).pipe(Effect.provideService(SqlClient.SqlClient, source));
-        expect(pipe64).toEqual([[1, "noop"]]);
-        const readFileString65 = yield* fs.readFileString(schemaDirectory);
-        expect(readFileString65).toBe("preserved");
-        const value66 = yield* source`SELECT migration_id FROM effect_sql_migrations`;
-        expect(value66).toEqual([{ migration_id: 1 }]);
-      })
-    );
-
-    it.effect(
-      "shares one database between clients of the same file",
+      "shares one database between two layers of the same file",
       Effect.fnUntraced(function* () {
         const tmpDir = yield* NativeTestDirectory;
         const path = yield* Path.Path;
         const databasePath = path.join(tmpDir, "shared.duckdb");
+        const buildDuckDb = (options: DuckDbConnectionOptions) =>
+          Layer.build(DuckDb.makeNodeLayer(options)).pipe(Effect.map((context) => Context.get(context, DuckDb)));
 
-        const firstScope = yield* Scope.make();
-        const secondScope = yield* Scope.make();
-        const first = (yield* DuckDbClient.make({ databasePath }).pipe(Scope.provide(firstScope))).withoutTransforms();
-        const second = (yield* DuckDbClient.make({ databasePath }).pipe(
-          Scope.provide(secondScope)
-        )).withoutTransforms();
+        const first = yield* buildDuckDb(DuckDbConnectionOptions.make({ databasePath }));
+        const second = yield* buildDuckDb(DuckDbConnectionOptions.make({ databasePath }));
+        yield* first.run("CREATE TABLE shared_events (id VARCHAR)");
+        yield* first.run("INSERT INTO shared_events VALUES ('first')");
+        yield* second.run("INSERT INTO shared_events VALUES ('second')");
+        const rows = yield* first.query("SELECT id FROM shared_events ORDER BY id");
+        expect(rows).toEqual([{ id: "first" }, { id: "second" }]);
 
-        yield* first`CREATE TABLE shared_events (id INTEGER)`;
-        yield* first`INSERT INTO shared_events VALUES (${1})`;
-        const value67 = yield* second`SELECT id FROM shared_events`;
-        expect(value67).toEqual([{ id: 1 }]);
-
-        const mismatch = yield* DuckDbClient.make({ databasePath, databaseOptions: { threads: "2" } }).pipe(
-          Effect.flip
+        const mismatched = yield* buildDuckDb(
+          DuckDbConnectionOptions.make({ databasePath, databaseOptions: { threads: "2" } })
         );
-        expect(reasonTagOf(mismatch)).toBe("ConnectionError");
-
-        yield* Scope.close(firstScope, Exit.void);
-        yield* Scope.close(secondScope, Exit.void);
-
-        const fresh = (yield* DuckDbClient.make({ databasePath })).withoutTransforms();
-        const value68 = yield* fresh`SELECT id FROM shared_events`;
-        expect(value68).toEqual([{ id: 1 }]);
+        const mismatch = yield* mismatched.query("SELECT 1").pipe(Effect.flip);
+        expect(mismatch.message).toBe("Failed to open DuckDB connection.");
       })
     );
   });
 
-  it.layer(Layer.merge(nativeDirectoryLayer, Reactivity.layer), { timeout: "30 seconds" })((it) => {
+  it.layer(nativeDirectoryLayer, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "refuses READ_ONLY clients beside an in-process read-write client",
+      "refuses READ_ONLY beside a writer and supports standalone cached readers",
       Effect.fnUntraced(function* () {
         const tmpDir = yield* NativeTestDirectory;
         const path = yield* Path.Path;
         const databasePath = path.join(tmpDir, "read-only.duckdb");
-
-        const writerScope = yield* Scope.make();
-        const writer = (yield* DuckDbClient.make({ databasePath }).pipe(
-          Scope.provide(writerScope)
-        )).withoutTransforms();
-        yield* writer`CREATE TABLE ro_events (id INTEGER)`;
-        yield* writer`INSERT INTO ro_events VALUES (${7})`;
-
-        const refused = yield* DuckDbClient.make({ databasePath, readOnly: true }).pipe(Effect.flip);
-        expect(reasonTagOf(refused)).toBe("ConnectionError");
-
-        yield* Scope.close(writerScope, Exit.void);
-
-        const readerA = (yield* DuckDbClient.make({
-          databasePath,
-          readOnly: true,
-          databaseOptions: { ACCESS_MODE: "READ_WRITE" },
-        })).withoutTransforms();
-        const readerB = (yield* DuckDbClient.make({ databasePath, readOnly: true })).withoutTransforms();
-        const value69 = yield* readerA`SELECT id FROM ro_events`;
-        expect(value69).toEqual([{ id: 7 }]);
-        const value70 = yield* readerB`SELECT id FROM ro_events`;
-        expect(value70).toEqual([{ id: 7 }]);
-
-        const writeError = yield* readerA`INSERT INTO ro_events VALUES (${8})`.pipe(Effect.flip);
-        expect(reasonTagOf(writeError)).toBe("AuthorizationError");
-
-        const writerWhileReading = yield* DuckDbClient.make({ databasePath }).pipe(Effect.flip);
-        expect(reasonTagOf(writerWhileReading)).toBe("ConnectionError");
-      })
-    );
-  });
-
-  it.layer(Layer.merge(nativeDirectoryLayer, Reactivity.layer), { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "shares a file between the legacy DuckDb service and DuckDbClient",
-      Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const path = yield* Path.Path;
-        const databasePath = path.join(tmpDir, "legacy-shared.duckdb");
-
-        const legacyContext = yield* Layer.build(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath })));
-        const legacy = Context.get(legacyContext, DuckDb);
-        yield* legacy.run("CREATE TABLE legacy_events (id VARCHAR)");
-        yield* legacy.run("INSERT INTO legacy_events VALUES ('legacy')");
-
-        const sql = (yield* DuckDbClient.make({ databasePath })).withoutTransforms();
-        const value71 = yield* sql`SELECT id FROM legacy_events`;
-        expect(value71).toEqual([{ id: "legacy" }]);
-        yield* sql`INSERT INTO legacy_events VALUES (${"client"})`;
-
-        const rows = yield* legacy.query("SELECT id FROM legacy_events ORDER BY id");
-        expect(rows).toEqual([{ id: "client" }, { id: "legacy" }]);
-      })
-    );
-  });
-
-  it.layer(Layer.merge(nativeDirectoryLayer, Reactivity.layer), { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "refuses legacy READ_ONLY beside a writer and supports standalone cached readers",
-      Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const path = yield* Path.Path;
-        const databasePath = path.join(tmpDir, "legacy-read-only.duckdb");
         const writerScope = yield* Scope.make();
         const writerContext = yield* Layer.build(
           DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath }))
         ).pipe(Scope.provide(writerScope));
         const writer = Context.get(writerContext, DuckDb);
-        yield* writer.run("CREATE TABLE legacy_ro_events (id INTEGER)");
-        yield* writer.run("INSERT INTO legacy_ro_events VALUES (7)");
+        yield* writer.run("CREATE TABLE ro_events (id INTEGER)");
+        yield* writer.run("INSERT INTO ro_events VALUES (7)");
         yield* writer.run("CHECKPOINT");
         const readOnlyLayer = DuckDb.makeNodeLayer(
           DuckDbConnectionOptions.make({ databasePath, databaseOptions: { access_mode: "READ_ONLY" } })
@@ -1549,53 +794,39 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
         expect(refused._tag).toBe("DuckDbError");
         expect(refused.message).toBe("Failed to open DuckDB connection.");
         expect(String(O.getOrUndefined(refused.cause))).toContain(DIFFERENT_CONFIGURATION);
-        yield* writer.run("INSERT INTO legacy_ro_events VALUES (8)");
+        yield* writer.run("INSERT INTO ro_events VALUES (8)");
         yield* writer.run("CHECKPOINT");
         yield* Scope.close(writerScope, Exit.void);
 
         const readerScope = yield* Scope.make();
         const readerContext = yield* Layer.build(readOnlyLayer).pipe(Scope.provide(readerScope));
         const reader = Context.get(readerContext, DuckDb);
-        const query72 = yield* reader.query("SELECT id FROM legacy_ro_events ORDER BY id");
+        const query72 = yield* reader.query("SELECT id FROM ro_events ORDER BY id");
         expect(query72, "the refused reader left the writer usable through CHECKPOINT").toEqual([{ id: 7 }, { id: 8 }]);
         const secondScope = yield* Scope.make();
         const secondContext = yield* Layer.build(readOnlyLayer).pipe(Scope.provide(secondScope));
         const second = Context.get(secondContext, DuckDb);
-        const query73 = yield* second.query("SELECT id FROM legacy_ro_events ORDER BY id");
+        const query73 = yield* second.query("SELECT id FROM ro_events ORDER BY id");
         expect(query73).toEqual([{ id: 7 }, { id: 8 }]);
-        const writeError = yield* reader.run("INSERT INTO legacy_ro_events VALUES (9)").pipe(Effect.flip);
+        const writeError = yield* reader.run("INSERT INTO ro_events VALUES (9)").pipe(Effect.flip);
         expect(writeError._tag).toBe("DuckDbError");
-        const refusedWriter = yield* DuckDbClient.make({ databasePath }).pipe(Effect.flip);
-        expect(reasonTagOf(refusedWriter)).toBe("ConnectionError");
+        const refusedWriterContext = yield* Layer.build(
+          DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath }))
+        );
+        const refusedWriter = yield* Context.get(refusedWriterContext, DuckDb).query("SELECT 1").pipe(Effect.flip);
+        expect(refusedWriter.message).toBe("Failed to open DuckDB connection.");
+        expect(String(O.getOrUndefined(refusedWriter.cause))).toContain(DIFFERENT_CONFIGURATION);
         yield* Scope.close(readerScope, Exit.void);
-        const query74 = yield* second.query("SELECT id FROM legacy_ro_events ORDER BY id");
+        const query74 = yield* second.query("SELECT id FROM ro_events ORDER BY id");
         expect(query74).toEqual([{ id: 7 }, { id: 8 }]);
         yield* Scope.close(secondScope, Exit.void);
-        const attachedReader = (yield* DuckDbClient.make({ databasePath: ":memory:" })).withoutTransforms();
-        yield* attachedReader.attach(databasePath, "legacy_snapshot", { readOnly: true });
-        const value75 = yield* attachedReader`SELECT id FROM legacy_snapshot.legacy_ro_events ORDER BY id`;
-        expect(value75).toEqual([{ id: 7 }, { id: 8 }]);
-        const attachedWriteError = yield* attachedReader`INSERT INTO legacy_snapshot.legacy_ro_events VALUES (9)`.pipe(
-          Effect.flip
+        const reopenedContext = yield* Layer.build(
+          DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath }))
         );
-        expect(reasonTagOf(attachedWriteError)).toBe("AuthorizationError");
-        yield* attachedReader.detach("legacy_snapshot");
-        const reopened = (yield* DuckDbClient.make({ databasePath })).withoutTransforms();
-        yield* reopened`INSERT INTO legacy_ro_events VALUES (${9})`;
-        yield* reopened.checkpoint({ force: true });
-        const value76 = yield* reopened`SELECT id FROM legacy_ro_events ORDER BY id`;
-        expect(value76).toEqual([{ id: 7 }, { id: 8 }, { id: 9 }]);
-      })
-    );
-  });
-
-  it.layer(DuckDbClient.layer({ databasePath: ":memory:" }), { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "provides the same client as the DuckDB and the generic SQL service",
-      Effect.fnUntraced(function* () {
-        const client = yield* DuckDbClient.DuckDbClient;
-        const sql = yield* SqlClient.SqlClient;
-        expect(client).toBe(sql);
+        const reopened = Context.get(reopenedContext, DuckDb);
+        yield* reopened.run("INSERT INTO ro_events VALUES (9)");
+        const query76 = yield* reopened.query("SELECT id FROM ro_events ORDER BY id");
+        expect(query76).toEqual([{ id: 7 }, { id: 8 }, { id: 9 }]);
       })
     );
   });
@@ -1606,9 +837,9 @@ type ClassifiedCause = {
   readonly reason: { readonly _tag: string };
 };
 
-describe("DuckDb legacy re-base", { concurrent: false }, () => {
+describe("DuckDb statements and transactions", { concurrent: false }, () => {
   it.effect(
-    "waits for a running legacy statement before closing the native connection",
+    "waits for a running statement before closing the native connection",
     Effect.fnUntraced(function* () {
       const scope = yield* Scope.make();
       const context = yield* Layer.buildWithScope(
@@ -1630,7 +861,7 @@ describe("DuckDb legacy re-base", { concurrent: false }, () => {
   it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
     (it) => {
       it.effect(
-        "refuses to commit a legacy transaction DuckDB aborted after a swallowed failure",
+        "refuses to commit a transaction DuckDB aborted after a swallowed failure",
         Effect.fnUntraced(function* () {
           const duckdb = yield* DuckDb;
           yield* duckdb.run("CREATE TABLE aborted_events (id INTEGER PRIMARY KEY)");
@@ -1656,7 +887,7 @@ describe("DuckDb legacy re-base", { concurrent: false }, () => {
       );
 
       it.effect(
-        "refuses to commit a legacy transaction after a swallowed interrupted statement",
+        "refuses to commit a transaction after a swallowed interrupted statement",
         Effect.fnUntraced(function* () {
           const duckdb = yield* DuckDb;
           yield* duckdb.run("CREATE TABLE interrupted_events (id INTEGER PRIMARY KEY)");
@@ -1687,7 +918,7 @@ describe("DuckDb legacy re-base", { concurrent: false }, () => {
   it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
     (it) => {
       it.effect(
-        "cancels a long legacy native query on interruption and stays usable",
+        "cancels a long native query on interruption and stays usable",
         Effect.fnUntraced(function* () {
           const duckdb = yield* DuckDb;
           const exit = yield* duckdb
@@ -1705,7 +936,7 @@ describe("DuckDb legacy re-base", { concurrent: false }, () => {
   it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
     (it) => {
       it.effect(
-        "keeps the classified SqlError as the legacy DuckDbError cause",
+        "keeps the classified SqlError as the DuckDbError cause",
         Effect.fnUntraced(function* () {
           const duckdb = yield* DuckDb;
           yield* duckdb.run("CREATE TABLE unique_events (id INTEGER PRIMARY KEY)");
@@ -1725,50 +956,286 @@ describe("DuckDb legacy re-base", { concurrent: false }, () => {
   );
 });
 
-const DIFFERENT_CONFIGURATION = "Can't open a connection to same database file with a different configuration";
+type NativeFailure = {
+  readonly name: string;
+  readonly cause: unknown;
+  readonly tag: SqlErrorReason["_tag"];
+  readonly retryable: boolean;
+  readonly constraint?: string;
+};
 
-describe("DuckDbClient read-only first open", { concurrent: false }, () => {
-  it.layer(Layer.merge(nativeDirectoryLayer, Reactivity.layer), { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "blocks later read-write opens of the same file until the read-only client closes",
-      Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const path = yield* Path.Path;
-        const databasePath = path.join(tmpDir, "read-only-first.duckdb");
+const NATIVE_FAILURES: ReadonlyArray<NativeFailure> = [
+  {
+    name: "rule 1: INTERRUPT Error",
+    cause: new Error("INTERRUPT Error: Interrupted!"),
+    tag: "StatementTimeoutError",
+    retryable: true,
+  },
+  {
+    name: "rule 2: duplicate primary key",
+    cause: new Error('Constraint Error: Duplicate key "id: 1" violates primary key constraint.'),
+    tag: "UniqueViolation",
+    retryable: false,
+    constraint: "id: 1",
+  },
+  {
+    name: "rule 2: duplicate unique key",
+    cause: new Error('Constraint Error: Duplicate key "u: a" violates unique constraint.'),
+    tag: "UniqueViolation",
+    retryable: false,
+    constraint: "u: a",
+  },
+  {
+    name: "rule 3: in-statement duplicate key",
+    cause: new Error('Constraint Error: PRIMARY KEY or UNIQUE constraint violation: duplicate key "5"'),
+    tag: "UniqueViolation",
+    retryable: false,
+    constraint: "5",
+  },
+  {
+    name: "rule 4: NOT NULL",
+    cause: new Error("Constraint Error: NOT NULL constraint failed: p.nn"),
+    tag: "ConstraintError",
+    retryable: false,
+  },
+  {
+    name: "rule 4: foreign key",
+    cause: new Error(
+      'Constraint Error: Violates foreign key constraint because key "id: 999" does not exist in the referenced table'
+    ),
+    tag: "ConstraintError",
+    retryable: false,
+  },
+  {
+    name: "rule 5: conflict on update",
+    cause: new Error("TransactionContext Error: Conflict on update!"),
+    tag: "SerializationError",
+    retryable: true,
+  },
+  {
+    name: "rule 5: failed to commit",
+    cause: new Error(
+      'TransactionContext Error: Failed to commit: PRIMARY KEY or UNIQUE constraint violation: duplicate key "10"'
+    ),
+    tag: "SerializationError",
+    retryable: true,
+  },
+  {
+    name: "rule 5: catalog write-write conflict",
+    cause: new Error(
+      'TransactionContext Error: Catalog write-write conflict on create with "Schema\0main\0main\0Table\0main\0cc"'
+    ),
+    tag: "SerializationError",
+    retryable: true,
+  },
+  {
+    name: "rule 5: statement-time transaction conflict on insert",
+    cause: new Error(
+      'TransactionContext Error: Transaction conflict: attempting to insert into table "t" but it has been altered by a different transaction'
+    ),
+    tag: "SerializationError",
+    retryable: true,
+  },
+  {
+    name: "rule 5: statement-time transaction conflict on index",
+    cause: new Error(
+      "TransactionContext Error: Transaction conflict: cannot add an index to a table that has been altered or dropped"
+    ),
+    tag: "SerializationError",
+    retryable: true,
+  },
+  {
+    name: "rule 5: commit-time transaction conflict",
+    cause: new Error(
+      'TransactionContext Error: Failed to commit: Transaction conflict: attempting to insert into table "t" but it has been dropped by a different transaction'
+    ),
+    tag: "SerializationError",
+    retryable: true,
+  },
+  {
+    name: "rule 5b: read-only transaction write",
+    cause: new Error(
+      'TransactionContext Error: Cannot write to database "memory" - transaction is launched in read-only mode'
+    ),
+    tag: "AuthorizationError",
+    retryable: false,
+  },
+  {
+    name: "rule 6: aborted transaction",
+    cause: new Error("TransactionContext Error: Current transaction is aborted (please ROLLBACK)"),
+    tag: "UnknownError",
+    retryable: false,
+  },
+  {
+    name: "rule 7: file lock",
+    cause: new Error('IO Error: Could not set lock on file "/x": Conflicting lock is held in ...'),
+    tag: "LockTimeoutError",
+    retryable: true,
+  },
+  {
+    name: "rule 8: permission denied",
+    cause: new Error('IO Error: Cannot open file "/x": Permission denied'),
+    tag: "AuthorizationError",
+    retryable: false,
+  },
+  {
+    name: "rule 9: read-only attached database",
+    cause: new Error(
+      'Invalid Input Error: Cannot execute statement of type "INSERT" on database "f" which is attached in read-only mode!'
+    ),
+    tag: "AuthorizationError",
+    retryable: false,
+  },
+  {
+    name: "rule 10: connection configuration mismatch",
+    cause: new Error(
+      "Connection Error: Can't open a connection to same database file with a different configuration than existing connections"
+    ),
+    tag: "ConnectionError",
+    retryable: true,
+  },
+  {
+    name: "rule 11: query on a disconnected connection",
+    cause: new Error("Failed to query: connection disconnected"),
+    tag: "ConnectionError",
+    retryable: true,
+  },
+  {
+    name: "rule 11: prepare on a disconnected connection",
+    cause: new Error("Failed to prepare: connection disconnected"),
+    tag: "ConnectionError",
+    retryable: true,
+  },
+  {
+    name: "rule 11: failed prepared execution",
+    cause: new Error("Failed to execute prepared statement"),
+    tag: "ConnectionError",
+    retryable: true,
+  },
+  {
+    name: "rule 13: other IO Error",
+    cause: new Error('IO Error: Cannot open file "/x": No such file or directory'),
+    tag: "UnknownError",
+    retryable: false,
+  },
+  {
+    name: "rule 12: Parser Error",
+    cause: new Error('Parser Error: syntax error at or near "frobnicate"'),
+    tag: "SqlSyntaxError",
+    retryable: false,
+  },
+  {
+    name: "rule 12: Catalog Error",
+    cause: new Error("Catalog Error: Table with name nope does not exist!"),
+    tag: "SqlSyntaxError",
+    retryable: false,
+  },
+  {
+    name: "rule 12: Binder Error",
+    cause: new Error('Binder Error: Referenced column "nocol" not found in FROM clause!'),
+    tag: "SqlSyntaxError",
+    retryable: false,
+  },
+  {
+    name: "rule 13: Conversion Error",
+    cause: new Error("Conversion Error: Could not convert string 'abc' to INT32"),
+    tag: "UnknownError",
+    retryable: false,
+  },
+  {
+    name: "rule 13: non-Error string cause",
+    cause: "boom",
+    tag: "UnknownError",
+    retryable: false,
+  },
+  {
+    name: "prefixed: Failed to extract statements + Parser Error",
+    cause: new Error('Failed to extract statements: Parser Error: syntax error at or near "frobnicate"'),
+    tag: "SqlSyntaxError",
+    retryable: false,
+  },
+  {
+    name: "prefixed: Failed to bind value + Invalid Input Error",
+    cause: new Error(
+      "Failed to bind value: Invalid Input Error: Can not bind to parameter number 2, statement only has 1 parameter(s)"
+    ),
+    tag: "UnknownError",
+    retryable: false,
+  },
+];
 
-        const seedScope = yield* Scope.make();
-        const seed = (yield* DuckDbClient.make({ databasePath }).pipe(Scope.provide(seedScope))).withoutTransforms();
-        yield* seed`CREATE TABLE ro_first_events (id INTEGER)`;
-        yield* seed`INSERT INTO ro_first_events VALUES (${1})`;
-        yield* Scope.close(seedScope, Exit.void);
+const patchNativeRun = (run: () => Promise<never>) =>
+  patchDuckDbInstanceCreate(() =>
+    Promise.resolve({
+      closeSync: () => undefined,
+      connect: () => Promise.resolve({ closeSync: () => undefined, run } as unknown as DuckDBConnection),
+    } as unknown as DuckDBInstance)
+  );
 
-        const readerScope = yield* Scope.make();
-        const reader = (yield* DuckDbClient.make({ databasePath, readOnly: true }).pipe(
-          Scope.provide(readerScope)
-        )).withoutTransforms();
+const classifiedRunFailure = Effect.gen(function* () {
+  const duckdb = yield* DuckDb;
+  const error = yield* duckdb.run("SELECT 1").pipe(Effect.flip);
+  return (O.getOrThrow(error.cause) as SqlError).reason;
+}).pipe(provideScopedLayer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" }))));
 
-        const refused = yield* DuckDbClient.make({ databasePath }).pipe(Effect.flip);
-        expect(reasonTagOf(refused)).toBe("ConnectionError");
-        expect(refused.reason.isRetryable).toBe(true);
-        expect(String(refused.reason.cause)).toContain(DIFFERENT_CONFIGURATION);
+describe("DuckDb native failure classification", { concurrent: false }, () => {
+  A.forEach(NATIVE_FAILURES, (expected) => {
+    it.effect(`classifies ${expected.name}`, () =>
+      Effect.gen(function* () {
+        yield* patchNativeRun(() => Promise.reject(expected.cause));
+        const reason = yield* classifiedRunFailure;
 
-        const legacyContext = yield* Layer.build(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath })));
-        const legacyError = yield* Context.get(legacyContext, DuckDb)
-          .query("SELECT id FROM ro_first_events")
-          .pipe(Effect.flip);
-        expect(legacyError._tag).toBe("DuckDbError");
-        expect(legacyError.message).toBe("Failed to open DuckDB connection.");
-        expect(String(O.getOrUndefined(legacyError.cause))).toContain(DIFFERENT_CONFIGURATION);
-
-        const value83 = yield* reader`SELECT id FROM ro_first_events`;
-        expect(value83).toEqual([{ id: 1 }]);
-        yield* Scope.close(readerScope, Exit.void);
-
-        const writer = (yield* DuckDbClient.make({ databasePath })).withoutTransforms();
-        yield* writer`INSERT INTO ro_first_events VALUES (${2})`;
-        const value84 = yield* writer`SELECT id FROM ro_first_events ORDER BY id`;
-        expect(value84).toEqual([{ id: 1 }, { id: 2 }]);
+        expect(reason._tag).toBe(expected.tag);
+        expect(reason.isRetryable).toBe(expected.retryable);
+        expect(reason.cause, "the native error stays unstripped").toBe(expected.cause);
+        expect(reason.operation).toBe("run");
+        expect(reason.message).toBe("Failed to execute statement");
+        expect(reason._tag === "UniqueViolation" ? reason.constraint : undefined).toBe(expected.constraint);
       })
     );
   });
+
+  it.effect("classifies a native call that throws before it returns a promise", () =>
+    Effect.gen(function* () {
+      const cause = new Error("Failed to query: connection disconnected");
+      yield* patchNativeRun(() => {
+        throw cause;
+      });
+      const reason = yield* classifiedRunFailure;
+
+      expect(reason._tag).toBe("ConnectionError");
+      expect(reason.cause).toBe(cause);
+    })
+  );
+
+  it.effect(
+    "fails a statement after the layer scope closes with ConnectionError",
+    Effect.fnUntraced(function* () {
+      const scope = yield* Scope.make();
+      const context = yield* Layer.buildWithScope(
+        DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })),
+        scope
+      );
+      const duckdb = Context.get(context, DuckDb);
+      yield* duckdb.run("SELECT 1");
+      yield* Scope.close(scope, Exit.void);
+
+      const error = yield* duckdb.query("SELECT 1").pipe(Effect.flip);
+      expect(reasonTagOf(O.getOrThrow(error.cause) as ClassifiedCause)).toBe("ConnectionError");
+      expect(error.operation).toBe("query");
+    })
+  );
+
+  it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
+    (it) => {
+      it.effect(
+        "classifies bad SQL from the native engine as SqlSyntaxError",
+        Effect.fnUntraced(function* () {
+          const duckdb = yield* DuckDb;
+          const error = yield* duckdb.query("frobnicate 1").pipe(Effect.flip);
+          expect(reasonTagOf(O.getOrThrow(error.cause) as ClassifiedCause)).toBe("SqlSyntaxError");
+        })
+      );
+    }
+  );
 });

@@ -5,7 +5,7 @@ reversal: Remove `onlyAuthorThreads` from `YeetReadyPullRequestRead` so the flip
 governs:
   - src/commands/Yeet/internal/ReadyGate.ts#decideYeetReadyGate
   - src/commands/Yeet/internal/MergeReadiness.policy.ts#onlyAuthorThreadsOutstanding
-  - src/commands/Yeet/internal/ReviewThreadState.ts#isAuthorOnlyReviewThread
+  - src/commands/Pr/internal/ReviewThreadState.ts#isAuthorOnlyReviewThread
 enforcedBy:
   - test/yeet-ready-author-threads.test.ts#flips the draft while the merge verdict still fails on the thread
 ---

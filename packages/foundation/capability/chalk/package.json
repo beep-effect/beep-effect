@@ -16,7 +16,6 @@
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage",
     "docgen": "bun run beep:docgen",
-    "doctest": "bun run beep:doctest",
     "lint": "bun run beep:lint",
     "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
     "lint:fix": "bun run beep:lint:fix",
@@ -26,7 +25,6 @@
     "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
     "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
     "beep:docgen": "bunx --bun --no-install docgen",
-    "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
     "beep:lint": "biome check .",
     "beep:lint:fix": "biome check . --write",
     "beep:test": "bunx --bun vitest run",
@@ -37,12 +35,6 @@
     ".": "./src/index.ts",
     "./*": "./src/*.ts",
     "./internal/*": "./src/internal/*.ts"
-  },
-  "browser": {
-    "./src/index.ts": "./src/Chalk.browser.ts",
-    "./src/Chalk.ts": "./src/Chalk.browser.ts",
-    "./dist/index.js": "./dist/Chalk.browser.js",
-    "./dist/Chalk.js": "./dist/Chalk.browser.js"
   },
   "files": [
     "src/**/*.ts",

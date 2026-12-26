@@ -7,19 +7,7 @@ import * as S from "effect/Schema";
 
 const runs = { arbitrary: fcRuns(100) };
 
-const canonicalizeDeliberateNumericEnumAliasesKeepingOtherFields = (
-  value: Config.CompilerOptionsFromProgrammatic
-): Config.CompilerOptionsFromProgrammatic => ({
-  ...value,
-  ...(value.target === "es6" ? { target: "es2015" as const } : {}),
-  ...(value.module === "es6" ? { module: "es2015" as const } : {}),
-  ...(value.moduleResolution === "node" ? { moduleResolution: "node10" as const } : {}),
-});
-const roundTrips = <T, E>(
-  name: string,
-  schema: S.Codec<T, E>,
-  canonicalize: (value: T) => T = (value) => value
-): void => {
+const roundTrips = <T, E>(name: string, schema: S.Codec<T, E>): void => {
   it.effect.prop(
     `${name} decodes every encoded value with structural fidelity`,
     [Arbitrary.schema(schema)],
@@ -27,7 +15,7 @@ const roundTrips = <T, E>(
       Effect.gen(function* () {
         const encoded = yield* S.encodeEffect(schema)(value);
         const decoded = yield* S.decodeEffect(schema)(encoded);
-        assert.isTrue(S.toEquivalence(schema)(decoded, canonicalize(value)));
+        assert.isTrue(S.toEquivalence(schema)(decoded, value));
         const value1 = yield* S.encodeEffect(schema)(decoded);
         assert.deepStrictEqual(value1, encoded);
       }),
@@ -44,13 +32,6 @@ describe("index exported schema property floor", () => {
   roundTrips("ModuleResolution", Config.ModuleResolution);
   roundTrips("NewLine", Config.NewLine);
   roundTrips("Target", Config.Target);
-  roundTrips(
-    "CompilerOptionsFromProgrammatic",
-    Config.CompilerOptionsFromProgrammatic,
-    canonicalizeDeliberateNumericEnumAliasesKeepingOtherFields
-  );
-  roundTrips("JsxConfig", Config.JsxConfig);
-  roundTrips("PortableTsconfig", Config.PortableTsconfig);
   roundTrips("ResolvedTsconfig", Config.ResolvedTsconfig);
   roundTrips("FallbackPolling", Config.FallbackPolling);
   roundTrips("Reference", Config.Reference);
@@ -61,5 +42,4 @@ describe("index exported schema property floor", () => {
   roundTrips("WatchDirectory", Config.WatchDirectory);
   roundTrips("WatchFile", Config.WatchFile);
   roundTrips("WatchOptions", Config.WatchOptions);
-  roundTrips("ProgrammaticCompilerOptions", Config.ProgrammaticCompilerOptions);
 });

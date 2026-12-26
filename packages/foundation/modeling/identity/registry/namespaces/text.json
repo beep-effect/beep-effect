@@ -3,16 +3,40 @@
     "prefix": "text",
     "iri": "https://beep-effect.com/ns/text/"
   },
-  "terms": [
-    "SourceTextCapture",
-    "extractorName",
-    "extractorVersion",
-    "locator",
-    "normalizationVersion",
-    "sourceDigest",
-    "sourceRef",
-    "textDigest"
-  ],
+  "terms": [],
   "bindings": [],
-  "deprecations": []
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/text/SourceTextCapture",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/extractorName",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/extractorVersion",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/locator",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/normalizationVersion",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/sourceDigest",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/sourceRef",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/textDigest",
+      "since": "6.0.0"
+    }
+  ]
 }

@@ -31,6 +31,7 @@ describe("scalar seam coverage", () => {
         [".nan", "!!float", Number.NaN],
         ["1.5", "!!float", 1.5],
         ["bad", "!!float", "bad"],
+        ["true", "!!bool", true],
         ["false", "!!bool", false],
         ["bad", "!!bool", "bad"],
       ] as const)

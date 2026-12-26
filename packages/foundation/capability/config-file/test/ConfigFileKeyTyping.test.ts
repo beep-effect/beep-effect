@@ -1,6 +1,6 @@
 import { ConfigFile } from "@beep/config-file/ConfigFile";
 import { ConfigProbe, ConfigResolver } from "@beep/config-file/ConfigResolver";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import { assert, describe, expectTypeOf, it } from "@effect/vitest";
 import * as Context from "effect/Context";
@@ -25,7 +25,7 @@ class Optional extends S.Class<Optional, { readonly brand: unique symbol }>("Opt
 }) {}
 class OptionalFile extends ConfigFile.Service<OptionalFile, Optional>()("key-typing/OptionalFile") {}
 
-const options = { schema: Settings, codec: JsonCodec, strategy: MergeStrategy.firstMatch<Settings>() };
+const options = { schema: Settings, codec: JsoncCodec, strategy: MergeStrategy.firstMatch<Settings>() };
 
 describe("ConfigFile key typing", () => {
   it("layer accepts a ConfigFile.Service key, with or without explicit type arguments", () => {
@@ -50,14 +50,14 @@ describe("ConfigFile key typing", () => {
   it("layer and testLayer infer A from the key when the strategy is a bare firstMatch()", () => {
     const layer = ConfigFile.layer(OptionalFile, {
       schema: Optional,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       strategy: MergeStrategy.firstMatch(),
       resolvers: [ConfigResolver.upwardWalk({ filename: "optional.json" })],
     });
     const typed: Layer.Layer<OptionalFile, never, FileSystem.FileSystem | Path.Path> = layer;
     const testLayer = ConfigFile.testLayer(OptionalFile, {
       schema: Optional,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       strategy: MergeStrategy.firstMatch(),
       files: {},
     });
@@ -73,7 +73,7 @@ describe("ConfigFile key typing", () => {
       // @ts-expect-error -- a wider shape would be handed a value missing `extra`. Owner: @beep/config-file. Exit: remove if the API is meant to accept this.
       ConfigFile.layer(WiderFile, {
         schema: Settings,
-        codec: JsonCodec,
+        codec: JsoncCodec,
         strategy: MergeStrategy.firstMatch(),
         resolvers: [],
       });

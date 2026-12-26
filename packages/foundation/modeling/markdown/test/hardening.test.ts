@@ -7,7 +7,6 @@ import { MAX_NESTING_DEPTH } from "@beep/markdown/internal/limits";
 import { InvalidLineTableError, LineIndex } from "@beep/markdown/internal/lineIndex";
 import { preprocessLines } from "@beep/markdown/internal/preprocess";
 import { Markdown } from "@beep/markdown/Markdown";
-import { MarkdownVisitor } from "@beep/markdown/MarkdownVisitor";
 import { assert, describe, it } from "@effect/vitest";
 import { assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -16,7 +15,6 @@ import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { renderHtml } from "./support/htmlWriter.ts";
 
@@ -149,7 +147,7 @@ describe("recursion surfaces", () => {
     });
 
     it.effect(
-      "visits and stringifies parsed boundary trees without tripping either guard",
+      "stringifies parsed boundary trees without tripping the guard",
       Effect.fnUntraced(function* () {
         const sources = [
           `${Str.repeat(MAX_NESTING_DEPTH - 2)("> ")}x\n`,
@@ -159,9 +157,6 @@ describe("recursion surfaces", () => {
         ];
         for (const source of sources) {
           const root = yield* Markdown.parse(source);
-          const events = yield* MarkdownVisitor.visit(root).pipe(Stream.runCollect);
-          assert.isFalse(A.some(events, (event) => event._tag === "Error"));
-          assert.isTrue(A.some(events, (event) => event.depth === MAX_NESTING_DEPTH));
           const serialized = yield* Markdown.stringify(root);
           assertSuccess(Markdown.stringifyResult(root), serialized);
           const reparsed = yield* Markdown.parse(serialized);

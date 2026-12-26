@@ -1,7 +1,7 @@
 {
   "name": "@beep/xdg",
   "version": "0.0.0",
-  "description": "XDG Base Directory resolution for Effect: the resolved environment, base-directory defaults, app-namespaced directories, OS-native mapping and config-file discovery",
+  "description": "XDG Base Directory resolution for Effect: the resolved environment, base-directory defaults, app-namespaced directories and OS-native mapping",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -60,11 +60,9 @@
     }
   },
   "dependencies": {
-    "@beep/config-file": "workspace:^",
     "@beep/identity": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
-    "@beep/walker": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
