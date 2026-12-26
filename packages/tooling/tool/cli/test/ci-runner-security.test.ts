@@ -1025,6 +1025,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         goals_only: "false",
         docs_only: "false",
         codegen_relevant: "true",
+        docgen_relevant: "true",
         sast_relevant: "true",
         security_relevant: "true",
       };

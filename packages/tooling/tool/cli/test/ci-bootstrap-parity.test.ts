@@ -61,6 +61,7 @@ it("keeps undescribed lanes relevant for a legacy partial pattern file", () => {
     profile.lanes,
     CiLaneRelevance.make({
       codegen: false,
+      docgen: true,
       sast: true,
       security: true,
     })
@@ -133,12 +134,20 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
         );
       const full = profileLines(false, false, CI_RELEVANCE_LANE_VALUES);
       const none = profileLines(false, false);
-      const sastOnly = profileLines(false, false, ["sast"]);
+      const sourceOnly = profileLines(false, false, ["docgen", "sast"]);
       // [label, event, positional args, pinned base, pinned head, golden stdout, warns unavailable]
       const cases: ReadonlyArray<readonly [string, string, ReadonlyArray<string>, string, string, string, boolean]> = [
-        ["goals-only", "pull_request", [base, heads.goals], "", "", profileLines(true, true), false],
-        ["docs-only", "pull_request", [base, heads.docs], "", "", profileLines(false, true), false],
-        ["actual PR 2932 paths", "pull_request", [base, heads.pr2932], "", "", profileLines(false, true), false],
+        ["goals-only", "pull_request", [base, heads.goals], "", "", profileLines(true, true, ["docgen"]), false],
+        ["docs-only", "pull_request", [base, heads.docs], "", "", profileLines(false, true, ["docgen"]), false],
+        [
+          "actual PR 2932 paths",
+          "pull_request",
+          [base, heads.pr2932],
+          "",
+          "",
+          profileLines(false, true, ["docgen"]),
+          false,
+        ],
         // The workflow that hosts every relevance lane selects all of them.
         ["workflow with docs", "pull_request", [base, heads.workflow], "", "", full, false],
         [
@@ -147,23 +156,23 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
           [base, heads.security],
           "",
           "",
-          profileLines(false, false, ["security"]),
+          profileLines(false, false, ["docgen", "security"]),
           false,
         ],
-        [
-          "root config with docs",
-          "pull_request",
-          [base, heads.config],
-          "",
-          "",
-          profileLines(false, false, ["codegen", "sast", "security"]),
-          false,
-        ],
+        ["root config with docs", "pull_request", [base, heads.config], "", "", full, false],
         // A deleted or renamed source still names a JavaScript or TypeScript path (--no-renames).
-        ["source deletion", "pull_request", [base, deletedSource], "", "", sastOnly, false],
-        ["source renamed to docs", "pull_request", [base, renamedSource], "", "", sastOnly, false],
-        ["mixed", "pull_request", [base, heads.mixed], "", "", sastOnly, false],
-        ["package docs", "pull_request", [base, heads.packageDocs], "", "", none, false],
+        ["source deletion", "pull_request", [base, deletedSource], "", "", sourceOnly, false],
+        ["source renamed to docs", "pull_request", [base, renamedSource], "", "", sourceOnly, false],
+        ["mixed", "pull_request", [base, heads.mixed], "", "", sourceOnly, false],
+        [
+          "package docs",
+          "pull_request",
+          [base, heads.packageDocs],
+          "",
+          "",
+          profileLines(false, false, ["docgen"]),
+          false,
+        ],
         ["quoted path", "pull_request", [base, heads.quoted], "", "", none, false],
         ["empty diff", "pull_request", [base, base], "", "", none, false],
         [
@@ -172,10 +181,10 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
           [base, heads.mixed],
           base,
           heads.goals,
-          profileLines(true, true),
+          profileLines(true, true, ["docgen"]),
           false,
         ],
-        ["pinned only", "pull_request", [], base, heads.docs, profileLines(false, true), false],
+        ["pinned only", "pull_request", [], base, heads.docs, profileLines(false, true, ["docgen"]), false],
         ["missing head", "pull_request", [base], "", "", full, true],
         ["missing pins", "pull_request", [], "", "", full, true],
         ["failed diff", "pull_request", ["missing-base", heads.docs], "", "", full, true],

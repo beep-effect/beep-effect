@@ -39,7 +39,14 @@ const loggedLines = Effect.map(TestConsole.logLines, lines);
 const errorLines = Effect.map(TestConsole.errorLines, lines);
 
 const PROFILE_FULL = A.join(
-  ["goals_only=false", "docs_only=false", "codegen_relevant=true", "sast_relevant=true", "security_relevant=true"],
+  [
+    "goals_only=false",
+    "docs_only=false",
+    "codegen_relevant=true",
+    "docgen_relevant=true",
+    "sast_relevant=true",
+    "security_relevant=true",
+  ],
   "\n"
 );
 

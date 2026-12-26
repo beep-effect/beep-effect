@@ -278,6 +278,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           );
           const admission = admissionForPaths(paths);
           const heavySkips = decideHeavyLaneSkips("pull_request", O.some(paths), O.some(ciOperationalPatterns));
+          const profileSkips = profile.lanes.docgen ? [] : ["docgen"];
+          if (!profile.docsOnly) {
+            expect(heavySkips, "the change profile carries every skip of Heavy Admission").toEqual(profileSkips);
+          }
           const coverage = planCoverageAffectedScope(owners, paths);
           const coveredPackages = Match.valueTags(coverage, {
             full: () => covered,
