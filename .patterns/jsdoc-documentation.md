@@ -357,7 +357,9 @@ to make a type-only fence appear executable.
 
 For pure new and touched Examples, run `bun run beep docgen doctest verify` and
 use `bun run beep docgen doctest mark --write` to apply the canonical marker and
-safe assertion rewrites. `console.log(expression) // expected` is cleanup-on-touch:
+safe assertion rewrites. A package's first runnable Example also needs a doctest
+script, which `bun run beep lint package-scripts --write` adds.
+`console.log(expression) // expected` is cleanup-on-touch:
 when the expected text is literal-like and the command can prove an equivalent
 doctest assertion, rewrite it to `expression // => expected`. Keep console output
 when the displayed value is prose, formatting, or otherwise not a valid expected

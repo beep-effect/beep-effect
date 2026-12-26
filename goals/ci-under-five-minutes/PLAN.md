@@ -9,8 +9,8 @@ Status: `in-progress`
 | Phase | Status | Goal | Exit criteria |
 | --- | --- | --- | --- |
 | P0 Research | complete | Measure every job, find each cause, settle the rules. | [`research/measurements-2026-12-24.md`](./research/measurements-2026-12-24.md) and D1 to D12. |
-| P1 Implement | in-progress | Steps 1 to 10 below. | Every job that outlives great-deletion has a 3:30 median cold, as far as 70 hosted jobs allow. |
-| P2 Verify | pending | Step 11, after great-deletion phase 5. | The acceptance criteria in `SPEC.md` hold. |
+| P1 Implement | complete | Steps 1 to 10 below. | Every job that outlives great-deletion has a 3:30 median cold, as far as 70 hosted jobs allow. |
+| P2 Verify | in-progress | Step 11, after great-deletion phase 5. | The acceptance criteria in `SPEC.md` hold. |
 | P3 Yeet: PR to mergeable | pending | Drive each pull request through yeet. | Required checks green and no open review thread. |
 | P4 Close | pending | Reflection and closeout. | `goals completion refresh` prints verified. |
 
@@ -30,8 +30,8 @@ run confirms them.
 | 7 | complete | Test Unit: compiler fixtures built once per file (#3880), then cheaper coverage, 17 repo CLI shards and 13 package bins (#3898). In the first full run of that layout the shards took 3:01 to 4:42 and the bins 2:39 to 4:10. A green run of it has 52 hosted jobs. | 9:46, 16:57 paired |
 | 8 | complete | Property Laws (#3895): fix the selector, then split. The pull-request slices take 2:14 to 3:32. The nightly is a matrix of 19 slices; the slowest took 3:41. | 6:38, 34:55 nightly |
 | 9 | complete | Fleet Missed-Event Check (#3888): two short jobs around the five-minute gap. The longest took 1:34. Cache Warm is deleted. | 6:25 |
-| 10 | complete | Add the four-minute budget check: `beep ci job-budget`, once a day over the finished runs of every workflow. It was red until step 11, because main ran the `repo-cli` test shards four or five to a job. | |
-| 11 | in-progress | After great-deletion phase 5: 14 repo CLI shards and eight package bins instead of 17 and 13, one shard per job on `main` too, a kill limit of seven minutes on every job that is not a deploy. Each shard job divides the CLI tests itself, by saved timings. Then measure 20 runs. | 11:01 |
+| 10 | complete | Add the four-minute budget check: `beep ci job-budget`, once a day over the finished runs of every workflow. A run by hand on 2026-12-26 was red for eight jobs, all of which steps 8 and 11 had already replaced. (The first daily run, on 2026-12-25, named 13.) Their old names stay in its window until about 2026-12-28. | |
+| 11 | in-progress | After great-deletion phase 5: 14 repo CLI shards and eight package bins instead of 17 and 13, one shard per job on `main` too, a kill limit of at most seven minutes on every job that is not a deploy (#3945). Each shard job divides the CLI tests itself, by saved timings (#3957). A connection that GitHub does not answer ends after 20 s (#3961). Then measure 20 runs. | 11:01 |
 
 ## Order Rules
 
