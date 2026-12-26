@@ -170,6 +170,7 @@ const wrapFaultyWith = (
     copy: intercept(base.copy, faults.copy),
     copyFile: intercept(base.copyFile, faults.copyFile),
     link: intercept(base.link, faults.link),
+    lstat: intercept(base.lstat, faults.lstat),
     makeDirectory: intercept(base.makeDirectory, faults.makeDirectory),
     makeTempDirectory: intercept(base.makeTempDirectory, faults.makeTempDirectory),
     makeTempDirectoryScoped: intercept(base.makeTempDirectoryScoped, faults.makeTempDirectoryScoped),

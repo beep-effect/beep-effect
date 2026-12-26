@@ -29,7 +29,7 @@
       "!.codex",
       "!.claude/worktrees",
       // Vendored skills (every `vendored` entry in skills-lock.json) must stay
-      // byte-exact upstream so the lock can pin them pristine (design B23);
+      // the exact bytes whose hashes the lock records;
       // `.agents` is excluded above, and the skills-command test fails when a
       // vendored target is missing here. `skills-lock.json` is written only by
       // `beep skills`, whose rendering is the canonical byte form.

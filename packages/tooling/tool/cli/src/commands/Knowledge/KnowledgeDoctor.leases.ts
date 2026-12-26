@@ -389,7 +389,7 @@ export const decodeKnowledgeLeasesReportJson: {
  * path segment, `**` crosses segments, a leading or inner `/` anchors to the root, a trailing `/`
  * matches only below a directory), and `#` starts a comment. A winning line with no owners leaves the
  * path deliberately unowned, so the set is empty, as it is when nothing matches. This is the K6 owner
- * binding; the skills patch series resolves the same grammar to one joined owner string.
+ * binding.
  *
  * **Example** (Let the last match win)
  *
