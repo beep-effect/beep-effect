@@ -25,7 +25,7 @@ const isOriginUrl = S.is(
  *
  * **Example** (Read the branch of a checkout)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the branch of a checkout"
  * import { Git } from "@beep/git/Git"
  * import { checkedOutBranch } from "@beep/repo-cli/commands/Pr/Checkout"
  * import * as Effect from "effect/Effect"
@@ -33,7 +33,7 @@ const isOriginUrl = S.is(
  *
  * const git = Git.makeTest({ currentBranch: () => Effect.succeed(O.some("feat/x")) })
  * const branch = checkedOutBranch("/repo").pipe(Effect.provideService(Git, git))
- * console.log(Effect.runSync(branch)) // feat/x
+ * Effect.runSync(branch) // => "feat/x"
  * ```
  *
  * @param cwd - A folder inside the checkout.
@@ -63,7 +63,7 @@ export const checkedOutBranch = Effect.fn("Pr.checkedOutBranch")(function* (cwd:
  *
  * **Example** (Read the push URL of a checkout)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the push URL of a checkout"
  * import { Git } from "@beep/git/Git"
  * import { originUrl } from "@beep/repo-cli/commands/Pr/Checkout"
  * import * as Effect from "effect/Effect"
@@ -75,7 +75,7 @@ export const checkedOutBranch = Effect.fn("Pr.checkedOutBranch")(function* (cwd:
  *   remoteUrl: () => Effect.succeed(O.some(url)),
  * })
  * const read = originUrl("/repo").pipe(Effect.provideService(Git, git))
- * console.log(Effect.runSync(read) === url) // true
+ * Effect.runSync(read) === url // => true
  * ```
  *
  * @param cwd - A folder inside the checkout.
@@ -94,4 +94,38 @@ export const originUrl = Effect.fn("Pr.originUrl")(function* (cwd: string) {
     });
   }
   return url.value;
+});
+
+/**
+ * Asks a remote whether one of its refs is at a given commit.
+ *
+ * **Example** (Ask for a branch that the remote does not have)
+ *
+ * ```ts import.meta.vitest name="Ask for a branch that the remote does not have"
+ * import { Git } from "@beep/git/Git"
+ * import { remoteShows } from "@beep/repo-cli/commands/Pr/Checkout"
+ * import * as Effect from "effect/Effect"
+ *
+ * const git = Git.makeTest({ lsRemote: () => Effect.succeed([]) })
+ * const shown = remoteShows("/repo", "origin", "refs/heads/feat/x", "abc").pipe(Effect.provideService(Git, git))
+ * Effect.runSync(shown) // => false
+ * ```
+ *
+ * @param cwd - A folder inside the checkout.
+ * @param remote - The name or the URL of the remote.
+ * @param ref - The full name of the ref, such as `refs/heads/feat/x`.
+ * @param head - The full hash of the commit.
+ * @returns Whether the remote has the ref at that commit.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const remoteShows = Effect.fn("Pr.remoteShows")(function* (
+  cwd: string,
+  remote: string,
+  ref: string,
+  head: string
+) {
+  const git = yield* Git;
+  const entries = yield* git.lsRemote(cwd, remote, { patterns: [ref] });
+  return A.some(entries, (entry) => entry.ref === ref && entry.sha === head);
 });
