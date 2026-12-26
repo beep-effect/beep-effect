@@ -106,7 +106,7 @@ const toDisplayName = (rawName: string | null | undefined) =>
 - Use `S.decodeUnknownResult` / `S.decodeResult` or `S.decodeUnknownOption` only for deliberately synchronous, non-throwing local paths. Do not use `S.decodeSync`, `S.decodeUnknownSync`, `S.encodeSync`, or `S.encodeUnknownSync` by default.
 - Never use `JSON.parse` / `JSON.stringify`; use schema JSON codecs (`S.fromJsonString`, `S.decodeUnknownEffect`, `S.encodeUnknownEffect`, or the explicit non-throwing Result/Option forms).
 - Model plain object data as a branded `S.Opaque` over an annotated `S.Struct`; keep `S.Class` for errors, persisted entities, classes with instance members, and `.extend` chains (EF-33).
-- Repo-wide outstanding schema-first findings are tracked in `standards/schema-first.inventory.jsonc` and verified by `bun run beep lint schema-first`.
+- The oxlint rule `beep/no-exported-data-type-in-domain` refuses an exported plain data type in the domain packages.
 - Do not name schemas with a `Schema` suffix; schema constants should be named after the domain type.
 - For non-class schemas, export type aliases with the same identifier name as the schema value.
 
@@ -938,13 +938,12 @@ const runIsolated = program.pipe(
   `X.annotate(...)` returns a plain schema without the statics, so annotate the
   Struct inside the pipe.
 - `S.Class`, `S.TaggedClass`, `S.Error`, and `S.TaggedError` stay for errors,
-  schemas with instance members (getters or methods), and `.extend` chains. `bun run beep lint
-  schema-first` flags a plain-data `S.Class` outside those cases.
+  schemas with instance members (getters or methods), and `.extend` chains.
 - Every `S.Class` / `S.TaggedClass` / `S.Error` / `S.TaggedError` / `S.Opaque`
   declaration carries `{ readonly brand: unique symbol }` as its brand type
-  argument. A structural `{}` brand needs a documented exception in
-  `standards/schema-first.inventory.jsonc`. `schemaClassMissingBrand` becomes an
-  error at the `@effect/tsgo` 0.52 bump.
+  argument. A structural `{}` brand needs a stated reason.
+  `schemaClassMissingBrand` is an error in the root compiler map
+  (`tsconfig.base.json`).
 - Why not `S.Class` for data: its type-side check is `instanceof`, so a
   structurally valid plain object fails `S.is`, encoding, and `HttpApiClient`
   payload encoding, and `structuredClone` / `postMessage` strip the class.
@@ -1173,7 +1172,7 @@ Avoid this:
   of duplicate literal arrays, enum-like objects, and ad-hoc literal guards.
 - Use class-local statics for repeated `arbitrary` and `equivalence` helpers
   when they reduce repeated plumbing without introducing import cycles. Decode
-  and encode are never statics (`lint schema-first`, codec-static count); see
+  and encode are never statics; see
   EF-35c for domain functions.
 - Build an `Option` of a schema value with the constructor's own
   `makeOption`, never by wrapping `make` in `O.some`. Every schema has it:

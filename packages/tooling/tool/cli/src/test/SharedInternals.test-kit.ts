@@ -42,7 +42,6 @@ export * from "../internal/github/GithubLedgerSwitch.ts";
 export * from "../internal/github/GithubRateLimitSampler.ts";
 export * from "../internal/github/GithubRest.ts";
 export * from "../internal/github/GraphqlBudget.ts";
-export * from "../internal/quality/SchemaFirstPolicyFinding.ts";
 export * from "../internal/quality/TestTypecheckCoverage.ts";
 export * from "../internal/repo-run/ChangedFiles.ts";
 export * from "../internal/repo-run/GhSpawnSink.ts";

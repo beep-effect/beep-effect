@@ -1,11 +1,9 @@
 import { LawScanProject, NoNativeRuntimeRulesOptions, runNoNativeRuntimeRules } from "@beep/repo-cli/test/Laws";
-import { makeSchemaFirstProject } from "@beep/repo-cli/test/Lint";
 import { A, Str } from "@beep/utils";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
-import * as Path from "effect/Path";
 import { Project } from "ts-morph";
 import {
   NodeTestLayer,
@@ -37,7 +35,6 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("native runtime laws", (it) =
       yield* withTempWorkingDirectory(
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
           yield* writeProjectFile(
             "tsconfig.base.json",
             '{ "compilerOptions": { "strict": true, "paths": { "@demo/*": ["./packages/demo/*"] } } }'
@@ -48,13 +45,6 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("native runtime laws", (it) =
           yield* Effect.acquireRelease(fs.chmod("packages/demo/docs/examples", 0o000), () =>
             fs.chmod("packages/demo/docs/examples", 0o755).pipe(Effect.orDie)
           );
-
-          const project = yield* makeSchemaFirstProject();
-          expect(project.getCompilerOptions().strict).toBe(true);
-          expect(project.getCompilerOptions().paths).toEqual({ "@demo/*": ["./packages/demo/*"] });
-          expect(
-            A.map(project.getSourceFiles(), (source) => path.relative(process.cwd(), source.getFilePath()))
-          ).toEqual(["packages/demo/index.ts"]);
 
           const summary = yield* runNoNativeRuntimeRules(NoNativeRuntimeRulesOptions.make({ strictCheck: true }));
           expect(summary.scannedFiles).toBe(1);

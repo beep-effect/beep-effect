@@ -1098,7 +1098,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
                   finalHead: head,
                   ownChanges: [
                     FinalCheckRefreshOwnChange.make({
-                      path: "standards/schema-first.inventory.jsonc",
+                      path: "standards/fallow.boundaries.generated.jsonc",
                       allowance: O.some("standards-inventory"),
                     }),
                     FinalCheckRefreshOwnChange.make({ path: "unknown.txt", allowance: O.none() }),
@@ -1117,7 +1117,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         const logLines9 = yield* TestConsole.logLines;
         const printed = A.join(A.map(logLines9, String), "\n");
         expect(printed).toContain(`carries the receipt of ancestor ${receiptHead}`);
-        expect(printed).toContain("standards/schema-first.inventory.jsonc (standards-inventory)");
+        expect(printed).toContain("standards/fallow.boundaries.generated.jsonc (standards-inventory)");
         expect(printed).toContain("unknown.txt (not allowed)");
         expect(printed).toContain(`final <sha40> #42 receipt ${receiptHead}`);
         const got10 = yield* Ref.get(calls);

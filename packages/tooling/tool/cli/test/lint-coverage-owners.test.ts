@@ -42,7 +42,7 @@ const runLintCommand = Command.runWith(lintCommand, { version: "0.0.0" });
 
 const READER_PATHS = A.dedupe(A.map(COVERAGE_SCANNED_OWNER_ROWS, ([readerPath]) => readerPath));
 const FALLOW_PATH = "standards/fallow.boundaries.generated.jsonc";
-const SCHEMA_FIRST_PATH = "standards/schema-first.inventory.jsonc";
+const PROJECTION_PATH = "standards/root-package.projection.generated.json";
 const REPO_CLI = "@beep/repo-cli";
 const REPO_CLI_KIT = "@beep/repo-cli-kit";
 
@@ -128,7 +128,7 @@ describe("coverage-owners lint command", { concurrent: false }, () => {
           rowOwnerFiles((packageName, readerPaths) =>
             Match.value(packageName).pipe(
               Match.when(REPO_CLI, () => A.filter(readerPaths, (path) => path !== FALLOW_PATH)),
-              Match.when(REPO_CLI_KIT, () => A.append(readerPaths, SCHEMA_FIRST_PATH)),
+              Match.when(REPO_CLI_KIT, () => A.append(readerPaths, PROJECTION_PATH)),
               Match.orElse(() => readerPaths)
             )
           ),
@@ -139,7 +139,7 @@ describe("coverage-owners lint command", { concurrent: false }, () => {
         const report = A.join(A.filter(lines, Str.startsWith("[coverage-owners] ")), "\n");
         assertInclude(
           report,
-          `[coverage-owners] ${SCHEMA_FIRST_PATH}: rows @beep/repo-cli; scan @beep/repo-cli, @beep/repo-cli-kit`
+          `[coverage-owners] ${PROJECTION_PATH}: rows @beep/repo-cli; scan @beep/repo-cli, @beep/repo-cli-kit`
         );
         assertInclude(report, `[coverage-owners] ${FALLOW_PATH}: rows @beep/repo-cli; scan (none)`);
       })

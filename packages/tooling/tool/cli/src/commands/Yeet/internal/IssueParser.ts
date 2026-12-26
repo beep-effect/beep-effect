@@ -13,7 +13,6 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
 import * as Str from "effect/String";
-import { decodeSchemaFirstPolicyFindingLine } from "../../../internal/quality/SchemaFirstPolicyFinding.ts";
 import { commandTextForStep, TurboWorkspacePackage, turboTaskForStep } from "../../../internal/repo-run/index.ts";
 import { QualityIssue } from "../Yeet.schemas.ts";
 import { firstRedLaneRun, laneRunLabels } from "./InnerLaneReports.ts";
@@ -133,8 +132,6 @@ const issueIdPathIdentity = (packageName: O.Option<string>, file: O.Option<strin
     O.filter(Str.isNonEmpty)
   );
 
-// `position` is the finding's line, or the content anchor of a finding that has one; an
-// anchored id survives line shifts.
 const issueId = (
   step: RepoPlanStep,
   category: QualityIssueCategory,
@@ -267,59 +264,6 @@ const diagnosticIssue = (
     ...optionalProp("column", startColumn),
   });
 };
-
-const schemaFirstPolicyFindingSeverity = (
-  severity: "warn" | "warning" | "error" | undefined
-): O.Option<QualityIssueSeverity> => (severity === "warning" || severity === "error" ? O.some(severity) : O.none());
-
-const schemaFirstPolicyIssueFromLine = (
-  context: RepoRunContext,
-  step: RepoPlanStep,
-  result: RepoStepRunResult,
-  line: string
-): O.Option<QualityIssue> =>
-  pipe(
-    decodeSchemaFirstPolicyFindingLine(line),
-    O.flatMap((finding) =>
-      pipe(
-        O.all({
-          remediation: O.fromUndefinedOr(finding.remediation),
-          severity: schemaFirstPolicyFindingSeverity(finding.severity),
-        }),
-        O.map(({ remediation, severity }) => ({ finding, remediation, severity }))
-      )
-    ),
-    O.map(({ finding, remediation, severity }) => {
-      const file = O.some(finding.file);
-      const startLine = O.fromUndefinedOr(finding.line);
-      const inferredPackageName = pipe(
-        file,
-        O.flatMap((path) => packageNameForFile(context, path))
-      );
-      return QualityIssue.make({
-        ...issueBase(context, step, result, "schema-first-policy", finding.message, inferredPackageName),
-        id: issueId(
-          step,
-          "schema-first-policy",
-          `${finding.ruleId}: ${finding.message}`,
-          inferredPackageName,
-          file,
-          pipe(
-            O.fromUndefinedOr(finding.occurrence),
-            O.orElse(() => linePosition(startLine))
-          )
-        ),
-        subCategory: finding.ruleId,
-        severity,
-        confidence: "structured",
-        evidence: [line],
-        remediation,
-        file: finding.file,
-        ...optionalProp("line", startLine),
-        ...optionalProp("symbol", O.fromUndefinedOr(finding.symbol)),
-      });
-    })
-  );
 
 type StepFailureAttribution = {
   readonly category: QualityIssueCategory;
@@ -474,12 +418,7 @@ export const qualityIssuesFromStepResult: {
     const parsedIssues = pipe(
       result.output ?? "",
       nonEmptyLines,
-      A.map((line) =>
-        pipe(
-          schemaFirstPolicyIssueFromLine(context, step, result, line),
-          O.orElse(() => diagnosticIssueFromLine(context, step, result, line))
-        )
-      ),
+      A.map((line) => diagnosticIssueFromLine(context, step, result, line)),
       A.getSomes
     );
 
