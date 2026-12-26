@@ -890,6 +890,124 @@ failover:
     })
   );
 
+  it.effect("rejects a machine that disables an instance the manifest does not declare", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const misspelled = Str.replace(yaml, "      - credits_acct_a\n", "      - credits_acct_z\n");
+      expect(misspelled).not.toBe(yaml);
+      const rejected = yield* decodeAccountPoolManifestYaml(misspelled).pipe(Effect.flip);
+      expect(String(rejected.cause)).toContain("disable unknown provider instances: credits_acct_z");
+    })
+  );
+
+  it.effect("turns disabled instances off, never creates them and drops only the pools they empty", () =>
+    Effect.gen(function* () {
+      const manifest = yield* readExampleManifest.pipe(Effect.flatMap(decodeAccountPoolManifestYaml));
+      const paid = { driver: "acpRegistry", displayName: "Console Credits (acct-a)", enabled: true, extra: "kept" };
+      const input = {
+        manifest,
+        remoteHome,
+        resolvedSecrets,
+        existing: { providerInstances: { credits_acct_a: paid } },
+      };
+      const poolNames = (settings: Readonly<Record<string, unknown>>) =>
+        A.map((settings.usageLimitFailover as { pools: Array<{ name: string }> }).pools, (pool) => pool.name);
+
+      const everywhere = mergeT3Settings(input);
+      expect(everywhere.next.providerInstances).toMatchObject({ credits_acct_a: { enabled: true } });
+      expect(poolNames(everywhere.next)).toContain("console-credits");
+
+      const partly = mergeT3Settings({ ...input, disabledInstances: ["credits_acct_a", "codex_acct_a"] });
+      expect(partly.next.providerInstances).toMatchObject({
+        credits_acct_a: { ...paid, enabled: false },
+        credits_acct_b: { enabled: true },
+      });
+      expect(partly.next.providerInstances).not.toHaveProperty("codex_acct_a");
+      expect(partly.instanceChanges).toContainEqual({
+        instanceId: "codex_acct_a",
+        action: "skipped",
+        detail: "disabled on this machine",
+      });
+      expect(failoverIds(partly.next)).not.toContain("credits_acct_a");
+      expect(failoverIds(partly.next)).toEqual(expect.arrayContaining(["credits_acct_b", "codex_acct_b"]));
+      expect(poolNames(partly.next)).toEqual(["claude-plans", "console-credits", "chatgpt-plans", "openai-credits"]);
+
+      const worker = O.getOrThrow(A.findFirst(manifest.machines, (machine) => machine.name === "worker-2"));
+      const off = { ...input, disabledInstances: worker.disabledInstances };
+      const first = mergeT3Settings(off);
+      expect(poolNames(first.next)).toEqual(["claude-plans", "chatgpt-plans"]);
+      expect(first.failoverPoolCount).toBe(2);
+      const second = mergeT3Settings({
+        ...off,
+        existing: first.next,
+        knownSecretFingerprints: first.secretFingerprints,
+      });
+      expect(second.changed).toBe(false);
+      expect(second.next).toEqual(first.next);
+    })
+  );
+
+  it.effect("keeps a disabled instance off through plan and a second enroll", () =>
+    Effect.gen(function* () {
+      const { fakeHome, manifestFile, fs } = yield* createPoolTestSandbox;
+      yield* Effect.gen(function* () {
+        const pool = yield* AccountsPool;
+        const options = { hosts: ["local"], manifestPath: manifestFile };
+        const settingsPath = `${fakeHome}/.t3/userdata/settings.json`;
+        const readSettings = fs.readFileString(settingsPath).pipe(
+          Effect.flatMap(decodeJson),
+          Effect.map((settings) => settings as Readonly<Record<string, unknown>>)
+        );
+        const original = yield* fs.readFileString(manifestFile);
+        const withCreditPool = `${original}    - name: console-credits
+      members:
+        - instanceId: credits_alpha
+          model: claude-opus-5-6
+`;
+        yield* fs.writeFileString(manifestFile, withCreditPool);
+        yield* pool.enroll({ ...options, dryRun: false });
+        const enabled = yield* readSettings;
+        expect(enabled.providerInstances).toMatchObject({ credits_alpha: { enabled: true } });
+        expect(failoverIds(enabled)).toEqual(["claude_alpha", "credits_alpha"]);
+
+        yield* fs.writeFileString(
+          manifestFile,
+          Str.replace(
+            withCreditPool,
+            "    yubikey: false\n",
+            "    yubikey: false\n    disabledInstances: [credits_alpha, openai_credits_alpha]\n"
+          )
+        );
+        const planned = yield* pool.plan(options);
+        expect(planned.hosts[0]?.items).toContainEqual({
+          item: "settings.providerInstances.credits_alpha",
+          action: "would-change",
+          detail: "disabled on this machine",
+        });
+        expect(planned.hosts[0]?.items).toContainEqual({
+          item: "settings.usageLimitFailover",
+          action: "would-change",
+          detail: "1 pools, waitForReset=true",
+        });
+
+        for (const action of ["changed", "unchanged"]) {
+          const enrolled = yield* pool.enroll({ ...options, dryRun: false });
+          expect(enrolled.hosts[0]?.items).toContainEqual(
+            expect.objectContaining({ item: "~/.t3/userdata/settings.json", action })
+          );
+          const settings = yield* readSettings;
+          expect(settings.providerInstances).toMatchObject({
+            claude_alpha: { enabled: true },
+            credits_alpha: { enabled: false },
+            openai_credits_alpha: { enabled: false },
+          });
+          expect(settings.usageLimitFailover).toMatchObject({ pools: [{ name: "claude-plans" }] });
+          expect(failoverIds(settings)).toEqual(["claude_alpha"]);
+        }
+      }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
+    })
+  );
+
   it.effect("refuses token capture for an unavailable desktop or a section-qualified write reference", () =>
     Effect.gen(function* () {
       const { tmpRoot, fakeHome, fs, manifestFile } = yield* createPoolTestSandbox;
