@@ -31,7 +31,7 @@ run confirms them.
 | 8 | complete | Property Laws (#3895): fix the selector, then split. The pull-request slices take 2:14 to 3:32. The nightly is a matrix of 19 slices; the slowest took 3:41. | 6:38, 34:55 nightly |
 | 9 | complete | Fleet Missed-Event Check (#3888): two short jobs around the five-minute gap. The longest took 1:34. Cache Warm is deleted. | 6:25 |
 | 10 | complete | Add the four-minute budget check: `beep ci job-budget`, once a day over the finished runs of every workflow. It was red until step 11, because main ran the `repo-cli` test shards four or five to a job. | |
-| 11 | in-progress | After great-deletion phase 5: 14 repo CLI shards and eight package bins instead of 17 and 13, one shard per job on `main` too, a kill limit of seven minutes on every job that is not a deploy. Then measure 20 runs. | 11:01 |
+| 11 | in-progress | After great-deletion phase 5: 14 repo CLI shards and eight package bins instead of 17 and 13, one shard per job on `main` too, a kill limit of seven minutes on every job that is not a deploy. Each shard job divides the CLI tests itself, by saved timings. Then measure 20 runs. | 11:01 |
 
 ## Order Rules
 
