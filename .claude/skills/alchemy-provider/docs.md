@@ -99,7 +99,7 @@ Everything else gets, at minimum:
 ## The hub
 
 The full procedure and voice for hub pages live in the
-[write-docs skill](../write-docs/SKILL.md). Follow it for the hub, the
+`write-docs` skill of the Alchemy repository. Follow it for the hub, the
 "What is <P>?" page, Accounts & access, and every concept page. This
 section is the summary.
 
