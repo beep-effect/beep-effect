@@ -189,7 +189,7 @@ driver.
 
 `ContentHash` in `@beep/schema/ContentHash`: `sha256:` plus 64 lowercase hex,
 the one digest format of a content-addressed identifier. The preimage is
-domain-tagged and versioned (`activity/v1`), hashed as RFC 8785 canonical JSON
+domain-tagged and versioned (`occurrence/v1`), hashed as RFC 8785 canonical JSON
 by the one minting function in `@beep/jsonc/Mint`, and each identifier domain
 has its own brand over it (`ActivityId`, `OccurrenceId`). A changed preimage
 takes a new domain tag version; it never re-hashes under the old one.

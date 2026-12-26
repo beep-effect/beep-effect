@@ -25,9 +25,6 @@
     },
     {
       "path": "../../../tooling/test-kit/fc-runs/tsconfig.json"
-    },
-    {
-      "path": "../../../tooling/test-kit/test-runner/tsconfig.json"
     }
   ]
 }
