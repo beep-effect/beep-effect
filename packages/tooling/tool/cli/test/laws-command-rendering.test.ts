@@ -33,7 +33,6 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
         Effect.succeed(
           PrivateHomePathsSummary.make({
             scannedFiles: 1,
-            skippedBinaryFiles: 0,
             exemptFiles: 0,
             strictFailure: true,
             skippedExemptions: ["goals/absent/SPEC.md"],

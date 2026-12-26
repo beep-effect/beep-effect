@@ -390,8 +390,7 @@ const prunedExemptionFiles = Effect.fn("PrivateHomePaths.prunedExemptionFiles")(
  *
  * Lists index entries with `git ls-files --stage`, keeps regular files, and
  * scans the working-tree text, decoding a file that contains a NUL byte rather
- * than skipping it, so `skippedBinaryFiles` stays 0. Exempt
- * archives are scanned too, so a count change fails; an exemption row whose
+ * than skipping it. Exempt archives are scanned too, so a count change fails; an exemption row whose
  * file is no longer tracked is reported as stale, unless the checkout pruned or
  * owns the row's subject: a declared product-leaf packet (`prunablePackets`)
  * or workspace whose directory is gone, or a packet or path the checkout's
@@ -428,16 +427,10 @@ export const runPrivateHomePaths = Effect.fn("PrivateHomePaths.runPrivateHomePat
   SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcess.ChildProcessSpawner | Git
 > {
   const exemptions = HashMap.fromIterable(A.map(options.exemptions, (row) => [row.file, row] as const));
-  const {
-    skippedFiles: _skippedFiles,
-    findings: outcomes,
-    ...scan
-  } = yield* scanTrackedTextFiles({
+  const { findings: outcomes, scannedFiles } = yield* scanTrackedTextFiles({
     cwd: options.cwd,
     gitErrors: messageGitErrorAdapter(PrivateHomePathsExecutionError.new),
     mapError: PrivateHomePathsExecutionError.mapError,
-    isSkipped: F.constFalse,
-    decodeNulBearingFiles: true,
     scan: (file, content) => {
       const row = HashMap.get(exemptions, file);
       return A.of({
@@ -460,7 +453,7 @@ export const runPrivateHomePaths = Effect.fn("PrivateHomePaths.runPrivateHomePat
     A.map(stale, (row) => staleExemptionFinding(row, 0))
   );
   return PrivateHomePathsSummary.make({
-    ...scan,
+    scannedFiles,
     exemptFiles: A.length(A.filter(outcomes, (outcome) => outcome.exempt && A.isReadonlyArrayEmpty(outcome.findings))),
     findings: reported,
     skippedExemptions: A.map(absentPacket, (row) => row.file),
