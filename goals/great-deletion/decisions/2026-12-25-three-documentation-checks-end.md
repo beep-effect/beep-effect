@@ -10,5 +10,6 @@ generated interface pages (Docgen) and the limit on type check work per package.
 Code examples are still compiled and run before each merge, and every package keeps
 its type check.
 
-This changes the ruling d08 of `goals/ci-under-five-minutes` for these three. The
-pull request that ends them adds a decision file there with the name of each check.
+This changes the rule in `docs/runbooks/ci-hosted-settings.md` that no check is
+dropped for speed, for these three. The pull request that ends them adds a decision
+file to this goal with the name of each check.

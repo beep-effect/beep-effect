@@ -9,7 +9,7 @@ Question 10 of 2026-12-25, "Code rules", asked whether standard lint rules may r
 
 Benjamin's answer: "Replace all (Recommended)". The option read: "The test-style checker alone was started 5,016 times in 30 days, and 223 of its 238 entries are exceptions. Then: about 16,000 lines go, and the lost parts above are no longer refused."
 
-This changes D8 ("every check still runs before merge at the same depth") for `laws comments` only.
+This changes the rule "every check still runs before merge at the same depth" (`packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md`) for `laws comments` only.
 
 What the required job Repo Sanity still refuses:
 
