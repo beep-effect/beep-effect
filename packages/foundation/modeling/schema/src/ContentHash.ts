@@ -114,8 +114,8 @@ export type DomainTag = typeof DomainTag.Type;
  *
  * **Details**
  *
- * `@beep/jsonc/ActivityStart` mints native ids from the `activity/v1`
- * preimage. Imported activities brand an id minted by their importer.
+ * No package mints native ids today. Imported activities brand an id minted
+ * by their importer.
  *
  * **Example** (Narrow a content hash to an activity id)
  *

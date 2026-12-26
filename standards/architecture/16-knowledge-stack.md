@@ -101,7 +101,7 @@ per minted identifier (`OccurrenceId`, `AnnotationId`, `RunEntityId`,
 (IRI, namespace, local name); `TermBinding` (code id, term, since);
 `Deprecation` (term, since, replacement). `ActivityId` is minted from what is known when a run starts: `activity/v1`, the operation
 term, the agent or engine pin, the prompt digest when there is one, the sorted
-ids the run used, and its start time (`@beep/jsonc/ActivityStart`). What the
+ids the run used, and its start time. No package mints it today. What the
 run generated and when it ended are fields of the activity record, outside the
 id, because an output id that contains the activity id cannot also be inside
 it. `OccurrenceId` landed with L1 in P2; each other domain brand lands with
@@ -403,7 +403,7 @@ Identity has two regimes joined by minting.
   object keys only, so every set-valued field is sorted on the preimage before
   hashing. An instance that is not content-addressed is minted under a
   declared term or namespace (`Registry.mint`), never under a code path. P1
-  landed the minting function and the first preimage, `activity/v1`. P2 landed
+  landed the minting function; its `activity/v1` preimage is deleted. P2 landed
   `occurrence/v1` in `@beep/text`. The packages that take L2 and L4 declare the
   others with `definePreimage`.
 - **One digest format** binds identifiers minted by the eight layers:

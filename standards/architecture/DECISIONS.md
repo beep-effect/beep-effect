@@ -3515,3 +3515,26 @@ Reversal:
 
 Restore both packages and `Signal` from commit `3d2ffaec111`, then run
 `bun run beep tsconfig-sync`.
+
+## 2026-12-26: The Activity Record Goes; `ActivityId` Stays A Contract
+
+- **Status:** Active
+- **Amends:** "The Annotation And Claims Packages Go; Their Layers Stay As
+  Contracts" (2026-12-26), which left the activity record without a user.
+
+Decision:
+
+`@beep/jsonc/ActivityStart` and `@beep/jsonc/ActivityRecord` are deleted. The
+`ActivityId` brand in `@beep/schema/ContentHash` and the `activity/v1` preimage
+described in [`16-knowledge-stack.md`](16-knowledge-stack.md) stay as the
+contract. Benjamin chose this when asked, and chose to keep the quote-checking
+anchors of `@beep/text`.
+
+Rationale:
+
+Only the deleted claims package recorded activities.
+
+Reversal:
+
+Restore both modules, their test and their barrel exports from commit
+`5953679dc77`.
