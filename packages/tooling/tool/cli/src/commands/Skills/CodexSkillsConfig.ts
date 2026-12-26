@@ -190,13 +190,22 @@ export const renderCodexConfigWithSkills: {
   );
 });
 
-const Settings = S.Record(S.String, S.Unknown);
+const Settings = S.Record(S.String, S.Unknown).pipe(
+  $I.annoteSchema("Settings", {
+    description: "Settings of a Codex config table that this command only carries along.",
+  })
+);
 
 const CodexSettings = S.StructWithRest(
   S.Struct({
     skills: S.optionalKey(S.StructWithRest(S.Struct({ config: S.optionalKey(S.Array(Settings)) }), [Settings])),
   }),
   [Settings]
+).pipe(
+  $I.annoteSchema("CodexSettings", {
+    description:
+      "A whole .codex/config.toml, with the skill rows this command writes told apart from the owner's settings.",
+  })
 );
 
 const decodeCodexSettings = decodeTomlTextWith(S.decodeUnknownEffect(CodexSettings));

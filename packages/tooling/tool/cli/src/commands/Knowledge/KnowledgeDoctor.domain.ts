@@ -623,7 +623,11 @@ const deriveFileExports = (oracle: KnowledgeTreeOracle, paths: HashSet.HashSet<s
     })
   );
 
-const AnySkillsLock = S.Union([KnowledgeSkillsLockV1, KnowledgeSkillsLock]);
+const AnySkillsLock = S.Union([KnowledgeSkillsLockV1, KnowledgeSkillsLock]).pipe(
+  $I.annoteSchema("AnySkillsLock", {
+    description: "A skills lock of any version the doctor reads: version 1, or version 2 and 3 with origins.",
+  })
+);
 const decodeSkillsLock = S.decodeUnknownEffect(S.fromJsonString(AnySkillsLock));
 
 const installedSkill = (repoPath: string): O.Option<string> => {
