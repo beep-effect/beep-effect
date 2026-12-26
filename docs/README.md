@@ -25,8 +25,8 @@ The strict `@shadcn/lint` policy for Tailwind classes and style props, its fix r
 new UI workspace joins it: [design-system lint](runbooks/design-system-lint.md). Where Fallow's
 reusable audit base snapshots live, who reclaims them, and how to inspect or purge them: [Fallow audit cache](runbooks/fallow-audit-cache.md). The operator-attended Entra
 registration for the docket intake service, scoped to one mailbox: [docket intake registration](runbooks/docket-intake-entra-registration.md). The operator-attended Entra
-registration for the agent outbox (mail with attachments, drafts, calendar writes): [agent outbox registration](runbooks/m365-agent-outbox-registration.md). Admitting, probing, renewing and retiring
-dependency holds, and what `deps:update` does with them: [hold ledger](runbooks/hold-ledger.md).
+registration for the agent outbox (mail with attachments, drafts, calendar writes): [agent outbox registration](runbooks/m365-agent-outbox-registration.md). Holding a
+package version back from `deps:update`, and ending a hold: [dependency holds](runbooks/dependency-holds.md).
 Running docket intake, the attorney's review hub and its daily notice as one always-on user service:
 install, the first live run and its undo, the attorney's PC, monitoring, upgrades and removal:
 [practice service](runbooks/practice-service.md).

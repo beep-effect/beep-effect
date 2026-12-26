@@ -196,13 +196,11 @@ it.layer(TestLayer, { timeout: "10 seconds" })((it) => {
   it.effect("keeps the Effect compiler and tsrs eligible for dependency updates", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const heldListPath = NodeURL.fileURLToPath(
-        new URL("../../../../../hold-ledger/syncpack-held.generated.json", import.meta.url)
-      );
-      const content = yield* fs.readFileString(heldListPath);
-      const held = yield* S.String.pipe(S.Array, S.fromJsonString, S.decodeEffect)(content);
-      expect(held).not.toContain("@effect/tsgo");
-      expect(held).not.toContain("tsrs");
+      const configPath = NodeURL.fileURLToPath(new URL("../../../../../syncpack.config.ts", import.meta.url));
+      const config = yield* fs.readFileString(configPath);
+      expect(config).toContain("const heldDependencies = [");
+      expect(config).not.toContain('"@effect/tsgo"');
+      expect(config).not.toContain('"tsrs"');
     })
   );
   describe("Effect tsgo effectFn policy", () => {

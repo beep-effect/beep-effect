@@ -2,12 +2,11 @@
   "sourceRun": 51692708324,
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
-    119821, 119820, 119820, 119820, 119820, 119819, 119821, 119821, 119820,
-    119820, 119820, 119820, 119819, 119819
+    119459, 119820, 120315, 119820, 119012, 119819, 119821, 119821, 119820,
+    119820, 119770, 119820, 119819, 119819
   ],
   "shards": [
     [
-      "test/ClaimOwner.laws.test.ts",
       "test/ci-binary-pin.test.ts",
       "test/ci-runner-outputs.test.ts",
       "test/gate-route.test.ts",
@@ -77,7 +76,6 @@
       "test/yeet-wave-rerun.test.ts"
     ],
     [
-      "test/Holds.service.test.ts",
       "test/bin-ci-entry.test.ts",
       "test/cache-runtime.test.ts",
       "test/check-gate-flake.test.ts",
@@ -94,6 +92,7 @@
       "test/github-app-mint-vault-writer.test.ts",
       "test/goals-doctor-ops-scripts.test.ts",
       "test/goals-doctor-path-security.test.ts",
+      "test/holds-lint.test.ts",
       "test/identity-registry-tree-shake.test.ts",
       "test/knowledge-refs.test.ts",
       "test/laws-turbo-inputs.test.ts",
@@ -147,8 +146,6 @@
       "test/yeet-pr-provenance-boundary.test.ts"
     ],
     [
-      "test/CliClaimMigration.test.ts",
-      "test/Holds.inventory.test.ts",
       "test/build-turbo-outputs.test.ts",
       "test/bun-runtime-version.test.ts",
       "test/bun-spawn-env-parity.test.ts",
@@ -361,7 +358,6 @@
       "test/yeet-stack-rest.test.ts"
     ],
     [
-      "test/Holds.verdict.test.ts",
       "test/cache-linker.test.ts",
       "test/check-census-build-equivalence.test.ts",
       "test/docgen-stall-watchdog.test.ts",
@@ -506,11 +502,6 @@
     ]
   ],
   "fileMilliseconds": {
-    "test/ClaimOwner.laws.test.ts": 362,
-    "test/CliClaimMigration.test.ts": 389,
-    "test/Holds.inventory.test.ts": 419,
-    "test/Holds.service.test.ts": 1005,
-    "test/Holds.verdict.test.ts": 50,
     "test/accounts-board.test.ts": 265,
     "test/accounts-pool.test.ts": 17293,
     "test/accounts-screen.test.ts": 1183,
@@ -699,6 +690,7 @@
     "test/goals-set-status-closeout.test.ts": 494,
     "test/goals-set-status-stream.test.ts": 917,
     "test/graphql-budget-ledger.test.ts": 12,
+    "test/holds-lint.test.ts": 1500,
     "test/hook-scanner-pins.test.ts": 12,
     "test/host-slot-wait-report.test.ts": 727,
     "test/identity-registration-removal.test.ts": 195,

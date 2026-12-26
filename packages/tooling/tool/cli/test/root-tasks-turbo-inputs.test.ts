@@ -222,7 +222,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:no-tracked-python": "tools/fixture/c3-probe.py",
   "lint:decisions": "packages/fixture/decisions/2026-01-01-c3-probe.md",
   "lint:comment-law": "packages/fixture/src/c3-comment-probe.ts",
-  "lint:holds": "hold-ledger/claims.jsonl",
+  "lint:holds": "decisions/2026-01-01-c3-probe.md",
   "lint:tsgo-rules": "tooling/c3-probe.cts",
   "lint:oxlint": "scripts/c3-probe.ts",
   "lint:deprecated-imports": "packages/fixture/src/c3-probe.ts",

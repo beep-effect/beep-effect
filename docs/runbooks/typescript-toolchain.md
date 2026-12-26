@@ -255,8 +255,8 @@ after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declaration
 `bun run deps:update` considers both catalog entries for their published npm
 `latest` versions. Syncpack's existing default `minimumReleaseAge` is 1440
 minutes (24 hours), so a just-published compiler release waits for that window
-like other dependencies. Neither `@effect/tsgo` nor `tsrs` is excluded by the hold
-ledger. The former `effect-tsgo-tsrs-lockstep` hold was retired at the
+like other dependencies. Neither `@effect/tsgo` nor `tsrs` is held back
+in `syncpack.config.ts`. The former `effect-tsgo-tsrs-lockstep` hold was retired at the
 operator's request on 2026-11-03.
 
 `@effect/tsgo` ships patched tsrs builds listed in

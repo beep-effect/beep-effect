@@ -1,47 +1,17 @@
 /**
- * `beep holds` facade: hold ledger models and probe verdict rules.
+ * `beep holds` facade: the command group and its check.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-/**
- * Public hold ledger models.
- *
- * @category models
- * @since 0.0.0
- */
 
 /**
- * Public hold ledger command group.
- *
  * @category cli-commands
  * @since 0.0.0
  */
 export * from "./Holds.command.ts";
 /**
- * @category errors
- * @since 0.0.0
- */
-export * from "./Holds.errors.ts";
-export * from "./Holds.inventory.ts";
-/**
- * Public hold ledger list and probe programs.
- *
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./Holds.program.ts";
-export * from "./Holds.schemas.ts";
-/**
- * @category services
- * @since 0.0.0
- */
-export * from "./Holds.service.ts";
-export * from "./Holds.sites.ts";
-/**
- * Public hold probe verdict rules.
- *
- * @category policies
- * @since 0.0.0
- */
-export * from "./Holds.verdict.ts";
+export * from "./Holds.lint.ts";

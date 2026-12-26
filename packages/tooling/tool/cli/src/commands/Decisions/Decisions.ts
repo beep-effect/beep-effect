@@ -82,9 +82,15 @@ const reader: DecisionFrontmatterReader<typeof DecisionFrontmatter.Type> = {
 const parseSource = (file: string, text: string): ts.SourceFile =>
   ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false);
 
+const variableNames = ({ initializer, name }: ts.VariableDeclaration): ReadonlyArray<string> => {
+  if (!ts.isIdentifier(name)) return [];
+  const elements = initializer !== undefined && ts.isArrayLiteralExpression(initializer) ? initializer.elements : [];
+  return [name.text, ...A.map(A.filter(elements, ts.isStringLiteral), (element) => `${name.text}.${element.text}`)];
+};
+
 const declarationNames = (statement: ts.Statement): ReadonlyArray<string> => {
   if (ts.isVariableStatement(statement)) {
-    return A.flatMap(statement.declarationList.declarations, ({ name }) => (ts.isIdentifier(name) ? [name.text] : []));
+    return A.flatMap(statement.declarationList.declarations, variableNames);
   }
   const named =
     ts.isFunctionDeclaration(statement) ||
@@ -126,7 +132,30 @@ const jsonKeys = (text: string): ReadonlyArray<string> =>
 const tomlNames = (text: string): ReadonlyArray<string> =>
   A.flatMap(A.fromIterable(Str.matchAll(TOML_NAME)(text)), ([, name]) => (name === undefined ? [] : [name]));
 
-const governableNames = (file: string, text: string): ReadonlyArray<string> => {
+/**
+ * The names a decision's `governs` can hold for one file.
+ *
+ * **Details**
+ *
+ * A source file gives its top-level declarations, and each string in a top-level array as `<array>.<string>`.
+ * JSON gives `<section>.<key>`, TOML the value of each `name` and `id`.
+ *
+ * **Example** (Name an override and a held package)
+ *
+ * ```ts import.meta.vitest name="Name an override and a held package"
+ * import { governableNames } from "@beep/repo-cli/commands/Decisions"
+ *
+ * governableNames("package.json", '{"overrides":{"zod":"4.6.6"}}') // => ["overrides.zod"]
+ * governableNames("a.ts", 'const held = ["vitest"]') // => ["held", "held.vitest"]
+ * ```
+ *
+ * @param file - Path whose extension picks the reader.
+ * @param text - The file's text.
+ * @returns The names in file order.
+ * @category parsing
+ * @since 0.0.0
+ */
+export const governableNames = (file: string, text: string): ReadonlyArray<string> => {
   if (Str.endsWith(".json")(file)) return jsonKeys(text);
   if (Str.endsWith(".toml")(file)) return tomlNames(text);
   return A.flatMap(parseSource(file, text).statements, declarationNames);
@@ -314,8 +343,7 @@ const pointerOutcomes = Effect.fn("Decisions.pointerOutcomes")(function* (
  *
  * **Details**
  *
- * `governs` names a top-level declaration of a source file, `<section>.<key>` of a JSON file, or a `name` or `id`
- * value of a TOML file.
+ * `governs` can hold every name {@link governableNames} gives.
  *
  * **Example** (Check the repository)
  *

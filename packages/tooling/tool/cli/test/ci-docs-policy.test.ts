@@ -131,7 +131,7 @@ const SYNTHETIC_DIRECTORIES = [
   ".claude/skills/demo/",
   ".github/",
   ".patterns/",
-  "hold-ledger/",
+  "decisions/",
   "standards/",
 ];
 const SYNTHETIC_BASENAMES = [

@@ -1,14 +1,26 @@
-import heldDependencies from "./hold-ledger/syncpack-held.generated.json" with { type: "json" };
 import type { RcFile } from "syncpack";
+
+const heldDependencies = [
+  "@biomejs/biome",
+  "@distilled.cloud/**",
+  "@electric-sql/pglite",
+  "@oxlint/plugins",
+  "@vitest/coverage-istanbul",
+  "@vitest/coverage-v8",
+  "detailed-xml-validator",
+  "fallow",
+  "fast-xml-validator",
+  "oxlint",
+  "vitest",
+];
 
 /**
  * Repo syncpack configuration.
  *
  * **Details**
  *
- * The held `updateGroups` entry is a projection of `hold-ledger/claims.jsonl`: each hold's
- * reason, probe and exit condition live in its record (`bun run beep holds why <package>`), and
- * `bun run deps:update` retires flipped holds first.
+ * `bun run deps:update` skips every name in `heldDependencies`. For each name a file under `decisions/` says why it is
+ * held and what must happen before it moves; `bun run beep holds lint` refuses a name without one.
  *
  * **Gotchas**
  *
@@ -63,7 +75,7 @@ const config = {
     heldDependencies.length > 0
       ? [
           {
-            label: "Held back — do not auto-update (see hold-ledger/claims.jsonl)",
+            label: "Held back — do not auto-update (see decisions/)",
             dependencies: heldDependencies,
             isIgnored: true,
           },
