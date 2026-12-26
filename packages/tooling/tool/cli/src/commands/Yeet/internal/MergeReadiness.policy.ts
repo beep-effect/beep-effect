@@ -9,7 +9,7 @@ import * as A from "effect/Array";
 import { dual, pipe } from "effect/Function";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { yeetReviewWindowElapsed } from "./ReviewWindow.ts";
+import { renderYeetReviewWindow, yeetReviewWindowElapsed } from "../../Pr/internal/ReviewWindow.ts";
 import {
   mergeReadyCriterionHolds,
   YeetMergeReady,
@@ -17,6 +17,7 @@ import {
   YeetMergeReadyCriterion,
 } from "./Verdict.ts";
 import { yeetCheckBlocksMerge } from "./WatchStream.ts";
+import type { YeetReviewWindow } from "../../Pr/internal/ReviewWindow.ts";
 import type { YeetStatusArtifact, YeetStatusRemote, YeetStatusReviewThread } from "./Status.schemas.ts";
 
 type ReadinessRemote = Pick<
@@ -298,3 +299,64 @@ export const deriveYeetMergeReady: {
   const failing = firstFailingCriterion(criteria);
   return YeetMergeReady.makeOption({ ready: O.isNone(failing), failing, criteria });
 });
+
+/**
+ * Whether the review window is the only merge criterion left to establish.
+ *
+ * **Details**
+ *
+ * The window costs GitHub REST calls on every poll, and it is named as the
+ * blocker only when every other hard criterion holds. Readers therefore take
+ * it lazily: while a draft flag, a check, or a thread still blocks, the window
+ * stays unread and its criterion stays unsatisfied.
+ *
+ * **Example** (A pull request with an open thread does not read the window)
+ *
+ * ```ts
+ * import { yeetReviewWindowDue, YeetMergeReadyCriteria } from "@beep/repo-cli/test/Yeet"
+ *
+ * const criteria = YeetMergeReadyCriteria.make({
+ *   prOpen: true, notDraft: true, closeoutRun: true, requiredChecksGreen: true, threadsResolved: false,
+ *   mergeable: true, mergeStateAcceptable: true, reviewDecisionAcceptable: true, reviewWindowElapsed: false,
+ * })
+ * console.log(yeetReviewWindowDue(criteria)) // false
+ * ```
+ *
+ * @param criteria - The merge criteria observed without the review window.
+ * @returns Whether every criterion other than the review window holds.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const yeetReviewWindowDue = (criteria: YeetMergeReadyCriteria): boolean =>
+  A.every(
+    YeetMergeReadyCriterion.literals,
+    (criterion) =>
+      YeetMergeReadyCriterion.is["review-window-elapsed"](criterion) || mergeReadyCriterionHolds(criteria, criterion)
+  );
+
+/**
+ * The review window detail appended to a "blocked on review-window-elapsed" line.
+ *
+ * **Example** (Nothing is appended for another blocker)
+ *
+ * ```ts
+ * import { renderYeetReviewWindowHold } from "@beep/repo-cli/test/Yeet"
+ * import * as O from "effect/Option"
+ *
+ * console.log(renderYeetReviewWindowHold(O.some("threads-resolved"), O.none())) // ""
+ * ```
+ *
+ * @param failing - The criterion the merge-readiness verdict names as its blocker.
+ * @param window - The review window read, when one was taken.
+ * @returns `": <window line>"` when the review window is the blocker, else an empty string.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const renderYeetReviewWindowHold: {
+  (window: O.Option<YeetReviewWindow>): (failing: O.Option<YeetMergeReadyCriterion>) => string;
+  (failing: O.Option<YeetMergeReadyCriterion>, window: O.Option<YeetReviewWindow>): string;
+} = dual(2, (failing: O.Option<YeetMergeReadyCriterion>, window: O.Option<YeetReviewWindow>): string =>
+  O.exists(failing, YeetMergeReadyCriterion.is["review-window-elapsed"])
+    ? `: ${O.match(window, { onNone: () => "review window not read", onSome: renderYeetReviewWindow })}`
+    : Str.empty
+);

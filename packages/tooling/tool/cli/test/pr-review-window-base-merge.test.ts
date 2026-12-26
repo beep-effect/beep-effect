@@ -1,23 +1,20 @@
-import { GraphqlBudgetPolicy } from "@beep/repo-cli/test/SharedInternals";
 import {
-  decideYeetGhMergeGate,
   layerYeetBaseMergeClassifierTest,
   layerYeetHeadMoveClassifierTest,
-  RepoRunContext,
-  readGateTable,
-  readYeetGhGateFactsForTesting,
-  readYeetReviewWindow,
-  readYeetReviewWindowAsGhLogin,
-  renderYeetReviewWindow,
-  YeetBaseMergeUnchanged,
-  YeetGhGateFacts,
-  YeetHeadMoveChanged,
   YeetHeadMoveClassifier,
+} from "@beep/repo-cli/commands/Pr/internal/HeadMove";
+import {
+  YeetBaseMergeUnchanged,
+  YeetHeadMoveChanged,
   YeetHeadMoveRequest,
   YeetHeadMoveUnchanged,
   YeetHeadMoveUnknown,
+} from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas";
+import {
+  readYeetReviewWindow,
+  renderYeetReviewWindow,
   YeetReviewWindowCarry,
-} from "@beep/repo-cli/test/Yeet";
+} from "@beep/repo-cli/commands/Pr/internal/ReviewWindow";
 import { describe, expect, it } from "@effect/vitest";
 import { assertFalse, assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -39,15 +36,14 @@ import {
   gitlinkReplay,
   gitlinkSha,
   provideBuilt,
-  REPLAY_ROOT,
   recordedReplay,
   replayCheckout,
   replayClassifier,
-  replayPlatform,
   sha,
 } from "./support/YeetBaseMergeReplay.ts";
 import { recordedGithub, restPullRequest } from "./support/YeetGithub.ts";
-import type { YeetBaseMerge, YeetReviewWindow } from "@beep/repo-cli/test/Yeet";
+import type { YeetBaseMerge } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas";
+import type { YeetReviewWindow } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow";
 import type { BaseMergeReplay } from "./support/YeetBaseMergeReplay.ts";
 import type { GithubAnswer } from "./support/YeetGithub.ts";
 
@@ -308,48 +304,6 @@ const sceneGithub = (scene: WindowScene) =>
     return undefined;
   });
 
-// Several open pull requests whose heads were pushed at 10:20: the first two the timeline lists
-// with one parent, the last one it does not list.
-const gateTablePull = (head: string, index: number) =>
-  restPullRequest({
-    number: 90 + index,
-    head: { ref: `feat/ordinary-${index}`, sha: head },
-    base: { ref: "main", sha: sha.M },
-  });
-
-const gateTableAnswer = (heads: ReadonlyArray<string>, path: string): O.Option<GithubAnswer> => {
-  const pulls = A.map(heads, gateTablePull);
-  if (path === "{repo}/pulls") return O.some({ body: pulls });
-  if (path === "{repo}/rules/branches/main") return O.some({ body: [] });
-  if (path === "{repo}/actions/runs") return O.some({ body: { workflow_runs: [], total_count: 0 } });
-  if (Str.endsWith("/check-runs")(path)) return O.some({ body: { check_runs: [], total_count: 0 } });
-  if (Str.endsWith("/status")(path)) return O.some({ body: { statuses: [], total_count: 0 } });
-  if (Str.endsWith("/check-suites")(path)) return O.some({ body: { check_suites: [{ created_at: MERGE_PUSHED_AT }] } });
-  return A.findFirst(
-    A.map(heads, (head, index): readonly [string, GithubAnswer] => [
-      `{repo}/issues/${90 + index}/timeline`,
-      {
-        body: [
-          { event: "ready_for_review", created_at: READY_AT },
-          ...(index < 2 ? [{ event: "committed", sha: head, parents: [{ sha: sha.B }] }] : []),
-        ],
-      },
-    ]),
-    ([route]) => route === path
-  ).pipe(
-    O.map(([, answer]) => answer),
-    O.orElse(() =>
-      O.map(
-        A.findFirst(pulls, (_pull, index) => path === `{repo}/pulls/${90 + index}`),
-        (body) => ({ body })
-      )
-    )
-  );
-};
-
-const gateTableGithub = (heads: ReadonlyArray<string>) =>
-  recordedGithub((call) => O.getOrUndefined(gateTableAnswer(heads, call.path)));
-
 const readScene = Effect.fn("BaseMergeWindowTest.readScene")(function* (
   scene: WindowScene,
   classifier: Layer.Layer<YeetHeadMoveClassifier>,
@@ -575,23 +529,6 @@ describe("base-merge fetch cost", () => {
       expect(fetchesOf(checkout)).toStrictEqual([fetchArgs([sha.H])]);
     })
   );
-
-  it.effect("the gate table over ordinary pull requests the checkout lacks runs no git process", () =>
-    Effect.gen(function* () {
-      yield* TestClock.setTime(millis("2026-11-13T10:27:00Z"));
-      const heads = ["c1c1c1c1c1000000000000000000000000000000", "c2c2c2c2c2000000000000000000000000000000", ORDINARY];
-      const checkout = replayCheckout({ root: "/replay/gate-table", absent: heads });
-      const report = yield* readGateTable().pipe(
-        gateTableGithub(heads).provide,
-        provideBuilt(replayClassifier(checkout)),
-        noOverride
-      );
-      expect(A.map(report.entries, (entry) => (entry._tag === "row" ? entry.read.window : O.none()))).toMatchObject(
-        A.map(heads, () => O.some({ _tag: "open", anchoredAt: "2026-11-13T10:20:00.000Z" }))
-      );
-      expect(checkout.spawner.spawns).toStrictEqual([]);
-    })
-  );
 });
 
 // One base merge `head` of `base` onto a branch created at `root`, read at 10:27.
@@ -661,49 +598,6 @@ describe("review-window carry schema", () => {
       expect(legacy).toStrictEqual(YeetReviewWindowCarry.make({ rewrites: 2, merges: 0, rootSha: "root" }));
       const empty = yield* Effect.flip(decode({ rewrites: 0, merges: 0, rootSha: "root" }));
       expect(empty.message).toContain("A carry links at least one head move.");
-    })
-  );
-});
-
-// --- Every surface reads the same anchor ---------------------------------------------------------
-
-const context = RepoRunContext.make({
-  base: "origin/main",
-  branch: "feat/window-anchor",
-  cwd: REPLAY_ROOT,
-  head: "HEAD",
-  originalArgv: [],
-  packetDir: ".beep/yeet",
-  repoRoot: REPLAY_ROOT,
-  turbo: { graphHealthStatus: "ok", graphHealthWarnings: [], tasks: [] },
-});
-
-describe("base-merge anchor across surfaces", () => {
-  it.effect("the REST merge gate and the gh-login status read share the carried anchor", () =>
-    Effect.gen(function* () {
-      yield* TestClock.setTime(millis("2026-11-13T10:27:00Z"));
-      const scene = { head: sha.H, base: sha.M };
-      const classifier = local();
-      const facts = yield* readYeetGhGateFactsForTesting({
-        number: PR,
-        repoRoot: REPLAY_ROOT,
-        pinnedSha: O.none(),
-        tolerated: [],
-        forceWindow: false,
-        readThreads: false,
-        policy: GraphqlBudgetPolicy.noWait,
-      }).pipe(sceneGithub(scene).provide, provideBuilt(Layer.mergeAll(classifier, replayPlatform)), noOverride);
-      assertSome(O.map(facts.headPushedAt, DateTime.formatIso), "2026-11-13T10:05:00.000Z");
-      const gate = decideYeetGhMergeGate(
-        YeetGhGateFacts.make({ ...facts, now: DateTime.makeUnsafe("2026-11-13T10:27:00Z") })
-      );
-      expect(A.some(gate.findings, (finding) => finding.reason === "review-window-open")).toBe(false);
-      const status = yield* readYeetReviewWindowAsGhLogin(context, { prNumber: PR, headSha: sha.H }).pipe(
-        sceneGithub(scene).provide,
-        provideBuilt(Layer.mergeAll(classifier, replayPlatform)),
-        noOverride
-      );
-      expect(status).toMatchObject({ _tag: "elapsed", anchoredAt: "2026-11-13T10:05:00.000Z" });
     })
   );
 });

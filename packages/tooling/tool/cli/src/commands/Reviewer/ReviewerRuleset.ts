@@ -4,8 +4,6 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as NodeOS from "node:os";
-import { Run } from "@beep/commands/Run";
 import { GitHubClient } from "@beep/github/GitHubClient";
 import { PageOptions } from "@beep/github/Rest";
 import { $RepoCliId } from "@beep/identity/packages";
@@ -14,12 +12,11 @@ import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as ChildProcess from "effect/process/ChildProcess";
 import * as S from "effect/Schema";
 import { GithubClientRequest, GithubIdentity, layerGithubClientFor } from "../../internal/github/GithubIdentity.ts";
+import { requireMergeReservation } from "../Pr/internal/MergeReservation.ts";
 import { ReviewerError } from "./ReviewerErrors.ts";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { ReviewerChangedFile } from "./ReviewerModels.ts";
@@ -483,37 +480,6 @@ const readReviewerChecks = Effect.fn("Reviewer.readChecks")(function* (sha: stri
   );
 });
 
-// The activation sentinel makes this a cooperative workstation guard. Hosts that
-// never activated reservations retain their normal merge path; activated hosts
-// must have a working helper, even when the target PR has no reservation.
-const enforceMergeReservation = Effect.fn("Reviewer.enforceMergeReservation")(function* (pr: number, sha: string) {
-  const held = () =>
-    ReviewerError.make({
-      operation: "merge-reservation",
-      message:
-        "Merge reservation held: cannot validate the reservation owner and exact-head proof. Check the workstation reservation helper and owner evidence.",
-    });
-  const fs = yield* FileSystem.FileSystem;
-  const home = yield* Effect.try({ try: () => NodeOS.userInfo().homedir, catch: held });
-  const stateRoot = `${home}/.local/state/beep/merge-reservations`;
-  const active = yield* fs.exists(`${stateRoot}/active`).pipe(Effect.mapError(held));
-  if (!active) return;
-  const code = yield* Run.exitCode(
-    ChildProcess.make("python3", [
-      `${home}/.cache/beep/orchestrator/bin/merge-reservations.py`,
-      "check",
-      "--repo",
-      "beep-effect/beep-effect",
-      "--pr",
-      `${pr}`,
-      "--head",
-      sha,
-    ]),
-    { timeout: "10 seconds" }
-  ).pipe(Effect.mapError(held));
-  if (code !== 0) return yield* held();
-});
-
 const enforceReviewerAppGate = Effect.fn("Reviewer.enforceAppGate")(
   function* (pr: number, sha: string) {
     const head = yield* api(`${ROOT}/pulls/${pr}`).pipe(Effect.flatMap(decodePr));
@@ -555,6 +521,8 @@ const enforceReviewerAppGate = Effect.fn("Reviewer.enforceAppGate")(
  * @since 0.0.0
  */
 export const enforceReviewerGate = Effect.fn("Reviewer.enforceGate")(function* (pr: number, sha: string) {
-  yield* enforceMergeReservation(pr, sha);
+  yield* requireMergeReservation(pr, sha).pipe(
+    Effect.mapError(({ message }) => ReviewerError.make({ operation: "merge-reservation", message }))
+  );
   yield* enforceReviewerAppGate(pr, sha);
 });

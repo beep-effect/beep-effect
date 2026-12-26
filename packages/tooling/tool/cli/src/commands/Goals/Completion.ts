@@ -32,10 +32,10 @@ import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { decideYeetReviewWindow, YEET_REVIEW_WINDOW_DEFAULT } from "../Pr/internal/ReviewWindow.ts";
 import { resolveProofLedgerLocation } from "../Yeet/internal/ArtifactPaths.ts";
 import { loadYeetInboxView } from "../Yeet/internal/InboxView.ts";
 import { recordYeetLocalShardOutcome, YeetLocalShardOutcome } from "../Yeet/internal/LocalShardPoison.ts";
-import { decideYeetReviewWindow, YEET_REVIEW_WINDOW_DEFAULT } from "../Yeet/internal/ReviewWindow.ts";
 import { YeetCommandError } from "../Yeet/Yeet.errors.ts";
 import { GoalCompletionEvidenceInput, GoalMergeTimeEvidenceRequest } from "./CompletionEvidence.schemas.ts";
 import {

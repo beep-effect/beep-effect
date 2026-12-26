@@ -939,7 +939,6 @@
     "test/yeet-gate-table.test.ts": 733,
     "test/yeet-gh-rest-first.test.ts": 107,
     "test/yeet-git-exec.test.ts": 4391,
-    "test/yeet-head-move.test.ts": 16038,
     "test/yeet-inbox-hook-adapter.test.ts": 6455,
     "test/yeet-inbox-porcelain.test.ts": 460,
     "test/yeet-inbox-view.test.ts": 529,

@@ -27,21 +27,18 @@ import * as Config from "effect/Config";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
+import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GithubPullRequestRecord, GithubRest } from "../../../internal/github/index.ts";
+import { GithubPullRequestRecord, GithubRest } from "../../../internal/github/GithubRest.ts";
 import { YeetHeadMoveRequest } from "./HeadMove.schemas.ts";
 import { YeetHeadMoveClassifier } from "./HeadMove.ts";
-import { mergeReadyCriterionHolds, YeetMergeReadyCriterion } from "./Verdict.ts";
 import type {
   GithubForcePushRecord,
   GithubRefActivityRecord,
   GithubRefActivityType,
 } from "../../../internal/github/GithubRest.ts";
-import type { YeetMergeReadyCriteria } from "./Verdict.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/ReviewWindow");
 
@@ -52,7 +49,7 @@ const $I = $RepoCliId.create("commands/Yeet/internal/ReviewWindow");
  * **Example** (Read the default window)
  *
  * ```ts
- * import { YEET_REVIEW_WINDOW_DEFAULT } from "@beep/repo-cli/test/Yeet"
+ * import { YEET_REVIEW_WINDOW_DEFAULT } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  * import * as Duration from "effect/Duration";
  * console.log(Duration.toMinutes(YEET_REVIEW_WINDOW_DEFAULT)) // 20
  * ```
@@ -68,7 +65,7 @@ export const YEET_REVIEW_WINDOW_DEFAULT: Duration.Duration = Duration.minutes(20
  * **Example** (Name the override)
  *
  * ```ts
- * import { YEET_REVIEW_WINDOW_ENV } from "@beep/repo-cli/test/Yeet"
+ * import { YEET_REVIEW_WINDOW_ENV } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  *
  * console.log(YEET_REVIEW_WINDOW_ENV) // "BEEP_YEET_REVIEW_WINDOW"
  * ```
@@ -91,7 +88,7 @@ export const YEET_REVIEW_WINDOW_ENV = "BEEP_YEET_REVIEW_WINDOW" as const;
  * **Example** (Resolve the window without an override)
  *
  * ```ts
- * import { YeetReviewWindowDuration } from "@beep/repo-cli/test/Yeet"
+ * import { YeetReviewWindowDuration } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  * import * as ConfigProvider from "effect/ConfigProvider";
  * import * as Duration from "effect/Duration";
  * import * as Effect from "effect/Effect";
@@ -120,7 +117,7 @@ export const YeetReviewWindowDuration: Config.Config<Duration.Duration> = Config
  * **Example** (List the anchors)
  *
  * ```ts
- * import { YeetReviewWindowAnchor } from "@beep/repo-cli/test/Yeet"
+ * import { YeetReviewWindowAnchor } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  *
  * console.log(YeetReviewWindowAnchor.literals) // ["ready-for-review", "pr-opened", "head-push"]
  * ```
@@ -160,7 +157,7 @@ const CarryStepPresenceCheck = S.makeFilter(
  *
  * **Example** (Describe one carried rewrite)
  * ```ts
- * import { YeetReviewWindowCarry } from "@beep/repo-cli/test/Yeet"
+ * import { YeetReviewWindowCarry } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  * console.log(YeetReviewWindowCarry.make({ rewrites: 1, rootSha: "root" }).merges) // 0
  * ```
  * @category models
@@ -206,7 +203,7 @@ class WindowCarryEvidence extends S.Opaque<WindowCarryEvidence, { readonly brand
  * **Example** (Describe an open window)
  *
  * ```ts
- * import { YeetReviewWindowOpen } from "@beep/repo-cli/test/Yeet"
+ * import { YeetReviewWindowOpen } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  *
  * const window = YeetReviewWindowOpen.make({
  *   anchor: "head-push", anchoredAt: "2026-10-06T10:00:00.000Z", remainingMs: 420_000, windowMs: 1_200_000,
@@ -235,7 +232,7 @@ export class YeetReviewWindowOpen extends S.Opaque<YeetReviewWindowOpen, { reado
  * **Example** (Describe an elapsed window)
  *
  * ```ts
- * import { YeetReviewWindowElapsed } from "@beep/repo-cli/test/Yeet"
+ * import { YeetReviewWindowElapsed } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  *
  * const window = YeetReviewWindowElapsed.make({
  *   anchor: "ready-for-review", anchoredAt: "2026-10-06T10:00:00.000Z", windowMs: 1_200_000,
@@ -263,7 +260,7 @@ export class YeetReviewWindowElapsed extends S.Opaque<YeetReviewWindowElapsed, {
  * **Example** (Describe an unknown window)
  *
  * ```ts
- * import { YeetReviewWindowUnknown } from "@beep/repo-cli/test/Yeet"
+ * import { YeetReviewWindowUnknown } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  *
  * const window = YeetReviewWindowUnknown.make({ reason: "the pull request timeline could not be read" })
  * console.log(window._tag) // "unknown"
@@ -286,7 +283,7 @@ export class YeetReviewWindowUnknown extends S.Opaque<YeetReviewWindowUnknown, {
  * **Example** (Decode an unknown window)
  *
  * ```ts
- * import { YeetReviewWindow } from "@beep/repo-cli/test/Yeet"
+ * import { YeetReviewWindow } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  * import * as S from "effect/Schema"
  *
  * const window = S.decodeUnknownSync(YeetReviewWindow)({ _tag: "unknown", reason: "timeline unreadable" })
@@ -322,7 +319,7 @@ export type YeetReviewWindow = typeof YeetReviewWindow.Type;
  * **Example** (An unread window holds the gate)
  *
  * ```ts
- * import { yeetReviewWindowElapsed } from "@beep/repo-cli/test/Yeet"
+ * import { yeetReviewWindowElapsed } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  * import * as O from "effect/Option"
  *
  * console.log(yeetReviewWindowElapsed(O.none())) // false
@@ -363,7 +360,7 @@ interface YeetReviewWindowInstants {
  * **Example** (A push seven minutes ago leaves thirteen minutes)
  *
  * ```ts
- * import { decideYeetReviewWindow } from "@beep/repo-cli/test/Yeet"
+ * import { decideYeetReviewWindow } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  * import * as DateTime from "effect/DateTime";
  * import * as Duration from "effect/Duration";
  * const window = decideYeetReviewWindow({
@@ -423,7 +420,7 @@ const renderCarry = (carried: O.Option<YeetReviewWindowCarry>): string =>
  * **Example** (Render an open window)
  *
  * ```ts
- * import { renderYeetReviewWindow, YeetReviewWindowOpen } from "@beep/repo-cli/test/Yeet"
+ * import { renderYeetReviewWindow, YeetReviewWindowOpen } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  *
  * const line = renderYeetReviewWindow(
  *   YeetReviewWindowOpen.make({
@@ -459,7 +456,7 @@ interface YeetReviewWindowTarget {
  *
  * **Example** (Inspect the evidence schema)
  * ```ts
- * import { YeetReviewWindowEvidence } from "@beep/repo-cli/test/Yeet"
+ * import { YeetReviewWindowEvidence } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  * console.log(typeof YeetReviewWindowEvidence.make) // "function"
  * ```
  * @category models
@@ -696,7 +693,7 @@ const reviewWindowPushedAt = (
  * **Example** (Build the read effect)
  *
  * ```ts
- * import { readYeetReviewWindowEvidence } from "@beep/repo-cli/test/Yeet"
+ * import { readYeetReviewWindowEvidence } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  *
  * console.log(typeof readYeetReviewWindowEvidence) // "function"
  * ```
@@ -773,7 +770,7 @@ export const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindow
  *
  * **Example** (Reference the window reader)
  * ```ts
- * import { readYeetReviewWindow } from "@beep/repo-cli/test/Yeet"
+ * import { readYeetReviewWindow } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
  * console.log(typeof readYeetReviewWindow) // "function"
  * ```
  * @param target - Pull number, pinned head, and optional already-read pull.
@@ -783,65 +780,4 @@ export const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindow
  */
 export const readYeetReviewWindow = Effect.fn("Yeet.readYeetReviewWindow")((target: YeetReviewWindowTarget) =>
   readYeetReviewWindowEvidence(target).pipe(Effect.map((evidence) => evidence.result))
-);
-
-/**
- * Whether the review window is the only merge criterion left to establish.
- *
- * **Details**
- *
- * The window costs GitHub REST calls on every poll, and it is named as the
- * blocker only when every other hard criterion holds. Readers therefore take
- * it lazily: while a draft flag, a check, or a thread still blocks, the window
- * stays unread and its criterion stays unsatisfied.
- *
- * **Example** (A pull request with an open thread does not read the window)
- *
- * ```ts
- * import { yeetReviewWindowDue, YeetMergeReadyCriteria } from "@beep/repo-cli/test/Yeet"
- *
- * const criteria = YeetMergeReadyCriteria.make({
- *   prOpen: true, notDraft: true, closeoutRun: true, requiredChecksGreen: true, threadsResolved: false,
- *   mergeable: true, mergeStateAcceptable: true, reviewDecisionAcceptable: true, reviewWindowElapsed: false,
- * })
- * console.log(yeetReviewWindowDue(criteria)) // false
- * ```
- *
- * @param criteria - The merge criteria observed without the review window.
- * @returns Whether every criterion other than the review window holds.
- * @category predicates
- * @since 0.0.0
- */
-export const yeetReviewWindowDue = (criteria: YeetMergeReadyCriteria): boolean =>
-  A.every(
-    YeetMergeReadyCriterion.literals,
-    (criterion) =>
-      YeetMergeReadyCriterion.is["review-window-elapsed"](criterion) || mergeReadyCriterionHolds(criteria, criterion)
-  );
-
-/**
- * The review window detail appended to a "blocked on review-window-elapsed" line.
- *
- * **Example** (Nothing is appended for another blocker)
- *
- * ```ts
- * import { renderYeetReviewWindowHold } from "@beep/repo-cli/test/Yeet"
- * import * as O from "effect/Option"
- *
- * console.log(renderYeetReviewWindowHold(O.some("threads-resolved"), O.none())) // ""
- * ```
- *
- * @param failing - The criterion the merge-readiness verdict names as its blocker.
- * @param window - The review window read, when one was taken.
- * @returns `": <window line>"` when the review window is the blocker, else an empty string.
- * @category formatting
- * @since 0.0.0
- */
-export const renderYeetReviewWindowHold: {
-  (window: O.Option<YeetReviewWindow>): (failing: O.Option<YeetMergeReadyCriterion>) => string;
-  (failing: O.Option<YeetMergeReadyCriterion>, window: O.Option<YeetReviewWindow>): string;
-} = dual(2, (failing: O.Option<YeetMergeReadyCriterion>, window: O.Option<YeetReviewWindow>): string =>
-  O.exists(failing, YeetMergeReadyCriterion.is["review-window-elapsed"])
-    ? `: ${O.match(window, { onNone: () => "review window not read", onSome: renderYeetReviewWindow })}`
-    : Str.empty
 );
