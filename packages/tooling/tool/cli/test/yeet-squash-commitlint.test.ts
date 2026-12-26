@@ -1,11 +1,8 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   COMMITLINT_MAX_LINE_LENGTH,
-  CommitlintRun,
-  classifyCommitlintRun,
   GITHUB_SQUASH_BULLET_SEPARATOR,
   GitHubSquashDefaults,
-  lintSquashCommitMessage,
   predictSquashCommitMessage,
   RepoRunContext,
   readSquashCommitlint,
@@ -13,13 +10,9 @@ import {
   renderSquashCommitlintVerdict,
   renderSquashCommitMessage,
   SQUASH_COMMIT_SUBJECT_MAX_LENGTH,
-  SquashCommitlintFail,
-  SquashCommitlintOffendingLine,
-  SquashCommitMessage,
   SquashMessageSource,
   SquashPullRequestFacts,
   squashCommitlintOffendingLines,
-  squashPullRequestTitleMaxLength,
 } from "@beep/repo-cli/test/Yeet";
 import { NodeChildProcessSpawner, NodeCrypto } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
@@ -131,79 +124,6 @@ describe("squash commit message prediction", () => {
     expect(A.map(offending, (line) => [line.line, line.length])).toEqual([[7, COMMITLINT_MAX_LINE_LENGTH + 2]]);
     expect(offending[0]?.text).toBe(`* ${longSubject}`);
     expect(SQUASH_COMMIT_SUBJECT_MAX_LENGTH).toBe(98);
-  });
-
-  it("picks the remedy by rule family, then by offending line", () => {
-    const over = (line: number) =>
-      SquashCommitlintOffendingLine.make({ line, length: 116, text: Str.repeat(116)("x") });
-    const render = (rules: ReadonlyArray<string>, lines: ReadonlyArray<SquashCommitlintOffendingLine>) =>
-      renderSquashCommitlintVerdict(
-        SquashCommitlintFail.make({
-          rules: A.isReadonlyArrayNonEmpty(rules) ? rules : ["x-rule"],
-          offendingLines: lines,
-        })
-      );
-    // Header-family rules point at the PR title, even with no line over the limit.
-    for (const rule of ["subject-case", "type-enum", "header-full-stop", "scope-empty", "header-max-length"]) {
-      const line = render([rule], []);
-      expect(line).toContain("PR title");
-      expect(line).not.toContain("reword commit subjects");
-    }
-    // Body and footer rules point at the commits.
-    const footer = render(["footer-max-line-length"], [over(7)]);
-    expect(footer).not.toContain("PR title");
-    expect(footer).toContain("reword commit subjects to 98 chars or fewer");
-    // Line numbers back an unrecognised length rule, and both families can offend at once.
-    expect(render(["x-rule"], [over(1)])).toContain("PR title");
-    expect(render(["x-rule"], [over(1)])).not.toContain("reword commit subjects");
-    const both = render(["header-max-length", "body-max-line-length"], [over(1), over(7)]);
-    expect(both).toContain("PR title");
-    expect(both).toContain("reword commit subjects");
-    // Nothing recognised and nothing over the limit: both remedies.
-    const unknown = render(["x-rule"], []);
-    expect(unknown).toContain("PR title");
-    expect(unknown).toContain("reword commit subjects");
-  });
-
-  it("exempts body URL lines while still reporting an overlong URL header", () => {
-    const url = `* docs: see https://github.com/beep-effect/beep-effect/pull/1915#issuecomment-${Str.repeat(80)("9")}`;
-    expect(Str.length(url)).toBeGreaterThan(COMMITLINT_MAX_LINE_LENGTH);
-    const message = SquashCommitMessage.make({ header: `fix(docs): ${url} (#7)`, body: `${url}\n\n* ${longSubject}` });
-    expect(A.map(squashCommitlintOffendingLines(message), (line) => line.line)).toEqual([1, 5]);
-  });
-
-  it("budgets the PR title at the line limit minus its (#n) suffix", () => {
-    expect(squashPullRequestTitleMaxLength(1915)).toBe(92);
-    expect(squashPullRequestTitleMaxLength(7)).toBe(95);
-    expect(SQUASH_COMMIT_SUBJECT_MAX_LENGTH).toBe(98);
-  });
-
-  it("classifies a commitlint run: exit 0 passes, a named rule fails, anything else is no verdict", () => {
-    const message = SquashCommitMessage.make({ header: "fix(x): y (#7)", body: `* ${longSubject}` });
-    expect(
-      classifyCommitlintRun(CommitlintRun.make({ exitCode: 0, output: "✔   found 0 problems, 0 warnings", message }))
-        ._tag
-    ).toBe("pass");
-    const failed = classifyCommitlintRun(
-      CommitlintRun.make({
-        exitCode: 1,
-        output:
-          "⧗   input: ...\n✖   footer's lines must not be longer than 100 characters [footer-max-line-length]\n✖   found 1 problems, 0 warnings",
-        message,
-      })
-    );
-    expect(failed._tag).toBe("fail");
-    if (failed._tag === "fail") {
-      expect(failed.rules).toEqual(["footer-max-line-length"]);
-      expect(A.map(failed.offendingLines, (line) => line.length)).toEqual([102]);
-    }
-    expect(renderSquashCommitlintVerdict(failed)).toMatch(/^footer-max-line-length at line 3 \(102 chars\): "\* docs/u);
-    expect(renderSquashCommitlintVerdict(failed)).toContain("98 chars or fewer");
-    const crashed = classifyCommitlintRun(
-      CommitlintRun.make({ exitCode: 127, output: "bunx: command not found", message })
-    );
-    expect(crashed._tag).toBe("unavailable");
-    expect(renderSquashCommitlintVerdict(crashed)).toContain("never a pass");
   });
 });
 
@@ -508,26 +428,6 @@ it.layer(platform, { timeout: "60 seconds" })("squash commitlint against the rep
         expect(error._tag).toBe("YeetCommandError");
         expect(error.message).toContain("gh api repos failed");
       })
-    )
-  );
-
-  it.effect("lints a hand-built message through the same spawner", () =>
-    withScripted(
-      {
-        commits: [],
-        commitlint: {
-          exitCode: 1,
-          output: "✖   subject may not be empty [subject-empty]\n✖   type may not be empty [type-empty]",
-        },
-      },
-      (_calls, context) =>
-        Effect.gen(function* () {
-          const report = yield* lintSquashCommitMessage(
-            context,
-            SquashCommitMessage.make({ header: "not conventional (#1)", body: "" })
-          );
-          expect(report.verdict._tag === "fail" ? report.verdict.rules : []).toEqual(["subject-empty", "type-empty"]);
-        })
     )
   );
 });

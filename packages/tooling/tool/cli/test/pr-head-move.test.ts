@@ -3,9 +3,8 @@ import {
   layerYeetHeadMoveClassifierTest,
   provideYeetHeadMoveClassifier,
   YeetHeadMoveClassifier,
-  YeetHeadMoveRequest,
-  YeetHeadMoveUnknown,
-} from "@beep/repo-cli/test/Yeet";
+} from "@beep/repo-cli/commands/Pr/internal/HeadMove";
+import { YeetHeadMoveRequest, YeetHeadMoveUnknown } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";

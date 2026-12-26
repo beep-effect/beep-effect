@@ -97,7 +97,7 @@ const classifyLine: (line: LinePrefix) => LineVerdict = Match.type<LinePrefix>()
  * **Example** (Digest a streamed diff)
  *
  * ```ts
- * import { finalCheckPatchIdentityDigest } from "@beep/repo-cli/test/Yeet"
+ * import { finalCheckPatchIdentityDigest } from "@beep/repo-cli/commands/Pr/internal/PatchIdentity"
  * import * as Effect from "effect/Effect"
  * import * as Stream from "effect/Stream"
  *
@@ -200,11 +200,8 @@ export const finalCheckPatchIdentityDigest = <E, R>(
  * **Example** (Read one path's patch identity)
  *
  * ```ts
- * import {
- *   finalCheckPatchIdentityDigest,
- *   PATCH_IDENTITY_DIFF_FLAGS,
- *   runGitFoldedStdout,
- * } from "@beep/repo-cli/test/Yeet"
+ * import { runGitFoldedStdout } from "@beep/repo-cli/test/Yeet"
+ * import { finalCheckPatchIdentityDigest, PATCH_IDENTITY_DIFF_FLAGS } from "@beep/repo-cli/commands/Pr/internal/PatchIdentity"
  *
  * const digest = runGitFoldedStdout(
  *   ".",

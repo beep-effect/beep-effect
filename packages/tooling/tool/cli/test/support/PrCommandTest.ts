@@ -6,6 +6,7 @@
 import { assertDefined, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -22,6 +23,7 @@ import type { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 export const PrCliLayer = Layer.mergeAll(
   FileSystem.layerNoop({}),
   Path.layer,
+  SecureRandom.layerWebCrypto,
   Stdio.layerTest({}),
   Layer.succeed(
     Terminal.Terminal,
