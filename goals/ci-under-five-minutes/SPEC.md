@@ -291,7 +291,7 @@ What the required job Repo Sanity still refuses:
 - through `lint:oxlint` and the rule `beep/no-comments`: a prose comment, JSDoc on a declaration that is not exported, a directive that switches this rule off, and a suppression that is not allowed, such as `@ts-ignore`. This holds in every linted file outside the override in `.oxlintrc.json`. Lint Policy runs the same task;
 - through `lint:decisions`: a `// decision: <slug>` line that names no decision file.
 
-The override lists 46 package paths and two root files that still hold old comments. A test in `@beep/lint-rules` refuses any path beyond those 48, so the list can only get shorter.
+The override lists 46 package paths and two root files that still hold old comments. A test in `@beep/lint-rules` refuses any path beyond those 48, so no new path can join it.
 
 What nothing refuses any more:
 
