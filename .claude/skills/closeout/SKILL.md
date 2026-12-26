@@ -1,6 +1,6 @@
 ---
 name: closeout
-description: Guided session closeout for beep-effect. Use at every stopping point (task done, blocked on the operator, PR merge-ready, post-merge closeout, before yielding on a question) to hand the operator a structured next-step prompt through the harness's native ask tool.
+description: Guided session closeout for beep-effect. Use at every stopping point that needs the operator's choice (task done, blocked on the operator, PR merge-ready, post-merge closeout, before yielding on a question) to hand the operator a structured next-step prompt through the harness's native ask tool.
 ---
 
 # Guided Closeout
@@ -28,7 +28,7 @@ resolve <lane or PR>` names its owner and says whether that session is live.
 
 ## When
 
-Every stopping point, not only the end of a task:
+Every stopping point that needs the operator's choice, not only the end of a task:
 
 - the requested work is done and verified;
 - the work is blocked on something only the operator can decide or do;
@@ -44,6 +44,11 @@ interactive orchestrator can ask. If there is no decision, write
 “Nothing needs Benjamin.”
 
 ## Shape
+
+Ask only when a next step needs the operator's choice. If your recommended
+option would be "Stop here", do not open a prompt: write the ledger row, give
+the three-line recap, name any optional follow-ups in one line, and end with
+"Nothing needs Benjamin."
 
 0. **Write the ledger row first.** `bun run beep session note --state
    <open|blocked|done> --next "<one line>" [--summary "<one line>"]
