@@ -750,6 +750,11 @@ export const OXLINT_SOURCES: {
     ],
     valid: [
       {
+        scenario: "A computed key does not name the member it is spelled like.",
+        count: 0,
+        source: `export const read = (platform: "pid") => process[platform];`,
+      },
+      {
         scenario: "A `process` parameter shadows the global -> not flagged.",
         count: 0,
         source: `export const f = (process: { platform: string }) => process.platform;`,
@@ -819,6 +824,43 @@ export const OXLINT_SOURCES: {
     ],
   },
 
+  "no-direct-effect-gen-return": {
+    invalid: [
+      { count: 1, source: "export const f = (n: number) => Effect.gen(function* () {});" },
+      { count: 1, source: "export const f = () => { log(); return (Effect.gen(function* () {})); };" },
+      { count: 1, source: "export function f(ok: boolean) { if (ok) return Effect.gen(g); return h; }" },
+      { count: 1, source: "export const f = function () { return Effect.gen(function* () {}); };" },
+      { count: 1, source: "export const o = { m() { return Effect.gen(function* () {}); } };" },
+      { count: 2, source: "class C { m() { return Effect.gen(g); } #p() { return Effect.gen(g); } }" },
+      { count: 1, source: "export const p = run((n: number) => Effect.gen(function* () {}));" },
+      { count: 1, source: "export const p = (a: number) => (b: number) => Effect.gen(function* () {});" },
+    ],
+    valid: [
+      { count: 0, source: "export const p = Effect.gen(function* () { return yield* q; });" },
+      { count: 0, source: "export const f = Effect.fnUntraced(() => Effect.gen(function* () {}));" },
+      { count: 0, source: 'export const f = Effect.fn("f")(function () { return Effect.gen(g); });' },
+      { count: 0, source: "export const f = () => Effect.gen(function* () {}).pipe(Effect.scoped);" },
+      { count: 0, source: "export function* f() { return Effect.gen(g); }" },
+      { count: 0, source: "class C { get p() { return Effect.gen(g); } }" },
+      { count: 0, source: "export const o = { get p() { return Effect.gen(g); } };" },
+      { count: 0, source: "export const f = () => Other.gen(g);" },
+    ],
+  },
+  "no-effect-barrel-reference": {
+    invalid: [
+      { count: 1, source: 'export type T = import("effect").Effect.Effect<void>;' },
+      { count: 1, source: 'export type T = import("effect/http").HttpClient.HttpClient;' },
+      { count: 1, source: 'export const legacy = require("effect");' },
+      { count: 1, source: 'export const legacy = require("effect/http-api");' },
+    ],
+    valid: [
+      { count: 0, source: 'export type T = import("effect/Effect").Effect<void>;' },
+      { count: 0, source: 'export type T = import("effect/http/HttpClient").HttpClient;' },
+      { count: 0, source: 'export const module = require("effect/Effect");' },
+      { count: 0, source: 'export const other = load("effect");' },
+      { count: 0, source: "export const dynamic = require(name);" },
+    ],
+  },
   "namespace-node-imports": {
     invalid: [
       {

@@ -131,6 +131,7 @@ export class HtmlConformanceError extends S.TaggedError<HtmlConformanceError, { 
   })
 ) {}
 
+// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
 const conformantRoots = new WeakMap<object, HtmlRoot.Type>();
 
 declare const conformantHtmlProof: unique symbol;
@@ -149,6 +150,7 @@ class ConformantHtmlValue {
 const issueConformantHtml = (root: HtmlRoot.Type): ConformantHtmlValue => {
   const value = new ConformantHtmlValue();
   conformantRoots.set(value, root);
+  // oxlint-disable-next-line no-restricted-properties -- an issued proof must stay immutable for JavaScript callers
   Object.freeze(value);
   return value;
 };
@@ -241,6 +243,7 @@ const makeConformanceError = (message: string): HtmlConformanceError =>
   });
 
 const freezeTree = <A>(value: A): A => {
+  // oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
   const visited = new WeakSet<object>();
   const visit = (current: unknown): void => {
     if ((!P.isObject(current) && !A.isArray(current)) || visited.has(current)) return;
@@ -248,6 +251,7 @@ const freezeTree = <A>(value: A): A => {
     for (const [, nested] of Struct.entries(current)) {
       visit(nested);
     }
+    // oxlint-disable-next-line no-restricted-properties -- an issued proof must stay immutable for JavaScript callers
     Object.freeze(current);
   };
   visit(value);

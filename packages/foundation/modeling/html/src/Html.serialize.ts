@@ -95,6 +95,7 @@ export const UntrustedHtml = S.String.pipe(
  */
 export type UntrustedHtml = typeof UntrustedHtml.Type;
 
+// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
 const safeHtmlStrings = new WeakMap<object, string>();
 
 declare const safeHtmlProof: unique symbol;
@@ -112,6 +113,7 @@ class SafeHtmlValue {
 const issueSafeHtml = (html: string): SafeHtmlValue => {
   const value = new SafeHtmlValue();
   safeHtmlStrings.set(value, html);
+  // oxlint-disable-next-line no-restricted-properties -- an issued proof must stay immutable for JavaScript callers
   Object.freeze(value);
   return value;
 };

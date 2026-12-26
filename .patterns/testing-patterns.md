@@ -10,7 +10,6 @@ a slice's tests are layered, which runner to use (`bun run test` or
 lanes. [Effect-first development](../standards/effect-first-development.md) and
 the applicable package's `AGENTS.md` still govern the code under test.
 
-Every TypeScript example below is compiled by `bun run beep laws markdown-fences --check`.
 Each example is self-contained: it declares the small module it tests inline.
 In a real package test, import that module through its `@beep/*` alias, never
 through a relative path into another workspace's `src/`.

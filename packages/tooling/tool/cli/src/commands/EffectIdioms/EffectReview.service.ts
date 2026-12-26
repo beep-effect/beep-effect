@@ -16,7 +16,6 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
-import { createTSMorphService, TSMorphService } from "@beep/repo-utils/TSMorph/index";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
@@ -36,13 +35,8 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { Project } from "ts-morph";
 import { makeJsonLinesStore } from "../../internal/state/JsonLinesStore.ts";
 import { repositoryJsonLinesFileName, resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
-import { EffectFnRulesOptions, runEffectFnRules } from "../Laws/EffectFn.ts";
-import { LawScanProject } from "../Laws/internal/LawScan.ts";
-import { NoNativeRuntimeRulesOptions, runNoNativeRuntimeRules } from "../Laws/NoNativeRuntime.ts";
-import { runTerseEffectRules, TerseEffectRulesOptions } from "../Laws/TerseEffect.ts";
 import { sessionHarness } from "../Session/SessionLedger.service.ts";
 import { detectCheckoutRepository } from "../Yeet/internal/ProvenanceFooter.ts";
 import { EFFECT_CHANGES_FILE } from "./EffectChanges.extract.ts";
@@ -249,42 +243,9 @@ const typeProblems = Effect.fn("EffectReview.typeProblems")(
   EffectIdiomsError.mapError("could not type-check the copy")
 );
 
-const lawProblems = Effect.fn("EffectReview.lawProblems")(function* (repoRoot: string, file: string, text: string) {
-  const path = yield* Path.Path;
-  const project = new Project({
-    skipAddingFilesFromTsConfig: true,
-    skipFileDependencyResolution: true,
-    compilerOptions: { noResolve: true },
-  });
-  project.createSourceFile(path.join(repoRoot, file), text, { overwrite: true });
-  const options = { strictCheck: true, includePaths: [file] };
-  const scan = Effect.gen(function* () {
-    const terse = yield* runTerseEffectRules(TerseEffectRulesOptions.make({ includePaths: [file] }));
-    const native = yield* runNoNativeRuntimeRules(NoNativeRuntimeRulesOptions.make(options));
-    const effectFn = yield* runEffectFnRules(EffectFnRulesOptions.make(options));
-    return [
-      ...A.map(terse.blockingFindings, (finding) => ({
-        rule: "terse-effect",
-        line: Number(Str.split(finding, ":")[1]),
-        message: Str.replace(/^\S+ /, "")(finding),
-      })),
-      ...A.map(native.diagnostics, ({ line, message }) => ({ rule: "native-runtime", line, message })),
-      ...A.map(effectFn.diagnostics, ({ line, message }) => ({ rule: "effect-fn", line, message })),
-    ];
-  });
-  const findings = yield* scan.pipe(
-    Effect.provideService(LawScanProject, { project, repoRoot }),
-    Effect.provideServiceEffect(TSMorphService, createTSMorphService())
-  );
-  return A.map(findings, (finding) => EffectProblem.make(finding));
-}, EffectIdiomsError.mapError("could not run the package laws"));
-
 const judge = Effect.fn("EffectReview.judge")(
   function* (repoRoot: string, file: string, edited: EditedFile) {
-    const types = yield* typeProblems(repoRoot, file, edited);
-    const lawsBefore = yield* lawProblems(repoRoot, file, edited.texts.before);
-    const lawsAfter = yield* lawProblems(repoRoot, file, edited.texts.after);
-    const problems = A.appendAll(types, newProblems(edited, lawsBefore, lawsAfter));
+    const problems = yield* typeProblems(repoRoot, file, edited);
     return A.isReadonlyArrayNonEmpty(problems)
       ? EffectOutcome.cases.dropped.make({ problems })
       : EffectOutcome.cases.kept.make({});

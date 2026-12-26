@@ -4,9 +4,8 @@
 
 This directory contains Beep guidance and one retained upstream Effect
 reference. The [architecture standard](../standards/ARCHITECTURE.md) defines
-this repository's package topology. Every TypeScript example in these files is
-compiled by `bun run beep laws markdown-fences --check`; a fence that cannot
-stand alone carries the reviewed `skip-type-checking` opt-out. The upstream
+this repository's package topology. No check compiles the TypeScript
+examples in these files, so compile one yourself when you change it. The upstream
 reference is labeled in its scope section.
 
 ## 📚 AVAILABLE PATTERNS
@@ -61,7 +60,6 @@ reference is labeled in its scope section.
 - __return yield_ for errors_*: Makes termination explicit in generators
 - **Immediate linting**: `biome check --write <changed files>` after editing TypeScript files
 - **JSDoc compilation validation**: `bun run docgen` must pass
-- **Markdown example compilation**: `bun run beep laws markdown-fences --check` must pass
 - **Effect testing patterns**: Use @effect/vitest with `it.effect`
 - **TestClock for time**: Use TestClock for any time-dependent operations
 

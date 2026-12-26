@@ -640,44 +640,12 @@ const aliasPathEntriesEqual = (
   expected: Readonly<Record<string, ReadonlyArray<string>>>
 ): boolean => {
   const expectedKeys = R.keys(expected);
-
-  // Key order is not part of the contract: `beep quality tsgo-rules` compares
-  // the same two maps with `Equal.equals`, so a reordered but content-equal
-  // mirror must pass both gates.
   return (
     arraysEqual(uniqueSorted(R.keys(current)), uniqueSorted(expectedKeys)) &&
     A.every(R.toEntries(expected), ([key, expectedValue]) => pathValuesEqual(current[key], expectedValue))
   );
 };
 
-/**
- * Plan the generated root Vitest alias data so it mirrors root tsconfig paths.
- *
- * **Details**
- *
- * `vitest.shared.ts` imports `vitest.aliases.generated.json`, and
- * `beep quality tsgo-rules` fails when it differs from the root
- * `compilerOptions.paths`. The plan compares against the root tsconfig content
- * this same run is about to write, so one sync never leaves the mirror a run
- * behind. A repository that does not commit the file is left alone.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { planRootVitestAliasSync } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * import * as O from "effect/Option"
- *
- * const program = planRootVitestAliasSync("/repo", O.none())
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param rootDir - Absolute repository root directory.
- * @param plannedRootTsconfig - Root tsconfig content planned by the alias sync, when it changes.
- * @returns The planned alias-data rewrite, or none when the mirror is current or absent.
- * @category utilities
- * @since 0.0.0
- */
 const planRootVitestAliasSync = Effect.fn(function* (rootDir: string, plannedRootTsconfig: O.Option<string>) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

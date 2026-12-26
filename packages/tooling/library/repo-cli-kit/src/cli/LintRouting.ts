@@ -23,23 +23,17 @@ const subcommands = <const T extends ReadonlyArray<string>>(...values: T): T => 
  * ```ts
  * import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting"
  *
- * console.log(LINT_POLICY_SUBCOMMANDS.includes("jsdoc")) // true
+ * console.log(LINT_POLICY_SUBCOMMANDS.includes("judge-rubric")) // true
  * ```
  *
  * @category configuration
  * @since 0.0.0
  */
 const LINT_POLICY_SUBCOMMANDS = subcommands(
-  "circular",
   "coverage-owners",
-  "deprecated-apis",
-  "opaque-roundtrips",
   "identity-registry",
   "judge-rubric",
-  "jsdoc",
-  "laws",
   "package-scripts",
-  "package-test-imports",
   "package-test-typecheck",
   "policy",
   "policy-fingerprint",

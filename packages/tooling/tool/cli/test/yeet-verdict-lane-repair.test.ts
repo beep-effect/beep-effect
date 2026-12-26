@@ -125,13 +125,13 @@ const fullProofOutput = A.join(
 const cheapGatesOutput = A.join(
   [
     "[beep-cli] cheap-gates: running lane goals:index-check",
-    "[beep-cli] cheap-gates: running lane lint:effect-imports",
+    "[beep-cli] cheap-gates: running lane lint:private-home-paths",
     "[beep-cli] cheap-gates: running lane quality:cache-policy",
     "[beep-cli] goals:index-check: bun run beep goals index --check",
-    "[beep-cli] lint:effect-imports: bun run beep laws effect-imports --check",
+    "[beep-cli] lint:private-home-paths: bun run beep laws private-home-paths --check",
     "[beep-cli] quality:cache-policy: bun run beep quality cache-policy",
-    "effect-imports: 0 errors in 412 files",
-    "[beep-cli] lint:effect-imports: ok in 300ms",
+    "private-home-paths: 0 errors in 412 files",
+    "[beep-cli] lint:private-home-paths: ok in 300ms",
     "Cache policy passed.",
     "[beep-cli] quality:cache-policy: ok in 900ms",
     "local goals/INDEX.md drifts from goals/*/ops/manifest.json; run bun run beep goals index --write",
@@ -193,7 +193,7 @@ describe("yeet verdict lane repair commands", () => {
 
   it("gives the cheap-gates tier lane the red goals index hint while cache-policy passed", () => {
     const verdict = buildVerdict(cheapGatesStep, cheapGatesOutput, [
-      laneRun("lint:effect-imports", "passed", O.some("bun run beep laws effect-imports --check")),
+      laneRun("lint:private-home-paths", "passed", O.some("bun run beep laws private-home-paths --check")),
       laneRun("quality:cache-policy", "passed", O.some("bun run beep quality cache-policy")),
       laneRun("goals:index-check", "failed", O.some("bun run beep goals index --check")),
     ]);
@@ -201,7 +201,7 @@ describe("yeet verdict lane repair commands", () => {
     expect(laneById(verdict, cheapGatesStep.id).repairCommand).toBe(GOALS_INDEX_HINT);
     expect(laneById(verdict, "goals:index-check").repairCommand).toBe(GOALS_INDEX_HINT);
     expect(laneById(verdict, "quality:cache-policy").repairCommand).toBeUndefined();
-    expect(laneById(verdict, "lint:effect-imports").repairCommand).toBeUndefined();
+    expect(laneById(verdict, "lint:private-home-paths").repairCommand).toBeUndefined();
   });
 
   it("keeps a sub-lane marker found inside the red lane's own segment over its launch command", () => {
@@ -328,6 +328,7 @@ describe("lane-run hint helpers", () => {
       )
     );
     assertNone(laneOutputSegment(fullProofOutput, "quality:docgen", siblings));
+    assertNone(laneOutputSegment(undefined, "quality:docgen", siblings));
   });
 
   it("cuts a segment at a sibling launch line when the lane never printed an outcome", () => {

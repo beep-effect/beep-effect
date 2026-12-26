@@ -83,7 +83,7 @@ Read when a publish, proof, or hosted check fails and the summary line is not en
   publish-intent refusals (untracked/unstaged/partially staged paths), and
   stale-base refusals. Intent refusals print a summarized path list on stderr;
   the full list lives in the packet. Known sub-lane hints cover typos,
-  terse-effect, every cheap gate, docgen, secrets, SAST,
+  every cheap gate, docgen, secrets, SAST,
   and security. Hint selection follows the lane-run record: a tier lane's
   `repairCommand` in `verdict.json` is its first red inner lane's repair
   command, and each red inner lane carries its own (the catalog hint for its
@@ -106,9 +106,6 @@ Read when a publish, proof, or hosted check fails and the summary line is not en
 - The root docgen lint check uses package-local docgen proof manifests. A
   package with a current `.beep/docgen/proof.json` can skip duplicate docgen
   metadata analysis; missing or stale manifests fall back to the normal check.
-- Terse-effect output separates `blocking`, `rewritable`, and `informational`
-  files. Use `--write` only for the rewritable helper subset; manual candidates
-  still need direct edits.
 - If there is no open PR for `yeet monitor`, open the PR first (`yeet open`) or run
   `bun run audit:github pre-push` as the full local fallback.
 - If `yeet closeout` reports Greptile score/issues as unknown, Greptile has not

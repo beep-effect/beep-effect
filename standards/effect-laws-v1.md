@@ -1,6 +1,6 @@
 # Effect Laws v1
 
-Compact, enforceable laws for this codebase. Keep agent-facing files terse; keep details here.
+Compact laws for this codebase. Keep agent-facing files terse; keep details here.
 
 ## Short Laws (authoritative)
 
@@ -15,7 +15,7 @@ Compact, enforceable laws for this codebase. Keep agent-facing files terse; keep
 4. No `any`, type assertions, `@ts-ignore`, or non-null assertions.
 5. No runtime `typeof ... === ...`; use `effect/Predicate` guards.
 6. No native `Object/Map/Set/Date` in domain logic.
-7. No native `Error` in production source; extend `S.TaggedError` from `effect/Schema` directly for typed errors, and record intentional low-level runtime exceptions in the allowlist.
+7. No native `Error` in production source; extend `S.TaggedError` from `effect/Schema` directly for typed errors, and put `// oxlint-disable-next-line no-restricted-globals -- <reason>` on an intentional low-level runtime exception.
 8. No `node:path` in runtime source; use `Path.Path` service APIs.
 9. No native `fetch` in runtime source; use `effect/http/HttpClient` and provide platform client layers.
 10. No native `Array.prototype.sort`; use `A.sort` with explicit `Order`.
@@ -34,55 +34,20 @@ Compact, enforceable laws for this codebase. Keep agent-facing files terse; keep
 23. Functions stay within the fallow complexity ceilings pinned in `.fallowrc.jsonc` `health` (the integers live in config, not prose). Every `fallow-ignore-*` suppression carries a `-- <reason>` (enforced by the `require-suppression-reason` rule); an honestly-complex function gets a `thresholdOverrides` entry with `reason` and a review date, never a bare suppression. Prefer real seams (match helpers, schema/data-table dispatch, named concept extraction) over threshold-appeasement fragmentation.
 24. Where upstream covers a `foundation/modeling` concept's intent, its covered facets retire in the same PR that migrates their consumers, with no alias; the whole concept retires unless the lines reading its uncovered members outnumber the lines using its covered facets (ADAPT, per the facet census). Do not add a concept upstream already covers (`standards/architecture/DECISIONS.md` "Upstream-First Foundation/Modeling").
 
-## Allowlist Contract
+## What Refuses A Violation
 
-Boundary exceptions are allowed only through [effect-laws.allowlist.jsonc](./effect-laws.allowlist.jsonc).
-It is the sole supported exception registry for Effect-law and runtime-boundary exceptions, and `bun run beep laws allowlist-check` is the required integrity check that `bun run lint` runs in normal quality flows.
-Do not add entries for scanner misses or cleanup convenience. Harden the checker when a real boundary is being reported as a false positive, or remediate the module when the exception is ordinary application code.
-The `native-runtime` law is a zero-baseline check: unsuppressed warnings and errors both fail `--check`. Browser availability guards such as `typeof window === "undefined"` are recognized by the checker and should not be allowlisted.
+These laws have a rule. The others are judged in review.
 
-Required fields per entry:
+| Law | Rule | Where it runs |
+| --- | --- | --- |
+| 2 | `no-restricted-imports` and `beep/no-effect-barrel-reference` in `.oxlintrc.json` | `bun run lint:oxlint` |
+| 6, 7 | `no-restricted-globals` and `no-restricted-properties` in `.oxlintrc.json`, for production source | `bun run lint:oxlint` |
+| 6, 8, 9, 22 | the Effect diagnostics in `tsconfig.base.json` | `bun run check` |
+| 15 | `.oxlintrc.docs.json`; `beep/no-comments` in `.oxlintrc.json` for prose comments | `bun run lint:jsdoc`, `bun run lint:oxlint` |
+| 22 | `beep/no-direct-effect-gen-return` in `.oxlintrc.json` | `bun run lint:oxlint` |
+| 23 | `.fallowrc.jsonc` `health` | `bun run beep quality fallow health --check` |
 
-- `rule`: checker rule id
-- `file`: repo-relative path
-- `kind`: violation kind discriminator
-- `reason`: why this boundary exception is currently necessary
-- `owner`: responsible team or package
-- `issue`: tracking issue URL or id
-
-Optional fields:
-
-- `expiresOn`: `YYYY-MM-DD`
-
-The allowlist checker verifies schema validity, duplicate keys, referenced file existence, exact live violation matches for `beep-laws/no-native-runtime`, and generated snapshot freshness. Stale entries should be removed in the same change that removes the native runtime usage.
-
-## Dual-Arity Inventory Contract
-
-Legitimate scanner exclusions belong in the checker, not in the inventory. Constructor factories documented as `@category constructors`, tagged-template identity helpers, React hooks, and React components are recognized by the scanner and should not create inventory churn.
-
-Inventory entries should remain only for real public helper APIs that need remediation or an explicit package-owner exception. A callable shaped `(input, options?)` is excluded because its one-argument form is already complete. Prefer options objects for third parameters; optional object-shaped third parameters are valid when the first two parameters are required, but scalar third parameters are not.
-
-## Scope
-
-Wave 1 enforcement scope:
-
-- `apps/**`
-- `packages/**`
-- `packages/tooling/**`
-- `infra/**`
-
-Excludes by default:
-
-- tests, goals, Storybook snapshots, and fixtures
-- generated artifacts
-
-## Rollout
-
-1. Warnings + reporting.
-2. Codemod/autofix for mechanical import normalization.
-3. Manual cleanup for remaining violations.
-4. Promote selected warnings to errors once baseline is near zero.
-5. Keep promoted policy lanes green through `bun run beep lint policy`, which runs the repo-wide policy checks without the aggregate Turbo lint lane for CI and Yeet verification.
+An exception is one directive at its line with a reason: `// oxlint-disable-next-line <rule> -- <reason>`. There is no exception registry.
 
 ## Deep References
 

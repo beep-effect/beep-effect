@@ -329,9 +329,6 @@
     "./packages/foundation/capability/chalk/src/internal/*"
   ],
   "@beep/repo-cli/commands/*": ["./packages/tooling/tool/cli/src/commands/*"],
-  "@beep/repo-configs/internal/*": [
-    "./packages/tooling/policy-pack/repo-configs/src/internal/*"
-  ],
   "@beep/schema/SchemaUtils/*": [
     "./packages/foundation/modeling/schema/src/SchemaUtils/*"
   ],
@@ -491,12 +488,6 @@
   ],
   "@beep/law-practice-domain/values/Question": [
     "./packages/law-practice/domain/src/values/Question/index.ts"
-  ],
-  "@beep/repo-configs/internal/laws/*": [
-    "./packages/tooling/policy-pack/repo-configs/src/internal/laws/*"
-  ],
-  "@beep/repo-configs/laws/*": [
-    "./packages/tooling/policy-pack/repo-configs/src/laws/*"
   ],
   "@beep/law-practice-server/NoticeMailbox": [
     "./packages/law-practice/server/src/NoticeMailbox/index.ts"

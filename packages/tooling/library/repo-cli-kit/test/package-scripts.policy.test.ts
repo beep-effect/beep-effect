@@ -118,8 +118,9 @@ describe("package scripts policy", () => {
           expect(record.dev).toBe("owned dev");
           expect(record.coverage).toBe("custom coverage");
           expect(record["test:integration:parallel"]).toBe("bun run beep:test:integration");
-          expect(record["lint:laws"]).toBe("beep-cli lint laws --package .");
-          expect(record["lint:deprecated-apis"]).toBe("beep-cli lint deprecated-apis --package .");
+          expect(record["lint:deprecated-apis"]).toBe(
+            'OXLINT_TSGOLINT_PATH="$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint" TSRS_FAST=0 oxlint --config "$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc" --disable-nested-config .'
+          );
           expect(policy.diff(expected, policy.expected(kind, expected, noEvidence))).toEqual([]);
         }
       })
@@ -170,7 +171,10 @@ describe("package scripts policy", () => {
           "packages/c/package.json": { name: "@beep/c", scripts: base },
           "packages/c/turbo.json": checkOffOwnBuild,
           "packages/c/lambda/x/package.json": { scripts: { docgen: "out of domain" } },
-          "tools/demo/package.json": { name: "tools/demo", scripts: { docgen: "exempt", "lint:laws": "owned" } },
+          "tools/demo/package.json": {
+            name: "tools/demo",
+            scripts: { docgen: "exempt", "lint:deprecated-apis": "owned" },
+          },
         });
         const fs = yield* FileSystem.FileSystem;
         const before = yield* fs.readFileString(`${root}/tools/demo/package.json`);

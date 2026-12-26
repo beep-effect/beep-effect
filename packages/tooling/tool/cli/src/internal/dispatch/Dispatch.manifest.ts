@@ -158,7 +158,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "refs", description: "Manage the manifest-defined reference workspace" },
     []
   )(() => import("../../commands/Refs/index.ts").then((module) => module.refsCommand)),
-  // `lint deprecated-apis` resolves the admission-aware concurrency plan (memory-stats).
   groupRoute({ name: "lint", description: "Repository lint policy checks" }, ["fs-utils", "ts-morph", "memory-stats"])(
     () => import("../../commands/Lint/index.ts").then((module) => module.lintCommand)
   ),

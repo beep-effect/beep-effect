@@ -39,6 +39,21 @@ type LinterRules = typeof LinterRules.Type;
 const tableOf = (linter: LinterRules | undefined): O.Option<RestrictedImports> =>
   O.fromUndefinedOr(linter?.rules?.style?.noRestrictedImports);
 
+const OxlintConfig = S.Struct({
+  rules: S.Struct({
+    "no-restricted-imports": S.Tuple([
+      S.Literal("error"),
+      S.Struct({ patterns: S.NonEmptyArray(S.Struct({ regex: S.String })) }),
+    ]),
+  }),
+});
+
+const EffectManifest = S.Struct({ exports: S.Record(S.String, S.Unknown) });
+
+const decodeOxlintConfig = S.decodeUnknownEffect(OxlintConfig);
+
+const decodeEffectManifest = S.decodeUnknownEffect(EffectManifest);
+
 const decodeConfig = S.decodeUnknownEffect(BiomeConfig);
 
 const NESTED_CONFIGS = ["packages/foundation/modeling/toml/biome.jsonc"];
@@ -77,13 +92,15 @@ const EXPECTED_ALLOWLISTS: ReadonlyArray<{
   { config: "packages/foundation/modeling/toml/biome.jsonc", includes: ["test/**"], allowed: ["smol-toml"] },
 ];
 
-const readConfig = Effect.fn("EffectImportDenyTableTest.readConfig")(function* (relative: string) {
+const readJsonc = Effect.fn("EffectImportDenyTableTest.readJsonc")(function* (relative: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* findRepoRoot();
   const text = yield* fs.readFileString(path.join(root, relative));
-  return yield* Jsonc.parse(text).pipe(Effect.flatMap(decodeConfig));
+  return yield* Jsonc.parse(text);
 });
+
+const readConfig = (relative: string) => Effect.flatMap(readJsonc(relative), decodeConfig);
 
 const overrideTables = (
   config: string,
@@ -173,6 +190,30 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
             expect(namedModules(table.options.paths[module] ?? ""), module).toEqual([home, module]);
           }
         })
+    );
+
+    it.effect("bans the root and every folder barrel the installed effect package exports, and no module", () =>
+      Effect.gen(function* () {
+        const config = yield* Effect.flatMap(readJsonc(".oxlintrc.json"), decodeOxlintConfig);
+        const manifest = yield* Effect.flatMap(readJsonc("node_modules/effect/package.json"), decodeEffectManifest);
+        const refused = new RegExp(config.rules["no-restricted-imports"][1].patterns[0].regex, "u");
+        const specifiers = A.map(R.keys(manifest.exports), (key) => `effect${Str.slice(1)(key)}`);
+        const targetOf = (specifier: string) =>
+          String(manifest.exports[specifier === "effect" ? "." : `.${Str.slice(6)(specifier)}`]);
+        const barrels = A.filter(specifiers, (specifier) => Str.endsWith("/index.js")(targetOf(specifier)));
+
+        expect(barrels).toContain("effect");
+        expect(barrels).toContain("effect/http");
+        expect(barrels).toContain("effect/ui/html/testing");
+        expect(barrels.length).toBeGreaterThanOrEqual(27);
+        for (const specifier of specifiers) {
+          if (targetOf(specifier) === "null") continue;
+          expect(refused.test(specifier), specifier).toBe(A.contains(barrels, specifier));
+        }
+        for (const module of ["effect/Effect", "effect/http/HttpClient", ...R.keys(EFFECT_MODULE_NEEDS)]) {
+          expect(refused.test(module), module).toBe(false);
+        }
+      })
     );
 
     it.effect("leaves the parsers that replace the in-house formats free to import", () =>

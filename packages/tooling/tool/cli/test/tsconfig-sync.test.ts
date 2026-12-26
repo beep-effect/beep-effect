@@ -1449,8 +1449,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             yield* writeTextFile(aliasesPath, "{}\n");
             yield* runMode("sync");
 
-            // `beep quality tsgo-rules` compares the mirror with `Equal.equals`;
-            // a hand-placed entry (as #1470 did) must not red `config-sync:check`.
             const readJsoncFile26 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
             const rootPaths = yield* decodeTsconfigPaths(readJsoncFile26);
             const reversed = R.fromEntries(A.reverse(R.toEntries(rootPaths.compilerOptions.paths)));

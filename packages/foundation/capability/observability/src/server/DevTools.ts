@@ -119,6 +119,7 @@ const toDevToolsParentSpan = (parent: O.Option<Tracer.AnySpan>): O.Option<DevToo
             traceId,
             name,
             sampled,
+            // oxlint-disable-next-line no-restricted-globals -- the DevTools protocol types attributes as a native Map
             attributes: new Map(attributes),
             status: toDevToolsSpanStatus(status),
             parent: toDevToolsParentSpan(parent),
@@ -134,6 +135,7 @@ const toDevToolsSpan = (span: Tracer.Span): DevToolsSchema.Span => ({
   traceId: span.traceId,
   name: span.name,
   sampled: span.sampled,
+  // oxlint-disable-next-line no-restricted-globals -- the DevTools protocol types attributes as a native Map
   attributes: new Map(span.attributes),
   status: toDevToolsSpanStatus(span.status),
   parent: toDevToolsParentSpan(span.parent),

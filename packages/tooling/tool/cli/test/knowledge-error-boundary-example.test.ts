@@ -1,4 +1,5 @@
-import { collectMarkdownFences } from "@beep/repo-cli/commands/Laws";
+import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
+import { MarkdownFence } from "@beep/markdown/MarkdownFence";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import * as BunServices from "@effect/platform-bun/BunServices";
@@ -20,7 +21,8 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
       const repoRoot = yield* findRepoRoot();
       const sourcePath = "standards/architecture/09-errors-across-boundaries.md";
       const markdown = yield* fs.readFileString(path.join(repoRoot, sourcePath));
-      const fences = A.filter(collectMarkdownFences(sourcePath, markdown), (fence) =>
+      const document = yield* MarkdownDocument.parse(markdown);
+      const fences = A.filter(MarkdownFence.fences(document), (fence) =>
         Str.includes("const handler = Effect.fn")(fence.body)
       );
       expect(fences).toHaveLength(1);
@@ -92,7 +94,8 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
       const repoRoot = yield* findRepoRoot();
       const sourcePath = ".patterns/error-handling.md";
       const markdown = yield* fs.readFileString(path.join(repoRoot, sourcePath));
-      const fences = A.filter(collectMarkdownFences(sourcePath, markdown), (fence) =>
+      const document = yield* MarkdownDocument.parse(markdown);
+      const fences = A.filter(MarkdownFence.fences(document), (fence) =>
         Str.includes("const handleSpecificErrors =")(fence.body)
       );
       expect(fences).toHaveLength(1);

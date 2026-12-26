@@ -561,20 +561,7 @@ describe("planFinalCheckSteps", () => {
     expect(doctest.step.env?.TURBO_SCM_BASE).toBe(BASE);
     expect(argv("final-check:repo-sanity")).toEqual(["run", "beep", "ci", "lane", "repo-sanity"]);
     expect(argv("final-check:lint-policy:laws")).toEqual(["run", "beep", "lint", "policy", "--base", BASE]);
-    expect(argv("final-check:lint-policy:docs")).toEqual([
-      "oxlint",
-      ".",
-      "--config",
-      ".oxlintrc.docs.json",
-      "--max-warnings=0",
-    ]);
-    expect(argv("final-check:lint-policy:deprecated-apis")).toEqual([
-      "run",
-      "beep",
-      "lint",
-      "deprecated-apis",
-      "--full",
-    ]);
+    expect(argv("final-check:lint-policy:deprecated-apis")).toEqual(["run", "lint:deprecated-apis"]);
     const coverage = O.getOrThrow(A.findFirst(steps, (step) => step.gate === "coverage")).step;
     expect(coverage.args).toEqual(["run", "coverage", "--affected"]);
     expect(coverage.env).toEqual({ TURBO_SCM_BASE: BASE });
@@ -803,7 +790,7 @@ describe("full-policy final-check planning", () => {
       "final-check:lint-policy:deprecated-apis",
     ]);
     expect(steps[0]?.step.args).toContain("--full");
-    expect(steps[1]?.step.args).toEqual(["run", "beep", "lint", "deprecated-apis", "--full"]);
+    expect(steps[1]?.step.args).toEqual(["run", "lint:deprecated-apis"]);
   });
 });
 

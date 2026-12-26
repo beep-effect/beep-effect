@@ -419,7 +419,7 @@ describe("run-time local-only degradation", () => {
   it("detects arguments that request remote cache access", () => {
     expect(hasRemoteTurboCacheArgs(["turbo", "run", "check", REMOTE_READ_ARG])).toBe(true);
     expect(hasRemoteTurboCacheArgs(["turbo", "run", "check", LOCAL_ONLY_ARG])).toBe(false);
-    expect(hasRemoteTurboCacheArgs(["bun", "run", "beep", "quality", "tsgo-rules"])).toBe(false);
+    expect(hasRemoteTurboCacheArgs(["bun", "run", "beep", "quality", "test-tsgo"])).toBe(false);
   });
 
   it("downgrades a remote posture when the 1Password session is unavailable", () => {

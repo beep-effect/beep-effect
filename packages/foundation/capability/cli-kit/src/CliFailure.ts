@@ -374,7 +374,7 @@ const causeTree = (defect: Error): Block | undefined => {
     if (A.some(seen, (ancestor) => ancestor === current)) break;
     seen.push(current);
     chain.push(firstLine(describe(current)));
-    current = current instanceof Error ? current.cause : undefined;
+    current = P.isError(current) ? current.cause : undefined;
   }
   const nest = (index: number): TreeInput.Encoded =>
     index === chain.length - 1
@@ -407,7 +407,7 @@ const dieBlocks: {
     // A prompt that was cancelled, or refused for want of a terminal, is a defect to the runtime and a fixed line to a person.
     if (S.is(Cancelled)(defect) || S.is(NotInteractive)(defect)) return [Doc.paragraph(defect.message)];
     const header = failureBlocks(describe(defect));
-    if (!(defect instanceof Error)) return [...header, ...spans];
+    if (!P.isError(defect)) return [...header, ...spans];
     const chain = causeTree(defect);
     return [...header, ...spans, stackBlock(defect, displayPath, mode), ...(chain === undefined ? [] : [chain])];
   }

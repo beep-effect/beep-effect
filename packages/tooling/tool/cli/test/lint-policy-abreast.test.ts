@@ -1,4 +1,3 @@
-import { LawsSweepShard } from "@beep/repo-cli/commands/Laws/LawsPackage.model";
 import { LintPolicySweeps, QualityProfileDetectionInput, QualityTaskInvocation } from "@beep/repo-cli/commands/Quality";
 import {
   detectQualityProfileForTesting,
@@ -23,7 +22,6 @@ type Stages = ReadonlyArray<ReadonlyArray<QualityTaskStep>>;
 
 const BASE = "origin/main";
 const lintInvocation = QualityTaskInvocation.make({ task: "lint", args: [], fix: false });
-const LONG_SCANS = ["lint:opaque-roundtrips"];
 const decodeWidth = S.decodeUnknownOption(S.FiniteFromString);
 
 const planOn = (ci: boolean, cpuCount: number, memoryGiB: number) =>
@@ -38,10 +36,7 @@ const heavyPlan = planOn(true, 8, 62);
 const narrowPlan = planOn(true, 8, 32);
 const workstationPlan = planOn(false, 64, 128);
 
-const targetsOf = (laws: ReadonlyArray<string>) =>
-  LintPolicyAffectedTargets.make({ jsdoc: ["packages/a"], deprecatedApis: ["packages/a"], laws });
-const targets = targetsOf(["packages/a", "packages/b"]);
-const packageDirs = (count: number): ReadonlyArray<string> => A.makeBy(count, (index) => `packages/p${index}`);
+const targets = LintPolicyAffectedTargets.make({ deprecatedApis: ["packages/a"] });
 
 const hostedStages = (request: StagesRequest): Stages =>
   rootLintPolicyStagesForTesting("/repo", { hosted: true, plan: heavyPlan, ...request });
@@ -61,16 +56,8 @@ const turboWidth = (step: QualityTaskStep): number =>
       )
     : 0;
 const sortedNames = (names: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(A.dedupe(names), Order.String);
-const isLawsStep = (step: QualityTaskStep): boolean => Str.startsWith("lint:laws")(step.label);
 const checksOf = (stages: Stages): ReadonlyArray<string> =>
-  sortedNames(
-    A.flatMap(A.flatten(stages), (step) => {
-      if (isTurboStep(step)) return turboTaskNames(step);
-      return [isLawsStep(step) ? "lint:laws" : step.label];
-    })
-  );
-const lawsArgs = (stages: Stages) =>
-  A.map(A.filter(A.flatten(stages), isLawsStep), (step) => [step.label, ...A.drop(step.args, 3)]);
+  sortedNames(A.flatMap(A.flatten(stages), (step) => (isTurboStep(step) ? turboTaskNames(step) : [step.label])));
 
 describe("hosted lint policy width", () => {
   for (const { cpus, memory, width } of [
@@ -94,36 +81,18 @@ describe("hosted lint policy width", () => {
 });
 
 describe("lint policy steps on a heavy hosted runner", () => {
-  it("starts every step of the full sweep at once, the longest scan first", () => {
+  it("starts every step of the full sweep at once", () => {
     const stages = hostedStages({});
-    expect(labels(stages)).toEqual([
-      [
-        ...LONG_SCANS,
-        "lint:laws:1/2",
-        "lint:laws:2/2",
-        "lint:policy:medium",
-        "lint:jsdoc",
-        "lint:deprecated-apis",
-        "quality:test-tsgo",
-      ],
-    ]);
-    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(5);
+    expect(labels(stages)).toEqual([["lint:policy:medium", "lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"]]);
+    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(6);
   });
 
-  it("starts every step of a changed scope at once, the longest scan first", () => {
+  it("starts every step of a changed scope at once", () => {
     const stages = hostedStages({ base: BASE, targets });
     expect(labels(stages)).toEqual([
-      [
-        ...LONG_SCANS,
-        "lint:laws",
-        "lint:policy:medium",
-        "lint:policy:state",
-        "lint:jsdoc",
-        "lint:deprecated-apis",
-        "quality:test-tsgo",
-      ],
+      ["lint:policy:medium", "lint:policy:state", "lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"],
     ]);
-    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(3);
+    expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(4);
     expect(turboWidth(stepLabelled(stages, "lint:policy:state"))).toBe(2);
     expect(stepLabelled(stages, "lint:policy:state").env?.BEEP_PROOF_BASE).toBe(BASE);
   });
@@ -139,8 +108,7 @@ describe("lint policy steps on a heavy hosted runner", () => {
 
   it("runs the same checks as the ordered stages, and scopes the same Turbo tasks to the base", () => {
     const scoped = (stages: Stages) => A.filter(A.flatten(stages), (step) => A.contains(step.args, "--affected"));
-    const scopedTasks = (stages: Stages) =>
-      A.filter(sortedNames(A.flatMap(scoped(stages), turboTaskNames)), (task) => task !== "lint:laws");
+    const scopedTasks = (stages: Stages) => sortedNames(A.flatMap(scoped(stages), turboTaskNames));
     for (const request of [{}, { base: BASE }, { base: BASE, targets }]) {
       const abreast = hostedStages(request);
       const ordered = hostedStages({ ...request, plan: narrowPlan });
@@ -164,48 +132,6 @@ describe("lint policy steps on a heavy hosted runner", () => {
       expect(A.drop(labels(stages), 1)).toEqual([["lint:deprecated-apis"]]);
       expect(turboWidth(stepLabelled(stages, "lint:deprecated-apis"))).toBe(heavyPlan.policyLint);
     }
-  });
-});
-
-describe("package laws on a heavy hosted runner", () => {
-  it("splits the full sweep over one process per shard", () => {
-    expect(lawsArgs(hostedStages({}))).toEqual(
-      A.map(LawsSweepShard.literals, (shard) => [
-        `lint:laws:${shard}`,
-        "lint",
-        "laws",
-        "--all-packages",
-        "--shard",
-        shard,
-      ])
-    );
-  });
-
-  it("scans the packages Turbo selected in one process", () => {
-    expect(lawsArgs(hostedStages({ base: BASE, targets }))).toEqual([
-      ["lint:laws", "lint", "laws", "--target", "packages/a", "--target", "packages/b"],
-    ]);
-    expect(lawsArgs(hostedStages({ base: BASE, targets: targetsOf(packageDirs(60)) }))).toHaveLength(1);
-  });
-
-  it("deals more than sixty selected packages over two processes, each package once", () => {
-    const selected = packageDirs(61);
-    const steps = lawsArgs(hostedStages({ base: BASE, targets: targetsOf(selected) }));
-    expect(A.map(steps, (args) => args[0])).toEqual(["lint:laws:1/2", "lint:laws:2/2"]);
-    const dealt = A.map(steps, (args) => A.filter(args, Str.startsWith("packages/")));
-    expect(A.map(dealt, A.length)).toEqual([31, 30]);
-    expect(A.sort(A.flatten(dealt), Order.String)).toEqual(A.sort(selected, Order.String));
-  });
-
-  it("plans no law process when Turbo selected no package", () => {
-    const stages = hostedStages({ base: BASE, targets: targetsOf([]) });
-    expect(checksOf(stages)).not.toContain("lint:laws");
-  });
-
-  it("leaves the laws to Turbo when the target probe did not answer", () => {
-    const stages = hostedStages({ base: BASE });
-    expect(lawsArgs(stages)).toEqual([]);
-    expect(turboTaskNames(stepLabelled(stages, "lint:policy:medium"))).toContain("lint:laws");
   });
 });
 

@@ -1,12 +1,5 @@
 import { GlobPattern } from "@beep/glob/GlobPattern";
 import { $RepoCliId } from "@beep/identity/packages";
-import {
-  EffectImportsCodeGlobs,
-  EffectImportsCodeOnlyExcludedDirectories,
-  EffectImportsMarkdownGlobs,
-  EffectImportsMarkdownOnlyExcludedDirectories,
-  EffectImportsPrunedDirectoryNames,
-} from "@beep/repo-cli/commands/Laws/EffectImports";
 import { ReportOnlyInertLaneId } from "@beep/repo-cli/commands/Quality";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import { isPackageSourceFile, TurboConfigProofTaskName } from "@beep/repo-cli/test/Quality";
@@ -33,7 +26,6 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
-import { Project, SyntaxKind } from "ts-morph";
 
 const $I = $RepoCliId.create("test/root-tasks-turbo-inputs");
 const fingerprintId = "//#lint:policy-fingerprint";
@@ -181,14 +173,10 @@ const fixtureArbitrary = Arbitrary.all([Arbitrary.schema(TaskSummary), Arbitrary
 // Fallow rows retain their existing cache policy except the base-ref-dependent audit.
 const trackedDiscoveryTasks = LiteralKit([
   "docs:links",
-  "lint:opaque-roundtrips",
   "lint:private-home-paths",
-  "lint:tracked-shell-allowlist",
   "lint:no-tracked-python",
   "lint:decisions",
-  "lint:markdown-fences",
   "lint:jsdoc-module-tags",
-  "lint:effect-imports-markdown",
 ]);
 const nonReusableTasks: ReadonlyArray<string> = [
   ...trackedDiscoveryTasks.literals,
@@ -203,24 +191,17 @@ const nonReusableTasks: ReadonlyArray<string> = [
 
 const directInputs: Readonly<Record<string, string>> = {
   "lint:policy-fingerprint": "standards/policy-tools.fingerprint.json",
-  "lint:jsdoc:root": "apps/c3/src/c3-probe.ts",
   "lint:package-scripts": "packages/fixture/vitest.config.ts",
   "docs:links": "docs/c3-probe.md",
   "lint:identity-registry": "tools/fixture/c3-probe.ts",
   "lint:circular": "packages/foundation/fixture/src/c3-probe.ts",
-  "lint:effect-imports": "apps/fixture/c3-probe.mts",
-  "lint:effect-imports-markdown": ".patterns/c3-probe.md",
-  "lint:markdown-fences": "packages/fixture/README.md",
   "lint:private-home-paths": "apps/fixture/c3-probe.log",
-  "lint:tracked-shell-allowlist": "tools/fixture/c3-probe.sh",
   "lint:no-tracked-python": "tools/fixture/c3-probe.py",
   "lint:decisions": "packages/fixture/decisions/2026-01-01-c3-probe.md",
   "lint:holds": "hold-ledger/claims.jsonl",
-  "lint:tsgo-rules": "tooling/c3-probe.cts",
   "lint:oxlint": "scripts/c3-probe.ts",
   "lint:deprecated-imports": "packages/fixture/src/c3-probe.ts",
   "lint:shadcn": ".oxlintrc.shadcn.json",
-  "lint:allowlist": "standards/effect-laws.allowlist.jsonc",
   "lint:jsdoc-module-tags": "tooling/c3-probe.hbs",
   "goals:doctor": "goals/fixture/GOAL.md",
   "goals:index-check": "goals/fixture/GOAL.md",
@@ -238,7 +219,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "jsdoc:inventory:check": "packages/fixture/docgen.json",
   "lint:tsconfig-overlay": "packages/fixture/tsconfig.check.json",
   "lint:package-test-typecheck": "standards/test-typecheck.blindspot-baseline.jsonc",
-  "lint:opaque-roundtrips": "packages/fixture/test/opaque.test.ts",
   "jsdoc:ratchet:check": "standards/jsdoc-totals.regression-baseline.jsonc",
   "config-sync:check": "packages/fixture/docgen.json",
   "repo-sanity:syncpack": "syncpack.config.ts",
@@ -512,10 +492,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
             "26ee723b7f9af10d6a616dda8c9908760b4cd64b296b96ddde2263556289db94"
           ),
           Tuple.make(
-            "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
-            "7865a1950f2b74420c8a9b696e57cb55db600c204d93076058d330170faf5c2a"
-          ),
-          Tuple.make(
             "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",
             "72a3e84db0011a14d4c3cdbd0dd08f7958d70a63af85073e418a84df7e51772e"
           ),
@@ -601,7 +577,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           inputs
         );
         expect(changed).not.toEqual(before);
-        const direct = yield* normalizeReportOnlyDeclaration("//#lint:effect-imports", { inputs }, inputs);
+        const direct = yield* normalizeReportOnlyDeclaration("//#jsdoc:ratchet:check", { inputs }, inputs);
         expect(direct).toEqual({ inputs });
         for (const pattern of [
           "future-root/*",
@@ -619,29 +595,10 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const repo = yield* findRepoRoot();
-        // The actual CLI forces the syntax-only Effect leaf-import mode. A
-        // handler rewrite must renew this qualification, even if Turbo's raw
-        // declarations remain identical.
-        const handlerText = yield* fs.readFileString(
-          path.join(repo, "packages/tooling/tool/cli/src/commands/Laws/Laws.command.ts")
-        );
-        const handler = new Project({ useInMemoryFileSystem: true }).createSourceFile("Laws.command.ts", handlerText);
-        const calls = A.filter(
-          handler.getDescendantsOfKind(SyntaxKind.CallExpression),
-          (call) => call.getExpression().getText() === "runEffectImportRules"
-        );
-        expect(A.length(calls)).toBe(1);
-        const options = O.getOrThrow(A.head(calls)).getArguments()[0];
-        expect(options?.getText()).toContain("EffectImportRulesOptions.make");
-        const effectOnly = A.filter(
-          options?.getDescendantsOfKind(SyntaxKind.PropertyAssignment) ?? [],
-          (property) => property.getName() === "effectOnly"
-        );
-        expect(A.map(effectOnly, (property) => property.getInitializer()?.getKind())).toEqual([SyntaxKind.TrueKeyword]);
         const text = yield* fs.readFileString(path.join(repo, "turbo.json"));
         const configuration = yield* decodeConfiguration(text);
-        expect(ReportOnlyInertLaneId.literals).toEqual(["quality:jsdoc-ratchet:regenerated", "lint:effect-imports"]);
-        let pending: ReadonlyArray<string> = ["//#lint:effect-imports", "//#jsdoc:ratchet:check"];
+        expect(ReportOnlyInertLaneId.literals).toEqual(["quality:jsdoc-ratchet:regenerated"]);
+        let pending: ReadonlyArray<string> = ["//#jsdoc:ratchet:check"];
         let closure = A.empty<readonly [string, unknown]>();
         while (A.isReadonlyArrayNonEmpty(pending)) {
           const id = pending[0];
@@ -659,9 +616,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         // Structural declarations, patterns, config and dependency edges stay
         // exact. Generated literal sources/manifests are name-disjoint from
         // reports, so ordinary source/package additions need no manual hash.
-        const manifestText = yield* fs.readFileString(path.join(repo, "package.json"));
-        const rootManifest = yield* decodeManifest(manifestText);
-        expect(rootManifest.scripts["lint:effect-imports"]).toBe("bun run beep laws effect-imports --check");
         const workspacePatterns = yield* WorkspacePatterns.read(repo);
         const encoded = yield* jsonStringifyPretty({
           workspaceRoots: O.getOrThrow(workspaceRootDomains(workspacePatterns)),
@@ -672,7 +626,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("b5f1de8861b9dcf0d59f0ce5f8998261a2739acad87ef15ff7fbf79be9eeb2e1");
+        expect(Hex.encode(bytes)).toBe("112690b7431b180716ed0a98e2242c8d85df06cead6ebaf53f3e97e4f7f4e879");
       })
     );
   });
@@ -683,7 +637,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         const { root, binary } = yield* fixture();
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const ids = ["//#lint:effect-imports", "//#jsdoc:ratchet:check"];
+        const ids = ["//#jsdoc:ratchet:check"];
         const baseline = yield* dryRun(root, binary, ids, false);
         for (const file of [
           "docs/reports/probe.md",
@@ -740,9 +694,8 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       "ignores generated job artifacts in qualified root input boundaries",
       Effect.fnUntraced(function* () {
         const { root, tasks, binary } = yield* fixture();
-        const scannerOwnedInputs = ["//#lint:allowlist", "//#lint:tsgo-rules"];
         const ids = A.map(
-          A.filter(R.toEntries(tasks), ([id, task]) => task.cache && !A.contains(scannerOwnedInputs, id)),
+          A.filter(R.toEntries(tasks), ([, task]) => task.cache),
           ([id]) => id
         );
         const baseline = yield* dryRun(root, binary, ids, false);
@@ -767,48 +720,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
     );
 
     it.effect(
-      "hashes every effect-imports corpus family and no directory the scanner prunes",
-      Effect.fnUntraced(function* () {
-        const { root, binary } = yield* fixture();
-        const code = "//#lint:effect-imports";
-        const markdown = "//#lint:effect-imports-markdown";
-        const ids = [code, markdown];
-        const baseline = yield* dryRun(root, binary, ids, false);
-        // A file under any pruned directory name, at any depth, is never read by either walk.
-        // `.git` is left out of the plant: a nested `.git` directory turns the fixture into a submodule.
-        const pruned = A.flatMap(
-          A.filter(EffectImportsPrunedDirectoryNames, (name) => name !== ".git"),
-          (name) => [`packages/fixture/${name}/c3-pruned.ts`, `apps/${name}/c3-pruned.md`]
-        );
-        yield* Effect.forEach(pruned, (file) => writeFile(root, file, "export const pruned = 1;\n"), {
-          concurrency: 1,
-        });
-        const withPruned = yield* dryRun(root, binary, ids, false);
-        for (const id of ids) {
-          expect(rowFor(withPruned, id).hash, id).toBe(rowFor(baseline, id).hash);
-          for (const file of pruned) expect(R.has(rowFor(withPruned, id).inputs, file), `${id}: ${file}`).toBe(false);
-        }
-        // One authored file per code family root, derived from the scanner's own globs, plus Markdown
-        // outside the documentation roots: each is read by the scanner, so each must re-key its row.
-        const familyProbes = A.map(EffectImportsCodeGlobs, (glob) =>
-          Str.replace(/(?:\*\*\/)?\*\.\{[^}]+\}$/u, "c3-family-probe.ts")(glob)
-        );
-        const markdownProbes = ["packages/fixture/c3-family-probe.md", "explorations/fixture/c3-family-probe.md"];
-        for (const [id, file] of [
-          ...A.map(familyProbes, (file) => Tuple.make(code, file)),
-          ...A.map(markdownProbes, (file) => Tuple.make(markdown, file)),
-        ]) {
-          const before = yield* dryRun(root, binary, [id], false);
-          yield* writeFile(root, file, "export const authored = 1;\n");
-          const after = yield* dryRun(root, binary, [id], false);
-          expect(R.has(rowFor(after, id).inputs, file), `${id}: ${file}`).toBe(true);
-          expect(rowFor(after, id).hash, `${id}: ${file}`).not.toBe(rowFor(before, id).hash);
-        }
-      }),
-      { timeout: 120_000 }
-    );
-
-    it.effect(
       "ignores gitignored Vitest runtime residue in the tasks whose scanners skip it",
       Effect.fnUntraced(function* () {
         const { root, binary } = yield* fixture();
@@ -824,18 +735,11 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#fallow:health:check",
           "//#fallow:security:advisory",
           "//#jsdoc:inventory:check",
-          "//#lint:allowlist",
           "//#lint:deprecated-imports",
-          "//#lint:effect-imports",
-          "//#lint:effect-imports-markdown",
           "//#lint:identity-registry",
           "//#lint:jsdoc-module-tags",
-          "//#lint:jsdoc:root",
-          "//#lint:tsgo-rules",
         ];
-        // `lint:markdown-fences` keeps hashing the residue (uncached, `**/*.ts` with no residue
-        // negation), which proves the planted files are real input candidates.
-        const control = "//#lint:markdown-fences";
+        const control = "//#lint:private-home-paths";
         const ids = A.append(negated, control);
         const baseline = yield* dryRun(root, binary, ids, false);
         const residue = A.map(
@@ -879,54 +783,11 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
     );
 
     it.effect(
-      "ignores sources outside root JSDoc scan scope while retaining app manifest discovery",
-      Effect.fnUntraced(function* () {
-        const { root, binary } = yield* fixture();
-        const id = "//#lint:jsdoc:root";
-        const baseline = yield* dryRun(root, binary, [id], false);
-        const excludedSources = [
-          "scripts/check.ts",
-          "tools/check.ts",
-          "packages/probe/.context/check.ts",
-          "infra/standalone/check.tsx",
-          "apps/probe/check.js",
-        ];
-        yield* Effect.forEach(excludedSources, (file) => writeFile(root, file, "export const value = 1;\n"), {
-          concurrency: 1,
-        });
-        const changed = yield* dryRun(root, binary, [id], false);
-        expect(rowFor(changed, id).hash).toBe(rowFor(baseline, id).hash);
-        for (const file of excludedSources) {
-          expect(R.has(rowFor(changed, id).inputs, file), file).toBe(false);
-        }
-        const manifest = "apps/probe/package.json";
-        yield* writeFile(root, manifest, "{}\n");
-        const discovered = yield* dryRun(root, binary, [id], false);
-        expect(R.has(rowFor(discovered, id).inputs, manifest)).toBe(true);
-        expect(rowFor(discovered, id).hash).not.toBe(rowFor(baseline, id).hash);
-      }),
-      { timeout: 60_000 }
-    );
-
-    it.effect(
       "retains nested authored source directories consumed by root scanners",
       Effect.fnUntraced(function* () {
         const { root, binary } = yield* fixture();
         const probes = [
           Tuple.make("//#lint:circular", "packages/tooling/tool/cli/src/build/cycle.ts"),
-          Tuple.make("//#lint:jsdoc:root", "packages/tooling/fixture/unit/src/build/check.ts"),
-          Tuple.make("//#lint:jsdoc:root", "packages/tooling/fixture/unit/src/.beep/check.ts"),
-          Tuple.make("//#lint:jsdoc:root", "apps/standalone/src/gen/check.ts"),
-          Tuple.make(
-            "//#lint:effect-imports-markdown",
-            "packages/foundation/primitive/fixture/src/generated/bindings.ts"
-          ),
-          Tuple.make(
-            "//#lint:effect-imports-markdown",
-            "packages/foundation/primitive/fixture/src/_generated/bindings.ts"
-          ),
-          // `docs/_internal` is gitignored and excluded by the Markdown walk; nested authored docs are read.
-          Tuple.make("//#lint:effect-imports-markdown", "docs/runbooks/nested/cache-contract.md"),
           Tuple.make("//#jsdoc:ratchet:check", "packages/tooling/fixture/test/fixtures/pkg/src/index.ts"),
           // Both scans admit every git-visible source file: a fixture tree under a source
           // root is not gitignored, and the zero-legacy listing applies no directory filter.
@@ -934,11 +795,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           Tuple.make("//#jsdoc:ratchet:check", "packages/fixture/src/build/Legacy.ts"),
           Tuple.make("//#jsdoc:ratchet:check", "packages/fixture/src/coverage/Legacy.ts"),
           Tuple.make("//#jsdoc:inventory:check", "tools/fixture/src/c3-probe.ts"),
-          Tuple.make("//#lint:opaque-roundtrips", "packages/fixture/src/Nested.ts"),
-          Tuple.make("//#lint:opaque-roundtrips", "apps/fixture/tsconfig.test.json"),
-          Tuple.make("//#lint:opaque-roundtrips", "apps/fixture/test/opaque.test.tsx"),
-          Tuple.make("//#lint:opaque-roundtrips", "tsconfig.base.json"),
-          Tuple.make("//#lint:opaque-roundtrips", "goals/fixture/ops/opaque.test.ts"),
         ];
         for (const [taskId, input] of probes) {
           const baseline = yield* dryRun(root, binary, [taskId], false);
@@ -1134,76 +990,6 @@ describe("Agent signal through Turbo", () => {
         const { global } = yield* decodeGlobalPassThrough(turboJson);
         const required = [...AgentEnvKey.literals, "AI_AGENT", "AGENT", "EDITOR"];
         expect(A.filter(required, (key) => !A.contains(global.passThroughEnv, key))).toEqual([]);
-      })
-    );
-  });
-});
-
-// Directories the effect-imports walks never read although no exclusion of the scanner names them:
-// the code walk runs with `dot: false` and the Markdown walk keeps only git-visible paths, so each
-// of these must be a dot directory and gitignored. The nested-lane form is the root-reaching law.
-const effectImportsUnreadResidue = [
-  Tuple.make("!.claude/worktrees/**", ".claude/worktrees/c3/README.md"),
-  Tuple.make("!**/.next/**", "apps/c3/.next/server/page.md"),
-  Tuple.make(
-    "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**",
-    "packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-c3/runtime.md"
-  ),
-];
-const sortedStrings = (values: ReadonlyArray<string>) => A.sort(A.dedupe(values), Str.Order);
-const negatedDirectory = (directory: string) => `!${directory}/**`;
-
-describe("effect-imports scanner and Turbo inputs", () => {
-  it.layer(PlatformLayer, { timeout: "30 seconds" })("tracked root configuration", (it) => {
-    it.effect(
-      "derives both effect-imports rows from the scanner's corpus globs and exclusions",
-      Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const repo = yield* findRepoRoot();
-        const text = yield* fs.readFileString(path.join(repo, "turbo.json"));
-        const configuration = yield* decodeConfiguration(text);
-        const inputsOf = Effect.fnUntraced(function* (id: string) {
-          const task = yield* R.get(configuration.tasks, id).pipe(O.getOrThrow, decodeTask);
-          return sortedStrings(task.inputs);
-        });
-        const pruned = A.map(EffectImportsPrunedDirectoryNames, (name) => negatedDirectory(`**/${name}`));
-        // The foundation sources resolve exports for the mapping phase in both modes.
-        const foundation = ["packages/foundation/**/package.json", "packages/foundation/**/src/**"];
-        const residue = A.map(effectImportsUnreadResidue, Tuple.get(0));
-        const codeInputs = yield* inputsOf("//#lint:effect-imports");
-        const markdownInputs = yield* inputsOf("//#lint:effect-imports-markdown");
-        expect(codeInputs).toEqual(
-          sortedStrings([
-            ...EffectImportsCodeGlobs,
-            ...foundation,
-            ...pruned,
-            ...A.map(EffectImportsCodeOnlyExcludedDirectories, negatedDirectory),
-            ...residue,
-          ])
-        );
-        expect(markdownInputs).toEqual(
-          sortedStrings([
-            ...EffectImportsMarkdownGlobs,
-            ...foundation,
-            ...pruned,
-            ...A.map(EffectImportsMarkdownOnlyExcludedDirectories, negatedDirectory),
-            ...residue,
-          ])
-        );
-        // Each residue negation names a dot directory (the code walk never enters one) that git
-        // ignores (the Markdown walk drops it), so neither walk reads what the rows stop hashing.
-        for (const [negation, sample] of effectImportsUnreadResidue) {
-          expect(A.some(Str.split("/")(Str.slice(1)(negation)), Str.startsWith(".")), negation).toBe(true);
-          const ignored = yield* StepExec.runCaptured({
-            command: "git",
-            args: ["check-ignore", "--no-index", "-q", "--", sample],
-            cwd: repo,
-            source: "stdout",
-            extendEnv: true,
-          });
-          expect(ignored.exitCode, sample).toBe(0);
-        }
       })
     );
   });

@@ -42,7 +42,7 @@ describe("changed-scope policy width", () => {
           );
         for (const stage of stages) {
           expect(
-            A.reduce(stage, 0, (sum, step) => sum + (step.command === "bunx" ? width(step.args) : 0))
+            A.reduce(stage, 0, (sum, step) => sum + (step.args[0] === "turbo" ? width(step.args) : 0))
           ).toBeLessThanOrEqual(plan.policyLint);
         }
         expect(width(medium.args)).toBeGreaterThanOrEqual(plan.policyLint === 1 ? 1 : 2);

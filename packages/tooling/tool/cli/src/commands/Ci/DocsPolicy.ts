@@ -42,15 +42,12 @@ export const DOCS_POLICY_ROOT_TASKS = [
   "goals:doctor",
   "goals:index-check",
   "lint:decisions",
-  "lint:effect-imports-markdown",
   "lint:holds",
   "lint:identity-registry",
   "lint:jsdoc-module-tags",
   "lint:judge-rubric",
-  "lint:markdown-fences",
   "lint:no-tracked-python",
   "lint:reflection-artifacts",
-  "lint:tracked-shell-allowlist",
   "lint:typos",
 ] as const;
 
@@ -120,10 +117,6 @@ export const DOCS_POLICY_EXCLUSIONS: ReadonlyArray<DocsPolicyExclusion> = [
     task: "lint:oxlint",
     reason:
       "oxlint lints JavaScript and TypeScript sources and honors `.gitignore` files, all code-route shapes; Repo Sanity's code path runs it.",
-  }),
-  DocsPolicyExclusion.make({
-    task: "lint:opaque-roundtrips",
-    reason: "Reads TypeScript sources and tsconfig files, all code-route shapes.",
   }),
   DocsPolicyExclusion.make({
     task: "lint:shadcn",

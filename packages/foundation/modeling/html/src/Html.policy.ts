@@ -457,6 +457,7 @@ export class HtmlPolicyError extends S.TaggedError<HtmlPolicyError, { readonly b
   })
 ) {}
 
+// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
 const safeHtmlAstConformantValues = new WeakMap<object, ConformantHtml>();
 
 declare const safeHtmlAstProof: unique symbol;
@@ -475,6 +476,7 @@ class SafeHtmlAstValue {
 const issueSafeHtmlAst = (conformant: ConformantHtml): SafeHtmlAstValue => {
   const value = new SafeHtmlAstValue();
   safeHtmlAstConformantValues.set(value, conformant);
+  // oxlint-disable-next-line no-restricted-properties -- an issued proof must stay immutable for JavaScript callers
   Object.freeze(value);
   return value;
 };

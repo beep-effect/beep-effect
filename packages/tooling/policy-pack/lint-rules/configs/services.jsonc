@@ -3,8 +3,8 @@
   // service/tooling source. `no-native-error` is intentionally NOT listed here: it is
   // path-scoped (tooling source only) and must be registered via a biome `overrides`
   // entry (`packages/tooling/**/src/**`), not a flat `plugins` array — a preset cannot
-  // express that scope. Service-authoring discipline (`laws effect-fn`) stays in
-  // ts-morph (see STYLE.md). Biome resolves the paths below relative to this file.
+  // express that scope. The oxlint rule `beep/no-direct-effect-gen-return` holds the
+  // service-authoring discipline. Biome resolves the paths below relative to this file.
   "$schema": "https://biomejs.dev/schemas/2.5.1/schema.json",
   "plugins": [
     "../rules/no-file-url-pathname.grit",

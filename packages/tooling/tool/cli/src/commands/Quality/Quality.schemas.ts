@@ -317,8 +317,8 @@ export const LintPolicySubcommand = LiteralKit(LINT_POLICY_SUBCOMMANDS).pipe(
  * ```ts
  * import type { LintPolicySubcommand } from "@beep/repo-cli/commands/Quality/Quality.schemas"
  *
- * const subcommand: LintPolicySubcommand = "circular"
- * console.log(subcommand) // "circular"
+ * const subcommand: LintPolicySubcommand = "package-scripts"
+ * console.log(subcommand) // "package-scripts"
  * ```
  *
  * @category type-level
@@ -1113,13 +1113,13 @@ export class GithubCheckLaneWaveSpec extends S.Opaque<GithubCheckLaneWaveSpec, {
  * ```ts
  * import { ReportOnlyInertLaneId } from "@beep/repo-cli/commands/Quality"
  *
- * console.log(ReportOnlyInertLaneId.literals.length) // 2
+ * console.log(ReportOnlyInertLaneId.literals.length) // 1
  * ```
  *
  * @category policies
  * @since 0.0.0
  */
-export const ReportOnlyInertLaneId = LiteralKit(["quality:jsdoc-ratchet:regenerated", "lint:effect-imports"]).pipe(
+export const ReportOnlyInertLaneId = LiteralKit(["quality:jsdoc-ratchet:regenerated"]).pipe(
   $I.annoteSchema("ReportOnlyInertLaneId", {
     description: "Source-only cheap lanes qualified for clean report-only branch diffs.",
   })

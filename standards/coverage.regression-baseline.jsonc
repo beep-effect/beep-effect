@@ -12298,42 +12298,6 @@
             "functions": 6
           }
         },
-        "packages/tooling/tool/cli/src/commands/Laws/AllowlistCheck.ts": {
-          "lines": 81.63,
-          "statements": 82,
-          "branches": 53.33,
-          "functions": 81.81,
-          "uncovered": {
-            "lines": 18,
-            "statements": 18,
-            "branches": 14,
-            "functions": 2
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Laws/EffectFn.ts": {
-          "lines": 92,
-          "statements": 92.23,
-          "branches": 88.6,
-          "functions": 96.42,
-          "uncovered": {
-            "lines": 8,
-            "statements": 8,
-            "branches": 9,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts": {
-          "lines": 92.45,
-          "statements": 92.12,
-          "branches": 80.82,
-          "functions": 89.68,
-          "uncovered": {
-            "lines": 43,
-            "statements": 46,
-            "branches": 65,
-            "functions": 13
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Laws/Laws.command.ts": {
           "lines": 48.2,
           "statements": 48.2,
@@ -12358,79 +12322,7 @@
             "functions": 8
           }
         },
-        "packages/tooling/tool/cli/src/commands/Laws/LawsPackage.model.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Laws/LawsPackage.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Laws/NoNativeRuntime.ts": {
-          "lines": 87.43,
-          "statements": 87.5,
-          "branches": 73.72,
-          "functions": 89.58,
-          "uncovered": {
-            "lines": 24,
-            "statements": 24,
-            "branches": 36,
-            "functions": 5
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Laws/SchemaDiagnostics.ts": {
-          "lines": 93.75,
-          "statements": 93.75,
-          "branches": 70,
-          "functions": 87.5,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 3,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Laws/TerseEffect.ts": {
-          "lines": 94.62,
-          "statements": 94.91,
-          "branches": 89.17,
-          "functions": 97.95,
-          "uncovered": {
-            "lines": 15,
-            "statements": 15,
-            "branches": 17,
-            "functions": 2
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Laws/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Laws/internal/LawScan.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -12490,54 +12382,6 @@
             "functions": 10
           }
         },
-        "packages/tooling/tool/cli/src/commands/Lint/LintCircular.command.ts": {
-          "lines": 89.47,
-          "statements": 89.47,
-          "branches": 77.77,
-          "functions": 100,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 2,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/LintDeprecatedApis.command.ts": {
-          "lines": 100,
-          "statements": 96.96,
-          "branches": 92.3,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 1,
-            "branches": 2,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/LintJsdoc.command.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/LintLaws.command.ts": {
-          "lines": 91.66,
-          "statements": 92.85,
-          "branches": 75,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 1,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Lint/LintPolicy.command.ts": {
           "lines": 50,
           "statements": 50,
@@ -12550,18 +12394,6 @@
             "functions": 1
           }
         },
-        "packages/tooling/tool/cli/src/commands/Lint/OpaqueRoundtrips.ts": {
-          "lines": 67.08,
-          "statements": 69.38,
-          "branches": 83.16,
-          "functions": 61.9,
-          "uncovered": {
-            "lines": 53,
-            "statements": 60,
-            "branches": 17,
-            "functions": 24
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Lint/PackageScripts.command.ts": {
           "lines": 21.05,
           "statements": 17.39,
@@ -12572,18 +12404,6 @@
             "statements": 19,
             "branches": 12,
             "functions": 6
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/PackageTestImports.ts": {
-          "lines": 91.36,
-          "statements": 91.54,
-          "branches": 79.16,
-          "functions": 93.33,
-          "uncovered": {
-            "lines": 12,
-            "statements": 12,
-            "branches": 15,
-            "functions": 2
           }
         },
         "packages/tooling/tool/cli/src/commands/Lint/PackageTestTypecheck.ts": {
@@ -16548,78 +16368,6 @@
           "uncovered": {
             "lines": 1,
             "statements": 1,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/policy-pack/repo-configs/src/internal/laws/EffectLawsAllowlistSchemas.ts": {
-          "lines": 65,
-          "statements": 65.85,
-          "branches": 100,
-          "functions": 25,
-          "uncovered": {
-            "lines": 14,
-            "statements": 14,
-            "branches": 0,
-            "functions": 12
-          }
-        },
-        "packages/tooling/policy-pack/repo-configs/src/internal/laws/EffectLawsAllowlistSnapshotCodegen.ts": {
-          "lines": 93.33,
-          "statements": 93.33,
-          "branches": 100,
-          "functions": 87.5,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/tooling/policy-pack/repo-configs/src/internal/laws/generated/EffectLawsAllowlistSnapshot.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/policy-pack/repo-configs/src/laws/EffectLawsAllowlist.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 12,
-            "statements": 15,
-            "branches": 0,
-            "functions": 8
-          }
-        },
-        "packages/tooling/policy-pack/repo-configs/src/laws/NoNativeRuntimeHotspots.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/policy-pack/repo-configs/src/laws/Shared.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
             "branches": 0,
             "functions": 0
           }

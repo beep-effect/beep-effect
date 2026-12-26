@@ -19,7 +19,6 @@ import * as Str from "effect/String";
 import {
   fixturePackageFiles,
   policyCliFixtureFiles,
-  withFingerprintMarker,
   writeFixtureFiles,
   writeFixtureFingerprint,
 } from "./support/PolicyCliFixture.ts";
@@ -58,8 +57,6 @@ class PolicyTaskDefinition extends S.Opaque<PolicyTaskDefinition, { readonly bra
 const PolicyTaskConfiguration = S.Struct({
   tasks: S.Struct({
     "lint:deprecated-apis": PolicyTaskDefinition,
-    "lint:jsdoc": PolicyTaskDefinition,
-    "//#lint:jsdoc:root": PolicyTaskDefinition,
     transit: S.Struct({ dependsOn: S.Array(S.String) }),
   }),
 });
@@ -74,15 +71,6 @@ const declaredInput = (input: string): string =>
   Str.startsWith("!")(input)
     ? `!${Str.slice(1 + Str.length(TURBO_ROOT))(input)}`
     : Str.slice(Str.length(TURBO_ROOT))(input);
-const expectedPolicyTasks = {
-  "lint:deprecated-apis": {
-    cache: true,
-    outputs: [],
-    dependsOn: ["^transit", `${SEAL}lint-deprecated-apis`],
-  },
-  "lint:jsdoc": { cache: true, outputs: [], dependsOn: [`${SEAL}lint-jsdoc`] },
-  "//#lint:jsdoc:root": { cache: true, outputs: [], dependsOn: [`${SEAL}lint-jsdoc`] },
-};
 // Every seal id, current or a legacy root seal (`//#lint:policy-fingerprint:<key>`).
 const isSeal = Str.includes("#lint:policy-fingerprint:");
 const TurboTasks = S.Struct({
@@ -131,7 +119,7 @@ const writeJson = Effect.fn("PolicyFingerprintTurboTest.writeJson")(function* (
 const packageHash = Effect.fn("PolicyFingerprintTurboTest.packageHash")(function* (root: string, binary: string) {
   const run = yield* StepExec.runCaptured({
     command: binary,
-    args: ["run", "lint:jsdoc", "--filter=@fixture/consumer", "--dry-run=json", "--cache=local:rw"],
+    args: ["run", "lint:judge-rubric", "--filter=@fixture/consumer", "--dry-run=json", "--cache=local:rw"],
     cwd: root,
     source: "stdout",
     timeout: "20 seconds",
@@ -141,7 +129,7 @@ const packageHash = Effect.fn("PolicyFingerprintTurboTest.packageHash")(function
   expect(run.exitCode, run.output).toBe(0);
   expect(run.truncated).toBe(false);
   const summary = yield* decodeSummary(run.output);
-  const task = A.findFirst(summary.tasks, (row) => row.taskId === "@fixture/consumer#lint:jsdoc");
+  const task = A.findFirst(summary.tasks, (row) => row.taskId === "@fixture/consumer#lint:judge-rubric");
   expect(O.isSome(task)).toBe(true);
   const found = O.getOrThrow(task);
   expect(A.some(found.dependencies, isSeal)).toBe(true);
@@ -149,18 +137,13 @@ const packageHash = Effect.fn("PolicyFingerprintTurboTest.packageHash")(function
   return found.hash;
 });
 
-const policyHashes = Effect.fn("PolicyFingerprintTurboTest.policyHashes")(function* (root: string, binary: string) {
+const deprecatedApisTask = Effect.fn("PolicyFingerprintTurboTest.deprecatedApisTask")(function* (
+  root: string,
+  binary: string
+) {
   const run = yield* StepExec.runCaptured({
     command: binary,
-    args: [
-      "run",
-      "lint:jsdoc",
-      "lint:deprecated-apis",
-      "//#lint:jsdoc:root",
-      "--filter=@fixture/consumer",
-      "--dry-run=json",
-      "--cache=local:rw",
-    ],
+    args: ["run", "lint:deprecated-apis", "--filter=@fixture/consumer", "--dry-run=json", "--cache=local:rw"],
     cwd: root,
     source: "stdout",
     timeout: "20 seconds",
@@ -170,14 +153,7 @@ const policyHashes = Effect.fn("PolicyFingerprintTurboTest.policyHashes")(functi
   expect(run.exitCode, run.output).toBe(0);
   expect(run.truncated).toBe(false);
   const summary = yield* decodeSummary(run.output);
-  return A.map(
-    ["@fixture/consumer#lint:deprecated-apis", "@fixture/consumer#lint:jsdoc", "//#lint:jsdoc:root"],
-    (id) => {
-      const task = O.getOrThrow(A.findFirst(summary.tasks, (row) => row.taskId === id));
-      expect(A.some(task.dependencies, isSeal)).toBe(true);
-      return task;
-    }
-  );
+  return O.getOrThrow(A.findFirst(summary.tasks, (row) => row.taskId === "@fixture/consumer#lint:deprecated-apis"));
 });
 
 describe("policy fingerprint Turbo inputs", { concurrent: false }, () => {
@@ -279,11 +255,8 @@ describe("policy fingerprint Turbo inputs", { concurrent: false }, () => {
             task
           ).toEqual([]);
         }
-        // The per-package policy chains read no root `turbo.json` (the M9 cascade).
-        for (const key of ["lint-laws", "lint-jsdoc"])
+        for (const key of ["lint-judge-rubric", "lint-reflection-artifacts"])
           expect(declaredOf(`${SEAL}${key}`), key).not.toContain("turbo.json");
-        // lint:laws itself no longer lists the manifests; its seal is the only hashed carrier.
-        expect(declaredOf(`${SEAL}lint-laws`)).toContain("packages/**/package.json");
       }),
       { timeout: 60_000 }
     );
@@ -307,7 +280,7 @@ describe("policy fingerprint Turbo inputs", { concurrent: false }, () => {
         });
         yield* writeFixtureFiles(root, {
           ...policyCliFixtureFiles([
-            { group: "lint", leaves: [{ name: "jsdoc", imports: ["@beep/helper", "@beep/sweeps"] }] },
+            { group: "lint", leaves: [{ name: "judge-rubric", imports: ["@beep/helper", "@beep/sweeps"] }] },
             { group: "other", imports: ["@beep/sibling"] },
           ]),
           ...fixturePackageFiles("helper"),
@@ -318,7 +291,7 @@ describe("policy fingerprint Turbo inputs", { concurrent: false }, () => {
         });
         yield* writeJson(root, "packages/consumer/package.json", {
           name: "@fixture/consumer",
-          scripts: { "lint:jsdoc": "beep-cli lint jsdoc --package ." },
+          scripts: { "lint:judge-rubric": "beep-cli lint judge-rubric" },
         });
         yield* writeJson(root, "packages/unrelated/package.json", { name: "@fixture/unrelated", private: true });
         yield* writeFile(root, ".gitignore", "node_modules\n.turbo\n");
@@ -334,7 +307,7 @@ describe("policy fingerprint Turbo inputs", { concurrent: false }, () => {
           tasks: {
             "//#lint:policy-fingerprint": { cache: true, outputs: [], inputs: [] },
             "//#other:check": { cache: true, outputs: [], dependsOn: ["//#lint:policy-fingerprint"] },
-            "lint:jsdoc": {
+            "lint:judge-rubric": {
               cache: true,
               outputs: [],
               inputs: ["src/**", "package.json"],
@@ -404,87 +377,48 @@ describe("policy fingerprint Turbo inputs", { concurrent: false }, () => {
   });
 });
 
-describe("Documentation task inputs", { concurrent: false }, () => {
+describe("Deprecated API task inputs", { concurrent: false }, () => {
   it.layer(platform, { timeout: "30 seconds" })("native policy hashes", (it) => {
     it.effect(
-      "retains replay policy, dependency edges and the nonrecursive root script",
+      "caches the package task behind the dependency sources alone",
       Effect.fnUntraced(function* () {
         const root = yield* findRepoRoot();
         const fs = yield* FileSystem.FileSystem;
         const readFileString19 = yield* fs.readFileString(`${root}/turbo.json`);
         const config = yield* decodePolicyTasks(readFileString19);
-        expect(config.tasks["lint:deprecated-apis"]).toMatchObject(expectedPolicyTasks["lint:deprecated-apis"]);
-        expect(config.tasks["lint:jsdoc"]).toMatchObject(expectedPolicyTasks["lint:jsdoc"]);
-        expect(config.tasks["//#lint:jsdoc:root"]).toMatchObject(expectedPolicyTasks["//#lint:jsdoc:root"]);
-        const readFileString20 = yield* fs.readFileString(`${root}/package.json`);
-        const manifest = yield* decodeScripts(readFileString20);
-        expect(manifest.scripts["lint:jsdoc:root"]).toBe("beep-cli lint jsdoc --root-only");
+        expect(config.tasks["lint:deprecated-apis"]).toMatchObject({
+          cache: true,
+          outputs: [],
+          dependsOn: ["^transit"],
+        });
       })
     );
 
     it.effect(
-      "isolates package checks while covering root residual sources and workspace discovery",
+      "replays a package for its own sources, its dependencies and the checker configuration",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const repoRoot = yield* findRepoRoot();
         const readFileString21 = yield* fs.readFileString(`${repoRoot}/turbo.json`);
         const config = yield* decodePolicyTasks(readFileString21);
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "policy-docs-turbo-" });
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "deprecated-apis-turbo-" });
         const binary = path.join(repoRoot, "node_modules", ".bin", "turbo");
         yield* writeJson(root, "package.json", {
-          name: "policy-docs-fixture",
+          name: "deprecated-apis-fixture",
           private: true,
           packageManager: "bun@1.4.2",
-          workspaces: ["packages/*", "packages/tooling/policy-pack/*"],
-          scripts: {
-            "lint:policy-fingerprint": "echo fingerprint",
-            "lint:jsdoc:root": "beep-cli lint jsdoc --root-only",
-          },
-        });
-        // Both lint leaves reach the helper and the rule modules, so those edits replay all three tasks.
-        const closure = [
-          "@fixture/helper",
-          "@fixture/repo-configs/laws/rule",
-          "@fixture/repo-configs/internal/laws/helper",
-        ];
-        yield* writeFixtureFiles(
-          root,
-          policyCliFixtureFiles([
-            {
-              group: "lint",
-              leaves: [
-                { name: "jsdoc", imports: closure },
-                { name: "deprecated-apis", imports: closure },
-              ],
-            },
-          ])
-        );
-        yield* writeJson(root, "packages/helper/package.json", {
-          name: "@fixture/helper",
-          exports: { ".": "./src/index.ts" },
-        });
-        yield* writeJson(root, "packages/tooling/policy-pack/repo-configs/package.json", {
-          name: "@fixture/repo-configs",
-          exports: {
-            "./laws/rule": "./src/laws/rule.ts",
-            "./internal/laws/helper": "./src/internal/laws/helper.ts",
-          },
+          workspaces: ["packages/*"],
         });
         yield* writeJson(root, "packages/consumer/package.json", {
           name: "@fixture/consumer",
           dependencies: { "@fixture/dependency": "workspace:*" },
-          scripts: {
-            "lint:jsdoc": "beep-cli lint jsdoc --package .",
-            "lint:deprecated-apis": "beep-cli lint deprecated-apis --package .",
-          },
+          scripts: { "lint:deprecated-apis": "oxlint ." },
         });
         yield* writeJson(root, "packages/dependency/package.json", { name: "@fixture/dependency" });
         yield* writeJson(root, "packages/unrelated/package.json", { name: "@fixture/unrelated" });
         yield* writeFile(root, ".gitignore", "node_modules\n.turbo\n");
-        // These files exist before configuration is frozen; each mutation is restored before the next.
         const sourceFiles = [
-          "packages/helper/src/index.ts",
           "packages/consumer/src/index.ts",
           "packages/dependency/src/index.ts",
           "packages/unrelated/src/index.ts",
@@ -492,65 +426,47 @@ describe("Documentation task inputs", { concurrent: false }, () => {
           "tools/check.ts",
           "packages/probe/.context/check.ts",
           "infra/standalone/check.ts",
-          "packages/tooling/policy-pack/repo-configs/src/laws/rule.ts",
-          "packages/tooling/policy-pack/repo-configs/src/internal/laws/helper.ts",
         ];
         yield* Effect.forEach(sourceFiles, (file) => writeFile(root, file, "export const value = 1;\n"), {
           concurrency: 1,
         });
-        yield* writeFile(root, ".oxlintrc.docs.json", "{}\n");
         yield* writeFile(root, ".oxlintrc.deprecated-apis.jsonc", "{}\n");
-        yield* writeFile(root, "tsdoc.json", "{}\n");
         yield* writeFile(root, "tsconfig.proof.json", "{}\n");
         yield* writeJson(root, "turbo.json", {
           futureFlags: { affectedUsingTaskInputs: true, filterUsingTasks: true, globalConfiguration: true },
-          tasks: {
-            ...withFingerprintMarker(config.tasks),
-            "//#lint:policy-fingerprint": { cache: true, outputs: [], inputs: [] },
-          },
+          tasks: config.tasks,
         });
-        yield* writeFixtureFingerprint(root);
-        const baseline = yield* policyHashes(root, binary);
-        expect(O.getOrThrow(A.head(baseline)).dependencies).toContain("@fixture/dependency#transit");
-        const assertMutation = Effect.fnUntraced(function* (file: string, changed: ReadonlyArray<boolean>) {
+        const baseline = yield* deprecatedApisTask(root, binary);
+        expect(baseline.dependencies).toContain("@fixture/dependency#transit");
+        const assertMutation = Effect.fnUntraced(function* (file: string, replays: boolean) {
           const original = yield* fs.readFileString(path.join(root, file));
           yield* writeFile(root, file, `${original}\n`);
-          const mutated = yield* policyHashes(root, binary);
-          A.forEach(mutated, (task, index) => {
-            expect(task.hash === baseline[index]?.hash, `${file}: ${task.taskId}`).toBe(
-              !O.getOrThrow(A.get(changed, index))
-            );
-          });
+          const mutated = yield* deprecatedApisTask(root, binary);
+          expect(mutated.hash !== baseline.hash, file).toBe(replays);
           yield* writeFile(root, file, original);
-          const policyHashes22 = yield* policyHashes(root, binary);
-          expect(policyHashes22).toEqual(baseline);
+          const restored = yield* deprecatedApisTask(root, binary);
+          expect(restored).toEqual(baseline);
         });
-        yield* assertMutation("packages/consumer/src/index.ts", [true, true, true]);
         yield* Effect.forEach(
-          ["scripts/check.ts", "tools/check.ts", "packages/probe/.context/check.ts", "infra/standalone/check.ts"],
-          (file) => assertMutation(file, [false, false, false]),
-          { concurrency: 1 }
-        );
-        yield* assertMutation("packages/unrelated/package.json", [true, false, true]);
-        yield* assertMutation("packages/unrelated/src/index.ts", [false, false, true]);
-        yield* assertMutation("packages/dependency/src/index.ts", [true, false, true]);
-        // This root tsconfig is deliberately outside the fingerprint's two named tsconfigs.
-        yield* assertMutation("tsconfig.proof.json", [true, false, false]);
-        // No fixture closure module names a checker configuration, so each one replays only the
-        // tasks that declare it: the routed seal families are proven against the live CLI separately.
-        yield* assertMutation(".oxlintrc.deprecated-apis.jsonc", [true, false, false]);
-        yield* Effect.forEach(
-          [".oxlintrc.docs.json", "tsdoc.json"],
-          (file) => assertMutation(file, [false, true, true]),
+          [
+            "packages/consumer/src/index.ts",
+            "packages/dependency/src/index.ts",
+            "packages/unrelated/package.json",
+            "tsconfig.proof.json",
+            ".oxlintrc.deprecated-apis.jsonc",
+          ],
+          (file) => assertMutation(file, true),
           { concurrency: 1 }
         );
         yield* Effect.forEach(
           [
-            "packages/tooling/policy-pack/repo-configs/src/laws/rule.ts",
-            "packages/tooling/policy-pack/repo-configs/src/internal/laws/helper.ts",
-            "packages/helper/src/index.ts",
+            "packages/unrelated/src/index.ts",
+            "scripts/check.ts",
+            "tools/check.ts",
+            "packages/probe/.context/check.ts",
+            "infra/standalone/check.ts",
           ],
-          (file) => assertMutation(file, [true, true, true]),
+          (file) => assertMutation(file, false),
           { concurrency: 1 }
         );
       }),

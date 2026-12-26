@@ -5,9 +5,9 @@
  *
  * Owns the pieces every git-tracked text law repeats: listing regular index
  * entries with `git ls-files -z --stage`, the NotFound-tolerant working-tree
- * read with NUL binary detection, the concurrent scan driver, and the
+ * read that decodes files holding NUL bytes, the concurrent scan driver, and the
  * 1-based line/column locator. Each law passes its own error adapter, error
- * mapper, skip predicate, and text scanner, so it keeps its tagged execution
+ * mapper, and text scanner, so it keeps its tagged execution
  * error, messages, finding schema, and suggestions.
  *
  * @packageDocumentation
@@ -23,7 +23,6 @@ import * as FileSystem from "effect/FileSystem";
 import * as F from "effect/Function";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 import { adaptGitKitError } from "../../../internal/repo-run/GitExec.ts";
 import type { Err } from "@beep/utils";
@@ -81,11 +80,6 @@ const decodeNulBearingText = (content: Uint8Array): string => {
     return utf16BeDecoder.decode(content);
   }
   return F.pipe(textDecoder.decode(content), Str.replaceAll("\u0000", " "));
-};
-
-type FileOutcome<Finding> = {
-  readonly binary: boolean;
-  readonly findings: ReadonlyArray<Finding>;
 };
 
 /**
@@ -207,14 +201,12 @@ const listTrackedRegularFiles = Effect.fn("TrackedTextFiles.listTrackedRegularFi
  * **Details**
  *
  * Locates the repository root, lists index entries with
- * `git ls-files --stage`, keeps regular files, splits off the files
- * `isSkipped` accepts, reads the rest concurrently, skips index entries
- * deleted from the working tree and any file containing a NUL byte, and
- * hands the decoded text to `scan`. With `decodeNulBearingFiles`, a file
- * containing a NUL byte is decoded and scanned instead of skipped: UTF-16 by
- * its byte order mark or NUL layout, anything else as UTF-8 with each NUL
- * read as a space. `mapError` maps the root lookup and read failures into
- * the law's own error with a message prefix.
+ * `git ls-files --stage`, reads the regular files concurrently, skips index
+ * entries deleted from the working tree, and hands the decoded text to `scan`.
+ * A file containing a NUL byte is decoded as UTF-16 by its byte order mark or
+ * NUL layout, anything else as UTF-8 with each NUL read as a space. `mapError`
+ * maps the root lookup and read failures into the law's own error with a
+ * message prefix.
  *
  * **Example** (Count TODO markers in tracked files)
  *
@@ -227,15 +219,14 @@ const listTrackedRegularFiles = Effect.fn("TrackedTextFiles.listTrackedRegularFi
  *   cwd: process.cwd(),
  *   gitErrors: messageGitErrorAdapter(PrivateHomePathsExecutionError.new),
  *   mapError: PrivateHomePathsExecutionError.mapError,
- *   isSkipped: (file) => file.startsWith("vendor/"),
  *   scan: (file, content) => (content.includes("TODO") ? [file] : []),
  * })
  *
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param options - Repository location, the law's error handling, skip predicate, and scanner.
- * @returns Effect with the findings and the scanned, binary, and skipped file counts.
+ * @param options - Repository location, the law's error handling, and scanner.
+ * @returns Effect with the findings and the number of scanned files.
  * @category utilities
  * @since 0.0.0
  */
@@ -243,15 +234,10 @@ export const scanTrackedTextFiles = Effect.fn("TrackedTextFiles.scanTrackedTextF
   readonly cwd: string;
   readonly gitErrors: GitCommandErrorAdapter<E>;
   readonly mapError: Err.ErrorMapper<E, [message: string]>;
-  readonly isSkipped: (file: string) => boolean;
   readonly scan: (file: string, content: string) => ReadonlyArray<Finding>;
-  /** Decode and scan a file containing a NUL byte instead of skipping it as binary. */
-  readonly decodeNulBearingFiles?: boolean;
 }): Effect.fn.Return<
   {
     readonly scannedFiles: number;
-    readonly skippedBinaryFiles: number;
-    readonly skippedFiles: number;
     readonly findings: ReadonlyArray<Finding>;
   },
   E,
@@ -270,24 +256,17 @@ export const scanTrackedTextFiles = Effect.fn("TrackedTextFiles.scanTrackedTextF
       ),
       options.mapError(`Failed to read ${file}`),
       Effect.map(
-        O.map((content): FileOutcome<Finding> => {
-          if (!content.includes(0)) {
-            return { binary: false, findings: options.scan(file, textDecoder.decode(content)) };
-          }
-          return options.decodeNulBearingFiles === true
-            ? { binary: false, findings: options.scan(file, decodeNulBearingText(content)) }
-            : { binary: true, findings: A.empty() };
-        })
+        O.map((content) =>
+          options.scan(file, content.includes(0) ? decodeNulBearingText(content) : textDecoder.decode(content))
+        )
       )
     );
-  const outcomes = yield* Effect.forEach(A.filter(tracked, P.not(options.isSkipped)), scanFile, {
+  const outcomes = yield* Effect.forEach(tracked, scanFile, {
     concurrency: READ_CONCURRENCY,
   });
   const present = A.getSomes(outcomes);
   return {
     scannedFiles: A.length(present),
-    skippedBinaryFiles: A.length(A.filter(present, (outcome) => outcome.binary)),
-    skippedFiles: A.length(A.filter(tracked, options.isSkipped)),
-    findings: A.flatMap(present, (outcome) => outcome.findings),
+    findings: A.flatten(present),
   };
 });

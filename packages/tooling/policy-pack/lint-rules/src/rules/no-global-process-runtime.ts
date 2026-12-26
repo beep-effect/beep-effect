@@ -134,7 +134,7 @@ export default defineRule({
     const getNodeOsRuntimeCall = (callee: MaybeNode): O.Option<string> =>
       O.orElse(importedRuntimeCall(callee), () => O.flatMap(unwrapMemberExpression(callee), namespacedRuntimeCall));
     const globalProcessProperty = (node: ESTree.MemberExpression): O.Option<string> =>
-      getPropertyName(node.property).pipe(
+      O.flatMap(unwrapMemberExpression(node), ({ property }) => getPropertyName(property)).pipe(
         O.filter((property) => HashSet.has(RUNTIME_PROPERTIES, property)),
         O.filter(() => isGlobalProcessObject(node.object))
       );

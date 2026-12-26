@@ -215,11 +215,11 @@ const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>)
  *   id: "run",
  *   execution: { startTime: 1, endTime: 2, exitCode: 0 },
  *   tasks: [
- *     { taskId: "//#lint:allowlist", task: "lint:allowlist", hash: "a1", cache: { status: "MISS" }, execution: { exitCode: 0 } },
+ *     { taskId: "//#lint:holds", task: "lint:holds", hash: "a1", cache: { status: "MISS" }, execution: { exitCode: 0 } },
  *     { taskId: "//#lint:typos", task: "lint:typos", hash: "b2", cache: { status: "HIT" } },
  *   ],
  * })
- * const digest = turboLaneDigestFromSummary(summary, ["lint:allowlist", "lint:typos"])
+ * const digest = turboLaneDigestFromSummary(summary, ["lint:holds", "lint:typos"])
  * console.log(Effect.isEffect(digest)) // true
  * ```
  *
@@ -230,7 +230,7 @@ const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>)
  * of the same inputs share one key.
  *
  * @param summary - A decoded Turbo run summary.
- * @param taskNames - Bare task names (`lint:allowlist`, never `//#lint:allowlist`) to fold.
+ * @param taskNames - Bare task names (`lint:holds`, never `//#lint:holds`) to fold.
  * @returns The digest, or `None` when no selected task exists.
  * @category mapping
  * @since 0.0.0
@@ -281,7 +281,7 @@ const newestRowsByTask = (rows: ReadonlyArray<TurboLaneTaskHash>): ReadonlyArray
  * import { readTurboLaneDigest } from "@beep/repo-cli/test/Quality"
  * import * as Effect from "effect/Effect"
  *
- * const program = readTurboLaneDigest("/repo", "2026-09-12T04:00:00.000Z", ["lint:allowlist"])
+ * const program = readTurboLaneDigest("/repo", "2026-09-12T04:00:00.000Z", ["lint:holds"])
  * console.log(Effect.isEffect(program)) // true
  * ```
  *

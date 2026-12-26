@@ -19,7 +19,7 @@ const $I = $RepoCliId.create("commands/Lint/PolicyFingerprint.schemas");
  * import { PolicyFingerprintKey } from "@beep/repo-cli/commands/Lint"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(PolicyFingerprintKey)("lint-laws")) // true
+ * console.log(S.is(PolicyFingerprintKey)("lint-holds")) // true
  * ```
  *
  * @category models

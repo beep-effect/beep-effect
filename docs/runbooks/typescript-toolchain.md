@@ -197,7 +197,7 @@ after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declaration
   walker skip it, and no Turbo `outputs` glob names it, so it never changes a
   hash and is never cached. A gitignored directory such as `.beep/` is not
   enough: Turbo hashes gitignored files that an explicit input glob such as
-  `lint:laws`'s `**/*.{ts,tsx}` matches, and test-tsgo discovery reads emitted
+  `lint:deprecated-apis`'s `**/*.{ts,tsx,…}` matches, and test-tsgo discovery reads emitted
   `test/*.d.ts` files as test sources.
 - The Turbo graph is unchanged: an app's `check` still depends on `^build`
   only.
@@ -416,32 +416,14 @@ median maximum RSS of 3.41 GiB and 1.88 GiB respectively. Both returned zero
 findings and exit 0. Separate deprecated-API and Effect `global-console`
 positive controls produced matching diagnostic records and failing exits.
 These are bounded local measurements, not full-repository or hosted CI proof.
-A separate end-to-end worker probe included CLI startup and the coverage guard:
-one warm-up followed by three alternating rounds at four workers measured
-3.02 seconds for Go and 1.76 seconds for Rust (42% less time), with median
-maximum RSS of 3.79 GiB and 1.90 GiB. All eight runs passed. The backend-only
-and complete-command samples are separate measurements.
+The `lint:deprecated-apis` scripts select the installed patched `tsrs-lint`
+launcher through `OXLINT_TSGOLINT_PATH`. The launcher refuses a TypeScript file
+that no tsconfig owns.
 
-The default deprecated-API worker now selects the installed patched `tsrs-lint`
-launcher directly. Alongside the lint, it asks Oxlint for its exact selected
-files (`--debug=files`) and uses `tsrs/async` config parsing to prove TypeScript
-file ownership. The proof and the lint run concurrently, so the proof's serial
-segment (1.35-1.58 seconds on the full sweep) leaves the critical path. A proof
-failure fails fast: it interrupts the running lint, whose process group the
-spawner's scoped release reaps, and it outranks any lint exit code. Config
-parsing handles extends, include/exclude and solution references; parsed
-membership is cached within the invocation. A failed or truncated file
-inventory, invalid config, or orphan TypeScript input fails the gate.
-Composite-reference traversal is conservative where the API does not expose the
-backend's pruning predicate. The full `packages`, `apps`, `infra` sweep passed
-this guard and lint. `BEEP_LINT_TSGOLINT=true` restores the old Go backend and
-its debug-summary guard for comparison or rollback.
-
-`lint deprecated-apis --full` runs as three sequential Oxlint processes, named in
-`LintDeprecatedApis.schemas.ts`: `foundation-tooling` (`packages/foundation`,
-`packages/tooling`), `drivers-apps` (`packages/drivers`, `apps`) and
-`remainder` (`infra` and `packages` with `--ignore-pattern` for the claimed
-families, so a new family lands there). tsrs-lint keeps every program it builds
+The root `lint:deprecated-apis` script runs three Oxlint processes one after
+another: `packages/foundation` with `packages/tooling`, `packages/drivers` with
+`apps`, and the rest of `packages` (`--ignore-pattern` leaves out the families of
+the first two, so a new family lands there). tsrs-lint keeps every program it builds
 until it exits: 261 programs grew one process's resident set monotonically to
 26.9-27.4 GiB at four threads and still 25.7 GiB at one thread. The partitions
 peaked at 11.5, 10.9 and 8.5 GiB. A 2026-11-09 workstation measurement with a
@@ -454,12 +436,7 @@ more CPU than either comparable single run. Each mode had one heavily
 contended run (the single-process one swapped: 165 s, 209 CPU-s). Wall time on
 the hosted 4-vCPU runner has not been measured, and sequential partitions may
 lose parallel overlap there. `TSRS_MAX_MEMORY`, `TSRS_MEM_SPLIT` and `TSRS_FAST=1` did not lower the
-lint peak. The proof inventories each partition beside the single-run
-selection. It fails if a partition selects nothing, if two partitions overlap,
-or if their union differs from the single-run inventory, and then proves
-ownership of that inventory. Every partition runs even after one fails, so the
-command still reports the complete set of findings. `--package` and `--target`
-remain single-process runs.
+lint peak. The first partition with a finding ends the script.
 
 Keep Effect compiler diagnostics enabled: they already gate through Check,
 including the repository's explicit severity map. The upgrade adds the new
@@ -610,11 +587,9 @@ every copied compiler profile, so `tsrs` in `beep:build`, `beep:check` and
 `beep:check:*` (and `tsgo` in the test-tsgo lanes) fails on an Effect error the
 same way it fails on a TypeScript error. `Heavy / Check` is the Effect-rule
 gate; there is no separate diagnostics job. A policy fixture in
-`@beep/repo-configs` proves an Effect-only finding fails `tsrs`, an empty-project
-canary proves the root map produces no unknown-rule warnings, and
-`beep quality tsgo-rules` checks that every installed rule is configured, that
-the copied profiles match the root map exactly, and that the documented plugin
-options are explicit.
+`@beep/repo-configs` proves an Effect-only finding fails `tsrs`, and a canary
+proves the root map has no rule name that `tsrs` does not know. No check compares
+the copied profiles with the root map, or asks that every installed rule is set.
 
 The root map in `tsconfig.base.json` holds all 159 active rules of the installed
 `@effect/tsgo` (151 errors, eight declared off: `apiStabilityLeak`,
@@ -640,8 +615,9 @@ On 2026-11-05, isolated fixtures were checked with both installed compilers:
 `7.1.0-beta+effect-tsgo.0.67.1 (tsrs 0.21.0-ts7.1.0-beta, ...)`.
 Only `preferNamespaceImport` was enabled in the fixture profile, with
 `namespaceImportPackages: ["effect"]` and Effect errors included in the exit
-code. The same fixtures were checked with `laws effect-imports --candidate
---check --json`, using its code, JSDoc, and Markdown modes as appropriate.
+code. The same fixtures were checked with the import law of that day, a scanner
+that also read JSDoc and Markdown. The oxlint rules in `.oxlintrc.json` have since
+replaced it for code.
 
 | Fixture | Compiler diagnostic | Existing import law |
 | --- | --- | --- |
@@ -659,8 +635,8 @@ code. The same fixtures were checked with `laws effect-imports --candidate
 
 Both compilers produced the same diagnostic findings. For a reported error,
 `tsgo` exited 1 and `tsrs` exited 2. The fixtures demonstrate that this
-diagnostic cannot replace the existing import law at these versions. Keep
-the law and its documentation checks. Enabling the diagnostic separately
+diagnostic cannot replace the import rules at these versions. Keep the rules.
+Enabling the diagnostic separately
 requires resolving the Function import policy and migrating its consumers;
 it does not qualify deletion of the law.
 
@@ -691,12 +667,11 @@ that ts-morph bundles (`import { ts } from "ts-morph"`), so no classic
 `typescript` package is declared at the root.
 
 Commitlint loads its config through jiti; ts-morph vendors its compiler.
-Deprecated API scanning uses Oxlint with the patched `tsrs-lint` worker by default;
-`BEEP_LINT_TSGOLINT=true` restores the bundled Go worker for rollback.
+Deprecated API scanning uses Oxlint with the patched `tsrs-lint` worker.
 
 Circular dependency lint uses oxlint’s native `import/no-cycle` rule on the two
-tooling source roots. It ignores type-only cycles and requires a positive checked
-file count. Madge and its classic compiler parser stack are removed.
+tooling source roots. It ignores type-only cycles. Madge and its classic compiler
+parser stack are removed.
 
 Next's build-time type checks use `experimental.useTypeScriptCli: true` in
 oip-web. This avoids loading the absent classic `lib/typescript.js`;

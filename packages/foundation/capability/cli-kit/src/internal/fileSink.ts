@@ -9,6 +9,7 @@ import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as Logger from "effect/Logger";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
 import { sanitize } from "../Fmt.ts";
@@ -103,7 +104,7 @@ export const makeFileSink: {
           disabled = true;
           const message = Result.try(() => {
             const error = Cause.squash(exit.cause);
-            return String(error instanceof Error ? error.message : error);
+            return String(P.isError(error) ? error.message : error);
           }).pipe(Result.getOrElse(() => "unprintable filesystem error"));
           const line = sanitize(`diagnostics log file ${path} failed: ${message}; further file logging disabled`);
           yield* Effect.withFiber((self) => Console.error(underActions(self) ? CommandNeutralizer.text(line) : line));
