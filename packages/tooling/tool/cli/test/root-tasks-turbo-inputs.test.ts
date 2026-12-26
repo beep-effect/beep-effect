@@ -148,9 +148,6 @@ class TaskSummary extends S.Opaque<TaskSummary, { readonly brand: unique symbol 
     })
   )
 ) {}
-// `agentGuidance` must reach the fixture: under an agent-detected environment Turbo 2.11.5+
-// otherwise writes an untracked AGENTS.md before every run, which is a declared input of the
-// knowledge rows and would select them under --affected.
 class SealTask extends S.Opaque<SealTask, { readonly brand: unique symbol }>()(
   S.Struct({ inputs: Strings, dependsOn: Strings }).pipe(
     $I.annoteSchema("SealTask", { description: "A generated seal task's inputs and parent edge." })
@@ -183,6 +180,7 @@ const fixtureArbitrary = Arbitrary.all([Arbitrary.schema(TaskSummary), Arbitrary
 // fresh until its index state and actual scanner behavior are qualified.
 // Fallow rows retain their existing cache policy except the base-ref-dependent audit.
 const trackedDiscoveryTasks = LiteralKit([
+  "docs:links",
   "lint:opaque-roundtrips",
   "lint:private-home-paths",
   "lint:tracked-shell-allowlist",
@@ -194,8 +192,6 @@ const trackedDiscoveryTasks = LiteralKit([
 ]);
 const nonReusableTasks: ReadonlyArray<string> = [
   ...trackedDiscoveryTasks.literals,
-  "knowledge:semantic-delta",
-  "knowledge:refs-check",
   "lint:identity-registry",
   "lint:oxlint",
   "lint:shadcn",
@@ -209,8 +205,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:policy-fingerprint": "standards/policy-tools.fingerprint.json",
   "lint:jsdoc:root": "apps/c3/src/c3-probe.ts",
   "lint:package-scripts": "packages/fixture/vitest.config.ts",
-  "knowledge:semantic-delta": "docs/c3-probe.md",
-  "knowledge:refs-check": "docs/c3-probe.md",
+  "docs:links": "docs/c3-probe.md",
   "lint:identity-registry": "tools/fixture/c3-probe.ts",
   "lint:circular": "packages/foundation/fixture/src/c3-probe.ts",
   "lint:effect-imports": "apps/fixture/c3-probe.mts",
@@ -230,7 +225,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "goals:doctor": "goals/fixture/GOAL.md",
   "goals:index-check": "goals/fixture/GOAL.md",
   "lint:reflection-artifacts": "goals/fixture/history/reflections/c3-probe.md",
-  "lint:roadmap-refs": "docs/ROADMAP.md",
   "lint:judge-rubric": "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md",
   "lint:typos": "docs/c3-probe.md",
   "fallow:audit:check": ".fallow/plugins/c3-probe.ts",
@@ -301,11 +295,7 @@ const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Re
     Match.orElse(() => [])
   );
   expect(task.env, id).toEqual(environment);
-  const passThroughEnvironment = Match.value(id).pipe(
-    Match.when("//#knowledge:semantic-delta", () => ["GITHUB_EVENT_PATH"]),
-    Match.orElse(() => [])
-  );
-  expect(task.passThroughEnv, id).toEqual(passThroughEnvironment);
+  expect(task.passThroughEnv, id).toEqual([]);
   expect(task.outputs, id).toEqual(expectedOutputs(id, name));
 };
 
@@ -315,7 +305,7 @@ const fixture = Effect.fn("RootTasksFixture.make")(function* () {
   const repo = yield* findRepoRoot();
   const readFileString1 = yield* fs.readFileString(path.join(repo, "turbo.json"));
   const configuration = yield* decodeConfiguration(readFileString1);
-  expect(configuration.agentGuidance).toBe(false);
+  expect(configuration.agentGuidance, "else Turbo writes an untracked AGENTS.md, an input of docs:links").toBe(false);
   const readFileString2 = yield* fs.readFileString(path.join(repo, "package.json"));
   const manifest = yield* decodeManifest(readFileString2);
   const rootEntries = yield* Effect.forEach(

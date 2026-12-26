@@ -268,6 +268,6 @@ describe("argv-first dispatch target", () => {
     expect(HashSet.size(dispatchRuntimeServices(root))).toBe(0);
     expect(HashSet.size(dispatchRuntimeServices(qualityTask))).toBe(0);
     expect(A.fromIterable(dispatchRuntimeServices(group("ci")))).toStrictEqual(["fs-utils"]);
-    expect(HashSet.size(dispatchRuntimeServices(fullTree))).toBe(3);
+    expect(HashSet.size(dispatchRuntimeServices(fullTree))).toBe(4);
   });
 });

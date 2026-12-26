@@ -5,7 +5,6 @@
  * @since 0.0.0
  */
 
-export * from "@beep/repo-cli-kit/Codeowners";
 export * from "@beep/repo-cli-kit/cli/EnvConfig";
 export * from "@beep/repo-cli-kit/cli/Jsonc";
 export * from "@beep/repo-cli-kit/cli/TurboCache";

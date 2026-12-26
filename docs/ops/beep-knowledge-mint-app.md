@@ -1,10 +1,12 @@
 # beep-knowledge-mint GitHub App
 
-The App that `.github/workflows/knowledge-baseline-mint.yml` acts as when it opens the
-baseline-only pull request from `automation/knowledge-baseline-mint` (design K32–K37 in
-[goals/knowledge-surface-automation/research/p4-knowledge-doctor-design.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/knowledge-surface-automation/research/p4-knowledge-doctor-design.md)). The Lint
-Policy seal guard admits that pull request only when its author is `<slug>[bot]` for
-`KNOWLEDGE_MINT_APP_SLUG`.
+The App whose installation token two workflows push with, because a push made with
+`github.token` starts no Check run:
+
+- `.github/workflows/beep-ci-binary.yml` opens the pull request that pins a new CLI binary.
+- `.github/workflows/skills-update-train.yml` pushes the skills relock.
+
+The name comes from the workflow it was registered for, which is gone.
 
 ## Shape
 

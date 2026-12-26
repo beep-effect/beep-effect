@@ -134,13 +134,13 @@ contains `effect-tsgo`; `bun run beep refs provision` provisions it from
 `packages/tooling/policy-pack/repo-configs/data/references.json`, with `BEEP_REFERENCES_ROOT` overriding the
 `$HOME/YeeBois/references/effect` root.
 
-- [Effect LLMS guide](../../../.repos/effect/LLMS.md)
-- [Effect ai-docs index](../../../.repos/effect/ai-docs/src/index.md)
-- [Effect migration notes](../../../.repos/effect/MIGRATION.md)
-- [Effect Schema docs](../../../.repos/effect/packages/effect/SCHEMA.md)
-- [Effect core API source](../../../.repos/effect/packages/effect/src/Effect.ts)
-- [Effect Config source](../../../.repos/effect/packages/effect/src/Config.ts)
-- [Effect Fiber source](../../../.repos/effect/packages/effect/src/Fiber.ts)
+- Effect LLMS guide: `.repos/effect/LLMS.md`
+- Effect ai-docs index: `.repos/effect/ai-docs/src/index.md`
+- Effect migration notes: `.repos/effect/MIGRATION.md`
+- Effect Schema docs: `.repos/effect/packages/effect/SCHEMA.md`
+- Effect core API source: `.repos/effect/packages/effect/src/Effect.ts`
+- Effect Config source: `.repos/effect/packages/effect/src/Config.ts`
+- Effect Fiber source: `.repos/effect/packages/effect/src/Fiber.ts`
 
 ## Verify
 

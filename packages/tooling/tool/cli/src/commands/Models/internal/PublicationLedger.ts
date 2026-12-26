@@ -136,8 +136,13 @@ export const makePublicationLedger = Effect.fn("PublicationLedger.make")(functio
         yield* handle.sync;
       })
     );
-  const syncDirectory = (directory: string) =>
-    Effect.ignore(Effect.scoped(Effect.flatMap(fs.open(directory, { flag: "r" }), (handle) => handle.sync)));
+  const syncDirectory = Effect.fnUntraced(function* (directory: string) {
+    yield* fs.open(directory, { flag: "r" }).pipe(
+      Effect.flatMap((handle) => handle.sync),
+      Effect.scoped,
+      Effect.ignore
+    );
+  });
   const publishRecord: PublicationLedgerPrimitives["publishRecord"] = Effect.fnUntraced(
     function* (directory, file, bytes, exclusive) {
       const partial = `${path.join(directory, file)}.${yield* Random.nextIntBetween(0, 0xffffff)}.partial`;
@@ -175,14 +180,12 @@ export const makePublicationLedger = Effect.fn("PublicationLedger.make")(functio
       (entry) => entry.startTicks === owner.value.startTicks && entry.state !== "Z" && entry.state !== "X"
     );
   });
-  const discard: PublicationLedgerPrimitives["discard"] = (entry) =>
-    fs
-      .remove(entry)
-      .pipe(
-        Effect.catchTag("PlatformError", (error) =>
-          error.reason._tag === "NotFound" ? Effect.void : Effect.fail(error)
-        )
-      );
+  const discard: PublicationLedgerPrimitives["discard"] = Effect.fnUntraced(
+    function* (entry) {
+      yield* fs.remove(entry);
+    },
+    Effect.catchTag("PlatformError", (error) => (error.reason._tag === "NotFound" ? Effect.void : Effect.fail(error)))
+  );
   const lockUnavailable = (lock: string) => (error: PlatformError.PlatformError) =>
     PublicationLockUnavailable.make({
       path: lock,

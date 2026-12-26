@@ -53,24 +53,17 @@ describe("changed-scope policy width", () => {
         expect(state.args).not.toContain("--filter");
         expect(state.env).toMatchObject({ BEEP_PROOF_BASE: "review-base" });
         expect(medium.args).toContain("--affected");
-        const doctor = O.getOrThrow(A.findFirst(steps, (step) => step.label === "knowledge:doctor"));
-        expect(A.takeRight(doctor.args, 5)).toEqual(["knowledge", "doctor", "ci", "--base", "review-base"]);
-        const graphStages = A.filter(stages, (stage) =>
-          A.some(stage, (step) => step === medium || step === state || step === doctor)
-        );
-        expect(A.map(graphStages, A.length)).toEqual(plan.policyLint < 3 ? [1, 1, 1] : [3]);
+        const graphStages = A.filter(stages, (stage) => A.some(stage, (step) => step === medium || step === state));
+        expect(A.map(graphStages, A.length)).toEqual(plan.policyLint < 3 ? [1, 1] : [2]);
         const full = rootLintPolicyStagesForTesting("/repo", { hosted: true, plan });
         expect(A.map(full, (stage) => A.map(stage, (step) => step.label))).toEqual([
           ["lint:policy:cheap"],
-          ["lint:policy:medium", "knowledge:doctor"],
+          ["lint:policy:medium"],
           ["lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"],
         ]);
         const fullSteps = A.flatten(full);
         const fullMedium = O.getOrThrow(A.findFirst(fullSteps, (step) => step.label === "lint:policy:medium"));
         expect(width(fullMedium.args)).toBe(plan.policyLint);
-        const fullDoctor = O.getOrThrow(A.findFirst(fullSteps, (step) => step.label === "knowledge:doctor"));
-        expect(A.takeRight(fullDoctor.args, 3)).toEqual(["knowledge", "doctor", "ci"]);
-        expect(A.dropRight(doctor.args, 2)).toEqual(fullDoctor.args);
       });
     }
   }

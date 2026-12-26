@@ -30,14 +30,15 @@ const $I = $RepoCliId.create("internal/dispatch/Dispatch.schemas");
  * The platform base (Bun services, HTTP client, crypto) is built for every
  * route. Each key here names one extra Layer the bin builds only when the
  * dispatched group declares it: `fs-utils` is `FsUtilsLive`, `ts-morph` is
- * `TSMorphServiceLive` and `memory-stats` is `MemoryStatsLive` with the
- * `QualitySchedulerLive` service that reads it.
+ * `TSMorphServiceLive`, `memory-stats` is `MemoryStatsLive` with the
+ * `QualitySchedulerLive` service that reads it and `command-tree` is the
+ * eager root command as `CommandTree`.
  *
  * @internal
  * @category models
  * @since 0.0.0
  */
-export const RuntimeService = LiteralKit(["fs-utils", "ts-morph", "memory-stats"]).pipe(
+export const RuntimeService = LiteralKit(["fs-utils", "ts-morph", "memory-stats", "command-tree"]).pipe(
   $I.annoteSchema("RuntimeService", {
     description: "A repo-cli runtime Layer a command group needs built before it runs.",
   })

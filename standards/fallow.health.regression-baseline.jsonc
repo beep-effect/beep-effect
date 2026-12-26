@@ -200,7 +200,6 @@
     "packages/drivers/occt/src/internal/kernel.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.schemas.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-monitor-ready.test.ts:hidden coupling",
-    "packages/tooling/tool/cli/src/commands/Knowledge/Knowledge.schemas.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/Laws.command.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.families.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.projections.ts:hidden coupling",

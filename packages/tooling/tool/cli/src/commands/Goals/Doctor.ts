@@ -295,9 +295,8 @@ export type GoalExplorationPathState = typeof GoalExplorationPathState.Type;
  *
  * **Details**
  *
- * `beep goals doctor` reads the working filesystem through {@link makeGoalPacketFilesystemReader};
- * the knowledge doctor reads one Git tree through its own reader, so both report the same packet
- * findings from the same {@link goalPacketFindings} core. `reflectionFiles` lists the file names
+ * `beep goals doctor` reads the working filesystem through {@link makeGoalPacketFilesystemReader}
+ * and reports the findings of the {@link goalPacketFindings} core. `reflectionFiles` lists the file names
  * directly under `<packetPath>/history/reflections` (empty when the directory is absent).
  * `opsFiles` lists every file under `<packetPath>/ops`, at any depth, as a packet-relative
  * `ops/...` path (empty when the directory is absent). The inherited {@link GoalDecisionReader}
@@ -786,7 +785,7 @@ const explorationBacklinkFindings = Effect.fn("Goals.explorationBacklinkFindings
  * Reflection frontmatter, launcher size, manifest presence and decoding, status consistency, the
  * manifest advisories, and the exploration back-link. Git-history advisories and capability findings
  * span packets and are computed by the caller. The reader decides where packet-adjacent files come
- * from, which is what lets the knowledge doctor list the same findings from a Git tree.
+ * from.
  *
  * **Gotchas**
  *
