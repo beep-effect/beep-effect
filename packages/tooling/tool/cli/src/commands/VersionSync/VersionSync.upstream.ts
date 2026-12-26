@@ -37,7 +37,8 @@ const decodeTsgoUpstream = S.decodeEffect(S.fromJsonString(TsgoUpstream));
 const decodeInstalledPackage = S.decodeEffect(S.fromJsonString(InstalledPackage));
 
 const download = Effect.fn("VersionSync.download")(function* (url: string, file: string) {
-  const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
+  const http = yield* HttpClient.HttpClient;
+  const client = HttpClient.filterStatusOk(http);
   return yield* client.get(url, { headers: { "User-Agent": "beep-cli/0.0.0" } }).pipe(
     Effect.flatMap((response) => response.text),
     VersionSyncError.mapError(`Cannot read ${url}`, file)
@@ -109,9 +110,10 @@ const installedUpstream = Effect.fn("VersionSync.installedUpstream")(function* (
       const manifest = yield* fs.readFileString(path.join(scope, name, "package.json"));
       const installed = yield* decodeInstalledPackage(manifest);
       return installed.version === version
-        ? O.some(yield* fs.readFileString(path.join(scope, name, "lib", "upstream.json")))
+        ? yield* Effect.asSome(fs.readFileString(path.join(scope, name, "lib", "upstream.json")))
         : O.none<string>();
-    })
+    }),
+    { concurrency: 1 }
   ).pipe(VersionSyncError.mapError(`Cannot read the installed @effect/tsgo ${version}`, "package.json"));
   return A.head(A.getSomes(texts));
 });

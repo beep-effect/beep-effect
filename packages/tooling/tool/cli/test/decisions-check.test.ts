@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as Str from "effect/String";
 import { gitFixture, NodeTestLayer, withAncestorsHidden } from "./support/CommandTest.ts";
 
 const lines = (...rows: ReadonlyArray<string>): string => `${A.join(rows, "\n")}\n`;
@@ -114,7 +115,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         expect(problems).toEqual([
           `${rootFile}  unresolved-anchor: governs osv-scanner.toml#gone: osv-scanner.toml has no top-level declaration named "gone".`,
           `${rootFile}  unresolved-anchor: governs package.json#overrides.gone: package.json has no top-level declaration named "overrides.gone".`,
-          `${rootFile}  unresolved-anchor: governs tsconfig.json#a.b: tsconfig.json has no top-level declaration named "a.b".`,
+          `${rootFile}  unresolved-anchor: governs tsconfig.json#a.b: tsconfig.json cannot be parsed.`,
           `${file}  unresolved-anchor: governs README.md#x: packages/demo/README.md is not a TypeScript or JavaScript file.`,
           `${file}  unresolved-anchor: governs src/a.ts#missing: packages/demo/src/a.ts has no top-level declaration named "missing".`,
           `${file}  unresolved-anchor: governs src/gone.ts#x: packages/demo/src/gone.ts is not a tracked file.`,
@@ -145,11 +146,11 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
       Effect.fnUntraced(function* () {
         const good = decision("src/a.ts#shown");
         const problems = yield* problemsOf({
-          "packages/demo/decisions/2026-11-20-raw-ddl.md": good.replace("2026-11-21", "2026-11-20"),
+          "packages/demo/decisions/2026-11-20-raw-ddl.md": Str.replace("2026-11-21", "2026-11-20")(good),
           "packages/demo/src/decisions/2026-11-21-nested.md": good,
           "packages/demo/decisions/notes.md": good,
-          [`${DEMO}-key.md`]: good.replace("title:", "pr: 1\ntitle:"),
-          [`${DEMO}-long.md`]: decision("src/a.ts#shown", "", "Line.\n".repeat(13)),
+          [`${DEMO}-key.md`]: Str.replace("title:", "pr: 1\ntitle:")(good),
+          [`${DEMO}-long.md`]: decision("src/a.ts#shown", "", Str.repeat(13)("Line.\n")),
           [`${DEMO}-fence.md`]: decision("src/a.ts#shown", "", "```ts\n```"),
         });
         const expected = [

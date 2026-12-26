@@ -7,10 +7,12 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { VersionSyncError } from "./VersionSync.errors.ts";
 
 const $I = $RepoCliId.create("commands/VersionSync/VersionSync.places");
 
@@ -47,6 +49,10 @@ export class Drift extends S.Class<Drift, { readonly brand: unique symbol }>($I`
 /**
  * Which files name a version, how to find it there, and what it has to be.
  *
+ * **Details**
+ *
+ * `required` is a file that must exist and name the version. `writable` tells whether the found text can be replaced.
+ *
  * @category models
  * @since 0.0.0
  */
@@ -54,9 +60,9 @@ export interface PlaceRule {
   readonly expected: (found: string, match: RegExpMatchArray, before: string) => string;
   readonly files: RegExp;
   readonly pattern: RegExp;
-  readonly required?: boolean;
+  readonly required?: string;
   readonly what: string;
-  readonly writable?: boolean;
+  readonly writable: (found: string) => boolean;
 }
 
 /**
@@ -70,46 +76,52 @@ export interface SourceText {
   readonly text: string;
 }
 
-const blank = Str.replace(/[^\n]/gu, " ");
+const COMMENTS = [
+  { files: /\.jsonc?$/u, pattern: /"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu, comment: Str.startsWith("/") },
+  { files: /\.ya?ml$/u, pattern: /(?<=^|[ \t])#.*$/gmu, comment: Str.startsWith("#") },
+];
 
-const withoutComments = ({ file, text }: SourceText): string => {
-  if (/\.jsonc?$/u.test(file)) {
-    return text.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu, (part) =>
-      Str.startsWith("/")(part) ? blank(part) : part
+const commentsIn = ({ file, text }: SourceText) => {
+  const styles = A.filter(COMMENTS, ({ files }) => files.test(file));
+  return A.flatMap(styles, ({ comment, pattern }) => {
+    const parts = A.filter(A.fromIterable(Str.matchAll(pattern)(text)), ([part]) => comment(part));
+    return A.getSomes(
+      A.map(parts, ({ index, 0: part }) =>
+        O.map(O.fromUndefinedOr(index), (start) => ({ start, end: start + part.length }))
+      )
     );
-  }
-  return /\.ya?ml$/u.test(file) ? text.replace(/(?<=^|[ \t])#.*$/gmu, blank) : text;
+  });
 };
 
 const lineAt = (text: string, offset: number): number => A.length(Str.split("\n")(Str.slice(0, offset)(text)));
 
 const placesIn = (source: SourceText, rule: PlaceRule): ReadonlyArray<Drift> => {
-  const text = withoutComments(source);
-  return A.map(A.fromIterable(Str.matchAll(rule.pattern)(text)), (match) => {
-    const found = O.getOrElse(A.last(match), () => "");
-    const start = match.index + match[0].lastIndexOf(found);
-    return Drift.make({
-      file: source.file,
-      line: lineAt(text, start),
-      start,
-      what: rule.what,
-      found,
-      expected: rule.expected(found, match, Str.slice(0, start)(text)),
-      writable: rule.writable ?? true,
+  const { file, text } = source;
+  const comments = commentsIn(source);
+  const placeOf = (match: RegExpMatchArray) =>
+    O.gen(function* () {
+      const found = yield* A.last(match);
+      const index = yield* O.fromUndefinedOr(match.index);
+      const offset = yield* Str.lastIndexOf(found)(match[0]);
+      const start = index + offset;
+      return Drift.make({
+        file,
+        line: lineAt(text, start),
+        start,
+        what: rule.what,
+        found,
+        expected: rule.expected(found, match, Str.slice(0, start)(text)),
+        writable: rule.writable(found),
+      });
     });
-  });
+  return A.filter(
+    A.getSomes(A.map(A.fromIterable(Str.matchAll(rule.pattern)(text)), placeOf)),
+    (place) => !A.some(comments, ({ start, end }) => start <= place.start && place.start < end)
+  );
 };
 
-const absent = (rule: PlaceRule): Drift =>
-  Drift.make({
-    file: rule.files.source.replace(/[\\^$]/gu, ""),
-    line: 1,
-    start: 0,
-    what: rule.what,
-    found: "nothing",
-    expected: "a version",
-    writable: false,
-  });
+const absent = (what: string, file: string): Drift =>
+  Drift.make({ file, line: 1, start: 0, what, found: "nothing", expected: "a version", writable: false });
 
 /**
  * Compare every place the rules find with its source.
@@ -119,29 +131,42 @@ const absent = (rule: PlaceRule): Drift =>
  * ```ts
  * import { compareVersions } from "@beep/repo-cli/commands/VersionSync/VersionSync.places"
  *
- * const { drifts } = compareVersions(
- *   [{ file: "package.json", text: '{ "packageManager": "bun@1.0.0" }' }],
- *   [{ files: /^package\.json$/u, what: "bun", pattern: /"bun@([^"]+)/gu, expected: () => "1.0.1" }]
- * )
+ * const { drifts } = compareVersions({
+ *   sources: [{ file: "package.json", text: '{ "packageManager": "bun@1.0.0" }' }],
+ *   rules: [
+ *     {
+ *       files: /^package\.json$/u,
+ *       what: "bun",
+ *       pattern: /"bun@([^"]+)/gu,
+ *       expected: () => "1.0.1",
+ *       writable: () => true
+ *     }
+ *   ]
+ * })
  *
  * console.log(drifts[0]?.found) // "1.0.0"
  * ```
  *
- * @param sources - The files that may name a version.
- * @param rules - The places to look for.
+ * @param input - The files that may name a version, and the places to look for.
  * @returns How many places were read, and those that differ.
  * @category use-cases
  * @since 0.0.0
  */
-export const compareVersions = (sources: ReadonlyArray<SourceText>, rules: ReadonlyArray<PlaceRule>) => {
-  const perRule = A.map(rules, (rule) => {
-    const places = A.flatMap(
-      A.filter(sources, ({ file }) => rule.files.test(file)),
-      (source) => placesIn(source, rule)
-    );
-    return rule.required === true && A.isReadonlyArrayEmpty(places) ? [absent(rule)] : places;
+export const compareVersions = ({
+  sources,
+  rules,
+}: {
+  readonly sources: ReadonlyArray<SourceText>;
+  readonly rules: ReadonlyArray<PlaceRule>;
+}) => {
+  const places = A.flatMap(rules, (rule) => {
+    const matching = A.filter(sources, ({ file }) => rule.files.test(file));
+    const found = A.flatMap(matching, (source) => placesIn(source, rule));
+    const { required, what } = rule;
+    return required === undefined || A.some(found, ({ file }) => file === required)
+      ? found
+      : A.append(found, absent(what, required));
   });
-  const places = A.flatten(perRule);
   return { checked: A.length(places), drifts: A.filter(places, ({ found, expected }) => found !== expected) };
 };
 
@@ -150,27 +175,39 @@ const latestFirst = Order.mapInput(Order.flip(Order.Number), ({ start }: Drift) 
 /**
  * Put the expected version in every drifted place of one file.
  *
+ * **Details**
+ *
+ * Fails when a place no longer holds what was found there, so a wrong offset never damages a file.
+ *
  * **Example** (Rewrite one place)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Rewrite one place"
  * import { Drift, rewrite } from "@beep/repo-cli/commands/VersionSync/VersionSync.places"
+ * import * as Effect from "effect/Effect"
  *
  * const drift = Drift.make({
  *   file: ".nvmrc", line: 1, start: 0, what: "node", found: "1", expected: "2", writable: true
  * })
- * console.log(rewrite("1\n", [drift])) // "2\n"
+ * Effect.runSync(rewrite({ file: ".nvmrc", text: "1\n", drifts: [drift] })) // => "2\n"
  * ```
  *
- * @param text - The file's text the drifts were found in.
- * @param drifts - The places to rewrite.
+ * @param input - The file, its text, and the places to rewrite.
  * @returns The text with every place rewritten.
  * @category use-cases
  * @since 0.0.0
  */
-export const rewrite = (text: string, drifts: ReadonlyArray<Drift>): string =>
-  A.reduce(
+export const rewrite = Effect.fn("VersionSync.rewrite")(function* ({
+  file,
+  text,
+  drifts,
+}: SourceText & { readonly drifts: ReadonlyArray<Drift> }) {
+  if (!A.every(drifts, ({ found, start }) => Str.slice(start, start + found.length)(text) === found)) {
+    return yield* VersionSyncError.make({ file, message: `${file} changed while it was checked` });
+  }
+  return A.reduce(
     A.sort(drifts, latestFirst),
     text,
     (current, { start, found, expected }) =>
       `${Str.slice(0, start)(current)}${expected}${Str.slice(start + found.length)(current)}`
   );
+});

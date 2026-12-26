@@ -52,9 +52,15 @@ export const checkHolds = Effect.fn("Holds.checkHolds")(function* (cwd: string) 
       const text = yield* fs
         .readFileString(path.join(root, file))
         .pipe(Effect.mapError(DomainError.newCause(`Failed to read ${file}`)));
-      const names = A.filter(governableNames(file, text), (name) => held.test(name));
-      return A.map(names, (name) => `${file}#${name}`);
-    })
+      const names = yield* Effect.fromOption(governableNames({ file, text }), () =>
+        DomainError.newMessage(`Failed to parse ${file}`)
+      );
+      return A.map(
+        A.filter(names, (name) => held.test(name)),
+        (name) => `${file}#${name}`
+      );
+    }),
+    { concurrency: 1 }
   );
   const decisions = yield* decisionsFor(
     root,

@@ -1,4 +1,5 @@
 import { versionSyncCommand } from "@beep/repo-cli/commands/VersionSync";
+import { Drift, rewrite } from "@beep/repo-cli/commands/VersionSync/VersionSync.places";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -32,10 +33,10 @@ const COMMIT = Str.repeat(40)("b");
 const UPSTREAM = "node_modules/@effect/tsgo-linux-x64/lib/upstream.json";
 
 const upstream = (latest: string, versions: ReadonlyArray<string>): string =>
-  JSON.stringify({
-    tags: { tsrs: { latest } },
-    components: { tsrs: R.fromIterableWith(versions, (one) => [one, {}]) },
-  });
+  `{ "tags": { "tsrs": { "latest": "${latest}" } }, "components": { "tsrs": { ${A.join(
+    A.map(versions, (version) => `"${version}": {}`),
+    ", "
+  )} } } }`;
 
 const MANIFEST = `{
   "name": "@beep/root",
@@ -76,7 +77,7 @@ const INSTALLED: Files = {
 
 const RELEASES: Files = {
   "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/SHASUMS256.txt": `${CHECKSUM}  bun-linux-x64.zip\n`,
-  "https://api.github.com/repos/Effect-TS/effect/commits/effect@4.2.2": JSON.stringify({ sha: COMMIT }),
+  "https://api.github.com/repos/Effect-TS/effect/commits/effect@4.2.2": `{ "sha": "${COMMIT}" }`,
   "https://raw.githubusercontent.com/Effect-TS/tsgo/%40effect%2Ftsgo%400.80.0/_packages/tsgo/upstream.json": upstream(
     "7.1.0",
     ["7.1.0"]
@@ -86,7 +87,10 @@ const RELEASES: Files = {
 const [BUN_SUMS, EFFECT_RELEASE, TSGO_RELEASE] = R.keys(RELEASES);
 
 const writeAll = (files: Files) =>
-  Effect.forEach(R.toEntries(files), ([file, text]) => writeProjectFile(file, text), { discard: true });
+  Effect.forEach(R.toEntries(files), ([file, text]) => writeProjectFile(file, text), {
+    concurrency: 1,
+    discard: true,
+  });
 
 const repository = Effect.fnUntraced(function* (changed: Files = {}, installed: Files = INSTALLED) {
   const root = yield* temporaryWorkingDirectory;
@@ -108,7 +112,7 @@ const serving = (releases: Files) =>
     )
   );
 
-const consoleLines = Effect.all({ failed: TestConsole.errorLines, logged: TestConsole.logLines });
+const consoleLines = Effect.all({ failed: TestConsole.errorLines, logged: TestConsole.logLines }, { concurrency: 1 });
 
 const run = Effect.fnUntraced(function* (flags: ReadonlyArray<string>, releases: Files = {}) {
   const before = yield* consoleLines;
@@ -143,6 +147,8 @@ const manifestWith = (from: string, to: string): Files => ({ "package.json": Str
 const changedIn = (file: string, from: string, to: string): Files => ({
   [file]: Str.replace(from, to)(O.getOrElse(R.get(AGREEING, file), () => "")),
 });
+
+const WORKFLOW = ".github/workflows/check.yml";
 
 const PLANTED = [
   {
@@ -214,6 +220,29 @@ const UNWRITABLE = [
     says: "found nothing, expected a version",
   },
   {
+    place: "a list with another Node version",
+    files: changedIn(WORKFLOW, "node-version: 24.22.1", "node-version: [20, 22]"),
+    says: "check.yml:7 node-version, from .nvmrc or coverageNodeVersion: found [20, 22], expected only 24.22.1 or 22.23.4 in the list",
+  },
+  {
+    place: "a list with another Bun version",
+    files: changedIn(WORKFLOW, "bun-version: 1.5.0", 'bun-version: ["1.5.0", "1.4.9"]'),
+    says: 'check.yml:6 bun-version, from .bun-version: found ["1.5.0", "1.4.9"], expected only 1.5.0 in the list',
+  },
+  {
+    place: "a Node version in a block scalar",
+    files: changedIn(WORKFLOW, "node-version: 24.22.1", "node-version: >-\n            20.0.0"),
+    says: "check.yml:7 node-version, from .nvmrc or coverageNodeVersion: found >-, expected 24.22.1",
+  },
+  {
+    place: "a root Biome configuration without $schema",
+    files: {
+      "biome.jsonc": "{}\n",
+      "packages/other/biome.jsonc": '{ "$schema": "https://biomejs.dev/schemas/2.5.6/schema.json" }\n',
+    },
+    says: "biome.jsonc:1 $schema, from the installed @biomejs/biome: found nothing, expected a version",
+  },
+  {
     place: "a malformed checksum",
     files: { ".bun-linux-x64.sha256": "none\n" },
     says: ".bun-linux-x64.sha256:1 the checksum of the pinned Bun: found none, expected 64 hexadecimal digits",
@@ -221,6 +250,11 @@ const UNWRITABLE = [
   {
     place: "an image without a version",
     files: changedIn("docker-compose.yml", "redis:8.12.2", "redis:latest"),
+    says: "docker-compose.yml:3 a container image: found redis:latest, expected an image with at least",
+  },
+  {
+    place: "an image under a quoted key",
+    files: changedIn("docker-compose.yml", "image: redis:8.12.2", '"image": redis:latest'),
     says: "docker-compose.yml:3 a container image: found redis:latest, expected an image with at least",
   },
   {
@@ -281,7 +315,7 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         expect(listed).toBe(`[version-sync] ${says}`);
         const written = yield* expectPass(["--skip-network", "--write"]);
         expect(written).toContain("[version-sync] Applied 1 update(s).");
-        yield* Effect.forEach(R.keys(files), (file) => expectFile(file, AGREEING[file]));
+        yield* Effect.forEach(R.keys(files), (file) => expectFile(file, AGREEING[file]), { concurrency: 1 });
       })
     );
 
@@ -313,6 +347,69 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         const written = yield* expectPass(["--skip-network", "--write"]);
         expect(written).toContain("Applied 2 update(s).");
         yield* expectFile("package.json", Str.replace("^7.1.0", "7.1.0")(MANIFEST));
+      })
+    );
+
+    it.effect.each([
+      { spelling: "after an emoji in a comment", from: "# bun-version: 1.0.0", to: "# \u{1F680}\u{1F680} fast" },
+      { spelling: "under a quoted key", from: "node-version: 24.22.1", to: '"node-version": "24.22.1"' },
+      {
+        spelling: "on the line below its key",
+        from: "node-version: 24.22.1",
+        to: "node-version:\n            24.22.1",
+      },
+      {
+        spelling: "in braces",
+        from: "with:\n          bun-version: 1.5.0\n          node-version: 24.22.1",
+        to: "with: { bun-version: 1.5.0, node-version: 24.22.1 }",
+      },
+    ])(
+      "rewrites only the version $spelling",
+      Effect.fnUntraced(function* ({ from, to }) {
+        const agreeing = O.getOrElse(R.get(changedIn(WORKFLOW, from, to), WORKFLOW), () => "");
+        yield* repository({ [WORKFLOW]: Str.replace("24.22.1", "20.0.0")(agreeing) });
+        yield* expectPass(["--skip-network", "--write"]);
+        yield* expectFile(WORKFLOW, agreeing);
+      })
+    );
+
+    it.effect(
+      "rewrites the Biome schema below a comment with an emoji",
+      Effect.fnUntraced(function* () {
+        const agreeing =
+          '{\n  /* \u{1F680} */ // \u{1F680}\n  "$schema": "https://biomejs.dev/schemas/2.5.6/schema.json"\n}\n';
+        yield* repository({ "biome.jsonc": Str.replace("2.5.6", "2.5.1")(agreeing) });
+        yield* expectPass(["--skip-network", "--write"]);
+        yield* expectFile("biome.jsonc", agreeing);
+      })
+    );
+
+    it.effect(
+      "passes a list of pinned Node versions and a platform package of @effect/tsgo",
+      Effect.fnUntraced(function* () {
+        yield* repository({
+          ...changedIn(WORKFLOW, "node-version: 24.22.1", "node-version: [22.23.4, '24.22.1']"),
+          ...manifestWith('"effect": "4.2.2"', '"@effect/tsgo-linux-x64": "0.80.0",\n    "effect": "4.2.2"'),
+        });
+        const output = yield* expectPass(["--skip-network"]);
+        expect(output).toBe("[version-sync] ok: 15 places agree with their source");
+      })
+    );
+
+    it.effect(
+      "refuses to rewrite a place that no longer holds what was found there",
+      Effect.fnUntraced(function* () {
+        const drift = Drift.make({
+          file: ".nvmrc",
+          line: 1,
+          start: 1,
+          what: "node",
+          found: "20",
+          expected: "24",
+          writable: true,
+        });
+        const failure = yield* Effect.flip(rewrite({ file: ".nvmrc", text: "20\n", drifts: [drift] }));
+        expect(failure.message).toBe(".nvmrc changed while it was checked");
       })
     );
 

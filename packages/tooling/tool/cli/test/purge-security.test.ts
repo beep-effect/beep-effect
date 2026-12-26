@@ -55,9 +55,9 @@ const checkout = Effect.gen(function* () {
   yield* writeProjectFile(".gitignore", IGNORED);
   yield* writeProjectFile("package.json", '{ "name": "@beep/root", "workspaces": ["packages/*"] }\n');
   yield* writeProjectFile("packages/kept/package.json", '{ "name": "@beep/kept", "version": "1.0.0" }\n');
-  yield* Effect.forEach(KEPT, (file) => writeProjectFile(file, "keep\n"));
+  yield* Effect.forEach(KEPT, (file) => writeProjectFile(file, "keep\n"), { concurrency: 1 });
   yield* gitFixture(root);
-  yield* Effect.forEach(OUTPUTS, (file) => writeProjectFile(file, "built\n"));
+  yield* Effect.forEach(OUTPUTS, (file) => writeProjectFile(file, "built\n"), { concurrency: 1 });
   return root;
 });
 
@@ -74,6 +74,19 @@ it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
         expect(lines).toContain("Purged the root and 1 workspace(s). Run bun install to restore them.");
         yield* purge(["--lock"]);
         yield* expectPresent(KEPT, A.drop(KEPT, 1));
+      })
+    );
+
+    it.effect(
+      "keeps another Git repository inside an output and says which output it left",
+      Effect.fnUntraced(function* () {
+        const root = yield* checkout;
+        yield* writeProjectFile("node_modules/linked/index.js", "keep\n");
+        yield* gitFixture(`${root}/node_modules/linked`);
+        yield* purge([]);
+        yield* expectPresent(["node_modules/linked/index.js", ...OUTPUTS], ["node_modules/linked/index.js"]);
+        const lines = yield* TestConsole.logLines;
+        expect(lines).toContain("Left 1 output(s) that hold another Git repository: node_modules");
       })
     );
 

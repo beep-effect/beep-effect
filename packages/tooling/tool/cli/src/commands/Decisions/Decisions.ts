@@ -10,6 +10,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { DomainError, findRepoRoot } from "@beep/repo-utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Toml from "effect/encoding/Toml";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
@@ -41,7 +42,6 @@ const SOURCE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const KEYED_FILE = /\.(?:json|toml)$/u;
 const POINTER = /^\/\/\s*decision: ([a-z0-9][a-z0-9-]*)\s*$/u;
 const FENCE = /^\s*(?:```|~~~)/mu;
-const TOML_NAME = /^\s*(?:name|id)\s*=\s*"([^"]+)"/gmu;
 const LINT_ENFORCER = /^lint:[\w@/.:-]+$/u;
 const TEST_CALLEES = HashSet.make("describe", "it", "test", "suite");
 
@@ -108,7 +108,9 @@ const calleeRoot = (expression: ts.Expression): string => {
   return ts.isIdentifier(expression) ? expression.text : "";
 };
 
-const testTitles = (file: string, text: string): ReadonlyArray<string> => {
+type SourceText = { readonly file: string; readonly text: string };
+
+const testTitles = ({ file, text }: SourceText): O.Option<ReadonlyArray<string>> => {
   const source = parseSource(file, text);
   const visit = (node: ts.Node): ReadonlyArray<string> => {
     const nested = A.flatMap(node.getChildren(source), visit);
@@ -116,21 +118,27 @@ const testTitles = (file: string, text: string): ReadonlyArray<string> => {
     const title = node.arguments[0];
     return title !== undefined && ts.isStringLiteralLike(title) ? [title.text, ...nested] : nested;
   };
-  return visit(source);
+  return O.some(visit(source));
 };
 
-const jsonKeys = (text: string): ReadonlyArray<string> =>
-  pipe(
-    S.decodeUnknownOption(S.fromJsonString(S.Record(S.String, S.Unknown)))(text),
-    O.getOrElse(R.empty<string, unknown>),
-    R.toEntries,
-    A.flatMap(([section, value]) =>
+const jsonKeys = (text: string): O.Option<ReadonlyArray<string>> =>
+  O.map(S.decodeOption(S.fromJsonString(S.Record(S.String, S.Unknown)))(text), (sections) =>
+    A.flatMap(R.toEntries(sections), ([section, value]) =>
       P.isObject(value) ? A.map(Struct.keys(value), (key) => `${section}.${String(key)}`) : []
     )
   );
 
-const tomlNames = (text: string): ReadonlyArray<string> =>
-  A.flatMap(A.fromIterable(Str.matchAll(TOML_NAME)(text)), ([, name]) => (name === undefined ? [] : [name]));
+const tomlNames = (text: string): O.Option<ReadonlyArray<string>> =>
+  O.map(Result.getSuccess(Toml.parse(text)), (document) =>
+    pipe(
+      R.values(document),
+      A.flatMap((section) => (A.isArray(section) ? section : [section])),
+      A.filter(P.isObject),
+      A.flatMap((entry) => [R.get(entry, "name"), R.get(entry, "id")]),
+      A.getSomes,
+      A.filter(P.isString)
+    )
+  );
 
 /**
  * The names a decision's `governs` can hold for one file.
@@ -138,27 +146,28 @@ const tomlNames = (text: string): ReadonlyArray<string> =>
  * **Details**
  *
  * A source file gives its top-level declarations, and each string in a top-level array as `<array>.<string>`.
- * JSON gives `<section>.<key>`, TOML the value of each `name` and `id`.
+ * JSON gives `<section>.<key>`, TOML the `name` and the `id` of each table and of each entry in an array of tables.
  *
  * **Example** (Name an override and a held package)
  *
  * ```ts import.meta.vitest name="Name an override and a held package"
  * import { governableNames } from "@beep/repo-cli/commands/Decisions"
  *
- * governableNames("package.json", '{"overrides":{"zod":"4.6.6"}}') // => ["overrides.zod"]
- * governableNames("a.ts", 'const held = ["vitest"]') // => ["held", "held.vitest"]
+ * import * as O from "effect/Option"
+ *
+ * governableNames({ file: "package.json", text: '{"overrides":{"zod":"4.6.6"}}' }) // => O.some(["overrides.zod"])
+ * governableNames({ file: "a.ts", text: 'const held = ["vitest"]' }) // => O.some(["held", "held.vitest"])
  * ```
  *
- * @param file - Path whose extension picks the reader.
- * @param text - The file's text.
- * @returns The names in file order.
+ * @param source - The path, whose extension picks the reader, and the file's text.
+ * @returns The names in file order, or none when the JSON or TOML cannot be parsed.
  * @category parsing
  * @since 0.0.0
  */
-export const governableNames = (file: string, text: string): ReadonlyArray<string> => {
+export const governableNames = ({ file, text }: SourceText): O.Option<ReadonlyArray<string>> => {
   if (Str.endsWith(".json")(file)) return jsonKeys(text);
   if (Str.endsWith(".toml")(file)) return tomlNames(text);
-  return A.flatMap(parseSource(file, text).statements, declarationNames);
+  return O.some(A.flatMap(parseSource(file, text).statements, declarationNames));
 };
 
 const pointersIn = (file: string, text: string) => {
@@ -260,7 +269,8 @@ const readDecision = Effect.fn("Decisions.readDecision")(function* ({ packages, 
 
 const readDecisions = Effect.fn("Decisions.readDecisions")(function* (repo: Tracked) {
   const files = A.filter(repo.files, (file) => DECISION_FILE.test(file));
-  const [decisions, problems] = A.separate(yield* Effect.forEach(files, (file) => readDecision(repo, file), READ));
+  const outcomes = yield* Effect.forEach(files, (file) => readDecision(repo, file), READ);
+  const [decisions, problems] = A.separate(outcomes);
   return { decisions, files, problems };
 });
 
@@ -282,7 +292,9 @@ const nameResolver = Effect.fn("Decisions.nameResolver")(function* (
   if (!HashSet.has(repo.tracked, target)) return refuse("is not a tracked file.");
   const text = yield* repo.read(target);
   if (O.isNone(text)) return refuse("is missing from the working tree.");
-  const known = HashSet.fromIterable(names(target, text.value));
+  const parsed = names({ file: target, text: text.value });
+  if (O.isNone(parsed)) return refuse("cannot be parsed.");
+  const known = HashSet.fromIterable(parsed.value);
   return (name: string) =>
     HashSet.has(known, name) ? O.none<string>() : O.some(`${target} has no ${what} named "${name}".`);
 });

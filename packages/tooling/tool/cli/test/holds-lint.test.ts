@@ -82,6 +82,29 @@ it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
       })
     );
 
+    it.effect.each(["id = 'GHSA-bbbb'", '"id" = "GHSA-bbbb"', "'id'='GHSA-bbbb'"])(
+      "refuses an accepted advisory spelled %s without a decision file",
+      Effect.fnUntraced(function* (spelling) {
+        const root = yield* checkout(HOLDS);
+        yield* writeProjectFile(
+          "osv-scanner.toml",
+          `[[PackageOverrides]]\nname = "braces"\n\n[[IgnoredVulns]]\nid = "GHSA-aaaa"\n\n[[IgnoredVulns]]\n${spelling}\n`
+        );
+        const { undecided } = yield* checkHolds(root);
+        expect(undecided).toEqual(["osv-scanner.toml#GHSA-bbbb"]);
+      })
+    );
+
+    it.effect(
+      "fails when a file that holds versions cannot be parsed",
+      Effect.fnUntraced(function* () {
+        const root = yield* checkout(HOLDS);
+        yield* writeProjectFile("osv-scanner.toml", "id = \n");
+        const failure = yield* Effect.flip(checkHolds(root));
+        expect(failure.message).toBe("Failed to parse osv-scanner.toml");
+      })
+    );
+
     it.effect(
       "fails when a file that holds versions cannot be read",
       Effect.fnUntraced(function* () {

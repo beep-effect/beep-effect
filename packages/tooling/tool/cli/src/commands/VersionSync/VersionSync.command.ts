@@ -31,15 +31,20 @@ const sentence = ({ file, line, what, found, expected }: Drift): string =>
 const writeDrifts = Effect.fn("VersionSync.writeDrifts")(function* (root: string, drifts: ReadonlyArray<Drift>) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  yield* Effect.forEach(
+  const rewritten = yield* Effect.forEach(
     R.toEntries(A.groupBy(drifts, ({ file }) => file)),
     Effect.fnUntraced(function* ([file, own]) {
       const absolute = path.join(root, file);
-      const text = yield* fs.readFileString(absolute);
-      yield* fs.writeFileString(absolute, rewrite(text, own));
+      const before = yield* fs.readFileString(absolute);
+      const text = yield* rewrite({ file, text: before, drifts: own });
+      return { absolute, text };
     }),
-    { discard: true }
-  ).pipe(VersionSyncError.mapError("Cannot write the versions", root));
+    { concurrency: 1 }
+  ).pipe(VersionSyncError.mapError("Cannot rewrite the versions", root));
+  yield* Effect.forEach(rewritten, ({ absolute, text }) => fs.writeFileString(absolute, text), {
+    concurrency: 1,
+    discard: true,
+  }).pipe(VersionSyncError.mapError("Cannot write the versions", root));
   yield* Console.log(`[version-sync] Applied ${A.length(drifts)} update(s).`);
 });
 

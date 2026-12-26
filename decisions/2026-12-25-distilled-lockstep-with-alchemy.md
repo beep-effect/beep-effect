@@ -7,8 +7,9 @@ governs:
 enforcedBy: []
 ---
 
-`@alchemy.run/*` beta.87 pins distilled `1.0.0-rc.20` exactly. With rc.21 a second copy
-installs (TS377051, 344 errors), and `@distilled.cloud/github` loses its actions and apps.
+`@alchemy.run/*` 2.0.0-beta.88 pins distilled at exactly `1.0.0-rc.23`, while the newest aws, github
+and vercel packages are rc.24. A catalog ahead of that pin installs a second copy, which fails with
+TS377051 in every package that imports both.
 
 Ends when: the newest alchemy release pins distilled at its latest. Move both together, see one
 copy in `bun.lock`, and check the alchemy and infra packages.

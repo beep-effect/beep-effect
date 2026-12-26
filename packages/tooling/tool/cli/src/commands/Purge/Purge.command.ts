@@ -15,6 +15,7 @@ import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Str from "effect/String";
 
 const ROOT_OUTPUTS = ["node_modules", ".turbo", "dist", "docs/generated"];
 const WORKSPACE_OUTPUTS = [
@@ -34,7 +35,8 @@ const WORKSPACE_OUTPUTS = [
  *
  * **Details**
  *
- * `git clean` does the removal, so a tracked file stays and a link into another checkout is not followed.
+ * `git clean` does the removal, so a tracked file stays and a link into another checkout is not followed. It also
+ * leaves another Git repository inside an output alone; the command names each output it left for that reason.
  *
  * **Example** (Read the command name)
  *
@@ -67,17 +69,26 @@ export const purgeCommand = Command.make(
     const outputs = A.flatMap(members, (member) =>
       A.map(WORKSPACE_OUTPUTS, (name) => path.join(path.relative(root, member.path), name))
     );
+    const targets = [...ROOT_OUTPUTS, ...outputs];
+    const paths = A.map(targets, (target) => `:(literal)${target}`);
     yield* git
-      .clean(root, {
-        directories: true,
-        ignored: true,
-        paths: A.map([...ROOT_OUTPUTS, ...outputs], (target) => `:(literal)${target}`),
-      })
+      .clean(root, { directories: true, ignored: true, paths })
       .pipe(Effect.mapError(DomainError.newCause("Failed to remove the build outputs")));
+    const present = yield* Effect.filter(targets, (target) => fs.exists(path.join(root, target)), { concurrency: 32 });
+    const tracked = yield* git
+      .lsFiles(root, { pathspec: paths })
+      .pipe(Effect.mapError(DomainError.newCause("Failed to list the tracked files")));
+    const left = A.filter(
+      present,
+      (target) => !A.some(tracked, (entry) => entry.path === target || Str.startsWith(`${target}/`)(entry.path))
+    );
     if (lock) {
       yield* fs
         .remove(path.join(root, "bun.lock"), { force: true })
         .pipe(Effect.mapError(DomainError.newCause("Failed to remove bun.lock")));
+    }
+    if (A.isReadonlyArrayNonEmpty(left)) {
+      yield* Console.log(`Left ${A.length(left)} output(s) that hold another Git repository: ${A.join(left, ", ")}`);
     }
     yield* Console.log(`Purged the root and ${A.length(members)} workspace(s). Run bun install to restore them.`);
   })
