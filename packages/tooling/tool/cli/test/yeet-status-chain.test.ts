@@ -414,6 +414,51 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("yeet status chain (W10)", (i
       expect(snapshot.remote.failingRequiredCheckCount).toBe(1);
     })
   );
+  it.effect("reads a red Gate as skipped on a draft and as failing on a ready pull request", () =>
+    Effect.gen(function* () {
+      const root = yield* tempRoot();
+      const recorder = yield* makeRecorder;
+      const checksWith = (names: ReadonlyArray<string>) =>
+        A.join(
+          [
+            "[",
+            A.join(
+              A.map(names, (name) => `{"bucket":"fail","name":"${name}","state":"FAILURE"}`),
+              ","
+            ),
+            "]",
+          ],
+          ""
+        );
+      const failingRequired = (names: ReadonlyArray<string>, draft: boolean) =>
+        collectYeetStatus(contextFor(root), true).pipe(
+          withFakeRunner(
+            recorder,
+            Duration.zero,
+            false,
+            pipe(
+              ghAnswers,
+              HashMap.set("pr view", Str.replace('"isDraft":false', `"isDraft":${draft}`)(pullRequestJson)),
+              HashMap.set("pr checks", checksWith(names)),
+              HashMap.set("pr checks --required", checksWith(names))
+            )
+          ),
+          Effect.map(({ remote }) => ({
+            count: remote.failingRequiredCheckCount,
+            names: A.map(
+              A.filter(remote.checks, (check) => check.outcome === "fail"),
+              (check) => check.name
+            ),
+          }))
+        );
+      const gateOnDraft = yield* failingRequired(["Gate"], true);
+      const gateAndLintOnDraft = yield* failingRequired(["Gate", "Lint"], true);
+      const gateOnReady = yield* failingRequired(["Gate"], false);
+      expect(gateOnDraft).toEqual({ count: 0, names: [] });
+      expect(gateAndLintOnDraft).toEqual({ count: 1, names: ["Lint"] });
+      expect(gateOnReady).toEqual({ count: 1, names: ["Gate"] });
+    })
+  );
   it.effect("preserves the sequential snapshot after projecting out the retired Knip gate", () =>
     Effect.gen(function* () {
       const root = yield* tempRoot();

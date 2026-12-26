@@ -13,6 +13,7 @@
  */
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
+import * as A from "effect/Array";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/CheckOutcome");
 
@@ -106,3 +107,35 @@ export const YeetSettleReason = LiteralKit([
  * @since 0.0.0
  */
 export type YeetSettleReason = typeof YeetSettleReason.Type;
+
+/**
+ * Reads the check `Gate` of a draft as skipped.
+ *
+ * **Details**
+ *
+ * `Gate` is red on every draft, because a draft runs no heavy lane. That red
+ * says nothing about the content, so it must not stop the step that makes the
+ * draft ready. Every other check, and `Gate` itself once the pull request is
+ * ready, keeps its result.
+ *
+ * **Example** (A draft with a red Gate)
+ *
+ * ```ts
+ * import { skipDraftGate } from "@beep/repo-cli/test/Yeet"
+ *
+ * const rows = [{ name: "Gate", bucket: "fail", state: "FAILURE" }]
+ * console.log(skipDraftGate(true)(rows)[0]?.bucket) // "skipping"
+ * console.log(skipDraftGate(false)(rows)[0]?.bucket) // "fail"
+ * ```
+ *
+ * @param draft - Whether the pull request is a draft.
+ * @returns A function that maps the check rows GitHub reports.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const skipDraftGate =
+  (draft: boolean) =>
+  <Row extends { readonly bucket: string; readonly name: string; readonly state: string }>(
+    rows: ReadonlyArray<Row>
+  ): ReadonlyArray<Row> =>
+    draft ? A.map(rows, (row) => (row.name === "Gate" ? { ...row, bucket: "skipping", state: "SKIPPED" } : row)) : rows;

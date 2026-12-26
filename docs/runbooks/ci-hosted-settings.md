@@ -20,6 +20,10 @@ When it fails, bring the named job back to [a median of 3:30](../../packages/too
 
 A job that is not a deploy is killed after [seven minutes](../../packages/tooling/tool/cli/decisions/2026-12-25-every-job-but-a-deploy-is-killed-at-seven-minutes.md) at the latest; some jobs have a shorter limit.
 
+## The job Gate
+
+`Gate` in `check.yml` gives one verdict over the checks a merge needs, and its log names each red one. [It is not a required check yet](../../goals/great-deletion/decisions/2026-12-26-the-check-gate.md). A job that becomes necessary for a merge, or gets a new reason to be skipped, must be added to its `needs` and its script, with a case in `ci-gate-job.test.ts`.
+
 ## Heavy workflow merge proof
 
 `check.yml` calls `heavy.yml@main`, under the runner group's trusted-workflow restriction. A PR changing `heavy.yml` proves the previous main version. Every such PR requires a post-merge Heavy probe before its workflow change is accepted:
