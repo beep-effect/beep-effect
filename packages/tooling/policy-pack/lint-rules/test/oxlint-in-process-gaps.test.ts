@@ -3,6 +3,7 @@ import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as P from "effect/Predicate";
+import * as Str from "effect/String";
 import { parseSync } from "oxc-parser";
 import { OXLINT_SOURCES } from "./oxlint-sources.ts";
 
@@ -83,7 +84,7 @@ describe("oxlint rules in process", () => {
     for (const { count, filename = "", scenario, source } of [...invalid, ...valid]) {
       const reports: Array<unknown> = [];
       const rule = createRule("no-exported-data-type-in-domain", `/repo/${filename}`, reports, ({ start, end }) =>
-        source.slice(start, end)
+        Str.slice(start, end)(source)
       );
       rule.Program?.(parseSync("fixture.ts", source).program as never);
       expect(reports, scenario).toHaveLength(count);

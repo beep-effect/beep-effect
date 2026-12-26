@@ -158,7 +158,7 @@ export const OXLINT_SOURCES: {
       },
       {
         scenario: "A value of the same name that is no exported schema, and an extended type, are no excuse.",
-        count: 4,
+        count: 5,
         filename: DOMAIN_MODEL_PATH,
         source: lines(
           `export interface Widget { readonly id: string }`,
@@ -168,6 +168,8 @@ export const OXLINT_SOURCES: {
           `export interface Bare { readonly id: string }`,
           `export class Bare {}`,
           `export interface Extended extends Widget {}`,
+          `export interface Taken { readonly id: string }`,
+          `export const { Taken } = S.Struct({ Taken: S.String }).fields;`,
           `export let Pending: string;`
         ),
       },
