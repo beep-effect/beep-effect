@@ -276,18 +276,15 @@ export const readDeadDocReferences = Effect.fn("Docs.readDeadDocReferences")(fun
   );
   const resolve = (file: string, target: string): string =>
     path.relative(repoRoot, path.resolve(repoRoot, path.dirname(file), target));
-  const findings = yield* Effect.forEach(
+  const texts = yield* Effect.forEach(
     live,
     (file) =>
       Effect.map(
         readText(file),
-        O.match({
-          onNone: A.empty<DeadDocReference>,
-          onSome: (text) =>
-            findDeadDocReferences({ file, text, readsCommands: !isVendored(file), paths, resolve, root }),
-        })
+        O.map((text) => findDeadDocReferences({ file, text, readsCommands: !isVendored(file), paths, resolve, root }))
       ),
     { concurrency: 8 }
   );
-  return { documents: A.length(live), findings: A.flatten(findings) };
+  const findings = A.getSomes(texts);
+  return { documents: A.length(findings), findings: A.flatten(findings) };
 });

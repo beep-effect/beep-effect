@@ -213,7 +213,7 @@ it.layer(
     Effect.fnUntraced(function* () {
       yield* runDocsLinks;
       const logLines = yield* TestConsole.logLines;
-      expect(logLines).toStrictEqual(["[docs:links] documents=5 findings=0"]);
+      expect(logLines).toStrictEqual(["[docs:links] documents=3 findings=0"]);
     })
   );
 });
