@@ -25,10 +25,10 @@ candidate/approval firewall family used by [docketing](./solo-firm-docketing.md)
 and [time capture](./ip-attorney-time-tracking.md): evidence may create a
 reviewable candidate, but confidence and repetition never create authority.
 
-The law-practice boundary publishes grounded citation evidence. Application or
-server composition may adapt its verified anchor to the `@beep/epistemics`
-claim and admission vocabulary. Citation vocabulary does not move into that
-package, and the shared claim lifecycle does not change.
+The law-practice boundary publishes grounded citation evidence. No package holds
+a generic claim and admission vocabulary today. If one is built, application or
+server composition adapts the verified anchor to it, and citation vocabulary
+stays in law-practice.
 
 ## 2. The verbatim firewall
 

@@ -134,9 +134,7 @@
     "./XssProtection/*": null,
     "./test/Markdown": "./src/internal/test/Markdown.test-kit.ts",
     "./test/*": null,
-    "./internal/*": null,
-    "./Signal": "./src/Signal.ts",
-    "./Signal/*": null
+    "./internal/*": null
   },
   "files": [
     "src/**/*.ts",
@@ -246,9 +244,7 @@
       "./XssProtection/*": null,
       "./test/Markdown": null,
       "./test/*": null,
-      "./internal/*": null,
-      "./Signal": "./dist/Signal.js",
-      "./Signal/*": null
+      "./internal/*": null
     }
   },
   "beep": {
