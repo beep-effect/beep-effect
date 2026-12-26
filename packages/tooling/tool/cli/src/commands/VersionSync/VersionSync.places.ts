@@ -17,8 +17,6 @@ import { VersionSyncError } from "./VersionSync.errors.ts";
 const $I = $RepoCliId.create("commands/VersionSync/VersionSync.places");
 
 /**
- * One place whose version differs from its source.
- *
  * **Example** (Describe a stale Node version)
  *
  * ```ts
@@ -66,15 +64,27 @@ export interface PlaceRule {
 }
 
 /**
- * A repository file and its text.
+ * **Example** (Describe a file)
+ *
+ * ```ts
+ * import { SourceText } from "@beep/repo-cli/commands/VersionSync/VersionSync.places"
+ *
+ * const source = SourceText.make({ file: ".nvmrc", text: "26.4.0" })
+ * console.log(source.file) // ".nvmrc"
+ * ```
  *
  * @category models
  * @since 0.0.0
  */
-export interface SourceText {
-  readonly file: string;
-  readonly text: string;
-}
+export const SourceText = S.Struct({ file: S.String, text: S.String }).pipe(
+  $I.annoteSchema("SourceText", { description: "A repository file and its text." })
+);
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type SourceText = typeof SourceText.Type;
 
 const COMMENTS = [
   { files: /\.jsonc?$/u, pattern: /"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu, comment: Str.startsWith("/") },

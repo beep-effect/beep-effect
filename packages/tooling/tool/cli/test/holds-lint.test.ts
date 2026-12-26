@@ -82,6 +82,16 @@ it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
       })
     );
 
+    it.effect(
+      "refuses a held package written with backticks without a decision file",
+      Effect.fnUntraced(function* () {
+        const root = yield* checkout(HOLDS);
+        yield* writeProjectFile("syncpack.config.ts", 'const heldDependencies = ["vitest", `effect`];\n');
+        const { undecided } = yield* checkHolds(root);
+        expect(undecided).toEqual(["syncpack.config.ts#heldDependencies.effect"]);
+      })
+    );
+
     it.effect.each(["id = 'GHSA-bbbb'", '"id" = "GHSA-bbbb"', "'id'='GHSA-bbbb'"])(
       "refuses an accepted advisory spelled %s without a decision file",
       Effect.fnUntraced(function* (spelling) {

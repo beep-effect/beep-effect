@@ -85,7 +85,7 @@ const parseSource = (file: string, text: string): ts.SourceFile =>
 const variableNames = ({ initializer, name }: ts.VariableDeclaration): ReadonlyArray<string> => {
   if (!ts.isIdentifier(name)) return [];
   const elements = initializer !== undefined && ts.isArrayLiteralExpression(initializer) ? initializer.elements : [];
-  return [name.text, ...A.map(A.filter(elements, ts.isStringLiteral), (element) => `${name.text}.${element.text}`)];
+  return [name.text, ...A.map(A.filter(elements, ts.isStringLiteralLike), (element) => `${name.text}.${element.text}`)];
 };
 
 const declarationNames = (statement: ts.Statement): ReadonlyArray<string> => {
