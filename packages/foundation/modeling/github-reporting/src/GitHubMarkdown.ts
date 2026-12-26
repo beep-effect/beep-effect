@@ -1,7 +1,6 @@
 /**
  * The fluent GitHub-flavored Markdown writer for PR comments, check-run
- * summaries and job summaries. Subpath-only: this module is the package's
- * only importer of `@beep/markdown`.
+ * summaries and job summaries.
  *
  * @packageDocumentation
  * @since 0.0.0

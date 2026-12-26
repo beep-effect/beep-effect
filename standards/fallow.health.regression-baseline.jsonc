@@ -24,139 +24,12 @@
         "count": 1
       }
     },
-    "packages/foundation/modeling/schema/src/AtURI.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/foundation/modeling/schema/src/LocalDate/LocalDate.schema.ts": {
       "complexity_moderate": {
         "count": 1
       }
     },
-    "packages/foundation/modeling/schema/src/internal/crypto.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/foundation/modeling/utils/src/Struct.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/calendar.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/carousel.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/chart.tsx": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/knowledge-graph.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/link-preview.tsx": {
-      "crap_critical": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/live-waveform.tsx": {
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/notification-card.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/orb.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/phone-input.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/sidebar.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/slider.tsx": {
-      "crap_moderate": {
-        "count": 2
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/speech-input.tsx": {
-      "complexity_high": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/todo-item.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/toggle-group.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/toolbar.tsx": {
-      "crap_moderate": {
-        "count": 3
-      }
-    },
-    "packages/foundation/ui-system/ui/src/components/tour.tsx": {
-      "crap_high": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 2
-      }
-    },
-    "packages/foundation/ui-system/ui/src/hooks/use-scribe.ts": {
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/ui/src/hooks/useNumberInput.ts": {
       "complexity_moderate": {
         "count": 1
       }
@@ -318,7 +191,6 @@
     "packages/tooling/tool/cli/src/commands/Laws/Laws.errors.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/CreatePackage/CreatePackage.command.ts:complexity",
     "packages/shared/domain/src/entity/EntityId.ts:hidden coupling",
-    "packages/drivers/duckdb/src/internal/connection.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.matters.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Goals/Goals.errors.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.correspondents.ts:hidden coupling",
@@ -337,7 +209,6 @@
     "packages/tooling/tool/cli/src/commands/Quality/internal/TurboConfigProof.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Refs/Refs.service.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-artifact-writers.test.ts:hidden coupling",
-    "packages/foundation/modeling/utils/src/Random.ts:hidden coupling",
     "packages/drivers/occt/src/internal/shading.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-watch-mode.test.ts:hidden coupling",
     "packages/drivers/occt/test/Shading.test.ts:hidden coupling",
@@ -355,7 +226,6 @@
     "packages/tooling/tool/cli/test/yeet-economics.test.ts:hidden coupling",
     "packages/drivers/occt/test/Occt.service.test.ts:hidden coupling",
     "packages/tooling/tool/cli/test/goals-completion.test.ts:hidden coupling",
-    "packages/foundation/ui-system/ui/src/components/live-waveform.tsx:complexity",
     "packages/foundation/modeling/utils/src/FileSystem.ts:hidden coupling",
     "packages/tooling/tool/cli/test/refs-timer.test.ts:hidden coupling",
     "packages/tooling/tool/cli/test/effect-vitest-primitives.test.ts:hidden coupling",
@@ -366,8 +236,6 @@
     "packages/tooling/tool/cli/test/yeet-watch-stream.test.ts:hidden coupling",
     "apps/oip-web/src/app/layout.tsx:hidden coupling",
     "packages/foundation/capability/technical-drawing/test/FigureSet.test.ts:hidden coupling",
-    "packages/foundation/ui-system/ui/src/components/orb.tsx:complexity",
-    "packages/drivers/duckdb/test/DuckDbClient.test.ts:hidden coupling",
     "packages/drivers/git/test/GitCommand.test.ts:hidden coupling",
     "packages/tooling/library/codegen-kit/test/CodegenKit.test.ts:hidden coupling"
   ]

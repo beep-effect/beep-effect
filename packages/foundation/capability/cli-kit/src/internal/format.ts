@@ -30,42 +30,6 @@ const formatter = SchemaIssue.makeFormatterStandardSchemaV1({
 });
 
 /**
- * Flatten an issue tree to one line per rejected value.
- *
- * **Details**
- *
- * Shared by `SchemaIssueRenderer` and `ConfigIssueRenderer` and imported by
- * nothing else. It lives here rather than in either module so that
- * `ConfigIssueRenderer` — the only export that references the optional
- * `@effected/config-file` peer — can stay a module no other module imports.
- *
- * **No walker of our own.** `makeFormatterStandardSchemaV1` already flattens the
- * tree to `{ message, path }` entries, and `defaultLeafHook` covers every leaf
- * variant, so a wrong *type* renders as sensibly as an unknown key and a
- * variant added upstream is covered without a change here.
- *
- * Nodes are never stringified: each carries the entire AST inline, annotations
- * included, so `String(node)` would dump the schema rather than describe the
- * failure. Only `message` and `path` are read.
- *
- * **Example** (Ignore a value that is not a schema issue)
- *
- * ```ts
- * import { formatIssue } from "@beep/cli-kit/internal/format"
- *
- * console.log(JSON.stringify(formatIssue("unstructured failure"))) // []
- * ```
- *
- * @internal
- * @category formatting
- * @since 0.0.0
- */
-export const formatIssue = (issue: unknown): ReadonlyArray<string> =>
-  A.map(issueEntries(issue), (entry) =>
-    entry.path.length === 0 ? entry.message : `${entry.message} at ${A.join(entry.path, ".")}`
-  );
-
-/**
  * One rejected value: what is wrong and where.
  *
  * **Example** (Validate plain options)

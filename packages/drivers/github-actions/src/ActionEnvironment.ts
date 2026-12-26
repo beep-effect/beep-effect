@@ -312,11 +312,11 @@ export class RunnerContext extends S.Opaque<RunnerContext, { readonly brand: uni
       $I.annoteKey("RunnerContext.temp", { description: "A scratch directory emptied between jobs." })
     ),
     /**
-     * Where `ToolInstaller` caches toolchains.
+     * Where the runner caches toolchains.
      * @since 0.0.0
      */
     toolCache: S.String.pipe(
-      $I.annoteKey("RunnerContext.toolCache", { description: "Where `ToolInstaller` caches toolchains." })
+      $I.annoteKey("RunnerContext.toolCache", { description: "Where the runner caches toolchains." })
     ),
   }).pipe(
     $I.annoteSchema("RunnerContext", {
@@ -559,10 +559,9 @@ const TEST_DEFAULTS: Readonly<Record<string, string>> = {
  *
  * **Details**
  *
- * The single reader of `process.env` in this package. Everything else — inputs,
- * outputs, state, the token bridge — goes through a service rather than
- * reaching for a global, which is what makes them all testable without
- * mutating the test process.
+ * The single reader of `process.env` in this package. Everything else goes
+ * through this service rather than reaching for a global, which is what makes
+ * it testable without mutating the test process.
  *
  * **Example** (Identify a workflow run by repository and run ID)
  *

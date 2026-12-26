@@ -3,8 +3,7 @@ title: Service methods resolve Repo per call, not once at layer construction
 date: 2026-11-26
 reversal: Read Repo once in each service's layer and close every method over the captured coordinate, giving methods R = never.
 governs:
-  - src/GitBranch.ts#make
-  - src/CodeScanning.ts#make
+  - src/PullRequest.ts#make
 enforcedBy: []
 ---
 

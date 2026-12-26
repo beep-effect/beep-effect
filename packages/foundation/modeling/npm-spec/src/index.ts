@@ -1,5 +1,5 @@
 /**
- * npm dependency specifiers, manifests, integrity hashes and workspace catalog resolution.
+ * npm dependency specifiers, integrity hashes and workspace catalog resolution.
  *
  * **Details**
  *
@@ -29,11 +29,7 @@ import { WorkspaceResolver } from "./WorkspaceResolver.ts";
 
 export { CatalogAssemblyError } from "./CatalogAssemblyError.ts";
 export { CatalogResolver } from "./CatalogResolver.ts";
-export {
-  DependencyField,
-  DependencyKind,
-  DependencySection,
-} from "./DependencySection.ts";
+export { DependencyField, DependencyKind } from "./DependencySection.ts";
 export {
   CatalogSpecifier,
   type ClassifiedSpecifier,
@@ -53,25 +49,8 @@ export {
   IntegrityHash,
   type IntegrityHashBrand,
   InvalidIntegrityHashError,
-  InvalidSriIntegrityHashError,
   isValidIntegrityHash,
-  SriIntegrityHash,
 } from "./IntegrityHash.ts";
-export {
-  Manifest,
-  ManifestDecodeError,
-  UnresolvedDependencyError,
-} from "./Manifest.ts";
-export {
-  CachingPackageManager,
-  DefaultCacheDirectoryOptions,
-  PackageManagerCache,
-} from "./PackageManagerCache.ts";
-export {
-  InvalidPackageManagerPinError,
-  PackageManagerPin,
-  PackageManagerPinName,
-} from "./PackageManagerPin.ts";
 export {
   BasicCredential,
   basicCredentialFromPair,
@@ -79,14 +58,6 @@ export {
   type RegistryCredential,
   TokenCredential,
 } from "./RegistryCredential.ts";
-export {
-  classifyRegistry,
-  DEFAULT_REGISTRY,
-  RegistryKind,
-  registryDisplayName,
-  registryHost,
-  registryShortLabel,
-} from "./RegistryKind.ts";
 export { PartialReleaseAgeGate, ReleaseAgeGate } from "./ReleaseAgeGate.ts";
 export { DependencyResolutionError, WorkspaceResolver } from "./WorkspaceResolver.ts";
 

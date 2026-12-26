@@ -1,7 +1,6 @@
 import { fcRuns } from "@beep/fc-runs";
 import { it } from "@beep/test-runner";
 import { Anchored, mintOccurrenceId, OccurrenceId } from "@beep/text/Occurrence";
-import { Position } from "@beep/text/OffsetUnit";
 import { TextAnchor } from "@beep/text/TextAnchor";
 import { TextAnchorVerificationReceipt } from "@beep/text/VerifiedTextAnchor";
 import { expect } from "@effect/vitest";
@@ -15,12 +14,6 @@ import { citationSource, firstCitation, firstCitationId } from "./support/golden
 const AnchoredJson = S.fromJsonString(Anchored);
 
 it.layer(Digest.layerWebCrypto)("@beep/text Anchored", (it) => {
-  it("reads the UTF-16 range, the quote and the capture from its receipt", () => {
-    expect(Anchored.range(firstCitation)).toEqual(Position.make({ unit: "utf16-code-unit", start: 3, end: 11 }));
-    expect(Anchored.quote(firstCitation)).toBe("1 U.S. 1");
-    expect(Anchored.source(firstCitation)).toEqual(citationSource);
-  });
-
   it.effect(
     "encodes as the bare receipt under one key and decodes back",
     Effect.fnUntraced(function* () {
@@ -34,16 +27,12 @@ it.layer(Digest.layerWebCrypto)("@beep/text Anchored", (it) => {
   );
 
   it.effect.prop(
-    "reads its range and quote from the receipt and survives a JSON round trip",
+    "quotes the slice its receipt names and survives a JSON round trip",
     [anchoredCase],
-    ([{ text, source, anchored }]) =>
+    ([{ text, anchored }]) =>
       Effect.gen(function* () {
-        const { startChar, endChar } = anchored.receipt.anchor;
-        expect(Anchored.range(anchored)).toEqual(
-          Position.make({ unit: "utf16-code-unit", start: startChar, end: endChar })
-        );
-        expect(Anchored.quote(anchored)).toBe(Str.slice(startChar, endChar)(text));
-        expect(Anchored.source(anchored)).toEqual(source);
+        const { startChar, endChar, quote } = anchored.receipt.anchor;
+        expect(quote).toBe(Str.slice(startChar, endChar)(text));
         const encoded = yield* S.encodeEffect(AnchoredJson)(anchored);
         const decoded = yield* S.decodeEffect(AnchoredJson)(encoded);
         expect(decoded).toEqual(anchored);

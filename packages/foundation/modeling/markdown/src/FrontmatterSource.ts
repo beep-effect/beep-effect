@@ -4,7 +4,7 @@
  *
  * **Details**
  *
- * `MarkdownFrontmatter` requires a parsed `MarkdownDocument`; this module
+ * `MarkdownDocument` captures frontmatter as part of a full parse; this module
  * serves the consumer whose body the CommonMark engine cannot or should not
  * parse (an MDX page, a template) and whose contract is byte-exact boundaries.
  * It runs the same closed fence grammar as the parser's offset-0 pre-scan

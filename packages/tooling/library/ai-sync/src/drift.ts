@@ -8,7 +8,6 @@
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import { GENERATED_TIER_ONE_SOURCE_METADATA } from "./_generated/source-metadata.gen.ts";
@@ -222,50 +221,4 @@ export const checkStrictDrift = Effect.fn("AiSync.checkStrictDrift")(function* (
   const findings = yield* checkSourceDriftWithFetcher({ sources: generatedSources, fetcher: fetchSourceText });
 
   return AiSyncDriftReport.make({ mode: "strict", findings });
-});
-
-/**
- * Fail when strict drift reports any findings.
- *
- * **Example** (Fail on strict drift findings)
- *
- * ```ts
- * import * as NodeServices from "@effect/platform-node/NodeServices"
- * import * as Effect from "effect/Effect";
- * import * as Layer from "effect/Layer";
- * import { assertNoStrictDrift } from "@beep/ai-sync"
- * import { AiSyncHttpLayer } from "@beep/ai-sync/generator"
- *
- * const RuntimeLayer = Layer.mergeAll(NodeServices.layer, AiSyncHttpLayer)
- * const program = assertNoStrictDrift().pipe(
- *   Effect.map((report) => report.mode),
- *   Effect.provide(RuntimeLayer)
- * )
- *
- * Effect.runPromise(program).then(console.log)
- * ```
- *
- * @effects Executes the strict network drift check and fails with `AiSyncError`
- * containing a source-by-source summary when any committed Tier-1 hash has
- * drifted.
- * @category validation
- * @since 0.0.0
- */
-export const assertNoStrictDrift = Effect.fn("AiSync.assertNoStrictDrift")(function* () {
-  return yield* checkStrictDrift().pipe(
-    Effect.filterOrFail(
-      (report) => !(A.length(report.findings) > 0),
-      (report) =>
-        AiSyncError.make({
-          message: pipe(
-            report.findings,
-            A.map(
-              (finding) =>
-                `${finding.sourceId}: ${O.getOrElse(finding.expectedHash, () => "missing")} -> ${finding.actualHash}`
-            ),
-            A.join("\n")
-          ),
-        })
-    )
-  );
 });

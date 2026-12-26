@@ -241,64 +241,6 @@
         "reason": "Forward scanning preserves linear mixed-output recovery; a bounded reverse fallback resynchronizes after unmatched opening braces without making balanced-object floods quadratic. Review by 2026-11-10: re-measure both passes and reduce or remove these measured ceilings when a simpler equivalent is proven."
       },
       {
-        "files": ["packages/foundation/ui-system/ui/src/components/orb.tsx"],
-        "functions": ["Scene"],
-        "maxCognitive": 43,
-        "maxCrap": 111,
-        "maxUnitSize": 225,
-        "reason": "The React and Three.js integration boundary owns one scene lifecycle; splitting hook ownership or grouping the public props would be metric appeasement and an API change. Review by 2026-12-03: re-measure after the frame callback extraction and lower or remove this ceiling if the integration boundary shrinks."
-      },
-      {
-        "files": [
-          "packages/foundation/ui-system/ui/src/components/live-waveform.tsx"
-        ],
-        "functions": ["LiveWaveform"],
-        "maxCognitive": 40,
-        "maxUnitSize": 465,
-        "reason": "The component is the cohesive owner of its hook bindings and public waveform props; the microphone teardown and animation seams are extracted separately without fragmenting hook ownership. Review by 2026-12-03: re-measure after those extracted seams settle and lower this ceiling to the observed boundary."
-      },
-      {
-        "files": [
-          "packages/foundation/ui-system/ui/src/components/link-preview.tsx"
-        ],
-        "functions": ["LinkPreview"],
-        "maxCyclomatic": 26,
-        "maxCognitive": 28,
-        "maxCrap": 651,
-        "maxUnitSize": 114,
-        "reason": "Atom-backed fetch state and conditional tooltip mounting form one cohesive preview boundary; extraction would redistribute the same JSX branches. Review by 2026-12-03: re-measure against current component behavior and lower or remove any dimension that no longer needs an exception."
-      },
-      {
-        "files": [
-          "packages/foundation/ui-system/ui/src/components/todo-item.tsx"
-        ],
-        "functions": ["TodoItem"],
-        "maxCyclomatic": 26,
-        "maxCognitive": 28,
-        "maxCrap": 651,
-        "maxUnitSize": 143,
-        "reason": "The stable public prop surface and conditional metadata rendering are one item view; grouping props changes the API and splitting the row fragments the contract. Review by 2026-12-03: re-measure the component and lower or remove any ceiling made unnecessary by later API work."
-      },
-      {
-        "files": [
-          "packages/foundation/ui-system/ui/src/components/sidebar.tsx"
-        ],
-        "functions": ["Sidebar"],
-        "maxCognitive": 25,
-        "maxCrap": 307,
-        "maxUnitSize": 142,
-        "reason": "Non-collapsible, mobile, embedded, and fixed layouts are the explicit responsive contract; extracting them duplicates shared state and props. Review by 2026-12-03: re-measure when the responsive contract changes and lower or remove any obsolete dimension."
-      },
-      {
-        "files": [
-          "packages/foundation/ui-system/ui/src/components/speech-input.tsx"
-        ],
-        "functions": ["SpeechInput"],
-        "maxCognitive": 24,
-        "maxUnitSize": 152,
-        "reason": "The public prop surface and hook integration account for the measured boundary; changing the prop contract is out of scope and helper extraction cannot reduce it honestly. Review by 2026-12-03: re-measure after any public component API redesign and remove the exception when the boundary naturally shrinks."
-      },
-      {
         "files": [
           "packages/tooling/tool/cli/src/commands/Lint/ToolingSchemaFirst.command.ts"
         ],
@@ -320,23 +262,6 @@
         "maxCognitive": 18,
         "maxCrap": 32,
         "reason": "One RFC 3987 component scanner owns percent encoding, bidi rejection, code-point width, stop predicates, and minimum length. Review by 2026-12-03: re-audit against RFC 3987 and remove the exception if a simpler scanner preserves every invariant."
-      },
-      {
-        "files": [
-          "packages/foundation/ui-system/ui/src/components/calendar-event-card.tsx"
-        ],
-        "functions": ["CalendarEventCard"],
-        "maxCognitive": 17,
-        "maxCrap": 111,
-        "maxUnitSize": 92,
-        "reason": "The public prop surface plus the small label and action display contract form one cohesive card. Review by 2026-12-03: re-measure after any public component API change and remove the exception when the boundary naturally shrinks."
-      },
-      {
-        "files": ["packages/foundation/ui-system/ui/src/components/chart.tsx"],
-        "functions": ["ChartTooltipContent"],
-        "maxCognitive": 17,
-        "maxUnitSize": 77,
-        "reason": "The Recharts adapter props, label resolution, and container composition are one tooltip boundary; the nested item renderer is refactored separately. Review by 2026-12-03: re-measure after that extraction and lower this ceiling to the observed boundary."
       }
     ]
   },

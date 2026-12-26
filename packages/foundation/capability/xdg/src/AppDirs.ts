@@ -253,7 +253,7 @@ export class ResolvedAppDirs extends S.Opaque<ResolvedAppDirs, { readonly brand:
      * **Details**
      *
      * The app's own config directory, then each `$XDG_CONFIG_DIRS` entry
-     * namespaced. It is what makes {@link XdgConfig.resolver} a real search
+     * namespaced. It is what makes a config lookup a real search
      * rather than a single stat.
      */
     configSearchPath: S.Array(S.String).pipe(
@@ -682,19 +682,3 @@ export class AppDirs extends Context.Service<
     );
   }
 }
-
-/**
- * App-namespaced directory resolution and on-demand creation.
- *
- * **Details**
- *
- * `dirs` is a **value**, not an `Effect`: the environment is fixed when the
- * layer is built, so resolution happens there, exactly once. Reading a path
- * cannot fail and cannot be observed to do IO. Only the `ensure*` operations
- * touch the filesystem, and they are the only fallible members.
- *
- * @public
- * @category type-level
- * @since 0.0.0
- */
-export type AppDirsShape = (typeof AppDirs)["Service"];

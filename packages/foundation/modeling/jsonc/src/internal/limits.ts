@@ -6,9 +6,9 @@
  *
  * Every stage that recurses per node is a stack-overflow denial-of-service
  * vector on deeply nested input: the recursive-descent parser (value and tree
- * mode), `JsoncNode.toValue`, `Jsonc.equals`, the `JsoncVisitor` walk and the
+ * mode), `JsoncNode.toValue`, `Jsonc.equals` and the
  * `JsoncFingerprint` canonicalizer. Each one caps out at this depth and reports
- * a `NestingDepthExceeded` parse error, an in-band visitor `Error` event, a
+ * a `NestingDepthExceeded` parse error, a
  * typed canonicalize error or a bounded placeholder instead of throwing a
  * `RangeError` as a defect.
  *

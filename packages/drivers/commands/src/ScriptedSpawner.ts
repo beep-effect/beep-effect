@@ -528,8 +528,7 @@ export class ScriptedSpawner {
 
   /**
    * `PlatformError` for an executable that is not on PATH — the shape the
-   * platform backend maps ENOENT to, and the shape `ToolDiscovery` classifies
-   * as "absent".
+   * platform backend maps ENOENT to.
    *
    * **Example** (Script an absent executable)
    *

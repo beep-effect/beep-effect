@@ -6,12 +6,6 @@
  * and schemas (`Absolute`). The environment is read once, at layer
  * construction, so reading a path never fails.
  *
- * **Details**
- *
- * The bridge into `@beep/config-file` discovery is the `@beep/xdg/XdgConfig`
- * subpath. The root does not re-export it, so importing the root never loads
- * config-file or its codecs.
- *
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -25,7 +19,6 @@ export {
   AppDirsNamespaceError,
   AppDirsOptions,
   AppDirsOverrideError,
-  type AppDirsShape,
   ResolvedAppDirs,
 } from "./AppDirs.ts";
 export { NativeDirs } from "./NativeDirs.ts";

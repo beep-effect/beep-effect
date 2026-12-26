@@ -11,13 +11,13 @@
   ],
   "findings": [
     {
-      "id": "EV001:apps/oip-web/test/oip-web.test.tsx:104:runSync@43#1",
+      "id": "EV001:apps/oip-web/test/oip-web.test.tsx:103:runSync@43#1",
       "lens": "detector",
       "ruleId": "EV001",
       "package": "@beep/oip-web",
       "file": "apps/oip-web/test/oip-web.test.tsx",
-      "line": 104,
-      "endLine": 104,
+      "line": 103,
+      "endLine": 103,
       "symbol": "runSync",
       "occurrence": "v2:cbef217bf01f3080ea278210dbbb87a37084505355fb106456984ff5dcf4cbd7",
       "class": "runtime-boundary-in-test",
@@ -55,15 +55,15 @@
       "reason": "Owner: @beep/practice-kg-mcp. The test drops matters.client_name through a DuckDB connection built over the temp bundle it copied in the body, and must close that connection before runPracticeKgMcpSelfCheck reopens the same practice.duckdb (DuckDB locks the file). it.layer builds before the body and would hold the connection across the self-check. Exit: retire when the self-check accepts an injected DuckDb service, or when EV002 recognises a body-derived provision followed by a subject that reopens the same path (#1855 wave 4 register)."
     },
     {
-      "id": "EV002:packages/drivers/duckdb/test/DuckDb.service.test.ts:602:provide@20#1",
+      "id": "EV002:packages/drivers/duckdb/test/DuckDb.service.test.ts:586:provide@20#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/duckdb",
       "file": "packages/drivers/duckdb/test/DuckDb.service.test.ts",
-      "line": 602,
-      "endLine": 602,
+      "line": 586,
+      "endLine": 586,
       "symbol": "provide",
-      "occurrence": "v2:ae6f0b2790dff9603c15183b972015692c32b52adc5f1947111f059622a50d93",
+      "occurrence": "v2:fcf853609a85fcf71cdc2aa532bd7b7aae6f212113a981563577541e7a215015",
       "class": "unresolved-layer-provide",
       "evidence": "Effect.provide(context)",
       "replacement": {
@@ -1083,13 +1083,13 @@
       "reason": "The native adapter deliberately runs the same manifest-loader conformance cases as MemoryFileSystem; native scoped temporary directories are its side of that comparison, without database or MCP startup claims. Owner: @beep/practice-kg-mcp. Exit: retire when the adapter comparison is retired or MemoryFileSystem becomes the only supported loader backend."
     },
     {
-      "id": "EV010:packages/drivers/duckdb/test/DuckDb.service.test.ts:15:@effect/platform-node@0#1",
+      "id": "EV010:packages/drivers/duckdb/test/DuckDb.service.test.ts:13:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/duckdb",
       "file": "packages/drivers/duckdb/test/DuckDb.service.test.ts",
-      "line": 15,
-      "endLine": 15,
+      "line": 13,
+      "endLine": 13,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
       "class": "platform-resource-provenance-review",
@@ -1303,28 +1303,6 @@
       "reason": "The file's second test spawns the real generate-label-glyphs CLI through the platform ChildProcessSpawner, and the first proves emitLabelGlyphs' on-disk check/replace path in a temp directory; MemoryFileSystem would prove neither. Owner: @beep/technical-drawing. Exit: retire when the CLI check runs through an injected process and filesystem."
     },
     {
-      "id": "EV010:packages/foundation/modeling/jsonl/test/integration/Journal.int.test.ts:2:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/jsonl",
-      "file": "packages/foundation/modeling/jsonl/test/integration/Journal.int.test.ts",
-      "line": 2,
-      "endLine": 2,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The integration suite is the package's real-disk boundary: it proves O_APPEND behaviour under concurrent appends and reopens one realPath-canonicalized path from two layers, which MemoryFileSystem cannot model. Everything provable against a double lives in Journal.test.ts. Owner: @beep/jsonl. Exit: none while the journal promises O_APPEND semantics."
-    },
-    {
       "id": "EV010:packages/foundation/modeling/markdown/test/extract-gfm-corpora.test.ts:1:@effect/platform-node/NodeServices@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -1523,13 +1501,13 @@
       "reason": "The committed secrets.env and the checked-in .github/workflows directory are the subject: the tests prove the op run env file matches the configuration and that no workflow references the workstation-only stack, and seeding MemoryFileSystem would fabricate both. Owner: @beep/infra-github. Exit: retire when the workflow check and the env-file comparison move to a repo-level law that reads the checkout."
     },
     {
-      "id": "EV010:packages/tooling/library/ai-sync/test/ai-sync.test.ts:41:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/library/ai-sync/test/ai-sync.test.ts:25:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/ai-sync",
       "file": "packages/tooling/library/ai-sync/test/ai-sync.test.ts",
-      "line": 41,
-      "endLine": 41,
+      "line": 25,
+      "endLine": 25,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
       "class": "platform-resource-provenance-review",

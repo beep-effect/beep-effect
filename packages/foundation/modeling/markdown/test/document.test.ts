@@ -3,7 +3,6 @@ import { MAX_NESTING_DEPTH } from "@beep/markdown/internal/limits";
 import { MarkdownParseOptions } from "@beep/markdown/Markdown";
 import { MarkdownDiagnostic } from "@beep/markdown/MarkdownDiagnostic";
 import { MarkdownDocument, SectionQueryOptions } from "@beep/markdown/MarkdownDocument";
-import { MarkdownFormat } from "@beep/markdown/MarkdownFormat";
 import {
   Blockquote,
   Definition,
@@ -440,7 +439,7 @@ describe("MarkdownDocument navigation accessors", () => {
 
 describe("definition index document order", () => {
   it.effect("retains first-definition-wins, nested order and the winning definition nodes", () =>
-    Effect.gen(function* () {
+    Effect.sync(() => {
       const document = Result.getOrThrow(
         MarkdownDocument.parseResult("[z]: /z\n\n> [a]: /a\n\n[z]: /duplicate\n\n[m]: /m\n\n[z] [a] [m]\n")
       );
@@ -460,14 +459,6 @@ describe("definition index document order", () => {
           "MarkdownDocument.make validates and copies its fields, so the index and the tree hold equal nodes, not the same objects"
         );
         assert.isTrue(A.some(definitions, (node) => Equal.equals(node, definition)));
-        for (const target of [indexed, definition]) {
-          const edits = yield* MarkdownFormat.modify(document, target, "replaced");
-          assert.deepStrictEqual(
-            A.map(edits, ({ offset, length }) => [offset, length]),
-            [[target.position.start.offset, target.position.end.offset - target.position.start.offset]],
-            "an equal value at the same span is the same node to modify, so an index entry targets the tree node it copies"
-          );
-        }
       }
       assert.strictEqual(HashMap.get(document.definitions, "Z").pipe(O.getOrThrow).url, "/z");
       assert.deepStrictEqual(

@@ -7,13 +7,10 @@ decisions live in README.md → Port notes and Provenance, not here.
 Upstream paths and commands below describe the upstream checkout, not this package.
 In this repo `@effected/xdg` is `@beep/xdg` at `packages/foundation/capability/xdg`:
 upstream `packages/xdg/src/<Module>.ts` maps to `src/<Module>.ts`, and upstream
-`__test__/` maps to `test/`. Other names: `@effected/walker`, `@effected/config-file`
-and `@effected/memfs` are `@beep/walker`, `@beep/config-file` and `@beep/memfs`,
-regular `dependencies` (memfs a devDependency) rather than peers. Three upstream facts
-below changed in the promotion. `CurrentPlatform` is now `currentPlatform` over
+`__test__/` maps to `test/`. Other names: `@effected/memfs` is `@beep/memfs`, a
+devDependency. Two upstream facts below changed in the promotion. `CurrentPlatform` is now `currentPlatform` over
 `@beep/utils/HostProcess` `HostProcessPlatform`, so `Layer.succeed(CurrentPlatform, "win32")`
-becomes `Effect.provideService(HostProcessPlatform, "win32")`. `XdgConfig` is served from
-the `@beep/xdg/XdgConfig` subpath only. And only absolute values count: empty,
+becomes `Effect.provideService(HostProcessPlatform, "win32")`. And only absolute values count: empty,
 whitespace-only, leading-space and relative `$XDG_*` values and relative search-list
 entries are ignored, not just empty ones, and `APPDATA`/`LOCALAPPDATA` count only as
 drive or UNC roots (README.md → Port notes → Promotion shifts). The upstream
@@ -31,10 +28,8 @@ XDG Base Directory resolution. Eleventh migration, and the XDG half of the
 
 ## Tier: boundary
 
-`effect`, `@effected/walker` and `@effected/config-file` are the peers; there are
-**no runtime dependencies**. IO goes through `effect`-core `FileSystem` and
-`Path`, arriving via the `R` channel. Both workspace edges are boundary→boundary,
-and tier 2 does not propagate (R3), so xdg's consumers pay nothing for them.
+`effect` is the peer; there are **no runtime dependencies**. IO goes through
+`effect`-core `FileSystem` and `Path`, arriving via the `R` channel.
 
 **xdg does NOT depend on `@effected/store`, and must not.** Store is integrated
 tier; depending on it would propagate (R2) and drag `@effect/sql-sqlite-node`
@@ -49,16 +44,12 @@ The load-bearing shape decision. `Xdg`'s service shape **is** `XdgPaths`, and
 `AppDirs.dirs` is a plain `ResolvedAppDirs` **value**, not an `Effect`. The
 environment is fixed when the layer is built, so that is where it is read.
 
-Three consequences, and they are why the design holds together:
+Two consequences, and they are why the design holds together:
 
 - Reading a path cannot fail. The only fallible members are the `ensure*` ones,
   which touch the filesystem.
 - `AppDirs.layer`'s error channel is `never`. The one resolution failure — `HOME`
   unset — surfaces on `Xdg.layer` as `XdgEnvError`, before an `AppDirs` exists.
-- `XdgConfig.savePath` gets a `never` channel, which is the **only** way it fits
-  config-file's `defaultPath?: Effect<string, never, RR>` slot without an
-  `orDie`. v3 recomputed all eight env reads on every property access, so this
-  did not typecheck without laundering.
 
 ## Invariants
 
@@ -84,27 +75,6 @@ Three consequences, and they are why the design holds together:
 - **Every join goes through `Path.Path`**, never string interpolation. v3 built
   every path with `${home}/Library/...`, which emits forward slashes on Windows.
 
-`XdgConfig` is a static class with a private constructor, not an `as const`
-namespace object — an `as const` object's member types are inferred in the
-built `.d.ts` and lose their TSDoc entirely, while a class's `static readonly`
-declarations keep it. Call syntax is unaffected (`XdgConfig.resolver(...)`).
-
-## Absorption is per candidate — the one real bug fixed
-
-`XdgConfig.resolver` searches the whole config search path (`~/.config/<ns>`,
-then each `$XDG_CONFIG_DIRS` entry) through **`Walker.firstMatch`**. v3 wrapped
-its whole resolver in one `Effect.catchAll(() => Option.none())`, which absorbs
-at the wrong granularity: an `EACCES` on the first candidate aborted the probe
-and hid a perfectly readable config behind it.
-
-Both the absorption and the ordering are pinned by tests that have been **watched
-failing** against the v3 shape. Do not replace `Walker.firstMatch` with a local
-loop plus a trailing `catch`.
-
-`$XDG_CONFIG_DIRS` / `$XDG_DATA_DIRS` are modeled here for the first time — v3
-ignored the search-path half of the spec entirely. Without them `firstMatch`
-would be a one-element loop and the walker edge would be ceremony.
-
 ## Testing and building
 
 51 tests in `__test__/`, `@effect/vitest`, `assert.*` — never `expect`.
@@ -120,7 +90,6 @@ pnpm build --filter @effected/xdg   # from the repo root
 - The platform is pinned with `Layer.succeed(CurrentPlatform, "win32")`.
 - **The `AppDirs` suite runs on `@effected/memfs` with a delegate-by-default `makeDirectory` spy.** The handler records the path and returns `undefined`, so the directory is really created rather than merely observed, and the suite still asserts *which* directories were made, in which order.
 - **Never record eagerly.** `AppDirs` builds its `ensure*` effects once, at layer construction, so a recorder that pushes in the stub body counts four directories that were never created and every assertion measures construction instead of execution. A fault handler is consulted when the method is *called*, so the property now comes free where the old `layerNoop` stub needed an explicit `Effect.suspend` — the trap still waits for any recorder written by hand.
-- **The `XdgConfig` suite runs on `@effected/memfs` too**, with an `exists` fault handler that records each probe and raises `PermissionDenied` on the `denied` paths. Denied paths are SEEDED, so the fault is load-bearing — disarmed, the probe would find them — and file bodies are seeded explicitly (`files`); an unseeded read fails `NotFound` rather than answering a canned body.
 - `savvy.build.ts` carries the **narrow** `_base` suppression. Never widen it.
 - Never run `node savvy.build.ts --target prod` directly.
 
@@ -130,7 +99,7 @@ pnpm build --filter @effected/xdg   # from the repo root
 ---
 type: Module
 title: xdg
-description: XDG Base Directory resolution -- turning the environment into namespaced, precedence-ordered application directories and a config-file resolver chain, with no database and no runtime dependencies.
+description: XDG Base Directory resolution -- turning the environment into namespaced, precedence-ordered application directories and creating them on demand, with no database and no runtime dependencies.
 status: stable
 kind: package
 resource: ../../packages/xdg
@@ -154,8 +123,8 @@ generated:
 
 `@effected/xdg` is XDG Base Directory resolution. Its one job is to turn
 the environment into paths: read the XDG Base Directory environment, map
-it onto a platform, namespace it for an application, create the
-directories on demand, and expose that as a config-file resolver chain.
+it onto a platform, namespace it for an application, and create the
+directories on demand.
 No database, no cache, no format parsing.
 
 **Boundary tier** — see [the library-tier glossary
@@ -163,27 +132,21 @@ entry](../glossary/library-tier.md). IO happens exclusively through
 `effect` core's `FileSystem` and `Path`, arriving via the `R` channel
 from the consumer's platform layer, so there is no `@effect/platform`
 peer and no platform-node devDependency even in
-tests.[^xdg-package-json] `peerDependencies` is `effect`,
-`@effected/walker` and `@effected/config-file`; there are **no runtime
-dependencies**. Both workspace edges are boundary→boundary and therefore
-non-propagating: `walker` depends on nothing, keeping the graph acyclic,
-and `config-file` is a peer rather than a regular dependency because the
-bridge exposes config-file's types in xdg's own public signatures, so a
-single copy in a consumer's graph is load-bearing.
+tests.[^xdg-package-json] `peerDependencies` is `effect`; there are **no runtime
+dependencies**.
 
 xdg **does not depend on** [store](store.md), and must not — see
 [xdg does not depend on store](../decisions/xdg-does-not-depend-on-store.md).
 
 ## Module layout
 
-Module-per-concept, six files under `src/`: `Absolute.ts` (the shared
+Module-per-concept, five files under `src/`: `Absolute.ts` (the shared
 absolute-path predicates and schemas), `Xdg.ts` (the environment),
 `XdgBase.ts` (the XDG base-directory reads), `NativeDirs.ts` (the pure
-platform map), `AppDirs.ts` (namespace, precedence, creation) and
-`XdgConfig.ts` (the config-file bridge). Import direction is a DAG:
+platform map) and `AppDirs.ts` (namespace, precedence, creation). Import direction is a DAG:
 `Absolute.ts` depends on nothing, `Xdg.ts` and `XdgBase.ts` build on it,
-`NativeDirs.ts` builds on `Xdg.ts`, `AppDirs.ts` on `Absolute.ts`,
-`NativeDirs.ts` and `Xdg.ts`, and `XdgConfig.ts` on `AppDirs.ts`. There is
+`NativeDirs.ts` builds on `Xdg.ts`, and `AppDirs.ts` on `Absolute.ts`,
+`NativeDirs.ts` and `Xdg.ts`. There is
 no `internal/` directory — there is no engine here, only
 resolution.[^xdg-claude-md]
 
@@ -200,9 +163,7 @@ resolution.[^xdg-claude-md]
   read with a `??` fallback — no `Option` in the model.
 - The **system search paths** are modeled too, not just the per-user home
   variables: the colon-separated `XDG_CONFIG_DIRS` and `XDG_DATA_DIRS`
-  with their spec defaults. Modeling the search-path half of the spec is
-  what makes [the walker edge](#where-walker-fits) load-bearing rather
-  than decorative.
+  with their spec defaults.
 - **The platform is injected, never read from a global.**
   `CurrentPlatform` is a `Context.Reference` whose default reads
   `process.platform` once, so production is unchanged while a test pins
@@ -232,9 +193,7 @@ test layer.
 Resolution happens once, at layer construction, so reading a path cannot
 fail — it is a `string`. The layer's error channel is `never`; the one
 failure that could hide behind it, a missing `HOME`, surfaces on the
-`Xdg` layer instead, before an `AppDirs` exists. That infallible channel
-is also the only way the config-file save path fits config-file's
-`defaultPath` slot without an `orDie`.
+`Xdg` layer instead, before an `AppDirs` exists.
 
 The **five-level precedence** per directory kind:
 
@@ -250,34 +209,6 @@ defaults **off**, because creating a native directory commits an
 application to a location; the `ensure*` operations `mkdir -p` and
 return the path, with the runtime one `Option`-returning since a runtime
 directory exists only when the environment says so.
-
-### XdgConfig — the config-file bridge
-
-Statics on a concept class: a config-search-path resolver, a
-native-directory resolver and a save path. The primary resolver searches
-the whole XDG config search path — the app's own config directory, then
-each system config directory, namespaced, in that order — placed ahead
-of the native resolver so an existing `~/.config/<app>` still beats the
-native directory. Both resolvers get a `never` error channel from walker
-rather than a hand-rolled `catchAll`.
-
-Deliberately not present: preset ladders and format-coupled factories
-(that composition belongs in [app](app.md)), and a central error union
-(each error lives with the concept that raises it).
-
-## Where walker fits
-
-Walker earns its edge in the one place xdg does a search: the config
-resolver builds the ordered candidate list from the app's config search
-path and hands it to `Walker.firstMatch`. That single call buys
-per-candidate absorption (a permission failure on a system config
-directory must not hide a readable `~/.config`), short-circuiting (the
-first hit wins), and defect propagation (`firstMatch` uses `Effect.catch`,
-not `catchCause`). The native resolver has exactly one candidate but goes
-through `firstMatch` too, for the absorption contract. Nothing in xdg
-ascends a directory chain — its candidates come from the environment, not
-the tree — so [walker](walker.md)'s `ascend` and `findRoot` go unused
-here.
 
 ## Errors
 
@@ -296,7 +227,6 @@ the app's directory.
 
 Named spans on every public fallible boundary, uniformly — the `ensure*`
 set. Path reads are property accesses on a value and are unspanned; the
-two resolvers have a `never` channel by contract and carry no spans; the
 platform map is pure. No metrics, no logging, no
 `@effect/opentelemetry` — telemetry-agnostic.
 
@@ -315,8 +245,6 @@ than merely observed. **Never record eagerly** — `AppDirs` builds its
 `ensure*` effects once, at layer construction, so a stub that records in
 its body counts directories that were never created; a fault handler
 consulted when the method is called gets the property for free.
-`XdgConfig`'s suites stay on a core-only `layerNoop` double, since the
-resolvers touch the filesystem only through existence probes.
 
 ## Hardening
 
@@ -324,22 +252,16 @@ Not a parser — no recursion, no untrusted text, no nesting cap, no
 numeric option. The namespace is a path component, validated as one: an
 empty namespace or one containing a separator is rejected at layer
 construction as a defect. Every join goes through `Path.Path`, never
-string interpolation. Absorption is per candidate, not per resolver.
-Defects propagate — xdg adds no `catchCause` anywhere.
+string interpolation. Defects propagate — xdg adds no `catchCause` anywhere.
 
 ## Build
 
 `savvy.build.ts` carries the standard narrow `{ messageId:
-"ae-forgotten-export", pattern: "_base" }` suppression. Both workspace
-peers mean xdg needs the `prepare` script — see
-[the package manifest and scaffold convention](../conventions/package-manifest-and-scaffold.md#cross-package-build-dependencies)
-— since the peers link at their built output and must be built before
-xdg's own tests can resolve them in a fresh checkout. Gate on a
+"ae-forgotten-export", pattern: "_base" }` suppression. Gate on a
 zero-warning `dist/prod/issues.json` via `pnpm build --filter
 @effected/xdg`.
 
 [^xdg-package-json]: `packages/xdg/package.json` — `peerDependencies`
-    lists `effect`, `@effected/walker` and `@effected/config-file`; no
-    `dependencies` block.
+    lists `effect`; no `dependencies` block.
 [^xdg-claude-md]: `packages/xdg/CLAUDE.md` — module layout and the
     resolve-once-at-construction design.

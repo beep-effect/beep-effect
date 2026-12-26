@@ -16,9 +16,6 @@
   },
   "references": [
     {
-      "path": "../colors/tsconfig.json"
-    },
-    {
       "path": "../../modeling/identity/tsconfig.json"
     },
     {

@@ -73,9 +73,6 @@
       "path": "packages/foundation/capability/cli-kit"
     },
     {
-      "path": "packages/foundation/capability/colors"
-    },
-    {
       "path": "packages/foundation/capability/config-file"
     },
     {
@@ -152,12 +149,6 @@
     },
     {
       "path": "packages/foundation/modeling/public-site"
-    },
-    {
-      "path": "packages/foundation/modeling/rdf"
-    },
-    {
-      "path": "packages/foundation/modeling/sbom"
     },
     {
       "path": "packages/foundation/modeling/schema"

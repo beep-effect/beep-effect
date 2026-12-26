@@ -11,7 +11,7 @@ import { sourceModules, sourceOf } from "./support/sourceGraph.ts";
 
 const RULE =
   "ambient process state (process.env / process.arch / process.platform) is never read behind a caller's back — " +
-  "read it through ActionEnvironment, or take it as an argument (see ChildEnv's class doc). " +
+  "read it through ActionEnvironment, or take it as an argument. " +
   "A new sanctioned default must be added to the allowlist in test/ambientReads.test.ts WITH its reason.";
 
 const AMBIENT_MEMBERS = HashSet.make("env", "arch", "platform");
@@ -111,16 +111,6 @@ const ALLOWED: ReadonlyArray<readonly [file: string, lineText: string, whySancti
     "ActionEnvironment.ts",
     "Effect.sync(() => ({ ...process.env })),",
     "THE reader: seeds the environment once, at layer construction",
-  ],
-  [
-    "ActionInput.ts",
-    "static provider(env: Readonly<Record<string, string | undefined>> = process.env): ConfigProvider.ConfigProvider {",
-    "a default parameter the caller overrides by passing an environment",
-  ],
-  [
-    "DetachedProcess.ts",
-    "env: { ...(options.base ?? process.env), ...options.env },",
-    "the `base` default — the one sanctioned ambient fallback, same class as ActionInput.provider's",
   ],
 ];
 

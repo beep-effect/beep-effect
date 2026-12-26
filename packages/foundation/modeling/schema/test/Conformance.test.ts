@@ -8,12 +8,9 @@ import {
   Invariant,
   makeAnnotation,
   makeAnnotationResult,
-  Policy,
   Report,
   Revision,
-  revisionLabel,
 } from "@beep/schema/Conformance";
-import { URLStr } from "@beep/schema/URL";
 import { it } from "@beep/test-runner";
 import { throwInTest } from "@beep/test-throw";
 import { describe, expect } from "@effect/vitest";
@@ -34,16 +31,13 @@ const decodeInvariantResult = S.decodeResult(Invariant);
 const decodeRevisionResult = S.decodeResult(Revision);
 const decodeUnknownEnforcementResult = S.decodeUnknownResult(Enforcement);
 const decodeUnknownInvariantResult = S.decodeUnknownResult(Invariant);
-const decodeUnknownPolicyResult = S.decodeUnknownResult(Policy);
 const decodeUnknownReportResult = S.decodeUnknownResult(Report);
 const decodeUnknownRevisionResult = S.decodeUnknownResult(Revision);
 const encodeEnforcementResult = S.encodeResult(Enforcement);
-const encodePolicyResult = S.encodeResult(Policy);
 const encodeReportResult = S.encodeResult(Report);
 const encodeRevisionResult = S.encodeResult(Revision);
 
 const InvariantEnforcementArbitrary = Arbitrary.schema(Enforcement);
-const ConformancePolicyArbitrary = Arbitrary.schema(Policy);
 const SpecificationRevisionArbitrary = Arbitrary.schema(Revision);
 
 const annotationInput = {
@@ -334,11 +328,6 @@ describe("Conformance", () => {
 
   it("exposes exhaustive helpers for semantically distinct variants", () => {
     const enforcement = Enforcement.cases.runtime.make({ validator: "Example.validate" });
-    const policy = Policy.cases.lossless.make({
-      profileIds: ["example"],
-      reportOn: ["must"],
-      unknownRepresentation: "preserve",
-    });
     const report = Report.cases.conforming.make({
       profileIds: ["example"],
       checkedInvariantIds: ["example.rule"],
@@ -355,9 +344,8 @@ describe("Conformance", () => {
         notEnforced: ({ gap }) => gap,
       })
     ).toBe("Example.validate");
-    expect(policy.mode).toBe("lossless");
     expect(report.status).toBe("conforming");
-    expect(revisionLabel(revision)).toBe("release:1.0");
+    expect(revision.version).toBe("1.0");
   });
 
   it("requires immutable Git object ids and valid calendar dates for revision pins", () => {
@@ -394,25 +382,6 @@ describe("Conformance", () => {
     pipe(decodeRevisionResult({ kind: "datedSnapshot", date: "2024-02-29" }), Result.isSuccess, assertTrue);
   });
 
-  it("formats every immutable source revision kind", () => {
-    const commit = Revision.cases.gitCommit.make({
-      repository: URLStr.make("https://example.com/repository.git"),
-      commit: "1ed08f66df016a18c6d7d56bd97aa778912cb37b",
-    });
-    const datedSnapshot = Revision.cases.datedSnapshot.make({ date: "2026-08-31" });
-    const registryVersion = Revision.cases.registryVersion.make({ registry: "Example Registry", version: "2.0 rc1" });
-    const retrievedSnapshot = Revision.cases.retrievedSnapshot.make({ retrievedOn: "2026-08-30" });
-    const packageRevision = Revision.cases.packageRevision.make({ packageName: "@beep/md", version: "0.0.0" });
-
-    expect(revisionLabel(commit)).toBe(
-      "gitCommit:https%3A%2F%2Fexample.com%2Frepository.git#1ed08f66df016a18c6d7d56bd97aa778912cb37b"
-    );
-    expect(revisionLabel(datedSnapshot)).toBe("datedSnapshot:2026-08-31");
-    expect(revisionLabel(registryVersion)).toBe("registryVersion:Example%20Registry@2.0%20rc1");
-    expect(revisionLabel(retrievedSnapshot)).toBe("retrievedSnapshot:2026-08-30");
-    expect(revisionLabel(packageRevision)).toBe("packageRevision:%40beep%2Fmd@0.0.0");
-  });
-
   {
     const report = Report.cases.conforming.make({
       profileIds: ["example"],
@@ -420,14 +389,13 @@ describe("Conformance", () => {
     });
     it.effect.prop(
       "round-trips schema-derived conformance variants",
-      [InvariantEnforcementArbitrary, ConformancePolicyArbitrary, SpecificationRevisionArbitrary],
-      Effect.fnUntraced(function* ([enforcement, policy, revision]) {
+      [InvariantEnforcementArbitrary, SpecificationRevisionArbitrary],
+      Effect.fnUntraced(function* ([enforcement, revision]) {
         const plainObjectEnforcement = Enforcement.make(enforcement);
         assertSuccess(
           pipe(encodeEnforcementResult(enforcement), Result.flatMap(decodeUnknownEnforcementResult)),
           plainObjectEnforcement
         );
-        assertSuccess(pipe(encodePolicyResult(policy), Result.flatMap(decodeUnknownPolicyResult)), Policy.make(policy));
         assertSuccess(pipe(encodeReportResult(report), Result.flatMap(decodeUnknownReportResult)), report);
         assertSuccess(
           pipe(encodeRevisionResult(revision), Result.flatMap(decodeUnknownRevisionResult)),

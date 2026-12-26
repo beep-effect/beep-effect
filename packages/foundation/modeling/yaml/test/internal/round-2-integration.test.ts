@@ -3,16 +3,13 @@ import { getScalarValue } from "@beep/yaml/internal/composer/scalars";
 import { createState } from "@beep/yaml/internal/composer/state";
 import { CstNode } from "@beep/yaml/internal/cst";
 import { parseCSTAll } from "@beep/yaml/internal/cst-parser";
-import { cstEvents } from "@beep/yaml/internal/cst-visitor";
 import { ParseOptionsInput, StringifyOptionsInput } from "@beep/yaml/internal/options";
 import { RawDirective, RawYamlDocument } from "@beep/yaml/internal/raw-document";
 import { stringifyValue } from "@beep/yaml/internal/stringifier";
 import { Yaml } from "@beep/yaml/Yaml";
 import { assert, describe, it } from "@effect/vitest";
-import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import * as Str from "effect/String";
 
 const CstNodes = S.Array(CstNode);
 const node = (type: CstNode["type"], source: string): CstNode => ({ type, source, offset: 0, length: source.length });
@@ -41,31 +38,6 @@ describe("round 2 integration seams", () => {
       );
     })
   );
-
-  for (const text of [
-    "? {a: b}\n: c",
-    "? [a, b]\n: c",
-    "? &a key\n? *a\n: c",
-    "?\n  a: b\n: c",
-    "{? {a: b}: c}",
-    "{? [a, b]: c}",
-    "{? *a : c}",
-  ]) {
-    it.effect(`collection and alias keys remain keys: ${text}`, () =>
-      Effect.sync(() => {
-        const events = [...cstEvents(text)];
-        assert.strictEqual(A.getUnsafe(events, 0)._tag, "CstDocumentStartEvent");
-        assert.strictEqual(A.getUnsafe(events, events.length - 1)._tag, "CstDocumentEndEvent");
-        assert.deepStrictEqual(
-          A.map(
-            A.filter(events, (event) => event._tag === "CstValueEvent"),
-            (event) => event.source
-          ),
-          Str.includes("a: b")(text) ? ["b", "c"] : ["c"]
-        );
-      })
-    );
-  }
 
   it.effect("CRLF flow continuation is indented under its block parent", () =>
     Effect.gen(function* () {

@@ -1,14 +1,8 @@
 import {
   FileSizeSuffix,
-  Header,
   ImageConfig,
   ImageConfigComplete,
   LoggingConfig,
-  Middleware,
-  Redirect,
-  RedirectStatusCodeValue,
-  Rewrite,
-  RouteHas,
   SassOptions,
   SizeLimit,
 } from "@beep/repo-configs/next";
@@ -24,12 +18,6 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 
 const decodeUnknownImageConfigComplete = S.decodeUnknownEffect(ImageConfigComplete);
-const decodeUnknownRedirect = S.decodeUnknownEffect(Redirect);
-const decodeUnknownRouteHas = S.decodeUnknownEffect(RouteHas);
-
-const decodeRewrite = S.decodeUnknownEffect(Rewrite);
-const decodeHeader = S.decodeUnknownEffect(Header);
-const decodeMiddleware = S.decodeUnknownEffect(Middleware);
 const decodeLoggingConfig = S.decodeUnknownEffect(LoggingConfig);
 const decodeSassOptions = S.decodeUnknownEffect(SassOptions);
 
@@ -77,131 +65,6 @@ describe("Next shared schemas", () => {
       expectRoundTrip(SizeLimit, value);
     },
     { arbitrary: fcRuns(25) }
-  );
-});
-
-describe("Next route schemas", () => {
-  const routeHasArbitrary = Arbitrary.schema(RouteHas);
-
-  it.effect("accepts route predicates and public route config shapes", () =>
-    Effect.gen(function* () {
-      expect(Result.getOrThrow(S.decodeResult(RouteHas)({ type: "header", key: "x-beep", value: "1" }))).toEqual({
-        type: "header",
-        key: "x-beep",
-        value: "1",
-      });
-      expect(Result.getOrThrow(S.decodeResult(RouteHas)({ type: "host", value: "example.com" }))).toEqual({
-        type: "host",
-        value: "example.com",
-      });
-      const decodedRewrite = yield* decodeRewrite({
-        source: "/old",
-        destination: "/new",
-        has: [{ type: "query", key: "draft" }],
-        internal: true,
-        regex: "^/old$",
-      });
-      expect(decodedRewrite).toEqual({
-        source: "/old",
-        destination: "/new",
-        has: [{ type: "query", key: "draft" }],
-      });
-      const decodedHeader = yield* decodeHeader({
-        source: "/secure",
-        headers: [{ key: "x-frame-options", value: "deny" }],
-        internal: true,
-      });
-      expect(decodedHeader).toEqual({
-        source: "/secure",
-        headers: [{ key: "x-frame-options", value: "deny" }],
-      });
-      expect(
-        Result.getOrThrow(S.decodeResult(Redirect)({ source: "/old", destination: "/new", permanent: true }))
-      ).toEqual({
-        source: "/old",
-        destination: "/new",
-        permanent: true,
-      });
-      expect(
-        Result.getOrThrow(S.decodeResult(Redirect)({ source: "/old", destination: "/new", statusCode: 307 }))
-      ).toEqual({
-        source: "/old",
-        destination: "/new",
-        statusCode: 307,
-      });
-      const decodedMiddleware = yield* decodeMiddleware({ source: "/admin/:path*", locale: false });
-      expect(decodedMiddleware).toEqual({
-        source: "/admin/:path*",
-        locale: false,
-      });
-    })
-  );
-
-  it.prop(
-    "RouteHas: decodes schema-derived route predicates",
-    [routeHasArbitrary],
-    ([predicate]) => {
-      const decoded = Result.getOrThrow(S.decodeResult(RouteHas)(predicate));
-      expect(decoded).toEqual(predicate);
-    },
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.prop(
-    "RedirectStatusCodeValue: round-trips redirect status-code values",
-    [Arbitrary.schema(RedirectStatusCodeValue)],
-    ([value]) => {
-      expectRoundTrip(RedirectStatusCodeValue, value);
-    },
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.prop(
-    "Rewrite: round-trips route object schemas that do not contain never fields",
-    [Arbitrary.schema(Rewrite)],
-    ([value]) => {
-      expectRoundTrip(Rewrite, value);
-    },
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.prop(
-    "Header: round-trips route object schemas that do not contain never fields",
-    [Arbitrary.schema(Header)],
-    ([value]) => {
-      expectRoundTrip(Header, value);
-    },
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.prop(
-    "Middleware: round-trips route object schemas that do not contain never fields",
-    [Arbitrary.schema(Middleware)],
-    ([value]) => {
-      expectRoundTrip(Middleware, value);
-    },
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.effect("rejects invalid route discriminators and redirect mode mixing", () =>
-    Effect.gen(function* () {
-      (yield* Effect.exit(decodeUnknownRouteHas({ type: "host", key: "host", value: "example.com" }))).pipe(
-        Exit.isFailure,
-        assertTrue
-      );
-      (yield* Effect.exit(decodeRewrite({ source: "/old", destination: "/new", basePath: true }))).pipe(
-        Exit.isFailure,
-        assertTrue
-      );
-      (yield* Effect.exit(
-        decodeUnknownRedirect({
-          source: "/old",
-          destination: "/new",
-          permanent: true,
-          statusCode: 308,
-        })
-      )).pipe(Exit.isFailure, assertTrue);
-    })
   );
 });
 

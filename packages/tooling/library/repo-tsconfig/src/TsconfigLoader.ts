@@ -19,8 +19,6 @@
  *
  * Extends candidates must be files: directories count as missing, so resolution
  * continues to a `.json` sibling, a later export target or an ancestor package.
- * Sync consumers can supply `SyncFileSystem.isFile` for the same behavior;
- * older adapters fall back to their `exists` operation.
  *
  * @packageDocumentation
  * @since 0.0.0

@@ -107,28 +107,6 @@ export const claimReferenceKey = ClaimReference.match({
 });
 
 /**
- * A checked materialization link preserves both the historical and content-addressed identities.
- *
- * **Example** (Inspect the mapping's namespaces)
- *
- * ```ts
- * import { ClaimImportLink } from "@beep/epistemics/ClaimImport.schema"
- * console.log(ClaimImportLink.fields.ledger)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ClaimImportLink extends S.Opaque<ClaimImportLink, { readonly brand: unique symbol }>()(
-  S.Struct({
-    ledger: ClaimImportLedger,
-    oldId: S.NonEmptyString,
-    payloadDigest: ContentHash,
-    claim: ClaimId,
-  }).pipe($I.annoteSchema("ClaimImportLink", { description: "An explicit import-to-core mapping, never an id cast." }))
-) {}
-
-/**
  * Bind retained historical facts to an owner's proposition, review and observation codecs.
  *
  * **Details**

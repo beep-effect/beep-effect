@@ -1,21 +1,20 @@
 # npm — upstream knowledge bundle (verbatim)
 
 Provenance: `$HOME/YeeBois/references/effect/effected` @ af7566a9da2eff169cb74955efcc5ede1e5de9f8; files listed below.
-Relative `okf/...` links refer to that checkout. Content is carried verbatim; port
+Relative `okf/...` links refer to that checkout. Content is carried verbatim,
+without the passages on modules this package does not carry; port
 decisions live in README.md → Provenance, not here.
 
 Upstream paths and commands below describe the upstream checkout, not this package.
 Upstream `@effected/npm` was split on promotion. Its pure vocabulary is `@beep/npm-spec`
 at `packages/foundation/modeling/npm-spec`: upstream `packages/npm/src/<Module>.ts`
 maps to `src/<Module>.ts` for `CatalogAssemblyError`, `CatalogResolver`,
-`DependencySection`, `DependencySpecifier`, `IntegrityHash`, `Manifest`,
-`PackageManagerCache`, `PackageManagerPin`, `RegistryCredential`, `RegistryKind`,
+`DependencySection`, `DependencySpecifier`, `IntegrityHash`, `RegistryCredential`,
 `ReleaseAgeGate`, `WorkspaceResolver` and the `index.ts` entrypoint, and
-`__test__/` maps to `test/`. `DEFAULT_REGISTRY`, upstream in `NpmRegistry.ts`, lives in
-`src/RegistryKind.ts`. The driver half (`NpmExecutor`, `NpmRegistry`, `PackagePublish`,
+`__test__/` maps to `test/`. The driver half (`NpmExecutor`, `NpmRegistry`, `PackagePublish`,
 `PackageTarball`, `PublishError`) waits for its first consumer, so the sections below
 about registry reads, tarballs and publishing describe code outside this repository. Other names: `@effected/semver`
-is `@beep/semver`, `@effected/commands` is `@beep/commands`, `@effected/walker` is `@beep/walker`, `@effected/sbom` is `@beep/sbom` (its `IdentityToken` contract is `@beep/sbom/IdentityToken`). The upstream `pnpm vitest` /
+is `@beep/semver`, `@effected/commands` is `@beep/commands`, `@effected/walker` is `@beep/walker`. The upstream `pnpm vitest` /
 `pnpm build` commands map to `bun run test` / `bun run build` in the package, or
 `bun run beep quality package-verify @beep/npm-spec` from the repository root.
 
@@ -35,9 +34,9 @@ Everything durable about this package lives in `okf/`, not here. Start at
 
 - Package design (purpose, tier posture, module layout, every surface and the
   reasoning behind its shape, consumers and implementers, testing, build) →
-  `okf/modules/npm.md` — Load when: changing a contract shape, `Manifest`, a
+  `okf/modules/npm.md` — Load when: changing a contract shape, a
   vocabulary module, or any of `NpmRegistry`, `PackageTarball`,
-  `RegistryCredential`, `PackagePublish`, `NpmExecutor`, `RegistryKind`.
+  `RegistryCredential`, `PackagePublish`, `NpmExecutor`.
 - The tier guardrail (pure vocabulary never reaches IO; `index.ts` exports
   individually; the escalation answer is a split, never a retier) →
   `okf/decisions/npm-tier-guardrail.md`,
@@ -51,10 +50,8 @@ Everything durable about this package lives in `okf/`, not here. Start at
 - `CorepackIntegrityHash` is shared by identity, and only a runtime identity
   assertion can see a re-fork →
   `okf/invariants/corepack-integrity-hash-shared-by-identity.md` — Load
-  when: touching `IntegrityHash.ts`, `PackageManagerPin.integrity`, or the
-  matching `@effected/package-json` field. Its SRI sibling,
-  `SriIntegrityHash`, is consumed the same way by `@effected/workspaces`'
-  `ConfigDependencySpec` → the vocabulary section of `okf/modules/npm.md`.
+  when: touching `IntegrityHash.ts` or the matching
+  `@effected/package-json` field.
 - Traps → `okf/gotchas/npm-renamed-field-silent-spread-drop.md`
   (`RegistryTarget.token` is a `never` tripwire — never alias or delete it
   early), `okf/gotchas/npm-12-pack-json-is-keyed-by-name.md` (`pack --json`
@@ -110,7 +107,7 @@ generated:
 
 ## Purpose
 
-`@effected/npm` is an internal package with no source repository predecessor. It owns four things: the dependency-resolution contracts (`CatalogResolver`, `WorkspaceResolver`) that `@effected/package-json` defines a need for but cannot implement, since resolving a `catalog:`/`workspace:` specifier needs workspace and catalog context a document library never has; the cross-cutting npm vocabulary shared by three or more packages (`DependencySpecifier`, `DependencySection`, `IntegrityHash`, `PackageManagerPin`, `PackageManagerCache`, `ReleaseAgeGate`); the tolerant `Manifest` domain model built on the per-specifier contracts; and the registry, tarball and publish services (`NpmRegistry`, `PackageTarball`, `PackagePublish`) that do their own IO through core contracts in `R`. See [contract inversion is the default](../decisions/contract-inversion-default.md) for why the contracts live here rather than beside their implementer.
+`@effected/npm` is an internal package with no source repository predecessor. It owns three things: the dependency-resolution contracts (`CatalogResolver`, `WorkspaceResolver`) that `@effected/package-json` defines a need for but cannot implement, since resolving a `catalog:`/`workspace:` specifier needs workspace and catalog context a document library never has; the cross-cutting npm vocabulary shared by three or more packages (`DependencySpecifier`, `DependencySection`, `IntegrityHash`, `ReleaseAgeGate`); and the registry, tarball and publish services (`NpmRegistry`, `PackageTarball`, `PackagePublish`) that do their own IO through core contracts in `R`. See [contract inversion is the default](../decisions/contract-inversion-default.md) for why the contracts live here rather than beside their implementer.
 
 ## Tier and dependency posture
 
@@ -134,26 +131,14 @@ Every Effect class factory is written inline, with the synthesized `_base` herit
 
 `CatalogAssemblyError` is the typed failure of catalog assembly, and it lives beside the contract rather than in the implementing package: the contract package owns the contract's error vocabulary. Before the relocation, `rangeOf` could only name `DependencyResolutionError`, so implementations folded assembly failures into its defect `cause` and every consumer `_tag`-sniffed `unknown` to distinguish an assembly failure from a resolution failure. `@effected/workspaces` implements both contracts directly as layers over its own services, and imports `CatalogAssemblyError` back from here without re-exporting it, so there is exactly one home for it. Its `message` appends the cause's message, since the cause carries the actionable detail and a consumer rendering `message` must not lose it. An optional `reason` (`notInstalled`, `ambiguous`, `fetchFailed`, `integrityMismatch`, `integrityUnavailable`) distinguishes a config dependency that could not be resolved at its declared version (effected#842).
 
-## Manifest: tolerant manifest-level resolution
-
-`Manifest` is a `Schema.Class` domain model of a tolerant manifest, offering the manifest-level resolution the per-specifier contracts alone cannot: the four dependency fields are typed `string→string` records and validate — a malformed dependency field, or a non-record input, fails typed — while every other top-level key round-trips unvalidated into a `rest` catch-all, flattened back to the top level on encode so no literal `rest` key ever appears on the wire. Mid-build manifests are arbitrary user records, and forcing them through `@effected/package-json`'s strict `Package` decode would fail resolution on fields this module never reads.
-
-The surface is a decode static (normalizing `SchemaError` to `ManifestDecodeError`), a pure `needsResolution` getter (the fast-path predicate letting callers skip catalog assembly entirely), an instance `resolve()` returning a new `Manifest` rather than mutating, and an encode back to the wire shape. `UnresolvedDependencyError` is the manifest-level reading of the contracts' `None` convention: the resolution mechanism worked, the answer was empty, and a manifest with an unanswerable specifier cannot be projected to concrete ranges. Three failure vocabularies meet here and must not blur: `DependencyResolutionError` is failure of the resolution *mechanism*, `CatalogAssemblyError` of catalog assembly, and `UnresolvedDependencyError` the empty answer — its `dependency` names the manifest key, which for a `workspace:<alias>@<range>` specifier is the alias whose *target*'s version was resolved.
-
 ## DependencySpecifier and the vocabulary modules
 
 `DependencySpecifier` is one specifier grammar spanning the kit — lockfiles, workspaces and package-json all classify a specifier the same way. The branded string is the ground truth; a `FromString` codec decodes it to a coarse five-case tagged union (catalog, workspace, semver range, dist-tag, raw fallback), and every union case stores the original raw string so decode∘encode is byte-for-byte identity by construction. Resolution projections — extracting a catalog name, applying pnpm's publish-time workspace projection — are statics here, sharing one internal implementation with the classified instance's own `resolve` so the two can never disagree. The protocol taxonomy (`protocolOf` and friends) classifies eleven specifier protocols; the workspace projection handles the alias form `workspace:<alias>@<range>` with a last-`@`, scope-aware split and projects it to `npm:<name>@<projected>`, and `workspaceTargetOf` answers the alias target (`None` for the plain form). Range detection decodes `@effected/semver`'s `Range.FromString` purely — the only use of the `semver` edge.
 
 Other vocabulary modules:
 
-- `DependencySection` — one concept as two literal schemas: the short dependency kinds and the manifest field names, with a single source-of-truth mapping and its derived inverse, replacing private copies package-json, lockfiles and workspaces each carried independently.
-- `IntegrityHash` — an SRI brand covering three textual forms, because lockfile integrity is not all-SRI: npm/pnpm record SRI, corepack records its own pin form, and yarn Berry records cache checksums (`10c0/<hex>`, naming no algorithm, so `algorithmOf` is `None` for it). `CorepackIntegrityHash` is the corepack-only narrowing shared by identity with `@effected/package-json`'s `PackageManager.integrity` field, so both sides assert against one home — see [consumed by identity](../invariants/corepack-integrity-hash-shared-by-identity.md) for why only a runtime identity assertion can see a re-fork. `SriIntegrityHash` is the sibling narrowing to the SRI `<algo>-<base64>` form lockfiles record, which rejects a corepack `sha512.<hex>` or yarn `10c0/<hex>` value. It has the same posture: it decodes to the same `IntegrityHashBrand` rather than a second brand, and since the `Schema.check` is erased from the built type, a consumer asserts by object identity that its field schema IS this export. `@effected/workspaces`' `ConfigDependencySpec.integrity` is its first consumer and carries that assertion. `IntegrityHash.isSri` asks the same question of a raw string without decoding; `InvalidSriIntegrityHashError` belongs to the SRI → corepack conversion below, not to this schema.
-- `PackageManagerPin` — the corepack pin triple `<name>@<version>[+<integrity>]` as a first-class class, independent of any package.json field, sharing the strict version ruling with package-json's field model but deliberately diverging on the name grammar: the pin vocabulary is a closed four-literal set (npm/pnpm/yarn/bun) where the field model is permissive, because corepack itself recognizes only three names and would reject the real-world `bun@…`, and npm documents no constraint on the field at all. Do not "finish" that consolidation — the divergence is evidence-backed in both modules' TSDoc. The shared version ruling is string-level, through `SemVer.isPinnable`, so a padded substring like `pnpm@ 11.17.0` fails typed with `reason: "version"` where a bare `SemVer.parseResult` check would trim and silently canonicalize; the first `+` after the version always begins the integrity, so a malformed tail fails with `reason: "integrity"` rather than falling back to build-metadata parsing. Prereleases are pinnable; ranges, partials and dist-tags are not. `parseResult` (a sync `Result`) is the primitive under `parse` and the `FromString` codec.
-- `PackageManagerCache` — the per-manager default-cache-directory facts table: a pure function of manager, platform and home (no IO, no `node:path` — paths join with the platform family's separator) a CI action, a workspace tool or a doctor command can read with no runner, filesystem or subprocess. Five rows, because yarn splits into `yarn-classic` and `yarn-berry`, whose two lines document different cache locations. Every row is cited to the manager's own authority, because prior art in this space was partly folklore and wrong. It is a table of **defaults only**: `$PNPM_HOME`, `$XDG_*`, `$BUN_INSTALL_CACHE_DIR` and npm's `--cache` are deliberately out of scope, and the tests pin every cell — so a "tidied" path never hits.
-
-## SRI-to-corepack conversion
-
-npm's SRI form (`sha512-<base64>`) and corepack's pin form (`sha512.<hex>`) encode the same digest, and converting between them is a real consumer need — writing a `packageManager` pin from a registry read means converting a value the registry hands over in SRI form. The conversion is a `Schema` transformation, `CorepackIntegrityHash.FromSri`, plus an `Effect` convenience `fromSri` failing with a typed `InvalidSriIntegrityHashError`. Non-sha512 input and the wrong digest length both fail typed decode rather than producing garbage a corepack install would reject at the worst possible time. The base64 reader is strict and hand-rolled rather than `Buffer` (Node-only and lenient) or core's `Base64.decode` from `effect/encoding/Base64` (probed: it accepts non-zero trailing bits and embedded CRLF, so three spellings decode to one digest, yet rejects the unpadded form — a drop-in in neither); `Buffer`-style lenience would mint pins corepack rejects at install, and only padding is optional. That verdict is **decode-only**: `PackageTarball` verifies through core's *encoder*, `Base64.encode`, and the codec's encode direction is the exact inverse of its decoder, not a second acceptance rule. The conversion is one-way from SRI: an already-corepack-form input does not pass through decode, so a caller cannot feed pins back in and mask a wiring bug.
+- `DependencySection` — one concept as two literal schemas: the short dependency kinds and the manifest field names, replacing private copies package-json, lockfiles and workspaces each carried independently.
+- `IntegrityHash` — an SRI brand covering three textual forms, because lockfile integrity is not all-SRI: npm/pnpm record SRI, corepack records its own pin form, and yarn Berry records cache checksums (`10c0/<hex>`, naming no algorithm, so `algorithmOf` is `None` for it). `CorepackIntegrityHash` is the corepack-only narrowing shared by identity with `@effected/package-json`'s `PackageManager.integrity` field, so both sides assert against one home — see [consumed by identity](../invariants/corepack-integrity-hash-shared-by-identity.md) for why only a runtime identity assertion can see a re-fork.
 
 ## ReleaseAgeGate
 
@@ -173,8 +158,6 @@ Three services replace a shelled-out `npm` CLI wherever the work can be done str
 
 **`PackagePublish`** collapses a repeated per-method package-manager option into one `NpmExecutor` value (ambient or dlx), because `@effected/commands` already models fetch-and-run of a package binary. OIDC trusted publishing needs a fresh npm rather than the runner's bundled one, so `dlx` fails typed when no launcher is available rather than degrading to the ambient npm — degrading would reintroduce the exact OIDC failure the pinned spec exists to avoid, invisibly. Auth setup writes the credential into a caller-supplied npmrc path rather than argv, because redaction protects this kit's error messages, not the operating system's process table, and keeping the token off argv stays the security-correct choice regardless; masking the value is the caller's job, since this package takes no `ActionOutputs` edge. `pack` reports two digests that are **not interchangeable**: `integrity` is npm's sha512 SRI, the value that compares against the registry's `dist.integrity`, and `sha256Hex` is a local hex sha256, the attestation subject. Its `pack --json` decoder accepts both the npm 11 array and the npm 12 name-keyed object — see [the npm 12 gotcha](../gotchas/npm-12-pack-json-is-keyed-by-name.md). A failed `dryRun` is a **result**, not an error. On a result record the fields match their neighbours' optionality: `PublishOutcome.provenanceUrl` is a plain optional field, not an `Option`, because as an `Option` a bare `=== undefined` check compiled clean, was always true, and bit a consumer live — `Option` discipline is for the resolver contracts, where `None` is the answer. A fused probe-then-publish convenience is deliberately absent: the composition it would replace is consumer composition, and a fused form would hardcode one registry and could not recover from a partial multi-registry publish.
 
-**`RegistryKind`** replaces four boolean predicates with one exhaustive classification (`npm | github-packages | jsr | custom`); the domain match is exact-or-subdomain with a leading dot, because a bare `endsWith` would classify a lookalike domain as the public registry and that classification decides whether a token is sent. Two label projections (`registryShortLabel` — `npm`/`github`/`jsr`, else the host — and `registryDisplayName` — `npm`/`GitHub Packages`/`JSR`, else the host) ship beside the classifier as functions over the registry string rather than a lookup table, so the same leading-dot domain guard covers the labels too; both fall back to the shared `registryHost`, which **keeps the port**, unlike the hostname the classifier compares. `registryDisplayName` accepts absent-or-empty and answers `npm`; `registryShortLabel` takes a plain `string`, so a nullish value is a compile error.
-
 Both services follow the kit's service conventions: all-effectful shapes, `static readonly layer` using `this`, named spans on public boundaries carrying package name, registry host and version — never a token, never argv. Service `R` is discharged at construction, so every method's own `R` is `never`.
 
 ## Vocabulary registry
@@ -183,11 +166,11 @@ Four packages — npm, package-json, lockfiles, workspaces — operate around ov
 
 ## Consumers and implementers
 
-Consumers today are `@effected/package-json` (`Package.resolve`, and re-exporting `DependencySpecifier`), `@effected/lockfiles` (which pulled `DependencySpecifier`, `DependencyField` and `IntegrityHash` here as the second consumer) and `@effected/workspaces`. Arrows point *at* this package; the only outbound edges are the pure `@effected/semver` peer and the boundary `@effected/commands` dependency. `@effected/workspaces` implements both contracts as layers over its own services — `WorkspaceCatalogs.catalogResolver` and `WorkspaceDiscovery.workspaceResolver` — and its `Workspaces.resolverLayer` / `Workspaces.resolveManifest` are the batteries-included path over `Manifest`. It also surfaces the release-age contract (`WorkspaceCatalogsShape.releaseAgeGate`, `HookInjection.releaseAge`) that it cannot own, which is why the gate vocabulary lives here.
+Consumers today are `@effected/package-json` (`Package.resolve`, and re-exporting `DependencySpecifier`), `@effected/lockfiles` (which pulled `DependencySpecifier`, `DependencyField` and `IntegrityHash` here as the second consumer) and `@effected/workspaces`. Arrows point *at* this package; the only outbound edges are the pure `@effected/semver` peer and the boundary `@effected/commands` dependency. `@effected/workspaces` implements both contracts as layers over its own services — `WorkspaceCatalogs.catalogResolver` and `WorkspaceDiscovery.workspaceResolver` — and its `Workspaces.resolverLayer` is the batteries-included path. It also surfaces the release-age contract (`WorkspaceCatalogsShape.releaseAgeGate`, `HookInjection.releaseAge`) that it cannot own, which is why the gate vocabulary lives here.
 
 ## Testing
 
-Suites in `__test__/` per concept. Shared layers are provided through a top-level `layer(...)`, never per-test `Effect.provide`, and stubs build `Option` results with `Option.fromUndefinedOr`. The resolver-contract tests are light — no-op layers answer `None`, a stub-implementation layer proves the contract is implementable, and the resolution error preserves its structured cause — while the vocabulary tests carry the weight: specifier classification across the protocol set, the round-trip property, resolution projections, the section mapping, integrity across all three forms and the release-age gate's strictest-wins/union/totality behavior. Registry reads run against a stubbed core `HttpClient`, no platform package involved; publishing runs against `@effected/commands`' scripted-spawner fixture, which records argv, so "the token never reached argv" is an assertion rather than a hope. The tarball suite uses `@effected/memfs` as a devDependency so a write failure is a test input rather than a stub body, and its discriminating claims are ordering claims — a mismatched digest fails before anything is written, and a non-2xx never reaches the extractor.
+Suites in `__test__/` per concept. Shared layers are provided through a top-level `layer(...)`, never per-test `Effect.provide`, and stubs build `Option` results with `Option.fromUndefinedOr`. The resolver-contract tests are light — no-op layers answer `None`, a stub-implementation layer proves the contract is implementable, and the resolution error preserves its structured cause — while the vocabulary tests carry the weight: specifier classification across the protocol set, the round-trip property, resolution projections, integrity across all three forms and the release-age gate's strictest-wins/union/totality behavior. Registry reads run against a stubbed core `HttpClient`, no platform package involved; publishing runs against `@effected/commands`' scripted-spawner fixture, which records argv, so "the token never reached argv" is an assertion rather than a hope. The tarball suite uses `@effected/memfs` as a devDependency so a write failure is a test input rather than a stub body, and its discriminating claims are ordering claims — a mismatched digest fails before anything is written, and a non-2xx never reaches the extractor.
 
 ## Build
 
@@ -662,15 +645,13 @@ surface and versioning.
 ---
 type: Invariant
 title: CorepackIntegrityHash is consumed by identity, and only a runtime identity assertion can see a re-fork
-description: "Both pin-tail models — @effected/npm's PackageManagerPin.integrity and @effected/package-json's PackageManager.integrity — consume the one CorepackIntegrityHash schema value; because a Schema.check is erased from the built type, a private copy that merely agrees with it is neither a type error nor a behaviour change, so each consumer's suite asserts object identity with a control against the unrestricted brand."
+description: "The pin-tail model, @effected/package-json's PackageManager.integrity, consumes the one CorepackIntegrityHash schema value; because a Schema.check is erased from the built type, a private copy that merely agrees with it is neither a type error nor a behaviour change, so the consumer's suite asserts object identity with a control against the unrestricted brand."
 status: stable
-resource: ../../packages/npm/__test__/IntegrityHash.test.ts
+resource: ../../packages/package-json/__test__/PackageManager.test.ts
 tags:
   - testing
   - architecture
 sources:
-  - id: npm-integrity-test
-    resource: ../../packages/npm/__test__/IntegrityHash.test.ts
   - id: package-json-manager-test
     resource: ../../packages/package-json/__test__/PackageManager.test.ts
   - id: npm-integrity-source
@@ -687,12 +668,10 @@ generated:
 
 `CorepackIntegrityHash` — the corepack-only narrowing of `IntegrityHash` to
 `<algo>.<hex>`, sha224 included — has exactly one home, in
-`@effected/npm`'s `IntegrityHash` module.[^npm-integrity-source] Both
-surfaces that model a package-manager pin tail consume that very value
-rather than re-deriving the restriction: `PackageManagerPin.integrity` in
-the same package, and `@effected/package-json`'s `PackageManager.integrity`.
-A caller decoding a pin through either model is therefore decoding through
-the same check, and a rule change in one place is a rule change in both.
+`@effected/npm`'s `IntegrityHash` module.[^npm-integrity-source] The surface
+that models a package-manager pin tail, `@effected/package-json`'s
+`PackageManager.integrity`, consumes that very value rather than re-deriving
+the restriction.
 
 ## The mechanism
 
@@ -700,16 +679,13 @@ The type system cannot enforce this. A `Schema.check` is erased from the
 built `.d.ts`, so a consumer that severs itself from the shared schema and
 keeps a private copy of the same regex produces neither a type error nor a
 behavioural difference — every rejection test still passes and `tsc` is
-silent. What discriminates is the field schema's **object identity**, so each
+silent. What discriminates is the field schema's **object identity**, so the
 consumer's suite pins it directly:
 
-- `PackageManagerPin.fields.integrity.schema === CorepackIntegrityHash` —
-  a `Schema.optionalKey(X)` keeps the inner schema on
-  `.schema`.[^npm-integrity-test]
 - `PackageManager.fields.integrity.value === CorepackIntegrityHash` — a
   `Schema.Option(X)` keeps it on `.value`.[^package-json-manager-test]
 
-Each assertion carries a control, `notStrictEqual` against the unrestricted
+The assertion carries a control, `notStrictEqual` against the unrestricted
 `IntegrityHash` brand, proving the assertion discriminates: a consumer that
 falls back to the wide brand fails the control, which a type error would
 never catch. The comparison is widened to `unknown` because the two schema
@@ -719,7 +695,7 @@ runtime identity, not assignability.
 ## What a refactor would have to break
 
 A faithful re-fork — copying the restriction into the consumer and pointing
-the field at the copy — fails both assertions with vitest's "compared values
+the field at the copy — fails the assertion with vitest's "compared values
 have no visual difference," which is the point: the values are
 indistinguishable by shape and distinguishable only by identity. Never
 downgrade the assertion to a behavioural test (decode a good and a bad value
@@ -735,12 +711,9 @@ to `@effected/semver`, is pinned from the consumer's view in
 [^npm-integrity-source]: `packages/npm/src/IntegrityHash.ts` — the
     `corepackRestricted` narrowing and the exported `CorepackIntegrityHash`
     it backs, the single home for the corepack-only rule.
-[^npm-integrity-test]: `packages/npm/__test__/IntegrityHash.test.ts:143-156`
-    — `PackageManagerPin.integrity IS this schema, not a copy that agrees
-    with it`, with the `notStrictEqual` control against `IntegrityHash`.
 [^package-json-manager-test]: `packages/package-json/__test__/PackageManager.test.ts:219-230`
-    — `integrity IS @effected/npm's shared corepack schema`, with the same
-    control.
+    — `integrity IS @effected/npm's shared corepack schema`, with the
+    `notStrictEqual` control against `IntegrityHash`.
 
 
 ---

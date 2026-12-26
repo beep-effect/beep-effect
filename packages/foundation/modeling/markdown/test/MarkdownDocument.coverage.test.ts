@@ -1,5 +1,5 @@
+import { MdxTextExpression } from "@beep/markdown/internal/nodes";
 import { DocumentLink, MarkdownDocument } from "@beep/markdown/MarkdownDocument";
-import { MdxTextExpression } from "@beep/markdown/MarkdownMdx";
 import { Break, Heading, Html, Image, ImageReference, Root, Text } from "@beep/markdown/MarkdownNode";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";

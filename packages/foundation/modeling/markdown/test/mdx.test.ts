@@ -1,8 +1,7 @@
 import { identity } from "effect/Function";
+
 // decision: mdx-bytes-follow-oracle-structure
 
-import { Markdown } from "@beep/markdown/Markdown";
-import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
 import {
   MdxFlowExpression,
   MdxJsxAttribute,
@@ -12,7 +11,9 @@ import {
   MdxJsxTextElement,
   MdxjsEsm,
   MdxTextExpression,
-} from "@beep/markdown/MarkdownMdx";
+} from "@beep/markdown/internal/nodes";
+import { Markdown } from "@beep/markdown/Markdown";
+import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
 import {
   Blockquote,
   Code,
@@ -25,18 +26,14 @@ import {
   Strong,
   Text,
 } from "@beep/markdown/MarkdownNode";
-import { Mdast } from "@beep/markdown/Mdast";
 import { assert, describe, it } from "@effect/vitest";
-import { assertFailure, assertSuccess } from "@effect/vitest/utils";
+import { assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
-
-const ProjectedRecords = S.Array(S.Record(S.String, S.Unknown));
-const isRecords = S.is(ProjectedRecords);
 
 const text = (value: string): Text => Text.make({ value });
 
@@ -67,46 +64,6 @@ const textElement = (
 ): MdxJsxTextElement => MdxJsxTextElement.make({ name, attributes, children });
 
 const expressionAttribute = (value: string): MdxJsxExpressionAttribute => MdxJsxExpressionAttribute.make({ value });
-
-const foreignMdxTree = {
-  type: "root",
-  children: [
-    {
-      type: "mdxJsxFlowElement",
-      name: null,
-      attributes: [],
-      children: [{ type: "paragraph", children: [{ type: "text", value: "y" }] }],
-    },
-    {
-      type: "mdxFlowExpression",
-      value: "a + b",
-      data: { estree: { type: "Program", body: [], sourceType: "module" } },
-    },
-    {
-      type: "paragraph",
-      children: [
-        {
-          type: "mdxJsxTextElement",
-          name: "b",
-          attributes: [
-            { type: "mdxJsxAttribute", name: "x", value: null },
-            {
-              type: "mdxJsxAttribute",
-              name: "y",
-              value: { type: "mdxJsxAttributeValueExpression", value: "z" },
-            },
-          ],
-          children: [],
-        },
-      ],
-    },
-  ],
-};
-
-const leadingTextElement = (block: Root["children"][number] | undefined): MdxJsxTextElement | undefined => {
-  const first = block?.type === "paragraph" ? block.children[0] : undefined;
-  return first?.type === "mdxJsxTextElement" ? first : undefined;
-};
 
 describe("mdx nodes", () => {
   describe("construction checks", () => {
@@ -400,121 +357,6 @@ describe("mdx nodes", () => {
         stringified(tree),
         '<ApiSignature code={{"code":"const a: string = \\"quoted\\"","apiScope":"public","n":1}} />\n'
       );
-    });
-  });
-
-  describe("Mdast interop", () => {
-    it("projects MDX nodes the way mdast-util-mdx spells them", () => {
-      const tree = rootOf(
-        flowElement(
-          "x",
-          [
-            MdxJsxAttribute.make({ name: "a" }),
-            MdxJsxAttribute.make({ name: "b", value: MdxJsxAttributeValueExpression.make({ value: "c" }) }),
-            expressionAttribute("...d"),
-          ],
-          [paragraph(text("y"), MdxTextExpression.make({ value: "z" }))]
-        ),
-        MdxjsEsm.make({ value: "export const a = 1" })
-      );
-      const projected = Mdast.toMdast(tree);
-      const children = projected.children;
-      if (!isRecords(children)) assert.fail("expected projected children");
-      const element = children[0];
-      assert.isDefined(element);
-      const attributes = element.attributes;
-      if (!isRecords(attributes)) assert.fail("expected projected attributes");
-      assert.strictEqual(element.type, "mdxJsxFlowElement");
-      assert.strictEqual(element.name, "x");
-      assert.deepStrictEqual(
-        attributes[0]?.value,
-        null,
-        "a bare attribute projects value: null, the parser's spelling"
-      );
-      assert.deepStrictEqual(
-        attributes[1]?.value,
-        { type: "mdxJsxAttributeValueExpression", value: "c" },
-        "a value expression projects without a position, the parser's spelling"
-      );
-      assert.deepStrictEqual(attributes[2]?.type, "mdxJsxExpressionAttribute");
-      assert.strictEqual(children[1]?.type, "mdxjsEsm");
-    });
-
-    it("admits foreign MDX trees, synthesizing positions and dropping estree data", () => {
-      const result = Mdast.fromMdastResult(foreignMdxTree);
-      assertSuccess(
-        Result.map(result, () => undefined),
-        undefined
-      );
-      const [fragment, expression, wrapper] = Result.getOrThrow(result).children;
-      assert.strictEqual(fragment?.type, "mdxJsxFlowElement");
-      assert.strictEqual(expression?.type, "mdxFlowExpression");
-      const textEl = leadingTextElement(wrapper);
-      assert.isDefined(textEl);
-      const [attribute] = textEl.attributes;
-      assert.strictEqual(attribute?.type, "mdxJsxAttribute");
-      assert.strictEqual(
-        attribute?.type === "mdxJsxAttribute" ? attribute.value : "x",
-        null,
-        "the null value spelling survives admission, with sentinel positions synthesized on the attribute carriers"
-      );
-      assert.strictEqual(attribute?.position.start.offset, 0);
-    });
-
-    it("passes a malformed element name through so the decode fails typed, never coerced to a fragment", () => {
-      const numericName = {
-        type: "root",
-        children: [{ type: "mdxJsxFlowElement", name: 42, attributes: [], children: [] }],
-      };
-      assertFailure(
-        Result.mapError(Mdast.fromMdastResult(numericName), () => undefined),
-        undefined
-      );
-      const emptyName = {
-        type: "root",
-        children: [{ type: "mdxJsxFlowElement", name: "", attributes: [], children: [] }],
-      };
-      assertFailure(
-        Result.mapError(Mdast.fromMdastResult(emptyName), () => undefined),
-        undefined
-      );
-    });
-
-    it("passes non-array attributes and children through so the decode fails typed, never coerced to an input-dropping []", () => {
-      const objectAttributes = {
-        type: "root",
-        children: [{ type: "mdxJsxFlowElement", name: "x", attributes: {}, children: [] }],
-      };
-      assertFailure(
-        Result.mapError(Mdast.fromMdastResult(objectAttributes), () => undefined),
-        undefined
-      );
-      const stringChildren = {
-        type: "root",
-        children: [{ type: "mdxJsxFlowElement", name: "x", attributes: [], children: "text" }],
-      };
-      assertFailure(
-        Result.mapError(Mdast.fromMdastResult(stringChildren), () => undefined),
-        undefined
-      );
-    });
-
-    it("round-trips project-then-admit for a tree with every MDX node type", () => {
-      const tree = rootOf(
-        MdxjsEsm.make({ value: "import a from 'b'" }),
-        flowElement("x", [MdxJsxAttribute.make({ name: "a", value: "b" })], [paragraph(text("y"))]),
-        MdxFlowExpression.make({ value: "1 + 1" }),
-        paragraph(textElement("i", [], [text("z")]), MdxTextExpression.make({ value: "q" }))
-      );
-      const back = Mdast.fromMdastResult(Mdast.toMdast(tree));
-      assertSuccess(
-        Result.map(back, () => undefined),
-        undefined
-      );
-      if (Result.isSuccess(back)) {
-        assert.deepStrictEqual(Mdast.toMdast(back.success), Mdast.toMdast(tree));
-        assert.strictEqual(stringified(back.success), stringified(tree));
-      }
     });
   });
 
