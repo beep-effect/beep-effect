@@ -114,6 +114,9 @@ const readThreads = Effect.fnUntraced(function* (prNumber: number) {
   return yield* known(Effect.map(threads.list(prNumber), outstanding));
 });
 
+const readWindow = (cwd: string, pull: GithubPullRequestRecord, headSha: string) =>
+  readYeetReviewWindow({ prNumber: pull.number, headSha, pull }).pipe(provideYeetHeadMoveClassifier(cwd));
+
 const mergeability = (pull: GithubPullRequestRecord): string => O.getOrElse(pull.mergeableState, () => "unknown");
 
 /**
@@ -229,7 +232,7 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
       checkRuns: rest.checkRuns(pull.headSha),
       requiredContexts: known(rest.requiredStatusContexts(BASE)),
       text: readMergeText(pull),
-      window: readYeetReviewWindow({ prNumber, headSha: pull.headSha, pull }).pipe(provideYeetHeadMoveClassifier(cwd)),
+      window: readWindow(cwd, pull, pull.headSha),
       workflowRuns: rest.workflowRunsForSha(pull.headSha),
     },
     { concurrency: "unbounded" }
@@ -266,7 +269,12 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
 });
 
 /**
- * Reads the pull request and then its threads once more, right before the merge call.
+ * Reads the pull request, its review window and then its threads once more, right before the merge call.
+ *
+ * **Details**
+ *
+ * A pull request that went back to draft and was marked ready again since the first
+ * decision has the same head but a new review window.
  *
  * **Example** (Reference the reader)
  *
@@ -276,13 +284,15 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
  * typeof judgeAgain // => "function"
  * ```
  *
+ * @param cwd - The checkout whose history is used.
  * @param input - The question the first decision was made from.
  * @returns Every hold that has come up since.
  * @category services
  * @since 0.0.0
  */
-export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* ({ options, read }: MergeGateInput) {
+export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* (cwd: string, { options, read }: MergeGateInput) {
   const pull = yield* readPull(read.prNumber);
+  const window = yield* readWindow(cwd, pull, read.headSha);
   const unresolvedThreads = yield* readThreads(read.prNumber);
   return holdsOf(
     MergeGateInput.make({
@@ -293,6 +303,7 @@ export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* ({ options, read 
         draft: pull.draft,
         mergeableState: mergeability(pull),
         labels: pull.labels,
+        window,
         unresolvedThreads,
       }),
       options,

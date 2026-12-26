@@ -34,6 +34,13 @@ const MERGED_MAIN_AT = "2026-12-25T10:30:00Z";
 const LONG_TITLE = `feat: ${Str.repeat(100)("x")}`;
 const CLOSED_WINDOW = "(window 2400s)";
 
+const READY_AGAIN = {
+  body: [
+    { event: "committed", sha: HEAD, parents: [{ sha: PARENT }] },
+    { event: "ready_for_review", created_at: MERGED_MAIN_AT },
+  ],
+};
+
 const pullIs = (...reads: ReadonlyArray<Readonly<Record<string, unknown>>>): PrAnswers => ({
   [PULL]: A.map(reads, (overrides) => ({ body: pull(overrides) })),
 });
@@ -196,6 +203,16 @@ const CHANGED_SINCE: ReadonlyArray<{ readonly what: string; readonly answers: Pr
   { what: "a push", answers: pullIs({}, { head: { ref: "feat/a-change", sha: PARENT } }), reason: "head-moved" },
   { what: "the hold label", answers: pullIs({}, { labels: [{ name: "owner-merge-hold" }] }), reason: "owner-hold" },
   { what: "a return to draft", answers: pullIs({}, { draft: true }), reason: "draft" },
+  {
+    what: "a second time marked ready",
+    answers: { [TIMELINE]: [timeline(PARENT), READY_AGAIN] },
+    reason: "review-window-open",
+  },
+  {
+    what: "a rate limit on the timeline",
+    answers: { [TIMELINE]: [timeline(PARENT), rateLimited] },
+    reason: "review-window-unknown",
+  },
   { what: "another base", answers: pullIs({}, { base: { ref: "release", sha: MAIN } }), reason: "base-not-main" },
 ];
 
@@ -265,7 +282,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
           commit_message: "",
         },
       ]);
-      expect(A.takeRight(run.calls, 3)).toEqual([PULL, THREADS, MERGE]);
+      expect(A.takeRight(run.calls, 5)).toEqual([PULL, TIMELINE, SUITES, THREADS, MERGE]);
     })
   );
 

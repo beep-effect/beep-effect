@@ -114,7 +114,7 @@ export const mergeCommand = Command.make(
     yield* Console.log(renderMergeGateDecision(decideMergeGate(input)));
     if (dryRun) return yield* Console.log(renderSquashCommitMessage(message));
     yield* requireMergeReservation(pr, head);
-    const holdsNow = yield* judgeAgain(input);
+    const holdsNow = yield* judgeAgain(process.cwd(), input);
     yield* refuseHeld(pr, holdsNow);
     const settlement = yield* settleYeetMerge(
       pr,
