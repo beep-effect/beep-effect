@@ -137,13 +137,6 @@
     name = "yeet"
     enabled = true
 
-  [mcp_servers.webstorm]
-    url = "http://127.0.0.1:64542/stream"
-    enabled = false
-
-    [mcp_servers.webstorm.http_headers]
-      IJ_MCP_SERVER_PROJECT_PATH = "<REPO_ROOT>"
-
   # UI Skills' hosted design and interface skills (list_skills, get_skill). Read only, no sign-in.
   [mcp_servers.ui-skills]
     url = "https://www.ui-skills.com/mcp"
