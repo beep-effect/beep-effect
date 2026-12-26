@@ -264,15 +264,16 @@ operator's request on 2026-11-03.
 and `components.tsrs`). The installed tsrs version must have a matching build;
 `effect-tsgo patch --tsrs` only patches versions that the release ships.
 
-`deps:update` ends with `bun run beep version-sync --write`. Its Effect
-catalog category reads the catalog `@effect/tsgo` release's `upstream.json`
-(`_packages/tsgo/upstream.json` at the `@effect/tsgo@<version>` tag of
-Effect-TS/tsgo). When the catalog `tsrs` is not in `components.tsrs`, it moves
+`deps:update` ends with `bun run beep version-sync --write`. It reads
+the `upstream.json` of the catalog's `@effect/tsgo`: the installed file when that
+release is installed, else `_packages/tsgo/upstream.json` at the
+`@effect/tsgo@<version>` tag of Effect-TS/tsgo. When the catalog `tsrs` is not in `components.tsrs`, it moves
 `tsrs` to `tags.tsrs.latest`, or to the last listed version when that tag is not
 listed. Without this step, a `tsrs` release that `@effect/tsgo` does not
 support yet fails `bun install` in `prepare` with
-`UnsupportedTargetPackageVersionError`. `bun run beep version-sync --effect-only`
-reports the same drift without writing it, and `--skip-network` skips the lookup.
+`UnsupportedTargetPackageVersionError`. `bun run beep version-sync` reports the
+same drift without writing it. With `--skip-network`, as in the hosted step, only
+the installed file is read.
 
 After updating:
 

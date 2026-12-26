@@ -5,7 +5,6 @@ import {
   PlannedFile,
   PlannedSymlink,
 } from "@beep/repo-cli/test/CreatePackage";
-import { VersionSyncOptions } from "@beep/repo-cli/test/VersionSync";
 import { isExcludedTypeScriptSourcePath } from "@beep/repo-utils/schemas/TypeScriptSourceExclusions";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
@@ -61,25 +60,6 @@ describe("packages/tooling/tool/cli schema-first models", () => {
     expect(preview).toContain("write docs/index.md");
     expect(preview).toContain("write src/index.ts");
     expect(preview).toContain("symlink CLAUDE.md -> AGENTS.md");
-  });
-
-  it("exposes toTaggedUnion helpers for VersionSyncOptions", () => {
-    const option = VersionSyncOptions.cases["dry-run"].make({
-      skipNetwork: true,
-      bunOnly: false,
-      nodeOnly: false,
-      dockerOnly: false,
-      biomeOnly: false,
-      effectOnly: false,
-    });
-
-    const modeLabel = VersionSyncOptions.match(option, {
-      check: () => "check",
-      write: () => "write",
-      "dry-run": () => "dry-run",
-    });
-
-    expect(modeLabel).toBe("dry-run");
   });
 
   it("excludes generated docs examples from source-law scans", () => {

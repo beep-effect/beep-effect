@@ -114,7 +114,7 @@ const prepareCloudDownloadFixture = Effect.fn("RetainedScriptAdaptersTest.prepar
   }
   const coveragePin = path.join(
     root,
-    "packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts"
+    "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts"
   );
   yield* fs.makeDirectory(path.dirname(coveragePin), { recursive: true });
   const defaultPin = yield* fs.readFileString(path.join(root, ".nvmrc"));

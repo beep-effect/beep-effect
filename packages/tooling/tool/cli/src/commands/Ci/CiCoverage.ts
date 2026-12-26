@@ -40,6 +40,7 @@ import { CoverageCensusInvocation, CoverageCensusRequest } from "../Quality/inte
 import { coverageCensusKey, runCoverageCensus } from "../Quality/internal/CoverageCensus.ts";
 import { CoverageDiagnostic } from "../Quality/internal/CoverageDiagnostic.schemas.ts";
 import { reportCoverageDiagnostics } from "../Quality/internal/CoverageDiagnostics.service.ts";
+import { coverageNodeVersion } from "../Quality/internal/CoverageEnvironment.ts";
 import { workspaceCoverageScopeOwners } from "../Quality/internal/CoverageScope.ts";
 import {
   coverageProducerEnvironment,
@@ -48,7 +49,6 @@ import {
   runQualityTaskBufferedStepGroup,
   runQualityTaskStreamingStepGroup,
 } from "../Quality/Tasks.ts";
-import { coverageNodeVersion } from "../VersionSync/internal/CoverageEnvironment.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { CI_LANE_PARTITIONS, ciLaneStartOrder, withCiLaneDefaultPlacements } from "./CiLanePartitions.ts";
 import type { CoverageCensusAnswer } from "../Quality/internal/CoverageCensus.schemas.ts";

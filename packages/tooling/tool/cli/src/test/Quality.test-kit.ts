@@ -108,4 +108,4 @@ export * from "../commands/Quality/internal/TurboConfigProof.ts";
 export * from "../commands/Quality/internal/TurboLaneDigest.ts";
 export { renderAdmissionSnapshotLinesForTesting } from "../commands/Quality/Quality.command.ts";
 export { joinQualityHostRuns } from "../commands/Quality/QualityHostRuns.service.ts";
-export { coverageNodeVersion } from "../commands/VersionSync/internal/CoverageEnvironment.ts";
+export { coverageNodeVersion } from "../commands/Quality/internal/CoverageEnvironment.ts";

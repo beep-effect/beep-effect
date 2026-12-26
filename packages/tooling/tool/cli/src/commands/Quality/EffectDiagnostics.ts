@@ -39,7 +39,7 @@ const globalDiagnosticsFiles = [
   "packages/tooling/tool/cli/src/commands/Ci/JobShape.ts",
   "packages/tooling/tool/cli/src/commands/Ci/TestRunLog.ts",
   "packages/tooling/tool/cli/src/commands/Gate/CheckProbe.ts",
-  "packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts",
+  "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts",
 ];
 
 /**

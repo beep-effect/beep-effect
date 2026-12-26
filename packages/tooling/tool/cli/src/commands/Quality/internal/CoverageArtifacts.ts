@@ -32,7 +32,6 @@ import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
 import { Node, Project, ts } from "ts-morph";
 import { createVitest } from "vitest/node";
-import { coverageProducerEnvironment } from "../../VersionSync/internal/CoverageEnvironment.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import {
   CoveragePackageArtifact,
@@ -46,6 +45,7 @@ import {
 } from "./CoverageArtifacts.schemas.ts";
 import { CoverageDiagnostic } from "./CoverageDiagnostic.schemas.ts";
 import { reportCoverageDiagnostics } from "./CoverageDiagnostics.service.ts";
+import { coverageProducerEnvironment } from "./CoverageEnvironment.ts";
 import {
   CoverageSnapshotEntry,
   CoverageUncoveredLines,

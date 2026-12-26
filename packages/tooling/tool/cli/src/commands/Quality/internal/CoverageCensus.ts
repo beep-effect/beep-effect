@@ -15,9 +15,9 @@ import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { liveComputeMemorySource, memoryCeilingGib } from "../../../internal/repo-run/ComputeProfile.ts";
-import { coverageProducerEnvironment } from "../../VersionSync/internal/CoverageEnvironment.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { CoverageCensusAnswer, CoverageCensusReceipt, CoverageCensusRequest } from "./CoverageCensus.schemas.ts";
+import { coverageProducerEnvironment } from "./CoverageEnvironment.ts";
 import type { ComputeMemorySource } from "../../../internal/repo-run/ComputeProfile.ts";
 import type { CoverageCensusInvocation } from "./CoverageCensus.schemas.ts";
 

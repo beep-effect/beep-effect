@@ -354,7 +354,7 @@ const prepareFixture = Effect.fn("CloudBootstrapDeniedHostTest.prepareFixture")(
   yield* fs.writeFileString(pruneSource, "\n");
   const readFileString1 = yield* fs.readFileString(path.join(root, ".nvmrc"));
   const nodeVersion = Str.trim(readFileString1);
-  const coveragePinFile = "packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts";
+  const coveragePinFile = "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts";
   const coveragePinTarget = path.join(root, coveragePinFile);
   yield* fs.makeDirectory(path.dirname(coveragePinTarget), { recursive: true });
   if (options.provisionCoverageNode === true) {

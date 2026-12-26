@@ -6108,7 +6108,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         ).toBe("full");
         expect(
           planCoverageAffectedScope(owners, [
-            "packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts",
+            "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts",
           ])._tag
         ).toBe("full");
       });

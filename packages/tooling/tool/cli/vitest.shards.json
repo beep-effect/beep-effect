@@ -2,8 +2,8 @@
   "sourceRun": 51692708324,
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
-    119459, 119820, 120315, 119820, 119012, 119819, 119821, 119821, 119820,
-    119820, 119770, 119820, 119819, 119819
+    119459, 119820, 120315, 119181, 125012, 119819, 119790, 119662, 119820,
+    119820, 119770, 119820, 119819, 119776
   ],
   "shards": [
     [
@@ -139,7 +139,6 @@
       "test/reviewer-ruleset-workflow.test.ts",
       "test/single-project-emit.test.ts",
       "test/skills-publication-recovery.test.ts",
-      "test/version-sync-effect.test.ts",
       "test/yeet-final-check-journal.test.ts",
       "test/yeet-inbox-view.test.ts",
       "test/yeet-packet-issue-lane-record.test.ts",
@@ -172,6 +171,7 @@
       "test/quality-tsgo-git-visibility.test.ts",
       "test/terse-effect.test.ts",
       "test/topo-sort.test.ts",
+      "test/version-sync.test.ts",
       "test/yeet-gate-staleness.test.ts",
       "test/yeet-gh-rest-first.test.ts",
       "test/yeet-pr-wave-notifier.test.ts",
@@ -238,7 +238,6 @@
       "test/permission-notice.test.ts",
       "test/schema-first.test.ts",
       "test/sequence-break.test.ts",
-      "test/version-sync-tsrs-support.test.ts",
       "test/worktree-reap.test.ts",
       "test/worktree-remove-fence.test.ts",
       "test/xdg-adoption.test.ts",
@@ -273,7 +272,6 @@
       "test/schema-idioms-index.test.ts",
       "test/skills-review.test.ts",
       "test/step-git-exec.test.ts",
-      "test/version-sync-yaml-updater.test.ts",
       "test/vitest-bun-serve-shim.test.ts",
       "test/yeet-ack.test.ts",
       "test/yeet-attempt-journal-store.test.ts",
@@ -487,7 +485,6 @@
       "test/test-typecheck-coverage.test.ts",
       "test/tmpfs-reap.test.ts",
       "test/verification-layer1-turbo.test.ts",
-      "test/version-sync-appliers.test.ts",
       "test/vitest-bun-spawn.test.ts",
       "test/workstation-state-xdg.test.ts",
       "test/worktree-command.test.ts",
@@ -863,10 +860,7 @@
     "test/tsconfig-sync.test.ts": 4568,
     "test/turbo-lane-digest.test.ts": 83,
     "test/verification-layer1-turbo.test.ts": 2946,
-    "test/version-sync-appliers.test.ts": 43,
-    "test/version-sync-effect.test.ts": 639,
-    "test/version-sync-tsrs-support.test.ts": 31,
-    "test/version-sync-yaml-updater.test.ts": 159,
+    "test/version-sync.test.ts": 6000,
     "test/vitest-bun-exit-cleanup.test.ts": 1049,
     "test/vitest-bun-glob-shim.test.ts": 33,
     "test/vitest-bun-serve-shim.test.ts": 234,

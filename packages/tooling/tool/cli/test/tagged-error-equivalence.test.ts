@@ -37,11 +37,7 @@ import {
   TsconfigSyncDriftError,
   TsconfigSyncFilterError,
 } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.errors";
-import {
-  NetworkUnavailableError,
-  VersionSyncDriftError,
-  VersionSyncError,
-} from "@beep/repo-cli/commands/VersionSync/VersionSync.errors";
+import { VersionSyncError } from "@beep/repo-cli/commands/VersionSync/VersionSync.errors";
 import {
   WorktreeCommandError,
   WorktreeDirtyError,
@@ -622,35 +618,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(VersionSyncError, first, second, different);
-  });
-  it("compares NetworkUnavailableError by declared fields", () => {
-    const first = NetworkUnavailableError.make({
-      message: "same",
-    });
-    const second = NetworkUnavailableError.make({
-      message: "same",
-    });
-    const different = NetworkUnavailableError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(NetworkUnavailableError, first, second, different);
-  });
-  it("compares VersionSyncDriftError by declared fields", () => {
-    const first = VersionSyncDriftError.make({
-      message: "same",
-      driftCount: 1,
-    });
-    const second = VersionSyncDriftError.make({
-      message: "same",
-      driftCount: 1,
-    });
-    const different = VersionSyncDriftError.make({
-      message: "different",
-      driftCount: 1,
-    });
-
-    expectDeclaredEquivalence(VersionSyncDriftError, first, second, different);
   });
   it("compares WorktreeCommandError by declared fields", () => {
     const first = WorktreeCommandError.make({

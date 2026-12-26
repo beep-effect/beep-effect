@@ -1,4 +1,5 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
+import { Git } from "@beep/git/Git";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   checkBunRuntimeVersion,
@@ -70,6 +71,7 @@ const commandLayer = Layer.mergeAll(
   NodeStdio.layer,
   NodeTerminal.layer,
   FetchHttpClient.layer,
+  Git.layer.pipe(Layer.provide(runtimeLayer)),
   FsUtilsLive.pipe(Layer.provide(runtimeLayer))
 );
 

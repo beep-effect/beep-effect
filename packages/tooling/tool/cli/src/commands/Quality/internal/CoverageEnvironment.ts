@@ -39,7 +39,7 @@ export const coverageNodeVersion = "22.23.4";
  * **Example** (Accept a clearing override)
  *
  * ```ts
- * import { CoverageEnvironment } from "@beep/repo-cli/commands/VersionSync/internal/CoverageEnvironment"
+ * import { CoverageEnvironment } from "@beep/repo-cli/commands/Quality/internal/CoverageEnvironment"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(CoverageEnvironment)({ CI: "true", TERM_PROGRAM: undefined })) // true
@@ -89,7 +89,7 @@ const coverageFastCheckSeed = (): string =>
  *
  * **Example** (Inspect standalone ratchet mode)
  * ```ts
- * import { coverageEnvironment } from "@beep/repo-cli/commands/VersionSync/internal/CoverageEnvironment"
+ * import { coverageEnvironment } from "@beep/repo-cli/commands/Quality/internal/CoverageEnvironment"
  * console.log(coverageEnvironment().VITEST_COVERAGE_RATCHET) // "1"
  * ```
  *

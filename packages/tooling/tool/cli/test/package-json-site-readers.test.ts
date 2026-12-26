@@ -19,7 +19,6 @@ import {
   readRootCatalogs,
   readWorkspacePackageText,
 } from "@beep/repo-cli/test/Quality";
-import { readPackageManagerField, readRootPackageJsonText } from "@beep/repo-cli/test/VersionSync";
 import { it } from "@beep/test-runner";
 import { describe } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
@@ -61,26 +60,6 @@ describe("package.json site readers reject JSONC", () => {
       const root = yield* readRootCatalogs(json);
       deepStrictEqual(root.catalog, { effect: "4.0.0" });
       deepStrictEqual(root.catalogs, {});
-    })
-  );
-
-  it.effect("BunResolver", () =>
-    Effect.gen(function* () {
-      const error = yield* Effect.flip(readPackageManagerField(jsonc));
-      strictEqual(error._tag, "VersionSyncError");
-      const readPackageManagerField1 = yield* readPackageManagerField(json);
-      strictEqual(readPackageManagerField1, "bun@1.3.0");
-      const readPackageManagerField2 = yield* readPackageManagerField("{}");
-      strictEqual(readPackageManagerField2, "");
-    })
-  );
-
-  it.effect("RootCatalog", () =>
-    Effect.gen(function* () {
-      const error = yield* Effect.flip(readRootPackageJsonText(jsonc));
-      strictEqual(error._tag, "VersionSyncError");
-      const manifest = yield* readRootPackageJsonText(json);
-      deepStrictEqual(manifest.catalog, { effect: "4.0.0" });
     })
   );
 
