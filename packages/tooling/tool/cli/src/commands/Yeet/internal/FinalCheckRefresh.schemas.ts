@@ -51,9 +51,7 @@ export type FinalCheckRefreshAllowance = typeof FinalCheckRefreshAllowance.Type;
  * **Details**
  *
  * `own-change-outside-allowlist`: the lane changed code, tests or config after
- * the receipt. `effect-vitest-status-drift`: the lane's net change to the
- * effect-vitest inventory status counts differs between R and F, the
- * take-main-then-`--write` hazard that silently reopens or closes findings.
+ * the receipt.
  * `malformed-receipt`: a receipt file for the head or for the nearest ancestor
  * exists but does not decode (an interrupted write, say), so no older receipt
  * may stand in for it.
@@ -67,7 +65,7 @@ export type FinalCheckRefreshAllowance = typeof FinalCheckRefreshAllowance.Type;
  * ```ts
  * import { FinalCheckRefreshRefusalReason } from "@beep/repo-cli/test/Yeet"
  *
- * console.log(FinalCheckRefreshRefusalReason.is["effect-vitest-status-drift"]("effect-vitest-status-drift")) // true
+ * console.log(FinalCheckRefreshRefusalReason.is["malformed-receipt"]("malformed-receipt")) // true
  * ```
  *
  * @category models
@@ -75,7 +73,6 @@ export type FinalCheckRefreshAllowance = typeof FinalCheckRefreshAllowance.Type;
  */
 export const FinalCheckRefreshRefusalReason = LiteralKit([
   "own-change-outside-allowlist",
-  "effect-vitest-status-drift",
   "ancestor-receipt-not-passing",
   "malformed-receipt",
   "receipt-gate-set-mismatch",
@@ -126,38 +123,6 @@ export class FinalCheckRefreshOwnChange extends S.Opaque<
 ) {}
 
 /**
- * **Details**
- *
- * `atReceipt` is the count at R minus the count at R's merge base with `main`;
- * `atFinal` is the same difference for F. Equal values mean the lane's net
- * contribution to that status survived the main merge unchanged.
- *
- * **Example** (A finding reopened by a re-run)
- *
- * ```ts
- * import { FinalCheckStatusDrift } from "@beep/repo-cli/test/Yeet"
- *
- * const drift = FinalCheckStatusDrift.make({ status: "open", atReceipt: 0, atFinal: 1 })
- * console.log(drift.atFinal - drift.atReceipt) // 1
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class FinalCheckStatusDrift extends S.Opaque<FinalCheckStatusDrift, { readonly brand: unique symbol }>()(
-  S.Struct({
-    status: S.NonEmptyString,
-    atReceipt: S.Finite,
-    atFinal: S.Finite,
-  }).pipe(
-    $I.annoteSchema("FinalCheckStatusDrift", {
-      description:
-        "An effect-vitest status whose lane-owned count differs between the receipt head and the final head.",
-    })
-  )
-) {}
-
-/**
  * What git says about a receipt head R and a final head F, read once and then
  * judged by the pure refresh decision.
  *
@@ -165,16 +130,12 @@ export class FinalCheckStatusDrift extends S.Opaque<FinalCheckStatusDrift, { rea
  *
  * `ownChanges` lists every path in `git diff R F` that main did not bring in:
  * a path absent from `git diff MBR MBF`, or present there with a different
- * lane patch (`MBR..R` against `MBF..F`). `effectVitestStatusDrift` is
- * empty when the effect-vitest inventory is not an own change or its lane
- * status counts held. `effectVitestUnreadable` names a revision whose
- * inventory could not be decoded, which fails closed.
+ * lane patch (`MBR..R` against `MBF..F`).
  *
  * **Example** (Facts for an inventory-only refresh)
  *
  * ```ts
  * import { FINAL_CHECK_GATE_SET_DIGEST, FinalCheckReceipt, FinalCheckRefreshFacts } from "@beep/repo-cli/test/Yeet"
- * import * as O from "effect/Option"
  *
  * const facts = FinalCheckRefreshFacts.make({
  *   receipt: FinalCheckReceipt.make({
@@ -185,8 +146,6 @@ export class FinalCheckStatusDrift extends S.Opaque<FinalCheckStatusDrift, { rea
  *   }),
  *   finalHead: "f".repeat(40),
  *   ownChanges: ["standards/schema-first.inventory.jsonc"],
- *   effectVitestStatusDrift: [],
- *   effectVitestUnreadable: O.none(),
  * })
  * console.log(facts.ownChanges.length) // 1
  * ```
@@ -199,8 +158,6 @@ export class FinalCheckRefreshFacts extends S.Opaque<FinalCheckRefreshFacts, { r
     receipt: FinalCheckReceipt,
     finalHead: S.NonEmptyString,
     ownChanges: S.Array(S.NonEmptyString),
-    effectVitestStatusDrift: S.Array(FinalCheckStatusDrift),
-    effectVitestUnreadable: S.Option(S.NonEmptyString),
   }).pipe(
     $I.annoteSchema("FinalCheckRefreshFacts", {
       description: "Git facts about a receipt head and a later final head, judged by the final-check refresh rule.",

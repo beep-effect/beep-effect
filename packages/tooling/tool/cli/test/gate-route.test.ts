@@ -17,7 +17,7 @@ import * as S from "effect/Schema";
 
 const isGateRouteId = S.is(GateRouteId);
 
-const workerLocal = ["expectation-rewrite", "lint", "effect-vitest-files"] as const;
+const workerLocal = ["expectation-rewrite", "lint"] as const;
 const workerHostedOnly = [
   "repo-sanity",
   "cheap-gates",
@@ -34,7 +34,7 @@ describe("gate route table (D6)", () => {
     expect(HashMap.size(gateRouteTable)).toBe(A.length(GateRouteId.literals));
   });
 
-  it("keeps package-scoped lint, expectation-rewrite and the scoped effect-vitest check local on worker", () => {
+  it("keeps package-scoped lint and expectation-rewrite local on worker", () => {
     expect(A.map(workerLocal, gateRouteFor("worker"))).toStrictEqual(A.map(workerLocal, () => "local"));
   });
 
@@ -77,7 +77,6 @@ describe("worker --force-local routes", () => {
       ["doctest", "Refused"],
       ["fallow", "Refused"],
       ["coverage", "Serial"],
-      ["effect-vitest-files", undefined],
     ]);
     assertNone(workerForcedRefusal("coverage"));
     assertNone(workerForcedRefusal("lint"));

@@ -1433,7 +1433,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:no-tracked-python",
         "lint:holds",
         "lint:schema-first",
-        "lint:effect-vitest",
         "lint:allowlist",
         "goals:doctor",
         "lint:oxlint",
@@ -1471,10 +1470,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
       expect(qualityLaneArgs(lanes, "lint:no-tracked-python")).toEqual(
         expectedTurboArgs("lint:no-tracked-python", ["--summarize"])
-      );
-      // The scan rides the cached root Turbo task (the same one Lint Policy runs), not a direct CLI lane.
-      expect(qualityLaneArgs(lanes, "lint:effect-vitest")).toEqual(
-        expectedTurboArgs("lint:effect-vitest", ["--summarize"])
       );
       expect(qualityLaneArgs(lanes, "quality:catalog-usage")).toEqual(["run", "beep", "quality", "catalog-usage"]);
       expect(qualityLaneArgs(lanes, "lint:oxlint")).toEqual(["run", "lint:oxlint"]);
@@ -4408,7 +4403,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:holds",
         "lint:tsconfig-overlay",
         "lint:package-test-typecheck",
-        "lint:effect-vitest",
         "lint:jsdoc",
         "lint:jsdoc:root",
         "jsdoc:inventory:check",
@@ -4473,7 +4467,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:holds",
         "lint:tsconfig-overlay",
         "lint:package-test-typecheck",
-        "lint:effect-vitest",
         "knowledge:semantic-delta",
         "knowledge:refs-check",
         "lint:comment-law",
@@ -4612,7 +4605,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "lint:jsdoc:root",
           "jsdoc:inventory:check",
           "jsdoc:ratchet:check",
-          "lint:effect-vitest",
           "lint:opaque-roundtrips",
           "lint:markdown-fences",
           "lint:private-home-paths",
@@ -6112,7 +6104,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
       it("routes generated governance metadata to tooling consumers and fails closed on unknown inputs", () => {
         const owners = [owner("repo-cli"), owner("repo-cli-kit"), owner("unrelated")];
-        const inventory = "standards/effect-vitest.inventory.jsonc";
+        const inventory = "standards/fallow.boundaries.generated.jsonc";
         expect(planCoverageAffectedScope(owners, [inventory])).toEqual({
           _tag: "selected",
           packageNames: ["@beep/repo-cli"],
@@ -9985,7 +9977,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it("leaves lint policy subcommands on the existing command tree", () => {
       parseQualityTaskInvocation(["lint", "circular"]).pipe(assertNone);
       parseQualityTaskInvocation(["lint", "deprecated-apis"]).pipe(assertNone);
-      assertNone(parseQualityTaskInvocation(["lint", "effect-vitest"]));
       parseQualityTaskInvocation(["lint", "package-test-imports"]).pipe(assertNone);
       parseQualityTaskInvocation(["lint", "policy"]).pipe(assertNone);
       parseQualityTaskInvocation(["lint", "schema-first"]).pipe(assertNone);

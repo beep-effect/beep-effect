@@ -385,14 +385,6 @@ is the truth; this copy is rendered by hand from it.
 | `docgen` | local | hosted-only | `Heavy / Docgen` |
 | `fallow` | local | hosted-only | `Fallow Advisory Envelopes` |
 | `coverage` | local | hosted-only | `Heavy / Coverage Regression` |
-| `effect-vitest-files` | local | local | part of `Heavy / Lint Policy` |
-
-`effect-vitest-files` is `bun run beep lint effect-vitest --files <path>` (repeatable): the
-effect-vitest pass of Lint Policy over the named files only, compared with their own baseline rows,
-with no repository scan. On `worker`, `yeet final-check` runs it inside the `lint` gate over the
-diff's files in the effect-vitest scope, so a test-file finding shows up before hosted CI instead of
-one hosted round trip later (36 minutes on 2026-11-13). It does not replace the test-file type
-check, which stays with hosted `Heavy / Check` and `Heavy / Lint Policy`.
 
 ### Forced gates on a worker
 
@@ -412,7 +404,7 @@ runs on dankserver on 2026-11-13; a new figure needs a new measured run on that 
 | `coverage` | runs when the affected plan selects the diff's own packages: prebuild, shards and the Turbo graph all at `--concurrency=1`, and final-check names the packages it will measure. Refused when the plan falls back to the whole workspace or cannot be read | repeat run: the prebuild still ran `turbo run build --concurrency=4` and was stopped at 565 s at 2.15 GB (fixed: the prebuild and shard group now follow `--concurrency=1`). No completed forced run yet |
 | `fallow` | refused | repeat run: serial, its first sub-lane `fallow:audit:check` (204 packages) held a 2G-capped scope at its ceiling, 2.15 GB aggregate, until slice pressure passed 15 at 523 s. First run: three abreast reached 3.06 GB and gave no result in 29.5 minutes under a 3 GiB cap |
 | `check` | refused | first run: the `@beep/repo-cli` test type-check's `tsc` held 2.59 GB for one process and gave no result in 30 minutes under a 3 GiB cap |
-| `lint-policy` | refused | owns that test-file type check (2.59 GB, above); the full `lint effect-vitest` scan reached 2.24 GB before a pressure watchdog stopped it |
+| `lint-policy` | refused | owns that test-file type check (2.59 GB, above) |
 | `cheap-gates` | refused | No measured worker budget |
 | `repo-sanity` | refused | No measured worker budget |
 | `docgen` | refused | no measured worker budget |

@@ -130,10 +130,6 @@ const SHARED_TURBO_ARCHIVE_SUFFIX = ".tar.zst";
 
 // worktree-residue holds archive-first worktree retirement manifests, patches, and
 // preserved untracked files: an old archive is often the only remaining copy of that work.
-// turbo and turbo-qualification are owned by the shared-turbo-cache and
-// qualification-views classes, which evict inside them; codex-security is the Codex
-// security runtime's state directory; effect-vitest-canon and boolean-creep hold
-// evidence cited by open goal packets. None of them may ever be reaped whole.
 const DurableBeepCacheName = LiteralKit([
   "handoffs",
   "head-install",
@@ -142,10 +138,14 @@ const DurableBeepCacheName = LiteralKit([
   "turbo",
   "turbo-qualification",
   "codex-security",
-  "effect-vitest-canon",
   "boolean-creep",
   "rsc",
-]);
+]).pipe(
+  $I.annoteSchema("DurableBeepCacheName", {
+    description:
+      "Cache directories never reaped whole: turbo and turbo-qualification are owned by classes that evict inside them, codex-security is runtime state and boolean-creep holds evidence that open goal packets cite.",
+  })
+);
 const isDurableBeepCacheName = S.is(DurableBeepCacheName);
 const ProcPidName = S.String.check(S.isPattern(/^[0-9]+$/u));
 const isProcPidName = S.is(ProcPidName);

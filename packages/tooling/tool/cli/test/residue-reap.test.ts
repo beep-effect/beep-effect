@@ -1357,7 +1357,7 @@ it.layer(ResidueReapTestLayer, { timeout: "30 seconds" })("residue reap", (it) =
             expect(A.some(escaped.warnings, Str.includes(outside))).toBe(true);
 
             const beepCacheRoot = path.dirname(fixture.cacheRoot);
-            const durable = ["turbo", "turbo-qualification", "codex-security", "effect-vitest-canon", "boolean-creep"];
+            const durable = ["turbo", "turbo-qualification", "codex-security", "boolean-creep"];
             yield* Effect.forEach(
               durable,
               (name) => fs.makeDirectory(path.join(beepCacheRoot, name), { recursive: true }),

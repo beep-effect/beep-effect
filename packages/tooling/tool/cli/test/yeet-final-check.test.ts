@@ -617,15 +617,13 @@ describe("routeFinalCheckStepsForProfile", () => {
   });
 
   it("keeps the whole plan on workstation, test files included", () => {
-    const changed = ["packages/a/test/a.test.ts"];
-    const withTests = planFinalCheckSteps("/repo", BASE, changed);
+    const withTests = planFinalCheckSteps("/repo", BASE, ["packages/a/test/a.test.ts"]);
     expect(routeFinalCheckStepsForProfile({ planned, profile: "workstation", forceLocal: false })).toEqual(planned);
     expect(
       routeFinalCheckStepsForProfile({
         planned: withTests,
         profile: "workstation",
         forceLocal: true,
-        changedFiles: changed,
       })
     ).toEqual(withTests);
   });
@@ -644,58 +642,6 @@ describe("routeFinalCheckStepsForProfile", () => {
     expect(coverageArgs).toEqual([["run", "coverage", "--affected", "--concurrency=1"]]);
     expect(sanityArgs).toEqual([]);
     expect(untouched).toEqual(A.filter(planned, (entry) => !A.contains(["coverage", "repo-sanity"], entry.gate)));
-  });
-
-  // Lint Policy is hosted-only on worker; its effect-vitest pass costs one parse per file, so the
-  // worker's lint gate runs it over the diff's files in the effect-vitest scope.
-  it("adds the scoped effect-vitest check after the lint steps on worker", () => {
-    const changed = [
-      "packages/a/src/a.ts",
-      "packages/a/test/a.test.ts",
-      "packages/a/test/support/fixture.ts",
-      "goals/x.md",
-    ];
-    const routed = routeFinalCheckStepsForProfile({
-      planned: planFinalCheckSteps("/repo", BASE, changed),
-      profile: "worker",
-      forceLocal: false,
-      changedFiles: changed,
-    });
-    const labels = A.map(
-      A.filter(routed, (entry) => entry.gate === "lint"),
-      (entry) => entry.step.label
-    );
-    expect(labels).toEqual([
-      "final-check:lint",
-      "final-check:lint:changed-files",
-      "final-check:lint:effect-vitest-files",
-    ]);
-    const scoped = O.getOrThrow(
-      A.findFirst(routed, (entry) => entry.step.label === "final-check:lint:effect-vitest-files")
-    );
-    expect(scoped.step.args).toEqual([
-      "run",
-      "beep",
-      "lint",
-      "effect-vitest",
-      "--files",
-      "packages/a/test/a.test.ts",
-      "--files",
-      "packages/a/test/support/fixture.ts",
-    ]);
-    expect(scoped.hostedContext).toContain("Heavy / Lint Policy");
-    const untested = ["packages/a/src/a.ts"];
-    expect(
-      A.some(
-        routeFinalCheckStepsForProfile({
-          planned: planFinalCheckSteps("/repo", BASE, untested),
-          profile: "worker",
-          forceLocal: false,
-          changedFiles: untested,
-        }),
-        (entry) => entry.step.label === "final-check:lint:effect-vitest-files"
-      )
-    ).toBe(false);
   });
 });
 

@@ -147,7 +147,6 @@
     "jsdoc:inventory:check": "bun run beep quality jsdoc-inventory --output-json .beep/ci/jsdoc-documentation.inventory.jsonc --output-markdown .beep/ci/jsdoc-documentation.inventory.md",
     "lint:tsconfig-overlay": "bun run beep lint tsconfig-overlay",
     "lint:package-test-typecheck": "bun run beep lint package-test-typecheck",
-    "lint:effect-vitest": "bun run beep lint effect-vitest",
     "lint:opaque-roundtrips": "bun run beep lint opaque-roundtrips",
     "jsdoc:ratchet:check": "bun run beep quality jsdoc-ratchet --inventory .beep/ci/jsdoc-documentation.inventory.jsonc",
     "lint:circular": "bun run beep lint circular",

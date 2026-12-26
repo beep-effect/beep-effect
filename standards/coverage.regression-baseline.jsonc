@@ -12646,18 +12646,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Lint/EffectVitest.ts": {
-          "lines": 50,
-          "statements": 50,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Lint/IdentityRegistry.ts": {
           "lines": 94.69,
           "statements": 94.07,
@@ -12944,78 +12932,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectVitestDetectors.ts": {
-          "lines": 99.24,
-          "statements": 97.89,
-          "branches": 95.6,
-          "functions": 98.2,
-          "uncovered": {
-            "lines": 5,
-            "statements": 16,
-            "branches": 29,
-            "functions": 4
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectVitestPolicy.ts": {
-          "lines": 95.65,
-          "statements": 96.15,
-          "branches": 100,
-          "functions": 91.66,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectVitestPrimitives.ts": {
-          "lines": 85.71,
-          "statements": 87.5,
-          "branches": 100,
-          "functions": 80,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectVitestScan.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectVitestStore.ts": {
-          "lines": 83.63,
-          "statements": 84.37,
-          "branches": 100,
-          "functions": 61.53,
-          "uncovered": {
-            "lines": 9,
-            "statements": 10,
-            "branches": 0,
-            "functions": 10
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectVitestSyntax.ts": {
-          "lines": 97.96,
-          "statements": 96.47,
-          "branches": 91.66,
-          "functions": 95.79,
-          "uncovered": {
-            "lines": 9,
-            "statements": 19,
-            "branches": 27,
-            "functions": 5
           }
         },
         "packages/tooling/tool/cli/src/commands/Lint/internal/LintPackage.ts": {
