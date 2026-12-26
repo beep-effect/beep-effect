@@ -4,6 +4,9 @@ name: Fleet Lane Probe
 # runner label. The default, beep-fleet-heavy, is the Alchemy fleet's heavy
 # pool; the probe proves toolbelt parity and cold-start cost on an ephemeral
 # worker and doubles as a fleet health probe.
+#
+# The fleet takes this workflow from main only. A fleet job of a run on another
+# branch would wait without end, so such a run skips its job.
 
 on:
   workflow_dispatch:
@@ -25,6 +28,7 @@ permissions:
 jobs:
   lane-probe:
     name: Lane Probe (${{ inputs.lane }})
+    if: github.ref == 'refs/heads/main' || !startsWith(inputs.target_label, 'beep-fleet')
     runs-on: ${{ inputs.target_label }}
     timeout-minutes: 7
     env:
