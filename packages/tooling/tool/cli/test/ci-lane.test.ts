@@ -1859,7 +1859,7 @@ describe("ciLaneStepsForTesting", () => {
     const relevant = new RegExp(row ?? "", "u");
     for (const path of [
       ".claude/skills/explore/SKILL.md",
-      ".claude/skills/yeet/references/gh-rest.md",
+      ".claude/skills/orchestrate/HANDOFF.template.md",
       // The mirror is a tracked symlink: a retargeted or deleted mirror shows as the bare path.
       ".agents/skills",
       "packages/tooling/library/ai-sync/src/schemas.ts",

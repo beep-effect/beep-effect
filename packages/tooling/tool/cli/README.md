@@ -249,36 +249,26 @@ order. Lock contention, write failures, retention, and mixed-version traffic can
 leave incomplete observed chains. This is not a complete audit log or a bound
 on bytes contributed by unknown rows or older writers.
 
-### `yeet`
+### `push` and `pr`
 
-Run the canonical End-to-End Green operator path: deterministic repair, full
-local proof, reviewed commit, push, hosted PR check monitoring, and merge
-readiness.
+Push a branch, open its pull request, answer the review and merge it. CI checks
+the pull request, so no local proof comes first.
 
 ```bash
-bun run beep yeet repair
-bun run beep yeet verify
-bun run beep yeet publish --message "type(scope): summary"
-bun run beep yeet monitor
+bun run beep push
+bun run beep pr open --title "type(scope): summary" --body-file <file>
+bun run beep pr threads <n>
+bun run beep pr reply --from <file>
+bun run beep pr merge <n> --head <sha>
 ```
 
-`repair` runs deterministic write steps: changed-file lint fixes, local docgen,
-and affected feedback. Affected test feedback is scoped to the unit lane;
-integration stays in the full proof. `verify` runs the canonical full
-local `quality github-checks pre-push` proof without
-duplicate affected feedback first. `publish` requires reviewed staged changes,
-commits them, runs the same `pre-push` proof against the new local commit, and
-pushes only after that proof passes. `monitor` watches hosted PR checks for the
-current branch. Bare `yeet --message ...` remains a publish alias.
+`pr merge` prints every reason that holds the merge and changes nothing while one
+is left. The steps are in [the yeet skill](../../../../.claude/skills/yeet/SKILL.md).
 
-Use `--plan --json` on any mode to inspect the planned steps without running
-them. `publish --fast --monitor` is an explicit PR-branch-only exception for
-cases where hosted PR checks replace the local full pre-push wait; the normal
-`publish --message` path remains the default. `bun run audit:github pre-push`
-remains the named full local fallback for secrets, security, SAST, and
-manual proof outside Yeet. If Yeet passes locally but the PR fails in GitHub
-Actions, treat that as a Yeet/quality parity bug or environment drift unless
-the failure is clearly an external outage.
+### `yeet`
+
+The older command for the same path. `merge-gate`, `merge`, `open`, `ready` and
+`reply` run the `pr` commands; `publish` and `gh` have ended and name what to use.
 
 ### `ci`
 

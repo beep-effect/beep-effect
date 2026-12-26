@@ -24,7 +24,6 @@ import * as Flag from "effect/cli/Flag";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import { flow, pipe } from "effect/Function";
 import * as Match from "effect/Match";
 import * as Path from "effect/Path";
@@ -33,6 +32,7 @@ import * as Str from "effect/String";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { processStartIdentityForPid } from "../../internal/repo-run/ProcessIdentity.ts";
 import { runRepoCommandCapture } from "../../internal/repo-run/RepoRun.executor.ts";
+import { layerPrGithub } from "../Pr/internal/MergeRead.ts";
 import { WorktreeRemovalServiceLive } from "../Worktree/Worktree.service.ts";
 import { yeetGhCommand } from "./Gh.command.ts";
 import { writeYeetAckReceipt, YeetAckObservedResolution, YeetAckReceipt } from "./internal/Ack.ts";
@@ -42,6 +42,15 @@ import { runYeetFinalCheck } from "./internal/FinalCheck.ts";
 import { GateTableCommandOptions, runYeetGateTable } from "./internal/GateTable.ts";
 import { validateProofJobDetach } from "./internal/Guards.ts";
 import { runYeet } from "./internal/Handler.ts";
+import {
+  handOverMerge,
+  handOverMergeGate,
+  handOverOpen,
+  handOverReady,
+  handOverReply,
+  PUBLISH_ENDED,
+  refuseEnded,
+} from "./internal/HandOver.ts";
 import { YeetInboxSeverity, yeetProofJobRowId } from "./internal/Inbox.ts";
 import { runYeetInboxAck, runYeetInboxAppend, runYeetInboxList } from "./internal/InboxPorcelain.ts";
 import { renderYeetPrWaveLine } from "./internal/InboxView.ts";
@@ -49,21 +58,12 @@ import { MergeGateCommandOptions, runYeetMergeGate } from "./internal/MergeGate.
 import { YEET_SETTLE_TIMEOUT_DEFAULT_MILLIS, YeetUntilReadyPolicy } from "./internal/MonitorPolicy.ts";
 import { YeetOpenReady } from "./internal/OpenReady.ts";
 import { DEFAULT_YEET_PACKET_DIR, YeetPullRequestOpenMode, yeetRequestedOpenMode } from "./internal/Planner.schemas.ts";
-import {
-  YeetProofTier,
-  YeetPublishOwnRouteFlags,
-  YeetPublishPostureInput,
-  yeetPublishKeepsOwnRoute,
-  yeetPublishPostureFor,
-  yeetWorkerPublishBody,
-} from "./internal/Planner.ts";
+import { YeetProofTier } from "./internal/Planner.ts";
 import {
   rejectYeetUntilEventPairing,
   rejectYeetUntilReadyPairing,
-  runYeetMerge,
   runYeetMergeLoop,
   runYeetReplyInit,
-  runYeetReplyPass,
   runYeetSweep,
   runYeetWatchLoop,
 } from "./internal/Porcelain.ts";
@@ -91,12 +91,12 @@ import {
   reportProofJobCommand,
   submitProofJobReusingReadyMonitor,
 } from "./internal/ProofJobLauncher.ts";
-import { runYeetReady, yeetOpenReadyHooks } from "./internal/ReadyGate.ts";
+import { yeetOpenReadyHooks } from "./internal/ReadyGate.ts";
 import { PositiveInt, ResumeOptions } from "./internal/Resume.schemas.ts";
 import { parsePrRef, runYeetResume } from "./internal/Resume.ts";
 import { runYeetSiblings, SiblingsCommandOptions } from "./internal/Siblings.ts";
 import { YeetCommandError } from "./Yeet.errors.ts";
-import { YeetReadyOptions, YeetRunOptions } from "./Yeet.schemas.ts";
+import { YeetRunOptions } from "./Yeet.schemas.ts";
 import type { GitCommandErrorAdapter } from "../../internal/repo-run/GitExec.ts";
 import type { YeetRunMode } from "./internal/Planner.schemas.ts";
 import type { ProofJobLauncherShape } from "./internal/ProofJobLauncher.ts";
@@ -806,21 +806,6 @@ const runYeetMode = (mode: YeetRunMode, options: SharedOptionsInput & { readonly
   ).pipe(Effect.asVoid, Effect.provideService(YeetOpenReady, yeetOpenReadyHooks()));
 };
 
-const writeSynthesizedWorkerBody = Effect.fnUntraced(function* (message: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const file = yield* fs
-    .makeTempFileScoped({ prefix: "yeet-worker-body-", suffix: ".md" })
-    .pipe(Effect.mapError(YeetCommandError.new("yeet publish could not write the synthesized PR body.")));
-  yield* fs
-    .writeFileString(file, yeetWorkerPublishBody(message))
-    .pipe(Effect.mapError(YeetCommandError.new("yeet publish could not write the synthesized PR body.")));
-  return file;
-});
-
-// An explicit --body-file wins; otherwise the redirected publish synthesizes one.
-const workerPublishBodyFile = (bodyFile: string, message: string) =>
-  Str.isNonEmpty(Str.trim(bodyFile)) ? Effect.succeed(bodyFile) : writeSynthesizedWorkerBody(message);
-
 type MonitorChoice = Omit<SharedOptionsInput, "monitor" | "noMonitor"> & { readonly monitor: O.Option<boolean> };
 
 const monitorOptions = (monitor: O.Option<boolean>) => ({
@@ -828,59 +813,7 @@ const monitorOptions = (monitor: O.Option<boolean>) => ({
   noMonitor: O.contains(monitor, false),
 });
 
-// `yeet publish` on a worker compute profile takes the `yeet open` posture
-// (goal compute-profile-gate-routing P1): the cheap gates it would run are
-// hosted-only there, so it pushes the committed HEAD and lets hosted CI prove
-// them. `--force-local` and the commit-reusing flags keep the local publish.
-const runYeetPublish = Effect.fnUntraced(function* ({
-  draft,
-  monitor,
-  ...flags
-}: MonitorChoice & { readonly message: string; readonly draft: boolean }) {
-  const options = {
-    ...flags,
-    ...monitorOptions(monitor),
-    openAs: yeetRequestedOpenMode({ draft, hostedOnlyProof: false }),
-  };
-  const shared = SharedOptions.make(options);
-  const profile = yield* readYeetComputeProfile("yeet publish");
-  const posture = yeetPublishPostureFor(
-    YeetPublishPostureInput.make({
-      profile,
-      mode: "publish",
-      forceLocal: shared.forceLocal,
-      keepsOwnRoute: yeetPublishKeepsOwnRoute(
-        YeetPublishOwnRouteFlags.make({
-          detach: shared.detach,
-          proveFirst: shared.proveFirst,
-          pushOnly: shared.pushOnly,
-          reuseVerified: shared.reuseVerified,
-          amend: shared.amend,
-          noEdit: shared.noEdit,
-          stagedOnly: shared.stagedOnly,
-        })
-      ),
-    })
-  );
-  if (posture === "publish") return yield* runYeetMode("publish", options);
-  yield* Console.log(
-    "[yeet] compute-profile=worker: publish takes the yeet open posture (push the committed HEAD, draft PR admitted to heavy, no local proof; hosted CI is the proof, then yeet ready flips it). Pass --force-local to run the local publish."
-  );
-  const bodyFile = yield* workerPublishBodyFile(shared.bodyFile, options.message);
-  return yield* runYeetMode("publish", {
-    ...options,
-    bodyFile,
-    hostedProof: true,
-    openAs: yeetRequestedOpenMode({ draft, hostedOnlyProof: true }),
-    pr: true,
-    trustPushedHead: true,
-  });
-}, Effect.scoped);
-
-// `yeet open` pushes the committed HEAD with no cheap gate. On a worker
-// compute profile the final-check gates are hosted-only, so it opens ready with
-// the label that holds its merge; everywhere else on the head's receipt.
-const runYeetOpen = Effect.fnUntraced(function* ({
+const openStackLayer = Effect.fnUntraced(function* ({
   draft,
   monitor,
   title,
@@ -1217,19 +1150,20 @@ const yeetRepairCommand = Command.make("repair", { ...sharedFlags, ...detachedFl
   runYeetMode("repair", options)
 ).pipe(Command.withDescription("Run deterministic fixers and artifact generators, then affected feedback"));
 
-const yeetPublishCommand = Command.make("publish", publishFlags, ({ stateRoot, ...options }) =>
-  provideYeetStateRoot(runYeetPublish(options), stateRoot)
-).pipe(
-  Command.withDescription(
-    "Commit reviewed staged changes, run cheap-gates, push, open the PR ready for review (needs the head's passing final-check receipt; --draft opens a cheap-tier draft instead), and submit the detached readiness monitor; --no-monitor starts no monitor"
-  )
+const yeetPublishCommand = Command.make("publish", publishFlags, () => refuseEnded(PUBLISH_ENDED)).pipe(
+  Command.withDescription(PUBLISH_ENDED)
 );
 
-const yeetOpenCommand = Command.make("open", openFlags, ({ stateRoot, ...options }) =>
-  provideYeetStateRoot(runYeetOpen(options), stateRoot)
+const yeetOpenCommand = Command.make(
+  "open",
+  openFlags,
+  Effect.fnUntraced(function* ({ stateRoot, ...options }) {
+    if (O.isNone(options.stackOn)) return yield* handOverOpen(options);
+    return yield* provideYeetStateRoot(openStackLayer(options), stateRoot);
+  })
 ).pipe(
   Command.withDescription(
-    "Push the committed HEAD and open (or reuse) its PR ready for review with a provenance footer and a detached readiness monitor, running no cheap gate. Needs the head's passing final-check receipt, where each gate this machine could not run is a recorded --skip; --draft opens a cheap-tier draft instead; --no-monitor starts no monitor"
+    "Runs `beep pr open` with --title and --body-file. With --stack-on it pushes the committed HEAD and opens a stack layer, on the head's passing final-check receipt"
   )
 );
 
@@ -1393,8 +1327,16 @@ const yeetSweepCommand = Command.make("sweep", sweepFlags, (options) => runYeetS
   Command.provide(WorktreeRemovalServiceLive)
 );
 
-const yeetMergeCommand = Command.make("merge", porcelainFlags, (options) => runYeetMerge(options)).pipe(
-  Command.withDescription("Squash-merge this branch's pull request, confirm MERGED, then sweep the clone")
+const yeetMergeCommand = Command.make("merge", porcelainFlags, (options) =>
+  Effect.andThen(
+    handOverMerge(),
+    runYeetSweep({ ...options, branch: "", json: false, lane: O.none(), plan: false, retire: false })
+  )
+).pipe(
+  Command.withDescription(
+    "Runs `beep pr merge` on this branch's pull request at the local HEAD, then sweeps the clone"
+  ),
+  Command.provide(WorktreeRemovalServiceLive)
 );
 
 const mergeGatePrArgument = Argument.Int("pr").pipe(Argument.withDescription("Pull request number to gate"));
@@ -1442,10 +1384,15 @@ const yeetMergeGateCommand = Command.make(
     dryRun: mergeGateDryRunFlag,
     alone: mergeGateAloneFlag,
   },
-  flow(MergeGateCommandOptions.make, runYeetMergeGate)
+  Effect.fnUntraced(function* (options) {
+    const oldGate = runYeetMergeGate(MergeGateCommandOptions.make(options));
+    if (options.relaxed || options.forceWindow || options.alone) return yield* oldGate;
+    return yield* handOverMergeGate(options, oldGate);
+  })
 ).pipe(
+  Command.provide(() => layerPrGithub(process.cwd())),
   Command.withDescription(
-    "Orchestrator merge gate: re-verify one PR at a pinned head (required checks, attributed tolerances, 20-minute review window, re-read threads, the predicted squash message under the repo's commitlint) and squash-merge it; --relaxed is the S11 merge over attributed reds"
+    "Runs `beep pr merge`. A stack, --relaxed (the S11 merge over attributed reds), --force-window and a required beep-reviewer still go through the old gate"
   )
 );
 
@@ -1483,9 +1430,14 @@ const replyInitFlag = Flag.Boolean("init").pipe(
   Flag.withDescription("Write an empty reply-drafts.json for this branch's pull request and post nothing")
 );
 
-const yeetReplyCommand = Command.make("reply", { ...porcelainFlags, init: replyInitFlag }, ({ init, ...options }) =>
-  init ? runYeetReplyInit(options) : runYeetReplyPass(options)
-).pipe(Command.withDescription("Post and resolve the drafted review-thread replies for this branch's pull request"));
+const yeetReplyCommand = Command.make(
+  "reply",
+  { ...porcelainFlags, init: replyInitFlag },
+  Effect.fnUntraced(function* ({ init, ...options }) {
+    if (init) return yield* runYeetReplyInit(options);
+    return yield* handOverReply(options.packetDir);
+  })
+).pipe(Command.withDescription("Runs `beep pr reply` with the reply-drafts.json of this checkout"));
 
 const readyInheritedFlag = Flag.String("inherited").pipe(
   Flag.atMost(16),
@@ -1494,13 +1446,9 @@ const readyInheritedFlag = Flag.String("inherited").pipe(
   )
 );
 
-const yeetReadyCommand = Command.make("ready", { ...porcelainFlags, inherited: readyInheritedFlag }, (options) =>
-  runYeetReady(YeetReadyOptions.make(options))
-).pipe(
-  Command.withDescription(
-    "Flip this branch's draft pull request to ready once its head has a passing yeet final-check receipt, every review thread is answered, and no required check is red; under S11, --inherited attributes a required red inherited from main and records it in the PR body first"
-  )
-);
+const yeetReadyCommand = Command.make("ready", { ...porcelainFlags, inherited: readyInheritedFlag }, ({ inherited }) =>
+  handOverReady(inherited)
+).pipe(Command.withDescription("Runs `beep pr ready` on this branch's pull request"));
 
 const finalCheckGatesFlag = Flag.String("gates").pipe(
   Flag.atMost(16),
@@ -1641,10 +1589,8 @@ const yeetInboxCommand = Command.make("inbox", inboxListFlags, runYeetInboxList)
  * @category cli-commands
  * @since 0.0.0
  */
-export const yeetCommand = Command.make("yeet", publishFlags, ({ stateRoot, ...options }) =>
-  provideYeetStateRoot(runYeetPublish(options), stateRoot)
-).pipe(
-  Command.withDescription("Repair, verify, or publish repository work with canonical quality proof"),
+export const yeetCommand = Command.make("yeet", publishFlags, () => refuseEnded(PUBLISH_ENDED)).pipe(
+  Command.withDescription("The old pull request commands. `beep push` and `beep pr` replace them"),
   Command.withSubcommands([
     yeetVerifyCommand,
     yeetRepairCommand,

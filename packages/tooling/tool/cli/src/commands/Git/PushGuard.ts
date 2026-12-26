@@ -704,7 +704,7 @@ const why =
   "`main` is PR-only (CLAUDE.md, Quality Operator), and force pushes and tag pushes are the operator's; he runs such a push himself when he asks for it. Only a checkout of `beep-effect-private` takes a push to `main`, with `git push origin main` as the whole command.";
 
 const instead =
-  "Push the lane's own branch instead (`git push -u origin <branch>`, or `bun run beep yeet publish`), and let the merge gate land it.";
+  "Push the lane's own branch instead (`git push -u origin <branch>`, or `bun run beep push`), and let the merge gate land it.";
 
 const pushRefusal = (push: GitPush, branch: O.Option<string>): O.Option<string> => {
   const { options } = parts(push.args);

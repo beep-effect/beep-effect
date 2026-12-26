@@ -89,8 +89,6 @@ import type {
 
 const runYeetCommand = Command.runWith(yeetCommand, { version: "0.0.0" });
 
-// Pinned compute profiles: a 7 GiB cgroup ceiling resolves to worker, an
-// unconstrained 125 GiB host to workstation.
 const WIRING_GIB = 1024 ** 3;
 const profileProbeWithCeiling = (constrainedGib: number) =>
   makeComputeProfileProbe({
@@ -98,9 +96,7 @@ const profileProbeWithCeiling = (constrainedGib: number) =>
     totalMemoryBytes: () => 125 * WIRING_GIB,
     residentBytes: () => 0,
   });
-const workerProfileProbe = profileProbeWithCeiling(7);
 const workstationProfileProbe = profileProbeWithCeiling(0);
-const WORKER_REDIRECT_PREFIX = "[yeet] compute-profile=worker: publish takes the yeet open posture";
 
 const commandTestLayer = Layer.provideMerge(
   Git.layer,
@@ -266,7 +262,7 @@ describe("yeet merge-loop command wiring", () => {
         yield* Effect.addFinalizer(() => Effect.sync(() => process.chdir(originalCwd)));
         yield* Effect.sync(() => process.chdir(root));
         yield* Effect.forEach(
-          [["monitor", "--until-ready"], ["ready"], ["merge"], ["reply"], ["reply", "--init"], ["final-check"]],
+          [["monitor", "--until-ready"], ["reply", "--init"], ["final-check"]],
           (args) =>
             runYeetCommand(args).pipe(
               Effect.result,
@@ -284,7 +280,7 @@ describe("yeet merge-loop command wiring", () => {
     );
 
     it.effect(
-      "writes the drafts file for reply --init, and only reads it for reply",
+      "writes the drafts file for reply --init",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const root = yield* temporaryWorkingDirectory;
@@ -296,18 +292,12 @@ describe("yeet merge-loop command wiring", () => {
             ? { body: [restPullRequest({ number: 558, head: { ref: "feat/reply-init", sha: "abc1234def" } })] }
             : undefined
         );
-        const reply = (args: ReadonlyArray<string>) =>
-          runYeetCommand(["reply", ...args]).pipe(
-            Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})),
-            github.provide
-          );
-
-        const missing = yield* Effect.flip(reply([]));
-        yield* reply(["--init"]);
+        yield* runYeetCommand(["reply", "--init"]).pipe(
+          Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})),
+          github.provide
+        );
         const written = yield* fs.readFileString(`${root}/.beep/yeet/reply-drafts.json`);
 
-        expect(missing).toMatchObject({ _tag: "YeetCommandError" });
-        assertInclude(missing.message, "No reply drafts at");
         assertInclude(written, "yeet-reply-drafts/v1");
         assertInclude(written, "558");
       })
@@ -335,7 +325,7 @@ describe("yeet merge-loop command wiring", () => {
   });
 
   it.layer(commandTestLayer, { timeout: "30 seconds" })((it) => {
-    it.effect("dispatches the top-level publish and repair planners", () =>
+    it.effect("dispatches the planners of the commands that stay", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const root = yield* temporaryWorkingDirectory;
@@ -398,10 +388,7 @@ describe("yeet merge-loop command wiring", () => {
           line === "yeet plan" || (S.is(S.String)(line) && Str.startsWith("[yeet] sweep ")(line));
         yield* Effect.forEach(
           [
-            ["--plan"],
-            ["--plan", "--state-root", "/tmp/yeet-command-wiring-state"],
             ["monitor", "--plan", "--state-root", "/tmp/yeet-command-wiring-state"],
-            ["open", "--plan"],
             ["repair", "--plan"],
             ["status", "--plan"],
             ["sweep", "--plan"],
@@ -416,56 +403,6 @@ describe("yeet merge-loop command wiring", () => {
           Effect.provideServiceEffect(Git, Git.make),
           provideSpawner(spawner),
           Effect.provideService(ComputeProfileProbe, workstationProfileProbe)
-        );
-        yield* Effect.forEach(
-          [
-            { command: ["open"], flags: [], planned: "monitor:until-ready:submit" },
-            { command: ["open"], flags: ["--monitor"], planned: "monitor:pr-checks:watch" },
-            { command: ["open"], flags: ["--no-monitor"], planned: "" },
-            { command: ["publish"], flags: [], planned: "monitor:until-ready:submit" },
-            { command: ["publish"], flags: ["--monitor"], planned: "monitor:pr-checks:watch" },
-            { command: ["publish"], flags: ["--no-monitor"], planned: "" },
-            { command: [], flags: ["--no-monitor"], planned: "" },
-          ],
-          Effect.fnUntraced(function* ({ command, flags, planned }) {
-            const lines = yield* linesOf([...command, "--plan", ...flags]);
-            const text = A.join(A.map(lines, String), "\n");
-            expect(text).toContain("publish:pr-create");
-            expect(
-              A.filter(["monitor:until-ready:submit", "monitor:pr-checks:watch"], (label) => Str.includes(label)(text))
-            ).toEqual(A.filter([planned], Str.isNonEmpty));
-          }),
-          { discard: true, concurrency: 1 }
-        ).pipe(
-          Effect.provideServiceEffect(Git, Git.make),
-          provideSpawner(spawner),
-          Effect.provideService(ComputeProfileProbe, workstationProfileProbe)
-        );
-        // compute-profile-gate-routing P1: on a worker a plain publish takes the
-        // yeet open posture, synthesizing a PR body unless --body-file names one.
-        yield* fs.writeFileString(`${root}/worker-body.md`, "operator body\n");
-        yield* Effect.forEach(
-          [
-            ["--plan", "--message", "feat: worker publish"],
-            ["--plan", "--body-file", `${root}/worker-body.md`],
-            ["--plan", "--force-local"],
-            ["--plan", "--no-monitor"],
-          ],
-          Effect.fnUntraced(function* (args) {
-            const lines = yield* linesOf(args);
-            expect(Str.includes("monitor:until-ready:submit")(A.join(A.map(lines, String), "\n"))).toBe(
-              !A.contains(args, "--no-monitor")
-            );
-            expect(A.some(lines, isPlanLine)).toBe(true);
-            expect(A.some(lines, (line) => S.is(S.String)(line) && Str.startsWith(WORKER_REDIRECT_PREFIX)(line))).toBe(
-              !A.contains(args, "--force-local")
-            );
-          }),
-          { discard: true, concurrency: 1 }
-        ).pipe(
-          Effect.provideServiceEffect(Git, Git.make),
-          provideSpawner(spawner),
-          Effect.provideService(ComputeProfileProbe, workerProfileProbe)
         );
       }).pipe(
         Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})),
@@ -713,24 +650,6 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("yeet push-first publish p
     );
     expect(stepIds(proveFirst)).toContain("full:01-pre-push");
   });
-
-  it.effect("parses --no-pr and --prove-first, and rejects the removed --fast and --start-pr-early", () =>
-    Effect.gen(function* () {
-      // `--detach --plan` is refused by the handler after parsing, so reaching
-      // that refusal proves the flags before it parsed.
-      for (const flag of ["--no-pr", "--prove-first"]) {
-        const pipe12 = yield* runYeetCommand(["publish", flag, "--detach", "--plan"]).pipe(Effect.flip);
-        expect(pipe12).toMatchObject({
-          _tag: "YeetCommandError",
-          message: "--detach cannot be combined with --plan.",
-        });
-      }
-      for (const flag of ["--fast", "--start-pr-early"]) {
-        const error = yield* runYeetCommand(["publish", flag, "--detach", "--plan"]).pipe(Effect.flip);
-        expect(error._tag).not.toBe("YeetCommandError");
-      }
-    })
-  );
 
   it("registers the ready subcommand", () => {
     expect(subcommandNames).toContain("ready");
@@ -1000,7 +919,7 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("detached proof job comman
     ]);
     expect(O.getOrThrow(A.findFirst(children, (command) => command.name === "finalize")).unlisted).toBe(true);
   });
-  for (const name of ["verify", "publish", "closeout", "monitor", "repair"]) {
+  for (const name of ["verify", "closeout", "monitor", "repair"]) {
     it.effect(`registers --detach on ${name} and rejects --plan before planning`, () =>
       runYeetCommand([name, "--detach", "--plan"]).pipe(
         Effect.flip,

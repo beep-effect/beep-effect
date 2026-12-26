@@ -67,7 +67,7 @@ a YubiKey-gated `sudo`, a sign-in. Agents decide everything else.
 
 List each PR this role merges, with its URL, head SHA and owner, for the
 successor to watch with `watch_pull_request`. When a watch update shows the
-gate is met, the orchestrator runs `bun run beep yeet merge-gate <pr> <sha>`
+gate is met, the orchestrator runs `bun run beep pr merge <pr> --head <sha>`
 directly. Record one-time wake deadlines and task IDs, detached non-merge
 job IDs and worker launch arguments (pins and `clientRequestId`).
 Keep private paths and IDs out of git.

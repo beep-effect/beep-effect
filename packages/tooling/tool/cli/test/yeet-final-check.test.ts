@@ -626,7 +626,8 @@ describe("routeFinalCheckStepsForProfile", () => {
 });
 
 describe("forced final-check on a worker", () => {
-  const PUSH_ROUTE = "push with `bun run beep yeet open --body-file <md>` and let hosted CI prove it";
+  const PUSH_ROUTE =
+    "push with `bun run beep push`, then `bun run beep pr open --title <title> --body-file <md>` and let hosted CI prove it";
   const selected = CoverageSelectedScope.make({ packageNames: ["@beep/types", "@beep/utils"] });
   const full = CoverageFullScope.make({ reasons: ["package.json changed"] });
   const forcedRouting = (coverageScope?: O.Option<CoverageAffectedScope>) => ({

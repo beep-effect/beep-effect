@@ -125,8 +125,6 @@ const ApprovedClaudeRepoBashPermission = LiteralKit([
   "Bash(gh pr list:*)",
   "Bash(gh run list:*)",
   "Bash(gh run view:*)",
-  "Bash(bun run beep yeet status:*)",
-  "Bash(bun run beep yeet verify:*)",
   "Bash(bun run beep quality dev:*)",
   "Bash(bun run docgen:local:*)",
   "Bash(bunx turbo ls:*)",
@@ -143,11 +141,6 @@ const ApprovedClaudeRepoBashPermission = LiteralKit([
   "Bash(git stash show:*)",
   "Bash(git stash list:*)",
   "Bash(git update-ref refs/archive/:*)",
-  "Bash(bun run beep yeet sweep:*)",
-  "Bash(bun run beep yeet repair:*)",
-  "Bash(bun run beep yeet publish:*)",
-  "Bash(bun run beep yeet monitor:*)",
-  "Bash(bun run beep yeet closeout:*)",
   "Bash(bun run beep worktree new:*)",
   "Bash(bun run beep worktree doctor:*)",
   "Bash(bun run beep worktree remove:*)",
@@ -161,10 +154,14 @@ const ApprovedClaudeRepoBashPermission = LiteralKit([
   "Bash(rm -rf .beep/fallow)",
   "Bash(bunx commitlint:*)",
   "Bash(bun install:*)",
+  "Bash(bun run beep push:*)",
+  "Bash(bun run beep pr open:*)",
+  "Bash(bun run beep pr list:*)",
+  "Bash(bun run beep pr reply:*)",
 ]).pipe(
   $I.annoteSchema("ApprovedClaudeRepoBashPermission", {
     description:
-      "Exact 53-value Bash grant domain approved for this repository, including named read-only GitHub queries, intentional Yeet publication commands, archive refs under refs/archive/, and Yeet sweep; worktree removal only through the Beep CLI.",
+      "Exact 50-value Bash grant domain approved for this repository, including named read-only GitHub queries, the Beep commands that push a branch and open, list or answer a pull request, and archive refs under refs/archive/; no command that merges, and worktree removal only through the Beep CLI.",
   })
 );
 

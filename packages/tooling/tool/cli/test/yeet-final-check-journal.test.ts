@@ -680,7 +680,7 @@ it.layer(JournalTestLayer, { timeout: "60 seconds" })("final-check attempt journ
       );
       expect(forcedLines).toEqual([
         expect.stringMatching(
-          /^\[yeet\] final-check --force-local refused fallow on the worker profile: .*523 s.*; push with `bun run beep yeet open --body-file <md>` and let hosted CI prove it$/
+          /^\[yeet\] final-check --force-local refused fallow on the worker profile: .*523 s.*; push with `bun run beep push`, then `bun run beep pr open --title <title> --body-file <md>` and let hosted CI prove it$/
         ),
       ]);
 
