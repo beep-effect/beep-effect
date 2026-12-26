@@ -11,6 +11,7 @@ import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as R from "effect/Record";
+import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import { expectReportedExit } from "./support/CommandTest.ts";
 
@@ -29,7 +30,11 @@ const deadIn = (text: string, readsCommands = true): ReadonlyArray<string> =>
   A.map(
     findDeadDocReferences(
       { file: "docs/page.md", text, readsCommands },
-      { paths: HashSet.make("docs/here.md", "docs/my file.md"), resolve: (_file, target) => `docs/${target}`, root }
+      {
+        paths: HashSet.make("docs/here.md", "docs/my file.md", "docs/a#b.md"),
+        resolve: (_file, target) => `docs/${target}`,
+        root,
+      }
     ),
     ({ line, message }) => `${line} ${message}`
   );
@@ -40,7 +45,7 @@ describe("findDeadDocReferences", () => {
       deadIn("[a](gone.md)\n\n[wrapped\nlabel](gone.md#part)\n![i](<gone.png>)\n\n[ref]: gone-ref.md\n[b](a(1).md)")
     ).toStrictEqual([
       "1 dead link: gone.md",
-      "4 dead link: gone.md#part",
+      "3 dead link: gone.md#part",
       "5 dead link: gone.png",
       "7 dead link: gone-ref.md",
       "8 dead link: a(1).md",
@@ -55,8 +60,34 @@ describe("findDeadDocReferences", () => {
     ).toStrictEqual([]);
   });
 
-  it("keeps a malformed escape as written", () => {
-    expect(deadIn("[a](gone%.md)")).toStrictEqual(["1 dead link: gone%.md"]);
+  it("refuses a link with a malformed escape", () => {
+    expect(deadIn("[a](here%.md)")).toStrictEqual(["1 malformed escape in link: here%.md"]);
+  });
+
+  it("refuses dead links after a one-line code span and in quoted or listed definitions", () => {
+    expect(deadIn("```one line```\n[a](gone.md)\n\n> [r]: gone.md\n\n- [r]: gone.md")).toStrictEqual([
+      "2 dead link: gone.md",
+      "4 dead link: gone.md",
+      "6 dead link: gone.md",
+    ]);
+  });
+
+  it("refuses a dead link in a table cell", () => {
+    expect(deadIn("| a |\n| --- |\n| [a](gone.md) |")).toStrictEqual(["3 dead link: gone.md"]);
+  });
+
+  it("accepts targets in angle brackets, an encoded hash and an empty target", () => {
+    expect(deadIn("[b](<my file.md>) [c](a%23b.md) [d]() www.x.test a@x.test")).toStrictEqual([]);
+  });
+
+  it("reads no link in an HTML comment, indented code or escaped brackets", () => {
+    expect(deadIn("<!-- [a](gone.md) -->\n\n    [b](gone.md)\n\n\\[c](gone.md)")).toStrictEqual([]);
+  });
+
+  it("reports a document that the parser cannot read", () => {
+    expect(deadIn(`${Str.repeat(20_000)("> ")}a`)).toStrictEqual([
+      "1 unreadable Markdown: the parser failed on this document",
+    ]);
   });
 
   it("reads no links inside code", () => {
@@ -73,6 +104,18 @@ describe("findDeadDocReferences", () => {
       "3 unknown command: bun run beep yeet nope",
       "8 unknown command: bun run beep yeet job nope",
       "12 unknown command: bun run beep lint nope",
+    ]);
+  });
+
+  it("counts the lines of indented code and of fences in quotes and lists", () => {
+    expect(
+      deadIn(
+        "text\n\n    echo\n    bun run beep nope\n\n> ```sh\n> bun run beep nope\n> ```\n\n- a\n\n   ~~~\n   bun run beep nope\n   ~~~"
+      )
+    ).toStrictEqual([
+      "4 unknown command: bun run beep nope",
+      "7 unknown command: bun run beep nope",
+      "13 unknown command: bun run beep nope",
     ]);
   });
 

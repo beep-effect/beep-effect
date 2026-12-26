@@ -5,7 +5,8 @@
  *
  * Live documents are `AGENTS.md`, `docs/`, `.patterns/`, `.claude/skills/` and the `README.md`,
  * `SPEC.md` and `PLAN.md` of every open goal. Dated records are history and stay unread. A vendored
- * skill is read for links only: its commands belong to its publisher.
+ * skill is read for links only: its commands belong to its publisher. A document that the Markdown
+ * parser cannot read is a finding of its own.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -19,12 +20,16 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
+import * as Match from "effect/Match";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfmFromMarkdown } from "mdast-util-gfm";
+import { gfm } from "micromark-extension-gfm";
 import { EXPLORATION_ATLAS_PATH } from "../Explore/Atlas.ts";
 import { GoalStatus } from "../Goals/Goals.schemas.ts";
 import { PORTFOLIO_INDEX_PATH } from "../Goals/PortfolioIndex.ts";
@@ -38,15 +43,13 @@ const LIVE_DOCUMENT =
 const DATED_RECORD = /^docs\/reports\/|\/(?:decisions|history|research)\//;
 const GOAL_FOLDER = /^goals\/([^/]+)\//;
 const SKILL_FOLDER = /^\.claude\/skills\/([^/]+)\//;
-const FENCED_BLOCK = /^[ \t>]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t>]*\1[`~]*[ \t]*$|(?![\s\S]))/gm;
-const INLINE_CODE = /(?<!`)(`+)(?!`)(?:(?!\n[ \t>]*\n)[\s\S])+?(?<!`)\1(?!`)/g;
-const LINK_TARGET = /(?:\]\(\s*|^ {0,3}\[[^\]^][^\]]*\]:\s*)<?((?:[^\s<>()]|\([^\s<>()]*\))+)/gm;
-const NOT_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|[/#])/i;
+const NOT_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|[/#]|$)/i;
+const FENCE = /^[`~]/;
 const BEEP_COMMAND = /\bbun run beep((?:[ \t]+[a-z][a-z0-9-]*(?![^\s,;:.)'"`]))+)/g;
 const GENERATED_DOCUMENTS = [PORTFOLIO_INDEX_PATH, EXPLORATION_ATLAS_PATH];
 
 /**
- * One reference in a live document that leads nowhere.
+ * One reference in a live document that leads nowhere, or a document that cannot be read.
  *
  * **Example** (Name a dead link)
  *
@@ -62,7 +65,7 @@ const GENERATED_DOCUMENTS = [PORTFOLIO_INDEX_PATH, EXPLORATION_ATLAS_PATH];
 export class DeadDocReference extends S.Opaque<DeadDocReference, { readonly brand: unique symbol }>()(
   S.Struct({ file: S.String, line: PosInt, message: S.String }).pipe(
     $I.annoteSchema("DeadDocReference", {
-      description: "A dead relative link or an unknown `beep` command, with the place that names it.",
+      description: "A dead relative link, an unknown `beep` command or unreadable Markdown, with its place.",
     })
   )
 ) {}
@@ -78,25 +81,26 @@ const isClosedStatus = S.is(GoalStatus.omit(["active", "paused"]));
 const firstGroup = (text: string, pattern: RegExp): O.Option<string> =>
   O.flatMap(Str.match(pattern)(text), (match) => A.get(match, 1));
 
-const matchesOf = (text: string, pattern: RegExp) =>
-  A.map(A.fromIterable(Str.matchAll(pattern)(text)), (match) => ({
-    span: match[0],
-    group: `${match[1]}`,
-    start: Number(match.index),
-  }));
+type DocumentNode = ReturnType<typeof fromMarkdown>["children"][number];
 
-const blankOut = (text: string, pattern: RegExp): string =>
-  A.reduce(
-    matchesOf(text, pattern),
-    text,
-    (rest, { span, start }) =>
-      Str.slice(0, start)(rest) + Str.replace(/[^\n]/g, " ")(span) + Str.slice(start + Str.length(span))(rest)
-  );
+const nodesOf = (nodes: ReadonlyArray<DocumentNode>): ReadonlyArray<DocumentNode> =>
+  A.flatMap(nodes, (node) => ("children" in node ? A.prepend(nodesOf(node.children), node) : [node]));
 
-const linkedPath = (target: string): string => {
-  const relative = A.headNonEmpty(Str.split(/[?#]/)(target));
-  return O.getOrElse(O.liftThrowable(decodeURI)(relative), () => relative);
-};
+const readNodes = (text: string): Result.Result<ReadonlyArray<DocumentNode>, string> =>
+  Result.try({
+    try: () => nodesOf(fromMarkdown(text, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] }).children),
+    catch: () => "unreadable Markdown: the parser failed on this document",
+  });
+
+const decodeLinkPath = S.decodeResult(S.StringFromUriComponent);
+
+const linkProblem = (target: string, isPresent: (path: string) => boolean): O.Option<string> =>
+  NOT_RELATIVE.test(target)
+    ? O.none()
+    : Result.match(decodeLinkPath(A.headNonEmpty(Str.split(/[?#]/)(target))), {
+        onFailure: () => O.some(`malformed escape in link: ${target}`),
+        onSuccess: (path) => (isPresent(path) ? O.none() : O.some(`dead link: ${target}`)),
+      });
 
 const unknownWord = (command: Command.Command.Any, words: ReadonlyArray<string>): boolean => {
   const children = A.flatMap(command.subcommands, ({ commands }) => commands);
@@ -116,13 +120,26 @@ const isTaskOnlyName = S.is(QualityTaskName.omit(["lint"]));
 const namesNoCommand = (root: Command.Command.Any, words: A.NonEmptyReadonlyArray<string>): boolean =>
   !isTaskOnlyName(A.headNonEmpty(words)) && unknownWord(root, words);
 
+const unknownCommands = (
+  root: Command.Command.Any,
+  code: string
+): ReadonlyArray<{ readonly line: number; readonly message: string }> =>
+  pipe(
+    A.fromIterable(Str.matchAll(BEEP_COMMAND)(code)),
+    A.filter((match) => namesNoCommand(root, Str.split(/[ \t]+/)(Str.trim(`${match[1]}`)))),
+    A.map((match) => ({
+      line: A.length(Str.split("\n")(Str.slice(0, match.index)(code))) - 1,
+      message: `unknown command: ${match[0]}`,
+    }))
+  );
+
 /**
  * Lists the dead links and unknown commands of one document.
  *
  * **Details**
  *
  * Links are read outside code, commands only inside it. A command is checked up to its first flag,
- * placeholder or argument.
+ * placeholder or argument. Markdown that the parser cannot read gives one finding on line 1.
  *
  * **Example** (Refuse a link to a file that is gone)
  *
@@ -155,29 +172,30 @@ export const findDeadDocReferences = (
   }
 ): ReadonlyArray<DeadDocReference> => {
   const { file, text } = document;
-  const found = (start: number, message: string) =>
-    DeadDocReference.make({ file, line: A.length(Str.split("\n")(Str.slice(0, start)(text))), message });
-  const prose = blankOut(text, FENCED_BLOCK);
-  const deadLinks = pipe(
-    matchesOf(blankOut(prose, INLINE_CODE), LINK_TARGET),
-    A.filter(
-      ({ group }) =>
-        !NOT_RELATIVE.test(group) && !HashSet.has(checkout.paths, checkout.resolve(file, linkedPath(group)))
-    ),
-    A.map(({ group, start }) => found(start, `dead link: ${group}`))
-  );
-  const code = A.appendAll(
-    matchesOf(text, FENCED_BLOCK),
-    A.map(matchesOf(prose, INLINE_CODE), ({ span, start }) => ({ span: Str.replace(/\n[ \t>]*/g, " ")(span), start }))
-  );
-  const unknownCommands = A.flatMap(document.readsCommands ? code : [], (block) =>
-    pipe(
-      matchesOf(block.span, BEEP_COMMAND),
-      A.filter(({ group }) => namesNoCommand(checkout.root, Str.split(/[ \t]+/)(Str.trim(group)))),
-      A.map(({ span, start }) => found(block.start + start, `unknown command: ${span}`))
-    )
-  );
-  return A.sortWith(A.appendAll(deadLinks, unknownCommands), (reference) => reference.line, Order.Number);
+  const found = (line: number, message: string) => DeadDocReference.make({ file, line: PosInt.make(line), message });
+  const lineOf = (node: DocumentNode): number => Number(node.position?.start.line);
+  const isPresent = (target: string): boolean => HashSet.has(checkout.paths, checkout.resolve(file, target));
+  const commandsIn = (code: string, firstLine: number): ReadonlyArray<DeadDocReference> =>
+    document.readsCommands
+      ? A.map(unknownCommands(checkout.root, code), ({ line, message }) => found(firstLine + line, message))
+      : [];
+  const problemsOf = (node: DocumentNode): ReadonlyArray<DeadDocReference> =>
+    Match.value(node).pipe(
+      Match.discriminator("type")("link", "image", "definition", ({ url }) =>
+        A.map(O.toArray(linkProblem(url, isPresent)), (message) => found(lineOf(node), message))
+      ),
+      Match.discriminator("type")("inlineCode", ({ value }) =>
+        commandsIn(Str.replace(/\n/g, " ")(value), lineOf(node))
+      ),
+      Match.discriminator("type")("code", ({ position, value }) =>
+        commandsIn(value, lineOf(node) + Number(FENCE.test(Str.slice(position?.start.offset)(text))))
+      ),
+      Match.orElse(() => A.empty<DeadDocReference>())
+    );
+  return Result.match(readNodes(text), {
+    onFailure: (message) => [found(1, message)],
+    onSuccess: (nodes) => A.flatMap(nodes, problemsOf),
+  });
 };
 
 const withFolders = (files: ReadonlyArray<string>): HashSet.HashSet<string> =>
@@ -244,21 +262,25 @@ export const readDeadDocReferences = Effect.fn("Docs.readDeadDocReferences")(fun
   const live = yield* pipe(
     A.dedupe(files),
     A.filter((file) => LIVE_DOCUMENT.test(file) && !DATED_RECORD.test(file)),
-    Effect.filter((file) =>
-      O.match(firstGroup(file, GOAL_FOLDER), { onNone: () => Effect.succeed(true), onSome: isOpenGoal })
+    Effect.filter(
+      (file) => O.match(firstGroup(file, GOAL_FOLDER), { onNone: () => Effect.succeed(true), onSome: isOpenGoal }),
+      { concurrency: 8 }
     )
   );
   const resolve = (file: string, target: string): string =>
     path.relative(repoRoot, path.resolve(repoRoot, path.dirname(file), target));
-  const findings = yield* Effect.forEach(live, (file) =>
-    Effect.map(
-      readText(file),
-      O.match({
-        onNone: A.empty<DeadDocReference>,
-        onSome: (text) =>
-          findDeadDocReferences({ file, text, readsCommands: !isVendored(file) }, { paths, resolve, root }),
-      })
-    )
+  const findings = yield* Effect.forEach(
+    live,
+    (file) =>
+      Effect.map(
+        readText(file),
+        O.match({
+          onNone: A.empty<DeadDocReference>,
+          onSome: (text) =>
+            findDeadDocReferences({ file, text, readsCommands: !isVendored(file) }, { paths, resolve, root }),
+        })
+      ),
+    { concurrency: 8 }
   );
   return { documents: A.length(live), findings: A.flatten(findings) };
 });

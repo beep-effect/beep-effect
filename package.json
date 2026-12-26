@@ -111,6 +111,8 @@
     "jsonc-parser": "^3.3.1",
     "lefthook": "^2.3.3",
     "libphonenumber-js": "1.13.19",
+    "mdast-util-from-markdown": "^2.0.3",
+    "mdast-util-gfm": "^3.1.0",
     "micromark": "^4.0.3",
     "micromark-extension-gfm": "^3.0.0",
     "next": "16.6.0-canary.34",
