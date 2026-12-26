@@ -13,8 +13,7 @@ name: CI Job Budget
 
 on:
   schedule:
-    # 10:37 UTC: after the nightlies, and hours after the certainty capture,
-    # which reads from the same GITHUB_TOKEN bucket.
+    # 10:37 UTC: after the nightlies.
     - cron: "37 10 * * *"
   workflow_dispatch:
 
