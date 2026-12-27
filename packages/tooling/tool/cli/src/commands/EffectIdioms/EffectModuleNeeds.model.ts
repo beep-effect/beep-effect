@@ -641,15 +641,14 @@ export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
  *
  * An entry names the one owner of the need: production code outside the
  * named package imports the package, never the Effect module. A module with
- * no entry is its own owner. The CSV entry is enforced by the
- * `owned-format-encoding` import ban in `biome.jsonc`.
+ * no entry is its own owner.
  *
- * **Example** (Find the repo's home for CSV)
+ * **Example** (Find the repo's home for JSON lines)
  *
- * ```ts import.meta.vitest name="Find the repo's home for CSV"
+ * ```ts import.meta.vitest name="Find the repo's home for JSON lines"
  * import { BEEP_MODULE_OVERLAY } from "@beep/repo-cli/commands/EffectIdioms"
  *
- * BEEP_MODULE_OVERLAY["effect/encoding/Csv"] // => "@beep/csv"
+ * BEEP_MODULE_OVERLAY["effect/encoding/Ndjson"] // => "@beep/jsonl"
  * ```
  *
  * @category configuration
@@ -663,7 +662,6 @@ export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
   "effect/ai/McpServer": "@beep/mcp-kit",
   "effect/cli/Command": "@beep/cli-kit",
   "effect/cli/Prompt": "@beep/cli-kit",
-  "effect/encoding/Csv": "@beep/csv",
   "effect/encoding/Ndjson": "@beep/jsonl",
   "effect/persistence/UserDirectories": "@beep/xdg",
   "effect/process/ChildProcess": "@beep/commands",
@@ -681,7 +679,7 @@ export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
  * import { EFFECT_MODULE_TABLES } from "@beep/repo-cli/commands/EffectIdioms"
  * import * as R from "effect/Record"
  *
- * R.has(EFFECT_MODULE_TABLES.overlay, "effect/encoding/Csv") // => true
+ * R.has(EFFECT_MODULE_TABLES.overlay, "effect/encoding/Ndjson") // => true
  * ```
  *
  * @category configuration

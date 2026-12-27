@@ -97,9 +97,6 @@
       "path": "packages/foundation/capability/xdg"
     },
     {
-      "path": "packages/foundation/modeling/csv"
-    },
-    {
       "path": "packages/foundation/modeling/gate-report"
     },
     {
