@@ -858,11 +858,6 @@
       "@beep/repo-gate-run/*": [
         "./packages/tooling/library/repo-gate-run/src/*"
       ],
-      "@beep/csv": ["./packages/foundation/modeling/csv/src/index.ts"],
-      "@beep/csv/*": ["./packages/foundation/modeling/csv/src/*"],
-      "@beep/csv/internal/*": [
-        "./packages/foundation/modeling/csv/src/internal/*"
-      ],
       "@beep/repo-cli/commands/Gate": [
         "./packages/tooling/tool/cli/src/commands/Gate/index.ts"
       ],
@@ -888,9 +883,7 @@
         "./packages/tooling/tool/cli/src/commands/Identity/index.ts"
       ],
       "@beep/text": ["./packages/foundation/modeling/text/src/index.ts"],
-      "@beep/text/*": [
-        "./packages/foundation/modeling/text/src/*"
-      ],
+      "@beep/text/*": ["./packages/foundation/modeling/text/src/*"],
       "@beep/law-practice-domain/values/MatterScope": [
         "./packages/law-practice/domain/src/values/MatterScope/index.ts"
       ],

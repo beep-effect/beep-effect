@@ -23,7 +23,6 @@ Read only the finished change.
 - Do not call `Effect.provide` with a layer outside an entry point. If an export needs another service, say so.
 - `S.decodeUnknownSync` and the other `Sync` forms fail the type check.
 - Import from a module's own path (`effect/http/HttpClient`), never from `effect` or `effect/http`.
-- Outside tests, use `@beep/csv`, not `effect/encoding/Csv`.
 - Outside tests, a named set of strings is `LiteralKit(["a", "b"])` from `@beep/schema`. Keep `S.Literals` for unnamed sets.
 - For a union made with `S.TaggedUnion` or `S.toTaggedUnion`, use its own `.match` and `.guards`, not `Match.valueTags` or `P.isTagged`.
 - Plain data is `S.Opaque` over `S.Struct`. Offer `S.Class` only for methods or `.extend`.

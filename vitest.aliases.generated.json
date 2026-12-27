@@ -748,9 +748,6 @@
     "./packages/tooling/library/repo-gate-run/src/index.ts"
   ],
   "@beep/repo-gate-run/*": ["./packages/tooling/library/repo-gate-run/src/*"],
-  "@beep/csv": ["./packages/foundation/modeling/csv/src/index.ts"],
-  "@beep/csv/*": ["./packages/foundation/modeling/csv/src/*"],
-  "@beep/csv/internal/*": ["./packages/foundation/modeling/csv/src/internal/*"],
   "@beep/repo-cli/commands/Gate": [
     "./packages/tooling/tool/cli/src/commands/Gate/index.ts"
   ],

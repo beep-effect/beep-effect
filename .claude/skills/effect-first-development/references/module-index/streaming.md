@@ -12,7 +12,7 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `effect/SubscriptionRef` | Stores mutable state and publishes changes as a stream. |  |
 | `effect/Take` | The `Take` module provides the stored representation of one pull result from a stream-like producer. |  |
 | `effect/TxSubscriptionRef` | Stores transactional state and publishes committed changes. |  |
-| `effect/encoding/Csv` | Encodes and decodes CSV streams, with optional schema transformations. | `@beep/csv` |
+| `effect/encoding/Csv` | Encodes and decodes CSV streams, with optional schema transformations. |  |
 | `effect/encoding/JsonArray` | Encodes and decodes a single JSON array as a stream of its elements. |  |
 | `effect/encoding/Ndjson` | Encodes and decodes newline-delimited JSON streams in Effect channels. | `@beep/jsonl` |
 | `effect/encoding/Sse` | Parses and renders Server-Sent Events text streams. |  |
