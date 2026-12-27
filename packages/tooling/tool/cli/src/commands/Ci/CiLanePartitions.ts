@@ -412,7 +412,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     packages: [
       "@beep/cli-kit",
       "@beep/codegen-kit",
-      "@beep/csv",
       "@beep/html",
       "@beep/pglite",
       "@beep/repo-gate-vitest",

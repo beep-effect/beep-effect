@@ -13,7 +13,6 @@
     "@beep/commands",
     "@beep/config-file",
     "@beep/corpus-restore",
-    "@beep/csv",
     "@beep/duckdb",
     "@beep/fc-runs",
     "@beep/file-processing",

@@ -145,7 +145,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "gate-report",
   "repo-gate-record",
   "repo-gate-run",
-  "csv",
   "repo-gate-vitest",
   "text",
   "test-throw",
@@ -1682,23 +1681,6 @@ export const $RepoGateRecordId: Identity.IdentityComposer<"@beep/repo-gate-recor
 export const $RepoGateRunId: Identity.IdentityComposer<"@beep/repo-gate-run"> = /*#__PURE__*/ $I.create(
   "repo-gate-run"
 );
-
-/**
- * Identity composer for `@beep/csv`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $CsvId } from "@beep/identity/packages"
- *
- * const id = $CsvId.make("Csv")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $CsvId: Identity.IdentityComposer<"@beep/csv"> = /*#__PURE__*/ $I.create("csv");
 
 /**
  * Identity composer for `@beep/repo-gate-vitest`.
