@@ -9,8 +9,6 @@
   "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
   "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
   "@beep/schema": ["./packages/foundation/modeling/schema/src/index.ts"],
-  "@beep/data": ["./packages/foundation/primitive/data/src/index.ts"],
-  "@beep/data/*": ["./packages/foundation/primitive/data/src/*"],
   "@beep/ui": ["./packages/foundation/ui-system/ui/src/index.ts"],
   "@beep/repo-configs": [
     "./packages/tooling/policy-pack/repo-configs/src/index.ts"

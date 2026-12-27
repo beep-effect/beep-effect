@@ -1,8 +1,8 @@
-import { MimeTypesData } from "@beep/data";
 import { extractMimeExtensions, MimeType } from "@beep/schema";
 import { it } from "@beep/test-runner";
 import { A, Str, Struct } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
+import mimeDb from "mime-db";
 
 describe("MimeType helpers", () => {
   it("dedupes extracted file extensions while preserving first-seen order", () => {
@@ -19,6 +19,12 @@ describe("MimeType helpers", () => {
 
     expect(extractMimeExtensions(sample)).toEqual(["one", "two", "three"]);
   });
+
+  it("skips a media type without extensions", () => {
+    expect(extractMimeExtensions({ "application/bare": {}, "application/example": { extensions: ["one"] } })).toEqual([
+      "one",
+    ]);
+  });
 });
 
 describe("MimeType kinds", () => {
@@ -33,10 +39,10 @@ describe("MimeType kinds", () => {
     expect(MimeType.kinds.Audio.literals).toContain("audio/mpeg");
   });
 
-  it("splits the generated IANA media types into its categories", () => {
+  it("splits the media types of mime-db into its categories", () => {
     const { Application, Audio, Image, Misc, Text, Video } = MimeType.kinds;
     const named = { "application/": Application, "audio/": Audio, "image/": Image, "text/": Text, "video/": Video };
-    const all: ReadonlyArray<string> = MimeTypesData.OfficialMimeTypeDataTypeValues;
+    const all: ReadonlyArray<string> = Struct.keys(mimeDb);
     expect(MimeType.literals).toEqual(all);
     for (const [prefix, kind] of Struct.entries(named)) {
       expect(kind.literals).toEqual(A.filter(all, Str.startsWith(prefix)));

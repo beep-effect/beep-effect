@@ -169,9 +169,6 @@
       "path": "packages/foundation/modeling/yaml"
     },
     {
-      "path": "packages/foundation/primitive/data"
-    },
-    {
       "path": "packages/foundation/primitive/types"
     },
     {
