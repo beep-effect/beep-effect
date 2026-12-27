@@ -590,7 +590,8 @@ jobs:
             echo "git switch -c $PIN_BRANCH origin/main"
             echo "bun run beep ci binary-pin --tag $tag --sha256 $sha256 --write"
             echo "git commit -am 'ci: bump the beep CI binary pin to $tag'"
-            echo "bun run beep yeet open"
+            echo "bun run beep push"
+            echo "bun run beep pr open --title 'ci: bump the beep CI binary pin to $tag' --body-file <file>"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 

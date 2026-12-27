@@ -1449,10 +1449,8 @@ const collectRemoteStatus = Effect.fn("YeetStatus.collectRemoteStatus")(function
   });
 });
 
-const STAGE_AND_PUBLISH_COMMAND =
-  'stage intended files, then run `bun run beep yeet publish --staged-only --message "..."`';
-const OPEN_PULL_REQUEST_COMMAND =
-  'run `bun run beep yeet publish --message "..."` to open the draft PR and submit the readiness monitor';
+const STAGE_AND_PUBLISH_COMMAND = "commit the intended files with git, then run `bun run beep push`";
+const OPEN_PULL_REQUEST_COMMAND = 'run `bun run beep pr open --title "..." --body-file <md>` to open the pull request';
 const MERGE_READY_COMMAND = "re-read the review threads, confirm GitHub mergeability, then merge the PR";
 const REVIEW_WINDOW_COMMAND =
   "wait for the review window, then re-run `bun run beep yeet status --remote`; never merge while it is open or unknown";

@@ -395,7 +395,7 @@ control removal are cleanup with no claimed fixed savings.
    Candidate workflow routing must
    preserve all six required contexts, trusted reusable workflow code, correct
    fork/cache permissions and conservative handling of failed diff/planning.
-3. Run affected package verification and the canonical Yeet path. A workflow
+3. Run affected package verification and push it to a pull request. A workflow
    PR calling `@main` does not exercise candidate reusable-workflow changes;
    run a bounded candidate canary and compare eligible-lane timings and results.
 4. Generate and inspect a saved Pulumi preview. Require unchanged worker
@@ -406,7 +406,7 @@ control removal are cleanup with no claimed fixed savings.
    or AWS-managed keys as savings.
 6. Verify budget notifications, enrollment and tagging state. Recommendation
    generation and billing attribution can lag; report that lag explicitly.
-7. Publish through `bun run beep yeet publish`,
+7. Publish through `bun run beep push` and `bun run beep pr open`,
    address review comments and conflicts, and monitor the current PR head to
    `merge-ready: yes`. Do not merge.
 

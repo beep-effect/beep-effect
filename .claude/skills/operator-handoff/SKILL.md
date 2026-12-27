@@ -48,7 +48,7 @@ Do these in order, without asking the operator anything:
    `bun install --frozen-lockfile` there first.
 4. Restore PR watches with `watch_pull_request` for the merges this role
    owns. When a watch update shows the gate is met, the
-   orchestrator runs `bun run beep yeet merge-gate <pr> <sha>` directly.
+   orchestrator runs `bun run beep pr merge <pr> --head <sha>` directly.
    Never schedule a merge or poll for readiness.
    - For detached non-merge jobs only, use `bun run beep yeet job wait <id>`.
    - `list_scheduled_tasks` covers the project, including wakes still bound

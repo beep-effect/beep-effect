@@ -363,7 +363,7 @@ type BoundFinal = { readonly number: number; readonly source: string };
 
 type PullRequestRefJson = { readonly number: number; readonly role: GoalPullRequestRole };
 
-const PUBLISH_FIRST = "publish first (`bun run beep yeet open` or `bun run beep yeet publish`), then rerun";
+const PUBLISH_FIRST = "publish first (`bun run beep push`, then `bun run beep pr open`), then rerun";
 
 const DELETE_PROPOSAL: ManifestEdit = { path: ["proposedCloseout"], value: undefined };
 

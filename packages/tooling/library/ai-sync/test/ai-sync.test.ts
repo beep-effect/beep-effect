@@ -315,7 +315,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
   );
 
   it.effect(
-    "keeps checked-in Claude grants inside the exact 53-value allow domain",
+    "keeps checked-in Claude grants inside the exact 50-value allow domain",
     Effect.fn(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -323,9 +323,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
       const settingsText = yield* fs.readFileString(path.join(repoRoot, ".claude/settings.json"));
       const settings = yield* decodeStructInlineSchemaJson(settingsText);
 
-      assert.lengthOf(settings.permissions.allow, 53);
+      assert.lengthOf(settings.permissions.allow, 50);
       assert.include(settings.permissions.allow, "Bash(git worktree prune:*)");
-      assert.include(settings.permissions.allow, "Bash(bun run beep yeet sweep:*)");
       assert.include(settings.permissions.allow, "Bash(bun run beep research install-timers:*)");
       assert.include(settings.permissions.allow, "Bash(bun run beep refs plan:*)");
       assert.include(settings.permissions.allow, "Bash(bun run beep refs install-timer --refresh:*)");
@@ -347,7 +346,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
       assert.notInclude(settings.permissions.allow, "Bash(git push --delete:*)");
       assert.notInclude(settings.permissions.allow, "Bash(git push origin --delete:*)");
       assert.notInclude(settings.permissions.allow, "Bash(git push:*)");
-      assert.include(settings.permissions.allow, "Bash(bun run beep yeet publish:*)");
+      assert.include(settings.permissions.allow, "Bash(bun run beep push:*)");
+      assert.include(settings.permissions.allow, "Bash(bun run beep pr open:*)");
+      assert.notInclude(settings.permissions.allow, "Bash(bun run beep pr merge:*)");
+      assert.notInclude(settings.permissions.allow, "Bash(bun run beep pr:*)");
       yield* validateRepoSafetyPolicy({ repoRoot, config: ".claude/settings.json" });
     })
   );

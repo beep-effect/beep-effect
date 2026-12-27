@@ -361,7 +361,7 @@ const prCommentStep = (pr: O.Option<number>): ReadonlyArray<FallbackStep> =>
     onSome: (number) => [
       FallbackStep.make({
         rung: "pr-comment",
-        instruction: `bun run beep yeet gh pr comment ${number} --body "${MESSAGE}"`,
+        instruction: `gh pr comment ${number} --body "${MESSAGE}"`,
       }),
     ],
   });

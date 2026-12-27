@@ -1,22 +1,15 @@
 /**
  * Command-layer runners for the merge-loop porcelain: `yeet sweep`,
- * `yeet merge`, `yeet reply`, and `yeet monitor --until-merged`.
+ * `yeet reply --init`, and `yeet monitor --until-merged`.
  *
  * **Details**
  *
- * Each engine — {@link executeSweep}, {@link mergePr}, {@link runYeetReply},
+ * Each engine — {@link executeSweep}, {@link initYeetReplyDrafts},
  * {@link runYeetMonitorUntilMerged} — takes a hydrated `RepoRunContext` and
  * knows nothing about flags. This module is the seam that turns parsed flag
  * values into that context and renders the result for the operator, so
  * `Yeet.command.ts` stays a declaration of the CLI surface rather than a place
  * where behavior accumulates.
- *
- * **Gotchas**
- *
- * `runYeetMerge` is the only runner here that writes to a pull request, and it
- * exists solely so a human can type it. Nothing in this repository may call it
- * from a monitor, closeout, or publish path — the sweep is safe to automate on a
- * merged-PR detection, the merge itself never is.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -36,7 +29,6 @@ import { RepoRunContext } from "../../../internal/repo-run/index.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { provideYeetGhLogin } from "./GhOps.ts";
 import { hydrateYeetReadOnlyContext } from "./Handler.ts";
-import { mergePr } from "./Merge.ts";
 import { runYeetMonitorUntilMerged } from "./MonitorLoop.ts";
 import {
   YeetMonitorAttachment,
@@ -47,12 +39,7 @@ import {
 import { readCurrentProofJobRecord, updateProofJobBookkeeping } from "./ProofJobLauncher.ts";
 import { recordMonitoredPrSession } from "./ProvenanceFooter.ts";
 import { runGhPullRequestView } from "./PullRequest.ts";
-import {
-  initYeetReplyDrafts,
-  renderYeetReplyFailureVerdict,
-  replyReportPathForContext,
-  runYeetReply,
-} from "./Reply.ts";
+import { initYeetReplyDrafts, renderYeetReplyFailureVerdict } from "./Reply.ts";
 import {
   YeetRetireSweepPlan,
   YeetRetireSweepPlanJson,
@@ -444,89 +431,6 @@ export const runYeetSweep = Effect.fn("Yeet.runSweepCommand")(function* (
   }
   const branched = Str.isEmpty(options.branch) ? hydrated : yield* overrideSweepBranch(hydrated, options.branch);
   yield* sweepClone(options, branched);
-});
-
-/**
- * Squash-merge the current branch's pull request, then sweep the clone.
- *
- * **Gotchas**
- *
- * Operator-authorized only. The merge is a decision, not a step: no monitor
- * loop, closeout path, or publish flow may reach this runner.
- *
- * **Example** (Build the merge runner effect)
- *
- * ```ts
- * import { runYeetMerge } from "@beep/repo-cli/test/Yeet"
- * import * as Effect from "effect/Effect";
- * const program = Effect.succeed(runYeetMerge)
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param options - Parsed `yeet merge` flag values.
- * @returns Void once the merge and its sweep tail have been printed.
- * @category commands
- * @since 0.0.0
- */
-export const runYeetMerge = Effect.fn("Yeet.runMergeCommand")(function* (
-  options: YeetPorcelainOptions
-): Effect.fn.Return<
-  void,
-  YeetCommandError,
-  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git
-> {
-  const outcome = yield* hydrateYeetReadOnlyContext(options).pipe(Effect.flatMap(mergePr));
-  yield* Console.log(`[yeet] pull request #${outcome.pullRequestNumber} is ${outcome.state}`);
-  yield* Console.log(renderSweepReport(outcome.sweep));
-});
-
-/**
- * Post and resolve the drafted review-thread replies for the current branch.
- *
- * **Details**
- *
- * The drafts artifact names its own pull request, so either party — the agent
- * that wrote the drafts or the operator whose auth may post them — can run this
- * from any worktree. Every draft gets its turn: a denied scope or a deleted
- * thread becomes that draft's outcome, never an aborted pass.
- *
- * **Gotchas**
- *
- * The batch running to completion is not the same as the batch succeeding, and
- * this seam is where the two part company. Any `failed` outcome exits non-zero
- * through {@link CliReportedExit}, because an unwritten reply leaves its review
- * thread open — an unresolved thread is a hard merge gate, so an exit-0 pass
- * would hand `yeet reply && bun run beep yeet monitor` a green it has not
- * earned. `stale` is not a failure: the thread was already resolved upstream,
- * so there was nothing to write. The exit is silent by construction — the pass
- * already printed every outcome and the report path, so the sentinel adds the
- * code and the verdict line, not a second rendering of the same failure.
- *
- * **Example** (Build the reply runner effect)
- *
- * ```ts
- * import { runYeetReplyPass } from "@beep/repo-cli/test/Yeet"
- * import * as Effect from "effect/Effect";
- * const program = Effect.succeed(runYeetReplyPass)
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param options - Parsed `yeet reply` flag values.
- * @returns Void once every draft was written; a non-zero exit when any failed.
- * @category commands
- * @since 0.0.0
- */
-export const runYeetReplyPass = Effect.fn("Yeet.runReplyCommand")(function* (
-  options: YeetPorcelainOptions
-): Effect.fn.Return<
-  void,
-  YeetCommandError | CliReportedExit,
-  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git
-> {
-  const context = yield* hydrateYeetReadOnlyContext(options);
-  const report = yield* runYeetReply(context);
-  const replyReportPathForContext5 = yield* replyReportPathForContext(context);
-  yield* failYeetReplyOnFailedOutcomes(report, replyReportPathForContext5);
 });
 
 /**

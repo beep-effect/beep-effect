@@ -116,7 +116,7 @@ const SECTIONS: ReadonlyArray<SectionSpec> = [
     key: "recipes",
     title: "Recipes",
     placeholder:
-      "List each PR this role merges, with its URL, head SHA and owner, for the\nsuccessor to watch with `watch_pull_request`. When a watch update shows the\ngate is met, the orchestrator runs `bun run beep yeet merge-gate <pr> <sha>`\ndirectly. Record one-time wake deadlines and task IDs, detached non-merge\njob IDs and worker launch arguments (pins and `clientRequestId`).\nKeep private paths and IDs out of git.",
+      "List each PR this role merges, with its URL, head SHA and owner, for the\nsuccessor to watch with `watch_pull_request`. When a watch update shows the\ngate is met, the orchestrator runs `bun run beep pr merge <pr> --head <sha>`\ndirectly. Record one-time wake deadlines and task IDs, detached non-merge\njob IDs and worker launch arguments (pins and `clientRequestId`).\nKeep private paths and IDs out of git.",
   },
   {
     key: "register",

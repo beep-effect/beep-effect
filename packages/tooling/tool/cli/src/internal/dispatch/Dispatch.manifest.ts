@@ -283,7 +283,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "worktree", description: "Manage sibling git worktrees under the canonical worktrees root" },
     []
   )(() => import("../../commands/Worktree/index.ts").then((module) => module.worktreeCommand)),
-  groupRoute({ name: "yeet", description: "Repair, verify, or publish repository work with canonical quality proof" }, [
+  groupRoute({ name: "yeet", description: "The old pull request commands. `beep push` and `beep pr` replace them" }, [
     "memory-stats",
   ])(() => import("../../commands/Yeet/index.ts").then((module) => module.yeetCommand)),
 ];

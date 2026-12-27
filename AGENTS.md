@@ -273,15 +273,12 @@ standing authority for procedural work and states what requires Benjamin.
 - A started goal runs to `completed-retained`: finish a phase and start the
   next, through closeout and the reflection. Do not stop at a phase boundary
   to ask permission.
-- The session that owns a PR merges it with `bun run beep yeet merge` once
-  all merge conditions hold (see Quality Operator), without reporting “final”
-  or asking first (R19). The command refuses an open or unknown review window
-  using the same check as `merge-gate`. The orchestrator merges only automatic
-  version bumps, PRs whose owner is gone, S11 `--relaxed` merges and stacks,
-  with `bun run beep yeet merge-gate <pr> <sha>`. Never use systemd timers or
-  bare `gh pr merge`. A draft is flipped by its owner; nobody un-drafts and
-  merges in one step. Whoever merges re-reads the review threads immediately
-  before merging: a failed or rate-limited thread read is unknown, never zero.
+- The session that owns a PR merges it with
+  `bun run beep pr merge <n> --head <sha>` once all merge conditions hold (see
+  Quality Operator), without reporting “final” or asking first (R19). The
+  orchestrator merges only automatic version bumps, PRs whose owner is gone,
+  S11 merges and stacks. Never use timers or bare `gh pr merge`. A failed or
+  rate-limited read of the threads or the window is unknown, never clear.
 - Fix findings where they are found (operator 2026-10-24, R19): in review
   rounds 1 and 2 every actionable finding, any severity, is fixed in the
   current PR before it merges. From round 3 only P1 and worse findings hold
@@ -303,13 +300,11 @@ standing authority for procedural work and states what requires Benjamin.
   that must re-run anyway so the unblocker gets runners and merges first;
   it cancels pull-request runs only, never a `refs/heads/main` run, queued
   or running.
-- A base-conflict P0 inbox row is an unconditional "merge the ref the row
-  names into the lane now" (`origin/main`; on a stack layer, the parent's
-  branch) for the lane owner, whatever the acceptance or merge arrangement
-  says; no brief or delegation model may forbid a lane from merging its
-  base. A goal packet has at most three concurrently open PRs (a
-  fourth is sequenced through one lane), and they merge one at a time; the
-  gate tells the remaining siblings to merge main between merges (operator
+- A PR that conflicts with its base merges the base now (`origin/main`; on a
+  stack layer, the parent's branch), whatever the acceptance or merge
+  arrangement says; no brief or delegation model may forbid it. A goal packet
+  has at most three open PRs (a fourth is sequenced through one lane), and
+  they merge one at a time; the siblings merge main between merges (operator
   2026-11-05,
   `goals/agent-pool-doctrine/history/2026-11-05-base-conflict-merge-main.md`).
 - Each session handles the threads, reds and conflicts of its own PRs. One
@@ -319,13 +314,13 @@ standing authority for procedural work and states what requires Benjamin.
   A PR that nothing moves is reported to its owner after 30 minutes, to the
   orchestrator after 60 and to the operator after two hours.
   The role is held, run and handed over by the `orchestrate` skill
-  (register, `HANDOFF.md`, `yeet merge-gate`); `bun run beep session open`
+  (register, `HANDOFF.md`); `bun run beep session open`
   names the holder. Cross-session and cross-provider messaging runs only
   through T3 Code's MCP tools (`t3_thread_send`, `t3_thread_wait`,
   `t3_thread_read`, `delegate_task`, `t3_thread_launch`, `schedule_task`;
   `environmentId` for a linked host). The repo ships no mailbox, relay or
   dispatcher of its own; a message never moves ownership, model pins or
-  Yeet authority.
+  the authority to merge.
 
 ## Discovery & Reuse
 
@@ -350,53 +345,23 @@ standing authority for procedural work and states what requires Benjamin.
 - Quality lane ids name the command they run (`quality:fallow`, `lint:oxlint`);
   the tier is `GithubCheckLaneSpec.tier`, never an id prefix, and the step label
   is the log prefix (TTC ruling 28).
-- Yeet is the canonical repo-quality path: `bun run beep yeet repair`,
-  `... final-check`, `... open` or `... publish --message "..."`,
-  `... job wait <id>`. A PR opens ready for review, at content-final
-  (operator 2026-11-13): commit, run `bun run beep yeet final-check` on that
-  head, then `bun run beep yeet open`. `publish` commits and runs cheap-gates
-  and the head-install preflight; it pushes a fix to an open PR as before,
-  and refuses before the push when it would open a new PR on a head without
-  a passing receipt. The open starts the review window and submits the
-  detached readiness monitor; hosted CI is the
-  authoritative proof and `yeet verify` is on-demand. One push per fully
-  addressed wave, never per file or comment; a fix push after the open restarts
-  the review window (push-first-publish D1–D11).
-- "Final" means the head passed `bun run beep yeet final-check`: the scoped
-  local replay of every hosted gate the cheap tier skips (Lint Policy, Lint,
-  Check, Docgen, Doctest, Repo Sanity, Fallow, Coverage, and test expectations
-  rewritten to match new output). Do not wait for hosted heavy CI, which
-  doubles as the review window.
-- Drafts are opt-in (`--draft` on `publish` or `open`) for work that needs a
-  hosted run before it is final. A draft needs no receipt and gets the light
-  hosted checks only; the `Heavy / *` lanes start when
-  `bun run beep yeet ready` flips it on the head's passing receipt. For a
-  stack layer and on a worker compute profile, whose gates only hosted CI can
-  prove, Yeet opens the PR ready with the label `owner-merge-hold`: every
-  check runs, and our merge commands refuse until the owner takes the label off.
-- When local compute is constrained (operator 2026-10-24): if scheduler
-  admission or a local gate has waited 10 minutes, stop that local run and
-  keep the package-scoped checks that already passed (`quality
-  package-verify`, or lint and check of the touched packages). Record each
-  final-check gate that could not run with
-  `bun run beep yeet final-check --skip <gate>=<reason>` (a skipped gate
-  does not run), then `bun run beep yeet open [--body-file <md>]`. The PR
-  body names the skipped gates from the receipt; `yeet open` never opens a
-  ready PR without one. Never open a PR with raw `gh pr create` or replace a
-  body with `gh pr edit --body*`: both drop the Yeet provenance footer. Use
-  `bun run beep yeet gh pr body <n> --body-file <md>`, which keeps it.
-  The 10-minute rule is the `workstation` profile's: on the `worker` profile
-  (`bun run beep compute profile`) the scheduler refuses hosted-only gates and
-  `yeet publish` takes the `yeet open` posture with a held ready PR, so no
-  local proof queues.
-- Heavy admitted work and detached proofs run under systemd
-  (`agent-run-<ticket>.scope`, `beep-proof-<jobId>.service`): use `--detach`
-  plus `yeet job wait <jobId>` for a proof that may outlive the repair loop.
-  Mechanics: yeet skill, `references/detached-jobs.md`.
+- The way to `main`: commit, run `bun run beep push`, then
+  `bun run beep pr open --title "..." --body-file <md>`. No local check is
+  needed before a push; CI checks the pull request. You may check a single
+  package. The PR opens ready for review, with all checks. While work goes on,
+  keep the label `owner-merge-hold` (`pr open --hold`), which stops the merge
+  and no check. Drafts and PRs from forks get only the light checks.
+- One push per fully addressed round, never per file or comment: each push
+  starts every check and the review window again.
+- Never open a PR with raw `gh pr create` or replace a body with
+  `gh pr edit --body*`: both drop the provenance footer. Use `pr open` and
+  `bun run beep pr body <n> --body-file <md>`.
+- Watch a PR with T3’s `watch_pull_request`, not with a loop. Then answer what
+  it reports: read red jobs, answer threads (`bun run beep pr reply --from
+  <file>`), merge a conflicting base, wait 20 minutes, `bun run beep pr merge`.
+  How: the yeet skill.
 - `main` is PR-only. Do not commit saving/wip/tmp checkpoints to shared
-  branches; publish from a feature branch through Yeet and let hosted required
-  checks gate the merge. GitHub merge/squash commit messages are also
-  server-side commitlint input; keep body lines wrapped under 100 characters.
+  branches.
 - Docgen: `bun run docgen:local` for edit loops (bounded to
   `origin/main...HEAD` + dirty files); full `bun run docgen` only for the
   repo-wide proof.
@@ -404,7 +369,7 @@ standing authority for procedural work and states what requires Benjamin.
   unrelated / environment-only; attribution decides fix vs rebase vs report,
   not blind rerun.
 - Read a completed red job at once with `bun run beep ci failures --run <id> | --pr <n>`;
-  never wait for the run to finish or pipe a raw log. Mechanics: yeet skill, `references/gh-rest.md`.
+  never wait for the run to finish or pipe a raw log.
 - “Mergeable” describes the complete PR state, not GitHub's structural
   `MERGEABLE` field alone. It requires all of the following:
   - no outstanding review thread — one that is unresolved, or one the author
@@ -414,61 +379,44 @@ standing authority for procedural work and states what requires Benjamin.
     they are explicitly resolved;
   - no failing CI jobs except Vercel deployments failing only because they were
     rate limited;
-  - the squash commit message GitHub will write passes the repo's commitlint
-    (`yeet merge-gate` predicts it and holds `squash-commitlint` otherwise;
-    `yeet ready` warns): GitHub squash messages are server-side commitlint
-    input and bullet every commit subject as `* <subject>`, so keep commit
-    subjects at 98 characters or fewer, and the PR title (the first commit
-    subject by default) at 100 minus the ` (#n)` suffix, about 92 for a
-    four-digit PR, because the header is `<title> (#n)`; and
-  - the review window has elapsed: at least 20 minutes (`BEEP_YEET_REVIEW_WINDOW`)
-    since the later of the latest "marked ready for review" event and the
-    latest push to the head. A push that only merges the base, or a GitHub
-    rewrite, keeps the earlier anchor when Yeet proves the PR's own patch
-    unchanged; a conflict resolution or an unproven identity re-arms it. No
-    reviewer has to post (review bots never gate);
-    a window that cannot be read is unknown, never elapsed. The one exception
-    is the `beep-reviewer` check, and only while `main`'s ruleset requires it;
-    `beep reviewer ruleset release|require --apply` switches it off and on
-    (`docs/ops/beep-reviewer-app.md`).
+  - the squash commit message GitHub will write passes commitlint
+    (`pr merge` predicts it): keep commit subjects at 98 characters or fewer,
+    the PR title at about 92, because the header is `<title> (#n)`, and body
+    lines under 100; and
+  - the review window has elapsed: at least 20 minutes since the later of the
+    latest "marked ready for review" event and the latest push to the head. A
+    push that only merges the base keeps the earlier time when the PR's own
+    patch is proven unchanged; a conflict resolution restarts it. No
+    reviewer has to post (review bots never gate); a window that cannot be
+    read is unknown, never elapsed. While `main`'s ruleset requires the
+    `beep-reviewer` check (`docs/ops/beep-reviewer-app.md`), merge with
+    `bun run beep yeet merge-gate <pr> <sha>`, which reads it.
 
   S11 exception (operator 2026-10-09, standing repo-wide since 2026-10-13):
   when its owner asks, the orchestrator may merge a PR over failing jobs,
   required ones included, if the thread and window conditions hold and it
   has no base conflict; record each red with its attribution. Every required red that
   reaches `main` gets a named owner and a fix PR the same working day.
-- PR closeout: open the PR at content-final (or flip an opt-in draft with
-  `bun run beep yeet ready`), then block on the readiness monitor the open
-  submitted, `bun run beep yeet job wait <jobId>`
-  (`bun run beep yeet monitor --until-ready --detach` re-submits one), until
-  it prints `merge-ready: yes`;
-  exit 2 is a wave of inbox rows to act on. Unanswered review threads are a
-  hard merge gate: answer and resolve every actionable one via
-  `bun run beep yeet reply`; never ask the operator to relay them.
-  Mechanics: yeet skill, `references/monitor-and-inbox.md`.
-- After the PR merges, T3 removes its own worktrees. First export the lane’s
-  attempt journals using the [T3 handoff](.claude/skills/yeet/references/sweep-retire.md#t3-worktrees).
-  Leave the worktree and branch in place for T3. For non-T3 lanes, run
-  `bun run beep yeet sweep --retire` from inside the worktree. Preserve other
-  live checkouts, never bypass a holder refusal, and refresh affected systemd
-  timers yourself. Mechanics: yeet skill, `references/sweep-retire.md`.
+- Unanswered review threads are a hard merge gate: answer and resolve every
+  actionable one; never ask the operator to relay them.
+- After the PR merges, T3 removes its own worktrees: leave the worktree and
+  branch in place. For any other lane, run `bun run beep worktree remove <name>
+  --archive --delete-branch` from the main checkout. Preserve other live
+  checkouts, never bypass a holder refusal, and refresh affected systemd
+  timers yourself.
 - A PR that deletes a test file lists each assertion whose subject stays, and
   where it is tested now. Such a file can hold the only test of other code.
 - Package handoff: any agent or sub-agent that edits a workspace package runs
   `bun run beep quality package-verify <@beep/package>` before handing the work
   back. Use `--quick` only when the touched surface justifies the lint+check
-  subset. The default runs the package audit and docgen; failures arm the same
-  checkout P0 inbox used by Yeet.
+  subset. The default runs the package audit and docgen.
 - Full git checkouts and tool clones never go under `/tmp` (tmpfs is zram-backed
   memory). T3 manages a directory per project under the `worktrees` directory
   in the user’s `.t3` home.
   Only worktrees outside T3 belong in the sibling `-worktrees` root. Keep
   disposable installs under `~/.cache/beep/`. `beep quality tmpfs-reap` is the janitor;
   retire a non-T3 lane with `bun run beep worktree remove <name> --archive [--delete-branch]`
-  (sibling root or the clone's `.claude/worktrees/<name>`; its archive fence
-  grants the same invoker and `CLAUDE_PID` session exemption as `--retire`, so
-  a desktop session removes its own lane), or from inside it after
-  the merge with `bun run beep yeet sweep --retire`. Never create another
+  (sibling root or the clone's `.claude/worktrees/<name>`). Never create another
   `beep-effectN` clone; abandoned lanes and legacy clones drain through
   `beep quality residue-reap --fleet --classes drainable --apply`
   (`standards/git-worktrees.md`, "Seats, Lanes, Registry And Drain").
@@ -521,8 +469,8 @@ If you touch this, load or run this first. Do not hand-author around it.
   named with its cause and fix PR in a `decisions/` file (`redAttribution`);
   no outstanding review thread. A goal is done once that prints verified or a
   `decisions/` file records the operator's ruling (`operatorRuling`; a final
-  over one month old needs it). `goals doctor --online` and
-  `yeet sweep --retire` block on a merged, unverified closeout.
+  over one month old needs it). `goals doctor --online`
+  blocks on a merged, unverified closeout.
 - When a goal's closeout is verified, its folder is deleted, and git history
   keeps it; a durable decision moves to the owning package's `decisions/` first.
 - Friction is a first-class output: when work is slower, harder, or riskier
@@ -591,7 +539,6 @@ If you touch this, load or run this first. Do not hand-author around it.
   `bun run beep session note --state <open|blocked|done> --next "<one line>"
   [--summary "<one line>"] [--pr <n>]`. It appends to the workstation ledger
   (`~/.local/state/beep/sessions/<repo>.jsonl`), shared by every clone and
-  lane; a later note for the same checkout supersedes, and `yeet sweep` /
-  `yeet sweep --retire` write the `done` row themselves. At session start,
+  lane; a later note for the same checkout supersedes. At session start,
   read `bun run beep session open` unless the harness's startup hook already
   printed it, and offer the live rows as resume options.
