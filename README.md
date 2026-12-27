@@ -215,8 +215,8 @@ If this concerns you, remember: the alternative was me doing it manually at
 every PR are for.
 
 Shipping that recursion without lying to git is
-[`bun run beep yeet`](packages/tooling/tool/cli/README.md). Feature branch.
-Proof. PR. Hosted checks. No `wip` on `main`.
+[`bun run beep pr`](packages/tooling/tool/cli/README.md). Feature branch.
+Push. PR. Hosted checks. No `wip` on `main`.
 
 ---
 
@@ -227,7 +227,7 @@ read, and the onboarding doc, not a four-command fantasy.
 
 ```bash
 bun install
-bun run beep yeet verify          # the real quality bar
+bun run check                     # types; CI holds the real quality bar
 bun run beep create-package --help # how a workspace package starts
 ```
 
@@ -256,7 +256,7 @@ Binding law: [`standards/ARCHITECTURE.md`](standards/ARCHITECTURE.md).
    does not type-check.
 4. **Search live source before inventing a helper.** The symbol you want is
    probably already named.
-5. **Publish through Yeet.** `main` is PR-only.
+5. **Publish with `beep push` and `beep pr`.** `main` is PR-only.
 
 Human contribution and vulnerability reporting:
 [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md).

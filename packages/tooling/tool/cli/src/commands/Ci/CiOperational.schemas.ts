@@ -240,35 +240,6 @@ export const ciCodeShapedPathPatterns: A.NonEmptyReadonlyArray<string> = [
   "^(.*/)?(\\.gitignore|\\.gitattributes|tsconfig[^/]*\\.json|jsconfig[^/]*\\.json|biome[^/]*\\.jsonc?|turbo\\.jsonc?|docgen\\.json|components\\.json|\\.oxlintrc[^/]*)$",
 ];
 
-/**
- * Root Markdown documents that a test reads, kept off the docs-only route.
- *
- * **Details**
- *
- * Markdown outside product roots is docs-only, so a pull request that edits only one of these
- * files would skip Test Unit and never run the test that guards it. Each row is an anchored,
- * `grep -E` compatible expression joined into {@link ciOperationalPatterns}' `codeRoots`. The
- * final-check docs-drift test (`packages/tooling/tool/cli/test/yeet-final-check-docs-drift.test.ts`)
- * reads AGENTS.md and the yeet skill's gate prose, and asserts every document it reads matches a
- * row here.
- *
- * **Example** (Keep AGENTS.md on the code route)
- *
- * ```ts
- * import { ciTestedDocumentPatterns } from "@beep/repo-cli/commands/Ci"
- * import * as A from "effect/Array"
- *
- * console.log(A.some(ciTestedDocumentPatterns, (row) => new RegExp(row, "u").test("AGENTS.md"))) // true
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const ciTestedDocumentPatterns: A.NonEmptyReadonlyArray<string> = [
-  "^AGENTS\\.md$",
-  "^\\.claude/skills/yeet/(SKILL\\.md|references/gates-and-proof\\.md)$",
-];
-
 // Every relevance lane but Docgen also runs when its own gate can change: the lane bodies, the pattern data
 // and classifier, the workflow that hosts the job, and the shared setup actions every job runs.
 const CI_GATE_SOURCES = A.join(
@@ -336,7 +307,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     "^(goals/(INDEX|README)\\.md|goals/[^/]+/(GOAL|PLAN|README|SPEC|DECISIONS)\\.md|goals/[^/]+/ops/manifest\\.json|goals/[^/]+/(history(/reflections)?|research)/\\.gitkeep)$",
   // Goal packets include temporary helpers; root governance inventories retain verification.
   docs: "^docs/|^goals/[^/]+/|^explorations/|\\.md$",
-  codeRoots: A.join(["^(packages|apps|infra)/", ...ciCodeShapedPathPatterns, ...ciTestedDocumentPatterns], "|"),
+  codeRoots: A.join(["^(packages|apps|infra)/", ...ciCodeShapedPathPatterns], "|"),
   skills: relevance(
     "^\\.claude/skills/",
     // `.agents/skills` is a tracked symlink, so a diff names the bare path and never a file under it.
@@ -380,8 +351,8 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
  *
  * `docs/**`, `goals/<packet>/**` and `explorations/**` are documentation
  * and planning surfaces, including temporary goal helpers and verifier inputs.
- * Root goal governance inventories, code-shaped files ({@link ciCodeShapedPathPatterns})
- * and the root documents tests read ({@link ciTestedDocumentPatterns}) retain verification. Markdown
+ * Root goal governance inventories and code-shaped files ({@link ciCodeShapedPathPatterns})
+ * retain verification. Markdown
  * outside product roots also qualify. Paths under `packages/` and `apps/`
  * retain verification, including their Markdown files. The tier-1
  * change profile and Yeet publication reuse this same schema-owned path rule.

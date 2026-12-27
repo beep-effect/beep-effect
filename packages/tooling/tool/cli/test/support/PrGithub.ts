@@ -60,6 +60,7 @@ export interface PrScene {
   readonly commitlint?: ScriptResult.Encoded;
   readonly env?: Readonly<Record<string, string>>;
   readonly now?: string;
+  readonly programs?: (line: string) => ScriptResult.Encoded | undefined;
   readonly reservations?: ScriptResult.Encoded;
 }
 
@@ -184,20 +185,26 @@ const withReservations = (active: boolean) =>
     })
   );
 
-/** Runs `beep pr <args>` on a scene, and tells what it said, asked GitHub, started and waited. */
-export const runPr = Effect.fn("PrGithub.runPr")(function* (args: ReadonlyArray<string>, scene: PrScene = {}) {
+/** Runs a command on a scene, and tells what it said, asked GitHub, started and waited. */
+export const runOnScene = Effect.fn("PrGithub.runOnScene")(function* <
+  Output,
+  E extends { readonly message: string },
+  R,
+>(command: Effect.Effect<Output, E, R>, scene: PrScene = {}) {
   const startedAt = DateTime.toEpochMillis(DateTime.makeUnsafe(scene.now ?? WINDOW_ELAPSED_AT));
   yield* TestClock.setTime(startedAt);
   const clock = yield* TestClock.testClockWith(Effect.succeed);
   const answers: PrAnswers = { ...READY, ...scene.answers };
   const github: RecordedGithub = recordedGithub((call) => answerTo(answers, github.calls, githubCallLine(call)));
-  const processes = ScriptedSpawner.make((command, [topic]) =>
-    command === "gh"
-      ? { stdout: topic === "auth" ? "ghs_fixture\n" : "beep-effect/beep-effect\n" }
-      : ((command === "python3" ? scene.reservations : scene.commitlint) ?? {})
-  );
+  const processes = ScriptedSpawner.make((program, args) => {
+    const given = scene.programs?.(A.join([program, ...args], " "));
+    if (given !== undefined) return given;
+    return program === "gh"
+      ? { stdout: args[0] === "auth" ? "ghs_fixture\n" : "beep-effect/beep-effect\n" }
+      : ((program === "python3" ? scene.reservations : scene.commitlint) ?? {});
+  });
   return yield* Effect.gen(function* () {
-    const result = yield* Effect.result(Command.runWith(prCommand, { version: "test" })(args));
+    const result = yield* Effect.result(command);
     const stdout = yield* printed;
     const stderr = yield* complained;
     const endedAt = yield* Clock.currentTimeMillis;
@@ -224,4 +231,9 @@ export const runPr = Effect.fn("PrGithub.runPr")(function* (args: ReadonlyArray<
     ),
     provideSpawner(processes)
   );
+});
+
+/** Runs `beep pr <args>` on a scene. */
+export const runPr = Effect.fn("PrGithub.runPr")(function* (args: ReadonlyArray<string>, scene: PrScene = {}) {
+  return yield* runOnScene(Command.runWith(prCommand, { version: "test" })(args), scene);
 });

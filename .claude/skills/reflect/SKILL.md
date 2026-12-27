@@ -66,5 +66,5 @@ git diff --check -- goals/<slug>
 
 ## Related skills
 
-- `yeet` — commit/push/PR after the reflection is written.
+- `yeet`: push and pull request after the reflection is written.
 - `quality-review-fix-loop` — late-initiative closure + reviewer/fixer loop.

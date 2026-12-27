@@ -754,7 +754,8 @@ export const computeProfileFinalCheckSkips = (input: FinalCheckProfileRouting): 
   );
 };
 
-const FORCED_REFUSAL_ROUTE = "push with `bun run beep yeet open --body-file <md>` and let hosted CI prove it";
+const FORCED_REFUSAL_ROUTE =
+  "push with `bun run beep push`, then `bun run beep pr open --title <title> --body-file <md>` and let hosted CI prove it";
 
 const isSelectedCoverageScope = S.is(CoverageSelectedScope);
 
@@ -908,7 +909,7 @@ export const routeFinalCheckStepsForProfile = ({
  * @since 0.0.0
  */
 export const FINAL_CHECK_WORKER_ROUTE_LINE =
-  "worker profile: hosted-only gates deferred; publish with `bun run beep yeet open --body-file <md>` and let hosted CI prove them";
+  "worker profile: hosted-only gates deferred; publish with `bun run beep push`, then `bun run beep pr open --title <title> --body-file <md>` and let hosted CI prove them";
 
 /**
  * Resolve the compute profile and the skips it adds to a final-check run.

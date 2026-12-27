@@ -18,8 +18,6 @@
       "Bash(gh pr list:*)",
       "Bash(gh run list:*)",
       "Bash(gh run view:*)",
-      "Bash(bun run beep yeet status:*)",
-      "Bash(bun run beep yeet verify:*)",
       "Bash(bun run beep quality dev:*)",
       "Bash(bun run docgen:local:*)",
       "Bash(bunx turbo ls:*)",
@@ -36,11 +34,6 @@
       "Bash(git stash show:*)",
       "Bash(git stash list:*)",
       "Bash(git update-ref refs/archive/:*)",
-      "Bash(bun run beep yeet sweep:*)",
-      "Bash(bun run beep yeet repair:*)",
-      "Bash(bun run beep yeet publish:*)",
-      "Bash(bun run beep yeet monitor:*)",
-      "Bash(bun run beep yeet closeout:*)",
       "Bash(bun run beep worktree new:*)",
       "Bash(bun run beep worktree doctor:*)",
       "Bash(bun run beep worktree remove:*)",
@@ -53,7 +46,11 @@
       "Bash(systemctl --user list-timers:*)",
       "Bash(rm -rf .beep/fallow)",
       "Bash(bunx commitlint:*)",
-      "Bash(bun install:*)"
+      "Bash(bun install:*)",
+      "Bash(bun run beep push:*)",
+      "Bash(bun run beep pr open:*)",
+      "Bash(bun run beep pr list:*)",
+      "Bash(bun run beep pr reply:*)"
     ],
     "deny": [
       "Bash(git push --force:*)",
@@ -87,12 +84,6 @@
           {
             "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
-          },
-          {
-            "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/yeet-inbox.sh\" claude",
-            "timeout": 10,
-            "statusMessage": "Checking Yeet inbox"
           }
         ]
       },
@@ -184,12 +175,6 @@
           {
             "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
-          },
-          {
-            "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/yeet-inbox.sh\" claude",
-            "timeout": 10,
-            "statusMessage": "Reading Yeet inbox"
           }
         ]
       }
@@ -219,12 +204,6 @@
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/packet-projections.sh\"",
             "timeout": 30,
             "statusMessage": "Refreshing packet projections"
-          },
-          {
-            "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/yeet-inbox.sh\" claude",
-            "timeout": 10,
-            "statusMessage": "Reading Yeet inbox"
           }
         ]
       },
@@ -235,18 +214,6 @@
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-ledger.sh\"",
             "timeout": 5,
             "statusMessage": "Reading the session ledger"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/yeet-inbox.sh\" claude",
-            "timeout": 10,
-            "statusMessage": "Checking Yeet inbox"
           }
         ]
       }

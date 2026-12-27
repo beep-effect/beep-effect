@@ -71,9 +71,7 @@ describe("coverage owners for root tooling inputs", () => {
   describe("planner fixtures", () => {
     it.each([
       [".claude/skills/explore/SKILL.md", CLAUDE_READERS],
-      [".claude/skills/yeet/references/merge-loop.md", CLAUDE_READERS],
-      // A narrower hand-written row unions with the tree's scanned readers.
-      [".claude/skills/yeet/SKILL.md", CLAUDE_READERS],
+      [".claude/skills/orchestrate/HANDOFF.template.md", CLAUDE_READERS],
       [".claude/skills/effect-first-development/SKILL.md", CLAUDE_READERS],
       ["skills-lock.json", REPO_CLI],
       ["biome.identity.jsonc", REPO_CLI],
