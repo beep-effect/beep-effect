@@ -30,9 +30,9 @@
     "@beep/identity": "workspace:^",
     "@beep/utils": "workspace:^",
     "effect": "catalog:",
-    "mime-db": "catalog:",
     "micromark": "catalog:",
-    "micromark-extension-gfm": "catalog:"
+    "micromark-extension-gfm": "catalog:",
+    "mime-db": "catalog:"
   },
   "devDependencies": {
     "@beep/fc-runs": "workspace:^",
