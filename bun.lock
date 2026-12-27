@@ -350,7 +350,6 @@
       "name": "@beep/m365-mcp",
       "version": "0.0.0",
       "dependencies": {
-        "@beep/data": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/jsonl": "workspace:^",
         "@beep/m365": "workspace:^",
@@ -360,12 +359,14 @@
         "@beep/xdg": "workspace:^",
         "@effect/platform-node": "catalog:",
         "effect": "catalog:",
+        "mime-types": "catalog:",
       },
       "devDependencies": {
         "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
         "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
+        "@types/mime-types": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
       },
@@ -933,12 +934,12 @@
       "name": "@beep/schema",
       "version": "0.1.2",
       "dependencies": {
-        "@beep/data": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/utils": "workspace:^",
         "effect": "catalog:",
         "micromark": "catalog:",
         "micromark-extension-gfm": "catalog:",
+        "mime-db": "catalog:",
       },
       "devDependencies": {
         "@beep/fc-runs": "workspace:^",
@@ -946,6 +947,7 @@
         "@beep/test-throw": "workspace:^",
         "@effect/platform-bun": "catalog:",
         "@effect/vitest": "catalog:",
+        "@types/mime-db": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
       },
@@ -1081,19 +1083,6 @@
         "@types/node": "catalog:",
         "bun-types": "catalog:",
         "yaml": "catalog:",
-      },
-    },
-    "packages/foundation/primitive/data": {
-      "name": "@beep/data",
-      "version": "0.0.2",
-      "dependencies": {
-        "@beep/utils": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/test-runner": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
       },
     },
     "packages/foundation/primitive/types": {
@@ -1967,6 +1956,8 @@
     "@types/bun": "^1.5.0",
     "@types/doctrine": "^0.0.9",
     "@types/mdx": "^2.0.14",
+    "@types/mime-db": "^1.43.6",
+    "@types/mime-types": "^3.0.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -2001,6 +1992,8 @@
     "mdast-util-gfm": "^3.1.0",
     "micromark": "^4.0.3",
     "micromark-extension-gfm": "^3.0.0",
+    "mime-db": "^1.54.0",
+    "mime-types": "^3.0.2",
     "next": "16.6.0-canary.34",
     "opentype.js": "2.0.2",
     "oxc-parser": "0.164.0",
@@ -2127,8 +2120,6 @@
     "@beep/config-file": ["@beep/config-file@workspace:packages/foundation/capability/config-file"],
 
     "@beep/corpus-restore": ["@beep/corpus-restore@workspace:packages/tooling/tool/corpus-restore"],
-
-    "@beep/data": ["@beep/data@workspace:packages/foundation/primitive/data"],
 
     "@beep/duckdb": ["@beep/duckdb@workspace:packages/drivers/duckdb"],
 
@@ -2990,6 +2981,10 @@
 
     "@types/mdx": ["@types/mdx@2.0.14", "", {}, "sha512-T48PeuJtvLosNTPVhfnIp3i/n3a4g4Bad7YCq5k64D4u7NwDrAotikQ+5+sjtUvBmxCMlbo3dVL+C2dP0rWHzg=="],
 
+    "@types/mime-db": ["@types/mime-db@1.43.6", "", {}, "sha512-r2cqxAt/Eo5yWBOQie1lyM1JZFCiORa5xtLlhSZI0w8RJggBPKw8c4g/fgQCzWydaDR5bL4imnmix2d1n52iBw=="],
+
+    "@types/mime-types": ["@types/mime-types@3.0.1", "", {}, "sha512-xRMsfuQbnRq1Ef+C+RKaENOxXX87Ygl38W1vDfPHRku02TgQr+Qd8iivLtAMcR0KF5/29xlnFihkTlbqFrGOVQ=="],
+
     "@types/ms": ["@types/ms@2.1.0", "", {}, "sha512-GsCCIZDE/p3i96vtEqx+7dBUGXrc7zeSK3wwPHIaRThS+9OhWIXRqzs4d6k1SVU8g91DrNRWxWUGhp5KXQb2VA=="],
 
     "@types/node": ["@types/node@26.6.12", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg=="],
@@ -3623,6 +3618,10 @@
     "micromark-util-types": ["micromark-util-types@2.0.2", "", {}, "sha512-Yw0ECSpJoViF1qTU4DC6NwtC4aWGt1EkzaQB8KPPyCRR8z9TWeV0HbEFGTO+ZY1wB22zmxnJqhPyTpOVCpeHTA=="],
 
     "mime": ["mime@4.1.2", "", { "bin": { "mime": "bin/cli.js" } }, "sha512-ikRzZ2RwbUVDyL9SsU0f2Phcmav4yq5r8faH5ZZKHtOZrMBLnrQOrj0uvqZ5R1uQnj+RO7Wcklw/lAf81mP9LQ=="],
+
+    "mime-db": ["mime-db@1.54.0", "", {}, "sha512-aU5EJuIN2WDemCcAp2vFBfp/m4EAhWJnUNSSw0ixs7/kXbd6Pg64EmwJkNdFhB8aWt1sH2CTXrLxo/iAGV3oPQ=="],
+
+    "mime-types": ["mime-types@3.0.2", "", { "dependencies": { "mime-db": "^1.54.0" } }, "sha512-Lbgzdk0h4juoQ9fCKXW4by0UJqj+nOOrI9MJ1sSj4nI8aI2eo1qmvQEie4VD1glsS250n15LsWsYtCugiStS5A=="],
 
     "minimatch": ["minimatch@11.0.10", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw=="],
 

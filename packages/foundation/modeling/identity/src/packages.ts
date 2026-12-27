@@ -54,7 +54,6 @@ export const $I = Identity.make("beep", { authority: IdentityAuthority, prefix: 
 const generatedComposers = /*#__PURE__*/ $I.compose(
   // Foundation Packages
   "chalk",
-  "data",
   "identity",
   "md",
   "observability",
@@ -179,22 +178,6 @@ export type RegisteredComposers = typeof generatedComposers;
 const registeredComposers = (): RegisteredComposers => ({ ...generatedComposers });
 
 // --- foundation ---
-
-/**
- * Identity composer for the `@beep/data` package.
- *
- * **Example** (Make data package ID)
- *
- * ```ts import.meta.vitest name="Make data package ID"
- * import { $DataId } from "@beep/identity/packages"
- *
- * const id = $DataId.make("Calendar")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $DataId: Identity.IdentityComposer<"@beep/data"> = /*#__PURE__*/ $I.create("data");
 
 /**
  * Identity composer for the `@beep/identity` package.

@@ -24,9 +24,6 @@
       "path": "../../foundation/modeling/utils/tsconfig.json"
     },
     {
-      "path": "../../foundation/primitive/data/tsconfig.json"
-    },
-    {
       "path": "../../tooling/test-kit/memfs/tsconfig.json"
     },
     {

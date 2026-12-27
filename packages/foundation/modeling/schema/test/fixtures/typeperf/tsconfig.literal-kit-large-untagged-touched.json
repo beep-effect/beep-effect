@@ -11,9 +11,6 @@
       "path": "../../../../utils/tsconfig.json"
     },
     {
-      "path": "../../../../../primitive/data/tsconfig.json"
-    },
-    {
       "path": "../../../../../primitive/types/tsconfig.json"
     },
     {

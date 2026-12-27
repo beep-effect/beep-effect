@@ -70,10 +70,6 @@
     "packages/foundation/modeling/html/src/Html.model.ts",
     "packages/foundation/modeling/html/src/Html.meta.ts",
     "packages/foundation/modeling/html/data/**",
-    // @beep/data: generated registry modules are intentionally
-    // repetitive tuple/table output, not hand-authored source subject to
-    // dead-code/duplication/complexity review.
-    "packages/foundation/primitive/data/src/generated/**",
     // @beep/beep-effect-web: TanStack Router's generated route tree exports
     // module-augmentation types the app never imports by name.
     "apps/beep-effect-web/generated/**"
