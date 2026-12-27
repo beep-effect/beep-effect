@@ -13,7 +13,6 @@
  * @since 0.0.0
  */
 
-import { lookup as lookupMimeType } from "@beep/data/MimeTypes";
 import { $M365McpId } from "@beep/identity/packages";
 import { LiteralKit, Sha256Hex } from "@beep/schema";
 import * as A from "effect/Array";
@@ -27,6 +26,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { lookup as lookupMimeType } from "mime-types";
 
 const $I = $M365McpId.create("OutboxAttachmentSource");
 

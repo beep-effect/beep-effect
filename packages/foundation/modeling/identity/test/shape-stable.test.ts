@@ -87,7 +87,6 @@ const currentPackagesRuntimeNamedImports = [
 
 const expectedPackageComposerIdentities = {
   $I: "@beep",
-  $DataId: "@beep/data",
   $IdentityId: "@beep/identity",
   $SchemaId: "@beep/schema",
   $TextId: "@beep/text",

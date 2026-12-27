@@ -5,8 +5,6 @@
  * @since 0.0.0
  */
 
-import { Csv } from "@beep/csv/Csv.codec";
-import { CsvCodecOptions } from "@beep/csv/CsvOptions.schema";
 import { $LawPracticeServerId } from "@beep/identity/packages";
 import { DocketIntakeError, DocketTrackedDates, TrackedDate } from "@beep/law-practice-use-cases/DocketIntake";
 import { LocalDateFromString } from "@beep/schema/LocalDate";
@@ -14,6 +12,7 @@ import { thunkEmptyStr } from "@beep/utils";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Csv from "effect/encoding/Csv";
 import * as FileSystem from "effect/FileSystem";
 import { flow, identity, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -23,6 +22,7 @@ import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import type { TrackedDateType } from "@beep/law-practice-use-cases/DocketIntake";
 import type { LocalDate } from "@beep/schema/LocalDate";
@@ -149,10 +149,12 @@ const entryOf = (row: DocketSheetRow): O.Option<SheetEntry> =>
   }));
 
 const parseSheet = Effect.fnUntraced(function* (text: string): Effect.fn.Return<ParsedSheet, DocketIntakeError> {
-  const read = yield* Csv.parse(text, CsvCodecOptions.default.read).pipe(
+  const records = yield* Stream.make(text).pipe(
+    Stream.pipeThroughChannel(Csv.decodeString()),
+    Stream.runCollect,
     Effect.mapError(sheetFailure("docket-sheet-invalid"))
   );
-  const rows = A.filter(read.table.records, hasNonBlankCell);
+  const rows = A.filter(records, hasNonBlankCell);
   const [header, ...data] = A.match(rows, {
     onEmpty: (): A.NonEmptyReadonlyArray<ReadonlyArray<string>> => [[]],
     onNonEmpty: (nonEmpty) => nonEmpty,

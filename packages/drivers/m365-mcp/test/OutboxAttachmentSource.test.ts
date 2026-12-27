@@ -33,7 +33,11 @@ const stage = Effect.gen(function* () {
   yield* fs.writeFile(path.join(root, "abc.txt"), encoder.encode("abc"));
   yield* fs.writeFile(path.join(root, "big.bin"), new Uint8Array(64).fill(7));
   yield* fs.writeFile(path.join(root, "empty.txt"), new Uint8Array(0));
-  yield* fs.writeFile(path.join(root, "NOTICE"), encoder.encode("synthetic"));
+  yield* Effect.forEach(
+    ["NOTICE", "letter.PDF", "draft.docx", "mail.msg", "scan.jpg", "clip.mp4", "file.unknownext"],
+    (name) => fs.writeFile(path.join(root, name), encoder.encode("synthetic")),
+    { concurrency: 1 }
+  );
   yield* fs.writeFile(path.join(outside, "secret.txt"), encoder.encode("synthetic"));
   yield* fs.writeFile(path.join(sibling, "sibling.txt"), encoder.encode("synthetic"));
   yield* fs.symlink(path.join(outside, "secret.txt"), path.join(root, "escape"));
@@ -128,17 +132,31 @@ describe("@beep/m365-mcp outbox attachment source", () => {
     );
 
     it.effect(
-      "names a file without a known extension as opaque bytes",
+      "takes the content type from the extension in any case, and calls a file without a known one opaque bytes",
       Effect.fnUntraced(function* () {
         const staged = yield* stage;
 
         const attachments = yield* resolveWith(OutboxAttachmentPolicy.make({ roots: [staged.root] }), [
+          staged.at("letter.PDF"),
+          staged.at("draft.docx"),
+          staged.at("mail.msg"),
+          staged.at("scan.jpg"),
+          staged.at("clip.mp4"),
           staged.at("NOTICE"),
+          staged.at("file.unknownext"),
         ]);
 
         assert.deepStrictEqual(
           A.map(attachments, (attachment) => [attachment.name, attachment.contentType]),
-          [["NOTICE", "application/octet-stream"]]
+          [
+            ["letter.PDF", "application/pdf"],
+            ["draft.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+            ["mail.msg", "application/vnd.ms-outlook"],
+            ["scan.jpg", "image/jpeg"],
+            ["clip.mp4", "video/mp4"],
+            ["NOTICE", "application/octet-stream"],
+            ["file.unknownext", "application/octet-stream"],
+          ]
         );
       })
     );

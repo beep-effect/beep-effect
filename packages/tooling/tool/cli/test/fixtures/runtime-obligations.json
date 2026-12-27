@@ -13,7 +13,6 @@
     "@beep/commands",
     "@beep/config-file",
     "@beep/corpus-restore",
-    "@beep/csv",
     "@beep/duckdb",
     "@beep/fc-runs",
     "@beep/file-processing",
@@ -86,5 +85,5 @@
     "@beep/yaml"
   ],
   "node": ["@beep/identity", "@beep/memfs"],
-  "node (eligible to replace Bun replay)": ["@beep/data", "@beep/types"]
+  "node (eligible to replace Bun replay)": ["@beep/types"]
 }

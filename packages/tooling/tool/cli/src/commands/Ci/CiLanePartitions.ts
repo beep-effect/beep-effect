@@ -311,7 +311,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/shared-domain",
       "@beep/text",
       "@beep/libpff",
-      "@beep/data",
     ],
   }),
   CiLanePartition.make({
@@ -412,7 +411,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     packages: [
       "@beep/cli-kit",
       "@beep/codegen-kit",
-      "@beep/csv",
       "@beep/html",
       "@beep/pglite",
       "@beep/repo-gate-vitest",
@@ -528,7 +526,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     packages: [
       "@beep/beep-effect-web",
       "@beep/corpus-restore",
-      "@beep/data",
       "@beep/github-reporting",
       "@beep/hubspot",
       "@beep/infra-github",
