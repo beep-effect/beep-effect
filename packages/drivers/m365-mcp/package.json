@@ -60,7 +60,6 @@
     }
   },
   "dependencies": {
-    "@beep/data": "workspace:^",
     "@beep/identity": "workspace:^",
     "@beep/jsonl": "workspace:^",
     "@beep/m365": "workspace:^",
@@ -69,13 +68,15 @@
     "@beep/utils": "workspace:^",
     "@beep/xdg": "workspace:^",
     "@effect/platform-node": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "mime-types": "catalog:"
   },
   "devDependencies": {
     "@beep/memfs": "workspace:^",
     "@beep/test-runner": "workspace:^",
     "@beep/test-utils": "workspace:^",
     "@effect/vitest": "catalog:",
+    "@types/mime-types": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"
   }

@@ -9,8 +9,6 @@
   "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
   "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
   "@beep/schema": ["./packages/foundation/modeling/schema/src/index.ts"],
-  "@beep/data": ["./packages/foundation/primitive/data/src/index.ts"],
-  "@beep/data/*": ["./packages/foundation/primitive/data/src/*"],
   "@beep/ui": ["./packages/foundation/ui-system/ui/src/index.ts"],
   "@beep/repo-configs": [
     "./packages/tooling/policy-pack/repo-configs/src/index.ts"
@@ -748,9 +746,6 @@
     "./packages/tooling/library/repo-gate-run/src/index.ts"
   ],
   "@beep/repo-gate-run/*": ["./packages/tooling/library/repo-gate-run/src/*"],
-  "@beep/csv": ["./packages/foundation/modeling/csv/src/index.ts"],
-  "@beep/csv/*": ["./packages/foundation/modeling/csv/src/*"],
-  "@beep/csv/internal/*": ["./packages/foundation/modeling/csv/src/internal/*"],
   "@beep/repo-cli/commands/Gate": [
     "./packages/tooling/tool/cli/src/commands/Gate/index.ts"
   ],

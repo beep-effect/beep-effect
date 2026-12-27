@@ -23,7 +23,7 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `effect/encoding/Base64Url` | URL-safe Base64 encoding and decoding helpers. |  |
 | `effect/encoding/Crc32` | IEEE 802.3 CRC-32 checksums for buffers and streamed bytes. |  |
 | `effect/encoding/Crc32c` | Castagnoli CRC-32C checksums for buffers and streamed bytes. |  |
-| `effect/encoding/Csv` | Encodes and decodes CSV streams, with optional schema transformations. | `@beep/csv` |
+| `effect/encoding/Csv` | Encodes and decodes CSV streams, with optional schema transformations. |  |
 | `effect/encoding/EncodingError` | Shared error type for encoding and decoding operations. |  |
 | `effect/encoding/Fnv1a` | Stable 32-bit and 64-bit FNV-1a hashes for strings and bytes. |  |
 | `effect/encoding/Hex` | Hexadecimal encoding, decoding, and random value helpers. |  |

@@ -78,18 +78,6 @@
         ]
       },
       {
-        "name": "@beep/csv",
-        "patterns": [
-          "packages/foundation/modeling/csv/src/**"
-        ]
-      },
-      {
-        "name": "@beep/data",
-        "patterns": [
-          "packages/foundation/primitive/data/src/**"
-        ]
-      },
-      {
         "name": "@beep/duckdb",
         "patterns": [
           "packages/drivers/duckdb/src/**"
@@ -782,34 +770,6 @@
         ]
       },
       {
-        "from": "@beep/csv",
-        "allow": [
-          "@beep/csv",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/csv",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/data",
-        "allow": [
-          "@beep/data",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/data",
-          "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/duckdb",
         "allow": [
           "@beep/duckdb",
@@ -1150,7 +1110,6 @@
       {
         "from": "@beep/law-practice-server",
         "allow": [
-          "@beep/csv",
           "@beep/duckdb",
           "@beep/file-processing",
           "@beep/identity",
@@ -1170,7 +1129,6 @@
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/csv",
           "@beep/duckdb",
           "@beep/file-processing",
           "@beep/identity",
@@ -1300,7 +1258,6 @@
       {
         "from": "@beep/m365-mcp",
         "allow": [
-          "@beep/data",
           "@beep/identity",
           "@beep/jsonl",
           "@beep/m365",
@@ -1314,7 +1271,6 @@
           "@beep/xdg"
         ],
         "allowTypeOnly": [
-          "@beep/data",
           "@beep/identity",
           "@beep/jsonl",
           "@beep/m365",
@@ -2080,7 +2036,6 @@
       {
         "from": "@beep/schema",
         "allow": [
-          "@beep/data",
           "@beep/fc-runs",
           "@beep/identity",
           "@beep/schema",
@@ -2089,7 +2044,6 @@
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/data",
           "@beep/fc-runs",
           "@beep/identity",
           "@beep/schema",

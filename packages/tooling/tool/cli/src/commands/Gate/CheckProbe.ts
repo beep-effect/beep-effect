@@ -67,11 +67,11 @@ const readFailure =
  * import { UnbuiltReferenceOutputs } from "@beep/repo-cli/commands/Gate/CheckProbe"
  *
  * const error = UnbuiltReferenceOutputs.make({
- *   message: "[beep-cli] @beep/data check: unbuilt upstream declarations: 1 missing",
- *   package: "@beep/data",
+ *   message: "[beep-cli] @beep/types check: unbuilt upstream declarations: 1 missing",
+ *   package: "@beep/types",
  *   missing: 1,
  *   firstOutput: "../../modeling/utils/dist/index.d.ts",
- *   buildCommand: "bun x turbo run build --filter=@beep/data^...",
+ *   buildCommand: "bun x turbo run build --filter=@beep/types^...",
  * })
  * console.log(error.missing) // 1
  * ```
@@ -160,7 +160,7 @@ const decodePackageManifestName = S.decodeUnknownEffect(S.fromJsonString(Package
  * import { readTsconfigReferences } from "@beep/repo-cli/commands/Gate/CheckProbe"
  * import * as Effect from "effect/Effect"
  *
- * const program = readTsconfigReferences("/repo/packages/foundation/primitive/data")
+ * const program = readTsconfigReferences("/repo/packages/foundation/primitive/types")
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
@@ -255,7 +255,7 @@ export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, nev
  * import * as Effect from "effect/Effect"
  *
  * const program = Effect.flatMap(makeDeclarationIndexCache, (cache) =>
- *   missingReferenceOutputs("/repo", { name: "@beep/data", dir: "/repo/packages/foundation/primitive/data" }, cache)
+ *   missingReferenceOutputs("/repo", { name: "@beep/types", dir: "/repo/packages/foundation/primitive/types" }, cache)
  * )
  * console.log(Effect.isEffect(program)) // true
  * ```
@@ -306,7 +306,7 @@ export const missingReferenceOutputs = Effect.fn("CheckProbe.missingReferenceOut
  * ```ts
  * import { packageBuildClosureCommand } from "@beep/repo-cli/commands/Gate/CheckProbe"
  *
- * console.log(packageBuildClosureCommand("@beep/data")) // "bun x turbo run build --filter=@beep/data^..."
+ * console.log(packageBuildClosureCommand("@beep/types")) // "bun x turbo run build --filter=@beep/types^..."
  * ```
  *
  * @param packageName - Workspace package name.
@@ -343,11 +343,11 @@ const readPackageName = Effect.fn("CheckProbe.readPackageName")(function* (
  * import { MissingReferenceOutput, unbuiltReferenceLine } from "@beep/repo-cli/commands/Gate/CheckProbe"
  *
  * const missing = MissingReferenceOutput.make({
- *   package: "@beep/data",
+ *   package: "@beep/types",
  *   reference: "../utils",
  *   declarationFile: "../utils/dist/index.d.ts",
  * })
- * console.log(unbuiltReferenceLine("@beep/data")([missing]).startsWith("[beep-cli] @beep/data check")) // true
+ * console.log(unbuiltReferenceLine("@beep/types")([missing]).startsWith("[beep-cli] @beep/types check")) // true
  * ```
  *
  * @param name - The package name.
@@ -379,7 +379,7 @@ export const unbuiltReferenceLine =
  * import { checkPackageReferencesBuilt } from "@beep/repo-cli/commands/Gate/CheckProbe"
  * import * as Effect from "effect/Effect"
  *
- * const program = checkPackageReferencesBuilt("/repo/packages/foundation/primitive/data")
+ * const program = checkPackageReferencesBuilt("/repo/packages/foundation/primitive/types")
  * console.log(Effect.isEffect(program)) // true
  * ```
  *

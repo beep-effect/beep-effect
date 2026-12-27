@@ -62,7 +62,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/foundation/modeling/spdx/**",
   "packages/foundation/modeling/utils/**",
   "packages/foundation/modeling/yaml/**",
-  "packages/foundation/primitive/data/**",
   "packages/foundation/ui-system/ui/**",
   "packages/law-practice/domain/**",
   "packages/tooling/infra/ci-runners/**",

@@ -136,7 +136,7 @@ export class PropertySweepSliceRequest extends S.Opaque<PropertySweepSliceReques
  * ```ts import.meta.vitest name="A plan"
  * import { PropertySweepSlicePlan } from "@beep/repo-cli/commands/Ci"
  *
- * const plan = PropertySweepSlicePlan.make({ scripted: ["@beep/csv"], tested: [], runs: 1000, seed: 7 })
+ * const plan = PropertySweepSlicePlan.make({ scripted: ["@beep/yaml"], tested: [], runs: 1000, seed: 7 })
  * plan.scripted.length // => 1
  * ```
  *

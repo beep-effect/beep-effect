@@ -112,12 +112,16 @@ describe("@beep/law-practice-server DocketIntake docket sheet", () => {
 
   it.layer(sheetLayer, { timeout: "5 seconds" })("failures", (it) => {
     it.effect(
-      "fails at stage tracked-dates when the file is missing, is not CSV, or lacks a column the cross-check reads",
+      "fails at stage tracked-dates when the file is missing, is not comma-separated CSV, or lacks a column the cross-check reads",
       Effect.fnUntraced(function* () {
         const missing = yield* Effect.flip(forDockets(["0000.00001US01"]));
         const results = [
           [missing.stage, missing.cause],
           yield* failureOf('File #,Tracked Date Name,Date Type,Tracked Date\n"0000.00001US01,Response'),
+          yield* failureOf(
+            'File #,Tracked Date Name,Date Type,Tracked Date\n0000.00001US01,A "due" date,Due,2030-04-08'
+          ),
+          yield* failureOf("File #;Tracked Date Name;Date Type;Tracked Date\n0000.00001US01;Response;Due;2030-04-08"),
           yield* failureOf("File #,Tracked Date Name,Tracked Date\n0000.00001US01,Response,2030-04-08"),
         ];
         const empty = yield* failureOf("");
@@ -125,6 +129,8 @@ describe("@beep/law-practice-server DocketIntake docket sheet", () => {
         expect([...results, empty]).toStrictEqual([
           ["tracked-dates", "docket-sheet-unreadable"],
           ["tracked-dates", "docket-sheet-invalid"],
+          ["tracked-dates", "docket-sheet-invalid"],
+          ["tracked-dates", "docket-sheet-columns-missing"],
           ["tracked-dates", "docket-sheet-columns-missing"],
           ["tracked-dates", "docket-sheet-columns-missing"],
         ]);

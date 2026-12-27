@@ -710,11 +710,6 @@
       "classification": "production"
     },
     {
-      "path": "packages/foundation/primitive/data/package.json",
-      "source": "dependency-graph",
-      "classification": "production"
-    },
-    {
       "path": "packages/foundation/primitive/types/package.json",
       "source": "dependency-graph",
       "classification": "production"

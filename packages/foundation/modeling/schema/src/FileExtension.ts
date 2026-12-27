@@ -1,10 +1,10 @@
 /**
- * Schema-backed file extension literals derived from the shared mime-type tables.
+ * Schema-backed file extension literals derived from the `mime-db` package.
  *
  * **Details**
  *
  * This module exposes the combined {@link FileExtension} schema, which accepts
- * any known extension from the supported mime datasets, and schemas for the
+ * any extension `mime-db` knows, and schemas for the
  * application, text, audio and miscellaneous datasets on their own.
  *
  * **Example** (Decode category and combined schemas)
@@ -22,9 +22,11 @@
  * @since 0.0.0
  */
 
-import { application, audio, image, misc, text, video } from "@beep/data/MimeTypes";
 import { A, Struct } from "@beep/utils";
 import { cast, pipe } from "effect/Function";
+import * as R from "effect/Record";
+import * as Str from "effect/String";
+import mimeDb from "mime-db";
 import { $SchemaId } from "./internal/SchemaId.ts";
 import { LiteralKit } from "./LiteralKit/index.ts";
 
@@ -32,12 +34,18 @@ const $I = $SchemaId.create("FileExtension");
 
 type MimeTypeProperty = {
   readonly [mimeType: string]: {
-    readonly source: string;
-    readonly extensions: A.NonEmptyReadonlyArray<string>;
+    readonly extensions?: ReadonlyArray<string> | undefined;
   };
 };
 
-type MimeTypeExtension<T extends MimeTypeProperty> = T[keyof T]["extensions"][number];
+type MimeTypeExtension<T extends MimeTypeProperty> = NonNullable<T[keyof T]["extensions"]>[number];
+
+const namedKinds = ["application/", "video/", "text/", "image/", "audio/"] as const;
+
+const typesOf = (prefix: (typeof namedKinds)[number]) =>
+  R.filter(mimeDb, (_, mimeType) => Str.startsWith(prefix)(mimeType));
+
+const miscTypes = R.filter(mimeDb, (_, mimeType) => !A.some(namedKinds, (prefix) => Str.startsWith(prefix)(mimeType)));
 
 /**
  * Extracts the distinct file extensions from a mime-type dictionary.
@@ -78,7 +86,7 @@ export const extractMimeExtensions = <const T extends MimeTypeProperty>(
     pipe(
       mime,
       Struct.entries,
-      A.flatMap(([_, { extensions }]) => extensions),
+      A.flatMap(([_, { extensions }]) => extensions ?? A.empty<string>()),
       A.dedupe
     )
   );
@@ -100,7 +108,7 @@ export const extractMimeExtensions = <const T extends MimeTypeProperty>(
  * @since 0.0.0
  */
 export const ApplicationFileExtension = pipe(
-  application,
+  typesOf("application/"),
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("ApplicationExtension", {
@@ -127,7 +135,7 @@ export const ApplicationFileExtension = pipe(
 export type ApplicationFileExtension = typeof ApplicationFileExtension.Type;
 
 const VideoFileExtension = pipe(
-  video,
+  typesOf("video/"),
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("VideoExtension", {
@@ -152,7 +160,7 @@ const VideoFileExtension = pipe(
  * @since 0.0.0
  */
 export const TextFileExtension = pipe(
-  text,
+  typesOf("text/"),
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("TextExtension", {
@@ -179,7 +187,7 @@ export const TextFileExtension = pipe(
 export type TextFileExtension = typeof TextFileExtension.Type;
 
 const ImageFileExtension = pipe(
-  image,
+  typesOf("image/"),
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("ImageExtension", {
@@ -204,7 +212,7 @@ const ImageFileExtension = pipe(
  * @since 0.0.0
  */
 export const AudioFileExtension = pipe(
-  audio,
+  typesOf("audio/"),
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("AudioExtension", {
@@ -247,7 +255,7 @@ export type AudioFileExtension = typeof AudioFileExtension.Type;
  * @since 0.0.0
  */
 export const MiscFileExtension = pipe(
-  misc,
+  miscTypes,
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("MiscExtension", {

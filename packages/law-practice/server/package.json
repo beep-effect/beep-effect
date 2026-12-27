@@ -48,7 +48,6 @@
   ],
   "sideEffects": [],
   "dependencies": {
-    "@beep/csv": "workspace:^",
     "@beep/duckdb": "workspace:^",
     "@beep/file-processing": "workspace:^",
     "@beep/identity": "workspace:^",
