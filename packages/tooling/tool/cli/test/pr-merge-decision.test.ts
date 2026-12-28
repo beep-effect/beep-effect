@@ -899,6 +899,70 @@ describe("yeet merge-gate --relaxed own versus inherited reds (S11, 2026-11-02)"
   });
 });
 
+describe("a relaxed merge when the ruleset requires only Gate", () => {
+  const gateRun = (conclusion: string) =>
+    MergeGateCheckRun.make({ id: 1, name: "Gate", status: "completed", conclusion });
+  const redOn = (names: ReadonlyArray<string>) => [
+    ...runsRedOn(greenBaseRuns, names).checkRuns,
+    gateRun(A.isReadonlyArrayEmpty(names) ? "success" : "failure"),
+  ];
+  const decide = (
+    checkRuns: ReadonlyArray<MergeGateCheckRun>,
+    base: ReadonlyArray<MergeGateCheckRun>,
+    relaxed = true,
+    named: ReadonlyArray<string> = []
+  ) =>
+    decideMergeGate(
+      MergeGateInput.make({
+        read: read({
+          requiredContexts: O.some(["Gate", "Secret Scanning", "Security"]),
+          checkRuns,
+          baseRuns: O.some(upToDate(MergeGateBaseRuns.make({ sha: mergeBaseSha, checkRuns: base }))),
+        }),
+        options: options({
+          relaxed,
+          tolerate: A.map(named, (check) => MergeGateTolerance.make({ check, attribution: "rate limited" })),
+        }),
+      })
+    );
+
+  it("merges over a check that is red on main too", () => {
+    const decision = decide(redOn(["Heavy / Docgen"]), redOn(["Heavy / Docgen"]));
+    expect(decision._tag).toBe("merge");
+    if (decision._tag !== "merge") return;
+    expect(A.map(decision.atMerge, (entry) => [entry.check, entry.required])).toEqual([
+      ["Gate", true],
+      ["Heavy / Docgen", true],
+    ]);
+  });
+
+  it("holds on the check that is red only here, although Gate is red on main", () => {
+    const decision = decide(redOn(["Heavy / Docgen", "Lint"]), redOn(["Heavy / Docgen"]));
+    expect(renderMergeGateDecision(decision)).toBe(
+      `#1459 HOLD own-red: Lint (base run ${baseRunIdOf("Lint")} green at merge-base 2c1cb448ba)`
+    );
+  });
+
+  it("asks for a reason for Gate too when only the check behind it has one", () => {
+    const reds = redOn(["Lint"]);
+    expect(renderMergeGateDecision(decide(reds, redOn([]), true, ["Lint"]))).toBe(
+      "#1459 HOLD own-red: Gate (base run 1 green at merge-base 2c1cb448ba)"
+    );
+    expect(decide(reds, redOn([]), true, ["Lint", "Gate"])._tag).toBe("merge");
+  });
+
+  it("holds on Gate itself when no check behind it is red", () => {
+    const decision = decide([...fixtureRuns, gateRun("failure")], redOn([]));
+    expect(renderMergeGateDecision(decision)).toBe(
+      "#1459 HOLD own-red: Gate (base run 1 green at merge-base 2c1cb448ba)"
+    );
+  });
+
+  it("holds a strict merge on Gate alone", () => {
+    expect(holdReason(decide([...fixtureRuns, gateRun("failure")], redOn([]), false))).toBe("required-red");
+  });
+});
+
 // #3133 (2026-11-12): a later label's Heavy Admit run skipped, so the ruleset read the
 // heavy checks the earlier run reported as "expected" while the gate read them green.
 describe("yeet merge-gate shadowed required checks (#3133)", () => {

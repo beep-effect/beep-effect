@@ -100,6 +100,7 @@ import { recordRootRun } from "../Gate/GateRoot.ts";
 import { CapturedRun, captureRun, GateToolExit, splitAudienceArgs } from "../Gate/GateRuntime.ts";
 import { runTestGate } from "../Gate/GateTest.ts";
 import { requirePinnedCompiler } from "../Gate/Toolchain.identity.ts";
+import { withChecksBehindGate } from "../Pr/internal/BehindGate.ts";
 import { CoverageProducerIdentity, resolveCoverageProducerIdentity } from "./internal/CoverageArtifacts.ts";
 import {
   cleanCoverageRegressionOutputs,
@@ -3734,7 +3735,7 @@ const readRequiredContexts = Effect.fn("QualityTasks.readRequiredContexts")(func
   const decoded = yield* fs
     .readFileString(file)
     .pipe(Effect.flatMap(decodeBranchProtectionContexts), QualityTaskConfigurationError.mapError(message));
-  return decoded.requiredStatusChecks;
+  return withChecksBehindGate(decoded.requiredStatusChecks);
 });
 
 type LintPolicyStage = A.NonEmptyReadonlyArray<QualityTaskStep>;

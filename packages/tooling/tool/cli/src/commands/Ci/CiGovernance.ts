@@ -31,6 +31,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { runRepoCommandCaptureSplit } from "../../internal/repo-run/RepoRun.executor.ts";
+import { BEHIND_GATE, GATE_CHECK } from "../Pr/internal/BehindGate.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { ciPullRequestBaseSha } from "./CiEventBase.ts";
 import { CI_LANE_DESCRIPTORS } from "./CiLane.ts";
@@ -649,7 +650,7 @@ const expectedContexts = () =>
   pipe(
     CI_LANE_DESCRIPTORS,
     A.filter((lane) => lane.required),
-    A.map((lane) => lane.contextName),
+    A.map(({ contextName }) => (A.contains(BEHIND_GATE, contextName) ? GATE_CHECK : contextName)),
     A.dedupe,
     A.sort(Order.String)
   );

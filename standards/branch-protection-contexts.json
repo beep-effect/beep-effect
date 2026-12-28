@@ -7,19 +7,5 @@
   "rulesetName": "main",
   "enforcement": "active",
   "strictRequiredStatusChecksPolicy": false,
-  "requiredStatusChecks": [
-    "Codegen Drift",
-    "Commitlint",
-    "Heavy / Check",
-    "Heavy / Docgen",
-    "Heavy / Doctest",
-    "Heavy / Test Integration",
-    "JSDoc Ratchet",
-    "Lint",
-    "Repo Sanity",
-    "SAST",
-    "Secret Scanning",
-    "Security",
-    "Test Unit"
-  ]
+  "requiredStatusChecks": ["Gate", "Secret Scanning", "Security"]
 }
