@@ -388,7 +388,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("instrumented Vitest run
       const errors = yield* fs.readFileString(path.join(retained, "runtime.test.ts.errors.jsonl"));
       const phases = yield* fs.readFileString(path.join(retained, "cleanup.txt.phases.jsonl"));
       const scopeExit = yield* fs.readFileString(path.join(retained, "scope-exit.json"));
-      expect(errors).toContain('"name":"Error"');
+      expect(errors).toContain('"name":"TestTimeoutError"');
       expect(errors).toContain('"message":"Test timed out in 25ms.');
       expect(errors).toContain('"stack":');
       expect(phases).toContain('"phase":"abort"');
