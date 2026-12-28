@@ -5,13 +5,10 @@ const heldDependencies = [
   "@distilled.cloud/**",
   "@electric-sql/pglite",
   "@oxlint/plugins",
-  "@vitest/coverage-istanbul",
-  "@vitest/coverage-v8",
   "detailed-xml-validator",
   "fallow",
   "fast-xml-validator",
   "oxlint",
-  "vitest",
 ];
 
 /**
