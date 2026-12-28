@@ -11,6 +11,7 @@ import {
   workflowJobContexts,
   workflowPolicyDiagnostics,
 } from "@beep/repo-cli/commands/Ci";
+import { withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate";
 import { osvScannerVersion } from "@beep/repo-cli/commands/Quality/Quality.command";
 import { coverageNodeVersion } from "@beep/repo-cli/test/Quality";
 import { findRepoRoot } from "@beep/repo-utils/Root";
@@ -1811,7 +1812,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       // Ruleset parity ledger: every required `Heavy / *` context maps to one literal-named job,
       // either a heavy.yml lane job called through check.yml's `Heavy` caller or a check.yml job
       // that reports the full context itself.
-      const heavyContexts = A.filter(contexts.requiredStatusChecks, Str.startsWith("Heavy / "));
+      const heavyContexts = A.filter(withChecksBehindGate(contexts.requiredStatusChecks), Str.startsWith("Heavy / "));
       assert.isAbove(A.length(heavyContexts), 0);
       for (const context of heavyContexts) {
         const lane = Str.slice(Str.length("Heavy / "))(context);

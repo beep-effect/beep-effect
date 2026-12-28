@@ -287,7 +287,8 @@ const CiWorkflow = LiteralKit(["check", "heavy"]).pipe(
  * **Details**
  *
  * `contextName` is the name of the lane's reporting job as GitHub prints it: `Heavy / <job>` for a job
- * of the called heavy workflow.
+ * of the called heavy workflow. `required` says that a merge needs the lane. The ruleset names it, or
+ * the check `Gate` judges it.
  *
  * **Example** (Configure a CI lane)
  *

@@ -261,8 +261,8 @@ it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer)
           yield* runGovernance(["ruleset", "--check"]);
           const lines = yield* TestConsole.logLines;
           expect(A.map(lines, String)).toContainEqual(
-            expect.stringMatching(
-              /live contexts match the PR base\. This PR adds \[Codegen Drift, Commitlint, .*\] and removes \[Drifted\]\./u
+            expect.stringContaining(
+              "live contexts match the PR base. This PR adds [Gate, Secret Scanning, Security] and removes [Drifted]."
             )
           );
           const capture = yield* runGovernance(["ruleset", "--capture"]).pipe(Effect.flip);
