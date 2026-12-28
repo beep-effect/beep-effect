@@ -171,7 +171,7 @@ describe("findDeadDocReferences", () => {
   });
 });
 
-const goalManifest = (status: string): string => `{ "initiative": { "status": "${status}" } }`;
+const goalSpec = (status: string, body = ""): string => `---\nstatus: ${status}\n---\n\n${body}`;
 
 const checkoutLayer = (files: Readonly<Record<string, string>>, indexed: ReadonlyArray<string> = []) =>
   Layer.mergeAll(
@@ -220,23 +220,47 @@ it.layer(
 });
 
 it.layer(
+  checkoutLayer({
+    "goals/no-status/SPEC.md": "# No status",
+    "goals/no-spec/PLAN.md": "[a](gone.md)",
+  })
+)("beep docs links in a checkout with goals that show no status", (it) => {
+  it.effect(
+    "names each goal and still reads its documents",
+    Effect.fnUntraced(function* () {
+      const exit = yield* Effect.exit(runDocsLinks);
+      const errorLines = yield* TestConsole.errorLines;
+      const rule = "SPEC.md must start with a `---` block that holds `status: active`, `done` or `dropped`";
+      expectReportedExit(exit);
+      expect(A.take(errorLines, 3)).toStrictEqual([
+        `goals/no-status/SPEC.md:1 ${rule}`,
+        `goals/no-spec/SPEC.md:1 ${rule}`,
+        "goals/no-spec/PLAN.md:1 dead link: gone.md",
+      ]);
+    })
+  );
+});
+
+it.layer(
   checkoutLayer(
     {
-      "docs/README.md": "[r](..) [n](new.md) [d](../docs/) [i](../goals/INDEX.md) `bun run beep docs links`",
+      "docs/README.md": "[r](..) [n](new.md) [d](../docs/) `bun run beep docs links`",
       "docs/reports/old.md": "[a](gone.md)",
       "goals/README.md": "[o](./open/SPEC.md)",
-      "goals/open/SPEC.md": "[d](./decisions/)",
+      "goals/open/SPEC.md": goalSpec("active", "[d](./decisions/)"),
+      "goals/open/decisions/2026-12-26-a.md": "[a](gone.md)",
       "goals/open/research/PLAN.md": "[a](gone.md)",
-      "goals/open/ops/manifest.json": goalManifest("active"),
       "goals/done/PLAN.md": "[a](gone.md)",
-      "goals/done/ops/manifest.json": goalManifest("completed-retained"),
+      "goals/done/SPEC.md": goalSpec("done", "[a](gone.md)"),
+      "goals/dropped/SPEC.md": goalSpec("dropped", "[a](gone.md)"),
+      "goals/law-docketing-reliability/SPEC.md": "[a](gone.md)",
       "packages/a/README.md": "[a](gone.md)",
     },
     ["docs/absent-from-this-checkout.md"]
   )
 )("beep docs links in a checkout without dead references", (it) => {
   it.effect(
-    "passes live links and leaves dated records, closed goals and other files unread",
+    "passes live links and leaves dated records, closed and held goals and other files unread",
     Effect.fnUntraced(function* () {
       yield* runDocsLinks;
       const logLines = yield* TestConsole.logLines;

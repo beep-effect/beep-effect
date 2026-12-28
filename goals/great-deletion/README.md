@@ -2,9 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
-
-Source: [`ops/manifest.json`](./ops/manifest.json)
+Status: the first lines of [`SPEC.md`](./SPEC.md).
 
 ## Mission
 
@@ -26,17 +24,16 @@ are faster and agents work in a smaller tree.
 3. [`PLAN.md`](./PLAN.md) - the nine steps, their order and known traps.
 4. [`decisions/`](./decisions/) - the operator's rulings of 2026-12-24.
 5. [`research/SOURCES.md`](./research/SOURCES.md) - how the facts were gathered.
-6. [`ops/manifest.json`](./ops/manifest.json) - machine-readable routing.
 
 ## Current Phase
 
-P6 CLI first cut, then the last step of P5 Legal engines. P1 to P4 are complete.
+P7 CLI core, with the parts of P8 and P9 that wait for nothing beside it. P1 to P6
+are complete.
 
 ## Latest Evidence
 
-The recovery tag holds 43,464 tracked files. After P4 about 13,400 remain. The
-merged pull requests are listed in the latest checkpoint in
-[`PLAN.md`](./PLAN.md#checkpoints).
+The recovery tag holds 43,464 tracked files. After P4 about 13,400 remain. Each
+checkpoint in [`decisions/`](./decisions/) lists the merged pull requests.
 
 The table is the plan from the first survey, made by static analysis before any
 deletion. It is not a measurement.

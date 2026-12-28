@@ -1,14 +1,5 @@
 # beep-mode: a harness-neutral fork of pstack for beep-effect
 
-## Status
-
-<!-- BEGIN GENERATED: EXPLORATION STATUS -->
-Stage: `align`
-Status: `active`
-<!-- END GENERATED: EXPLORATION STATUS -->
-
-Source: [`ops/manifest.json`](./ops/manifest.json)
-
 ## Spark
 
 `/add-plugin pstack` put poteto's rigor stack into Cursor only. Work here runs
@@ -29,11 +20,10 @@ then decompose (`MAP.md`) into a future `beep-mode` goal with three phased PRs.
 
 ## Read This First
 
-1. [`ops/manifest.json`](./ops/manifest.json) - machine state: stage, status, open questions.
-2. [`CAPTURE.md`](./CAPTURE.md) - raw dump (stage 0).
-3. [`RESEARCH.md`](./RESEARCH.md) - pstack distillation + in-repo capability inventory (stage 1).
-4. [`DECISIONS.md`](./DECISIONS.md) - grilling log (stage 2).
-5. [`research/pstack-distillation/`](./research/pstack-distillation/) - four
+1. [`CAPTURE.md`](./CAPTURE.md) - raw dump (stage 0).
+2. [`RESEARCH.md`](./RESEARCH.md) - pstack distillation + in-repo capability inventory (stage 1).
+3. [`DECISIONS.md`](./DECISIONS.md) - grilling log (stage 2).
+4. [`research/pstack-distillation/`](./research/pstack-distillation/) - four
    Codex distillations of upstream (playbooks, principles vs doctrine,
    situational skills, guide/packaging).
 

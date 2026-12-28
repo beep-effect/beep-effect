@@ -11,7 +11,6 @@ This is a compact `/goal` launcher. The contract is in:
 - `goals/great-deletion/SPEC.md`
 - `goals/great-deletion/PLAN.md`
 - `goals/great-deletion/decisions/`
-- `goals/great-deletion/ops/manifest.json`
 
 Read those first, then `AGENTS.md`. The operator's rulings in `decisions/`
 outrank older standards that they supersede.
@@ -31,20 +30,18 @@ Workflow:
 3. Delete a package in the same PR as its last importer's change.
 4. Keep PRs small, at most three open, each merged through the normal gate.
 5. Record surprises and changed calls as files under `decisions/`.
-6. Update phase status in `PLAN.md` and `ops/manifest.json` as work moves.
+6. Update phase status in `PLAN.md` as work moves.
 
 Come back to Benjamin only for: spend, deleting something that holds data, a
 production release, turning docket intake back on, or a keep-list item that
 cannot survive as planned.
 
 Acceptance: every box in `SPEC.md` is ticked, with measured before and after
-figures, a reflection exists, and
-`bun run beep goals completion refresh --slug great-deletion` prints verified.
+figures, and `bun run beep goals done great-deletion` passes after the final merge.
 
 Verification:
 
 ```sh
 test "$(wc -m < goals/great-deletion/GOAL.md)" -le 4000
-jq . goals/great-deletion/ops/manifest.json
 git diff --check -- goals/great-deletion
 ```

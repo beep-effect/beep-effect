@@ -262,17 +262,14 @@ standing authority for procedural work and states what requires Benjamin.
   type checks. The stock compiler can pass code that fails Effect
   diagnostics in CI.
 - Use the standing authority within the goal. Record in-scope implementation
-  choices, their reasons and how to reverse them in a decision file
-  (`bun run beep goals decisions add <slug> --title "..." --reversal "..."`,
-  one file per decision under `goals/<slug>/decisions/`; `--kind checkpoint`
-  for `PLAN.md` status notes), then continue. Never append to the tail of
-  `SPEC.md`'s Decision log or `PLAN.md`: the generated blocks are projections
-  and sibling lanes appending to one tail conflict on merge.
+  choices, their reasons and how to reverse them, one file per decision:
+  `goals/<slug>/decisions/<YYYY-MM-DD>-<topic>.md` with `title`, `date` and
+  `reversal` in its front matter. Then continue. Never append decisions to the
+  tail of `SPEC.md` or `PLAN.md`: lanes that append to one tail conflict on merge.
 - For authorized irreversible changes, land the reversal path (tested
   down-migration, backup of deleted state) before the change merges.
-- A started goal runs to `completed-retained`: finish a phase and start the
-  next, through closeout and the reflection. Do not stop at a phase boundary
-  to ask permission.
+- A started goal runs until `bun run beep goals done <slug>` passes: finish a
+  phase and start the next. Do not stop at a phase boundary to ask permission.
 - The session that owns a PR merges it with
   `bun run beep pr merge <n> --head <sha>` once all merge conditions hold (see
   Quality Operator), without reporting “final” or asking first (R19). The
@@ -428,7 +425,6 @@ If you touch this, load or run this first. Do not hand-author around it.
 | Touch | Load / run |
 | --- | --- |
 | New workspace package or app | `bun run beep create-package` (the only bootstrap path; no `mkdir`, no copied sibling) |
-| Files under `goals/<slug>/research/` | `bun run beep goals manifest --write` (`researchReports` is a generated projection; never hand-edit it) |
 | `packages/*/domain` or schemas | schema-first-development skill |
 | Effect service / Layer | effect-first-development skill |
 | JSDoc on exports | `.patterns/jsdoc-documentation.md` |
@@ -461,22 +457,15 @@ If you touch this, load or run this first. Do not hand-author around it.
 - `docs/` is tracked authored documentation (`docs/README.md` has the layout);
   `docs/_internal/` is private and must never be committed — this repo is
   public.
-- Goal closeout is one PR: once the final PR is open,
-  `goals set-status <slug> completed-retained` writes the `closeout` record
-  naming it, and that commit ships with the work and the reflection. After
-  the merge, `goals completion refresh --slug <slug>` verifies it from hosted
-  facts: merged; every required check green at the merged head, or each red
-  named with its cause and fix PR in a `decisions/` file (`redAttribution`);
-  no outstanding review thread. A goal is done once that prints verified or a
-  `decisions/` file records the operator's ruling (`operatorRuling`; a final
-  over one month old needs it). `goals doctor --online`
-  blocks on a merged, unverified closeout.
-- When a goal's closeout is verified, its folder is deleted, and git history
-  keeps it; a durable decision moves to the owning package's `decisions/` first.
+- A goal is a plain folder (`goals/README.md`). Its final PR ticks the boxes in
+  `SPEC.md` and sets `status: done`. After the merge,
+  `bun run beep goals done <slug>` reads `main` and the open PRs and refuses a
+  goal that is not finished. When it passes, delete the folder, and move a
+  durable decision to the owning package's `decisions/` first.
 - Friction is a first-class output: when work is slower, harder, or riskier
   than it should be, record a receipt — what you were doing, the evidence
   (command, error text, PR/file), what would have prevented it — in the
-  active packet's ledger (`research/OPPORTUNITIES.md`) at the moment it
+  active goal's `research/OPPORTUNITIES.md` at the moment it
   happens, never saved for closeout. This repo is public: before recording,
   redact secrets/tokens/credentials, replace absolute home paths with `~`,
   drop session/machine ids, and quote only the minimal identifying error text.

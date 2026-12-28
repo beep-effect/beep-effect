@@ -1,4 +1,9 @@
-import { renderPrProvenance, toPublicPrProvenance } from "@beep/repo-cli/test/Yeet";
+import {
+  PublicPrMonitor,
+  PublicPrProvenance,
+  renderPrProvenance,
+  toPublicPrProvenance,
+} from "@beep/repo-cli/test/Yeet";
 import { fcRuns } from "@beep/test-utils";
 import * as O from "@beep/utils/Option";
 import { assert, describe, it } from "@effect/vitest";
@@ -153,6 +158,21 @@ describe("Yeet PR provenance public boundary", () => {
         assert.include(twin, "`");
       }
     });
+  });
+
+  it("names each state of the readiness monitor", () => {
+    const provenance = toPublicPrProvenance([makeRecord()], O.some(42), false);
+    const monitorLines = A.map(PublicPrMonitor.literals, (monitor) =>
+      A.findFirst(
+        pipeLines(renderPrProvenance(PublicPrProvenance.make({ ...provenance, monitor }))),
+        Str.startsWith("- Readiness monitor: ")
+      )
+    );
+    assert.deepStrictEqual(A.getSomes(monitorLines), [
+      "- Readiness monitor: requested by the publish; no monitor has reported yet",
+      "- Readiness monitor: not started (`--no-monitor`)",
+      "- Readiness monitor: started",
+    ]);
   });
 
   it("omits the resume fence before a PR number exists", () => {

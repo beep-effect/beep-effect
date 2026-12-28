@@ -102,7 +102,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* runGit(root, ["commit", "-m", "report fixture"]);
             const lanes = [
               reportLane(root, "quality:jsdoc-ratchet:regenerated"),
-              reportLane(root, "goals:index-check", "exit 23"),
+              reportLane(root, "repo-sanity:tsconfig-sync", "exit 23"),
               reportLane(root, "lint:no-tracked-python", "exit 24"),
               reportLane(root, "lint:holds", "exit 26"),
             ];
@@ -123,7 +123,10 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "failed",
               "failed",
             ]);
-            assertSome(result.report.firstRed, accepted ? "goals:index-check" : "quality:jsdoc-ratchet:regenerated");
+            assertSome(
+              result.report.firstRed,
+              accepted ? "repo-sanity:tsconfig-sync" : "quality:jsdoc-ratchet:regenerated"
+            );
             expect(result.report.skippedAfterRed).toBe(0);
             const invoked = yield* fs.exists(path.join(root, ".beep/invoked"));
             expect(invoked).toBe(!accepted);

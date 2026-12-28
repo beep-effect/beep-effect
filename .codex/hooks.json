@@ -6,12 +6,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/packet-projections.sh\"",
-            "timeout": 30,
-            "statusMessage": "Refreshing packet projections"
-          },
-          {
-            "type": "command",
             "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/session-ledger.sh\" codex",
             "timeout": 5,
             "statusMessage": "Recording session routes"

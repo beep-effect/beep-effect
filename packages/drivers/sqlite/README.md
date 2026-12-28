@@ -25,10 +25,6 @@ const program = Effect.gen(function* () {
 
 The client stays open until its scope closes. A database that cannot be opened fails with `SqliteError`, whose `operation` is `connect`.
 
-### Cleanup on touch
-
-`@beep/repo-cli` and `@beep/test-utils` import `@effect/sql-sqlite-bun` directly today. When you next change their SQLite wiring, move them onto `@beep/sqlite`.
-
 ## Development
 
 ```bash

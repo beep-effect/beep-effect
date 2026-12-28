@@ -37,6 +37,7 @@ const $I = $RepoCliId.create("commands/Decisions/Decisions");
 const READ = { concurrency: 32 } as const;
 const BODY_MAX_LINES = 12;
 const DECISION_FILE = /^(?:(?:packages|apps|tools)\/(?:.+\/)?)?decisions\/[^/]+\.md$/u;
+const GOAL_DECISION_FILE = /^goals\/[^/]+\/decisions\/.+$/u;
 const DATED_SLUG = /^\d{4}-\d{2}-\d{2}-(.+)\.md$/u;
 const SOURCE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const KEYED_FILE = /\.(?:json|toml)$/u;
@@ -77,6 +78,22 @@ const reader: DecisionFrontmatterReader<typeof DecisionFrontmatter.Type> = {
   requiredKeys: "title, date, reversal, governs, enforcedBy",
   allowedKeys: Struct.keys(DecisionFrontmatter.fields),
   decode: S.decodeUnknownEffect(DecisionFrontmatter, { onExcessProperty: "error", errors: "all" }),
+};
+
+const GoalDecisionFrontmatter = S.Struct({
+  title: DecisionSingleLine,
+  date: DecisionDate,
+  reversal: DecisionSingleLine,
+  kind: S.optionalKey(S.Literal("checkpoint")),
+  lane: S.optionalKey(DecisionSingleLine),
+  pullRequest: S.optionalKey(S.Int.check(S.isGreaterThan(0))),
+}).pipe($I.annoteSchema("GoalDecisionFrontmatter", { description: "The YAML frontmatter of a goal's decision file." }));
+
+const goalReader: DecisionFrontmatterReader<typeof GoalDecisionFrontmatter.Type> = {
+  schemaName: "GoalDecisionFrontmatter",
+  requiredKeys: "title, date, reversal",
+  allowedKeys: Struct.keys(GoalDecisionFrontmatter.fields),
+  decode: S.decodeUnknownEffect(GoalDecisionFrontmatter, { onExcessProperty: "error", errors: "all" }),
 };
 
 const parseSource = (file: string, text: string): ts.SourceFile =>
@@ -282,6 +299,19 @@ const readDecisions = Effect.fn("Decisions.readDecisions")(function* (repo: Trac
   return { decisions, files, problems };
 });
 
+const goalOutcomes = Effect.fn("Decisions.goalOutcomes")(function* ({ files, path, read }: Tracked) {
+  return yield* Effect.forEach(
+    A.filter(files, (file) => GOAL_DECISION_FILE.test(file)),
+    Effect.fnUntraced(function* (file) {
+      const text = yield* read(file);
+      if (O.isNone(text)) return O.some(`${file}  invalid-file: missing from the working tree.`);
+      const parts = yield* readDecisionFrontmatter(goalReader, path.basename(file), text.value);
+      return O.map(Result.getFailure(parts), (message) => `${file}  invalid-file: ${message}`);
+    }),
+    READ
+  );
+});
+
 const FIELDS = {
   governs: { kind: "unresolved-anchor", what: "top-level declaration", names: governableNames },
   enforcedBy: { kind: "unresolved-enforcer", what: "describe/it/test call title", names: testTitles },
@@ -368,6 +398,8 @@ const pointerOutcomes = Effect.fn("Decisions.pointerOutcomes")(function* (
  *
  * `governs` can hold every name {@link governableNames} gives.
  *
+ * A goal decision, `goals/<slug>/decisions/<YYYY-MM-DD>-<topic>.md`, needs only a title, a date and a reversal.
+ *
  * **Example** (Check the repository)
  *
  * ```ts import.meta.vitest name="Check the repository"
@@ -395,11 +427,16 @@ export const checkDecisions = Effect.fn("Decisions.checkDecisions")(function* (c
   const governs = yield* anchorProblems(repo, decisions, "governs");
   const enforcers = yield* anchorProblems(repo, decisions, "enforcedBy");
   const pointers = yield* pointerOutcomes(repo, HashSet.fromIterable(R.keys(slugs)));
+  const goals = yield* goalOutcomes(repo);
   return {
+    goalDecisions: A.length(goals),
     decisions: A.length(decisions),
     unenforced: A.length(A.filter(decisions, ({ unenforced }) => unenforced)),
     pointers: A.length(pointers),
-    problems: A.sort([...problems, ...duplicates, ...governs, ...enforcers, ...A.getSomes(pointers)], Order.String),
+    problems: A.sort(
+      [...problems, ...duplicates, ...governs, ...enforcers, ...A.getSomes([...pointers, ...goals])],
+      Order.String
+    ),
   };
 });
 

@@ -13,7 +13,6 @@ This is a compact `/goal` launcher. The packet files are the contract:
 - `goals/oppold-corpus-salvage-restoration/README.md`
 - `goals/oppold-corpus-salvage-restoration/SPEC.md`
 - `goals/oppold-corpus-salvage-restoration/PLAN.md`
-- `goals/oppold-corpus-salvage-restoration/ops/manifest.json`
 
 Read those first, then `AGENTS.md`, `CLAUDE.md`, and the standards named by
 `SPEC.md`. Repo standards outrank packet prose when they conflict.
@@ -48,9 +47,8 @@ Workflow:
 4. P2 restores the full mail estate store by store, reconciles all three
    recycle volumes with the four-class join and directory-tree rules, then
    converts distinct legacy-Word digests. Retain every original.
-5. P3 reconciles all ledgers, writes the closeout reflection, publishes the
-   final work through Yeet to a mergeable PR, and flips packet state in that
-   same PR.
+5. P3 reconciles all ledgers, publishes the final work, and sets `status: done`
+   in the same PR.
 
 Acceptance:
 
@@ -70,8 +68,6 @@ Stop and report instead of improvising when:
 Never put corpus content or client filenames in the repo or agent evidence.
 Use aggregate metadata only.
 
-The final PR carries the reflection and writes `closeout` naming itself. Done
-only when this passes and `goals completion refresh --slug oppold-corpus-salvage-restoration` prints
-verified, when this passes under an operator ruling in `decisions/`, or when an
-operator blocker is reported with evidence:
-`git show origin/main:goals/oppold-corpus-salvage-restoration/ops/manifest.json | jq -e '.closeout.status == .initiative.status'`
+The final PR sets `status: done` in `SPEC.md` and ticks its boxes. Done only when
+`bun run beep goals done oppold-corpus-salvage-restoration` passes after the merge, or when
+an operator blocker is reported with evidence.

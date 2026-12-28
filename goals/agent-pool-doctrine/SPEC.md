@@ -1,3 +1,7 @@
+---
+status: done
+---
+
 # Agent Pool Doctrine Spec
 
 ## Objective
@@ -90,12 +94,12 @@ P1 and worse findings hold a merge from review round 3, and wakes the orchestrat
 
 ## Acceptance Criteria
 
-- `AGENTS.md` states the [R16](history/2026-12-16-neon-astra.md) orchestrator order, worker and panel pins, corpus safeguards and runbook link.
-- `docs/runbooks/agent-pools.md` contains the Codex meter probe (copy-paste), the Cursor recipe v2 with
+- [x] `AGENTS.md` states the [R16](history/2026-12-16-neon-astra.md) orchestrator order, worker and panel pins, corpus safeguards and runbook link.
+- [x] `docs/runbooks/agent-pools.md` contains the Codex meter probe (copy-paste), the Cursor recipe v2 with
   success rule and jq cookbook, the seat map with list prices and buckets, the deny list rationale, the
   hooks/GAPs section, sandbox notes, failure signatures, and cited sources.
-- `.cursor/cli.json` denies git/sudo/pkexec and a headless lane's transcript shows zero `git` commands.
-- The source and installed Asking Benjamin blocks match. Projection preserves unowned file
+- [x] `.cursor/cli.json` denies git/sudo/pkexec and a headless lane's transcript shows zero `git` commands.
+- [x] The source and installed Asking Benjamin blocks match. Projection preserves unowned file
   bytes and places Junie's copy before the mirror marker.
 
 ## Verification Matrix
@@ -104,7 +108,6 @@ P1 and worse findings hold a merge from review round 3, and wakes the orchestrat
 | --- | --- |
 | Deny list structural | lane transcript: `grep -oE '"command":"[^"]*"' <lane>.ndjson \| grep -cE '\bgit\b'` = 0 |
 | Docs shape | `git diff --check -- AGENTS.md docs/runbooks/agent-pools.md`; wrap ≤ 100 cols |
-| Packet hygiene | `jq . goals/agent-pool-doctrine/ops/manifest.json`; `bun run beep lint reflection-artifacts` |
 
 ## Stop Conditions
 
@@ -120,131 +123,7 @@ P1 and worse findings hold a merge from review round 3, and wakes the orchestrat
 | 2026-10-14 | R10: the accounts poller reuses the Junie access token (cached, then stored) and refreshes in memory only after a 401/403, aborts on a rotated refresh token, and never writes the credential back. | Junie persists a stale access token; JetBrains does not rotate refresh tokens (verified: keyring item unmodified since 2026-09-25 across refreshes; refresh response returned the same token). | Drop the Junie provider from `AccountProvider`. |
 | 2026-10-18 | R11: Codex `gpt-6.1-sol` medium (the `codex.heavy` codex-cli binding) is step 2 of the Claude Code fallback chain (Opus 5.5 child → Codex → Cursor `claude-opus-5-5-medium` → grok-build `grok-4.7`); the Codex chain is unchanged and direct Claude stays out of it. | Operator ruling 2026-10-18 while Cursor's Opus quota was exhausted and the Codex CLI had returned to a paid account: Codex is an idle paid pool a Claude orchestrator should be allowed to step down to; record in [`history/2026-10-18-codex-claude-fallback.md`](./history/2026-10-18-codex-claude-fallback.md). | Delete the Codex column from the Claude row in `AGENTS.md` and the runbook; restore the "never in the Claude chain" sentence. |
 
-<!-- beep:decisions:begin -->
-_Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug agent-pool-doctrine`; add a `kind: decision` file there, never edit this block._
-
-### research-intake-2026-11 routed 69 affirmative findings here, 2026-11-07
-
-The research-intake-2026-11 intake routed 191 findings to this packet (69 affirmative, 7 critiques or disputes; 157 public, the rest from the private partition and not quoted). Per-finding rows with spans live in the research library. Strongest public evidence:
-
-- citesAsEvidence: https://cursor.com/docs/skills — Only the home Cursor skills directory syncs to Cloud Agents; the home agents skills directory, project skills and other local files stay local.
-- supports: https://www.steptoe.com/en/news-publications/step-into-ip-blog/the-weekly-inference-cocounsel-verification-citations.html — Cross-model adversarial review of citation checks, which matches separate-reviewer-session doctrine.
-- supports: https://governedautonomy.org/standards/imda-agentic-ai/ — IMDA recommends issuing and tracking all agent identities and permissions from a centralised registry.
-- citesAsEvidence: https://www.anthropic.com/research/multiagent-systems — A coordinating swarm and independent parallel agents found largely disjoint vulnerability sets. Combining fan-out strategies increases coverage.
-- citesAsEvidence: https://platform.claude.com/docs/en/build-with-claude/task-budgets — Effort and task budget are separate controls: effort sets per-step depth and the budget sets total breadth. This matters for routing doctrine that pins effort levels.
-
-This amendment adds evidence only; it changes no acceptance criterion. The owning lane decides whether any finding changes its plan.
-
-Lane feat/research-intake-2026-11
-
-Reverse: Delete this decision file and regenerate the block; the findings stay in the library
-
-### R13: Codex pins move to the GPT-6.2 generation, 2026-11-29
-
-Operator ruling 2026-11-29 (R13): `codex.heavy` and `codex.plan` bind `gpt-6.2-sol` medium (effective 2026-11-27) and the `review.panel` Codex seat binds `gpt-6.2-astra` xhigh (2026-11-29); `gpt-6.1-sol` and `gpt-6-astra` join the superseded list; chain shapes and efforts are unchanged, so Codex stays step 2 of the Claude chain (R11).
-
-The Codex catalog labels both old pins "Previous generation" and ranks `gpt-6.2-sol` and `gpt-6.2-astra` first and second; both passed `codex exec` and proxy probes on 2026-11-29; the 2026-11-27 change had left the review seat and the repo/Junie targets stale. Record: goals/agent-pool-doctrine/history/2026-11-29-gpt-6-2-generation.md.
-
-Lane chore/gpt-6-2-routing · PR #3673
-
-Reverse: Re-bind codex.heavy/codex.plan to gpt-6.1-sol and the Codex review.panel seat to gpt-6-astra, drop both from the superseded list, re-adopt with beep models init --adopt
-
-### R14: Asking Benjamin in every harness, 2026-11-29
-
-Benjamin chose native ask tools, orchestrator hand-back for unattended work, a
-canonical beep projection with drift detection, Default-mode Codex opt-in and
-live proof, a Claude/Codex Stop judge in a separate lane, portable grilling, and
-clipboard or one-line operator handoff for sign-ins. The six decisions and
-their evidence are in the R14 record, `goals/agent-pool-doctrine/history/2026-11-29-asking-benjamin.md`.
-
-Lane feat/asking-benjamin
-
-Reverse: Follow the six reversals in history/2026-11-29-asking-benjamin.md and restore projected files from their Models journals where applicable
-
-### R15: Agent standing authority and the workstation write route, 2026-12-04
-
-Benjamin authorized agents to handle procedural secrets, sign-ins, console
-settings, non-production deploys, feature pushes, dev servers, merged worktree
-cleanup and their own green PRs through the existing gate. The production and
-hard-stop boundaries remain in force. This supersedes R14.6. The
-R15 record, `goals/agent-pool-doctrine/history/2026-12-04-agent-standing-authority.md`, points to his
-binding answers in the inventory-import repository’s Agent Autonomy exploration.
-
-Lane doctrine/onepassword-write-route
-
-Reverse: Record a successor ruling, amend the canonical Asking Benjamin block and re-project it with beep models
-
-### R10 amended: the Junie poller accepts a rotated refresh token, 2026-12-09
-
-Operator ruling 2026-12-09 (Benjamin chose the poller fix). R10 and R9 aborted a Junie poll when a JetBrains OAuth grant answered with a changed refresh_token, on the premise that JetBrains does not rotate on this route. JetBrains now returns a rotated refresh_token, so `beep accounts` reported JetBrains AI as needs-login while Junie itself was signed in.
-
-Evidence (2026-12-09): the `junie-cli` Secret Service item was last modified 2026-09-25 and its access token expired that day, yet `junie` 26.12.1 started "Logged in" with licence AIP from those saved credentials. Junie refreshes from the stored token, discards the replacement and never writes back, so the stored refresh token stays valid after a rotation. The abort ran after the grant had already been spent, so it protected nothing.
-
-The poller now does what Junie does: it uses the returned access token (and ID token) in memory, never uses or keeps the rotated refresh token, and writes nothing. Both grants (`refresh_token` and `switch_audience`) follow this rule. HTTP 400/401 from a grant stays NeedsLogin. Verified live: JetBrains AI Pro answered Ok with its cycle credits and reset date.
-
-Lane fix/accounts-junie-rotated-refresh
-
-Reverse: Restore the rotation abort in junieRefreshOutcome and the switch_audience branch of AccountsUsage.service.ts
-
-### Verify the installed instructions at the adoption revision, 2026-12-21
-
-Use the six matched projections recorded in #3738 as the workstation acceptance result. The canonical source is byte-identical at the later #3775 adoption and current main. The later workstation check also reports zero drift. Keep the independent worker findings visible. Its older manifest and absent Junie marker preclude a safe write there, and the worker cannot stand in for the original workstation. The December 21 acceptance review records the comparisons and the isolated five-file projection check.
-
-Lane docs/pool-doctrine-proof
-
-Reverse: Reopen verification if the canonical instructions change or a later workstation check reports drift.
-
-### R17: Opus pins move to claude-opus-5-6, 2026-12-21
-
-Benjamin directed the move from Opus 5.5 to Opus 5.6 for every default. Roles, order and efforts are unchanged.
-`junie.volume` stays on `claude-opus-5-5` because Junie 26.12.2 rejects the new id. The bare 5.5 id therefore
-stays out of the global superseded list and is recorded per binding.
-The R17 record, `goals/agent-pool-doctrine/history/2026-12-21-opus-5-6.md`, holds the rulings and evidence.
-
-## Reversal
-
-`beep models` re-projects the seed and manifest values only. These pins are written by hand and need restoring too:
-
-- The model in the seven `.claude/agents/*.md` frontmatter blocks, to `claude-opus-5-5`.
-- The new-instance default and its model block in `AccountsPool.logic.ts`, to `claude-opus-5-5`.
-- The `claude` and `proxy-opus` profiles in `Library.mine.runner.ts`, to `claude-opus-5-5`, and its `cursor` profile, to
-  `claude-opus-5-5-medium`.
-- The default reviewer in `Drawings.critics.ts`, to the name `claude-opus-5.5` and the model `claude-opus-5-5`.
-- The QA judge, all in one change so the launch hint and the recorded judge agree with the projected `qa.judge` row: the
-  next step in `JudgePack.ts`, the vision-judge line in `Drawings.command.ts`, `browser-qa-loop/SKILL.md`, and the
-  `judge.model` value in `judge-prompt.md` and `drawing-judge-prompt.md`, to `claude-opus-5-5`.
-- The help text, printed next steps, skills and tests that name those values.
-
-The `--reviewers` name moves with the model, as in earlier generations. An old name is rejected with the list of known
-names, so a run never records findings under a model that did not produce them.
-
-Keep `junie.volume` on `claude-opus-5-5`, and keep `claude-opus-5-6` accepted as an account-pool model.
-
-Reverse: Restore claude-opus-5-5 in Models.seed.ts and the workstation manifest, re-project with beep models, then restore the pins listed under Reversal
-
-### R18: One-hour default for questions that are easy to undo, and a question before 50 helpers, 2026-12-24
-
-After one hour without an answer, an agent takes its recommended option if every option is easy to undo, records it
-and tells Benjamin. Spending, deleting, production and access always wait for him. An agent asks before one job
-starts more than 50 helpers.
-The R18 record, `goals/agent-pool-doctrine/history/2026-12-24-one-hour-default.md`, holds the rulings and the test.
-
-Lane docs/asking-timed-answer
-
-Reverse: Restore the R14 text in the canonical Asking Benjamin block and re-project it with beep models
-
-### R19: Owners merge their own PRs, and the orchestrator handles blockers, 2026-12-25
-
-The session that owns a PR merges it. From review round 3 only P1 and worse findings hold a merge. Only a blocker wakes
-the orchestrator. A script reports stuck PRs after 30 minutes, 60 minutes and two hours, and T3 Code offers a restart
-once a day.
-The R19 record, `goals/agent-pool-doctrine/history/2026-12-25-owners-merge.md`, holds the rulings.
-
-Lane docs/orchestration-rules
-
-Reverse: Revert the PR that added the R19 record
-
-<!-- beep:decisions:end -->
+Each later decision is one file in [`decisions/`](./decisions/).
 
 ## Exception Ledger
 

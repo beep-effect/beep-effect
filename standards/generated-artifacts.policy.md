@@ -5,11 +5,9 @@ refreshed **only in dedicated chore PRs**, never on feature branches.
 
 ## Scope
 
-| Artifact | Regenerator | Character |
-| --- | --- | --- |
-| `goals/<slug>/ops/manifest.json` `researchReports` | `bun run beep goals manifest --write` | per-packet projection of `research/`; gated by the `research-reports-drift` finding of `goals:doctor`; the file sits on the `regenerate` merge driver, so a concurrent edit is left conflicted and the writer resolves it after the merge |
+No committed file is in scope today. The rule holds for the next one.
 
-The JSDoc documentation inventory used to sit in this table. It is no longer
+The JSDoc documentation inventory used to be in scope. It is no longer
 committed; see "Uncommitted scans" below.
 
 Hand-maintained files (e.g. `standards/fallow.health.regression-baseline.jsonc`) are out of

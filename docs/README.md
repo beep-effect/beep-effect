@@ -6,7 +6,7 @@ Tracked, authored documentation for the beep-effect monorepo.
 
 | Path | Tracked | Purpose |
 | --- | --- | --- |
-| `docs/ROADMAP.md` | yes | The only place that orders work across goals (now, paused, resume conditions); lifecycle status truth stays in tracked packet manifests. |
+| `docs/ROADMAP.md` | yes | The only place that orders work across goals (now, paused, resume conditions); the status of a goal is in its `SPEC.md`. |
 | `docs/product/` | yes | Per-product specs and PRDs (one named file per product — no generic `PRD.md`). |
 | `docs/security/` | yes | Reviewed shared threat models and security context. |
 | `docs/runbooks/` | yes | Operational runbooks: step-by-step command sequences with gates. |
@@ -38,8 +38,7 @@ workflow cutover: [CI coverage artifacts](runbooks/ci-coverage-artifacts.md).
 ## Rules
 
 - Authored documents live here and are committed like code.
-- Product vision prose graduates into `docs/product/` from the fuzzy front end
-  in [`explorations/`](../explorations/README.md); raw brainstorm and research
-  material lives in exploration packets, not under `docs/`.
+- Loose ideas and raw notes live in [`explorations/`](../explorations/README.md),
+  not under `docs/`.
 - Never hand-edit anything under `docs/generated/` — it is overwritten by `beep docgen aggregate` (the `--clean` flag removes only `docs/generated/`).
 - A future docs site (e.g. a dedicated docs app, not yet created, in the style of <https://effect-ts.github.io/effect/>) should consume `docs/generated/` as its content source.

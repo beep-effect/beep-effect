@@ -24,6 +24,7 @@ const decisionsCheckCommand = Command.make(
       `decisions: ${report.decisions}`,
       `decisions with empty enforcedBy: ${report.unenforced}`,
       `decision pointers: ${report.pointers}`,
+      `goal decisions: ${report.goalDecisions}`,
       `problems: ${A.length(report.problems)}`,
     ]);
     if (A.isReadonlyArrayNonEmpty(report.problems)) {
@@ -32,7 +33,7 @@ const decisionsCheckCommand = Command.make(
   })
 ).pipe(
   Command.withDescription(
-    "Check package decisions/*.md files, their governs and enforcedBy anchors, and every // decision: <slug> pointer"
+    "Check the decision files of packages and goals, what they name, and every // decision: <slug> pointer"
   )
 );
 

@@ -1,21 +1,12 @@
 # Roadmap
 
-Freshness: 2026-12-24.
+Freshness: 2026-12-28.
 
 ## What this file is
 
 This is the only place that orders work across goals. It names what runs now,
-what waits, and what each waiting goal needs before it resumes. It holds no
-lifecycle status:
-
-- `goals/<slug>/ops/manifest.json` holds a goal's status and phases.
-  `bun run beep goals index` renders the local table.
-- `explorations/<slug>/ops/manifest.json`, or its event stream once it has one,
-  holds an exploration's stage. `bun run beep explore atlas` renders the local
-  map.
-
-A priority change lands here by pull request, together with the
-`bun run beep goals set-status` change it implies.
+what waits, and what each waiting goal needs before it resumes. The first lines of
+`goals/<slug>/SPEC.md` hold a goal's status.
 
 ## Focus
 
@@ -54,9 +45,8 @@ a review loop beside sign-off. Its next step depends on his answers.
 
 ## Paused
 
-Nobody works on these. When a goal's condition holds, resume it with
-`bun run beep goals set-status <slug> active` and move its row to Now in the same
-pull request.
+Nobody works on these. When a goal's condition holds, move its row to Now in the
+pull request that resumes it.
 
 | Goal | What it delivers | What it waits for |
 | --- | --- | --- |
@@ -70,8 +60,8 @@ exists.
 
 ## Closed Goals That Stay
 
-When a goal's closeout is verified, its folder is deleted, and git history keeps
-it. These closed goals stay because something still reads them:
+A finished goal's folder is deleted, and git history keeps it
+([`goals/README.md`](../goals/README.md#finishing)). These closed goals stay because something still reads them:
 
 | Goal | What reads it |
 | --- | --- |
@@ -85,7 +75,7 @@ it. These closed goals stay because something still reads them:
 | [`beep-mode`](../explorations/beep-mode/README.md) | One agent working mode that behaves the same in every harness. |
 | [`grok-bot-automation`](../explorations/grok-bot-automation/README.md) | Hosted judgment by the Grok Bot, with proof run locally. |
 
-Explore and shape at any time. Create a goal only when someone will start it.
+Write a goal only when someone will start it.
 
 ## Rules
 

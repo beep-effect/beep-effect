@@ -114,9 +114,8 @@ Honest status, not a launch deck.
 
 The north star is **Prose-to-Proof in front of Tom**: a real attorney doing
 real work in a shipped surface. Priority lives in
-[`docs/ROADMAP.md`](docs/ROADMAP.md). Packet lifecycle lives in each tracked
-`goals/<slug>/ops/manifest.json`; `bun run beep goals index` renders the local,
-untracked portfolio view.
+[`docs/ROADMAP.md`](docs/ROADMAP.md). Each goal's status is the first
+line of its `goals/<slug>/SPEC.md`.
 
 ---
 
@@ -201,12 +200,11 @@ and the [reference workspace runbook](docs/runbooks/reference-workspace.md).
 
 There is a `goals/` directory. There is an `explorations/` directory.
 
-I use agents to write packets for agents to implement. The agent researches.
-The agent writes the plan. The agent executes. The agent reflects. The
-reflection improves the next packet.
+I use agents to write goals for agents to implement. The agent researches.
+The agent writes the plan. The agent executes. Then the goal is deleted.
 
 ```txt
-explorations/   fuzzy front end
+explorations/   loose ideas
 goals/          the things we actually committed to, deleted once done
 ```
 

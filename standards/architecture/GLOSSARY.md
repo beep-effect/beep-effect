@@ -740,15 +740,6 @@ The thing a mention names, as distinct from the text that names it. Referents
 and relations between them are slice-owned claims; coreference is a versioned
 partition claim with a stable referent id, not a property of the annotation.
 
-## Reflection / Reflection Artifact
-
-A reflection is a structured, evidence-grounded retrospective written at goal
-closeout or on demand. A reflection artifact is its schema-validated,
-append-only record at
-`goals/<slug>/history/reflections/<YYYY-MM-DD>-<agent>.md`; it captures tooling
-experience, implementation improvements, goal or prompt critique, codification
-TODOs, and confidence-tiered lessons for later consolidation.
-
 ## Rich Domain Model
 
 A domain model that owns shape, validation, and pure behavior. Rich behavior may

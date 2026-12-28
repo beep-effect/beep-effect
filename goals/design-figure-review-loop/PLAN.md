@@ -2,7 +2,8 @@
 
 ## Status
 
-Status: `active` (P0-P2 merged in #1644; PR-D, PR-F, PR-G open; round-2 render in progress; attorney answers recorded 2026-10-14)
+P0-P6 merged (#1644, #1648, #1671, #1649, #1650) and the review loop is closed. The attorney holds the set
+sent 2026-10-15 (rendered with #1842); the next work follows the answers.
 
 Successor to the design figure generation goal (completed 2026-10-06). Opened by the attorney's
 2026-10-10 review of the eight draft sheets. `SPEC.md` is the contract; this plan is the working
@@ -34,24 +35,24 @@ shape names, joint layouts and orientation of the live article stay in the corpu
 
 ## Phases
 
-Phase ids match `ops/manifest.json`. Phases are lanes, not a strict sequence: Track A (attorney
+Phases are lanes, not a strict sequence: Track A (attorney
 deliverable) and Track B (tooling) run in parallel sibling lanes, Track C is docs.
 
 | Phase | Track / PR | Items | Status | Goal | Exit criteria |
 | --- | --- | --- | --- | --- | --- |
-| P0 Admit | C / PR-A | all | complete (#1644) | Admit this packet, reopen and re-graduate the exploration, predecessor pointers, widened D9. | `beep goals doctor` clean for the slug; semantic-delta clean; commit names the slug. |
+| P0 Admit | C / PR-A | all | complete (#1644) | Admit this packet, reopen and re-graduate the exploration, predecessor pointers, widened D9. | commit names the slug. |
 | P1 Layout, margins, projection, plan facing | A / PR-B | F1, F7, F8 | complete (#1644; F ticks wait for P7) | Spec-carried sheet options, `cfr-strict` margins, isometric pictorials, plan facing. | package-verify green; synthetic golden byte-identical; new camera tests. |
 | P2 Outlined label typefaces | A / PR-C | F2, F3 | complete (#1644; outline route, superseded for the matter by P7a) | Sans/serif outlined labels at stated point sizes, placed by ink box. | Composer sha256 golden; label-presence assertion on every sheet. |
-| P3 Broken-line parts and multi-part fixture | A / PR-D | F5, F6, F10 | in-progress (#1648 open) | `Part` line style, overlap guard, generic egg-crate fixture with hosted WASM tests. | Hosted tests cover halving slots, a through joint, a broken part. |
+| P3 Broken-line parts and multi-part fixture | A / PR-D | F5, F6, F10 | complete (#1648) | `Part` line style, overlap guard, generic egg-crate fixture with hosted WASM tests. | Hosted tests cover halving slots, a through joint, a broken part. |
 | P4 Opt-in contour shading | A / PR-E | F4 | complete (#1671; graded style calibrated to the 1993 Guide; bands per visible stretch; round-1 threads fixed) | Lit-threshold probe first, then graded / surface-class shading as opt-ins. | Judge round on the probe; validator spacing rule. |
-| P5 Mailbox intake | B / PR-F | T1 | in-progress (#1649 open) | `beep drawings intake` on the app-only lane into the corpus root. | One read-only proof call; sha manifest per attachment. |
-| P6 Review rounds from markup | B / PR-G | T2, T3 | in-progress (#1650 open) | pdf-tools verbs, `ReviewRound` schemas, statement guard, judge claim-scope rule. | Statement refuses while required findings are open on the hash. |
-| P7 Corpus remodel and round-2 render | A / corpus only | F1-F10 | in-progress (remodel done; render running) | Durable spec generator under the corpus, two byte-stable renders, judge round, F9 zoom check. | Round-2 set validator clean; zero open required review findings or an attorney-accepted deferral. |
+| P5 Mailbox intake | B / PR-F | T1 | complete (#1649) | `beep drawings intake` on the app-only lane into the corpus root. | One read-only proof call; sha manifest per attachment. |
+| P6 Review rounds from markup | B / PR-G | T2, T3 | complete (#1650) | pdf-tools verbs, `ReviewRound` schemas, statement guard, judge claim-scope rule. | Statement refuses while required findings are open on the hash. |
+| P7 Corpus remodel and round-2 render | A / corpus only | F1-F10 | in-progress (set sent 2026-10-15; the attorney's answers are awaited) | Durable spec generator under the corpus, two byte-stable renders, judge round, F9 zoom check. | Round-2 set validator clean; zero open required review findings or an attorney-accepted deferral. |
 | P7a Embedded label text | A / PR-K | F2, F3, L1 | pending | Labels as real text in a named font from the render host (Arial, Times New Roman for the matter), pinned fontconfig, font sha256 in the manifest, label-presence-as-text validator rule. | package-verify green; synthetic golden byte-identical; validator refuses a sheet missing either label as text. |
 | P7b Edge emphasis and corrugation overlay | A / PR-L | F6, E1, C1 | pending | A heavier line class for chosen edges (tab-in-slot) and a dashed unclaimed corrugation overlay on chosen exposed board edges, both off by default. | package-verify green; synthetic golden byte-identical; hosted tests for both. |
 | P8 Yeet: PRs to mergeable | all | — | pending | Each PR-A..PR-G, PR-K and PR-L driven to mergeable through yeet. | `merge-ready: yes` per PR; zero unresolved threads. |
-| P9 Close | C / PR-H | — | pending | Hash-only evidence, acceptance flips, reflection, `completed-retained`. | `beep lint reflection-artifacts` passes; manifest and README flipped. |
-| P10 Review loop 2 | A / PR-M, then #1816 (loop 3) | F4, F1-F10 re-check | in-progress (loop 3 on #1816: two-point pictorials, one-run PDF conversion, measured critic packs, Grok seat fallback; loop 4 pass 3 in lane `drawings-loop-4`: glimpsed-area room (rescue only), outline separation, picture-plane light, retapered redraws) | Five-model sequential adversarial loop on the merged pipeline's render; accepted findings fixed in code with a ledger row and a deterministic check each; the harness lands as `beep drawings critics`; the research digest and SOURCES rows ride the same PR. | A dry pass (no new accepted finding, validator clean) within four loops; package-verify green; synthetic goldens re-recorded only in a logged row. |
+| P9 Close | C / PR-H | — | pending | Hash-only evidence, acceptance boxes ticked, `status: done`. | `bun run beep goals done design-figure-review-loop` passes. |
+| P10 Review loop 2 | A / PR-M, then #1816 (loop 3) | F4, F1-F10 re-check | complete (closed after four passes, open P2 findings in the ledger; loop 3 on #1816: two-point pictorials, one-run PDF conversion, measured critic packs, Grok seat fallback; loop 4 pass 3 in lane `drawings-loop-4`: glimpsed-area room (rescue only), outline separation, picture-plane light, retapered redraws) | Five-model sequential adversarial loop on the merged pipeline's render; accepted findings fixed in code with a ledger row and a deterministic check each; the harness lands as `beep drawings critics`; the research digest and SOURCES rows ride the same PR. | A dry pass (no new accepted finding, validator clean) within four loops; package-verify green; synthetic goldens re-recorded only in a logged row. |
 | P11 Verified sheet-level checks | A / PR-N | — | pending | Validator findings for the research digest's `must` rules and warnings for its `should` rules; veraPDF/qpdf/mupdf behind a tool-present guard; the composer's pages carry inert transparency groups, an ExtGState, dangling `/StructParents` and no `/Info` or `/ID` (loop-2 finding F-04), so the set is flattened through a Ghostscript PDF/A-1b pass before the veraPDF verdict is recorded in the manifest. | Each new finding code has a synthetic positive and negative fixture; `beep drawings validate` on the matter set stays clean. |
 | P12 Cited rules registry | A / PR-O | — | pending | One schema-typed registry of shading, margin and label constants with their CFR/Guide citations; a generator with `generate:check` writes the SPEC constants table and the reviewer context file; lint fails on bare literals in `Shading.rules.ts` and `ValidationOptions` defaults. | `generate:check` clean; SPEC table byte-identical to the generator output. |
 | P13 Seeded-defect mutation suite | A / PR-P | — | pending | Each ledger row and F-item becomes a defect operator applied to synthetic fixtures; a test requires the validator to flag every mutant and pass every clean plate. Gate on the deterministic validator only. | 100% recall over the defect taxonomy in `test/`; the suite is listed in the ledger's Prevention column. |
@@ -65,7 +66,7 @@ byte-identical until a deliberate re-record; the matter opts in through its corp
 
 ### Track C — PR-A docs(goals): admit the successor packet (P0)
 - Reopen the patent drawing pipeline exploration at `decompose` (its intake gate fired), record its decisions, and graduate it into this packet.
-- Create this packet (GOAL, README, SPEC, PLAN, ops/manifest, research/SOURCES, research/OPPORTUNITIES); the predecessor gets one Decision Log pointer row and a fixed "Current Phase".
+- Create this packet (GOAL, README, SPEC, PLAN, research/SOURCES, research/OPPORTUNITIES); the predecessor gets one Decision Log pointer row and a fixed "Current Phase".
 - Widen the D9 exception to mailbox intake into the corpus (agent-decided, flagged to the operator).
 - Add the USPTO Guide sources (HathiTrust `osu.32437010555650` 1993, Examples 32-38 at A-4-77..A-4-89; `mdp.39015051563529` 2002; Google Books `iu5UAAAAMAAJ` 2002 PDF under the corpus `reference/`).
 
@@ -120,7 +121,7 @@ byte-identical until a deliberate re-record; the matter opts in through its corp
 - Verify: hosted tests on the generic crate fixture; synthetic golden byte-identical.
 
 ### Track C — PR-H docs(goals): evidence and closeout (P9)
-- `history/review-round-<n>/evidence.json` (hashes and counts only), acceptance flips, reflection, `completed-retained`. Outbound round-2 mail goes through the outbox draft and is sent only after explicit approval in chat.
+- `history/review-round-<n>/evidence.json` (hashes and counts only), acceptance boxes ticked, `status: done`. Outbound round-2 mail goes through the outbox draft and is sent only after explicit approval in chat.
 
 ### Optional — PR-I ci: librsvg on hosted runners so drawings-live goldens run hosted (and fix the stale skip comment).
 
@@ -150,20 +151,14 @@ Drafted 2026-10-13 (`<corpus>/ops/patent-drawing-pipeline/matter/round-2/questio
 
 ## P9 Closeout Checklist
 
-1. Write a closeout reflection via `/reflect` to `history/reflections/<YYYY-MM-DD>-<agent>.md`.
-2. Run `bun run beep lint reflection-artifacts`.
-3. Update `README.md` (status, latest evidence) and `ops/manifest.json` phase statuses + `initiative.status`.
+The final PR sets `status: done` in `SPEC.md`, ticks its boxes and updates the phases
+above. After the merge, `bun run beep goals done design-figure-review-loop` must pass.
 
 ## Verification Commands
 
 ```sh
 test "$(wc -m < goals/design-figure-review-loop/GOAL.md)" -le 4000
-jq . goals/design-figure-review-loop/ops/manifest.json
-rg -n "design-figure-review-loop|GOAL.md|agentLaunchers|packetAnchorDocument" goals/design-figure-review-loop
 git diff --check -- goals/design-figure-review-loop
-bun run beep goals doctor
-bun run beep explore atlas --check
-bun run beep lint reflection-artifacts
 ```
 
 ## Progress log

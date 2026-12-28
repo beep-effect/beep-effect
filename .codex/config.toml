@@ -86,9 +86,6 @@
     name = "effect-first-development"
     enabled = true
   [[skills.config]]
-    name = "explore"
-    enabled = true
-  [[skills.config]]
     name = "grill-me"
     enabled = true
   [[skills.config]]
@@ -111,9 +108,6 @@
     enabled = true
   [[skills.config]]
     name = "quality-review-fix-loop"
-    enabled = true
-  [[skills.config]]
-    name = "reflect"
     enabled = true
   [[skills.config]]
     name = "schema-first-development"

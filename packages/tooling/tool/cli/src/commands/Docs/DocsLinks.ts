@@ -4,7 +4,9 @@
  * **Details**
  *
  * Live documents are `AGENTS.md`, `docs/`, `.patterns/`, `.claude/skills/` and the `README.md`,
- * `SPEC.md` and `PLAN.md` of every open goal. Dated records are history and stay unread. A vendored
+ * `SPEC.md` and `PLAN.md` of every open goal. A goal is open until its `SPEC.md` says `done` or `dropped`, and a
+ * status that cannot be read is a finding. A held goal stays unread, because its files may not change. Dated
+ * records are history and stay unread. A vendored
  * skill is read for links only: its commands belong to its publisher. A document that the Markdown
  * parser cannot read is a finding of its own.
  *
@@ -27,14 +29,11 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { fromMarkdown } from "mdast-util-from-markdown";
-import { gfmFromMarkdown } from "mdast-util-gfm";
-import { gfm } from "micromark-extension-gfm";
-import { EXPLORATION_ATLAS_PATH } from "../Explore/Atlas.ts";
-import { GoalStatus } from "../Goals/Goals.schemas.ts";
-import { PORTFOLIO_INDEX_PATH } from "../Goals/PortfolioIndex.ts";
+import { flattenNodes, markdownBlocks } from "../../internal/markdown/MarkdownNodes.ts";
+import { goalStatusOf, HELD_GOALS } from "../Goals/GoalFile.ts";
 import { QualityTaskName } from "../Quality/Quality.schemas.ts";
 import type * as Command from "effect/cli/Command";
+import type { MarkdownNode } from "../../internal/markdown/MarkdownNodes.ts";
 
 const $I = $RepoCliId.create("commands/Docs/DocsLinks");
 
@@ -48,7 +47,6 @@ const FENCE = /^[`~]/;
 const WORD_GAP = /(?:[ \t]|\\\n)+/g;
 const BEEP_COMMAND =
   /\bbun(?:[ \t]|\\\n)+run(?:[ \t]|\\\n)+beep((?:(?:[ \t]|\\\n)+[a-z][a-z0-9-]*(?![^\s\\,;:.)'"`]))+)/gi;
-const GENERATED_DOCUMENTS = [PORTFOLIO_INDEX_PATH, EXPLORATION_ATLAS_PATH];
 
 /**
  * One reference in a live document that leads nowhere, or a document that cannot be read.
@@ -75,22 +73,13 @@ export class DeadDocReference extends S.Opaque<DeadDocReference, { readonly bran
 const decodeSkillsLock = S.decodeUnknownEffect(
   S.fromJsonString(S.Struct({ skills: S.Record(S.String, S.Struct({ _tag: S.String })) }))
 );
-const decodeGoalStatus = S.decodeUnknownEffect(
-  S.fromJsonString(S.Struct({ initiative: S.Struct({ status: GoalStatus }) }))
-);
-const isClosedStatus = S.is(GoalStatus.omit(["active", "paused"]));
 
 const firstGroup = (text: string, pattern: RegExp): O.Option<string> =>
   O.flatMap(Str.match(pattern)(text), (match) => A.get(match, 1));
 
-type DocumentNode = ReturnType<typeof fromMarkdown>["children"][number];
-
-const nodesOf = (nodes: ReadonlyArray<DocumentNode>): ReadonlyArray<DocumentNode> =>
-  A.flatMap(nodes, (node) => ("children" in node ? A.prepend(nodesOf(node.children), node) : [node]));
-
-const readNodes = (text: string): Result.Result<ReadonlyArray<DocumentNode>, string> =>
+const readNodes = (text: string): Result.Result<ReadonlyArray<MarkdownNode>, string> =>
   Result.try({
-    try: () => nodesOf(fromMarkdown(text, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] }).children),
+    try: () => flattenNodes(markdownBlocks(text)),
     catch: () => "unreadable Markdown: the parser failed on this document",
   });
 
@@ -180,11 +169,11 @@ export const findDeadDocReferences = (input: {
 }): ReadonlyArray<DeadDocReference> => {
   const { file, paths, readsCommands, resolve, root, text } = input;
   const found = (line: number, message: string) => DeadDocReference.make({ file, line: PosInt.make(line), message });
-  const lineOf = (node: DocumentNode): number => Number(node.position?.start.line);
+  const lineOf = (node: MarkdownNode): number => Number(node.position?.start.line);
   const isPresent = (target: string): boolean => HashSet.has(paths, resolve(file, target));
   const commandsIn = (code: string, firstLine: number): ReadonlyArray<DeadDocReference> =>
     readsCommands ? A.map(unknownCommands(root, code), ({ line, message }) => found(firstLine + line, message)) : [];
-  const problemsOf = (node: DocumentNode): ReadonlyArray<DeadDocReference> =>
+  const problemsOf = (node: MarkdownNode): ReadonlyArray<DeadDocReference> =>
     Match.value(node).pipe(
       Match.discriminator("type")("link", "image", "definition", ({ url }) =>
         A.map(O.toArray(linkProblem(url, isPresent)), (message) => found(lineOf(node), message))
@@ -216,8 +205,7 @@ const withFolders = (files: ReadonlyArray<string>): HashSet.HashSet<string> =>
  * **Details**
  *
  * A link target counts as present when Git tracks it or would add it, so a sparse checkout gives the
- * same answer as a full one. The two generated indexes that Git ignores count as present too, and so does the
- * `decisions/` folder of a goal: the generated block links it before the first decision exists.
+ * same answer as a full one.
  *
  * **Example** (Build the check for a checkout)
  *
@@ -247,19 +235,36 @@ export const readDeadDocReferences = Effect.fn("Docs.readDeadDocReferences")(fun
     const isPresent = yield* fs.exists(absolute);
     return yield* isPresent ? Effect.asSome(fs.readFileString(absolute)) : Effect.succeedNone;
   });
-  const isOpenGoal = Effect.fnUntraced(function* (slug: string) {
-    const text = yield* readText(`goals/${slug}/ops/manifest.json`);
-    const manifest = yield* Effect.transposeOption(O.map(text, decodeGoalStatus));
-    return !O.exists(manifest, ({ initiative }) => isClosedStatus(initiative.status));
-  });
   const tracked = yield* git.lsFiles(repoRoot);
   const untracked = yield* git.untrackedFiles(repoRoot);
   const files = A.appendAll(
     A.map(tracked, (entry) => entry.path),
     untracked
   );
-  const decisionFolders = A.map(files, Str.replace(/^(goals\/[^/]+)\/.*$/, "$1/decisions"));
-  const paths = withFolders(A.flatten([files, GENERATED_DOCUMENTS, decisionFolders]));
+  const paths = withFolders(files);
+  const slugs = pipe(
+    A.getSomes(A.map(files, (file) => firstGroup(file, GOAL_FOLDER))),
+    A.dedupe,
+    A.filter((slug) => !A.contains(HELD_GOALS, slug))
+  );
+  const goals = yield* Effect.forEach(
+    slugs,
+    Effect.fnUntraced(function* (slug) {
+      const spec = yield* readText(`goals/${slug}/SPEC.md`);
+      return { slug, status: goalStatusOf(O.getOrElse(spec, () => "")) };
+    }),
+    { concurrency: 8 }
+  );
+  const openGoals = pipe(
+    A.filter(goals, ({ status }) => Result.getOrElse(status, () => "active") === "active"),
+    A.map(({ slug }) => slug),
+    HashSet.fromIterable
+  );
+  const goalFindings = A.flatMap(goals, ({ slug, status }) =>
+    A.map(O.toArray(Result.getFailure(status)), (message) =>
+      DeadDocReference.make({ file: `goals/${slug}/SPEC.md`, line: PosInt.make(1), message })
+    )
+  );
   const lockText = yield* readText("skills-lock.json");
   const lock = yield* Effect.transposeOption(O.map(lockText, decodeSkillsLock));
   const skills = O.match(lock, { onNone: R.empty<string, { readonly _tag: string }>, onSome: (value) => value.skills });
@@ -269,13 +274,12 @@ export const readDeadDocReferences = Effect.fn("Docs.readDeadDocReferences")(fun
       O.flatMap((name) => R.get(skills, name)),
       O.exists(({ _tag }) => _tag === "vendored")
     );
-  const live = yield* pipe(
+  const live = A.filter(
     A.dedupe(files),
-    A.filter((file) => LIVE_DOCUMENT.test(file) && !DATED_RECORD.test(file)),
-    Effect.filter(
-      (file) => O.match(firstGroup(file, GOAL_FOLDER), { onNone: () => Effect.succeed(true), onSome: isOpenGoal }),
-      { concurrency: 8 }
-    )
+    (file) =>
+      LIVE_DOCUMENT.test(file) &&
+      !DATED_RECORD.test(file) &&
+      O.match(firstGroup(file, GOAL_FOLDER), { onNone: () => true, onSome: (slug) => HashSet.has(openGoals, slug) })
   );
   const resolve = (file: string, target: string): string =>
     path.relative(repoRoot, path.resolve(repoRoot, path.dirname(file), target));
@@ -289,5 +293,5 @@ export const readDeadDocReferences = Effect.fn("Docs.readDeadDocReferences")(fun
     { concurrency: 8 }
   );
   const findings = A.getSomes(texts);
-  return { documents: A.length(findings), findings: A.flatten(findings) };
+  return { documents: A.length(findings), findings: [...goalFindings, ...A.flatten(findings)] };
 });

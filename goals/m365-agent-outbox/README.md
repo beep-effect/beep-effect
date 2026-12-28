@@ -2,13 +2,11 @@
 
 ## Status
 
-Lifecycle: `completed-retained`
+Status: the first lines of [`SPEC.md`](./SPEC.md).
 
 Resumed on 2026-12-24 by operator approval; it is one of the five law goals that
 survive the great deletion. Decision:
 [`decisions/2026-12-24-resumed-tenant-mail-proof-done.md`](./decisions/2026-12-24-resumed-tenant-mail-proof-done.md).
-
-Source: [`ops/manifest.json`](./ops/manifest.json)
 
 ## Mission
 
@@ -29,9 +27,8 @@ Use this command for execution-capable sessions:
 1. [`GOAL.md`](./GOAL.md) - compact `/goal` launcher.
 2. [`SPEC.md`](./SPEC.md) - normative source of truth.
 3. [`PLAN.md`](./PLAN.md) - active execution plan.
-4. [`ops/manifest.json`](./ops/manifest.json) - machine-readable routing.
-5. [`research/`](./research/) - supporting research, if present.
-6. [`history/`](./history/) - evidence and closeouts, if present.
+4. [`research/`](./research/) - supporting research, if present.
+5. [`history/`](./history/) - evidence and closeouts, if present.
 
 ## Current Phase
 
@@ -63,7 +60,7 @@ attorney sends prepared drafts in Outlook.
   (`e2af412db28`); outbox coverage as #3859 (`90ad56b344a`). All 13 required
   hosted checks passed on each head. No live draft or send was made; the tests
   use fixtures only.
-- 2026-12-24: closeout reflection,
+- 2026-12-24: the closing notes,
   `history/reflections/2026-12-24-claude.md`.
 
 ## Notes

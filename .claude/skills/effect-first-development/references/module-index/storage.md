@@ -9,7 +9,6 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
 | `@effect/sql-pglite` | A PGlite toolkit for Effect | `@beep/pglite` |
 | `@effect/sql-sqlite-bun` | A SQLite toolkit for Effect | `@beep/sqlite` |
-| `@effect/sql-sqlite-node` | A SQLite toolkit for Effect |  |
 | `effect/cluster/MessageRetention` | Deletes a persisted cluster entity's completed requests from message storage once they are older than a retention. |  |
 | `effect/cluster/MessageStorage` | Stores Effect Cluster messages and replies behind a pluggable backend. |  |
 | `effect/cluster/RunnerStorage` | Stores runner registration and shard-lock state for cluster sharding. |  |

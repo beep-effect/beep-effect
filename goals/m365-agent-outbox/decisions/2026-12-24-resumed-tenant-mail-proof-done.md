@@ -2,7 +2,7 @@
 title: "Resumed: the tenant mail proof that paused the packet has run"
 date: 2026-12-24
 lane: "feat/m365-agent-outbox-finish"
-reversal: "goals set-status m365-agent-outbox paused"
+reversal: "Move its row to Paused in docs/ROADMAP.md"
 ---
 
 Operator approval on 2026-12-24 to finish this packet; it is one of the five law goals the great deletion keeps (`goals/great-deletion/decisions/2026-12-24-five-law-goals-survive.md`).

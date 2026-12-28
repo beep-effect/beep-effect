@@ -1397,14 +1397,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
       expect(A.map(lanes, (lane) => lane.id)).toEqual([
         "version-sync:check-runtime",
-        "goals:index-check",
-        "explore:atlas-check",
         "quality:catalog-usage",
         "repo-sanity:tsconfig-sync",
         "lint:private-home-paths",
         "lint:no-tracked-python",
         "lint:holds",
-        "goals:doctor",
         "lint:oxlint",
         "quality:jsdoc-ratchet:regenerated",
         "fallow:audit",
@@ -3496,7 +3493,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const path = yield* Path.Path;
         const tempDir = yield* fs.makeTempDirectoryScoped();
         const artifactPath = path.join(tempDir, "cheap-gates.ndjson");
-        const laneIds = ["goals:index-check", "lint:holds", "lint:no-tracked-python", "goals:doctor"];
+        const laneIds = [
+          "repo-sanity:tsconfig-sync",
+          "lint:holds",
+          "lint:no-tracked-python",
+          "lint:private-home-paths",
+        ];
         const result = yield* withEnvVarEffect(
           QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
           artifactPath,
@@ -3508,10 +3510,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 lanes: [
                   // The first-declared red finishes last; a later red and a
                   // later green finish first.
-                  githubCheckTestLane("goals:index-check", "preflight", "setTimeout(() => process.exit(2), 400)"),
+                  githubCheckTestLane(
+                    "repo-sanity:tsconfig-sync",
+                    "preflight",
+                    "setTimeout(() => process.exit(2), 400)"
+                  ),
                   githubCheckTestLane("lint:holds", "preflight", "setTimeout(() => process.exit(0), 200)"),
                   githubCheckTestLane("lint:no-tracked-python", "preflight", "process.exit(3)"),
-                  githubCheckTestLane("goals:doctor", "preflight", "process.exit(0)"),
+                  githubCheckTestLane("lint:private-home-paths", "preflight", "process.exit(0)"),
                 ],
               }),
             ],
@@ -3524,21 +3530,22 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const runOf = (id: string) => O.getOrThrow(A.findFirst(result.laneReport.lanes, (lane) => lane.id === id));
 
         expect(A.map(result.failures, (failure) => failure.label)).toEqual([
-          "goals:index-check",
+          "repo-sanity:tsconfig-sync",
           "lint:no-tracked-python",
         ]);
-        assertSome(result.report.firstRed, "goals:index-check");
+        assertSome(result.report.firstRed, "repo-sanity:tsconfig-sync");
         expect(result.report.skippedAfterRed).toBe(0);
         expect(A.map(result.report.lanes, (lane) => [lane.id, lane.status])).toEqual([
-          ["goals:index-check", "failed"],
+          ["repo-sanity:tsconfig-sync", "failed"],
           ["lint:holds", "passed"],
           ["lint:no-tracked-python", "failed"],
-          ["goals:doctor", "passed"],
+          ["lint:private-home-paths", "passed"],
         ]);
         expect(A.map(result.laneReport.lanes, (lane) => lane.id)).toEqual(laneIds);
         // Proof that the lanes overlapped: the instant red started before the slow red ended.
         expect(
-          O.getOrThrow(runOf("lint:no-tracked-python").startedAt) < O.getOrThrow(runOf("goals:index-check").endedAt)
+          O.getOrThrow(runOf("lint:no-tracked-python").startedAt) <
+            O.getOrThrow(runOf("repo-sanity:tsconfig-sync").endedAt)
         ).toBe(true);
         const readFileString39 = yield* fs.readFileString(artifactPath);
         const journaled = yield* Effect.forEach(
@@ -4349,8 +4356,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(taskNames(labelled(full, "lint:policy:cheap"))).toEqual([
         "lint:package-scripts",
         "lint:deprecated-imports",
-        "goals:index-check",
-        "lint:reflection-artifacts",
         "lint:judge-rubric",
       ]);
       expect(taskNames(labelled(full, "lint:policy:medium"))).toEqual([
@@ -4358,7 +4363,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:holds",
         "lint:tsconfig-overlay",
         "lint:package-test-typecheck",
-        "goals:doctor",
         "lint:oxlint",
         "lint:identity-registry",
         "lint:typos",
@@ -4437,14 +4441,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:tsconfig-overlay",
         "lint:oxlint",
         "lint:jsdoc-module-tags",
-        "goals:doctor",
-        "goals:index-check",
-        "lint:reflection-artifacts",
         "lint:judge-rubric",
         "lint:package-scripts",
         "lint:typos",
       ];
-      expect(before).toHaveLength(14);
+      expect(before).toHaveLength(11);
       for (const base of [undefined, "review-base"]) {
         const steps = stagedHostedPolicySteps(undefined, base);
         const after = pipe(

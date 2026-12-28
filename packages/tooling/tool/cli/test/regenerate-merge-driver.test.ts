@@ -62,16 +62,6 @@ const mergeDriverScenario = Effect.fnUntraced(function* () {
   const readFileString1 = yield* fs.readFileString(current);
   expect(readFileString1).toBe("current\n");
 
-  const [manifest, , manifestStderr] = yield* run("bun", [
-    ...driverArgs,
-    ancestor,
-    current,
-    other,
-    "goals/demo/ops/manifest.json",
-  ]);
-  expect(manifest).toBe(1);
-  expect(manifestStderr).toContain("left goals/demo/ops/manifest.json conflicted");
-
   const [refused, , refusedStderr] = yield* run("bun", [...driverArgs, ancestor, current, other, "bun.lock"]);
   expect(refused).toBe(1);
   expect(refusedStderr).toBe("regenerate merge driver refused non-projection path: bun.lock\n");

@@ -4,7 +4,7 @@ Mutable execution plan. `SPEC.md` is normative; this file sequences the work.
 
 ## Status
 
-Status: `active`
+The first lines of `SPEC.md` hold the goal's status.
 
 ## Current storage and resumption context
 
@@ -26,7 +26,15 @@ bun run packages/tooling/tool/corpus-restore/src/bin.ts <command> --corpus-root 
 
 ## Phases
 
-Current phase state:
+| Phase | Status |
+| --- | --- |
+| P0 Preservation gate | complete |
+| P1 Mail vertical slice | complete |
+| P2 Transformation wave | in-progress |
+| P3 Close | pending |
+| P4 Provenance index | complete |
+
+What each phase is, and how it went:
 
 - **P0 Preservation gate:** tooling is implemented. The approved archive run
   started 2026-08-27 (`restore-preserve`, 400 GB ceiling) and stalled the same
@@ -46,7 +54,7 @@ Current phase state:
 - **P2 Transformation wave:** recycle, legacy-Word, and acceptance tooling has
   synthetic occurrence, fidelity, restart, tamper, and acceptance-integrity
   coverage; the single live wave follows the passing slice.
-- **P3 Close:** reconcile every ledger, write the reflection, drive the final
+- **P3 Close:** reconcile every ledger, drive the final
   PR to mergeable through Yeet, and flip packet state in that same PR.
 - **P4 Provenance index:** normalized per-message header index over every
   pffexport tree, attachment clipped-extension repair with an undo journal,
@@ -204,17 +212,8 @@ five named roots. Step 4 is the orchestrator hand-off to workstreams C and D.
    and inherited-loss ledgers. No unapproved terminal row may remain.
 2. Record aggregate evidence only: counts, verification results, disk/time
    amplification, and terminal exception classes.
-3. Write `history/reflections/<YYYY-MM-DD>-<agent>.md` through `/reflect` and
-   pass `bun run beep lint reflection-artifacts`.
-4. Run `bun run beep yeet repair`, `verify`,
-   `publish --pr --message "<conventional commit>"`, and `monitor` until
-   `merge-ready: yes` (a message-less publish is only valid for an
-   already-committed clean HEAD or the explicit amend/no-edit retry).
-5. Flip every authoritative closeout surface together in the same PR as the
-   final work and closeout reflection: `initiative.status` and the top-level
-   `lifecycle` in `ops/manifest.json`, the README `Lifecycle:` token, and the
-   final phase status — partial flips trip the goals doctor's
-   status-consistency findings.
+3. The final PR sets `status: done` in `SPEC.md` and ticks its boxes. After the merge,
+   `bun run beep goals done oppold-corpus-salvage-restoration` must pass.
 
 ## Current blockers
 

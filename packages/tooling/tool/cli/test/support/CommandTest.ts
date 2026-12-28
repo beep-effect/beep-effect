@@ -1,5 +1,5 @@
 import { Git } from "@beep/git/Git";
-import { A, dual } from "@beep/utils";
+import { dual } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect } from "@effect/vitest";
@@ -30,30 +30,6 @@ export const NodeTestLayer = Layer.provideMerge(Git.layer, Layer.mergeAll(NodeSe
  * @since 0.0.0
  */
 export const NodeCommandTestLayer = Layer.mergeAll(NodeTestLayer, NodeCrypto.layer);
-
-const permuteDirectoryEntries = (entries: ReadonlyArray<string>, iteration: number): ReadonlyArray<string> => {
-  const size = A.length(entries);
-  if (size === 0) return entries;
-  const pivot = iteration % size;
-  const rotated = A.appendAll(A.drop(entries, pivot), A.take(entries, pivot));
-  return iteration % 2 === 0 ? rotated : A.reverse(rotated);
-};
-
-export const permutedDirectoryReadsFileSystem: {
-  (fileSystem: FileSystem.FileSystem, iteration: number): FileSystem.FileSystem;
-  (iteration: number): (fileSystem: FileSystem.FileSystem) => FileSystem.FileSystem;
-} = dual(
-  2,
-  (fileSystem: FileSystem.FileSystem, iteration: number): FileSystem.FileSystem =>
-    FileSystem.FileSystem.of({
-      ...fileSystem,
-      readDirectory: Effect.fn("CommandTest.permutedReadDirectory")((path, options) =>
-        fileSystem
-          .readDirectory(path, options)
-          .pipe(Effect.map((entries) => A.fromIterable(permuteDirectoryEntries(entries, iteration))))
-      ),
-    })
-);
 
 /**
  * Runs an effect with every path outside `dir` reported as absent by `exists`.

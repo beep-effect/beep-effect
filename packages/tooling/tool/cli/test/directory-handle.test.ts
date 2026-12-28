@@ -2,7 +2,9 @@ import {
   directoryIdentity,
   openDirectoryHandle,
   removeThroughDirectoryHandle,
+  renameBoundEntry,
   sameDirectoryIdentity,
+  syncDirectoryHandle,
   unlinkBoundFile,
 } from "@beep/repo-cli/test/RepoRun";
 import { it } from "@beep/test-runner";
@@ -59,6 +61,49 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("DirectoryHandle", (it) 
       (yield* openDirectoryHandle(link)).pipe(assertNone);
       (yield* openDirectoryHandle(file)).pipe(assertNone);
       (yield* openDirectoryHandle(path.join(root, "missing"))).pipe(assertNone);
+    })
+  );
+
+  it.effect("syncs a real directory and fails for a link and a missing path", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "directory-handle-sync-" });
+      const real = path.join(root, "real");
+      const link = path.join(root, "link");
+      const missing = path.join(root, "missing");
+      yield* fs.makeDirectory(real);
+      yield* fs.symlink(real, link);
+
+      yield* syncDirectoryHandle(real);
+      const refusedLink = yield* Effect.flip(syncDirectoryHandle(link));
+      const refusedMissing = yield* Effect.flip(syncDirectoryHandle(missing));
+      expect([refusedLink.operation, refusedLink.path]).toEqual(["sync", link]);
+      expect([refusedMissing.operation, refusedMissing.path]).toEqual(["sync", missing]);
+    })
+  );
+
+  it.effect("moves a bound directory only into an existing folder that has no entry of that name", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "directory-handle-rename-" });
+      const source = path.join(root, "source");
+      const occupied = path.join(root, "occupied");
+      const free = path.join(root, "free");
+      yield* fs.makeDirectory(source);
+      yield* fs.makeDirectory(occupied);
+      const sourceStat = yield* fs.stat(source);
+      const identity = O.getOrThrow(directoryIdentity(sourceStat));
+
+      const intoMissingFolder = yield* renameBoundEntry(source, path.join(root, "missing", "entry"), identity);
+      const ontoOccupied = yield* renameBoundEntry(source, occupied, identity);
+      const intoFree = yield* renameBoundEntry(source, free, identity);
+      expect([intoMissingFolder, ontoOccupied, intoFree]).toEqual(["move-failed", "destination-occupied", "moved"]);
+      const sourceExists = yield* fs.exists(source);
+      const movedStat = yield* fs.stat(free);
+      expect(sourceExists).toBe(false);
+      expect(O.getOrThrow(directoryIdentity(movedStat))).toEqual(identity);
     })
   );
 

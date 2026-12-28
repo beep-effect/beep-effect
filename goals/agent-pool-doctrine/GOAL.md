@@ -18,7 +18,6 @@ contract:
 - `goals/agent-pool-doctrine/README.md`
 - `goals/agent-pool-doctrine/SPEC.md`
 - `goals/agent-pool-doctrine/PLAN.md`
-- `goals/agent-pool-doctrine/ops/manifest.json`
 
 Read those first, then `AGENTS.md`, `CLAUDE.md`, and
 `goals/agent-pool-doctrine/research/cursor-agent-pool/{BRIEF,DECISIONS}.md`. The lane
@@ -41,8 +40,6 @@ Workflow:
 4. Lanes author docs; `.cursor/*.json` is sandbox-protected, so config is
    written by the orchestrating session.
 5. Update packet evidence/status if readiness changes.
-6. At P4 Close, write the closeout reflection via `/reflect`;
-   `bun run beep lint reflection-artifacts` must pass.
 
 Acceptance:
 
@@ -54,7 +51,7 @@ Acceptance:
 Verification:
 
 ```sh
-jq . .cursor/hooks.json .cursor/cli.json goals/agent-pool-doctrine/ops/manifest.json
+jq . .cursor/hooks.json .cursor/cli.json
 git diff --check -- AGENTS.md docs/runbooks/agent-pools.md .cursor
 test "$(wc -m < goals/agent-pool-doctrine/GOAL.md)" -le 4000
 ```
@@ -63,8 +60,6 @@ Stop and report before changing public API, schema (beyond the one literal),
 dependencies, lockfiles, generated files, or destructive state unless `SPEC.md`
 explicitly requires it. Never run a lane with `--sandbox disabled`.
 
-The final PR carries the reflection and writes `closeout` naming itself. Done
-only when this passes and `goals completion refresh --slug agent-pool-doctrine` prints
-verified, when this passes under an operator ruling in `decisions/`, or when an
-operator blocker is reported with evidence:
-`git show origin/main:goals/agent-pool-doctrine/ops/manifest.json | jq -e '.closeout.status == .initiative.status'`
+The final PR sets `status: done` in `SPEC.md` and ticks its boxes. Done only when
+`bun run beep goals done agent-pool-doctrine` passes after the merge, or when
+an operator blocker is reported with evidence.

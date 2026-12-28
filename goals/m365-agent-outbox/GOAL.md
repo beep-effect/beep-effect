@@ -15,7 +15,6 @@ contract:
 - `goals/m365-agent-outbox/README.md`
 - `goals/m365-agent-outbox/SPEC.md`
 - `goals/m365-agent-outbox/PLAN.md`
-- `goals/m365-agent-outbox/ops/manifest.json`
 
 Read those first, then read `AGENTS.md`, `CLAUDE.md`, and the standards named
 by `SPEC.md`. Higher-priority repo standards outrank packet prose when they
@@ -37,15 +36,12 @@ Workflow:
    Slice 1 waits for workstream A's `@beep/m365` write lane on `main`.
 2. Design order: schema, then the `Context.Service` contract, then the
    implementation.
-3. Record every implementing decision, with its reversal, in the `SPEC.md`
-   Decision Log.
+3. Write one file for every implementing decision, with its reversal, in
+   `decisions/`.
 4. Route operator-attended steps through the orchestrator session, as one
    sitting with workstream A's registration.
 5. Keep mail content, addresses and tenant ids out of the repository and out
    of transcripts beyond ids, counts and hashes.
-6. At P4 Close, write a closeout reflection to
-   `history/reflections/<YYYY-MM-DD>-<agent>.md` via the `/reflect` skill;
-   `bun run beep lint reflection-artifacts` must pass.
 
 Acceptance:
 
@@ -58,15 +54,12 @@ Verification:
 
 ```sh
 test "$(wc -m < goals/m365-agent-outbox/GOAL.md)" -le 4000
-jq . goals/m365-agent-outbox/ops/manifest.json
 git diff --check -- goals/m365-agent-outbox
 ```
 
 Escalate only a step that costs money. Decide everything else, record it, and
 continue.
 
-The final PR carries the reflection and writes `closeout` naming itself. Done
-only when this passes and `goals completion refresh --slug m365-agent-outbox` prints
-verified, when this passes under an operator ruling in `decisions/`, or when an
-operator blocker is reported with evidence:
-`git show origin/main:goals/m365-agent-outbox/ops/manifest.json | jq -e '.closeout.status == .initiative.status'`
+The final PR sets `status: done` in `SPEC.md` and ticks its boxes. Done only when
+`bun run beep goals done m365-agent-outbox` passes after the merge, or when
+an operator blocker is reported with evidence.

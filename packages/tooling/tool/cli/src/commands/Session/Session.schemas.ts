@@ -15,7 +15,6 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import { newestPerKey } from "../../internal/state/JsonLinesStore.ts";
 import { CheckoutRepository } from "../../internal/state/WorkstationState.ts";
-import { GoalCloseoutView } from "../Goals/Goals.schemas.ts";
 import { PrNumber, PrProvenanceHarness } from "../Yeet/internal/Provenance.ts";
 
 const $I = $RepoCliId.create("commands/Session/Session.schemas");
@@ -166,7 +165,6 @@ export class SessionOpenReport extends S.Opaque<SessionOpenReport, { readonly br
     schemaVersion: S.tag("session-open/v1"),
     repository: CheckoutRepository,
     rows: S.Array(SessionLedgerRow),
-    goalCloseouts: GoalCloseoutView.pipe(S.Array, S.optionalKey),
   }).pipe(
     $I.annoteSchema("SessionOpenReport", { description: "The newest non-done ledger row per checkout, newest first." })
   )

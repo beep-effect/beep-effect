@@ -2,7 +2,7 @@
 
 ## Status
 
-Status: `completed-retained`
+The first lines of `SPEC.md` hold the goal's status.
 
 ## Phases
 
@@ -12,7 +12,7 @@ Status: `completed-retained`
 | P1 Implement | complete | Build the slices below. | Acceptance criteria are met. |
 | P2 Verify | complete | Package handoffs, property tests, live smoke after registration. | Verification is green or blockers are documented. |
 | P3 Yeet: PR to mergeable | complete | Publish each slice through yeet and drive it to mergeable. | Each PR is merge-ready; zero unresolved review threads. |
-| P4 Close | complete | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
+| P4 Close | complete | Close the goal. | The status is `done` and the evidence is updated. |
 
 ## Slices
 
@@ -44,22 +44,11 @@ registration, never asked in chat:
 3. Step 8 (optional, after slice 2 merges): the user-level MCP registration
    for sessions outside this repository.
 
-## P4 Closeout Checklist
-
-Before marking the packet closed (`status` to `completed-retained`):
-
-1. Write a closeout reflection via the `/reflect` skill to
-   `history/reflections/<YYYY-MM-DD>-<agent>.md`. Its YAML frontmatter must
-   validate against `ReflectionFrontmatter`.
-2. Run `bun run beep lint reflection-artifacts`.
-3. Update `README.md` (status, latest evidence) and `ops/manifest.json` phase
-   statuses and `initiative.status`.
-
 ## Execution Notes
 
 - Preserve unrelated worktree changes.
-- Keep `SPEC.md` normative; record every implementing decision in its
-  Decision Log.
+- Keep `SPEC.md` normative; write one file for every implementing decision in
+  `decisions/`.
 - Do not edit workstream A's verbs or schemas; add optional fields only.
 - Fixtures contain no real mail. Evidence in `history/` carries ids, counts
   and hashes only.
@@ -68,8 +57,6 @@ Before marking the packet closed (`status` to `completed-retained`):
 
 ```sh
 test "$(wc -m < goals/m365-agent-outbox/GOAL.md)" -le 4000
-jq . goals/m365-agent-outbox/ops/manifest.json
-rg -n "m365-agent-outbox|GOAL.md|agentLaunchers|packetAnchorDocument" goals/m365-agent-outbox
 git diff --check -- goals/m365-agent-outbox
 ```
 

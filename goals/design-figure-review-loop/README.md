@@ -2,9 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
-
-Source: [`ops/manifest.json`](./ops/manifest.json)
+Status: the first lines of [`SPEC.md`](./SPEC.md).
 
 ## Mission
 
@@ -27,11 +25,10 @@ Use this command for execution-capable sessions:
 1. [`GOAL.md`](./GOAL.md) - compact `/goal` launcher.
 2. [`SPEC.md`](./SPEC.md) - normative source of truth.
 3. [`PLAN.md`](./PLAN.md) - review items F1-F10 and T1-T3, phases, PR lanes.
-4. [`ops/manifest.json`](./ops/manifest.json) - machine-readable routing.
-5. [`research/SOURCES.md`](./research/SOURCES.md) - provenance ledger (review mail, USPTO Guide editions, rules).
-6. [`research/OPPORTUNITIES.md`](./research/OPPORTUNITIES.md) - friction receipts.
-7. [`research/label-glyphs.md`](./research/label-glyphs.md) - vendored label-glyph recipe, source hashes, licence handling (P2).
-8. [`decisions/2026-12-24-predecessor-constraints-and-sign-off-rules.md`](./decisions/2026-12-24-predecessor-constraints-and-sign-off-rules.md) - the predecessor's pipeline constraints and sign-off rules, which stay in force. [`decisions/`](./decisions/) also holds D6 to D9 and the two D9 exceptions.
+4. [`research/SOURCES.md`](./research/SOURCES.md) - provenance ledger (review mail, USPTO Guide editions, rules).
+5. [`research/OPPORTUNITIES.md`](./research/OPPORTUNITIES.md) - friction receipts.
+6. [`research/label-glyphs.md`](./research/label-glyphs.md) - vendored label-glyph recipe, source hashes, licence handling (P2).
+7. [`decisions/2026-12-24-predecessor-constraints-and-sign-off-rules.md`](./decisions/2026-12-24-predecessor-constraints-and-sign-off-rules.md) - the predecessor's pipeline constraints and sign-off rules, which stay in force. [`decisions/`](./decisions/) also holds D6 to D9 and the two D9 exceptions.
 
 ## Current Phase
 

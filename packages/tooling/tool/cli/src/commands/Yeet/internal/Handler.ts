@@ -136,7 +136,6 @@ import {
   YeetProofTier,
   YeetRunPlanModeOptions,
 } from "./Planner.ts";
-import { enforcePortfolioIndexPublishIntent } from "./PortfolioIndexGuard.ts";
 import { ProofJobOutcome, ProofJobRecord, ProofJobRunner, ReadyMonitorRequest } from "./ProofJob.ts";
 import {
   findReusableReadyMonitor,
@@ -984,7 +983,6 @@ const stageAndCommitPublishIntent = Effect.fn("Yeet.stageAndCommitPublishIntent"
   const stash = options.stagedOnly ? yield* stashUnstagedWorktree(plan.context) : O.none<YeetStashState>();
   if (O.isSome(stash)) yield* Ref.update(extras, (state) => ({ ...state, stash }));
   yield* Effect.gen(function* () {
-    yield* enforcePortfolioIndexPublishIntent(plan.context, publishIntent);
     const commitResults = yield* runPhase(plan.context, commitSteps, recorder);
     if (A.some(commitResults, (result) => result.exitCode !== 0)) {
       return yield* failWithIssueArtifacts(plan.context, commitSteps, commitResults, "yeet commit phase failed.");

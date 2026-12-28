@@ -32,7 +32,7 @@ import type { QualityIssue, QualityIssueCategory } from "@beep/repo-cli/test/Yee
 const PlatformLayer = Layer.mergeAll(MemoryFileSystem.layer, Path.layer, NodeCrypto.layer);
 
 const OSV_HINT = "Inspect the OSV finding and rerun `bun run beep quality github-checks security`.";
-const GOALS_INDEX_HINT = "Run `bun run beep goals index`, inspect the update, then rerun the cheap-gates tier.";
+const TSCONFIG_SYNC_HINT = "Run `bun run config-sync`, then rerun `bun run beep yeet verify --tier cheap-gates`.";
 const TYPOS_HINT =
   "Run the typos checker on the flagged files and fix the spelling, or whitelist intentional terms in `_typos.toml`.";
 
@@ -131,22 +131,22 @@ const fullProofLanes: ReadonlyArray<QualityTaskLaneRun> = [
 
 const cheapGatesOutput = A.join(
   [
-    "[beep-cli] cheap-gates: running lane goals:index-check",
+    "[beep-cli] cheap-gates: running lane repo-sanity:tsconfig-sync",
     "[beep-cli] cheap-gates: running lane lint:private-home-paths",
     "[beep-cli] cheap-gates: running lane quality:cache-policy",
-    "[beep-cli] goals:index-check: bun run beep goals index --check",
+    "[beep-cli] repo-sanity:tsconfig-sync: bun run beep tsconfig-sync --check",
     "[beep-cli] lint:private-home-paths: bun run beep laws private-home-paths --check",
     "[beep-cli] quality:cache-policy: bun run beep quality cache-policy",
     "private-home-paths: 0 errors in 412 files",
     "[beep-cli] lint:private-home-paths: ok in 300ms",
     "Cache policy passed.",
     "[beep-cli] quality:cache-policy: ok in 900ms",
-    "local goals/INDEX.md drifts from goals/*/ops/manifest.json; run bun run beep goals index --write",
-    "[beep-cli] goals:index-check: failed in 1200ms",
-    "[beep-cli] cheap-gates: first red goals:index-check; skipped 0 lane(s) after red",
+    "tsconfig.json drifts from the workspace manifests",
+    "[beep-cli] repo-sanity:tsconfig-sync: failed in 1200ms",
+    "[beep-cli] cheap-gates: first red repo-sanity:tsconfig-sync; skipped 0 lane(s) after red",
     "[beep-cli] cheap-gates: failed 1 step(s)",
-    "[beep-cli]   goals:index-check: exit 1",
-    "[beep-cli]     command: bun run beep goals index --check",
+    "[beep-cli]   repo-sanity:tsconfig-sync: exit 1",
+    "[beep-cli]     command: bun run beep tsconfig-sync --check",
   ],
   "\n"
 );
@@ -154,7 +154,7 @@ const cheapGatesOutput = A.join(
 const cheapGatesLanes: ReadonlyArray<QualityTaskLaneRun> = [
   laneRun("lint:private-home-paths", "passed", O.some("bun run beep laws private-home-paths --check")),
   laneRun("quality:cache-policy", "passed", O.some("bun run beep quality cache-policy")),
-  laneRun("goals:index-check", "failed", O.some("bun run beep goals index --check")),
+  laneRun("repo-sanity:tsconfig-sync", "failed", O.some("bun run beep tsconfig-sync --check")),
 ];
 
 describe("yeet packet issue lane record", () => {
@@ -194,19 +194,19 @@ describe("yeet packet issue lane record", () => {
     expect(coverage.remediation).toBeUndefined();
     expect(rawIssue(cheapGatesStep, cheapGatesOutput, [])).toMatchObject({
       category: "repo-law",
-      subCategory: "goals-index",
-      remediation: GOALS_INDEX_HINT,
+      subCategory: "tsconfig-sync",
+      remediation: TSCONFIG_SYNC_HINT,
     });
   });
 
   it("keeps zero-error output generic and uses the first recorded failure", () => {
     const output = A.join(
       [
-        "[beep-cli] goals:doctor: ok in 1200ms",
+        "[beep-cli] lint:private-home-paths: ok in 1200ms",
         "Found 5 warnings and 0 errors.",
         "[beep-cli] lint:oxlint: ok in 300ms",
         "[beep-cli] cheap-gates: failed 2 step(s)",
-        '[beep-quality-task-lane-run] {"lanes":[{"id":"quality:catalog-usage","status":"failed"},{"id":"goals:doctor","status":"passed"}]}',
+        '[beep-quality-task-lane-run] {"lanes":[{"id":"quality:catalog-usage","status":"failed"},{"id":"lint:private-home-paths","status":"passed"}]}',
       ],
       "\n"
     );
@@ -216,7 +216,7 @@ describe("yeet packet issue lane record", () => {
     expect(unknown.remediation).toBeUndefined();
     expect(
       rawIssue(cheapGatesStep, output, [
-        laneRun("goals:doctor", "passed"),
+        laneRun("lint:private-home-paths", "passed"),
         laneRun("quality:catalog-usage", "failed", O.some("bun run beep quality catalog-usage")),
         laneRun("lint:oxlint", "passed"),
         laneRun("fallow:audit", "failed"),
@@ -228,12 +228,12 @@ describe("yeet packet issue lane record", () => {
   });
 
   it.each([
-    "[beep-cli] goals:doctor: exit 0",
-    '[beep-quality-task-lane-run] {"lanes":[{"id":"quality:catalog-usage","status":"failed"},{"id":"goals:doctor","status":"passed"}]}',
-    '[beep-github-check-run] {"lanes":[{"id":"quality:catalog-usage","status":"failed"},{"id":"goals:doctor","status":"passed"}]}',
-    "[beep-cli] quality:catalog-usage: failed with exit code 1\n[beep-cli] goals:doctor: failed with exit code 2",
-    "[beep-cli]   quality:catalog-usage: exit 1\n[beep-cli]   goals:doctor: exit 0",
-    "[beep-cli] quality:catalog-usage: failed in 10ms\n[beep-cli] goals:doctor: failed in 20ms",
+    "[beep-cli] lint:private-home-paths: exit 0",
+    '[beep-quality-task-lane-run] {"lanes":[{"id":"quality:catalog-usage","status":"failed"},{"id":"lint:private-home-paths","status":"passed"}]}',
+    '[beep-github-check-run] {"lanes":[{"id":"quality:catalog-usage","status":"failed"},{"id":"lint:private-home-paths","status":"passed"}]}',
+    "[beep-cli] quality:catalog-usage: failed with exit code 1\n[beep-cli] lint:private-home-paths: failed with exit code 2",
+    "[beep-cli]   quality:catalog-usage: exit 1\n[beep-cli]   lint:private-home-paths: exit 0",
+    "[beep-cli] quality:catalog-usage: failed in 10ms\n[beep-cli] lint:private-home-paths: failed in 20ms",
   ])("does not guess a known lane after an unknown first failure: %s", (output) => {
     const issue = rawIssue(cheapGatesStep, output, []);
     expect(issue.message).toBe("full:cheap-gates failed with exit code 1.");
@@ -255,12 +255,12 @@ describe("yeet packet issue lane record", () => {
     expect(A.map(issue.routing, (route) => route.skill)).toEqual(["quality-review-fix-loop"]);
   });
 
-  it("gives the cheap-gates issue the red goals index hint while cache-policy passed", () => {
+  it("gives the cheap-gates issue the red tsconfig hint while cache-policy passed", () => {
     expect(rawIssue(cheapGatesStep, cheapGatesOutput, cheapGatesLanes)).toMatchObject({
       category: "repo-law",
-      subCategory: "goals-index",
-      message: "full:cheap-gates failed in goals-index with exit code 1.",
-      remediation: GOALS_INDEX_HINT,
+      subCategory: "tsconfig-sync",
+      message: "full:cheap-gates failed in tsconfig-sync with exit code 1.",
+      remediation: TSCONFIG_SYNC_HINT,
     });
   });
 

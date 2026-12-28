@@ -7,7 +7,6 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
 
 const $I = $RepoCliId.create("commands/Git/Git.schemas");
 
@@ -40,38 +39,6 @@ export const MergeDriverProjectionFile = LiteralKit([
 export type MergeDriverProjectionFile = typeof MergeDriverProjectionFile.Type;
 
 /**
- * A goal packet's generated `goals/<slug>/ops/manifest.json`.
- *
- * **Details**
- *
- * Mirrors the shell `case` glob `goals/*\/ops/manifest.json`, whose `*` also
- * matches `/`, so nested and empty slugs are accepted as before.
- *
- * **Example** (Recognise a goal manifest)
- *
- * ```ts
- * import { GoalManifestProjectionPath } from "@beep/repo-cli/commands/Git"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(GoalManifestProjectionPath)("goals/demo/ops/manifest.json")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const GoalManifestProjectionPath = S.String.check(S.isPattern(/^goals\/.*\/ops\/manifest\.json$/su)).pipe(
-  $I.annoteSchema("GoalManifestProjectionPath", {
-    description: "Goal packet ops manifest path the regenerate merge driver accepts as a generator projection.",
-  })
-);
-
-/**
- * @category models
- * @since 0.0.0
- */
-export type GoalManifestProjectionPath = typeof GoalManifestProjectionPath.Type;
-
-/**
  * Any repository path the regenerate merge driver accepts.
  *
  * **Example** (Reject a hand-authored file)
@@ -86,7 +53,7 @@ export type GoalManifestProjectionPath = typeof GoalManifestProjectionPath.Type;
  * @category models
  * @since 0.0.0
  */
-export const MergeDriverProjectionPath = S.Union([MergeDriverProjectionFile, GoalManifestProjectionPath]).pipe(
+export const MergeDriverProjectionPath = MergeDriverProjectionFile.pipe(
   $I.annoteSchema("MergeDriverProjectionPath", {
     description: "Repository path the regenerate merge driver treats as a pure generator projection.",
   })
