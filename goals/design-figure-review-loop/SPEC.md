@@ -33,7 +33,7 @@ print the approval line while required findings are open on that hash.
    effect-first-development, yeet).
 3. `standards/ARCHITECTURE.md`; 37 CFR 1.84 and 1.152; MPEP 1503.02;
    this packet's `decisions/`: D6 to D9, the two D9 exceptions, and the predecessor's constraints,
-   which stay in force unless this packet's Decision Log reverses one.
+   which stay in force unless a later decision reverses one.
 4. This `SPEC.md`.
 5. `PLAN.md`.
 6. `GOAL.md`.
@@ -63,7 +63,7 @@ Higher sources outrank lower sources when they conflict.
   `Map`/`Set`; JSDoc with titled **Example** sections; new role files
   follow the file grammar in `standards/ARCHITECTURE.md`.
 - Every new field defaults to today's behaviour; `synthetic-bracket.golden.json` stays
-  byte-identical until a deliberate re-record recorded in the Decision Log.
+  byte-identical until a deliberate re-record that has its own decision file.
 - The matter's labels are real text: the sheet number in Arial and the FIG label in Times New
   Roman, embedded in each sheet PDF from the Microsoft core fonts installed on the render host
   through a pinned fontconfig (attorney ruling 2026-10-14, reversing decision 4). Font files are

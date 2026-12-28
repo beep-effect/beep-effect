@@ -47,8 +47,8 @@ registration, never asked in chat:
 ## Execution Notes
 
 - Preserve unrelated worktree changes.
-- Keep `SPEC.md` normative; record every implementing decision in its
-  Decision Log.
+- Keep `SPEC.md` normative; write one file for every implementing decision in
+  `decisions/`.
 - Do not edit workstream A's verbs or schemas; add optional fields only.
 - Fixtures contain no real mail. Evidence in `history/` carries ids, counts
   and hashes only.

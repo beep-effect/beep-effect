@@ -57,8 +57,8 @@ git diff --check -- goals/design-figure-review-loop
 ```
 
 Decide changes to public API, schema, dependencies, generated files, or
-destructive state yourself when the goal needs them: record each in SPEC.md's
-Decision Log with its reason and how to reverse it, then continue. Escalate
+destructive state yourself when the goal needs them: write one file for each in
+`decisions/` with its reason and how to reverse it, then continue. Escalate
 only what AGENTS.md "Autonomy" lists.
 
 The final PR sets `status: done` in `SPEC.md` and ticks its boxes. Done only when

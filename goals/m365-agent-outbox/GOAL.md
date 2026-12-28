@@ -36,8 +36,8 @@ Workflow:
    Slice 1 waits for workstream A's `@beep/m365` write lane on `main`.
 2. Design order: schema, then the `Context.Service` contract, then the
    implementation.
-3. Record every implementing decision, with its reversal, in the `SPEC.md`
-   Decision Log.
+3. Write one file for every implementing decision, with its reversal, in
+   `decisions/`.
 4. Route operator-attended steps through the orchestrator session, as one
    sitting with workstream A's registration.
 5. Keep mail content, addresses and tenant ids out of the repository and out
