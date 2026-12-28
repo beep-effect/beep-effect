@@ -81,4 +81,4 @@ export const goalsCommand = Command.make("goals", {}, () =>
     "Write a decision by hand: goals/<slug>/decisions/<YYYY-MM-DD>-<topic>.md. `bun run beep decisions check` reads it.",
     "- bun run beep goals done <slug>",
   ])
-).pipe(Command.withDescription("Goals under goals/<slug>/ (done)"), Command.withSubcommands([doneCommand]));
+).pipe(Command.withDescription("Whether a goal is finished on main"), Command.withSubcommands([doneCommand]));
