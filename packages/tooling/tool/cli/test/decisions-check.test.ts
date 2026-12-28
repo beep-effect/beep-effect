@@ -220,6 +220,22 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
     );
 
     it.effect(
+      "refuses a decision file without frontmatter and one whose frontmatter is not YAML",
+      Effect.fnUntraced(function* () {
+        const folder = "goals/demo/decisions";
+        const problems = yield* problemsOf({
+          [`${folder}/2026-11-21-bare.md`]: "Only prose.\n",
+          [`${folder}/2026-11-21-broken.md`]: lines("---", "title: [open", "---", "", "Body."),
+        });
+        expect(problems).toHaveLength(2);
+        expect(problems[0]).toContain("2026-11-21-bare.md  invalid-file: missing YAML frontmatter (");
+        expect(problems[1]).toContain(
+          "2026-11-21-broken.md  invalid-file: frontmatter does not decode as GoalDecisionFrontmatter"
+        );
+      })
+    );
+
+    it.effect(
       "refuses a second file with one slug, a misplaced file, a bad name, an unknown key, a long body and a fence",
       Effect.fnUntraced(function* () {
         const good = decision("src/a.ts#shown");
