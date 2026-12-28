@@ -141,7 +141,7 @@ Always:
   keep building the rest.
 
 Scope growth, destructive side effects and policy calls are not stops: decide them and record each
-in the Decision Log.
+in `decisions/`.
 
 ## Amendments
 
