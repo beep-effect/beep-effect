@@ -66,6 +66,7 @@ it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
           "decisions: 1",
           "decisions with empty enforcedBy: 1",
           "decision pointers: 1",
+          "goal decisions: 0",
           "problems: 0",
           "Raw DDL  packages/demo/decisions/2026-11-21-raw-ddl.md",
           "No package decision governs these paths.",

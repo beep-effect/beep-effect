@@ -219,26 +219,6 @@ export const emptyTurboPlanSnapshot = (warnings: ReadonlyArray<string>): TurboPl
 
 const repairSteps = (context: RepoRunContext): ReadonlyArray<RepoPlanStep> => [
   bunRunStep(context, "prepare:01-config-sync", "prepare:config-sync", "prepare", "config-sync", [], "write", "repo"),
-  bunRunStep(
-    context,
-    "prepare:02-goals-index",
-    "prepare:goals:index",
-    "prepare",
-    "beep",
-    ["goals", "index", "--write"],
-    "write",
-    "repo"
-  ),
-  bunRunStep(
-    context,
-    "prepare:03-explore-atlas",
-    "prepare:explore:atlas",
-    "prepare",
-    "beep",
-    ["explore", "atlas", "--write"],
-    "write",
-    "repo"
-  ),
 ];
 
 const packageNameForFeedbackTask =

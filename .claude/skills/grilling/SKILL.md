@@ -4,7 +4,7 @@ description: Grill the user relentlessly about a plan, decision, or idea, a roun
 ---
 
 <!-- Adapted from mattpocock/skills (MIT) @ 84fdeff; beep bindings: native ask-tool delivery in every harness
-     (ruling R14, 2026-11-29) + packet DECISIONS/manifest sync. -->
+     (ruling R14, 2026-11-29) + decision files. -->
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
 
@@ -48,6 +48,6 @@ Each round the user answers reshapes the tree — settled decisions push the fro
 
 Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, repo, tools, etc.), dispatch a sub-agent to find it — don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report — ask the rest of the frontier now. The _decisions_ are the user's — put each to them and wait.
 
-Write each answer down as soon as it is given, where the repo keeps its decisions. When grilling inside an exploration or goal packet (e.g. the `/explore` align stage), close the loop after every settled round, not at the end: append a dated Question / Answer / Rationale entry (rejected options included) to the packet's `DECISIONS.md` for each resolution, and sync the manifest's `openQuestions` to the remaining frontier.
+Write each answer down as soon as it is given, where the repo keeps its decisions. When grilling for a goal, close the loop after every settled round, not at the end: write one file per decision in `goals/<slug>/decisions/`, with the reason and the rejected options (`goals/README.md`, "Decisions").
 
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.

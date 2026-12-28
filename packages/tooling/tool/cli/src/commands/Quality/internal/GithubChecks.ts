@@ -565,20 +565,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     bunRunLane(repoRoot, "version-sync:check-runtime", ["beep", "version-sync", "--check-runtime"])
   ),
   githubCheckLane(
-    "goals:index-check",
-    "cheap-gates",
-    "repo-sanity",
-    "preflight",
-    rootTaskLane(repoRoot, "goals:index-check", "goals:index-check")
-  ),
-  githubCheckLane(
-    "explore:atlas-check",
-    "cheap-gates",
-    "repo-sanity",
-    "preflight",
-    bunRunLane(repoRoot, "explore:atlas-check", ["beep", "explore", "atlas", "--check"])
-  ),
-  githubCheckLane(
     "quality:catalog-usage",
     "cheap-gates",
     "repo-sanity",
@@ -606,13 +592,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     "repo-quality",
     "preflight",
     rootTaskLane(repoRoot, "lint:holds", "lint:holds")
-  ),
-  githubCheckLane(
-    "goals:doctor",
-    "cheap-gates",
-    "repo-sanity",
-    "preflight",
-    rootTaskLane(repoRoot, "goals:doctor", "goals:doctor")
   ),
   githubCheckLane(
     "lint:oxlint",

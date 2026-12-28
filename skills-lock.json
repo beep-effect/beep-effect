@@ -82,9 +82,6 @@
     "effect-first-development": {
       "_tag": "local"
     },
-    "explore": {
-      "_tag": "local"
-    },
     "extract-taste": {
       "_tag": "vendored",
       "repository": "ibelick/skills",
@@ -257,9 +254,6 @@
       }
     },
     "quality-review-fix-loop": {
-      "_tag": "local"
-    },
-    "reflect": {
       "_tag": "local"
     },
     "remote-development-agents": {

@@ -1,45 +1,16 @@
 import { JsoncCanonicalizeError, JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
 import { Md } from "@beep/md";
 import { Document } from "@beep/md/Md.model";
-import { canonicalJsonText } from "@beep/repo-cli/test/Goals";
 import { describe, expect, it } from "@effect/vitest";
 import { assertFailure, assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
-import { identity, pipe } from "effect/Function";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import type { JsoncCanonicalizeErrorCode } from "@beep/jsonc/JsoncFingerprint";
 
-type Encoder = (value: unknown) => string;
-
-// Exports whose body is the owner since slice C.
-const swapped: ReadonlyArray<readonly [name: string, encode: Encoder]> = [
-  ["PacketCore canonicalJsonText", canonicalJsonText],
-];
-
-// ── Off the JSON domain: what each export did and does ──────────────────────
-
-type Observed =
-  | { readonly text: string }
-  | { readonly threw: string }
-  | { readonly refused: JsoncCanonicalizeErrorCode };
-
-// A swapped export throws the owner's typed error; it reads back as the same
-// `refused` code the owner returns.
-const observeEncoder = (encode: Encoder, value: unknown): Observed =>
-  pipe(
-    Result.try({ try: () => encode(value), catch: identity }),
-    Result.match({
-      onSuccess: (text): Observed => ({ text }),
-      onFailure: (thrown): Observed =>
-        S.is(JsoncCanonicalizeError)(thrown)
-          ? { refused: thrown.code }
-          : { threw: P.isError(thrown) ? thrown.name : "non-error" },
-    })
-  );
+type Observed = { readonly text: string } | { readonly refused: JsoncCanonicalizeErrorCode };
 
 const observeOwner = (value: unknown): Observed =>
   Result.match(JsoncFingerprint.canonicalizeResult(value), {
@@ -50,11 +21,7 @@ const observeOwner = (value: unknown): Observed =>
 type OffDomainRow = {
   readonly input: string;
   readonly value: () => unknown;
-  // What a swapped encoder emitted before slice C, as slice A observed it. The
-  // code is gone, so this is the record of the change, not an assertion.
-  readonly legacy: { readonly packetCore: Observed };
-  readonly packetCore: Observed;
-  readonly owner: Observed;
+  readonly refused: JsoncCanonicalizeErrorCode;
 };
 
 const nestedArrays = (depth: number): unknown => A.reduce(A.range(1, depth), null as unknown, (inner) => [inner]);
@@ -62,99 +29,64 @@ const nestedArrays = (depth: number): unknown => A.reduce(A.range(1, depth), nul
 const offDomainRows: ReadonlyArray<OffDomainRow> = [
   {
     input: "an object member whose value is undefined",
-    // PacketCore passes `omitUndefinedMembers`: goal completion relies on it.
     value: () => ({ a: undefined, b: 1 }),
-    legacy: { packetCore: { text: '{"b":1}' } },
-    packetCore: { text: '{"b":1}' },
-    owner: { refused: "UnrepresentableValue" },
+    refused: "UnrepresentableValue",
   },
   {
     input: "an undefined array element",
     value: () => [1, undefined, 2],
-    legacy: { packetCore: { text: "[1,null,2]" } },
-    packetCore: { refused: "UnrepresentableValue" },
-    owner: { refused: "UnrepresentableValue" },
+    refused: "UnrepresentableValue",
   },
   {
     input: "undefined at the root",
     value: () => undefined,
-    legacy: { packetCore: { text: "null" } },
-    packetCore: { refused: "UnrepresentableValue" },
-    owner: { refused: "UnrepresentableValue" },
+    refused: "UnrepresentableValue",
   },
   {
     input: "NaN",
     value: () => ({ n: Number.NaN }),
-    legacy: { packetCore: { text: '{"n":null}' } },
-    packetCore: { refused: "NonFiniteNumber" },
-    owner: { refused: "NonFiniteNumber" },
+    refused: "NonFiniteNumber",
   },
   {
     input: "Infinity",
     value: () => [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY],
-    legacy: { packetCore: { text: "[null,null]" } },
-    packetCore: { refused: "NonFiniteNumber" },
-    owner: { refused: "NonFiniteNumber" },
+    refused: "NonFiniteNumber",
   },
   {
     input: "a Date",
     value: () => ({ d: DateTime.toDate(DateTime.makeUnsafe(0)) }),
-    legacy: { packetCore: { text: '{"d":{}}' } },
-    packetCore: { refused: "NonPlainObject" },
-    owner: { refused: "NonPlainObject" },
+    refused: "NonPlainObject",
   },
   {
     input: "a bigint",
     value: () => ({ b: 1n }),
-    legacy: { packetCore: { text: '{"b":null}' } },
-    packetCore: { refused: "BigIntValue" },
-    owner: { refused: "BigIntValue" },
+    refused: "BigIntValue",
   },
   {
     input: "a lone surrogate in a string value",
     value: () => ["\ud800"],
-    legacy: { packetCore: { text: '["\\ud800"]' } },
-    packetCore: { refused: "LoneSurrogate" },
-    owner: { refused: "LoneSurrogate" },
+    refused: "LoneSurrogate",
   },
   {
     input: "a lone surrogate in a member key",
     value: () => ({ "\udc00": 1 }),
-    legacy: { packetCore: { text: '{"\\udc00":1}' } },
-    packetCore: { refused: "LoneSurrogate" },
-    owner: { refused: "LoneSurrogate" },
+    refused: "LoneSurrogate",
   },
 ];
 
 describe("canonical digest owner: behaviour off the JSON domain", () => {
-  for (const row of offDomainRows) {
-    it(`fixes each side's output for ${row.input}`, () => {
-      expect(observeEncoder(canonicalJsonText, row.value())).toStrictEqual(row.packetCore);
-      expect(observeOwner(row.value())).toStrictEqual(row.owner);
-    });
-  }
+  it.each(offDomainRows)("refuses $input", ({ refused, value }) => {
+    expect(observeOwner(value())).toStrictEqual({ refused });
+  });
 
-  // Both legacy encoders wrote `{"n":null}` for NaN and for null alike.
-  it("no longer gives two different values one encoding: NaN is refused", () => {
-    for (const [, encode] of swapped) {
-      expect(observeEncoder(encode, { n: Number.NaN })).toStrictEqual({ refused: "NonFiniteNumber" });
-      expect(observeEncoder(encode, { n: null })).toStrictEqual({ text: '{"n":null}' });
-    }
+  it("refuses NaN and still encodes null", () => {
     expect(observeOwner({ n: Number.NaN })).toStrictEqual({ refused: "NonFiniteNumber" });
     expect(observeOwner({ n: null })).toStrictEqual({ text: '{"n":null}' });
   });
 
-  // Plain JSON, but past the owner's hardening cap. No stored value nests this
-  // deep (the replay proves that for events and seals). The legacy encoders
-  // emitted it; a swapped export refuses it, a behaviour change of slice C.
-  it("fixes the one plain-JSON difference: nesting past the owner's depth cap", () => {
-    const atCap = nestedArrays(256);
-    const pastCap = nestedArrays(257);
-    for (const [, encode] of swapped) {
-      assertSuccess(JsoncFingerprint.canonicalizeResult(atCap), encode(atCap));
-      expect(observeEncoder(encode, pastCap)).toStrictEqual({ refused: "NestingDepthExceeded" });
-    }
-    expect(observeOwner(pastCap)).toStrictEqual({ refused: "NestingDepthExceeded" });
+  it("encodes nesting up to the depth cap and refuses the next level", () => {
+    expect(Result.isSuccess(JsoncFingerprint.canonicalizeResult(nestedArrays(256)))).toBe(true);
+    expect(observeOwner(nestedArrays(257))).toStrictEqual({ refused: "NestingDepthExceeded" });
   });
 });
 
@@ -192,6 +124,6 @@ describe("canonical digest owner: @beep/md frontmatter", () => {
       ),
       "LoneSurrogate"
     );
-    expect(observeEncoder(() => Md.renderUnsafe(illFormed), undefined)).toStrictEqual({ refused: "LoneSurrogate" });
+    expect(() => Md.renderUnsafe(illFormed)).toThrow(JsoncCanonicalizeError);
   });
 });

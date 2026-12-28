@@ -1,13 +1,4 @@
 import { CiCommandError } from "@beep/repo-cli/commands/Ci/Ci.errors";
-import {
-  GoalManifestInvalidError,
-  GoalPacketNotFoundError,
-  GoalPlanInputError,
-  GoalPlanOperationalError,
-  GoalReadmeStatusLineError,
-  GoalStatusInputError,
-  GoalsGitError,
-} from "@beep/repo-cli/commands/Goals/Goals.errors";
 import { TestTypecheckBaselineError } from "@beep/repo-cli/commands/Lint/Lint.errors";
 import {
   QualityScriptCommandError,
@@ -33,7 +24,6 @@ import {
 import { YeetCommandError } from "@beep/repo-cli/commands/Yeet/Yeet.errors";
 import { CliJsonError, CliReportedExit, FsGuardError, StdinDocumentError } from "@beep/repo-cli/test/Cli";
 import { RegistrationGeometryError } from "@beep/repo-cli/test/DeletePackage";
-import { PacketCasConflictError, PacketStreamError } from "@beep/repo-cli/test/Goals";
 import { CaptureCommandTimedOutError, CapturePipeWedgedError } from "@beep/repo-cli/test/Process";
 import { QualityArtifactGeneratorError, TurboConfigProofError } from "@beep/repo-cli/test/Quality";
 import { describe, expect, it } from "@effect/vitest";
@@ -63,147 +53,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(CiCommandError, first, second, different);
-  });
-  it("compares GoalPacketNotFoundError by declared fields", () => {
-    const first = GoalPacketNotFoundError.make({
-      slug: "same",
-      message: "same",
-    });
-    const second = GoalPacketNotFoundError.make({
-      slug: "same",
-      message: "same",
-    });
-    const different = GoalPacketNotFoundError.make({
-      slug: "same",
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(GoalPacketNotFoundError, first, second, different);
-  });
-  it("compares GoalManifestInvalidError by declared fields", () => {
-    const first = GoalManifestInvalidError.make({
-      slug: "same",
-      message: "same",
-    });
-    const second = GoalManifestInvalidError.make({
-      slug: "same",
-      message: "same",
-    });
-    const different = GoalManifestInvalidError.make({
-      slug: "same",
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(GoalManifestInvalidError, first, second, different);
-  });
-  it("compares GoalReadmeStatusLineError by declared fields", () => {
-    const first = GoalReadmeStatusLineError.make({
-      slug: "same",
-      message: "same",
-    });
-    const second = GoalReadmeStatusLineError.make({
-      slug: "same",
-      message: "same",
-    });
-    const different = GoalReadmeStatusLineError.make({
-      slug: "same",
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(GoalReadmeStatusLineError, first, second, different);
-  });
-  it("compares GoalsGitError by declared fields", () => {
-    const first = GoalsGitError.make({
-      message: "same",
-    });
-    const second = GoalsGitError.make({
-      message: "same",
-    });
-    const different = GoalsGitError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(GoalsGitError, first, second, different);
-  });
-  it("compares GoalStatusInputError by declared fields", () => {
-    const first = GoalStatusInputError.make({
-      message: "same",
-    });
-    const second = GoalStatusInputError.make({
-      message: "same",
-    });
-    const different = GoalStatusInputError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(GoalStatusInputError, first, second, different);
-  });
-  it("compares GoalPlanInputError by declared fields", () => {
-    const first = GoalPlanInputError.make({
-      message: "same",
-    });
-    const second = GoalPlanInputError.make({
-      message: "same",
-    });
-    const different = GoalPlanInputError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(GoalPlanInputError, first, second, different);
-  });
-  it("compares GoalPlanOperationalError by declared fields", () => {
-    const first = GoalPlanOperationalError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = GoalPlanOperationalError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = GoalPlanOperationalError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(GoalPlanOperationalError, first, second, different);
-  });
-  it("compares PacketStreamError by declared fields", () => {
-    const first = PacketStreamError.make({
-      packet: "same",
-      message: "same",
-    });
-    const second = PacketStreamError.make({
-      packet: "same",
-      message: "same",
-    });
-    const different = PacketStreamError.make({
-      packet: "same",
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(PacketStreamError, first, second, different);
-  });
-  it("compares PacketCasConflictError by declared fields", () => {
-    const first = PacketCasConflictError.make({
-      packet: "same",
-      expectedRevision: 1,
-      actualRevision: 1,
-      message: "same",
-    });
-    const second = PacketCasConflictError.make({
-      packet: "same",
-      expectedRevision: 1,
-      actualRevision: 1,
-      message: "same",
-    });
-    const different = PacketCasConflictError.make({
-      packet: "same",
-      expectedRevision: 1,
-      actualRevision: 1,
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(PacketCasConflictError, first, second, different);
   });
   it("compares TestTypecheckBaselineError by declared fields", () => {
     const first = TestTypecheckBaselineError.make({

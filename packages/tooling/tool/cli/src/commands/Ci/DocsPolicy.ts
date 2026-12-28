@@ -39,15 +39,12 @@ const $I = $RepoCliId.create("commands/Ci/DocsPolicy");
  */
 export const DOCS_POLICY_ROOT_TASKS = [
   "docs:links",
-  "goals:doctor",
-  "goals:index-check",
   "lint:decisions",
   "lint:holds",
   "lint:identity-registry",
   "lint:jsdoc-module-tags",
   "lint:judge-rubric",
   "lint:no-tracked-python",
-  "lint:reflection-artifacts",
   "lint:typos",
 ] as const;
 

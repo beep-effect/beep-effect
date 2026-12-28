@@ -2,7 +2,7 @@
 
 ## Status
 
-Status: `completed-retained`
+The first lines of `SPEC.md` hold the goal's status.
 
 [PR #3784](https://github.com/beep-effect/beep-effect/pull/3784) records the final status
 and the [closeout reflection](./history/reflections/2026-12-21-codex.md).
@@ -25,15 +25,6 @@ separates workstation adoption from checks on a worker with an older manifest.
 - **P4 Close, complete.** The final PR binds the status and reflection. The completion
   receipt checks the merged head against hosted evidence.
 
-## P4 Closeout Checklist
-
-- [x] Reflection at `history/reflections/<date>-<agent>.md`; `bun run beep lint reflection-artifacts`.
-- [x] `bun run beep goals set-status agent-pool-doctrine completed-retained` in the final PR.
-- [x] Check the picker dependency. Its November 13 pause
-  stays in force until the picker is picked up after this goal ships.
-- [x] Verify the archived exploration link and run `bun run beep explore atlas --check`.
-  The generated archive stub already points to the full packet.
-
 ## Execution Notes
 
 - Cursor's sandbox write-protects `.cursor/*.json`, `.claude/*.json`, `.git/hooks/**`: lanes author
@@ -43,7 +34,7 @@ separates workstation adoption from checks on a worker with an older manifest.
 ## Verification Commands
 
 ```sh
-jq . .cursor/hooks.json .cursor/cli.json goals/agent-pool-doctrine/ops/manifest.json
+jq . .cursor/hooks.json .cursor/cli.json
 git diff --check -- AGENTS.md docs/runbooks/agent-pools.md .cursor
 test "$(wc -m < goals/agent-pool-doctrine/GOAL.md)" -le 4000
 ```

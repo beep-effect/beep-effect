@@ -15,7 +15,6 @@ export { gitCommand, regenerateMergeDriverMessage } from "./Git.command.ts";
  * @since 0.0.0
  */
 export {
-  GoalManifestProjectionPath,
   MergeDriverProjectionFile,
   MergeDriverProjectionPath,
 } from "./Git.schemas.ts";

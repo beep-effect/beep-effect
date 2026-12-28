@@ -1,8 +1,8 @@
 # Oppold Corpus Salvage Restoration
 
-Lifecycle: `paused`
+Status: the first lines of [`SPEC.md`](./SPEC.md).
 
-**Paused by operator ruling (finish board, 2026-11-13).** It still has data value, but it is blocked on the execution-identity question, and the 11-05 consolidation already did most of the recovery. Set it to paused so nothing claims to be in flight. No lane is working on it; resume with `bun run beep goals set-status oppold-corpus-salvage-restoration active` when it is picked up. Decision: [`decisions/2026-11-13-finish-board-ruling-pause.md`](./decisions/2026-11-13-finish-board-ruling-pause.md).
+**Paused by operator ruling (finish board, 2026-11-13).** It still has data value, but it is blocked on the execution-identity question, and the 11-05 consolidation already did most of the recovery. Set it to paused so nothing claims to be in flight. No lane is working on it; to resume it, move its row to Now in [`docs/ROADMAP.md`](../../docs/ROADMAP.md). Decision: [`decisions/2026-11-13-finish-board-ruling-pause.md`](./decisions/2026-11-13-finish-board-ruling-pause.md).
 
 This packet closes two separate gates. P0 preserves and independently verifies
 the current T7 salvage state. The transformation wave then restores mail,

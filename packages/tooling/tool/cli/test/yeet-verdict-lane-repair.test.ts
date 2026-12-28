@@ -18,7 +18,7 @@ import * as O from "effect/Option";
 import type { YeetVerdict, YeetVerdictLane } from "@beep/repo-cli/test/Yeet";
 
 const OSV_HINT = "Inspect the OSV finding and rerun `bun run beep quality github-checks security`.";
-const GOALS_INDEX_HINT = "Run `bun run beep goals index`, inspect the update, then rerun the cheap-gates tier.";
+const TSCONFIG_SYNC_HINT = "Run `bun run config-sync`, then rerun `bun run beep yeet verify --tier cheap-gates`.";
 const SHADCN_HINT =
   "Run `bun run lint:shadcn`, fix every finding with the recipes in docs/runbooks/design-system-lint.md (no allow-lists or disable comments), then rerun the failing tier.";
 const TYPOS_HINT =
@@ -124,22 +124,22 @@ const fullProofOutput = A.join(
 
 const cheapGatesOutput = A.join(
   [
-    "[beep-cli] cheap-gates: running lane goals:index-check",
+    "[beep-cli] cheap-gates: running lane repo-sanity:tsconfig-sync",
     "[beep-cli] cheap-gates: running lane lint:private-home-paths",
     "[beep-cli] cheap-gates: running lane quality:cache-policy",
-    "[beep-cli] goals:index-check: bun run beep goals index --check",
+    "[beep-cli] repo-sanity:tsconfig-sync: bun run beep tsconfig-sync --check",
     "[beep-cli] lint:private-home-paths: bun run beep laws private-home-paths --check",
     "[beep-cli] quality:cache-policy: bun run beep quality cache-policy",
     "private-home-paths: 0 errors in 412 files",
     "[beep-cli] lint:private-home-paths: ok in 300ms",
     "Cache policy passed.",
     "[beep-cli] quality:cache-policy: ok in 900ms",
-    "local goals/INDEX.md drifts from goals/*/ops/manifest.json; run bun run beep goals index --write",
-    "[beep-cli] goals:index-check: failed in 1200ms",
-    "[beep-cli] cheap-gates: first red goals:index-check; skipped 0 lane(s) after red",
+    "tsconfig.json drifts from the workspace manifests",
+    "[beep-cli] repo-sanity:tsconfig-sync: failed in 1200ms",
+    "[beep-cli] cheap-gates: first red repo-sanity:tsconfig-sync; skipped 0 lane(s) after red",
     "[beep-cli] cheap-gates: failed 1 step(s)",
-    "[beep-cli]   goals:index-check: exit 1",
-    "[beep-cli]     command: bun run beep goals index --check",
+    "[beep-cli]   repo-sanity:tsconfig-sync: exit 1",
+    "[beep-cli]     command: bun run beep tsconfig-sync --check",
   ],
   "\n"
 );
@@ -168,8 +168,10 @@ const concurrentTypoOutput = A.join(
 describe("yeet verdict lane repair commands", () => {
   it("uses explicit failed-lane lines without borrowing passing siblings", () => {
     assertNone(knownSubLaneRemediationFromOutput(fullProofOutput));
-    assertSome(knownSubLaneRemediationFromOutput(cheapGatesOutput), GOALS_INDEX_HINT);
-    assertNone(knownSubLaneRemediationFromOutput("goals:doctor: ok in 1200ms\nFound 5 warnings and 0 errors."));
+    assertSome(knownSubLaneRemediationFromOutput(cheapGatesOutput), TSCONFIG_SYNC_HINT);
+    assertNone(
+      knownSubLaneRemediationFromOutput("lint:private-home-paths: ok in 1200ms\nFound 5 warnings and 0 errors.")
+    );
   });
 
   it("gives the tier lane and the red coverage lane coverage's own command instead of the passing OSV marker", () => {
@@ -191,15 +193,15 @@ describe("yeet verdict lane repair commands", () => {
     expect(laneById(verdict, "quality:docgen").repairCommand).toBeUndefined();
   });
 
-  it("gives the cheap-gates tier lane the red goals index hint while cache-policy passed", () => {
+  it("gives the cheap-gates tier lane the red tsconfig hint while cache-policy passed", () => {
     const verdict = buildVerdict(cheapGatesStep, cheapGatesOutput, [
       laneRun("lint:private-home-paths", "passed", O.some("bun run beep laws private-home-paths --check")),
       laneRun("quality:cache-policy", "passed", O.some("bun run beep quality cache-policy")),
-      laneRun("goals:index-check", "failed", O.some("bun run beep goals index --check")),
+      laneRun("repo-sanity:tsconfig-sync", "failed", O.some("bun run beep tsconfig-sync --check")),
     ]);
 
-    expect(laneById(verdict, cheapGatesStep.id).repairCommand).toBe(GOALS_INDEX_HINT);
-    expect(laneById(verdict, "goals:index-check").repairCommand).toBe(GOALS_INDEX_HINT);
+    expect(laneById(verdict, cheapGatesStep.id).repairCommand).toBe(TSCONFIG_SYNC_HINT);
+    expect(laneById(verdict, "repo-sanity:tsconfig-sync").repairCommand).toBe(TSCONFIG_SYNC_HINT);
     expect(laneById(verdict, "quality:cache-policy").repairCommand).toBeUndefined();
     expect(laneById(verdict, "lint:private-home-paths").repairCommand).toBeUndefined();
   });
@@ -291,7 +293,7 @@ describe("yeet verdict lane repair commands", () => {
 
 describe("lane-run hint helpers", () => {
   it("matches catalog hints by exact lane id only", () => {
-    assertSome(knownSubLaneRemediationForLaneId("goals:index-check"), GOALS_INDEX_HINT);
+    assertSome(knownSubLaneRemediationForLaneId("repo-sanity:tsconfig-sync"), TSCONFIG_SYNC_HINT);
     assertSome(knownSubLaneRemediationForLaneId("lint:shadcn"), SHADCN_HINT);
     // The pre-push `quality:shadcn-lint` lane retired on 2026-11-02; only the root task id matches.
     assertNone(knownSubLaneRemediationForLaneId("quality:shadcn-lint"));
@@ -334,21 +336,21 @@ describe("lane-run hint helpers", () => {
   it("cuts a segment at a sibling launch line when the lane never printed an outcome", () => {
     const output = A.join(
       [
-        "[beep-cli] goals:index-check: bun run beep goals index --check",
-        "local goals/INDEX.md drifts from goals/*/ops/manifest.json",
+        "[beep-cli] repo-sanity:tsconfig-sync: bun run beep tsconfig-sync --check",
+        "tsconfig.json drifts from the workspace manifests",
         "[beep-cli] quality:cache-policy: bun run beep quality cache-policy",
         "Cache policy passed.",
       ],
       "\n"
     );
-    const siblings = HashSet.make("goals:index-check", "quality:cache-policy");
+    const siblings = HashSet.make("repo-sanity:tsconfig-sync", "quality:cache-policy");
 
     assertSome(
-      laneOutputSegment(output, "goals:index-check", siblings),
+      laneOutputSegment(output, "repo-sanity:tsconfig-sync", siblings),
       A.join(
         [
-          "[beep-cli] goals:index-check: bun run beep goals index --check",
-          "local goals/INDEX.md drifts from goals/*/ops/manifest.json",
+          "[beep-cli] repo-sanity:tsconfig-sync: bun run beep tsconfig-sync --check",
+          "tsconfig.json drifts from the workspace manifests",
         ],
         "\n"
       )

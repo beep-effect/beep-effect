@@ -48,12 +48,8 @@ import {
   YeetRetireVerdict,
 } from "./Retire.schemas.ts";
 import {
-  activePacketsAmong,
-  checkTouchedCloseouts,
   owningCloneContext,
   planRetire,
-  renderActivePackets,
-  renderCloseoutChecks,
   renderRetireGate,
   renderRetirement,
   renderRetirePlan,
@@ -61,7 +57,6 @@ import {
   retireInvokingWorktree,
   retireVerdict,
   stopLaneJobs,
-  touchedPacketsOnBranch,
   withStoppedLaneJobs,
 } from "./Retire.ts";
 import { SweepPlanJson, SweepReportJson } from "./Sweep.schemas.ts";
@@ -75,7 +70,6 @@ import type * as Duration from "effect/Duration";
 import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GoalCloseoutCheck } from "../../Goals/CloseoutCheck.ts";
 import type { WorktreeRemovalReceipt } from "../../Worktree/Worktree.schemas.ts";
 import type { WorktreeRemovalService } from "../../Worktree/Worktree.service.ts";
 import type { runYeetAutomaticCloseout } from "./Closeout.ts";
@@ -264,7 +258,6 @@ const printRetirePlan = Effect.fn("Yeet.printRetirePlan")(function* (
   options: YeetSweepOptions,
   retire: YeetRetirePlan,
   state: SweepGitState,
-  activePackets: ReadonlyArray<string>,
   sweep: SweepPlan
 ) {
   const text = options.json
@@ -273,17 +266,10 @@ const printRetirePlan = Effect.fn("Yeet.printRetirePlan")(function* (
           schemaVersion: "yeet-retire-sweep-plan/v2",
           retire,
           verdict: retireVerdict(retire, state),
-          activePackets,
           sweep,
         })
       )
-    : A.join(
-        A.filter(
-          [renderRetirePlan(retire, state), renderActivePackets(activePackets), renderSweepPlan(sweep)],
-          Str.isNonEmpty
-        ),
-        "\n"
-      );
+    : A.join(A.filter([renderRetirePlan(retire, state), renderSweepPlan(sweep)], Str.isNonEmpty), "\n");
   yield* Console.log(text);
 });
 
@@ -292,10 +278,8 @@ const printRetireReport = Effect.fn("Yeet.printRetireReport")(function* (
   retire: YeetRetirePlan,
   verdict: YeetRetireVerdict,
   receipt: WorktreeRemovalReceipt,
-  activePackets: ReadonlyArray<string>,
   sweep: SweepReport,
-  stoppedJobs: ReadonlyArray<StoppedLaneJob>,
-  closeoutChecks: ReadonlyArray<GoalCloseoutCheck>
+  stoppedJobs: ReadonlyArray<StoppedLaneJob>
 ) {
   const text = options.json
     ? yield* encodeRetireSweepReport(
@@ -304,10 +288,8 @@ const printRetireReport = Effect.fn("Yeet.printRetireReport")(function* (
           retire,
           verdict,
           receipt,
-          activePackets,
           sweep,
           stoppedJobs,
-          closeoutChecks,
         })
       )
     : A.join(
@@ -316,9 +298,7 @@ const printRetireReport = Effect.fn("Yeet.printRetireReport")(function* (
             renderRetirement(retire, receipt),
             renderStoppedLaneJobs(stoppedJobs),
             renderRetireGate(verdict),
-            renderActivePackets(activePackets),
             renderSweepReport(sweep),
-            renderCloseoutChecks(closeoutChecks),
           ],
           Str.isNonEmpty
         ),
@@ -350,12 +330,9 @@ const retireThenSweep = Effect.fn("Yeet.retireThenSweep")(function* (
   });
   const state = yield* observeSweepGitState(laneContext);
   const cloneContext = owningCloneContext(laneContext, retire);
-  // Read before the lane is archived: the merged packet content lives there.
-  const touchedPackets = yield* touchedPacketsOnBranch(retire, state);
-  const activePackets = yield* activePacketsAmong(retire, touchedPackets);
   if (options.plan) {
     const planSweep3 = yield* planSweep(cloneContext);
-    return yield* printRetirePlan(options, retire, state, activePackets, planSweep3);
+    return yield* printRetirePlan(options, retire, state, planSweep3);
   }
   // A refused gate stops nothing: the verdict is checked again inside the removal.
   const stoppedJobs = YeetRetireVerdict.guards.refused(retireVerdict(retire, state))
@@ -365,24 +342,7 @@ const retireThenSweep = Effect.fn("Yeet.retireThenSweep")(function* (
   // The lane is gone; the sweep closes the lane's ledger row, not the clone's,
   // on the strength of the gate the retirement just passed.
   const sweep = yield* executeSweep(cloneContext, { ledgerCheckout: retire.worktreePath });
-  // The sweep's fetch refreshed origin/<main>: classify every touched packet's
-  // committed closeout there, raising a P0 inbox row in the clone for one that
-  // did not verify. The lane is already gone, so the exit status stays 0.
-  const closeoutChecks = yield* checkTouchedCloseouts(
-    cloneContext.repoRoot,
-    touchedPackets,
-    `origin/${state.mainBranch}`
-  );
-  yield* printRetireReport(
-    options,
-    retire,
-    retireVerdict(retire, state),
-    receipt,
-    activePackets,
-    sweep,
-    stoppedJobs,
-    closeoutChecks
-  );
+  yield* printRetireReport(options, retire, retireVerdict(retire, state), receipt, sweep, stoppedJobs);
 });
 
 /**
@@ -393,10 +353,7 @@ const retireThenSweep = Effect.fn("Yeet.retireThenSweep")(function* (
  * A sweep never fails on a step: every outcome is recorded, `needs-operator`
  * outcomes are batched into a handoff block, and the command exits 0 whether the
  * clone was already clean or every step skipped. That is the point — "merged,
- * cleanup skipped: reason" is a success, not a red run. With `--retire` (not
- * `--plan`), the report also classifies the committed closeout of every goal
- * packet the retired branch touched; a merged closeout that did not verify
- * raises a P0 inbox row in the owning clone, and the exit status stays 0.
+ * cleanup skipped: reason" is a success, not a red run.
  *
  * **Example** (Build the sweep runner effect)
  *

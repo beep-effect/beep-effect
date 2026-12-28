@@ -2,9 +2,7 @@
 
 ## Status
 
-Lifecycle: `completed-retained`
-
-Source: [`ops/manifest.json`](./ops/manifest.json)
+Status: the first lines of [`SPEC.md`](./SPEC.md).
 
 ## Mission
 
@@ -27,36 +25,35 @@ Keep the Cursor pool bounded with a committed deny list and reusable launch reci
 1. [`GOAL.md`](./GOAL.md) - compact `/goal` launcher.
 2. [`SPEC.md`](./SPEC.md) - normative source of truth.
 3. [`PLAN.md`](./PLAN.md) - active execution plan.
-4. [`ops/manifest.json`](./ops/manifest.json) - machine-readable routing.
-5. [`research/SOURCES.md`](./research/SOURCES.md) - carried source ledger; primary is the exploration.
-6. [`history/2026-10-01-fallback-chains.md`](./history/2026-10-01-fallback-chains.md) - the
+4. [`research/SOURCES.md`](./research/SOURCES.md) - carried source ledger; primary is the exploration.
+5. [`history/2026-10-01-fallback-chains.md`](./history/2026-10-01-fallback-chains.md) - the
    2026-10-01 policy, verified identifiers, and the Junie open decision.
-7. [`history/2026-10-14-routing-refresh.md`](./history/2026-10-14-routing-refresh.md) - the
+6. [`history/2026-10-14-routing-refresh.md`](./history/2026-10-14-routing-refresh.md) - the
    2026-10-14 amendment: Fable orchestrator, `review.panel`, `muse.opt-in`, Junie volume pool and
    its accounts meter (closes the Junie open decision).
-8. [`history/2026-10-18-codex-claude-fallback.md`](./history/2026-10-18-codex-claude-fallback.md) - the
+7. [`history/2026-10-18-codex-claude-fallback.md`](./history/2026-10-18-codex-claude-fallback.md) - the
    2026-10-18 amendment: Codex `gpt-6.1-sol` becomes step 2 of the Claude Code chain (R11).
-9. [`history/2026-11-05-base-conflict-merge-main.md`](./history/2026-11-05-base-conflict-merge-main.md) - the
+8. [`history/2026-11-05-base-conflict-merge-main.md`](./history/2026-11-05-base-conflict-merge-main.md) - the
    2026-11-05 coordination ruling: a base-conflict P0 row means merge `origin/main` now (B1), the
    merge-gate sibling broadcast and `yeet siblings` (B2), three open PRs per packet (B3), finals
    merged as they arrive (B4).
-10. [`history/2026-11-29-gpt-6-2-generation.md`](./history/2026-11-29-gpt-6-2-generation.md) - the
+9. [`history/2026-11-29-gpt-6-2-generation.md`](./history/2026-11-29-gpt-6-2-generation.md) - the
     2026-11-29 amendment: Codex pins move to `gpt-6.2-sol` medium and the `review.panel` Codex
     seat to `gpt-6.2-astra` xhigh (R13).
-11. [`history/2026-11-29-asking-benjamin.md`](./history/2026-11-29-asking-benjamin.md) - the
+10. [`history/2026-11-29-asking-benjamin.md`](./history/2026-11-29-asking-benjamin.md) - the
     2026-11-29 ruling on native ask tools, instruction projection, grilling, and sign-ins (R14).
-12. [`history/2026-12-04-agent-standing-authority.md`](./history/2026-12-04-agent-standing-authority.md) - the
+11. [`history/2026-12-04-agent-standing-authority.md`](./history/2026-12-04-agent-standing-authority.md) - the
     workstation write route, sign-ins and standing authority (R15).
-13. [R16](./history/2026-12-16-neon-astra.md) records the current routing order and model
+12. [R16](./history/2026-12-16-neon-astra.md) records the current routing order and model
     defaults.
-14. The [R16.6 amendment](./history/2026-12-21-thread-handoff.md) covers unrelated goals
+13. The [R16.6 amendment](./history/2026-12-21-thread-handoff.md) covers unrelated goals
     after three or more thread compactions.
-15. [R17](./history/2026-12-21-opus-5-6.md) moves the Opus pins to `claude-opus-5-6`, except Junie.
-16. [R18](./history/2026-12-24-one-hour-default.md) sets the one-hour default for questions that are
+14. [R17](./history/2026-12-21-opus-5-6.md) moves the Opus pins to `claude-opus-5-6`, except Junie.
+15. [R18](./history/2026-12-24-one-hour-default.md) sets the one-hour default for questions that are
     easy to undo, and the question before 50 helpers.
-17. [R19](./history/2026-12-25-owners-merge.md) has owners merge their own PRs, limits what holds a merge from
+16. [R19](./history/2026-12-25-owners-merge.md) has owners merge their own PRs, limits what holds a merge from
     review round 3, and says when the orchestrator is woken.
-18. The source exploration's [brief](./research/cursor-agent-pool/BRIEF.md) and
+17. The source exploration's [brief](./research/cursor-agent-pool/BRIEF.md) and
     [decisions](./research/cursor-agent-pool/DECISIONS.md) D1–D22. The
     [archived packet](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/explorations/cursor-agent-pool)
     has the research, including the hooks smoke test and the Codex meter proof.

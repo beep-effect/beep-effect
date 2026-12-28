@@ -82,17 +82,9 @@ Prefer these, so prompts read the same across sessions:
 - `Open the follow-up PR for <x>` — when the next step is a separate branch.
 - `Run /grill-with-docs on <decision>` — when direction, not execution, is next.
 - `Remove the lane` — post-merge closeout.
-- `Verify the <slug> closeout (Recommended)` — after a goal's final PR merges:
-  `goals completion refresh --slug <slug>`, then `goals doctor --online`.
-  A red required check needs a committed `redAttribution` decision
-  file naming it with its cause and fix PR; a final GitHub can no longer
-  verify needs an `operatorRuling` decision file. A goal is not done, and
-  `/goal` must not stop, until it verifies or an operator ruling closes it.
-- `Delete the <slug> folder (Recommended)` — after the closeout verifies. Move
-  each durable decision to the owning package's `decisions/` first, then delete
-  `goals/<slug>/` in one PR. Delete the exploration it came from too, once every
-  goal that exploration produced is closed. Git history keeps them, so leave
-  nothing in their place. Steps: `goals/README.md`, "Deletion".
+- `Delete the <slug> folder (Recommended)` — once `bun run beep goals done <slug>`
+  passes. Steps: `goals/README.md`, "Finishing". Run that check yourself after a
+  goal's final PR merges; `/goal` must not stop before it passes.
 - `Park it: record state and stop` — writes the state to memory or the packet
   and ends the turn.
 
@@ -100,9 +92,6 @@ Prefer these, so prompts read the same across sessions:
 
 - Not a substitute for `/grill-with-docs`: direction-setting decisions are
   grilled first; the closeout prompt carries the remaining frontier.
-- Not an exploration exit: an `/explore` packet that needs the operator
-  switches into `/grill-with-docs` and keeps going; closeout comes only once
-  the packet is graduated, parked, or killed.
 - Not a permission laundering path: an action the harness denied is reported
   as denied, never offered as an option for the operator to "approve" on your
   behalf.

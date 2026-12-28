@@ -15,7 +15,6 @@ contract:
 - `goals/design-figure-review-loop/README.md`
 - `goals/design-figure-review-loop/SPEC.md`
 - `goals/design-figure-review-loop/PLAN.md`
-- `goals/design-figure-review-loop/ops/manifest.json`
 - `goals/design-figure-review-loop/decisions/` (D6 to D9, the two D9
   exceptions, the predecessor constraints)
 
@@ -42,8 +41,6 @@ Workflow:
 4. Run `bun run beep quality package-verify <pkg>` for every touched package.
 5. Publish via yeet; record friction in `research/OPPORTUNITIES.md` as it
    happens; claim-scope questions go to the attorney, never an agent ruling.
-6. At P9 Close, write `history/reflections/<YYYY-MM-DD>-<agent>.md` via
-   `/reflect`; `bun run beep lint reflection-artifacts` must pass.
 
 Acceptance:
 
@@ -56,7 +53,6 @@ Verification:
 
 ```sh
 test "$(wc -m < goals/design-figure-review-loop/GOAL.md)" -le 4000
-jq . goals/design-figure-review-loop/ops/manifest.json
 git diff --check -- goals/design-figure-review-loop
 ```
 
@@ -65,8 +61,6 @@ destructive state yourself when the goal needs them: record each in SPEC.md's
 Decision Log with its reason and how to reverse it, then continue. Escalate
 only what AGENTS.md "Autonomy" lists.
 
-The final PR carries the reflection and writes `closeout` naming itself. Done
-only when this passes and `goals completion refresh --slug design-figure-review-loop` prints
-verified, when this passes under an operator ruling in `decisions/`, or when an
-operator blocker is reported with evidence:
-`git show origin/main:goals/design-figure-review-loop/ops/manifest.json | jq -e '.closeout.status == .initiative.status'`
+The final PR sets `status: done` in `SPEC.md` and ticks its boxes. Done only when
+`bun run beep goals done design-figure-review-loop` passes after the merge, or when
+an operator blocker is reported with evidence.

@@ -17,8 +17,6 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { MemoryStatsLive, QualitySchedulerLive } from "../../internal/repo-run/QualityScheduler.ts";
-import { readGoalCloseoutViews } from "../Goals/Completion.ts";
-import { renderGoalCloseoutView } from "../Goals/Goals.schemas.ts";
 import { HOT_PARCELS_TIMEOUT, printHotParcels } from "../Palantiri/Palantiri.hot.ts";
 import { layerPalantiriRuntime } from "../Palantiri/Palantiri.runtime.ts";
 import { layerPalantiriSourcesHot } from "../Palantiri/Palantiri.service.ts";
@@ -234,13 +232,11 @@ export const sessionOpenCommand = Command.make(
       const ledger = yield* SessionLedger;
       const list1 = yield* ledger.list(facts.repository);
       const rows = openSessionRows(list1);
-      const goalCloseouts = yield* readGoalCloseoutViews(facts.checkout);
       if (json) {
         const report = SessionOpenReport.make({
           schemaVersion: "session-open/v1",
           repository: facts.repository,
           rows,
-          goalCloseouts,
         });
         const encoded = yield* SessionOpenReportJson.encode(report).pipe(
           Effect.mapError((cause) =>
@@ -252,13 +248,6 @@ export const sessionOpenCommand = Command.make(
         yield* Console.log(encoded);
         return;
       }
-      // One line per committed closeout still worth a look: not verified in this
-      // clone, or verified with a final merged inside the closeout window.
-      yield* Effect.forEach(
-        goalCloseouts,
-        (view) => Console.log(`[session:goal] ${view.packet}: ${renderGoalCloseoutView(view)}`),
-        { concurrency: 1, discard: true }
-      );
       if (!A.isReadonlyArrayNonEmpty(rows)) {
         yield* Console.log(
           `[session] no live sessions recorded for ${facts.repository.owner}/${facts.repository.name}`

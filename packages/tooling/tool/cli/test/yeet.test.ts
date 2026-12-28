@@ -1525,8 +1525,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         )
       ).toEqual([
         "prepare:config-sync",
-        "prepare:goals:index",
-        "prepare:explore:atlas",
         "feedback:cheap-gates",
         "feedback:lint:fix",
         "feedback:docgen",
@@ -1535,20 +1533,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "feedback:lint",
         "feedback:test",
       ]);
-      // The ignored projections are regenerated before the cheap tier proves them,
-      // so a stale local copy left behind by a pull never fails repair.
-      expect(findStep(plan.steps, "prepare:goals:index")).toMatchObject({
-        args: ["run", "beep", "goals", "index", "--write"],
-        mutability: "write",
-        phase: "prepare",
-        scope: "repo",
-      });
-      expect(findStep(plan.steps, "prepare:explore:atlas")).toMatchObject({
-        args: ["run", "beep", "explore", "atlas", "--write"],
-        mutability: "write",
-        phase: "prepare",
-        scope: "repo",
-      });
       expect(findStep(plan.steps, "feedback:cheap-gates").args).toEqual([
         "run",
         "beep",
@@ -1653,14 +1637,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           plan.steps,
           A.map((step) => step.label)
         )
-      ).toEqual([
-        "prepare:config-sync",
-        "prepare:goals:index",
-        "prepare:explore:atlas",
-        "feedback:cheap-gates",
-        "feedback:lint:fix",
-        "feedback:docgen",
-      ]);
+      ).toEqual(["prepare:config-sync", "feedback:cheap-gates", "feedback:lint:fix", "feedback:docgen"]);
     });
 
     it("filters publish paths against the reviewed staged intent", () => {

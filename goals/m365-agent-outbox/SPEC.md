@@ -1,3 +1,7 @@
+---
+status: done
+---
+
 # M365 Agent Outbox Spec
 
 ## Objective
@@ -71,8 +75,8 @@ Higher sources outrank lower sources when they conflict.
 
 | Packet | State | What this packet takes | What it leaves there |
 | --- | --- | --- | --- |
-| `m365-driver` | completed-retained | The REST executor, schemas and error taxonomy of `@beep/m365`; `Mail.Send` and `Mail.ReadWrite` from its reserved write scopes are opened here, on the app-only lane only. | The delegated read lane, unchanged. |
-| `m365-mcp` | completed-retained | `@beep/mcp-kit` stateless stdio posture, the sanitized toolkit pattern and the conformance test pattern. | The read-only server and toolkit, unchanged. |
+| `m365-driver` | done | The REST executor, schemas and error taxonomy of `@beep/m365`; `Mail.Send` and `Mail.ReadWrite` from its reserved write scopes are opened here, on the app-only lane only. | The delegated read lane, unchanged. |
+| `m365-mcp` | done | `@beep/mcp-kit` stateless stdio posture, the sanitized toolkit pattern and the conformance test pattern. | The read-only server and toolkit, unchanged. |
 | `practice-docket-intake` (workstream A) | active, slice 1 committed on `feat/m365-write-lane`, not yet published | The app-only lane (`M365.makeAppOnlyLayer`, certificate credential, `/users/{id}` only), the write-safe executor (`"ambiguous write"` on an unknown `POST` outcome), `createEvent`, `updateEvent`, `listMessageAttachments`. Nothing is rebuilt. | Docket logic, categories, its own registration and runbook. |
 | `practice-m365-contacts` | active, P0 | Nothing. | Contacts verbs. |
 
@@ -345,7 +349,6 @@ assignments scoped to the one mailbox: `Application Mail.ReadWrite`,
 | Check | Command or evidence | Required result |
 | --- | --- | --- |
 | Packet launcher size | `test "$(wc -m < goals/m365-agent-outbox/GOAL.md)" -le 4000` | Passes |
-| Manifest JSON | `jq . goals/m365-agent-outbox/ops/manifest.json` | Passes |
 | Whitespace | `git diff --check -- goals/m365-agent-outbox` | Passes |
 | Driver handoff | `bun run beep quality package-verify @beep/m365` | Passes |
 | Server handoff | `bun run beep quality package-verify @beep/m365-mcp` | Passes |
@@ -395,113 +398,7 @@ Taken under the autonomy charter. Each entry names how to reverse it.
 | D-27 | Recorded, not decided here: the outbox registration shares the Exchange management scope `beep-docket-intake-mailbox` with the docket registration. The role assignments were made on 2026-10-06. | Exchange refuses two management scopes with the same recipient filter, and both registrations are limited to the same mailbox. D-2 still holds: the service principals, certificates and role assignments are separate, and only the outbox principal holds `Application Mail.Send`. | Give the outbox a scope with a different but equivalent filter. |
 | D-28 | Keep request acceptance, observed send and recipient delivery distinct; reconcile unknown sends only from positive identity-bound evidence. | Research I-01 found that missing draft is ambiguous under documented Graph visibility and identifier behavior. Current v1 `sent` records acceptance; preserve its historical meaning through a compatible versioned journal evolution. This is required follow-up in the active packet, not an implemented runtime or mailbox repair. | Revert the amendment only with primary provider evidence and a reproducing consumer fixture establishing a stronger contract; retain historical receipts. |
 
-<!-- beep:decisions:begin -->
-_Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug m365-agent-outbox`; add a `kind: decision` file there, never edit this block._
-
-### Paused by operator ruling (finish board, 2026-11-13): Progress is blocked on the tenant mail proof, so it should be paused rather than shown as active, 2026-11-13
-
-Operator ruling on 2026-11-13 (about 05:20Z, in the orchestrator session, from the Goal Finish Board triage). The ruling sets this packet to `paused`.
-
-Triage rationale: Progress is blocked on the tenant mail proof, so it should be paused rather than shown as active.
-
-No lane is working on it. Resume with `bun run beep goals set-status m365-agent-outbox active` when it is picked up.
-
-Lane chore/finish-board-pause-b2
-
-Reverse: goals set-status m365-agent-outbox active when it is picked up
-
-### D-30: the read-only server leaves with the practice gateway, so its tool-list criterion is retired, 2026-12-24
-
-The great deletion (`goals/great-deletion/decisions/2026-12-24-one-service-one-extension.md`) removes the practice gateway app. Its `src/M365Provider.ts` is the last importer of the read-only `beep-m365` server in `@beep/m365-mcp`, so the read half loses its only user and goes in the same pull request (the campaign's P5C lane). Settled between this lane and the campaign's orchestrator on 2026-12-24: the campaign deletes it, because the gateway deletion is several merges away and this goal closes first.
-
-What changes in this SPEC:
-
-- Acceptance criterion "The read-only `beep-m365` server's tool list is unchanged" held through this goal's last pull request (#3859; `test/OutboxServer.test.ts` pins the list) and is retired from the moment P5C merges. It guarded a neighbour that will no longer exist.
-- The rule it protected stays in its outbox form: the outbox toolkit's tool names stay pinned by test, and only `m365_outbox_send_draft` can reach the send verb.
-
-What P5C deletes from `packages/drivers/m365-mcp`, and nothing else:
-
-- `src/bin.ts`, `src/M365Tools.ts`, `src/M365Handlers.ts`.
-- `src/Server.ts`, after moving `M365McpServerConfig` out of it. `src/OutboxServer.ts` and `src/bin-outbox.ts` import that class, so it moves into `src/OutboxServer.ts` (or `Server.ts` is cut down to it). `M365_MCP_INSTRUCTIONS`, `M365McpRegistrationsLive` and `makeServerLayer` go.
-- `test/Server.test.ts` and `test/SanitizedSpan.test.ts`.
-- In `test/OutboxServer.test.ts`: the `READ_ONLY_TOOL_NAMES` list, the whole test "keeps the read-only toolkit free of write tools", and the test "answers the same handshake on the read-only server ...", with the imports `M365_MCP_INSTRUCTIONS`, `M365Toolkit` and `makeServerLayer`.
-- In `src/index.ts`: the `M365Handlers.ts`, `M365Tools.ts` and `Server.ts` re-exports (keep `M365McpServerConfig` exported from wherever it lands).
-- The "Read-only server" section and table row of `README.md`, the `beep-m365` bullet of `AGENTS.md`, and the `M365Handlers.ts`, `M365Tools.ts` and `Server.ts` rows of `standards/coverage.regression-baseline.jsonc`.
-
-What stays: every `src/Outbox*.ts`, `src/bin-outbox.ts`, `src/internal/` (all three files are used by the outbox), every `test/Outbox*`, `test/Version.test.ts`, `test/integration/Outbox.live.test.ts`, and the `beep-m365-outbox` entry in `.mcp.json`. `.mcp.json` has no `beep-m365` entry to remove.
-
-Lane feat/m365-agent-outbox-finish
-
-Reverse: Restore src/bin.ts, Server.ts, M365Tools.ts, M365Handlers.ts and their two tests from the parent of the great-deletion P5C merge commit, and restore the acceptance line
-
-### Resumed: the tenant mail proof that paused the packet has run, 2026-12-24
-
-Operator approval on 2026-12-24 to finish this packet; it is one of the five law goals the great deletion keeps (`goals/great-deletion/decisions/2026-12-24-five-law-goals-survive.md`).
-
-The 2026-11-13 pause named the tenant mail proof. That proof ran on 2026-11-13 and is recorded in the completed `outbox-draft-basis` packet (#3137, #3172). The pause reason is gone, so the packet is `active` again and `PLAN.md` and the manifest agree.
-
-Lane feat/m365-agent-outbox-finish
-
-Reverse: goals set-status m365-agent-outbox paused
-
-### D-29: agent sending stays closed and the D-28 reconciliation is retired (operator ruling), 2026-12-24
-
-Operator ruling on 2026-12-24, asked with the ask tool in the finishing session.
-
-Fact the packet did not record: since #1728 (2026-10-14) `m365_outbox_send_draft` runs every check and then refuses with `version-unbound`. It never calls Graph's send action, because that action takes only a mutable message id and the checked draft can change between the last read and the send. The attorney sends prepared drafts in Outlook. `outbox-draft-basis` (#3137, #3172) built on that: the release point is Outlook's Send.
-
-Ruling: sending stays closed, and D-28's reconciliation is retired. The server issues no send, so no unknown send outcome can arise and there is nothing to reconcile.
-
-What changes in this SPEC:
-
-- The Objective's item 2, the Tools row for `send_draft`, and the Audit log section are read through this ruling: a call to `send_draft` writes one `send-outcome` record of `refused` and no `send-intent`.
-- Acceptance criterion "Recovery fixtures distinguish accepted request, positively observed sent copy and delivery ..." is retired, not met.
-- Acceptance criterion "Journal evolution preserves the v1 sent interpretation ..." is kept in its narrow form: the record schema stays at version 1, a historical v1 `sent` record still decodes, and its documented meaning is that Graph accepted the send request, not that a sent copy was observed or that mail was delivered. A test pins this.
-- "No send happens when the intent record cannot be written; every send attempt leaves an intent and an outcome record" holds trivially: no send happens. The driver's `sendDraftMessage` verb and its ambiguous-write proof stay; a test proves no outbox tool reaches it.
-
-The audit log on the workstation holds one v1 `sent` record, from the live smoke of 2026-10-06. It is left as written.
-
-If agent sending returns, it returns as a new design (one immutable request built from the checked draft and the rechecked basis), and D-28's contract applies to that design from its first slice.
-
-Lane feat/m365-agent-outbox-finish
-
-Reverse: Reopen agent sending as one version-bound request by operator decision, then restore the two D-28 acceptance criteria from this file's parent commit
-
-### Slice 3 driver verbs: one response-draft verb and a partial draft patch, 2026-12-24
-
-The driver gains two mail verbs for slice 3.
-
-`createResponseDraft` covers reply, reply-all and forward with one request whose `kind` is a literal. The three Graph actions share one body shape and one result, so three verbs would triple every stub and test for no difference in behaviour. The request schema refuses recipients on the two reply kinds and requires them on forward, which is the rule Graph applies with a 400; the refusal now happens before any request.
-
-`updateDraftMessage` sends a PATCH that carries only the fields the caller named. An empty patch does not construct. The change key is optional at the driver and goes out as `If-Match`; a stale key surfaces as response status 412. The outbox tool will always pass one.
-
-Neither verb replays after a transport failure or a 503, the same as the other mail writes, because a replay could leave a second draft.
-
-The outbox tools built on these verbs come in the next PR.
-
-Lane feat/m365-agent-outbox-finish
-
-Reverse: Delete createResponseDraft and updateDraftMessage with their request schemas from M365.service.ts and the stub entries in the test fixtures
-
-### Slice 3 outbox tools: reply drafts and draft updates, 2026-12-24
-
-The outbox server gains `m365_outbox_create_reply_draft` and `m365_outbox_update_draft`, taking the toolkit to nine tools. Neither sends mail, and `m365_outbox_send_draft` still ends in `version-unbound`.
-
-**Reply drafts.** One tool covers reply, reply-all and forward through `kind`, matching the driver verb. The tool refuses a forward without recipients and a reply with them before any Graph call, so the caller gets a named reason instead of a schema failure. Microsoft 365 writes the subject, recipients and quoted original; the tool returns what the mailbox stored.
-
-**Attachments a forward inherits.** A forward draft holds the original's attachments, which the server did not upload. Creation checks that every file it uploaded reads back byte for byte among the stored files (`holdsAttachments`, a multiset containment by size, name and sha256) and deletes the draft otherwise. Stored attachments that are not plain files cannot be hashed; `create_reply_draft` and `get_draft` report them as `unverifiedAttachmentCount` instead of failing, because a forward of a message that carries an attached message or an inline image is ordinary. The send guard is unchanged: it reads strictly and refuses a draft that holds any attachment it cannot hash.
-
-**Draft updates.** `update_draft` is limited to drafts the audit log records, like delete. It reads the draft first and sends the change with that read's change key, so an edit made in Outlook in between surfaces as `changed-since-read` and is never overwritten; a draft with no change key is refused. Replacing the body of a reply or forward would erase the quoted original, so that is refused with `reply-body`. Attachments are out of scope for update: delete and recreate.
-
-**Audit journal.** Both changes are additive to version 1. `draft-created` gains an optional `responseTo` (kind and source message id), and a new `draft-updated` record names the fields that changed, the new recipients and subject, and whether the body changed, without the body. Lines written before this change decode unchanged. Nothing reads the recipients or subject of `draft-created` back, so `draft-updated` is a record of what happened and no fold over it is needed.
-
-**Ambiguous outcomes.** A response-draft create that Microsoft 365 does not confirm fails the call and records nothing, because no identity ties a draft in the folder to the call. An unconfirmed update is reported as not retryable; the caller reads the draft.
-
-Lane feat/m365-agent-outbox-finish
-
-Reverse: Remove OutboxCreateReplyDraftTool and OutboxUpdateDraftTool with their handlers, schemas and tests; the audit schema keeps decoding responseTo and draft-updated lines already written
-
-<!-- beep:decisions:end -->
+Each later decision is one file in [`decisions/`](./decisions/).
 
 ## Exception Ledger
 

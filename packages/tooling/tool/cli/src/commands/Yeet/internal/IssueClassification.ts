@@ -207,18 +207,6 @@ const knownSubLaneHints: ReadonlyArray<KnownSubLaneHint> = [
     remediation: "Run `bun run config-sync`, then rerun `bun run beep yeet verify --tier cheap-gates`.",
   },
   {
-    needle: "goals:index-check",
-    subCategory: "goals-index",
-    category: "repo-law",
-    remediation: "Run `bun run beep goals index`, inspect the update, then rerun the cheap-gates tier.",
-  },
-  {
-    needle: "goals:doctor",
-    subCategory: "goals-doctor",
-    category: "repo-law",
-    remediation: "Run `bun run beep goals doctor`, fix every finding, then rerun the cheap-gates tier.",
-  },
-  {
     needle: "quality:jsdoc-ratchet",
     subCategory: "jsdoc-ratchet",
     category: "docgen-jsdoc-quality",
@@ -450,15 +438,15 @@ export const knownSubLaneRemediationFromOutput = (output: string | undefined): O
  *
  * The `quality-task-lane-run/v1` record names the red lane precisely, so this
  * lookup never scans output. It matches only catalog needles that are
- * themselves lane ids (`goals:index-check`, `goals:doctor`, ...).
+ * themselves lane ids (`repo-sanity:tsconfig-sync`, `lint:shadcn`, ...).
  *
- * **Example** (Look up the goals index gate by lane id)
+ * **Example** (Look up the tsconfig gate by lane id)
  *
  * ```ts
  * import * as O from "effect/Option"
  * import { knownSubLaneHintForLaneId } from "@beep/repo-cli/test/Yeet"
  *
- * console.log(O.map(knownSubLaneHintForLaneId("goals:index-check"), (hint) => hint.subCategory)) // Some("goals-index")
+ * console.log(O.map(knownSubLaneHintForLaneId("repo-sanity:tsconfig-sync"), (hint) => hint.subCategory)) // Some("tsconfig-sync")
  * ```
  *
  * @param laneId - Stable lane id from the lane-run record.
@@ -478,18 +466,18 @@ export const knownSubLaneHintForLaneId = (laneId: string): O.Option<KnownSubLane
  *
  * The `quality-task-lane-run/v1` record names the red lane precisely, so this
  * lookup never scans output. It matches only catalog needles that are
- * themselves lane ids (`goals:index-check`, `goals:doctor`, ...).
+ * themselves lane ids (`repo-sanity:tsconfig-sync`, `lint:shadcn`, ...).
  * Lanes whose catalog needle is a marker inside their output (`osv`,
  * `typos`) are served by
  * {@link knownSubLaneRemediationFromLaneOutput} instead.
  *
- * **Example** (Look up the goals index gate by lane id)
+ * **Example** (Look up the tsconfig gate by lane id)
  *
  * ```ts
  * import * as O from "effect/Option"
  * import { knownSubLaneRemediationForLaneId } from "@beep/repo-cli/test/Yeet"
  *
- * console.log(O.isSome(knownSubLaneRemediationForLaneId("goals:index-check")))
+ * console.log(O.isSome(knownSubLaneRemediationForLaneId("repo-sanity:tsconfig-sync")))
  * ```
  *
  * @param laneId - Stable lane id from the lane-run record.
@@ -731,7 +719,7 @@ export const knownSubLaneRemediationFromLaneOutput: {
  * passing sibling's marker cannot name the hint. Callers fall back to the
  * lane's recorded `commandText` when it yields nothing.
  *
- * **Example** (Resolve the hint for a red goals index lane)
+ * **Example** (Resolve the hint for a red tsconfig lane)
  *
  * ```ts
  * import { QualityTaskLaneRun } from "@beep/repo-cli/test/Quality"
@@ -740,14 +728,14 @@ export const knownSubLaneRemediationFromLaneOutput: {
  * import * as O from "effect/Option"
  *
  * const lane = QualityTaskLaneRun.make({
- *   id: "goals:index-check",
- *   label: "goals:index-check",
+ *   id: "repo-sanity:tsconfig-sync",
+ *   label: "repo-sanity:tsconfig-sync",
  *   status: "failed",
  *   inputDigest: O.none()
  * })
- * const hint = knownSubLaneHintForLaneRun(lane, HashSet.make("goals:index-check"), undefined)
+ * const hint = knownSubLaneHintForLaneRun(lane, HashSet.make("repo-sanity:tsconfig-sync"), undefined)
  *
- * console.log(O.map(hint, (value) => value.subCategory)) // Some("goals-index")
+ * console.log(O.map(hint, (value) => value.subCategory)) // Some("tsconfig-sync")
  * ```
  *
  * @param lane - Recorded inner lane, usually the wrapper's first red lane.

@@ -1,14 +1,5 @@
 # Grok Bot automation: hosted judgment, local proof
 
-## Status
-
-<!-- BEGIN GENERATED: EXPLORATION STATUS -->
-Stage: `align`
-Status: `active`
-<!-- END GENERATED: EXPLORATION STATUS -->
-
-Source: [`ops/manifest.json`](./ops/manifest.json)
-
 ## Spark
 
 Turn two useful hosted bots and a large unused allowance into evidence-bearing
@@ -31,12 +22,11 @@ tooling fixes inside the first bot PR rather than notes.
 
 ## Read This First
 
-1. [`ops/manifest.json`](./ops/manifest.json) - machine state and open questions.
-2. [`CAPTURE.md`](./CAPTURE.md) - the operator's original spark.
-3. [`RESEARCH.md`](./RESEARCH.md) - product facts, prior art, and repo inventory.
-4. [`DECISIONS.md`](./DECISIONS.md) - locked and deferred outcomes from the grill.
-5. [`research/SOURCES.md`](./research/SOURCES.md) - lane and source provenance.
-6. [`research/OPPORTUNITIES.md`](./research/OPPORTUNITIES.md) - friction receipts
+1. [`CAPTURE.md`](./CAPTURE.md) - the operator's original spark.
+2. [`RESEARCH.md`](./RESEARCH.md) - product facts, prior art, and repo inventory.
+3. [`DECISIONS.md`](./DECISIONS.md) - locked and deferred outcomes from the grill.
+4. [`research/SOURCES.md`](./research/SOURCES.md) - lane and source provenance.
+5. [`research/OPPORTUNITIES.md`](./research/OPPORTUNITIES.md) - friction receipts
    from the research fan-out and the publish session.
 
 ## Trail

@@ -121,10 +121,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     },
     []
   )(() => import("../../commands/Drawings/index.ts").then((module) => module.drawingsCommand)),
-  groupRoute(
-    { name: "explore", description: "Read-only packet-stream checks over explorations and goals (advisory)" },
-    []
-  )(() => import("../../commands/Explore/index.ts").then((module) => module.exploreCommand)),
   groupRoute({ name: "fallow", description: "Fallow quality-tooling helpers" }, ["fs-utils"])(() =>
     import("../../commands/Fallow/index.ts").then((module) => module.fallowCommand)
   ),
@@ -137,10 +133,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Github/index.ts").then((module) => module.githubCommand)),
   groupRoute(
-    {
-      name: "goals",
-      description: "Goal-packet lifecycle tooling (doctor, index, capability graph, transitions, bootstrap)",
-    },
+    { name: "goals", description: "Whether a goal is finished on main" },
     []
   )(() => import("../../commands/Goals/index.ts").then((module) => module.goalsCommand)),
   groupRoute(

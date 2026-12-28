@@ -15,7 +15,6 @@ as the detailed contract:
 - `goals/practice-mail-backfill/README.md`
 - `goals/practice-mail-backfill/SPEC.md`
 - `goals/practice-mail-backfill/PLAN.md`
-- `goals/practice-mail-backfill/ops/manifest.json`
 
 Read those first, then `AGENTS.md`, `CLAUDE.md`, the source exploration's
 decision log (`goals/practice-mail-backfill/research/practice-office-provisioning/DECISIONS.md` —
@@ -49,8 +48,6 @@ Workflow:
    tranches 2/3 on the support-case verdict.
 6. Verify Outlook search with the attorney; record evidence.
 7. Leave `RetentionHoldEnabled` ON.
-8. At P4 Close, write the reflection via `/reflect`;
-   `bun run beep lint reflection-artifacts` must pass.
 
 Acceptance:
 
@@ -65,7 +62,6 @@ Verification:
 
 ```sh
 test "$(wc -m < goals/practice-mail-backfill/GOAL.md)" -le 4000
-jq . goals/practice-mail-backfill/ops/manifest.json
 git diff --check -- goals/practice-mail-backfill
 ```
 
@@ -74,8 +70,6 @@ contradicting support-case verdict, or an unexplained reconciliation loss.
 Every tenant mutation is operator-attended — never run one from an
 unattended session.
 
-The final PR carries the reflection and writes `closeout` naming itself. Done
-only when this passes and `goals completion refresh --slug practice-mail-backfill` prints
-verified, when this passes under an operator ruling in `decisions/`, or when an
-operator blocker is reported with evidence:
-`git show origin/main:goals/practice-mail-backfill/ops/manifest.json | jq -e '.closeout.status == .initiative.status'`
+The final PR sets `status: done` in `SPEC.md` and ticks its boxes. Done only when
+`bun run beep goals done practice-mail-backfill` passes after the merge, or when
+an operator blocker is reported with evidence.

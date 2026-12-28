@@ -487,11 +487,6 @@
         "!{apps,packages,tooling}/**/docs/modules/**"
       ]
     },
-    "//#goals:doctor": {
-      "cache": false,
-      "outputs": [],
-      "inputs": ["goals/**", "explorations/**"]
-    },
     "//#lint:judge-rubric": {
       "cache": false,
       "outputs": [],
@@ -906,21 +901,6 @@
         "!**/coverage/**",
         "!**/.next/**"
       ]
-    },
-    "//#goals:index-check": {
-      "cache": false,
-      "outputs": [],
-      "inputs": [
-        "goals/*/ops/manifest.json",
-        "goals/*/README.md",
-        "goals/*/GOAL.md",
-        "goals/INDEX.md"
-      ]
-    },
-    "//#lint:reflection-artifacts": {
-      "cache": false,
-      "outputs": [],
-      "inputs": ["goals/*/history/reflections/**", "goals/*/ops/manifest.json"]
     },
     "//#fallow:dead-code:check": {
       "cache": true,

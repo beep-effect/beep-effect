@@ -99,7 +99,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
       "passes package and root decisions whose anchors, enforcers and pointers resolve",
       Effect.fnUntraced(function* () {
         const report = yield* Effect.flatMap(makeCheckout({}), checkDecisions);
-        expect(report).toEqual({ decisions: 2, unenforced: 1, pointers: 3, problems: [] });
+        expect(report).toEqual({ decisions: 2, goalDecisions: 0, unenforced: 1, pointers: 3, problems: [] });
       })
     );
 
@@ -175,11 +175,10 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
     );
 
     it.effect(
-      "checks tools and hidden folders, and leaves the decision files of goals alone",
+      "checks tools and hidden folders",
       Effect.fnUntraced(function* () {
         const root = yield* makeCheckout({
           ".claude/hooks/guard.mjs": "// decision: missing\n",
-          "goals/demo/decisions/2026-11-21-goal-choice.md": "# Not a package decision\n",
           "tools/shim/package.json": "{}\n",
           "tools/shim/decisions/2026-11-21-shim-choice.md": decision("shim.js#s"),
           "tools/shim/shim.js": "// decision: shim-choice\nconst s = 1; // decision: missing\n",
@@ -190,6 +189,33 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
           ".claude/hooks/guard.mjs:1  unresolved-pointer: decision: missing names no tracked decisions/<YYYY-MM-DD>-missing.md.",
           "tools/shim/shim.js:2  unresolved-pointer: decision: missing names no tracked tools/shim/decisions/<YYYY-MM-DD>-missing.md.",
         ]);
+      })
+    );
+
+    it.effect(
+      "asks a title, a date and a reversal of a goal decision, and allows a long body",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const goal = (rows: ReadonlyArray<string>) => lines("---", ...rows, "---", "", Str.repeat(13)("Line.\n"));
+        const folder = "goals/demo/decisions";
+        const required = ["title: Demo", "date: 2026-11-21", "reversal: Undo it."];
+        const root = yield* makeCheckout({
+          [`${folder}/2026-11-21-full.md`]: goal([...required, "kind: checkpoint", "lane: A", "pullRequest: 7"]),
+          [`${folder}/2026-11-21-gone.md`]: goal(required),
+          [`${folder}/2026-11-21-no-reversal.md`]: goal(A.take(required, 2)),
+          [`${folder}/2026-11-22-other-day.md`]: goal(required),
+          [`${folder}/notes.md`]: goal(required),
+        });
+        yield* fs.remove(`${root}/${folder}/2026-11-21-gone.md`);
+        const { decisions, goalDecisions, problems } = yield* checkDecisions(root);
+        expect({ decisions, goalDecisions }).toEqual({ decisions: 2, goalDecisions: 5 });
+        expect(problems).toHaveLength(4);
+        expect(problems[0]).toBe(`${folder}/2026-11-21-gone.md  invalid-file: missing from the working tree.`);
+        expect(problems[1]).toContain(
+          "no-reversal.md  invalid-file: frontmatter does not decode as GoalDecisionFrontmatter"
+        );
+        expect(problems[2]).toContain("other-day.md  invalid-file: frontmatter date 2026-11-21 differs");
+        expect(problems[3]).toContain("notes.md  invalid-file: file name is not <YYYY-MM-DD>-<topic>.md");
       })
     );
 

@@ -2,11 +2,9 @@
 
 ## Status
 
-Lifecycle: `paused`
+Status: the first lines of [`SPEC.md`](./SPEC.md).
 
-**Paused by operator ruling (finish board, 2026-11-13).** It is valuable, but it has had no execution in 2.5 months, and its first steps involve licensing money, which needs the operator. No lane is working on it; resume with `bun run beep goals set-status practice-mail-backfill active` when it is picked up. Decision: [`decisions/2026-11-13-finish-board-ruling-pause.md`](./decisions/2026-11-13-finish-board-ruling-pause.md).
-
-Source: [`ops/manifest.json`](./ops/manifest.json)
+**Paused by operator ruling (finish board, 2026-11-13).** It is valuable, but it has had no execution in 2.5 months, and its first steps involve licensing money, which needs the operator. No lane is working on it; to resume it, move its row to Now in [`docs/ROADMAP.md`](../../docs/ROADMAP.md). Decision: [`decisions/2026-11-13-finish-board-ruling-pause.md`](./decisions/2026-11-13-finish-board-ruling-pause.md).
 
 ## Corpus storage handoff — 2026-11-05
 
@@ -41,10 +39,9 @@ Use this command for execution-capable sessions:
 1. [`GOAL.md`](./GOAL.md) - compact `/goal` launcher.
 2. [`SPEC.md`](./SPEC.md) - normative source of truth.
 3. [`PLAN.md`](./PLAN.md) - active execution plan.
-4. [`ops/manifest.json`](./ops/manifest.json) - machine-readable routing.
-5. [`research/SOURCES.md`](./research/SOURCES.md) - provenance, inherited
+4. [`research/SOURCES.md`](./research/SOURCES.md) - provenance, inherited
    from the source exploration.
-6. [`history/`](./history/) - evidence and closeouts, if present.
+5. [`history/`](./history/) - evidence and closeouts, if present.
 
 ## Current Phase
 

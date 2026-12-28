@@ -95,8 +95,7 @@ const fixtureArbitrary = Arbitrary.all([Arbitrary.schema(TaskSummary), Arbitrary
 
 // One direct read per §2.2 row, including expanded Fallow rows. These are independent
 // probes, not strings derived from the input globs whose behavior we are testing.
-// Goals doctor reads history and clock; tracked-file discovery also remains
-// fresh until its index state and actual scanner behavior are qualified.
+// Tracked-file discovery remains fresh until its index state and actual scanner behavior are qualified.
 // Fallow rows retain their existing cache policy except the base-ref-dependent audit.
 const trackedDiscoveryTasks = LiteralKit([
   "docs:links",
@@ -110,17 +109,14 @@ const nonReusableTasks: ReadonlyArray<string> = [
   "lint:identity-registry",
   "lint:oxlint",
   "lint:shadcn",
-  "goals:doctor",
   "lint:typos",
   "fallow:audit:check",
   "repo-sanity:bun-audit",
   "config-sync:check",
-  "goals:index-check",
   "lint:holds",
   "lint:judge-rubric",
   "lint:package-scripts",
   "lint:package-test-typecheck",
-  "lint:reflection-artifacts",
   "lint:tsconfig-overlay",
   "repo-sanity:versions",
   "topo-sort",
@@ -139,9 +135,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:deprecated-imports": "packages/fixture/src/c3-probe.ts",
   "lint:shadcn": ".oxlintrc.shadcn.json",
   "lint:jsdoc-module-tags": "tooling/c3-probe.hbs",
-  "goals:doctor": "goals/fixture/GOAL.md",
-  "goals:index-check": "goals/fixture/GOAL.md",
-  "lint:reflection-artifacts": "goals/fixture/history/reflections/c3-probe.md",
   "lint:judge-rubric": "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md",
   "lint:typos": "docs/c3-probe.md",
   "fallow:audit:check": ".fallow/plugins/c3-probe.ts",

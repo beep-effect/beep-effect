@@ -154,15 +154,7 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
     AuthoredReferenceSurface.make({
       id: "authored-references",
       files: A.map(
-        [
-          "package.json",
-          "turbo.json",
-          "lefthook.yml",
-          "biome.jsonc",
-          ".github/**/*.yml",
-          "goals/**/ops/manifest.json",
-          "standards/**/*.jsonc",
-        ],
+        ["package.json", "turbo.json", "lefthook.yml", "biome.jsonc", ".github/**/*.yml", "standards/**/*.jsonc"],
         (value) => GlobString.make(value)
       ),
       needles: packageNeedles,

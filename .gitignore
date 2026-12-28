@@ -113,9 +113,6 @@ test-results/
 .fallow/
 **/.beep/*
 
-# Deterministic packet navigation projections; manifests are authoritative.
-/goals/INDEX.md
-/explorations/ATLAS.md
 
 # subtrees
 .repos/*

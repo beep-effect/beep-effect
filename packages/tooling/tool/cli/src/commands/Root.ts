@@ -18,7 +18,6 @@ import { docgenCommand } from "./Docgen/index.ts";
 import { docsCommand } from "./Docs/index.ts";
 import { drawingsCommand } from "./Drawings/index.ts";
 import { effectIdiomsCommand } from "./EffectIdioms/index.ts";
-import { exploreCommand } from "./Explore/index.ts";
 import { fallowCommand } from "./Fallow/index.ts";
 import { gateCommand } from "./Gate/index.ts";
 import { gitCommand } from "./Git/index.ts";
@@ -84,7 +83,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     docgenCommand,
     docsCommand,
     drawingsCommand,
-    exploreCommand,
     fallowCommand,
     gitCommand,
     githubCommand,

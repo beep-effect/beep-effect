@@ -1,284 +1,85 @@
 # Goals
 
-This directory holds durable goal packets for repo initiatives, research, and
-agent execution.
+A goal is a folder with a contract, a plan, its decisions and a status line. It
+lives as long as the work does. When the work is done, the folder is deleted, and
+git history keeps it.
 
-A goal packet is a docs-as-code contract: it gives humans and coding agents a
-persistent objective, source hierarchy, decisions, verification surface, stop
-conditions, and evidence trail. Execution-capable packets must be directly
-runnable through a compact `/goal` launcher.
+[`docs/ROADMAP.md`](../docs/ROADMAP.md) says which goals run now and which wait.
 
-Packets may be born from a graduated exploration in
-[`explorations/`](../explorations/README.md) — the repo's fuzzy front end for
-brainstorming, research, alignment, and decomposition. Such packets keep a
-back-link to their source exploration in `ops/manifest.json`.
-
-A packet lives only as long as its goal. When a goal's closeout is verified,
-its folder is deleted, and git history keeps it. See [Deletion](#deletion).
-
-## Packet Standard
-
-New execution-capable packets must start from [`_template`](./_template).
-Reference-only or research-only packets may use a lighter shape only when both
-their `README.md` and manifest explicitly mark them non-executable.
+## The folder
 
 ```text
 goals/<slug>/
-  README.md
-  SPEC.md
-  PLAN.md
-  GOAL.md
-  ops/manifest.json
-  research/
-  history/
+  SPEC.md       what must be true at the end, and the status line
+  PLAN.md       the steps, each with a status
+  decisions/    one file for each decision
+  research/     optional: what was found out, and from where
+  history/      optional: evidence and dated records
 ```
 
-A packet has at most three concurrently open pull requests (operator ruling
-2026-11-05, [`agent-pool-doctrine/history/2026-11-05-base-conflict-merge-main.md`](./agent-pool-doctrine/history/2026-11-05-base-conflict-merge-main.md)).
-Every merge forces each other open sibling into a catch-up merge on the
-packet's shared files, so a fourth change is sequenced behind one of the three
-in the same lane; `bun run beep yeet siblings <pr>` lists a
-PR's open packet siblings and their predicted conflicts.
+`SPEC.md` starts with the status:
 
-### File Roles
-
-| Path | Role |
-| --- | --- |
-| `README.md` | Orientation: status, mission, next action, launcher, reading order, evidence pointers. |
-| `SPEC.md` | Normative reference: scope, non-goals, constraints, decisions, acceptance, stop conditions. |
-| `PLAN.md` | Mutable execution plan: phases, sequencing, verification lane, current blockers. Its `## Checkpoints` block is generated from `decisions/` (`kind: checkpoint`). |
-| `decisions/` | One file per decision or checkpoint, `<YYYY-MM-DD>-<topic>.md` with `GoalDecisionFrontmatter` (title, date, reversal, optional lane/pullRequest/kind). Lane-owned and conflict-free; `bun run beep goals decisions write` projects them into `SPEC.md`'s Decision log and `PLAN.md`'s Checkpoints blocks. |
-| `GOAL.md` | Compact `/goal` launcher for execution agents. It delegates to `SPEC.md` and must not become the normative spec. |
-| `ops/manifest.json` | Machine-readable routing: lifecycle, anchor document, launchers, phases, checks, assets. |
-| `research/` | Source-backed exploration, tradeoffs, inventories, and freshness-dated notes. |
-| `research/SOURCES.md` | Provenance ledger: mined sources, upstream licenses, external citations, in-repo bricks, and source-exploration cross-links (inherited at graduate; listed in `currentSourceOfTruth[]` by hand, while `researchReports[]` is generated from `research/` by `bun run beep goals manifest --write`). |
-| `history/` | Run outputs, closeouts, reflection logs, verification notes, and evidence. |
-| `history/reflections/` | Per-session agent reflections written at the Close phase (and on demand via `/reflect`). One immutable file per run, named `<YYYY-MM-DD>-<agent>.md`, with schema-validated YAML frontmatter (`ReflectionFrontmatter`); enforced by `bun run beep lint reflection-artifacts` for packets with `reflectionRequired: true`. Start from `_template/history/reflections/_TEMPLATE.md`. |
-| `ops/handoffs/` | Optional phase-specific handoffs or secondary execution packets. |
-| `ops/prompts/` | Optional reusable prompts or prompt assets. |
-
-### Decision Files
-
-A decision is never appended to a shared tail. Each lane writes its own file,
-`goals/<slug>/decisions/<YYYY-MM-DD>-<topic>.md`, through
-`bun run beep goals decisions add <slug> --title "..." --reversal "..."
-[--body "..."] [--lane <branch>] [--pr <n>] [--kind checkpoint]`, which also
-regenerates the packet's blocks. The file is YAML frontmatter
-(`title`, `date`, `reversal`, optional `kind`, `lane`, `pullRequest`) over a
-Markdown body; the file-name date must equal the frontmatter date.
-
-`SPEC.md`'s `## Decision log` and `PLAN.md`'s `## Checkpoints` each hold one
-marker-delimited block (`<!-- beep:decisions:begin -->` ... `<!-- beep:decisions:end -->`)
-rendered oldest-first from the directory. The block is a pure projection:
-`bun run beep goals decisions check` and `bun run beep goals doctor` block on
-`decision-log-drift` (block differs from the files) and `decision-file-invalid`
-(name grammar, frontmatter, or date mismatch); `bun run beep goals decisions
-write [--slug <slug>]` regenerates. Packets with no `decisions/` directory and
-no marker are untouched, and a hand-written Decision Log table above the block
-stays as it is. A sibling lane merging its own
-decision files never conflicts with yours; after merging `main`, run `write`
-once so the block covers both.
-
-### No Code In Packets
-
-A packet holds documents and data. No type check or test covers `goals/`, so a
-script kept there breaks unseen. `bun run beep goals doctor` blocks on
-`code-in-packet` for every TypeScript or JavaScript file under a packet's `ops/` or
-`research/`. Put a bench, an oracle or a differential in the workspace package it
-measures, or in the repo CLI, and link it from the packet.
-
-### Launcher Rule
-
-Every future execution-capable packet must include `GOAL.md`.
-
-- `GOAL.md` is a launcher, not doctrine.
-- `SPEC.md` remains `initiative.packetAnchorDocument` unless a packet has no
-  spec.
-- `GOAL.md` must reference the packet docs instead of duplicating the full
-  contract.
-- Target size: at most 3,500 characters.
-- Hard maximum: 4,000 characters.
-- Verify with `wc -m < goals/<slug>/GOAL.md`.
-- The standard launch command is:
-
-```text
-/goal follow the instructions in goals/<slug>/GOAL.md, or stop when the only work left is a step the packet names as Benjamin's
+```yaml
+---
+status: active
+---
 ```
 
-The `/goal` judge cannot see that a step is the operator's; without the hand-off
-clause it re-blocks until Claude Code's 9-block cap.
+The status is `active`, `done` or `dropped`. A goal that waits stays `active` and
+stands under Paused in the roadmap.
 
-New manifests must index launchers near the agent asset metadata:
+`SPEC.md` has an Acceptance section with a checkbox for each result. `PLAN.md`
+lists the steps in a table with a Status column: `pending`, `in-progress`,
+`complete` or `dropped`. A `README.md` or a short `GOAL.md` for a `/goal` run is
+optional.
 
-```json
-{
-  "initiative": {
-    "packetAnchorDocument": "SPEC.md"
-  },
-  "agentLaunchers": [
-    {
-      "kind": "codex-goal",
-      "path": "GOAL.md",
-      "targetChars": 3500,
-      "maxChars": 4000,
-      "command": "/goal follow the instructions in goals/<slug>/GOAL.md, or stop when the only work left is a step the packet names as Benjamin's"
-    }
-  ]
-}
+Do not put code, tests or data that something reads into a goal. They belong to
+the package that uses them.
+
+## Decisions
+
+Write each decision by hand as one file,
+`goals/<slug>/decisions/<YYYY-MM-DD>-<topic>.md`:
+
+```yaml
+---
+title: "What was decided"
+date: 2026-12-28
+reversal: "How to undo it"
+---
 ```
 
-Every manifest uses `initiative-manifest/v2`. `bun run beep explore --check` is
-the drift check: it reports duplicate ids, dependency cycles and dangling
-references.
+The text below gives the reason. Add `kind: checkpoint` for a note on progress.
+`bun run beep decisions check` refuses a file without a title, date or reversal.
 
-## Lifecycle
+One file for each decision keeps two lanes from changing the same lines.
 
-Directory names do not encode lifecycle state. Lifecycle is declared once per
-packet: `initiative.status` in `ops/manifest.json` is canonical, the README
-`Lifecycle:` line mirrors it, and both tracked surfaces (plus the local
-generated index) are written together by
-`bun run beep goals set-status <slug> <status>`. The vocabulary is closed —
-validated by the `GoalManifest` schema and enforced by
-`bun run beep goals doctor`:
+## Pull requests
 
-| State | Meaning |
-| --- | --- |
-| `active` | Execution is open and the packet must include `GOAL.md`. |
-| `paused` | Execution is intentionally stopped, including authored-but-not-started packets; resume conditions must be explicit. |
-| `completed-retained` | The work is complete. The folder is deleted once the closeout is verified. |
-| `superseded` | Replaced by a successor; record `supersededBy` (slug) and `supersededNote` in the manifest, then delete the folder. |
-| `reference` | Design or research input that an open goal still reads; not directly executable unless it has `GOAL.md`. The folder is deleted when no open goal reads it. |
+A goal has at most three open pull requests at a time
+([ruling of 2026-11-05](./agent-pool-doctrine/history/2026-11-05-base-conflict-merge-main.md)).
+Name the goal's slug in the title, the text or the branch, so that `goals done`
+finds the pull request.
 
-## Deletion
+`bun run beep docs links` refuses a dead link in a goal, and a `bun run` command
+that does not exist.
 
-When a goal's closeout is verified, its folder is deleted, and git history keeps
-it. A finished packet left on `main` slows every checkout and search, and agents
-read its old plans as current rules.
+## Finishing
 
-Do it in one pull request, after
-`bun run beep goals completion refresh --slug <slug>` prints verified:
+1. In the last pull request, tick the boxes, settle every step in `PLAN.md` and
+   set `status: done`. For a goal that is given up, set `status: dropped` and
+   write a decision with the reason.
+2. After the merge, run `bun run beep goals done <slug>`. It reads `main` and the
+   open pull requests, and prints whatever is still left.
+3. When it passes, delete the folder in one pull request:
+   - Move each decision that still binds to the `decisions/` folder of the package
+     that owns the code.
+   - Move any file that code, a test or CI reads to the package that reads it.
+   - Delete `goals/<slug>/`, the links to it, and its row in the roadmap.
 
-1. Move each durable decision to the `decisions/` folder of the package that owns
-   the code.
-2. Move any packet file that code, a test, a baseline or CI reads to the package
-   that reads it.
-3. Delete `goals/<slug>/`. Delete the exploration it came from too, once every
-   goal that exploration produced is closed.
-4. Remove the links to the deleted folders, the goal's row in
-   [`docs/ROADMAP.md`](../docs/ROADMAP.md), and its slug in other manifests.
-
-Leave nothing in its place. To read a deleted packet, find the deleting commit
-with `git log -1 --format=%H -- goals/<slug>/SPEC.md`, then run
+Leave nothing in its place. To read a deleted goal, find the commit that deleted
+it with `git log -1 --format=%H -- goals/<slug>/SPEC.md`, then run
 `git show <commit>^:goals/<slug>/SPEC.md`.
 
-A closed packet stays only while a tool or an open goal reads it. Its row in
-`docs/ROADMAP.md` names that reader.
-
-## Completion gate
-
-A goal is **achieved** only when hosted facts verify its final delivery PR:
-the PR merged; every required check at the merged head succeeded (the
-newest run per required context; `skipped` and `neutral` count), or each red
-is named in a committed `decisions/` file's `redAttribution` block with its
-cause (`inherited`, `introduced` or `mixed`) and fix PR; and no review thread
-is outstanding. The local Yeet verdict is not read.
-
-Closeout is one PR. Once the final PR is open, run
-`bun run beep goals set-status <slug> completed-retained`. It writes
-`"closeout": { "status": "completed-retained", "finalPullRequest": 1234 }`
-with `initiative.status` to match and marks #1234 `final` in
-`completionGate.pullRequests`. A PR that already merged binds only with
-`--final-pr 1234 --adopt-merged`. After the merge,
-`bun run beep goals completion refresh --slug <slug>` re-derives the facts at
-any later time and appends a workstation receipt. `goals doctor --online`
-reports a merged, unverified closeout as the blocking `closeout-unverified`,
-and `yeet sweep --retire` raises the same check as a P0 inbox row for the
-packets the merged branch touched. GitHub lists rule suites for one month; a
-final it can no longer verify closes only through an operator ruling,
-recorded as an `operatorRuling: { finalPullRequest: 1234 }` block in a
-`decisions/` file.
-
-The gate is declared in every goal manifest as `completionGate` and binds
-regardless of phase names. Once it verifies, the folder is deleted
-([Deletion](#deletion)).
-
-## Source Hierarchy
-
-For packet creation and execution:
-
-1. User objective or issue that created the packet.
-2. Repo instructions: `AGENTS.md`, `CLAUDE.md`, and required skills.
-3. Architecture and package standards that govern the target surface.
-4. The packet's `SPEC.md`.
-5. The packet's `PLAN.md`.
-6. The packet's `GOAL.md` launcher.
-7. Supporting `research/`, `ops/`, and `history/` files.
-
-Architecture doctrine and repo instructions outrank packet-local prose when they
-conflict.
-
-## New Packet Checklist
-
-1. Copy the template:
-
-```sh
-cp -R goals/_template goals/<slug>
-```
-
-2. Replace placeholders in all files.
-3. Set `initiative.packetAnchorDocument` to `SPEC.md`.
-4. Keep `GOAL.md` under the launcher size limit:
-
-```sh
-test "$(wc -m < goals/<slug>/GOAL.md)" -le 4000
-```
-
-`wc -m` counts bytes under `LC_ALL=C`; doctor measures characters.
-
-5. Validate the manifest and packet references:
-
-```sh
-jq . goals/<slug>/ops/manifest.json
-rg -n "<slug>|GOAL.md|agentLaunchers|packetAnchorDocument" goals/<slug>
-git diff --check -- goals/<slug>
-```
-
-6. Record decisions as files, never as `SPEC.md` tail edits:
-
-```sh
-bun run beep goals decisions add <slug> --title "..." --reversal "..." --body "..."
-bun run beep goals decisions check --slug <slug>
-```
-
-7. If the packet is non-executable, remove `GOAL.md` only after marking the
-   packet `reference` or `paused` with an explicit non-executable rationale in
-   `README.md` and `ops/manifest.json`.
-
-## Local Index Policy
-
-This README defines the packet standard. It does not maintain a hand-written
-list of packets. `goals/INDEX.md` is an ignored local projection, grouped by
-canonical status with one row per tracked packet manifest.
-
-```sh
-bun run beep goals index --write   # regenerate goals/INDEX.md
-bun run beep goals index --check   # prove generation and check a local copy when present
-```
-
-Do not link `goals/INDEX.md` as tracked GitHub truth or stage it. Generate it
-locally when a portfolio table is useful; edit packet manifests instead.
-`bun run beep yeet repair` regenerates it as one of its last fixers, so a pull
-that moves goal manifests never leaves a stale copy behind for
-`goals:index-check`.
-
-## Research Basis
-
-This standard follows the local agent-governance packet contracts and external
-agent/documentation guidance:
-
-- [OpenAI Codex prompting](https://developers.openai.com/codex/prompting)
-- [OpenAI Codex slash commands](https://developers.openai.com/codex/cli/slash-commands)
-- [Anthropic Claude Code best practices](https://www.anthropic.com/engineering/claude-code-best-practices)
-- [GitHub Copilot coding agent best practices](https://docs.github.com/en/copilot/using-github-copilot/using-copilot-coding-agent-to-work-on-issues/best-practices-for-using-copilot-to-work-on-tasks)
-- [AGENTS.md](https://agents.md/)
-- [Diataxis](https://diataxis.fr/)
+A finished goal stays only while a tool or an open goal reads it. Its row in the
+roadmap names that reader.
