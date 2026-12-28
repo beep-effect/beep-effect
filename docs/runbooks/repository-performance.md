@@ -45,12 +45,6 @@ For a config-only edit, `--quick` limits package verification to lint and check.
 The default still runs the full package audit and docgen. Batching is sequential
 and does not increase memory concurrency.
 
-To benchmark JSDoc, run the exact inventory command from the root package's
-`jsdoc:inventory:check` script, saving its JSON output outside tracked source.
-Measure elapsed time and peak RSS, keep the source tree and package set fixed,
-and compare the complete inventories after removing only `generatedAt`.
-Changing only a baseline or returning a partial inventory is not equivalent.
-
 To benchmark test references, save the original overlay beside the generated
 one, run the same compiler with both configurations in alternating order, and
 compare diagnostics and `--listFilesOnly` output. Use a deliberately invalid

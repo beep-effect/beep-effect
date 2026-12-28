@@ -40,8 +40,8 @@ the annotation reference for schemas and the grep reference for multi-file audit
    `**Gotchas**`, then titled `**Example** (Title)` blocks.
 5. Require an Example for value-level exports. For pure type-level exports, require
    prose and add an Example only when it teaches something material.
-6. Never introduce `@example` or `@remarks`: the repo-wide zero-legacy gate fails
-   on any occurrence in `packages/**/src`. Move `@remarks` content into Details or
+6. Never introduce `@example` or `@remarks`: `beep quality
+   jsdoc-module-tags` fails on any occurrence in `{packages,apps}/**/src`. Move `@remarks` content into Details or
    Gotchas and write examples as titled Example sections.
 7. Add conditional tags only for facts absent from the signature, order them per
    `references/conventions.md`, and describe every `@see` with a purpose phrase.
@@ -62,10 +62,8 @@ the annotation reference for schemas and the grep reference for multi-file audit
 - Tags follow all body sections.
 
 `**Example** (Title)` is canonical everywhere. The legacy `@example`/`@remarks`
-carriers are retired repo-wide. The default `beep quality jsdoc-ratchet` scan
-covers non-generated `{packages,apps}/**/src`; use `--include-generated` when
-proving generator output. A default pass does not prove generated compliance.
-The generated residual allowlist is currently empty.
+carriers are retired repo-wide, and `beep quality jsdoc-module-tags` refuses
+them in every `{packages,apps}/**/src` file, generated files included.
 
 ## Kind split
 
@@ -105,9 +103,7 @@ type companions. Their Example is optional.
 8. `bun run docgen:local` passes; use
    `bun run beep docgen quality -p <package>` as advisory editorial input.
 
-The ratchet has two layers: the totals baseline fails on growth, and the
-zero-legacy scan fails on any legacy carrier in `packages/**/src` regardless of
-whether the file was touched.
+No check counts missing Examples, categories or restating leads. Review them.
 
 ## Escalation
 

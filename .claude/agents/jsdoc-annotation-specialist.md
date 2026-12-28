@@ -20,7 +20,7 @@ You are the JSDoc annotation specialist for the beep-effect repo.
 - Every export: at least one **compilable, meaningful** titled
   `**Example** (Title)` section that shows the symbol doing its actual job with
   realistic inputs. `@example` and `@remarks` are forbidden repo-wide and fail
-  the `jsdoc-ratchet` zero-legacy gate. Placeholder examples —
+  `beep quality jsdoc-module-tags`. Placeholder examples —
   `import { fn } from "..."; console.log(fn)` — are defects: replace them on
   sight, never write them.
 - Conditional tags ONLY when they add information beyond names and types:

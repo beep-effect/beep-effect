@@ -89,9 +89,6 @@ const groupRoute =
  * @since 0.0.0
  */
 export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
-  groupRoute({ name: "topo-sort", description: "Output workspace packages in topological dependency order" }, [
-    "fs-utils",
-  ])(() => import("../../commands/TopoSort/index.ts").then((module) => module.topoSortCommand)),
   groupRoute(
     { name: "cache", description: "Turbo cache task execution, lint profile, remote-read and R2 operations" },
     ["fs-utils"]

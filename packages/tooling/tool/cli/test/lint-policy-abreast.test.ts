@@ -150,16 +150,12 @@ describe("the time a policy step may stay silent", () => {
 });
 
 describe("checks a heavy hosted runner leaves to a required lane", () => {
-  const requiredContexts = ["JSDoc Ratchet", "Repo Sanity"];
+  const requiredContexts = ["Repo Sanity"];
 
-  it("leaves out exactly the JSDoc pair and the home path law", () => {
+  it("leaves out exactly the home path law", () => {
     for (const request of [{}, { base: BASE }, { base: BASE, targets }]) {
       const kept = checksOf(hostedStages({ ...request, requiredContexts }));
-      expect(A.difference(checksOf(hostedStages(request)), kept)).toEqual([
-        "jsdoc:inventory:check",
-        "jsdoc:ratchet:check",
-        "lint:private-home-paths",
-      ]);
+      expect(A.difference(checksOf(hostedStages(request)), kept)).toEqual(["lint:private-home-paths"]);
       expect(kept).toContain("lint:oxlint");
     }
   });

@@ -1065,35 +1065,6 @@ export class GithubCheckLaneWaveSpec extends S.Opaque<GithubCheckLaneWaveSpec, {
 ) {}
 
 /**
- * **Details**
- *
- * The dependency-closure contract test must be reviewed before expanding this
- * list or changing any selected task's Turbo inputs. Markdown lanes stay live.
- *
- * **Example** (Inspect the bounded opt-in)
- *
- * ```ts
- * import { ReportOnlyInertLaneId } from "@beep/repo-cli/commands/Quality"
- *
- * console.log(ReportOnlyInertLaneId.literals.length) // 1
- * ```
- *
- * @category policies
- * @since 0.0.0
- */
-export const ReportOnlyInertLaneId = LiteralKit(["quality:jsdoc-ratchet:regenerated"]).pipe(
-  $I.annoteSchema("ReportOnlyInertLaneId", {
-    description: "Source-only cheap lanes qualified for clean report-only branch diffs.",
-  })
-);
-
-/**
- * @category models
- * @since 0.0.0
- */
-export type ReportOnlyInertLaneId = typeof ReportOnlyInertLaneId.Type;
-
-/**
  * **Example** (Identify an early stop)
  *
  * ```ts

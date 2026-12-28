@@ -88,20 +88,14 @@ export {
   githubCheckPrePushLanes,
   githubCheckTierConcurrency,
 } from "../commands/Quality/internal/GithubChecks.ts";
-export * from "../commands/Quality/internal/JSDocDocumentationInventory.ts";
-export * from "../commands/Quality/internal/JSDocRatchet.ts";
 export * from "../commands/Quality/internal/LaneProofReuse.ts";
 export * from "../commands/Quality/internal/LintPolicyTargets.ts";
 export * from "../commands/Quality/internal/PackageVerify.ts";
 export {
   collectFiles,
   discoverWorkspacePackages,
-  fencedLineState,
-  jsdocCommentsFromSource,
   listGitVisiblePaths,
-  listSourceFiles,
   readWorkspacePackageText,
-  tagsFromComment,
 } from "../commands/Quality/internal/QualityArtifactSupport.ts";
 export * from "../commands/Quality/internal/QuarantineHistory.ts";
 export { testTsgoPrograms } from "../commands/Quality/internal/TestTsgoPrograms.ts";

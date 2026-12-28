@@ -16,8 +16,6 @@ import { nearestRank } from "@beep/repo-cli-kit/stats/NearestRank";
 import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { LiteralKit } from "@beep/schema";
 import { A, Str, thunkFalse } from "@beep/utils";
-import * as OptionUtils from "@beep/utils/Option";
-import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
@@ -86,19 +84,8 @@ import {
   githubCheckRepoSanityLanesForTesting as githubCheckRepoSanityLanesForTestingImpl,
   githubCheckTierConcurrency,
 } from "./internal/GithubChecks.ts";
-import {
-  JSDocDocumentationInventoryOptions,
-  writeJSDocDocumentationInventory,
-} from "./internal/JSDocDocumentationInventory.ts";
-import {
-  defaultJSDocInventoryPath,
-  defaultJSDocTotalsBaselinePath,
-  RunJSDocRatchetOptions,
-  runJSDocRatchet,
-} from "./internal/JSDocRatchet.ts";
 import { pinnedLaneProofBaseSha } from "./internal/LaneProofReuse.ts";
 import { runPackageVerifyCli } from "./internal/PackageVerify.ts";
-import { repoRelative } from "./internal/QualityArtifactSupport.ts";
 import { testTsgoPrograms } from "./internal/TestTsgoPrograms.ts";
 import {
   renderTurboConfigProofReport,
@@ -278,6 +265,20 @@ const { githubCheckLaneWaves } = githubCheckLanePlan;
 
 const moduleTagScannedRoots = [".patterns", "apps", "packages", "tooling"] as const;
 const moduleTagScannedExtensions = [".hbs", ".md", ".ts", ".tsx"] as const;
+const isPackageSource = (filePath: string): boolean => /^(?:apps|packages)\/(?:.*\/)?src\/.*\.tsx?$/u.test(filePath);
+const retiredTags = [
+  { pattern: /^\s*\* @module\b/u, remedy: "replace @module with @packageDocumentation", sourceOnly: false },
+  {
+    pattern: /^\s*(?:\/\*)?\* @example\b/u,
+    remedy: "replace @example with an **Example** (Title) section, which Doctest runs",
+    sourceOnly: true,
+  },
+  {
+    pattern: /^\s*(?:\/\*)?\* @remarks\b/u,
+    remedy: "replace @remarks with a **Details** or **Gotchas** section",
+    sourceOnly: true,
+  },
+];
 const effectTsgoDiagnosticPattern = /\b(?:error|warning) TS\d+: .* effect\([^)]+\)/u;
 const decodeStringArrayOption = S.decodeUnknownOption(S.Array(S.String));
 type QualityScriptEnvironment =
@@ -1946,7 +1947,12 @@ export const isModuleTagScannedPathForTesting =
     A.contains(moduleTagScannedExtensions as ReadonlyArray<string>, path.extname(filePath));
 
 /**
- * Verify tracked fileoverview comments do not use the legacy `@module` tag.
+ * Verify tracked comments do not use the retired `@module`, `@example` and `@remarks` tags.
+ *
+ * **Details**
+ *
+ * Doctest finds code only in `**Example** (Title)` sections, so an `@example`
+ * block in a package source would never be compiled or run.
  *
  * **Example** (Run a quality command)
  *
@@ -1997,9 +2003,11 @@ export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDoc
         return pipe(
           Str.split(text, "\n"),
           A.flatMap((line, index) =>
-            /^\s*\* @module\b.*$/u.test(line)
-              ? A.of(`${filePath}:${index + 1}: replace @module with @packageDocumentation`)
-              : A.empty<string>()
+            pipe(
+              retiredTags,
+              A.filter(({ pattern, sourceOnly }) => pattern.test(line) && (!sourceOnly || isPackageSource(filePath))),
+              A.map(({ remedy }) => `${filePath}:${index + 1}: ${remedy}`)
+            )
           )
         );
       }),
@@ -2007,8 +2015,9 @@ export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDoc
     ).pipe(Effect.map(A.flatten));
 
     if (A.isReadonlyArrayNonEmpty(violations)) {
-      yield* Console.error("[check:jsdoc-module-tags] @module is not valid under the repo TSDoc policy.");
-      yield* Console.error("[check:jsdoc-module-tags] Use @packageDocumentation for fileoverview JSDoc blocks.");
+      yield* Console.error(
+        "[check:jsdoc-module-tags] @module, @example and @remarks are not valid under the repo TSDoc policy."
+      );
       yield* Console.error(A.join(violations, "\n"));
       return yield* QualityScriptCommandError.make({
         message: "JSDoc module tag violations were found.",
@@ -2016,77 +2025,9 @@ export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDoc
       });
     }
 
-    yield* Console.log("[check:jsdoc-module-tags] verified tracked fileoverview comments do not use @module");
+    yield* Console.log("[check:jsdoc-module-tags] verified tracked comments do not use @module, @example or @remarks");
   }
 );
-
-/**
- * Run the JSDoc inventory generator now owned by repo-cli.
- *
- * **Example** (Run a quality command)
- *
- * ```ts
- * import { runJSDocInventory } from "@beep/repo-cli/commands/Quality/Quality.command"
- * const program = runJSDocInventory()
- * ```
- *
- * @returns Effect that writes the tracked inventory artifacts.
- * @category use-cases
- * @since 0.0.0
- */
-export const runJSDocInventory = Effect.fn("QualityScriptCommands.runJSDocInventory")(function* (
-  options: JSDocDocumentationInventoryOptions = JSDocDocumentationInventoryOptions.make({})
-): Effect.fn.Return<
-  void,
-  QualityScriptCommandError,
-  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git
-> {
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const outputJsonPath = pipe(
-    options.outputJsonPath,
-    O.fromUndefinedOr,
-    O.map((outputPath) => path.resolve(repoRoot, outputPath))
-  );
-  const outputMarkdownPath = pipe(
-    options.outputMarkdownPath,
-    O.fromUndefinedOr,
-    O.map((outputPath) => path.resolve(repoRoot, outputPath))
-  );
-  const ciOutputJsonPath = pipe(
-    options.ciOutputJsonPath,
-    O.fromUndefinedOr,
-    O.map((outputPath) => path.resolve(repoRoot, outputPath))
-  );
-  const ciOutputMarkdownPath = pipe(
-    options.ciOutputMarkdownPath,
-    O.fromUndefinedOr,
-    O.map((outputPath) => path.resolve(repoRoot, outputPath))
-  );
-
-  const result = yield* writeJSDocDocumentationInventory({
-    ...options,
-    rootDir: repoRoot,
-    ...OptionUtils.getSomesStruct({ outputJsonPath, outputMarkdownPath, ciOutputJsonPath, ciOutputMarkdownPath }),
-  }).pipe(
-    Effect.tapError(flow(Cause.fail, Cause.pretty, Console.error)),
-    QualityScriptCommandError.mapError("Failed to generate JSDoc documentation inventory.", {
-      command: "bun run beep quality jsdoc-inventory",
-      exitCode: 1,
-    })
-  );
-
-  yield* Console.log(`wrote ${repoRelative(result.outputJsonPath, repoRoot, path)}`);
-  yield* Console.log(`wrote ${repoRelative(result.outputMarkdownPath, repoRoot, path)}`);
-  yield* Effect.forEach(
-    A.getSomes([ciOutputJsonPath, ciOutputMarkdownPath]),
-    (mirrorPath) => Console.log(`wrote ${repoRelative(mirrorPath, repoRoot, path)} (mirror)`),
-    { concurrency: 1 }
-  );
-  yield* Console.log(
-    `packages=${result.totals.packages} openPackages=${result.totals.packagesNeedingRemediation} openExports=${result.totals.openExports} openModules=${result.totals.openModules} rootPolicyOpen=${result.totals.rootPolicyOpen}`
-  );
-});
 
 /**
  * Run the repo-wide JSDoc quality gate.
@@ -2221,83 +2162,11 @@ const tsgoSmokeCommand = Command.make("tsgo-smoke", {}, () => runQualityProgram(
 
 const jsdocModuleTagsCommand = Command.make("jsdoc-module-tags", {}, () =>
   runQualityProgram(runJSDocModuleTagsCheck())
-).pipe(Command.withDescription("Check for forbidden @module fileoverview tags"));
-
-const jsdocInventoryCommand = Command.make(
-  "jsdoc-inventory",
-  {
-    outputJson: Flag.String("output-json").pipe(
-      Flag.withDescription("JSONC inventory output path; defaults to the ignored .beep/ci/ copy the ratchet reads"),
-      Flag.optional
-    ),
-    outputMarkdown: Flag.String("output-markdown").pipe(
-      Flag.withDescription("Markdown inventory output path; defaults to the ignored .beep/ci/ copy"),
-      Flag.optional
-    ),
-    ciOutputJson: Flag.String("ci-output-json").pipe(
-      Flag.withDescription("Extra JSONC path written from the same scan"),
-      Flag.optional
-    ),
-    ciOutputMarkdown: Flag.String("ci-output-markdown").pipe(
-      Flag.withDescription("Extra Markdown path written from the same scan"),
-      Flag.optional
-    ),
-  },
-  ({ ciOutputJson, ciOutputMarkdown, outputJson, outputMarkdown }) =>
-    runQualityProgram(
-      runJSDocInventory(
-        JSDocDocumentationInventoryOptions.make({
-          ...OptionUtils.getSomesStruct({
-            outputJsonPath: outputJson,
-            outputMarkdownPath: outputMarkdown,
-            ciOutputJsonPath: ciOutputJson,
-            ciOutputMarkdownPath: ciOutputMarkdown,
-          }),
-        })
-      )
-    )
-).pipe(Command.withDescription("Generate the JSDoc documentation inventory"));
+).pipe(Command.withDescription("Check for the retired @module, @example and @remarks tags"));
 
 const jsdocQualityCommand = Command.make("jsdoc-quality", {}, () => runQualityProgram(runJSDocQuality())).pipe(
   Command.withDescription("Fail when repo-wide JSDoc quality reports warnings or failures")
 );
-
-const jsdocRatchetCommand = Command.make(
-  "jsdoc-ratchet",
-  {
-    baseline: Flag.String("baseline").pipe(
-      Flag.withDefault(defaultJSDocTotalsBaselinePath),
-      Flag.withDescription("Committed JSDoc totals regression baseline JSONC path")
-    ),
-    inventory: Flag.String("inventory").pipe(
-      Flag.withDefault(defaultJSDocInventoryPath),
-      Flag.withDescription("Generated JSDoc documentation inventory JSONC path")
-    ),
-    regenerate: Flag.Boolean("regenerate").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Scan current source into ignored CI artifacts before comparing totals")
-    ),
-    writeBaseline: Flag.Boolean("write-baseline").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Rewrite the JSDoc totals regression baseline from the generated inventory")
-    ),
-  },
-  ({ baseline, inventory, regenerate, writeBaseline }) =>
-    runQualityProgram(
-      Effect.gen(function* () {
-        const inventoryPath = regenerate ? ".beep/ci/jsdoc-documentation.inventory.jsonc" : inventory;
-        if (regenerate) {
-          yield* runJSDocInventory(
-            JSDocDocumentationInventoryOptions.make({
-              outputJsonPath: inventoryPath,
-              outputMarkdownPath: ".beep/ci/jsdoc-documentation.inventory.md",
-            })
-          );
-        }
-        yield* runJSDocRatchet(RunJSDocRatchetOptions.make({ baselinePath: baseline, inventoryPath, writeBaseline }));
-      })
-    )
-).pipe(Command.withDescription("Run JSDoc inventory totals as a fail-on-growth regression-baseline gate"));
 
 const turboConfigProofCommand = Command.make(
   "turbo-config-proof",
@@ -2938,10 +2807,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality tsgo-smoke",
     "- bun run beep quality check-census [--filter <name>] [--output-json <path>]",
     "- bun run beep quality jsdoc-module-tags",
-    "- bun run beep quality jsdoc-inventory",
     "- bun run beep quality jsdoc-quality",
-    "- bun run beep quality jsdoc-ratchet",
-    "- bun run beep quality jsdoc-ratchet --write-baseline",
     "- bun run beep quality turbo-config-proof --base origin/main --head HEAD",
     "- bun run beep quality profile detect",
     "- bun run beep quality tmpfs-reap [--apply] [--json]",
@@ -2962,9 +2828,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     checkCensusCommand,
     checkProbeCommand,
     jsdocModuleTagsCommand,
-    jsdocInventoryCommand,
     jsdocQualityCommand,
-    jsdocRatchetCommand,
     turboConfigProofCommand,
     qualityProfileCommand,
     qualitySchedulerCommand,

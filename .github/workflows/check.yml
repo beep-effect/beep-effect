@@ -1738,95 +1738,6 @@ jobs:
             packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
           fi
 
-  jsdoc-ratchet:
-    name: JSDoc Ratchet
-    needs: [change-profile, test-plan]
-    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 7
-    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
-    permissions:
-      contents: read
-    steps:
-      - *connect-limit
-      - *checkout
-      - *checkout-again
-
-      - name: Fetch beep CI binary
-        uses: ./.github/actions/fetch-beep-ci
-
-      - name: Determine lane execution
-        id: lane-gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          should_run=true
-          eval "$(beep ci change-profile)"
-          if [[ "$docs_only" == "true" ]]; then
-            should_run=false
-          fi
-          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
-
-      - name: Setup monorepo CI
-        if: steps.lane-gate.outputs.should_run == 'true'
-        uses: ./.github/actions/setup-monorepo-ci
-        with:
-          use-node: "false"
-          turbo-remote-cache: "true"
-          turbo-api: ${{ vars.TURBO_CACHE_API }}
-          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
-          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
-          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
-
-      - name: Run JSDoc inventory ratchet
-        if: steps.lane-gate.outputs.should_run == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          SECONDS=0
-          bun run beep ci lane jsdoc-ratchet
-          total_seconds="$SECONDS"
-          {
-            echo "### JSDoc Ratchet"
-            echo
-            echo "- command: \`bun run beep ci lane jsdoc-ratchet\` (inventory + ratchet)"
-            echo "- total wall time: \`${total_seconds}s\`"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
-      # A measurement: it never decides the job, so it continues on error.
-      - name: Report gate records
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        continue-on-error: true
-        uses: ./.github/actions/gate-reports
-        with:
-          job-name: JSDoc Ratchet
-          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
-
-      - name: Upload gate reports and task outcomes
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
-          path: ${{ runner.temp }}/gate-reports/
-          include-hidden-files: true
-          retention-days: 30
-          if-no-files-found: warn
-
-      - name: Skip lane
-        if: steps.lane-gate.outputs.should_run != 'true'
-        run: echo "Skipping JSDoc Ratchet for this change set."
-
-      - name: Stop R2 cache adapter
-        if: always()
-        shell: bash
-        run: |
-          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
-            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
-          fi
-
   commitlint:
     name: Commitlint
     runs-on: ubuntu-24.04
@@ -2202,7 +2113,6 @@ jobs:
       - test-unit-overflow
       - test-integration-shard
       - commitlint
-      - jsdoc-ratchet
       - sast
     if: ${{ always() }}
     runs-on: ubuntu-24.04
@@ -2274,7 +2184,6 @@ jobs:
                       else any($integration[]; . == "int-rest") and $integration_found == "success" end);
                   "plan \(result("test-plan")) with \($integration | length), shards \($integration_found)"),
                 job("Commitlint"; "commitlint"; false),
-                job("JSDoc Ratchet"; "jsdoc-ratchet"; $docs),
                 job("SAST"; "sast"; $docs or irrelevant("sast"))
               ] as $rows
             | ($rows[] | "\(if .green then "green" else "RED  " end) \(.name): \(.found)"),

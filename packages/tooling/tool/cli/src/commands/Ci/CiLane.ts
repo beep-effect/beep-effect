@@ -104,7 +104,7 @@ import type { FsUtils } from "@beep/repo-utils";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GithubCheckFailurePolicy, QualityProfileDetectionInput } from "../Quality/Quality.schemas.ts";
+import type { QualityProfileDetectionInput } from "../Quality/Quality.schemas.ts";
 import type {
   CiCoverageArtifactPlan,
   QualityTaskConfigurationError,
@@ -125,7 +125,6 @@ type CiLaneEnvironment =
   | ChildProcessSpawner.ChildProcessSpawner
   | Git;
 
-const JSDOC_CI_INVENTORY_JSON_PATH = ".beep/ci/jsdoc-documentation.inventory.jsonc";
 const normalizeSlashes = (value: string): string => Str.replace(/\\/g, "/")(value);
 
 /**
@@ -490,16 +489,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
       "Envelope validation and artifact upload stay in the workflow; --validate-envelopes replays validation locally.",
   }),
   CiLaneDescriptor.make({
-    id: "jsdoc-ratchet",
-    contextName: "JSDoc Ratchet",
-    required: true,
-    laneClass: "cli-runnable",
-    replay: "exact",
-    flags: ["--inventory"],
-    notes:
-      "Runs jsdoc-inventory before jsdoc-ratchet, matching hosted CI's sequence, unless --inventory <path> supplies a prebuilt inventory (then only the ratchet runs).",
-  }),
-  CiLaneDescriptor.make({
     id: "build",
     workflow: "heavy",
     contextName: "Heavy / Build",
@@ -617,7 +606,6 @@ export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly bran
     sweepSlice: S.optionalKey(PropertySweepSlice),
     partition: S.optionalKey(CiLanePartitionId),
     plannedPartitions: CiLanePartitionId.pipe(S.Array, S.optionalKey),
-    inventory: S.optionalKey(S.String),
     coverageOutput: S.optionalKey(S.String),
     coverageInput: S.optionalKey(S.String),
     compareOnly: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
@@ -701,9 +689,6 @@ const bunRunStep = (repoRoot: string, label: string, args: ReadonlyArray<string>
     args: ["run", ...args],
     cwd: repoRoot,
   });
-
-const jsdocRatchetStep = (repoRoot: string, inventoryPath: string): QualityTaskStep =>
-  bunRunStep(repoRoot, "ci:jsdoc-ratchet:ratchet", ["beep", "quality", "jsdoc-ratchet", "--inventory", inventoryPath]);
 
 // decision: hosted-runner-concurrency
 const HOSTED_16GB_TURBO_CONCURRENCY_ARG = "--concurrency=2";
@@ -1717,17 +1702,6 @@ export const ciLaneStepsForTesting: {
       docgen: () => docgenLaneSteps(repoRoot, options),
       doctest: () => doctestLaneSteps(repoRoot),
       fallow: () => fallowRunPhaseSteps(repoRoot, options),
-      "jsdoc-ratchet": () =>
-        pipe(
-          O.fromUndefinedOr(options.inventory),
-          O.match({
-            onNone: () => [
-              rootTaskStep(repoRoot, "ci:jsdoc-ratchet:inventory", "jsdoc:inventory:check"),
-              jsdocRatchetStep(repoRoot, JSDOC_CI_INVENTORY_JSON_PATH),
-            ],
-            onSome: (inventoryPath) => [jsdocRatchetStep(repoRoot, inventoryPath)],
-          })
-        ),
       lint: () => [turboTaskLaneStep(repoRoot, "lint", "lint", [HOSTED_16GB_TURBO_CONCURRENCY_ARG], options)],
       "lint-policy": () => [
         bunRunStep(repoRoot, "ci:lint-policy", [
@@ -2118,33 +2092,7 @@ const runCheckLaneCensus = Effect.fn("CiLane.runCheckLaneCensus")(function* (
 });
 
 /**
- * Failure policy a step-planned CI lane runs its body under.
- *
- * **Details**
- *
- * `collect-all` runs every step and fails with all reds, so an earlier red
- * cannot hide a later step (Repo Sanity's shadcn step relies on this).
- * `fail-fast` runs one step at a time and stops at the first red: the JSDoc
- * ratchet's inventory and compare steps are a dependency chain.
- *
- * **Example** (Read a lane's failure policy)
- *
- * ```ts
- * import { ciLaneFailurePolicy } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(ciLaneFailurePolicy("repo-sanity")) // "collect-all"
- * ```
- *
- * @param laneId - CI lane whose runner is chosen.
- * @returns The policy {@link runCiLaneSteps} applies to that lane's steps.
- * @category policies
- * @since 0.0.0
- */
-export const ciLaneFailurePolicy = (laneId: CiLaneId): GithubCheckFailurePolicy =>
-  laneId === "jsdoc-ratchet" ? "fail-fast" : "collect-all";
-
-/**
- * Run a step-planned CI lane's body under its {@link ciLaneFailurePolicy}.
+ * Run every step of a step-planned CI lane's body, so an earlier red cannot hide a later step.
  *
  * **Details**
  *
@@ -2166,7 +2114,7 @@ export const ciLaneFailurePolicy = (laneId: CiLaneId): GithubCheckFailurePolicy 
  * console.log(Effect.isEffect(runCiLaneSteps("repo-sanity", []))) // true
  * ```
  *
- * @param laneId - CI lane whose policy and log label apply.
+ * @param laneId - CI lane whose log label applies.
  * @param steps - The lane body's steps in the order they start.
  * @param serial - Run Repo Sanity's steps one at a time instead of three.
  * @category use-cases
@@ -2179,12 +2127,6 @@ export const runCiLaneSteps = Effect.fn("CiLane.runCiLaneSteps")(function* (
   serial?: boolean
 ) {
   const label = `ci:${laneId}`;
-  if (ciLaneFailurePolicy(laneId) === "fail-fast") {
-    return yield* Effect.forEach(steps, (step) => runQualityTaskStreamingStepGroup(label, [step]), {
-      concurrency: 1,
-      discard: true,
-    });
-  }
   const abreast = CiLaneId.is["repo-sanity"](laneId) && serial !== true;
   return yield* runQualityTaskStreamingStepGroup(label, steps, abreast ? REPO_SANITY_STEP_CONCURRENCY : 1, abreast);
 });
@@ -3008,10 +2950,6 @@ export const ciLaneCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Print the machine-readable lane inventory and exit")
     ),
-    inventory: Flag.String("inventory").pipe(
-      Flag.withDescription("jsdoc-ratchet: ratchet this pre-built inventory instead of regenerating it"),
-      Flag.optional
-    ),
     lane: Argument.Literals("lane", CI_LANE_ID_VALUES).pipe(
       Argument.withDescription("CI lane id to run"),
       Argument.optional
@@ -3031,7 +2969,6 @@ export const ciLaneCommand = Command.make(
     force,
     from,
     head,
-    inventory,
     lane,
     last,
     list,
@@ -3089,7 +3026,6 @@ export const ciLaneCommand = Command.make(
       ...O.getSomesStruct({
         filter,
         from,
-        inventory,
         partition,
         coverageOutput,
         coverageInput,
@@ -3179,7 +3115,6 @@ export const CI_LOCAL_DEFAULT_LANES: ReadonlyArray<CiLaneId> = [
   "lint",
   "check",
   "codegen",
-  "jsdoc-ratchet",
   "secrets",
   "sast",
   "security",
@@ -3264,7 +3199,6 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
     "docs-policy": A.empty<string>,
     doctest: A.empty<string>,
     fallow: () => ["--base", plan.base, "--validate-envelopes"],
-    "jsdoc-ratchet": A.empty<string>,
     lint: () => turboShapeFlags,
     "lint-policy": () => turboShapeFlags,
     property: () => turboShapeFlags,

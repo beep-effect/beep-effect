@@ -40,7 +40,6 @@ import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts";
 import { sessionCommand } from "./Session/index.ts";
 import { skillsCommand } from "./Skills/index.ts";
 import { toolchainCommand } from "./Toolchain/index.ts";
-import { topoSortCommand } from "./TopoSort/index.ts";
 import { tsconfigSyncCommand } from "./TsconfigSync/index.ts";
 import { versionSyncCommand } from "./VersionSync/index.ts";
 import { worktreeCommand } from "./Worktree/index.ts";
@@ -75,7 +74,6 @@ import { yeetCommand } from "./Yeet/index.ts";
 export const rootCommand = Command.make("beep-cli").pipe(
   Command.withDescription("CLI tool for managing beep-effect monorepo packages"),
   Command.withSubcommands([
-    topoSortCommand,
     cacheCommand,
     ciCommand,
     computeCommand,

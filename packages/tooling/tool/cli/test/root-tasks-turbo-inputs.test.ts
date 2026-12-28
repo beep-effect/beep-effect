@@ -1,7 +1,6 @@
 import { $RepoCliId } from "@beep/identity/packages";
-import { ReportOnlyInertLaneId } from "@beep/repo-cli/commands/Quality";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
-import { isPackageSourceFile, TurboConfigProofTaskName } from "@beep/repo-cli/test/Quality";
+import { TurboConfigProofTaskName } from "@beep/repo-cli/test/Quality";
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
@@ -12,9 +11,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
-import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -119,7 +116,6 @@ const nonReusableTasks: ReadonlyArray<string> = [
   "lint:package-test-typecheck",
   "lint:tsconfig-overlay",
   "repo-sanity:versions",
-  "topo-sort",
 ];
 
 const directInputs: Readonly<Record<string, string>> = {
@@ -145,17 +141,14 @@ const directInputs: Readonly<Record<string, string>> = {
   "fallow:flags:advisory": ".fallow/plugins/c3-probe.ts",
   "fallow:security:advisory": ".fallow/plugins/c3-probe.ts",
   "fallow:fix-preview:advisory": ".fallow/plugins/c3-probe.ts",
-  "jsdoc:inventory:check": "packages/fixture/docgen.json",
   "lint:tsconfig-overlay": "packages/fixture/tsconfig.check.json",
   "lint:package-test-typecheck": "standards/test-typecheck.blindspot-baseline.jsonc",
-  "jsdoc:ratchet:check": "standards/jsdoc-totals.regression-baseline.jsonc",
   "config-sync:check": "packages/fixture/docgen.json",
   "repo-sanity:syncpack": "syncpack.config.ts",
   "repo-sanity:sherif": "packages/fixture/package.json",
   "repo-sanity:versions": "mise.toml",
   "repo-sanity:bun-audit": "osv-scanner.toml",
   "fallow:boundaries:config-check": "standards/fallow.boundaries.generated.jsonc",
-  "topo-sort": "packages/fixture/package.json",
 };
 
 const writeFile = Effect.fn("RootTasksFixture.writeFile")(function* (root: string, file: string, text: string) {
@@ -175,13 +168,13 @@ const isFallowEnvelope = (name: string): boolean =>
   Str.startsWith("fallow:")(name) && name !== "fallow:boundaries:config-check";
 const runsRepoCli = (script: string): boolean =>
   Str.startsWith("bun run beep")(script) || Str.startsWith("beep-cli")(script);
-const expectedOutputs = (id: string, name: string): ReadonlyArray<string> => {
+const expectedOutputs = (name: string): ReadonlyArray<string> => {
   if (isFallowEnvelope(name)) {
     const lane = O.getOrThrow(A.get(Str.split(":")(name), 1));
     const mode = Str.endsWith(":check")(name) ? "check" : "advisory";
     return [`.beep/fallow/${lane}.${mode}.json`, `.beep/fallow/raw/${lane}.${mode}.*`];
   }
-  return id === "//#jsdoc:inventory:check" ? [".beep/ci/jsdoc-documentation.inventory.*"] : [];
+  return [];
 };
 // One row of the §2.2 contract: script presence, dependency edge, cache flag, env and outputs.
 const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Record<string, string>>): void => {
@@ -189,7 +182,7 @@ const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Re
   expect(isProofTaskName(id), id).toBe(true);
   expect(R.has(directInputs, name), id).toBe(true);
   expect(R.has(scripts, name), id).toBe(true);
-  expect(task.dependsOn, id).toEqual(name === "jsdoc:ratchet:check" ? ["//#jsdoc:inventory:check"] : []);
+  expect(task.dependsOn, id).toEqual([]);
   expect(task.cache, id).toBe(!A.contains(nonReusableTasks, name));
   const environment = Match.value(name).pipe(
     Match.when(isFallowEnvelope, () => ["BEEP_PROOF_BASE"]),
@@ -198,7 +191,7 @@ const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Re
   );
   expect(task.env, id).toEqual(environment);
   expect(task.passThroughEnv, id).toEqual([]);
-  expect(task.outputs, id).toEqual(expectedOutputs(id, name));
+  expect(task.outputs, id).toEqual(expectedOutputs(name));
 };
 
 const REPO_CLI_SOURCES = [
@@ -343,132 +336,21 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
     { arbitrary: fcRuns(25) }
   );
 
-  it.layer(PlatformLayer, { timeout: "30 seconds" })("report-only source input contract", (it) => {
-    it.effect("requires input-closure review when qualified scanner implementations change", () =>
-      Effect.gen(function* () {
-        const repo = yield* findRepoRoot();
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const digest = yield* Digest.Digest;
-        // These are reviewed consumer implementations, never ordinary application
-        // sources or workspace membership. A changed seal requires input-closure
-        // review and controls before updating the expected value.
-        const consumers = [
-          Tuple.make(
-            "packages/foundation/capability/walker/src/Expand.ts",
-            "3de8dde8d74a708017a4cba24b8e6e5d6b9ab89085b6d89bbbf8d38e69760505"
-          ),
-          Tuple.make(
-            "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts",
-            "2b6fe21fc5afaf5cb94293e647b77e89707761a5ef0c5d5c4d562b68150ce233"
-          ),
-          Tuple.make(
-            "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",
-            "fc1c157bed3655432c9849f27bc23598612b97180782258c3dd983f2631757a9"
-          ),
-          Tuple.make(
-            "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocRatchet.ts",
-            "26ee723b7f9af10d6a616dda8c9908760b4cd64b296b96ddde2263556289db94"
-          ),
-          Tuple.make(
-            "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",
-            "72a3e84db0011a14d4c3cdbd0dd08f7958d70a63af85073e418a84df7e51772e"
-          ),
-          Tuple.make(
-            "packages/foundation/capability/walker/src/Descend.ts",
-            "8e4ceedca990ebfa7e7fdc9fa20f9476d98742be57f23dcf09bdec81fe74f500"
-          ),
-          Tuple.make(
-            "packages/tooling/library/repo-utils/src/FsUtils.ts",
-            "0416781908c9e6cc13a7a11f65321af11704d2e69749bea2f18ae68f4ed3de47"
-          ),
-          Tuple.make(
-            "packages/tooling/library/repo-workspaces/src/WorkspacePatterns.ts",
-            "a839aaa7897f85fa06821e21e4c8f6d5dc18ef9f9510b62836d5c24376a854eb"
-          ),
-        ];
-        for (const [file, expected] of consumers) {
-          const content = yield* fs.readFileString(path.join(repo, file));
-          const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(content));
-          expect(Hex.encode(bytes), `${file}: re-review report-only scanner input closure`).toBe(expected);
-        }
-      })
+  it("reads workspace roots from existing domains and refuses unsupported ones", () => {
+    expect(workspaceRootDomains(["apps/existing", "packages/existing"])).toEqual(
+      workspaceRootDomains(["apps/existing", "packages/existing", "packages/future", "apps/*"])
     );
-
-    it("reads workspace roots from existing domains and refuses unsupported ones", () => {
-      expect(workspaceRootDomains(["apps/existing", "packages/existing"])).toEqual(
-        workspaceRootDomains(["apps/existing", "packages/existing", "packages/future", "apps/*"])
-      );
-      for (const pattern of [
-        "future-root/*",
-        "docs/reports/*",
-        "packages/../../outside",
-        "packages/{..,safe}",
-        "packages/future\n",
-      ])
-        assertNone(workspaceRootDomains([pattern]));
-    });
-
-    it.effect("locks the selected source tasks and every dependency against prose input expansion", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const repo = yield* findRepoRoot();
-        const text = yield* fs.readFileString(path.join(repo, "turbo.json"));
-        const configuration = yield* decodeConfiguration(text);
-        expect(ReportOnlyInertLaneId.literals).toEqual(["quality:jsdoc-ratchet:regenerated"]);
-        let pending: ReadonlyArray<string> = ["//#jsdoc:ratchet:check"];
-        let closure = A.empty<readonly [string, unknown]>();
-        while (A.isReadonlyArrayNonEmpty(pending)) {
-          const id = pending[0];
-          pending = A.drop(pending, 1);
-          if (A.some(closure, ([seen]) => seen === id)) continue;
-          const raw = R.get(configuration.tasks, id).pipe(O.getOrThrow);
-          const task = yield* decodeTask(raw);
-          expect(task.cache, id).toBe(true);
-          expect(A.isReadonlyArrayNonEmpty(task.inputs), id).toBe(true);
-          expect(A.contains(task.inputs, "$TURBO_DEFAULT$"), id).toBe(false);
-          closure = A.append(closure, [id, raw]);
-          pending = A.appendAll(pending, task.dependsOn);
-        }
-        const workspacePatterns = yield* WorkspacePatterns.read(repo);
-        const encoded = yield* jsonStringifyPretty({
-          workspaceRoots: O.getOrThrow(workspaceRootDomains(workspacePatterns)),
-          global: configuration.global,
-          futureFlags: configuration.futureFlags,
-          agentGuidance: configuration.agentGuidance,
-          closure,
-        });
-        const digest = yield* Digest.Digest;
-        const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("944671c1b982845efb96426fb7ecf55dc1c3f07b928094535054549ba04fd3e0");
-      })
-    );
+    for (const pattern of [
+      "future-root/*",
+      "docs/reports/*",
+      "packages/../../outside",
+      "packages/{..,safe}",
+      "packages/future\n",
+    ])
+      assertNone(workspaceRootDomains([pattern]));
   });
 
   it.layer(PlatformLayer, { timeout: "30 seconds" })("native Turbo fixtures", (it) => {
-    it.effect("keeps all selected source hashes identical across five report-only edits", () =>
-      Effect.gen(function* () {
-        const { root, binary } = yield* fixture();
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const ids = ["//#jsdoc:ratchet:check"];
-        const baseline = yield* dryRun(root, binary, ids, false);
-        for (const file of [
-          "docs/reports/probe.md",
-          "docs/reports/nested/probe.md",
-          "docs/reports/日本語.md",
-          "docs/reports/new\nline.md",
-          "docs/reports/code-fence.md",
-        ]) {
-          yield* writeFile(root, file, '```ts\nimport { Effect } from "effect";\n```\n');
-          const changed = yield* dryRun(root, binary, ids, false);
-          for (const id of ids) expect(rowFor(changed, id).hash, `${id}: ${file}`).toBe(rowFor(baseline, id).hash);
-          yield* fs.remove(path.join(root, file));
-        }
-      })
-    );
-
     it.effect(
       "hashes declared inputs and excludes non-inputs for every registered root task",
       Effect.fnUntraced(function* () {
@@ -549,7 +431,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#fallow:health:advisory",
           "//#fallow:health:check",
           "//#fallow:security:advisory",
-          "//#jsdoc:inventory:check",
           "//#lint:deprecated-imports",
           "//#lint:identity-registry",
           "//#lint:jsdoc-module-tags",
@@ -601,16 +482,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       "retains nested authored source directories consumed by root scanners",
       Effect.fnUntraced(function* () {
         const { root, binary } = yield* fixture();
-        const probes = [
-          Tuple.make("//#lint:circular", "packages/tooling/tool/cli/src/build/cycle.ts"),
-          Tuple.make("//#jsdoc:ratchet:check", "packages/tooling/fixture/test/fixtures/pkg/src/index.ts"),
-          // Both scans admit every git-visible source file: a fixture tree under a source
-          // root is not gitignored, and the zero-legacy listing applies no directory filter.
-          Tuple.make("//#jsdoc:inventory:check", "packages/fixture/src/test/fixtures/New.ts"),
-          Tuple.make("//#jsdoc:ratchet:check", "packages/fixture/src/build/Legacy.ts"),
-          Tuple.make("//#jsdoc:ratchet:check", "packages/fixture/src/coverage/Legacy.ts"),
-          Tuple.make("//#jsdoc:inventory:check", "tools/fixture/src/c3-probe.ts"),
-        ];
+        const probes = [Tuple.make("//#lint:circular", "packages/tooling/tool/cli/src/build/cycle.ts")];
         for (const [taskId, input] of probes) {
           const baseline = yield* dryRun(root, binary, [taskId], false);
           yield* writeFile(root, input, "authored source\n");
@@ -623,25 +495,12 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
     );
 
     it.effect(
-      "keeps the JSDoc ratchet inputs in step with the sources its gate reads",
-      Effect.fnUntraced(function* () {
-        const { tasks } = yield* fixture();
-        // The ratchet's input glob and the gate's predicate must agree on fixture sources.
-        const fixtureSource = "packages/tooling/fixture/test/fixtures/pkg/src/index.ts";
-        expect(isPackageSourceFile(fixtureSource)).toBe(true);
-        const ratchet = O.getOrThrow(R.get(tasks, "//#jsdoc:ratchet:check"));
-        expect(ratchet.inputs).not.toContain("!**/test/fixtures/**");
-        expect(ratchet.inputs).toContain("{packages,apps}/**/src/**/*.{ts,tsx}");
-      })
-    );
-
-    it.effect(
       "replays every cached root task when the code or the pinned tool that scans for it changes",
       Effect.fnUntraced(function* () {
         const { root, scripts, tasks, binary } = yield* fixture();
         const cached = A.filter(R.keys(tasks), (id) => rootTaskIsCached(tasks, id));
         const runsCli = A.filter(cached, (id) => O.exists(R.get(scripts, rootScriptName(id)), runsRepoCli));
-        expect(runsCli).toEqual(expect.arrayContaining(["//#fallow:health:check", "//#jsdoc:ratchet:check"]));
+        expect(runsCli).toEqual(expect.arrayContaining(["//#fallow:health:check"]));
         const baseline = yield* dryRun(root, binary, cached, false);
         const replayedBy = Effect.fnUntraced(function* (file: string, ids: ReadonlyArray<string>) {
           yield* mutate(

@@ -26,11 +26,11 @@ matches the task.
 
 `@remarks` and `@example` are retired across the repo. Use Details and Gotchas
 for supporting prose and titled Example sections for examples. An untouched file
-is not exempt from the zero-legacy rule.
+is not exempt.
 
 ## Grep audits
 
-These commands are heuristics for focusing review. The inventory and docgen gates
+These commands are heuristics for focusing review. The doctest and docgen gates
 remain authoritative.
 
 ### Export ownership and required metadata

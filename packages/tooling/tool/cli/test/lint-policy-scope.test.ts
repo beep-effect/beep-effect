@@ -99,7 +99,7 @@ describe("lint policy plan stages", () => {
       expect(step.env?.TURBO_SCM_BASE).toBeUndefined();
     }
     expect(turboTaskNames(stepLabelled(stages, "lint:policy:medium"))).toEqual(
-      expect.arrayContaining(["lint:oxlint", "lint:decisions", "jsdoc:ratchet:check"])
+      expect.arrayContaining(["lint:oxlint", "lint:decisions"])
     );
   });
 

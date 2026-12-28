@@ -1,40 +1,29 @@
-import * as NodeURL from "node:url";
-import { resolvePathWithinCanonicalRoot, resolvePathWithinRoot } from "@beep/file-processing/PathSafety";
+import { resolvePathWithinCanonicalRoot } from "@beep/file-processing/PathSafety";
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { LenientManifest } from "@beep/package-json/LenientManifest";
 import { manifestDecoder, manifestParser } from "@beep/repo-cli-kit/ManifestRead";
-import { runCaptured } from "@beep/repo-cli-kit/process/index";
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
-import { fencedLineState } from "@beep/repo-utils/JSDoc/JSDocSections";
 import { WorkspaceDiscovery } from "@beep/repo-workspaces/WorkspaceDiscovery";
 import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot";
-import { A, Err, Str, thunkEmptyStr, thunkFalse } from "@beep/utils";
+import { A, Err, Str, thunkFalse } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
-import * as MutableHashSet from "effect/MutableHashSet";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
-import * as Regex from "effect/RegExp";
 import * as S from "effect/Schema";
-import { Node } from "ts-morph";
 import { adaptGitKitError, sortedUniquePaths } from "../../../internal/repo-run/GitExec.ts";
 import { QualityScriptCommandError } from "../Quality.errors.ts";
 import type { ManifestField } from "@beep/repo-cli-kit/ManifestRead";
 import type { WorkspaceDiscoveryError } from "@beep/repo-workspaces/WorkspaceDiscovery";
 import type { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { GitCommandErrorAdapter } from "../../../internal/repo-run/GitExec.ts";
-
-export { fencedLineState, jsdocCommentsFromSource } from "@beep/repo-utils/JSDoc/JSDocSections";
 
 const $I = $RepoCliId.create("commands/Quality/internal/QualityArtifactSupport");
 
@@ -95,26 +84,6 @@ export class QualityArtifactGeneratorError extends S.TaggedError<
 }
 
 /**
- * JSON-compatible object record used at JSONC boundaries.
- *
- * @category models
- * @since 0.0.0
- */
-export const JsonRecord = S.Record(S.String, S.Unknown).pipe(
-  $I.annoteSchema("JsonRecord", {
-    description: "Generic JSONC object decoded by repo quality artifact generators.",
-  })
-);
-
-/**
- * Runtime type for JSON-compatible object records.
- *
- * @category models
- * @since 0.0.0
- */
-export type JsonRecord = typeof JsonRecord.Type;
-
-/**
  * Workspace package metadata discovered from root workspace patterns.
  *
  * @category models
@@ -144,19 +113,6 @@ const MANIFEST_FIELDS: ReadonlyArray<ManifestField> = [
 ];
 const parsePackageJson = manifestParser(MANIFEST_FIELDS);
 const decodePackageJson = manifestDecoder(MANIFEST_FIELDS);
-const decodeJsoncRecord = Jsonc.bind(JsonRecord).decode;
-
-/**
- * Repository root resolved relative to the Quality command internals.
- *
- * @category configuration
- * @since 0.0.0
- */
-export const defaultRepoRoot = NodeURL.fileURLToPath(new URL("../../../../../../../..", import.meta.url));
-
-const sourceExtensions = [".ts", ".tsx"];
-
-const ignoredSourceSuffixes = [".d.ts"];
 
 const readText = Effect.fn("QualityArtifactSupport.readText")(function* (
   filePath: string
@@ -165,21 +121,6 @@ const readText = Effect.fn("QualityArtifactSupport.readText")(function* (
   return yield* fs
     .readFileString(filePath)
     .pipe(QualityArtifactGeneratorError.mapError(`Failed to read ${filePath}.`, { filePath }));
-});
-
-/**
- * Read and decode a JSONC object document.
- *
- * @category filesystem
- * @since 0.0.0
- */
-export const readJsonc = Effect.fn("QualityArtifactSupport.readJsonc")(function* (
-  filePath: string
-): Effect.fn.Return<JsonRecord, QualityArtifactGeneratorError, FileSystem.FileSystem> {
-  const text = yield* readText(filePath);
-  return yield* decodeJsoncRecord(text).pipe(
-    QualityArtifactGeneratorError.mapError(`Failed to parse JSONC document ${filePath}.`, { filePath })
-  );
 });
 
 /**
@@ -208,18 +149,6 @@ export const repoRelative: {
 } = dual(3, (absolutePath: string, repoRoot: string, path: Path.Path): string =>
   normalizeSlashes(path.relative(repoRoot, absolutePath) || ".")
 );
-
-const resolveEntryWithinRoot = Effect.fn("QualityArtifactSupport.resolveEntryWithinRoot")(function* (
-  root: string,
-  entryPath: string,
-  path: Path.Path
-): Effect.fn.Return<O.Option<string>, never, FileSystem.FileSystem> {
-  return yield* resolvePathWithinRoot({ root, candidate: entryPath }).pipe(
-    Effect.provideService(Path.Path, path),
-    Effect.asSome,
-    Effect.orElseSucceed(O.none<string>)
-  );
-});
 
 /**
  * Read one workspace `package.json` text into its discovery record.
@@ -416,65 +345,6 @@ export const discoverWorkspacePackages = Effect.fn("QualityArtifactSupport.disco
   return packages;
 });
 
-const parseTopoSortOutput = (
-  output: string,
-  includeLine: (line: string) => boolean = (line) => line.length > 0 && !Str.startsWith("$")(line)
-): ReadonlyArray<string> =>
-  A.filter(
-    A.map(
-      A.filter(
-        A.map(Str.split(/\r?\n/)(output), (line) => Str.trim(line)),
-        includeLine
-      ),
-      (line) => Str.split(/\s+/u)(line)[0]
-    ),
-    (packageName): packageName is string => packageName !== undefined
-  );
-
-/**
- * Read package names from the repository topo-sort command.
- *
- * `bun run topo-sort` output interleaves real package names with dependency
- * section headers (`dependencies`, `devDependencies`, `peerDependencies`,
- * `optionalDependencies`); {@link parseTopoSortOutput} takes the first
- * whitespace token of every line, so those headers parse as phantom package
- * names. The parsed names are intersected against
- * {@link discoverWorkspacePackages} so only real workspace packages survive
- * (ruling R3-J2).
- *
- * @category workspaces
- * @since 0.0.0
- */
-export const topoSortPackageNames = Effect.fn("QualityArtifactSupport.topoSortPackageNames")(function* (
-  repoRoot: string,
-  path: Path.Path,
-  includeLine: (line: string) => boolean = (line) => line.length > 0 && !Str.startsWith("$")(line)
-): Effect.fn.Return<
-  ReadonlyArray<string>,
-  QualityArtifactGeneratorError,
-  FileSystem.FileSystem | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
-> {
-  const command = "bun run topo-sort";
-  const result = yield* runCaptured({
-    command: "bun",
-    args: ["run", "topo-sort"],
-    cwd: repoRoot,
-  }).pipe(QualityArtifactGeneratorError.mapError(`Failed to run ${command}.`, { command, filePath: repoRoot }));
-
-  if (result.exitCode !== 0) {
-    return yield* QualityArtifactGeneratorError.make({
-      command,
-      exitCode: result.exitCode,
-      filePath: repoRoot,
-      message: `${command} failed:\n${result.output}`,
-    });
-  }
-
-  const parsedNames = parseTopoSortOutput(result.output, includeLine);
-  const workspacePackages = yield* discoverWorkspacePackages(repoRoot, path);
-  return A.filter(parsedNames, (packageName) => MutableHashMap.has(workspacePackages, packageName));
-});
-
 /**
  * Lists the paths a fresh checkout holds: tracked files plus untracked files git does not ignore.
  *
@@ -526,276 +396,6 @@ export const listGitVisiblePaths = Effect.fn("QualityArtifactSupport.listGitVisi
     )
   );
 });
-
-/**
- * Recursively list TypeScript source files below a directory.
- *
- * **Details**
- *
- * The walk is path-safe. The root is resolved to its canonical real path, and
- * a root that cannot be canonicalized yields no files instead of an
- * unverifiable scan. Each entry is re-resolved within the root, and a
- * directory whose real path was already entered (a symlink such as
- * `src/loop -> src`) is not entered again. A broken symlink, or an entry
- * removed after the listing, is skipped. An entry whose real path leaves the
- * root through a symlink, an absolute path or a `..` traversal is skipped too,
- * never parsed as repository source and never a failure.
- *
- * @category filesystem
- * @since 0.0.0
- */
-export const listSourceFiles = Effect.fn("QualityArtifactSupport.listSourceFiles")(function* (
-  directory: string,
-  path: Path.Path
-): Effect.fn.Return<ReadonlyArray<string>, QualityArtifactGeneratorError, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const exists = yield* fs.exists(directory).pipe(Effect.orElseSucceed(thunkFalse));
-  if (!exists) {
-    return A.empty<string>();
-  }
-
-  const canonicalRoot = yield* resolveEntryWithinRoot(directory, directory, path);
-  if (O.isNone(canonicalRoot)) {
-    return A.empty<string>();
-  }
-
-  const visited = MutableHashSet.make(canonicalRoot.value);
-
-  // fallow-ignore-next-line complexity -- path-safe walk keeps canonicalization, cycle, exclusion and suffix gates together (cognitive 20). Owner: @beep/repo-cli. Exit: split when a shared path-safe walker exists in repo-utils.
-  const visit = Effect.fn("QualityArtifactSupport.listSourceFiles.visit")(function* (
-    current: string
-  ): Effect.fn.Return<ReadonlyArray<string>, QualityArtifactGeneratorError, FileSystem.FileSystem> {
-    const entries = yield* fs
-      .readDirectory(current)
-      .pipe(QualityArtifactGeneratorError.mapError(`Failed to read directory ${current}.`, { filePath: current }));
-    let files = A.empty<string>();
-
-    for (const entry of entries) {
-      const entryPath = path.join(current, entry);
-      const safeEntry = yield* resolveEntryWithinRoot(directory, entryPath, path);
-      if (O.isNone(safeEntry)) {
-        continue;
-      }
-      const absolutePath = safeEntry.value;
-      const maybeStat = yield* fs.stat(absolutePath).pipe(
-        Effect.asSome,
-        Effect.catchIf(
-          (error) => P.isTagged("NotFound")(error.reason),
-          () => Effect.succeedNone
-        ),
-        QualityArtifactGeneratorError.mapError(`Failed to stat ${absolutePath}.`, { filePath: absolutePath })
-      );
-      if (O.isNone(maybeStat)) {
-        continue;
-      }
-      const stat = maybeStat.value;
-
-      if (stat.type === "Directory") {
-        if (entry === "node_modules" || entry === "dist" || entry === "build" || entry === ".turbo") {
-          continue;
-        }
-        if (MutableHashSet.has(visited, absolutePath)) {
-          continue;
-        }
-        MutableHashSet.add(visited, absolutePath);
-        const visit3 = yield* visit(absolutePath);
-        files = A.appendAll(files, visit3);
-        continue;
-      }
-
-      if (stat.type !== "File") {
-        continue;
-      }
-
-      const extension = path.extname(entry);
-      if (!A.contains(sourceExtensions, extension)) {
-        continue;
-      }
-
-      if (A.some(ignoredSourceSuffixes, (suffix) => Str.endsWith(suffix)(entry))) {
-        continue;
-      }
-
-      files = A.append(files, absolutePath);
-    }
-
-    return files;
-  });
-
-  const visit4 = yield* visit(canonicalRoot.value);
-  return A.sort(visit4, Order.String);
-});
-
-/**
- * Remove JSDoc comment framing from a comment block.
- *
- * @param commentText - Raw JSDoc comment text.
- * @returns Comment lines without the opening, closing, or leading star framing.
- * @category jsdoc
- * @since 0.0.0
- */
-export const stripCommentFraming = (commentText: string): ReadonlyArray<string> =>
-  A.map(Str.split(/\r?\n/)(Str.replace(/\*\/$/, "")(Str.replace(/^\/\*\*/, "")(commentText))), (line) =>
-    Str.trimEnd(Str.replace(/^\s*\*\s?/, "")(line))
-  );
-
-/**
- * Extract the summary sentence from a JSDoc comment block.
- *
- * @param commentText - Raw JSDoc comment text.
- * @returns First non-empty prose line, when the comment has one.
- * @category jsdoc
- * @since 0.0.0
- */
-export const summaryFromComment = (commentText: string): O.Option<string> => {
-  for (const line of stripCommentFraming(commentText)) {
-    const trimmed = Str.trim(line);
-    if (trimmed.length === 0 || Str.startsWith("@")(trimmed) || Str.startsWith("```")(trimmed)) {
-      continue;
-    }
-    return O.some(trimmed);
-  }
-  return O.none();
-};
-
-/**
- * Extract tag names from a JSDoc comment block.
- *
- * @param commentText - Raw JSDoc comment text.
- * @returns Unique JSDoc tag names in first-seen order.
- * @category jsdoc
- * @since 0.0.0
- */
-export const tagsFromComment = (commentText: string): ReadonlyArray<string> => {
-  const tags: Array<string> = [];
-  let openFence: string | undefined;
-  for (const line of stripCommentFraming(commentText)) {
-    const [nextOpenFence, isFenced] = fencedLineState(line, openFence);
-    openFence = nextOpenFence;
-    if (isFenced) {
-      continue;
-    }
-    const match = /^\s*@([A-Za-z][\w-]*)\b/.exec(line);
-    if (match !== null) {
-      A.appendInPlace(tags, `@${match[1]}`);
-    }
-  }
-  return A.dedupe(tags);
-};
-
-/**
- * Extract values for a specific JSDoc tag from a comment block.
- *
- * @category jsdoc
- * @since 0.0.0
- */
-export const valuesForTag: {
-  (tagName: string): (commentText: string) => ReadonlyArray<string>;
-  (commentText: string, tagName: string): ReadonlyArray<string>;
-} = dual(2, (commentText: string, tagName: string): ReadonlyArray<string> => {
-  const values: Array<string> = [];
-  const pattern = new RegExp(`^\\s*${Regex.escape(tagName)}\\b\\s*(.*)$`);
-
-  for (const line of stripCommentFraming(commentText)) {
-    const match = pattern.exec(line);
-    if (match !== null) {
-      A.appendInPlace(values, Str.trim(match[1] ?? ""));
-    }
-  }
-
-  return values;
-});
-
-/**
- * Resolve the ts-morph node that owns a declaration's documentation.
- *
- * **Details**
- *
- * For `export default <expression>` (the ESLint-rule module shape, such as
- * `export default defineRule({...})`) the exported expression is never
- * JSDocable, so the enclosing export assignment is returned. A real
- * default-exported declaration such as `export default class Foo {}` is
- * returned as is.
- *
- * @param node - Declaration or export node to inspect.
- * @returns Node whose leading JSDoc should be used for documentation analysis.
- * @category jsdoc
- * @since 0.0.0
- */
-export const getDocNode = (node: Node): Node => {
-  if (Node.isVariableDeclaration(node)) {
-    return node.getVariableStatement() ?? node;
-  }
-  if (Node.isExportSpecifier(node)) {
-    return node.getParent();
-  }
-  const parent = node.getParent();
-  if (parent !== undefined && Node.isExportAssignment(parent)) {
-    return parent;
-  }
-  return node;
-};
-
-/**
- * Read the nearest JSDoc text for a ts-morph declaration node.
- *
- * **Details**
- *
- * A name exported through a destructured binding, such as
- * `const { Class } = VariantSchema.make(...)`, is a binding element, which
- * ts-morph's `getJsDocs()` never covers. For one, the last JSDoc-style block
- * in its leading comment ranges is read instead.
- *
- * @param node - Declaration or export node to inspect.
- * @returns Raw JSDoc text, or an empty string when no JSDoc is available.
- * @category jsdoc
- * @since 0.0.0
- */
-export const getJsDocText = (node: Node): string => {
-  const docNode = getDocNode(node);
-  if (Node.isJSDocable(docNode)) {
-    const docs = docNode.getJsDocs();
-    return docs.at(-1)?.getText() ?? "";
-  }
-  if (Node.isBindingElement(docNode)) {
-    const lastJsDoc = A.findLast(docNode.getLeadingCommentRanges(), (range) => Str.startsWith("/**")(range.getText()));
-    return O.match(lastJsDoc, { onNone: thunkEmptyStr, onSome: (range) => range.getText() });
-  }
-  return "";
-};
-
-/**
- * Classify a ts-morph declaration node for generated reports.
- *
- * @param node - Declaration node to classify.
- * @returns Stable declaration kind label used in quality artifacts.
- * @category jsdoc
- * @since 0.0.0
- */
-export const declarationKind = (node: Node): string => {
-  if (Node.isFunctionDeclaration(node)) {
-    return "function";
-  }
-  if (Node.isVariableDeclaration(node)) {
-    return "const";
-  }
-  if (Node.isTypeAliasDeclaration(node)) {
-    return "type";
-  }
-  if (Node.isInterfaceDeclaration(node)) {
-    return "interface";
-  }
-  if (Node.isClassDeclaration(node)) {
-    return "class";
-  }
-  if (Node.isModuleDeclaration(node)) {
-    return "namespace";
-  }
-  if (Node.isEnumDeclaration(node)) {
-    return "enum";
-  }
-  return node.getKindName();
-};
 
 const collectFilesImpl = Effect.fn("QualityScriptCommands.collectFiles")(function* (
   searchRoot: string,

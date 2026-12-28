@@ -5,8 +5,7 @@
  * **Details**
  *
  * Annotated schemas, their same-name type companions and barrels need no
- * written lead: docgen and the JSDoc inventory take it from the annotation
- * description. A written lead that adds nothing to that description, the
+ * written lead: docgen takes it from the annotation description. A written lead that adds nothing to that description, the
  * export's name or the documentation boilerplate is a restating lead.
  *
  * @packageDocumentation

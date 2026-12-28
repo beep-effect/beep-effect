@@ -68,8 +68,7 @@ their Examples, real Details and Gotchas, and tags.
 
 Do not write a lead on them that restates the annotation, the name or the
 documentation boilerplate (`Runtime type for {@link X}.`, `X schema exports.`).
-The JSDoc inventory counts each one as `restating-lead`, and the ratchet only lets
-the count fall. A lead that says what the annotation does not stays; when the
+No check counts these, so look for them in review. A lead that says what the annotation does not stays; when the
 annotation is the weaker sentence, improve the annotation instead.
 
 ## Carrier policy
@@ -78,17 +77,10 @@ annotation is the weaker sentence, improve the annotation instead.
 forbidden; `AGENTS.md` states that rule without qualification and the quality gate
 enforces it.
 
-Enforcement is repo-wide and is not advisory. The zero-legacy check in
-`bun run beep quality jsdoc-ratchet` fails when any non-generated
+`bun run beep quality jsdoc-module-tags` fails when any
 `{packages,apps}/**/src/**/*.{ts,tsx}` file contains `@example` or `@remarks`.
-Pass `--include-generated` to scan generator outputs in the same workspace
-corpus as well (needed when proving a codegen emitter; the default non-generated
-scope cannot prove generated compliance). The gate inspects whole files, not
-diff hunks.
-
-For inventory presence the totals ratchet still counts either a valid Example
-section or a legacy tag. That is a scoring detail of the fail-on-growth comparison,
-not permission to author a legacy carrier.
+It reads whole files, generated ones included, because Doctest compiles only
+titled Example sections and would skip a legacy one without a word.
 
 ## Kind-split Example law
 

@@ -815,17 +815,12 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         ],
         ["heavy", ["quality:build", "quality:lint", "quality:lint-policy", "quality:check"]],
         ["test", ["quality:doctest", "quality:coverage", "quality:test-unit", "quality:test-integration"]],
-        ["documentation", ["quality:jsdoc-ratchet", "quality:docgen"]],
+        ["documentation", ["quality:docgen"]],
       ]);
       expect(findStep(plan.steps, "full:cheap-gates").waves).toEqual([
         expect.objectContaining({
           id: "preflight",
-          laneIds: expect.arrayContaining([
-            "repo-sanity:tsconfig-sync",
-            "lint:no-tracked-python",
-            "lint:oxlint",
-            "quality:jsdoc-ratchet:regenerated",
-          ]),
+          laneIds: expect.arrayContaining(["repo-sanity:tsconfig-sync", "lint:no-tracked-python", "lint:oxlint"]),
         }),
       ]);
     });

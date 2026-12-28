@@ -134,7 +134,6 @@ export const ROUTE_FOOTPRINTS = {
   "docs-policy": unrefined("docs-policy", "none", LOCAL_CLASS),
   doctest: unrefined("doctest", "reverse-deps", BUILD_CLASS),
   fallow: unrefined("fallow", "none", LOCAL_CLASS),
-  "jsdoc-ratchet": unrefined("jsdoc-ratchet", "none", LOCAL_CLASS),
   lint: unrefined("lint", "none", LOCAL_CLASS),
   "lint-policy": unrefined("lint-policy", "none", LOCAL_CLASS),
   property: unrefined("property", "reverse-deps", BUILD_CLASS),

@@ -409,7 +409,6 @@ const turboJobTable = Effect.fnUntraced(function* (documents: {
     [check, "test-unit-shard", true],
     [check, "property-laws-shard", true],
     [check, "fallow-advisory", false],
-    [check, "jsdoc-ratchet", false],
     [yield* workflowJobs(documents.heavyWorkflow), "verify", true],
   ] satisfies ReadonlyArray<readonly [WorkflowJobs, string, boolean]>;
 });
@@ -1316,14 +1315,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     Effect.fnUntraced(function* () {
       const policy = yield* readCredentialPolicySources();
       const jobs = yield* workflowJobs(policy.workflow);
-      for (const jobId of [
-        "verify",
-        "lint-shard",
-        "test-unit-shard",
-        "property-laws-shard",
-        "fallow-advisory",
-        "jsdoc-ratchet",
-      ]) {
+      for (const jobId of ["verify", "lint-shard", "test-unit-shard", "property-laws-shard", "fallow-advisory"]) {
         const steps = jobSteps(jobs, jobId);
         const setupIndex = O.getOrThrow(A.findFirstIndex(steps, (step) => step.uses === SETUP_MONOREPO_ACTION));
         const gates = tierOneGates(jobId);
@@ -1331,13 +1323,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         assert.isBelow(stepIndexByName(steps, "Determine lane execution"), setupIndex, jobId);
         assert.strictEqual(stepByName(steps, "Skip lane").if, gates.skip, jobId);
       }
-      for (const jobId of [
-        "lint-shard",
-        "test-unit-shard",
-        "property-laws-shard",
-        "fallow-advisory",
-        "jsdoc-ratchet",
-      ]) {
+      for (const jobId of ["lint-shard", "test-unit-shard", "property-laws-shard", "fallow-advisory"]) {
         // Fallow's depth-100 checkout defaults an unclassifiable diff to a full run.
         assert.match(
           stepRun(jobSteps(jobs, jobId), "Determine lane execution"),

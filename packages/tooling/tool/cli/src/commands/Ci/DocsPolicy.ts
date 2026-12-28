@@ -134,10 +134,6 @@ export const DOCS_POLICY_EXCLUSIONS: ReadonlyArray<DocsPolicyExclusion> = [
     task: "repo-sanity:bun-audit",
     reason: "Audits bun.lock, a code-route manifest, against the live advisory database; main pushes keep that signal.",
   }),
-  DocsPolicyExclusion.make({
-    task: "topo-sort",
-    reason: "Prints the package order from package.json files, which are code-route files; no lane gates on it.",
-  }),
   ...A.map(fallowTasks, (task) => DocsPolicyExclusion.make({ task, reason: FALLOW_REASON })),
   ...A.map(manifestTasks, (task) => DocsPolicyExclusion.make({ task, reason: MANIFEST_REASON })),
 ];

@@ -22,9 +22,8 @@ appears outside an Example.
 ## Carrier and kind split
 
 Use titled Example sections everywhere. The legacy `@example` and `@remarks`
-carriers are retired repo-wide. The default zero-legacy scan covers
-non-generated `{packages,apps}/**/src`; pass `--include-generated` to prove
-generator output too. Move `@remarks` content into Details or Gotchas.
+carriers are retired repo-wide; `beep quality jsdoc-module-tags` refuses them in
+every `{packages,apps}/**/src` file. Move `@remarks` content into Details or Gotchas.
 
 Examples are required for value-level exports: functions, constants, classes,
 schemas, services, layers, and other runtime values. Pure type-level exports need

@@ -236,13 +236,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
     )
   ),
   githubCheckLane(
-    "quality:jsdoc-ratchet",
-    "pre-push",
-    "repo-quality",
-    "documentation",
-    bunRunLane(repoRoot, "quality:jsdoc-ratchet", ["beep", "ci", "lane", "jsdoc-ratchet"])
-  ),
-  githubCheckLane(
     "quality:docgen",
     "pre-push",
     "repo-quality",
@@ -534,13 +527,6 @@ export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubC
  * failures without scheduling any heavyweight build, lint, check, test, or
  * docgen lane. Lanes that repeat a lint-policy step or a pre-push lane carry
  * that step's id, so one command has one name across tiers (TTC ruling 28).
- * The committed-inventory comparison remains a distinct CLI aggregate; the
- * hosted JSDoc dispatcher generates a fresh Turbo inventory before comparison.
- * `quality:jsdoc-ratchet:regenerated` is the tier's only JSDoc ratchet: it runs
- * the cached root task chain (`//#jsdoc:inventory:check`, then
- * `//#jsdoc:ratchet:check`), and the pre-push `quality:jsdoc-ratchet` lane
- * restores the same inventory output by content hash, so a full verify scans
- * once.
  *
  * **Example** (Inspect cheap gates)
  *
@@ -599,13 +585,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     "repo-quality",
     "preflight",
     bunRunLane(repoRoot, "lint:oxlint", ["lint:oxlint"])
-  ),
-  githubCheckLane(
-    "quality:jsdoc-ratchet:regenerated",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "quality:jsdoc-ratchet:regenerated", "jsdoc:ratchet:check")
   ),
   ...A.map(githubCheckFallowLanes(repoRoot), githubCheckLaneInTier("cheap-gates")),
 ];

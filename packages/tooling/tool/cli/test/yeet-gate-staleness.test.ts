@@ -10,7 +10,6 @@ import {
   staleGateVerdicts,
   unprovenGateVerdicts,
   YEET_GATE_ARTIFACT_DESCRIPTORS,
-  YEET_GATE_AUXILIARY_ARTIFACT_PATHS,
 } from "@beep/repo-cli/test/Yeet";
 import { A } from "@beep/utils";
 import { describe, expect, it } from "@effect/vitest";
@@ -102,7 +101,7 @@ describe("gate staleness assessment", () => {
 describe("gate staleness reporting", () => {
   it("keeps only the verdicts that name a real problem", () => {
     const verdicts = [
-      GateFresh.make({ gateId: "jsdoc-totals-ratchet" }),
+      GateFresh.make({ gateId: "coverage-regression" }),
       GateStale.make({
         artifactPath: descriptor.artifactPath,
         gateId: descriptor.gateId,
@@ -124,12 +123,12 @@ describe("gate staleness reporting", () => {
 
   it("preserves an absent artifact as unproven in operator output", () => {
     const verdict = GateUnproven.make({
-      gateId: "jsdoc-documentation-inventory",
-      detail: ".beep/ci/jsdoc-documentation.inventory.jsonc does not exist",
+      gateId: "fallow-health",
+      detail: "standards/fallow.health.regression-baseline.jsonc does not exist",
     });
 
     expect(unprovenGateVerdicts([verdict])).toStrictEqual([verdict]);
-    expect(renderYeetGateStalenessBlock([], [verdict])).toContain("jsdoc-documentation-inventory (unproven)");
+    expect(renderYeetGateStalenessBlock([], [verdict])).toContain("fallow-health (unproven)");
   });
 
   it("names the artifact, the newer input, and the regenerate command", () => {
@@ -158,24 +157,12 @@ describe("gate staleness reporting", () => {
 
     expect(A.length(YEET_GATE_ARTIFACT_DESCRIPTORS)).toBeGreaterThan(0);
     expect(A.length(A.dedupe(gateIds))).toBe(A.length(gateIds));
-    expect(
-      A.findFirst(YEET_GATE_ARTIFACT_DESCRIPTORS, (entry) => entry.gateId === "jsdoc-documentation-inventory")
-    ).toMatchObject({
-      _tag: "Some",
-      value: {
-        artifactPath: ".beep/ci/jsdoc-documentation.inventory.jsonc",
-        regenerateCommand: "bun run beep quality jsdoc-inventory",
-      },
-    });
     expect(A.every(YEET_GATE_ARTIFACT_DESCRIPTORS, (entry) => entry.regenerateCommand.length > 0)).toBe(true);
-    expect(YEET_GATE_AUXILIARY_ARTIFACT_PATHS).toStrictEqual([".beep/ci/jsdoc-documentation.inventory.md"]);
     expect(A.map(YEET_GATE_ARTIFACT_DESCRIPTORS, (entry) => entry.regenerateCommand)).toStrictEqual([
       // Every descriptor command is pasted into a report inside backticks, so it
       // has to run as written: no placeholder package names here.
       "bun run coverage:baseline:write",
-      "bun run beep quality jsdoc-inventory && bun run beep quality jsdoc-ratchet --write-baseline",
       "bun run beep lint package-test-typecheck --write-baseline",
-      "bun run beep quality jsdoc-inventory",
       "bun run fallow:health:baseline:write",
     ]);
     expect(
