@@ -24,7 +24,6 @@ const LANES = [
   { lane: "docs-policy", contextName: "Docs Policy", workflow: "check", required: false },
   { lane: "doctest", contextName: "Heavy / Doctest", workflow: "heavy", required: true },
   { lane: "fallow", contextName: "Fallow Advisory Envelopes", workflow: "check", required: false },
-  { lane: "jsdoc-ratchet", contextName: "JSDoc Ratchet", workflow: "check", required: true },
   { lane: "lint", contextName: "Lint", workflow: "check", required: true },
   { lane: "lint-policy", contextName: "Heavy / Lint Policy", workflow: "heavy", required: false },
   { lane: "property", contextName: "Property Laws", workflow: "check", required: false },

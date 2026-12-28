@@ -37,12 +37,11 @@ import {
 } from "../../Docgen/internal/Operations.ts";
 import { requirePinnedCompiler } from "../../Gate/Toolchain.identity.ts";
 import { recordYeetLocalShardOutcome, YeetLocalShardOutcome } from "../../Yeet/internal/LocalShardPoison.ts";
-import { QualityScriptCommandError } from "../Quality.errors.ts";
+import { QualityScriptCommandError, qualityGitErrorAdapter } from "../Quality.errors.ts";
 import type { FsUtils } from "@beep/repo-utils";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GitCommandErrorAdapter } from "../../../internal/repo-run/GitExec.ts";
 
 const $I = $RepoCliId.create("commands/Quality/internal/PackageVerify");
 
@@ -306,17 +305,6 @@ const changedPackageNamesForPaths = (
 
 const fail = (message: string): Effect.Effect<never, QualityScriptCommandError> =>
   Effect.fail(QualityScriptCommandError.make({ message, exitCode: 2 }));
-
-const packageVerifyGitErrorAdapter: GitCommandErrorAdapter<QualityScriptCommandError> = {
-  onSpawnFailure: (commandLine) =>
-    QualityScriptCommandError.new(`Failed to spawn ${commandLine}.`, { command: commandLine }),
-  onNonZeroExit: ({ commandLine, exitCode }) =>
-    QualityScriptCommandError.new(`${commandLine} failed with exit code ${exitCode}.`, {
-      command: commandLine,
-      exitCode,
-    })(`${commandLine} failed`),
-  onTruncated: O.none(),
-};
 
 const collectPackageVerifyChangedFiles = Effect.fn("PackageVerify.collectPackageVerifyChangedFiles")(function* (
   repoRoot: string
@@ -692,7 +680,7 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
   const git = yield* Git;
   const headSha = yield* git
     .revParse(repoRoot, "HEAD")
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.revParse("HEAD"), packageVerifyGitErrorAdapter)));
+    .pipe(Effect.mapError(adaptGitKitError(GitCommand.revParse("HEAD"), qualityGitErrorAdapter)));
 
   return PackageVerifyReport.make({
     headSha,

@@ -53,7 +53,6 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
   "Commitlint",
   "SAST",
   "Heavy / Doctest",
-  "JSDoc Ratchet",
 ];
 
 /**

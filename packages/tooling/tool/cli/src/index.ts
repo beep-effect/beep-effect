@@ -272,21 +272,6 @@ export { sessionCommand } from "./commands/Session/index.ts";
  */
 export { toolchainCommand } from "./commands/Toolchain/index.ts";
 /**
- * Dependency topological sort command.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Dependency topological sort command.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  topoSortCommand,
-} from "./commands/TopoSort/index.ts";
-/**
  * Tsconfig sync command for workspace tsconfig references and root aliases.
  *
  * @category cli-commands

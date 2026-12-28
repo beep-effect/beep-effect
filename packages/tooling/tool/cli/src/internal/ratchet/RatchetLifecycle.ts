@@ -3,8 +3,8 @@
  *
  * **Details**
  *
- * Every complete repo-cli ratchet (JSDoc inventory totals, coverage
- * regression) enforces its committed baseline with the same control flow: run
+ * Every complete repo-cli ratchet (coverage regression, test type-check
+ * membership) enforces its committed baseline with the same control flow: run
  * an ordered list of regression checks, short-circuit into a tagged failure on
  * the first present one after printing its `[tag] regression:` stderr block,
  * otherwise print the `[tag] ok:` line and — when the baseline can be tightened

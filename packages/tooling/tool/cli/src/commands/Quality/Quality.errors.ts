@@ -13,6 +13,7 @@ import { dual } from "effect/Function";
 import * as P from "effect/Predicate";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
+import type { GitCommandErrorAdapter } from "../../internal/repo-run/GitExec.ts";
 
 const isCauseFirst = (args: IArguments): boolean => args.length >= 3 || (args.length === 2 && !P.isString(args[0]));
 
@@ -316,3 +317,34 @@ export class UnexpectedQualityTaskFailure extends S.TaggedError<
     UnexpectedQualityTaskFailure.new(messageWithCause(message, cause))
   );
 }
+
+/**
+ * Turn a failed git command into a {@link QualityScriptCommandError}.
+ *
+ * **Example** (Describe a git command that exited with an error)
+ *
+ * ```ts
+ * import { qualityGitErrorAdapter } from "@beep/repo-cli/commands/Quality/Quality.errors"
+ *
+ * const error = qualityGitErrorAdapter.onNonZeroExit({
+ *   commandLine: "git status",
+ *   exitCode: 128,
+ *   output: "not a git repository",
+ * })
+ * console.log(error.message) // "git status failed with exit code 128: not a git repository"
+ * ```
+ *
+ * @category error-handling
+ * @since 0.0.0
+ */
+export const qualityGitErrorAdapter: GitCommandErrorAdapter<QualityScriptCommandError> = {
+  onSpawnFailure: (commandLine) =>
+    QualityScriptCommandError.new(`Failed to run ${commandLine}.`, { command: commandLine }),
+  onNonZeroExit: ({ commandLine, exitCode, output }) =>
+    QualityScriptCommandError.make({
+      message: `${commandLine} failed with exit code ${exitCode}: ${output}`,
+      command: commandLine,
+      exitCode,
+    }),
+  onTruncated: O.none(),
+};

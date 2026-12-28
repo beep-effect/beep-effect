@@ -529,7 +529,6 @@ const gateWorkflowJobs = {
     "coverage-regression",
     "property-laws-shard",
     "fallow-advisory",
-    "jsdoc-ratchet",
     "sast",
   ],
   "heavy.yml": ["verify", "check", "docgen-1", "docgen-2", "docgen-3", "doctest", "build"],

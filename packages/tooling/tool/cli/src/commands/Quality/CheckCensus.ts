@@ -73,8 +73,7 @@ import {
   listProgramFiles,
   nameFilterPredicate,
 } from "./internal/CheckCensusOutput.ts";
-import { jsdocGitErrorAdapter } from "./internal/JSDocRatchet.ts";
-import { QualityScriptCommandError } from "./Quality.errors.ts";
+import { QualityScriptCommandError, qualityGitErrorAdapter } from "./Quality.errors.ts";
 import type { FsUtils } from "@beep/repo-utils";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -817,11 +816,11 @@ const checkCensusBaselineProvenance = Effect.fn("CheckCensus.baselineProvenance"
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
-  const commit = yield* resolveGitCommit(repoRoot, "HEAD", jsdocGitErrorAdapter);
+  const commit = yield* resolveGitCommit(repoRoot, "HEAD", qualityGitErrorAdapter);
   const git = yield* Git;
   const status = yield* git
     .status(repoRoot)
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.status(), jsdocGitErrorAdapter)));
+    .pipe(Effect.mapError(adaptGitKitError(GitCommand.status(), qualityGitErrorAdapter)));
   const measuredAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
 
   return CheckCensusBaselineProvenance.make({ measuredAt, commit, dirtyWorktree: A.isReadonlyArrayNonEmpty(status) });

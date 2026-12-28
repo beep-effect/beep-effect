@@ -33,7 +33,6 @@ export const CI_LANE_ID_VALUES = [
   "docs-policy",
   "doctest",
   "fallow",
-  "jsdoc-ratchet",
   "lint",
   "lint-policy",
   "property",

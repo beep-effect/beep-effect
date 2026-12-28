@@ -47,8 +47,6 @@ reviewing; never review from generic taste:
   buckets)
 - `standards/effect-laws-v1.md`, `standards/effect-first-development.md`
 - `.patterns/jsdoc-documentation.md`
-- the JSDoc inventory report that
-  `bun run beep quality jsdoc-inventory` writes under the ignored .beep/ci/ directory
 - package READMEs
 
 Architecture docs are target doctrine. Classify code/doctrine disagreements as

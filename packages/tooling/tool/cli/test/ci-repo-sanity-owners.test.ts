@@ -1,10 +1,4 @@
-import {
-  CI_LANE_ID_VALUES,
-  CiLaneRunOptions,
-  ciLaneFailurePolicy,
-  ciLaneStepsForTesting,
-  runCiLaneSteps,
-} from "@beep/repo-cli/commands/Ci";
+import { CI_LANE_ID_VALUES, CiLaneRunOptions, ciLaneStepsForTesting, runCiLaneSteps } from "@beep/repo-cli/commands/Ci";
 import {
   LintPolicyAffectedTargets,
   PREBUILT_DOCS_OXLINT_CONFIG,
@@ -188,11 +182,6 @@ describe("one hosted lint:shadcn owner (PERIH-02)", () => {
       0
     );
     expect(A.contains(labels, SHADCN_STEP)).toBe(true);
-  });
-
-  it("runs the Repo Sanity body under the collecting policy", () => {
-    expect(ciLaneFailurePolicy("repo-sanity")).toBe("collect-all");
-    expect(ciLaneFailurePolicy("jsdoc-ratchet")).toBe("fail-fast");
   });
 });
 
@@ -378,30 +367,6 @@ layer(testLayer, { timeout: "60 seconds" })("Repo Sanity step masking (PERIH-02)
       expect(A.map(finished, Str.replace(/^\[beep-cli\] (\S+): .*$/u, "$1"))).toEqual(
         A.map(steps, (step) => step.label)
       );
-    })
-  );
-
-  // The contrast: the same runner stops a fail-fast lane at its first red, so
-  // the collecting result above comes from Repo Sanity's policy, not the runner.
-  it.effect("stops a fail-fast lane at its first red step", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const dir = yield* fs.makeTempDirectoryScoped({ prefix: "jsdoc-ratchet-stop-" });
-      const steps = [
-        QualityTaskStep.make({ label: "scan", command: "bun", args: ["-e", "process.exit(3)"], cwd: dir }),
-        QualityTaskStep.make({
-          label: "compare",
-          command: "bun",
-          args: ["-e", `await Bun.write("${MARKER_FILE}", "yes")`],
-          cwd: dir,
-        }),
-      ];
-      const exit = yield* Effect.exit(runCiLaneSteps("jsdoc-ratchet", steps));
-      const failed = Exit.isFailure(exit);
-      assertTrue(failed);
-      const compareRan = yield* fs.exists(path.join(dir, MARKER_FILE));
-      expect(compareRan).toBe(false);
     })
   );
 });

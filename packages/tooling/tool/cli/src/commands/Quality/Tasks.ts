@@ -5,7 +5,6 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
 import { GlobPattern } from "@beep/glob/GlobPattern";
 import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
@@ -35,7 +34,6 @@ import {
   turboCachePlanNeedsSecretSession,
 } from "@beep/repo-cli-kit/cli/TurboCache";
 import { findRepoRoot, insertEndOfOptions } from "@beep/repo-utils";
-import { FsUtils, FsUtilsLive, GlobOptions } from "@beep/repo-utils/FsUtils";
 import { enumerate } from "@beep/repo-workspaces/internal/enumerate";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { Audience, AudienceKind } from "@beep/runtime-env/Audience";
@@ -53,11 +51,10 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
-import { constant, dual, flow, identity, pipe } from "effect/Function";
+import { constant, dual, flow, pipe } from "effect/Function";
 import * as Glob from "effect/Glob";
 import * as HashSet from "effect/HashSet";
 import * as Inspectable from "effect/Inspectable";
-import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Order from "effect/Order";
@@ -67,14 +64,11 @@ import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import { isHeavyDocsOnlyPath } from "../Ci/CiOperational.schemas.ts";
 import { withCheckoutMoveReport } from "./internal/CheckoutMove.ts";
 import { CoverageDiagnostic } from "./internal/CoverageDiagnostic.schemas.ts";
 import { reportCoverageDiagnostics } from "./internal/CoverageDiagnostics.service.ts";
 import { coverageEnvironment, coverageNodeVersion } from "./internal/CoverageEnvironment.ts";
-import { defaultJSDocTotalsBaselinePath } from "./internal/JSDocRatchet.ts";
-import { readJsonc } from "./internal/QualityArtifactSupport.ts";
-import type { LsTreeEntry } from "@beep/git/Git";
+import type { Git } from "@beep/git/Git";
 
 export { coverageProducerEnvironment } from "./internal/CoverageEnvironment.ts";
 
@@ -133,9 +127,7 @@ import {
 import {
   explainLaneProofRefusal,
   hasReusableLaneProof,
-  laneProofVirtualTreeSha,
   persistLaneProofs,
-  pinnedLaneProofBaseSha,
   prepareLaneProofSession,
   renderLaneProofRefusal,
 } from "./internal/LaneProofReuse.ts";
@@ -176,11 +168,9 @@ import {
   QualityTaskLaneRun,
   QualityTaskLaneRunReport,
   QualityTaskName,
-  ReportOnlyInertLaneId,
   RootAuditMode,
 } from "./Quality.schemas.ts";
 import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
-import type { GitShape } from "@beep/git/Git";
 import type { GlobPatternError } from "@beep/glob/GlobPattern";
 import type { LenientManifest } from "@beep/package-json/LenientManifest";
 import type { CaptureCommandTimedOutError } from "@beep/repo-cli-kit/process/index";
@@ -2457,245 +2447,6 @@ const collectQualityTaskLaneRuns = Effect.fn("QualityTasks.collectQualityTaskLan
 
 type GithubCheckWaveLane = GithubCheckLaneWaveSpec["lanes"][number];
 
-const reportOnlySelectionEnabled = () =>
-  pipe(
-    configStringOptionSync("BEEP_QUALITY_REPORT_ONLY_SKIP"),
-    O.map((value) => value === "1"),
-    O.getOrElse(() => true)
-  );
-
-const reportOnlySkipReason = "clean docs-only diff; source-only lane inputs unchanged";
-
-const reportFilesAreOrdinary = Effect.fn("QualityTasks.reportFilesAreOrdinary")(function* (
-  repoRoot: string,
-  paths: ReadonlyArray<string>,
-  before: ReadonlyArray<LsTreeEntry>,
-  after: ReadonlyArray<LsTreeEntry>
-) {
-  if (
-    A.length(after) !== A.length(paths) ||
-    !A.every([...before, ...after], (entry) => entry.mode === "100644" && entry.type === "blob")
-  )
-    return false;
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  return yield* Effect.forEach(paths, (relative) => fs.lstat(path.join(repoRoot, relative)), { concurrency: 1 }).pipe(
-    Effect.map(A.every((info) => info.type === "File" && (info.mode & 0o111) === 0))
-  );
-});
-
-// Query names only, never ignored contents. Metadata is checked before a
-// docgen configuration can redirect discovery, and symlink files are refused.
-const ordinaryTrackedScannerInputs = Effect.fn("QualityTasks.ordinaryTrackedScannerInputs")(function* (
-  root: string,
-  files: ReadonlyArray<string>,
-  git: GitShape,
-  changedPaths: ReadonlyArray<string>
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const absolute = A.dedupe(A.map(files, (file) => path.resolve(root, file)));
-  // Preserve lexical ancestors: a regular leaf beneath a linked directory is
-  // still mutable independently of the committed tree. Never resolve targets.
-  if (
-    A.some(absolute, (file) => {
-      const relative = path.relative(root, file);
-      return path.isAbsolute(relative) || Str.startsWith("..")(relative);
-    })
-  )
-    return false;
-  if (
-    A.some(absolute, (file) =>
-      A.some(changedPaths, (changed) => {
-        const candidate = path.resolve(root, changed);
-        return candidate === file || Str.startsWith(`${file}${path.sep}`)(candidate);
-      })
-    )
-  )
-    return false;
-  const ancestors = A.dedupe(
-    A.flatMap(absolute, (file) => {
-      const relative = path.relative(root, file);
-      const segments = Str.split(relative, path.sep);
-      return A.map(segments, (_, index) => path.join(root, ...A.take(segments, index + 1)));
-    })
-  );
-  const info = yield* Effect.forEach(ancestors, fs.lstat, { concurrency: 16 });
-  const ignored = yield* git.checkIgnore(root, absolute);
-  return (
-    A.isReadonlyArrayEmpty(ignored) && A.every(info, (entry) => entry.type === "File" || entry.type === "Directory")
-  );
-});
-
-const reportOnlySourceGlobs = [
-  "{apps,packages,scripts,goals,explorations,tools,.claude,.github}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-  "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-];
-const reportOnlyIgnoredSourceGlobs = [
-  "**/.repos/**",
-  "**/node_modules/**",
-  "**/dist/**",
-  "**/build/**",
-  "**/vendor/**",
-  "**/coverage/**",
-  "**/worktrees/**",
-  "packages/**/docs/**",
-];
-
-const reportOnlyScannerInputsTracked = Effect.fn("QualityTasks.reportOnlyScannerInputsTracked")(
-  function* (root: string, git: GitShape, changedPaths: ReadonlyArray<string>) {
-    const fs = yield* FsUtils;
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const options = GlobOptions.make({ cwd: root, absolute: true, ignore: ["**/node_modules/**"] });
-    // JSDoc inventory follows source-directory links. Preserve lexical names
-    // to refuse linked ancestors before reading any source or configuration.
-    const projectOptions = GlobOptions.make({ ...options, dot: true, followSymlinks: true, onStatError: "fail" });
-    // Read only configuration locations the selected consumers actually use.
-    // Local docs/build outputs may contain other ignored JSON files.
-    const rootMetadata = yield* fs.globFiles(
-      [
-        "package.json",
-        "docgen.json",
-        "tsdoc.json",
-        "tsconfig*.{json,jsonc}",
-        "pnpm-workspace.yaml",
-        defaultJSDocTotalsBaselinePath,
-      ],
-      projectOptions
-    );
-    if (!(yield* ordinaryTrackedScannerInputs(root, rootMetadata, git, changedPaths))) return false;
-    const patterns = yield* WorkspacePatterns.read(root);
-    const globs = yield* GlobSet.compile(WorkspacePatterns.forMatching(patterns));
-    const workspaces = yield* enumerate(root, globs, { containWithinRoot: true, skipMissingBaseDirs: true });
-    const directories = [root, ...A.map(workspaces, (workspace) => workspace.path)];
-    const metadata = yield* Effect.forEach(
-      directories,
-      (directory) =>
-        fs.globFiles(
-          ["package.json", "docgen.json", "tsdoc.json", "tsconfig*.{json,jsonc}"],
-          GlobOptions.make({ ...projectOptions, cwd: directory })
-        ),
-      { concurrency: 4 }
-    );
-    if (!(yield* ordinaryTrackedScannerInputs(root, A.flatten(metadata), git, changedPaths))) return false;
-    const customSources = yield* Effect.forEach(
-      directories,
-      Effect.fnUntraced(function* (directory) {
-        const configPath = path.join(directory, "docgen.json");
-        const hasConfig = yield* fileSystem.exists(configPath);
-        const config = hasConfig ? yield* readJsonc(configPath) : {};
-        const source = path.resolve(directory, P.isString(config.srcDir) ? config.srcDir : "src");
-        if (!(yield* fileSystem.exists(source))) return [];
-        // Anchor configuration paths literally: brackets are directory names,
-        // and an explicitly selected root may itself sit under node_modules.
-        const lexicalSources = yield* fs.globFiles(
-          "**/*.{ts,tsx}",
-          GlobOptions.make({ ...projectOptions, cwd: source })
-        );
-        // Strict entry errors preserve the reference walk's fail-closed behavior.
-        return [source, ...lexicalSources];
-      }),
-      { concurrency: 4 }
-    );
-    // Semantic scanners remain live: their transitive module inputs cannot be
-    // proven from this bounded names-only discovery. No AST/project is built.
-    const sources = yield* fs.globFiles(
-      reportOnlySourceGlobs,
-      GlobOptions.make({ cwd: root, absolute: true, ignore: reportOnlyIgnoredSourceGlobs })
-    );
-    return yield* ordinaryTrackedScannerInputs(root, [...sources, ...A.flatten(customSources)], git, changedPaths);
-  },
-  (effect) =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const services = yield* Layer.build(FsUtilsLive);
-        return yield* effect.pipe(Effect.provide(services));
-      })
-    )
-);
-
-// Every unknown axis fails closed. Git owns NUL parsing, including Unicode and
-// newline filenames. noRenames retains the source-side deletion of a move.
-const cleanReportOnlyDiff = Effect.fn("QualityTasks.cleanReportOnlyDiff")(function* (repoRoot: string) {
-  if (!reportOnlySelectionEnabled()) return false;
-  const available = yield* Effect.serviceOption(Git);
-  if (O.isNone(available)) return false;
-  const git = available.value;
-  return yield* Effect.gen(function* () {
-    const status = yield* git.status(repoRoot, { untrackedFiles: "all", noOptionalLocks: true });
-    if (A.isReadonlyArrayNonEmpty(status)) return false;
-    const base = yield* git.revParse(repoRoot, "origin/main", { peel: "commit" });
-    const pinned = pinnedLaneProofBaseSha();
-    if (O.isSome(pinned) && pinned.value !== base) return false;
-    const head = yield* git.revParse(repoRoot, "HEAD", { peel: "commit" });
-    const mergeBase = yield* git.mergeBase(repoRoot, base, head);
-    const entries = yield* git.nameStatus(repoRoot, { base: mergeBase, head, twoDot: true, noRenames: true });
-    if (A.isReadonlyArrayEmpty(entries)) return false;
-    if (
-      !A.every(
-        entries,
-        (entry) => (entry.status === "added" || entry.status === "modified") && isHeavyDocsOnlyPath(entry.path)
-      )
-    )
-      return false;
-    const pathspec = A.map(entries, (entry) => `:(literal)${entry.path}`);
-    const before = yield* git.lsTree(repoRoot, mergeBase, { pathspec, fullTree: true });
-    const after = yield* git.lsTree(repoRoot, head, { pathspec, fullTree: true });
-    if (
-      !(yield* reportFilesAreOrdinary(
-        repoRoot,
-        A.map(entries, (entry) => entry.path),
-        before,
-        after
-      ))
-    )
-      return false;
-    // A fresh temporary index reads actual tracked contents, including edits
-    // hidden from status by assume-unchanged or skip-worktree. The user's index
-    // and its flags are never copied, refreshed or cleared.
-    const headTree = yield* git.revParse(repoRoot, `${head}^{tree}`);
-    const materializedTree = yield* laneProofVirtualTreeSha(repoRoot);
-    const scannerInputsTracked = yield* reportOnlyScannerInputsTracked(
-      repoRoot,
-      git,
-      A.map(entries, (entry) => entry.path)
-    );
-    const finalHead = yield* git.revParse(repoRoot, "HEAD", { peel: "commit" });
-    const finalBase = yield* git.revParse(repoRoot, "origin/main", { peel: "commit" });
-    const finalStatus = yield* git.status(repoRoot, { untrackedFiles: "all", noOptionalLocks: true });
-    return A.every(
-      [
-        scannerInputsTracked,
-        materializedTree === headTree,
-        finalHead === head,
-        finalBase === base,
-        A.isReadonlyArrayEmpty(finalStatus),
-      ],
-      identity
-    );
-  }).pipe(Effect.orElseSucceed(thunkFalse));
-});
-
-const reportOnlyWavesCandidate = (lanes: ReadonlyArray<GithubCheckWaveLane>): boolean => {
-  if (!reportOnlySelectionEnabled()) return false;
-  const repoRoot = O.map(A.head(lanes), (lane) => lane.step.cwd);
-  return (
-    O.isSome(repoRoot) &&
-    A.every(lanes, (lane) => lane.step.cwd === repoRoot.value) &&
-    A.some(lanes, (lane) => lane.tier === "cheap-gates" && S.is(ReportOnlyInertLaneId)(lane.id))
-  );
-};
-
-const shouldSkipReportLane = Effect.fnUntraced(function* (lane: GithubCheckWaveLane, reportOnly: boolean) {
-  return (
-    reportOnly &&
-    lane.tier === "cheap-gates" &&
-    S.is(ReportOnlyInertLaneId)(lane.id) &&
-    (yield* cleanReportOnlyDiff(lane.step.cwd))
-  );
-});
-
 type GithubCheckLaneOutcome = {
   readonly lane: GithubCheckWaveLane;
   readonly laneRun: O.Option<QualityTaskLaneRun>;
@@ -2706,24 +2457,8 @@ type GithubCheckLaneOutcome = {
 const runGithubCheckLane = Effect.fn("QualityTasks.runGithubCheckLane")(function* (
   label: string,
   lane: GithubCheckWaveLane,
-  session: O.Option<LaneProofSession>,
-  reportOnly: boolean
+  session: O.Option<LaneProofSession>
 ) {
-  if (yield* shouldSkipReportLane(lane, reportOnly)) {
-    yield* Console.log(`[beep-cli] ${label}: skipped lane ${lane.id}: ${reportOnlySkipReason}`);
-    return {
-      lane,
-      laneRun: QualityTaskLaneRun.makeOption({
-        id: lane.id,
-        label: lane.step.label,
-        status: "skipped",
-        reason: O.some(reportOnlySkipReason),
-        inputDigest: O.none(),
-      }),
-      failures: A.empty<QualityTaskFailed>(),
-      reused: false,
-    } satisfies GithubCheckLaneOutcome;
-  }
   const reusable = O.exists(session, (prepared) => hasReusableLaneProof(prepared, lane.id));
   const activeReuse = reusable && O.exists(session, (prepared) => prepared.mode === "active");
   if (reusable) {
@@ -2870,8 +2605,7 @@ const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function
   wave: GithubCheckLaneWaveSpec,
   failurePolicy: GithubCheckFailurePolicy,
   concurrency: number,
-  session: O.Option<LaneProofSession>,
-  reportOnly: boolean
+  session: O.Option<LaneProofSession>
 ) {
   const failFast = GithubCheckFailurePolicy.is["fail-fast"](failurePolicy);
   const stopRequested = yield* Ref.make(false);
@@ -2908,7 +2642,7 @@ const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function
       Effect.flatMap((stop) =>
         stop
           ? Effect.succeed(O.none<GithubCheckLaneOutcome>())
-          : runGithubCheckLane(label, lane, session, reportOnly).pipe(
+          : runGithubCheckLane(label, lane, session).pipe(
               Effect.tap((outcome) =>
                 failFast && A.isReadonlyArrayNonEmpty(outcome.failures) ? Ref.set(stopRequested, true) : Effect.void
               ),
@@ -2989,7 +2723,6 @@ const collectGithubCheckLaneWaves = Effect.fn("QualityTasks.collectGithubCheckLa
   let qualityTaskLaneRuns = A.empty<QualityTaskLaneRun>();
   let stopped = false;
   const allLanes = A.flatMap(waves, (wave) => wave.lanes);
-  const reportOnly = reportOnlyWavesCandidate(allLanes);
   let session = yield* prepareLaneProofSession(allLanes, laneProofMode).pipe(
     QualityTaskConfigurationError.mapError("Failed to prepare the lane-proof session.")
   );
@@ -3014,7 +2747,7 @@ const collectGithubCheckLaneWaves = Effect.fn("QualityTasks.collectGithubCheckLa
       skippedLaneIds,
       stoppedAfterRed,
       successes,
-    } = yield* runGithubCheckWave(`${label}:${wave.wave}`, wave, failurePolicy, concurrency, session, reportOnly);
+    } = yield* runGithubCheckWave(`${label}:${wave.wave}`, wave, failurePolicy, concurrency, session);
     if (A.isReadonlyArrayNonEmpty(successes) || (!stoppedAfterRed && waveIndex < A.length(waves) - 1)) {
       session = yield* advanceGithubCheckLaneProofs(session, allLanes, successes);
     }
@@ -3606,19 +3339,9 @@ const policyTrackedDiscoveryTasks = [
   "lint:jsdoc-module-tags",
 ];
 // decision: lint-shadcn-owned-by-repo-sanity
-const policyStateTasks = [
-  "lint:oxlint",
-  "lint:identity-registry",
-  "lint:typos",
-  "jsdoc:inventory:check",
-  "jsdoc:ratchet:check",
-  ...policyTrackedDiscoveryTasks,
-];
+const policyStateTasks = ["lint:oxlint", "lint:identity-registry", "lint:typos", ...policyTrackedDiscoveryTasks];
 // decision: lint-policy-leaves-home-paths-to-repo-sanity
-const requiredLanePolicyTasks = [
-  { context: "JSDoc Ratchet", tasks: ["jsdoc:inventory:check", "jsdoc:ratchet:check"] },
-  { context: "Repo Sanity", tasks: ["lint:private-home-paths"] },
-];
+const requiredLanePolicyTasks = [{ context: "Repo Sanity", tasks: ["lint:private-home-paths"] }];
 // decision: hosted-policy-steps-run-abreast
 const HOSTED_ABREAST_POLICY_LINT_WIDTH = 6;
 const rootDocsArgs = (docsConfig: string, plan: QualityConcurrencyPlan): ReadonlyArray<string> => [
@@ -4006,10 +3729,9 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
  * concurrency plan (`BEEP_QUALITY_CHECK_CONCURRENCY` over the profile's policy
  * budget). Stages run in order and the steps of one stage run abreast.
  *
- * A hosted plan whose ruleset snapshot requires `JSDoc Ratchet` leaves the JSDoc
- * inventory and ratchet to that lane, and one whose snapshot requires `Repo Sanity`
- * leaves the home path law to that lane; a local plan, a pure plan and a hosted
- * plan without the snapshot keep all three.
+ * A hosted plan whose ruleset snapshot requires `Repo Sanity` leaves the home path
+ * law to that lane; a local plan, a pure plan and a hosted plan without the
+ * snapshot keep it.
  *
  * The documentation lint is one root oxlint process over the whole tree in
  * every scope. With a Turbo target probe, the changed-scope deprecated-API lint

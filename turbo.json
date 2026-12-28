@@ -769,28 +769,6 @@
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
-    "//#jsdoc:inventory:check": {
-      "cache": true,
-      "outputs": [".beep/ci/jsdoc-documentation.inventory.*"],
-      "inputs": [
-        "bun.lock",
-        "packages/tooling/tool/cli/src/**/*.{hbs,json,md}",
-        "**/docgen.json",
-        "**/package.json",
-        "{packages,apps}/**/*.{ts,tsx}",
-        "tools/**/*.{ts,tsx}",
-        "tsdoc.json",
-        "!**/node_modules/**",
-        "!**/.beep/**",
-        "!**/.turbo/**",
-        "!**/dist/**",
-        "!**/build/**",
-        "!**/coverage/**",
-        "!**/.next/**",
-        "!.claude/worktrees/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
-      ]
-    },
     "//#lint:tsconfig-overlay": {
       "cache": false,
       "outputs": [],
@@ -822,16 +800,6 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!**/test/fixtures/**"
-      ]
-    },
-    "//#jsdoc:ratchet:check": {
-      "cache": true,
-      "outputs": [],
-      "dependsOn": ["//#jsdoc:inventory:check"],
-      "inputs": [
-        "{packages,apps}/**/src/**/*.{ts,tsx}",
-        "standards/jsdoc-totals.regression-baseline.jsonc",
-        "!**/node_modules/**"
       ]
     },
     "//#lint:circular": {
@@ -1067,25 +1035,6 @@
         "!**/.next/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
-      ]
-    },
-    "//#topo-sort": {
-      "cache": false,
-      "outputs": [],
-      "inputs": [
-        "**/package.json",
-        "!**/node_modules/**",
-        "!**/.beep/**",
-        "!**/.turbo/**",
-        "!**/dist/**",
-        "!**/build/**",
-        "!**/coverage/**",
-        "!**/.next/**",
-        "!**/.jsdoc-loop/generated-docs/**",
-        "!docs/generated/**",
-        "!docs/_internal/**",
-        "!{apps,packages}/**/docs/**",
-        "!.claude/worktrees/**"
       ]
     },
     "//#lint:decisions": {

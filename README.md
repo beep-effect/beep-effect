@@ -26,8 +26,8 @@ visitor can actually read today. People operate this repository and agents
 write its code.
 
 - **Every change passes gates before it lands.** Change profiling and
-  heavy-tier admission, coverage regression, property laws, a JSDoc ratchet,
-  secrets and security scans, SAST
+  heavy-tier admission, coverage regression, property laws, compiled code
+  examples, secrets and security scans, SAST
   ([`.github/workflows/check.yml`](.github/workflows/check.yml)). Ratchets
   only tighten.
   In October 2026 that let 900+ agent-authored PRs merge to `main`, up from

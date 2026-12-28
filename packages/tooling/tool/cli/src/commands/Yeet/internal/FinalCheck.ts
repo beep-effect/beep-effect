@@ -477,7 +477,7 @@ export const planFinalCheckSteps: {
         }),
       });
     return [
-      command("cheap-gates", "Repo Sanity, JSDoc Ratchet, Lint Policy (cheap tier: oxlint)", "cheap-gates", [
+      command("cheap-gates", "Repo Sanity, Lint Policy (cheap tier: oxlint)", "cheap-gates", [
         "bun",
         "run",
         "beep",

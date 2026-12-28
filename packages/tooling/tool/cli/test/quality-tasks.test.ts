@@ -64,7 +64,6 @@ import {
   compareCoverageRegressionSnapshotsForExpectedPackagesForTesting,
   compareCoverageRegressionSnapshotsForTesting,
   compareCoverageRegressionSnapshotsWithProposedForTesting,
-  compareJSDocTotalsForTesting,
   compareRootCoverageForTesting,
   coverageBaselineChangeSetFromChangedFiles,
   coverageBaselineRowDelta,
@@ -1353,7 +1352,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "quality:lint",
         "quality:lint-policy",
         "quality:check",
-        "quality:jsdoc-ratchet",
         "quality:docgen",
         "quality:doctest",
         "quality:coverage",
@@ -1379,7 +1377,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       // no pre-push lane runs the same oxlint walk again.
       expect(A.some(lanes, (lane) => lane.id === "quality:shadcn-lint")).toBe(false);
       expect(A.some(lanes, (lane) => A.contains(lane.step.args, "shadcn-lint"))).toBe(false);
-      expect(qualityLaneArgs(lanes, "quality:jsdoc-ratchet")).toEqual(["run", "beep", "ci", "lane", "jsdoc-ratchet"]);
       // `quality test-tsgo` has one owner, the lint-policy plan inside `quality:lint-policy`;
       // the smoke canary rides inside root `bun run check`. No lane runs either again.
       expect(A.some(lanes, (lane) => A.contains(lane.step.args, "test-tsgo"))).toBe(false);
@@ -1403,7 +1400,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:no-tracked-python",
         "lint:holds",
         "lint:oxlint",
-        "quality:jsdoc-ratchet:regenerated",
         "fallow:audit",
         "fallow:dead-code",
         "fallow:health",
@@ -1427,50 +1423,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
       expect(qualityLaneArgs(lanes, "quality:catalog-usage")).toEqual(["run", "beep", "quality", "catalog-usage"]);
       expect(qualityLaneArgs(lanes, "lint:oxlint")).toEqual(["run", "lint:oxlint"]);
-      // The regenerated ratchet rides the cached root chain
-      // (`//#jsdoc:inventory:check` -> `//#jsdoc:ratchet:check`), not an in-process scan.
-      expect(qualityLaneArgs(lanes, "quality:jsdoc-ratchet:regenerated")).toEqual(
-        expectedTurboArgs("jsdoc:ratchet:check", ["--summarize"])
-      );
-    });
-
-    it("hands the cheap tier's JSDoc inventory to the pre-push ratchet through the Turbo content hash", () => {
-      const cheap = githubCheckCheapGateLanes("/repo");
-      const prePush = githubCheckPrePushLanes("/repo");
-      // Cheap tier: one Turbo run of the ratchet task, whose dependency produces the inventory.
-      expect(qualityLaneArgs(cheap, "quality:jsdoc-ratchet:regenerated")).toEqual(
-        expectedTurboArgs("jsdoc:ratchet:check", ["--summarize"])
-      );
-      // Pre-push: the hosted lane body without `--inventory`, so it re-enters the same
-      // producer task. A same-tree run restores the cheap tier's inventory from cache; a
-      // different head or tree misses and rescans. A bare file path would skip that check.
-      expect(qualityLaneArgs(prePush, "quality:jsdoc-ratchet")).toEqual(["run", "beep", "ci", "lane", "jsdoc-ratchet"]);
-      const body = ciLaneStepsForTesting(
-        "/repo",
-        "jsdoc-ratchet",
-        CiLaneRunOptions.make({
-          affected: false,
-          base: "origin/main",
-          head: "HEAD",
-          summarize: false,
-          mode: "affected",
-          to: "HEAD",
-          last: false,
-          validateEnvelopes: false,
-        })
-      );
-      expect(A.map(body, (step) => step.label)).toEqual(["ci:jsdoc-ratchet:inventory", "ci:jsdoc-ratchet:ratchet"]);
-      expect(body[0]?.args).toEqual(expectedTurboArgs("jsdoc:inventory:check", ["--summarize"]));
-      expect(body[1]?.args).toEqual([
-        "run",
-        "beep",
-        "quality",
-        "jsdoc-ratchet",
-        "--inventory",
-        ".beep/ci/jsdoc-documentation.inventory.jsonc",
-      ]);
-      // No lane in either tier still regenerates in-process.
-      expect(A.some([...cheap, ...prePush], (lane) => A.contains(lane.step.args, "--regenerate"))).toBe(false);
     });
 
     // TTC ruling 28: a lane id names the command it runs and doubles as the step
@@ -4237,55 +4189,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
-    it("compares JSDoc totals as fail-on-growth and advisory shrinkage", () => {
-      expect(
-        compareJSDocTotalsForTesting(
-          {
-            missingExportExamples: 10,
-            unsafeExampleFindings: 2,
-          },
-          {
-            missingExportExamples: 12,
-            unsafeExampleFindings: 2,
-          }
-        )
-      ).toMatchObject({
-        increased: [],
-        decreased: [
-          {
-            metric: "missingExportExamples",
-            baseline: 12,
-            current: 10,
-            delta: -2,
-          },
-        ],
-        missing_current_metrics: [],
-      });
-
-      expect(
-        compareJSDocTotalsForTesting(
-          {
-            missingExportExamples: 13,
-          },
-          {
-            missingExportExamples: 12,
-            unsafeExampleFindings: 2,
-          }
-        )
-      ).toMatchObject({
-        increased: [
-          {
-            metric: "missingExportExamples",
-            baseline: 12,
-            current: 13,
-            delta: 1,
-          },
-        ],
-        decreased: [],
-        missing_current_metrics: ["unsafeExampleFindings"],
-      });
-    });
-
     // quality-lane audit 2026-09-09 (E1): the test and coverage runners plan at
     // run time, so no static root plan may claim to describe them.
     it("leaves test and coverage without a static root plan", () => {
@@ -4366,8 +4269,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:oxlint",
         "lint:identity-registry",
         "lint:typos",
-        "jsdoc:inventory:check",
-        "jsdoc:ratchet:check",
         "docs:links",
         "lint:private-home-paths",
         "lint:no-tracked-python",
@@ -4403,31 +4304,27 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
     });
 
-    // heavy-pool-diet LINT-05: the required JSDoc Ratchet lane runs the inventory and the ratchet on
-    // the same head, so only a hosted plan whose ruleset requires that context drops the pair.
-    it("leaves the JSDoc inventory and ratchet to the JSDoc Ratchet lane only while it is required", () => {
-      const jsdocPair = ["jsdoc:inventory:check", "jsdoc:ratchet:check"];
-      const required = { requiredContexts: ["Lint", "JSDoc Ratchet"] };
+    it("leaves the home path law to the Repo Sanity lane only while it is required", () => {
+      const repoSanityTasks = ["lint:private-home-paths"];
+      const required = { requiredContexts: ["Lint", "Repo Sanity"] };
       const notRequired = { requiredContexts: ["Lint"] };
       const plannedArgs = (steps: ReadonlyArray<QualityTaskStep>) => A.flatMap(steps, (step) => step.args);
-      const withoutPair = (steps: ReadonlyArray<QualityTaskStep>) =>
-        A.map(steps, (step) => ({ ...step, args: A.filter(step.args, (arg) => !A.contains(jsdocPair, arg)) }));
+      const withoutThem = (steps: ReadonlyArray<QualityTaskStep>) =>
+        A.map(steps, (step) => ({ ...step, args: A.filter(step.args, (arg) => !A.contains(repoSanityTasks, arg)) }));
       for (const base of [undefined, "review-base"]) {
         const plan = (hosted: boolean, options?: { readonly requiredContexts: ReadonlyArray<string> }) =>
           rootLintPolicyStepsForTesting("/repo", undefined, base, hosted, undefined, options);
         const hostedRequired = plan(true, required);
         const hostedNotRequired = plan(true, notRequired);
-        for (const task of jsdocPair) {
+        for (const task of repoSanityTasks) {
           expect(plannedArgs(hostedRequired)).not.toContain(task);
           expect(plannedArgs(hostedNotRequired)).toContain(task);
           expect(plannedArgs(plan(true))).toContain(task);
           expect(plannedArgs(plan(false, required))).toContain(task);
         }
-        // Without the snapshot the hosted plan is the pre-LINT-05 plan, and dropping the pair is
-        // the only difference the required context makes.
         expect(plan(true)).toEqual(hostedNotRequired);
         expect(plan(false, required)).toEqual(plan(false));
-        expect(withoutPair(hostedRequired)).toEqual(withoutPair(hostedNotRequired));
+        expect(withoutThem(hostedRequired)).toEqual(withoutThem(hostedNotRequired));
       }
     });
 
@@ -4459,8 +4356,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         );
         const additions = [
           "lint:deprecated-imports",
-          "jsdoc:inventory:check",
-          "jsdoc:ratchet:check",
           "lint:private-home-paths",
           "lint:no-tracked-python",
           "lint:decisions",
@@ -7678,7 +7573,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           packageNames: ["@beep/a"],
           dependentPackageNames: [],
         });
-        expect(planCoverageAffectedScope(owners, ["standards/jsdoc-totals.regression-baseline.jsonc"])).toMatchObject({
+        expect(planCoverageAffectedScope(owners, ["standards/fallow.health.regression-baseline.jsonc"])).toMatchObject({
           _tag: "full",
         });
       });
@@ -8655,37 +8550,49 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       })
     );
 
-    it.effect("fails the module-tags lint on a tracked @module fileoverview and passes once it is replaced", () =>
-      Effect.andThen(
-        temporaryRepository,
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const repoRoot = process.cwd();
-          const filePath = path.join(repoRoot, "packages/example/src/Index.ts");
-          const fileWith = (tag: string) =>
-            A.join(["/**", " * Fixture module.", " *", ` * @${tag} example`, " */", "export const v = 1;", ""], "\n");
+    it.effect(
+      "refuses the retired @module, @example and @remarks tags in a package source, and leaves test fixtures alone",
+      () =>
+        Effect.andThen(
+          temporaryRepository,
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem;
+            const path = yield* Path.Path;
+            const repoRoot = process.cwd();
+            const filePath = path.join(repoRoot, "packages/example/src/Index.ts");
+            const fileWith = (tag: string) =>
+              A.join(["/**", " * Fixture module.", " *", ` * @${tag} example`, " */", "export const v = 1;", ""], "\n");
 
-          yield* fs.makeDirectory(path.dirname(filePath), { recursive: true });
-          yield* fs.writeFileString(filePath, fileWith("module"));
-          yield* runGit(repoRoot, ["init"]);
-          yield* runGit(repoRoot, ["add", "--all"]);
+            yield* fs.makeDirectory(path.dirname(filePath), { recursive: true });
+            yield* fs.writeFileString(filePath, fileWith("module"));
+            yield* runGit(repoRoot, ["init"]);
+            yield* runGit(repoRoot, ["add", "--all"]);
 
-          const failure = yield* Effect.flip(runJSDocModuleTagsCheck());
-          expect(failure.message).toBe("JSDoc module tag violations were found.");
+            const failure = yield* Effect.flip(runJSDocModuleTagsCheck());
+            expect(failure.message).toBe("JSDoc module tag violations were found.");
 
-          yield* fs.writeFileString(filePath, fileWith("packageDocumentation"));
-          yield* runJSDocModuleTagsCheck();
+            for (const tag of ["example", "remarks"]) {
+              yield* fs.writeFileString(filePath, fileWith(tag));
+              const refused = yield* Effect.flip(runJSDocModuleTagsCheck());
+              expect(refused.message, tag).toBe("JSDoc module tag violations were found.");
+            }
 
-          const logLines73 = yield* TestConsole.logLines;
-          expect(A.join(A.filter(logLines73, isString), "\n")).toContain(
-            "[check:jsdoc-module-tags] verified tracked fileoverview comments do not use @module"
-          );
-        })
-      ).pipe(
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
+            const fixturePath = path.join(repoRoot, "packages/example/test/Index.test.ts");
+            yield* fs.makeDirectory(path.dirname(fixturePath), { recursive: true });
+            yield* fs.writeFileString(fixturePath, fileWith("example"));
+            yield* runGit(repoRoot, ["add", "--all"]);
+            yield* fs.writeFileString(filePath, fileWith("packageDocumentation"));
+            yield* runJSDocModuleTagsCheck();
+
+            const logLines73 = yield* TestConsole.logLines;
+            expect(A.join(A.filter(logLines73, isString), "\n")).toContain(
+              "[check:jsdoc-module-tags] verified tracked comments do not use @module, @example or @remarks"
+            );
+          })
+        ).pipe(
+          Effect.provideServiceEffect(Console.Console, TestConsole.make),
+          Effect.provideServiceEffect(Console.Console, TestConsole.make)
+        )
     );
 
     it.effect("removes the coverage output directory of every workspace package that declares a coverage script", () =>

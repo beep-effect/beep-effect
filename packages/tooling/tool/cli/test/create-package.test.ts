@@ -1525,7 +1525,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(libraryIndex).toContain(" * Package entry point for `@beep/fresh-lib`.");
             expect(A.some(libraryIndex, Str.startsWith(" * @packageDocumentation"))).toBe(true);
 
-            // JSDoc ratchet: every scaffolded export carries a titled example.
+            // Every scaffolded export carries a titled example.
             for (const filePath of [
               path.join(serviceDir, "src", "Api.ts"),
               path.join(serviceDir, "src", "runtime", "Layer.ts"),

@@ -464,7 +464,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("yeet status chain (W10)", (i
       expect(gateOnReady).toEqual({ count: 1, names: ["Gate"] });
     })
   );
-  it.effect("preserves the sequential snapshot after projecting out the retired Knip gate", () =>
+  it.effect("preserves the sequential snapshot after projecting out the retired gates", () =>
     Effect.gen(function* () {
       const root = yield* tempRoot();
       const recorder = yield* makeRecorder;
@@ -477,10 +477,14 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("yeet status chain (W10)", (i
       );
       // The historical byte fixture contains normalized <root>/<run> placeholders,
       // so it is comparison text rather than a decodable live status DTO.
-      const expected = Str.replace(
-        '{"status":"unproven","gateId":"knip-ratchet","detail":"standards/knip.regression-baseline.jsonc does not exist"},',
-        ""
-      )(PRE_CHANGE_SNAPSHOT_JSON);
+      const retiredGates = [
+        ["knip-ratchet", "standards/knip.regression-baseline.jsonc"],
+        ["jsdoc-totals-ratchet", "standards/jsdoc-totals.regression-baseline.jsonc"],
+        ["jsdoc-documentation-inventory", ".beep/ci/jsdoc-documentation.inventory.jsonc"],
+      ] as const;
+      const expected = A.reduce(retiredGates, PRE_CHANGE_SNAPSHOT_JSON, (json, [gateId, file]) =>
+        Str.replace(`{"status":"unproven","gateId":"${gateId}","detail":"${file} does not exist"},`, "")(json)
+      );
       expect(json).toBe(expected);
       // The fixture's rows: one required red, one optional red, one thread.
       expect(snapshot.remote.failingRequiredCheckCount).toBe(1);

@@ -53,10 +53,8 @@ const TURBO_CONFIG_PROOF_TASK_VALUES = [
   "//#fallow:flags:advisory",
   "//#fallow:security:advisory",
   "//#fallow:fix-preview:advisory",
-  "//#jsdoc:inventory:check",
   "//#lint:tsconfig-overlay",
   "//#lint:package-test-typecheck",
-  "//#jsdoc:ratchet:check",
   "//#lint:circular",
   "//#lint:private-home-paths",
   "//#lint:no-tracked-python",
@@ -69,7 +67,6 @@ const TURBO_CONFIG_PROOF_TASK_VALUES = [
   "//#repo-sanity:versions",
   "//#repo-sanity:bun-audit",
   "//#fallow:boundaries:config-check",
-  "//#topo-sort",
 ] as const;
 const TURBO_CONFIG_PROOF_SELECTOR_VALUES = ["affected", "filter-range"] as const;
 const defaultProofTasks: ReadonlyArray<TurboConfigProofTaskName> = ["lint", "check", "test", "docgen", "doctest"];

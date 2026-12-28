@@ -361,7 +361,7 @@ describe("CI lane descriptors", () => {
   it("enumerates every check.yml lane exactly once", () => {
     const ids = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id);
     expect(A.length(A.dedupe(ids))).toBe(A.length(ids));
-    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(21);
+    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(20);
   });
 
   it("retires the standalone Effect diagnostics lane", () => {
@@ -403,12 +403,6 @@ describe("CI lane descriptors", () => {
   it("retires the Shadcn Lint context and lane", () => {
     expect(A.some(CI_LANE_DESCRIPTORS, (candidate) => candidate.contextName === "Shadcn Lint")).toBe(false);
     expect(A.some(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "repo-sanity" && candidate.required)).toBe(true);
-  });
-
-  it("keeps the JSDoc ratchet required by the live ruleset", () => {
-    const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "jsdoc-ratchet"));
-    expect(descriptor.contextName).toBe("JSDoc Ratchet");
-    expect(descriptor.required).toBe(true);
   });
 
   it("marks the CI-only residue as unreplayable", () => {
@@ -1697,44 +1691,6 @@ describe("ciLaneStepsForTesting", () => {
     expect([...coverage.args]).toEqual(["run", "coverage", "--", "--concurrency=3", "--affected", "--summarize"]);
   });
 
-  it("runs jsdoc-inventory before jsdoc-ratchet, matching hosted CI", () => {
-    const steps = ciLaneStepsForTesting(REPO_ROOT, "jsdoc-ratchet", baseOptions);
-    const labels = A.map(steps, (step) => step.label);
-    expect(labels).toEqual(["ci:jsdoc-ratchet:inventory", "ci:jsdoc-ratchet:ratchet"]);
-    expect(steps[0]?.args).toEqual([
-      "turbo",
-      "run",
-      "jsdoc:inventory:check",
-      ...expectedTurboCacheArgs(["--summarize"]),
-      "--summarize",
-    ]);
-    expect(steps[1]?.args).toEqual([
-      "run",
-      "beep",
-      "quality",
-      "jsdoc-ratchet",
-      "--inventory",
-      ".beep/ci/jsdoc-documentation.inventory.jsonc",
-    ]);
-  });
-
-  it("ratchets a pre-built inventory without regenerating it when --inventory is given", () => {
-    const steps = ciLaneStepsForTesting(
-      REPO_ROOT,
-      "jsdoc-ratchet",
-      CiLaneRunOptions.make({ ...baseOptions, inventory: ".beep/prebuilt/jsdoc-documentation.inventory.jsonc" })
-    );
-    expect(A.map(steps, (step) => step.label)).toEqual(["ci:jsdoc-ratchet:ratchet"]);
-    expect(steps[0]?.args).toEqual([
-      "run",
-      "beep",
-      "quality",
-      "jsdoc-ratchet",
-      "--inventory",
-      ".beep/prebuilt/jsdoc-documentation.inventory.jsonc",
-    ]);
-  });
-
   it("builds the codegen drift lane from the pinned HTML generator check", () => {
     const steps = ciLaneStepsForTesting(REPO_ROOT, "codegen", baseOptions);
     expect(A.map(steps, (step) => ({ label: step.label, command: step.command, args: [...step.args] }))).toEqual([
@@ -2561,19 +2517,6 @@ it.layer(ciExecutionLayer(fallow, fallowReports), { timeout: "10 seconds" })("Fa
       expect(commands[2]).toContain("cache execute -- run fallow:health:check");
       expect(commands[11]).toContain("fallow envelope-check .beep/fallow/audit.check.json");
       expect(commands[13]).toContain("fallow envelope-check .beep/fallow/health.check.json");
-    })
-  );
-});
-
-const failedInventory = ciSpawner([], "jsdoc:inventory:check");
-it.layer(ciExecutionLayer(failedInventory), { timeout: "10 seconds" })("JSDoc inventory dependency", (it) => {
-  it.effect("does not compare a stale inventory after the Turbo inventory task fails", () =>
-    Effect.gen(function* () {
-      const result = yield* runCiLane("jsdoc-ratchet", baseOptions).pipe(Effect.exit);
-      result.pipe(Exit.isFailure, assertTrue);
-      const commands = spawnLines(failedInventory);
-      expect(commands).toHaveLength(1);
-      expect(commands[0]).toContain("cache execute -- run jsdoc:inventory:check");
     })
   );
 });

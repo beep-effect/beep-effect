@@ -49,13 +49,6 @@ import {
   coverageRegressionBaselinePath,
   coverageRegressionRegenerationCommand,
 } from "../../Quality/internal/CoverageRegression.ts";
-import { defaultJSDocDocumentationInventoryMarkdownPath } from "../../Quality/internal/JSDocDocumentationInventory.ts";
-import {
-  defaultJSDocInventoryPath,
-  defaultJSDocTotalsBaselinePath,
-  jsdocInventoryRegenerationCommand,
-  jsdocTotalsSnapshotCommand,
-} from "../../Quality/internal/JSDocRatchet.ts";
 import {
   changedYeetPaths,
   collectStagedPublishPaths,
@@ -290,22 +283,10 @@ export const YEET_GATE_ARTIFACT_DESCRIPTORS: ReadonlyArray<GateArtifactDescripto
     regenerateCommand: coverageRegressionRegenerationCommand,
   }),
   GateArtifactDescriptor.make({
-    artifactPath: defaultJSDocTotalsBaselinePath,
-    gateId: "jsdoc-totals-ratchet",
-    kind: "baseline",
-    regenerateCommand: `${jsdocInventoryRegenerationCommand} && ${jsdocTotalsSnapshotCommand}`,
-  }),
-  GateArtifactDescriptor.make({
     artifactPath: "standards/test-typecheck.blindspot-baseline.jsonc",
     gateId: "test-typecheck-blindspot",
     kind: "baseline",
     regenerateCommand: "bun run beep lint package-test-typecheck --write-baseline",
-  }),
-  GateArtifactDescriptor.make({
-    artifactPath: defaultJSDocInventoryPath,
-    gateId: "jsdoc-documentation-inventory",
-    kind: "inventory",
-    regenerateCommand: jsdocInventoryRegenerationCommand,
   }),
   // Read by `beep quality fallow health --check` (FallowQuality.command.ts
   // passes it as `--baseline`); the writer is the root script.
@@ -315,31 +296,6 @@ export const YEET_GATE_ARTIFACT_DESCRIPTORS: ReadonlyArray<GateArtifactDescripto
     kind: "baseline",
     regenerateCommand: "bun run fallow:health:baseline:write",
   }),
-];
-
-/**
- * Generated gate companions that are outputs rather than gate inputs.
- *
- * **Details**
- *
- * A generator can write more than the single machine-readable artifact a gate
- * judges. Those companion outputs must be excluded from staleness inputs too,
- * or write order makes the primary artifact permanently stale against its own
- * sibling.
- *
- * **Example** (Exclude the JSDoc Markdown companion)
- *
- * ```ts
- * import { YEET_GATE_AUXILIARY_ARTIFACT_PATHS } from "@beep/repo-cli/test/Yeet"
- *
- * console.log(YEET_GATE_AUXILIARY_ARTIFACT_PATHS[0] === ".beep/ci/jsdoc-documentation.inventory.md") // true
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const YEET_GATE_AUXILIARY_ARTIFACT_PATHS: ReadonlyArray<string> = [
-  defaultJSDocDocumentationInventoryMarkdownPath,
 ];
 
 /**
@@ -610,10 +566,7 @@ export const collectYeetGateStaleness = Effect.fn("Yeet.collectYeetGateStaleness
   YeetCommandError,
   FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | SecureRandom.SecureRandom | Git
 > {
-  const artifactPaths = [
-    ...A.map(YEET_GATE_ARTIFACT_DESCRIPTORS, (descriptor) => descriptor.artifactPath),
-    ...YEET_GATE_AUXILIARY_ARTIFACT_PATHS,
-  ];
+  const artifactPaths = [...A.map(YEET_GATE_ARTIFACT_DESCRIPTORS, (descriptor) => descriptor.artifactPath)];
   const inputPaths = yield* collectYeetGateInputPaths(context).pipe(
     Effect.map(A.filter((candidate) => !A.contains(artifactPaths, candidate)))
   );

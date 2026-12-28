@@ -100,9 +100,6 @@
   "@beep/repo-cli/commands/Root": [
     "./packages/tooling/tool/cli/src/commands/Root.ts"
   ],
-  "@beep/repo-cli/commands/TopoSort": [
-    "./packages/tooling/tool/cli/src/commands/TopoSort/index.ts"
-  ],
   "@beep/repo-cli/commands/TsconfigSync": [
     "./packages/tooling/tool/cli/src/commands/TsconfigSync/index.ts"
   ],

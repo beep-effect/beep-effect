@@ -24,7 +24,6 @@ const NEEDS = [
   "test-unit-overflow",
   "test-integration-shard",
   "commitlint",
-  "jsdoc-ratchet",
   "sast",
 ];
 
@@ -69,7 +68,6 @@ const documentation: Case = {
     "lint-shard": "skipped",
     "test-unit-shard": "skipped",
     "test-integration-shard": "skipped",
-    "jsdoc-ratchet": "skipped",
     sast: "skipped",
   },
 };

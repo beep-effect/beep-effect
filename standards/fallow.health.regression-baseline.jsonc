@@ -137,7 +137,6 @@
     "packages/tooling/tool/cli/src/commands/Skills/Skills.errors.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Quality/EffectDiagnostics.ts:hidden coupling",
     "packages/drivers/git/src/GitCommand.ts:hidden coupling",
-    "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts:complexity",
     "packages/tooling/tool/cli/src/commands/Goals/Goals.command.ts:hidden coupling",
     "packages/drivers/git/test/Git.coverage.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/Laws.errors.ts:hidden coupling",

@@ -422,7 +422,7 @@ export class BaselineOutputStamp extends S.Opaque<BaselineOutputStamp, { readonl
  * ```ts
  * import { BaselineWriterStep } from "@beep/repo-cli/commands/DeletePackage"
  *
- * const step = BaselineWriterStep.make({ label: "JSDoc baseline", args: ["run", "beep", "quality", "jsdoc-ratchet"] })
+ * const step = BaselineWriterStep.make({ label: "Fallow health", args: ["run", "fallow:health:baseline:write"] })
  * console.log(step.exitPolicy) // "zero-only"
  * ```
  *

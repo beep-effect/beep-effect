@@ -206,13 +206,6 @@ const knownSubLaneHints: ReadonlyArray<KnownSubLaneHint> = [
     category: "repo-law",
     remediation: "Run `bun run config-sync`, then rerun `bun run beep yeet verify --tier cheap-gates`.",
   },
-  {
-    needle: "quality:jsdoc-ratchet",
-    subCategory: "jsdoc-ratchet",
-    category: "docgen-jsdoc-quality",
-    remediation:
-      "Repair the JSDoc inventory regression (the cheap tier reads the committed inventory, pre-push regenerates it), then rerun the failing tier.",
-  },
   // The root task the lint-policy battery runs (its own pre-push lane retired 2026-11-02).
   {
     needle: "lint:shadcn",
