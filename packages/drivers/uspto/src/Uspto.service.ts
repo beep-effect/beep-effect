@@ -437,8 +437,9 @@ export class Uspto extends Context.Service<Uspto, UsptoShape>()($I`Uspto`) {
    *
    * ```ts
    * import { Uspto, UsptoConfigInput } from "@beep/uspto"
+   * import * as Redacted from "effect/Redacted"
    *
-   * const layer = Uspto.makeLayer(UsptoConfigInput.make({ apiKey: "test-key" }))
+   * const layer = Uspto.makeLayer(UsptoConfigInput.make({ apiKey: Redacted.make("test-key") }))
    * console.log(layer)
    * ```
    *

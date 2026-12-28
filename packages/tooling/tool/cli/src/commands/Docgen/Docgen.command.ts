@@ -36,9 +36,10 @@ import {
   printDocgenIndex,
   renderDocgenJson,
 } from "./Docgen.render.ts";
-import { DoctestCliConfig, DoctestReport } from "./Doctest.schemas.ts";
+import { DoctestCliConfig, DoctestReport, ExampleTypesReport } from "./Doctest.schemas.ts";
 import { DoctestFenceAnalyzer, DoctestFenceRewriter } from "./Doctest.service.ts";
 import { DoctestFenceAnalyzerLive, DoctestFenceRewriterLive } from "./internal/Doctest.ts";
+import { checkExampleTypes } from "./internal/DoctestTypes.ts";
 import { renderDocgenIssueText, runDocgenLocal } from "./internal/Local.ts";
 import {
   aggregateGeneratedDocs,
@@ -751,6 +752,7 @@ const docgenQualityCommand = Command.make(
 
 const doctestRuntimeLayer = Layer.merge(DoctestFenceAnalyzerLive, DoctestFenceRewriterLive);
 const encodeDoctestReport = S.encodeUnknownEffect(DoctestReport);
+const encodeExampleTypesReport = S.encodeUnknownEffect(ExampleTypesReport);
 
 const doctestPlans = (report: DoctestReport): ReadonlyArray<MarkPlan> =>
   pipe(
@@ -842,9 +844,37 @@ const docgenDoctestVerifyCommand = Command.make(
   )
 ).pipe(Command.withDescription("Verify runtime marker metadata, purity, and upstream assertion transforms"));
 
+const docgenDoctestTypesCommand = Command.make(
+  "types",
+  {
+    filter: filterFlag,
+    json: jsonFlag,
+  },
+  Effect.fn(
+    function* ({ filter, json }) {
+      const repoRoot = yield* findRepoRoot();
+      const report = yield* checkExampleTypes(repoRoot, filter);
+      if (json) {
+        const encoded = yield* encodeExampleTypesReport(report);
+        const text = yield* jsonStringifyPretty(encoded);
+        yield* Console.log(text);
+      } else {
+        yield* printLines([
+          `doctest types: ${report.examples} example(s) in ${report.packages} package(s), ${report.faults.length} fault(s)`,
+          ...A.map(report.faults, (fault) => `${fault.file}:${fault.line} ${fault.code}: ${fault.message}`),
+        ]);
+      }
+      if (A.isReadonlyArrayNonEmpty(report.faults)) {
+        return yield* failWithReportedExit("docgen doctest types: an example does not compile.");
+      }
+    },
+    Effect.catchTag("DoctestAnalysisError", reportDoctestError)
+  )
+).pipe(Command.withDescription("Type-check every TypeScript example in the JSDoc comments of the packages"));
+
 const docgenDoctestCommand = Command.make("doctest", {}).pipe(
   Command.withDescription("Analyze and maintain runnable JSDoc TypeScript fences"),
-  Command.withSubcommands([docgenDoctestMarkCommand, docgenDoctestVerifyCommand]),
+  Command.withSubcommands([docgenDoctestMarkCommand, docgenDoctestVerifyCommand, docgenDoctestTypesCommand]),
   Command.provide(doctestRuntimeLayer)
 );
 

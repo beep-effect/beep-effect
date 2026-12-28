@@ -58,7 +58,7 @@ const isEffectFnBody = ({ parent }: FunctionNode): boolean =>
  * import { strictEqual } from "node:assert/strict"
  * import plugin from "@beep/lint-rules/oxlint"
  *
- * const description = plugin.rules["no-direct-effect-gen-return"]?.meta.docs.description
+ * const description = plugin.rules["no-direct-effect-gen-return"]?.meta?.docs?.description
  *
  * strictEqual(description, "Disallow functions that directly return Effect.gen")
  * ```

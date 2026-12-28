@@ -6,7 +6,7 @@
  * ```ts
  * import * as HttpHeaders from "@beep/schema/HttpHeaders"
  *
- * console.log(HttpHeaders.createSecureHeaders)
+ * console.log(HttpHeaders.NoSniff)
  * ```
  *
  * @packageDocumentation

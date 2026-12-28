@@ -501,8 +501,8 @@ export class CliTheme extends Context.Service<
    *   const theme = yield* CliTheme;
    *   return theme.forStream("stderr").color;
    * });
-   * const themeLayer = CliTheme.layerTest({ color: "none", stderrColor: "ansi16" });
-   * console.log(Effect.runSync(Effect.provide(program, themeLayer))) // ansi16
+   * const themeLayer = CliTheme.layerTest({ color: "none", stderrColor: "basic" });
+   * console.log(Effect.runSync(Effect.provide(program, themeLayer))) // basic
    * ```
    *
    * @param options - the colour level and glyph set

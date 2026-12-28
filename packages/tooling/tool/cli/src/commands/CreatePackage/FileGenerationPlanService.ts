@@ -88,7 +88,7 @@ const SymlinkTargetPath = RelativePlanPath.pipe(
  * **Example** (Validate PlannedFile candidate)
  *
  * ```ts
- * import { PlannedFile } from "@beep/repo-cli/commands/CreatePackage"
+ * import { PlannedFile } from "./FileGenerationPlanService.ts"
  * import * as S from "effect/Schema"
  *
  * const candidate = { content: "export {}\n", path: "packages/example/src/index.ts" }
@@ -113,7 +113,7 @@ export class PlannedFile extends S.Opaque<PlannedFile, { readonly brand: unique 
  * **Example** (Validate PlannedSymlink candidate)
  *
  * ```ts
- * import { PlannedSymlink } from "@beep/repo-cli/commands/CreatePackage"
+ * import { PlannedSymlink } from "./FileGenerationPlanService.ts"
  * import * as S from "effect/Schema"
  *
  * const candidate = { linkPath: "packages/example/AGENTS.md", targetPath: "../../AGENTS.md" }
@@ -139,7 +139,7 @@ const fileGenerationPlanInputSymlinksDefault = A.empty<PlannedSymlink>();
  * **Example** (Validate plan input payload)
  *
  * ```ts
- * import { FileGenerationPlanInput } from "@beep/repo-cli/commands/CreatePackage"
+ * import { FileGenerationPlanInput } from "./FileGenerationPlanService.ts"
  * import * as S from "effect/Schema"
  *
  * const candidate = { packageName: "@beep/example", packagePath: "packages/example", templateDir: "templates/package" }
@@ -170,7 +170,7 @@ export class FileGenerationPlanInput extends S.Opaque<FileGenerationPlanInput, {
  * **Example** (Check mkdir action kind)
  *
  * ```ts
- * import { GenerationActionKind } from "@beep/repo-cli/commands/CreatePackage"
+ * import { GenerationActionKind } from "./FileGenerationPlanService.ts"
  * import * as S from "effect/Schema"
  *
  * const value = "mkdir"
@@ -230,7 +230,7 @@ class GenerationActionSymlink extends S.Opaque<GenerationActionSymlink, { readon
  * **Example** (Validate generation action value)
  *
  * ```ts
- * import { GenerationAction } from "@beep/repo-cli/commands/CreatePackage"
+ * import { GenerationAction } from "./FileGenerationPlanService.ts"
  * import * as S from "effect/Schema"
  *
  * const value = "mkdir"
@@ -270,7 +270,7 @@ export type GenerationAction = typeof GenerationAction.Type;
  * **Example** (Validate empty generation plan)
  *
  * ```ts
- * import { FileGenerationPlan } from "@beep/repo-cli/commands/CreatePackage"
+ * import { FileGenerationPlan } from "./FileGenerationPlanService.ts"
  * import * as S from "effect/Schema"
  *
  * const candidate = { actions: [], files: [], symlinks: [] }
@@ -295,7 +295,7 @@ export class FileGenerationPlan extends S.Opaque<FileGenerationPlan, { readonly 
  * **Example** (Validate empty execution result)
  *
  * ```ts
- * import { FileGenerationExecutionResult } from "@beep/repo-cli/commands/CreatePackage"
+ * import { FileGenerationExecutionResult } from "./FileGenerationPlanService.ts"
  * import * as S from "effect/Schema"
  *
  * const candidate = { createdDirectories: [], createdFiles: [], createdSymlinks: [] }
@@ -328,7 +328,7 @@ export class FileGenerationExecutionResult extends S.Opaque<
  * **Example** (Type service shape value)
  *
  * ```ts
- * import type { FileGenerationPlanServiceShape } from "@beep/repo-cli/commands/CreatePackage"
+ * import type { FileGenerationPlanServiceShape } from "./FileGenerationPlanService.ts"
  * const value = {} as FileGenerationPlanServiceShape
  * console.log(value) // example value
  * ```
@@ -350,7 +350,7 @@ export type FileGenerationPlanServiceShape = {
  * **Example** (Access plan service Effect)
  *
  * ```ts
- * import { FileGenerationPlanService } from "@beep/repo-cli/commands/CreatePackage"
+ * import { FileGenerationPlanService } from "./FileGenerationPlanService.ts"
  * import * as Effect from "effect/Effect";
  * const program = Effect.service(FileGenerationPlanService)
  * console.log(Effect.isEffect(program)) // true
@@ -555,7 +555,7 @@ const resolveContainedSymlinkDestinationPath: {
  * **Example** (Create default plan service)
  *
  * ```ts
- * import { createFileGenerationPlanService } from "@beep/repo-cli/commands/CreatePackage"
+ * import { createFileGenerationPlanService } from "./FileGenerationPlanService.ts"
  *
  * const service = createFileGenerationPlanService()
  * console.log("createPlan" in service) // true

@@ -47,10 +47,10 @@ export * from "./models.ts";
  * **Example** (Create Codex MCP config)
  *
  * ```ts
- * import { CodexConfig } from "@beep/ai-sync"
+ * import { CodexConfig, CodexMcpServer } from "@beep/ai-sync"
  *
  * const config = CodexConfig.make({
- *   mcp_servers: { local: { command: "node" } }
+ *   mcp_servers: { local: CodexMcpServer.make({ command: "node" }) }
  * })
  * console.log(config.mcp_servers?.local?.command)
  * ```

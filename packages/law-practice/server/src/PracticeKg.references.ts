@@ -73,7 +73,7 @@ ORDER BY digest, number, source`;
  * **Example** (Construct empty reference scans)
  *
  * ```ts
- * import { PracticeKgReferenceScans } from "../../src/PracticeKg.references.ts"
+ * import { PracticeKgReferenceScans } from "./PracticeKg.references.ts"
  *
  * const scans = PracticeKgReferenceScans.make({ docketReferences: [], numberMentions: [] })
  *
@@ -110,7 +110,7 @@ export class PracticeKgReferenceScans extends S.Opaque<PracticeKgReferenceScans,
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { readReferenceScans } from "../../src/PracticeKg.references.ts"
+ * import { readReferenceScans } from "./PracticeKg.references.ts"
  *
  * const scans = readReferenceScans()
  *

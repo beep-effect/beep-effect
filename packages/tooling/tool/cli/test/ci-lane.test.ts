@@ -1760,13 +1760,14 @@ describe("ciLaneStepsForTesting", () => {
     expect(docgen.flags).toContain("--mode");
   });
 
-  it("plans the full Turbo Doctest fleet as repo-cli and every other package, without a mode flag", () => {
+  it("plans the example type check and the full Turbo Doctest fleet as repo-cli and every other package, without a mode flag", () => {
     const doctestArgs = (packageFilter: string): ReadonlyArray<string> => {
       const args = ["--concurrency=4", `--filter=${packageFilter}`, "--summarize"];
       return ["turbo", "run", "doctest", ...expectedTurboCacheArgs(args), ...args];
     };
     const steps = ciLaneStepsForTesting(REPO_ROOT, "doctest", baseOptions);
     expect(A.map(steps, (step) => ({ label: step.label, command: step.command, args: [...step.args] }))).toEqual([
+      { label: "ci:doctest:types", command: "bun", args: ["run", "beep", "docgen", "doctest", "types"] },
       { label: "ci:doctest:repo-cli", command: "bunx", args: doctestArgs("@beep/repo-cli") },
       { label: "ci:doctest:other-packages", command: "bunx", args: doctestArgs("!@beep/repo-cli") },
     ]);
@@ -2435,7 +2436,10 @@ it.layer(ciExecutionLayer(fullDoctest), { timeout: "10 seconds" })("full Doctest
     Effect.gen(function* () {
       yield* runCiLane("doctest", baseOptions);
 
-      const commands = spawnLines(fullDoctest);
+      const [commands, types] = A.partition(spawnLines(fullDoctest), (command) =>
+        Str.includes("cache execute")(command) ? Result.succeed(command) : Result.fail(command)
+      );
+      expect(types).toEqual(["bun run beep docgen doctest types"]);
       expect(commands).toHaveLength(2);
       expect(A.some(commands, Str.includes("--filter=@beep/repo-cli "))).toBe(true);
       expect(A.some(commands, Str.includes("--filter=!@beep/repo-cli "))).toBe(true);

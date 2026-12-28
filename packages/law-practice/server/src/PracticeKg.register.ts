@@ -34,7 +34,7 @@ const $I = $LawPracticeServerId.create("PracticeKg.register");
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { PracticeKgDocketRegisterRow } from "../../src/PracticeKg.register.ts"
+ * import { PracticeKgDocketRegisterRow } from "./PracticeKg.register.ts"
  *
  * const row = S.decodeUnknownSync(PracticeKgDocketRegisterRow)({
  *   client: "12345",
@@ -81,7 +81,7 @@ export class PracticeKgDocketRegisterRow extends S.Opaque<
  * **Example** (Make a register error)
  *
  * ```ts
- * import { PracticeKgDocketRegisterError } from "../../src/PracticeKg.register.ts"
+ * import { PracticeKgDocketRegisterError } from "./PracticeKg.register.ts"
  *
  * const error = PracticeKgDocketRegisterError.make({
  *   lineNumber: 3,
@@ -126,7 +126,7 @@ const decodeRegisterLine = S.decodeUnknownEffect(S.fromJsonString(PracticeKgDock
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { readPracticeKgDocketRegister } from "../../src/PracticeKg.register.ts"
+ * import { readPracticeKgDocketRegister } from "./PracticeKg.register.ts"
  *
  * const rows = readPracticeKgDocketRegister("/corpus/incoming/docket-register.jsonl")
  *
@@ -203,7 +203,7 @@ const soleValueLookup =
  *
  * ```ts
  * import * as O from "effect/Option"
- * import { PracticeKgDocketRegisterRow, practiceKgRegisterDocketClients } from "../../src/PracticeKg.register.ts"
+ * import { PracticeKgDocketRegisterRow, practiceKgRegisterDocketClients } from "./PracticeKg.register.ts"
  *
  * const clientOf = practiceKgRegisterDocketClients([
  *   PracticeKgDocketRegisterRow.make({ client: "12345", docket: "10008US01" })
@@ -239,7 +239,7 @@ export const practiceKgRegisterDocketClients = (
  *
  * ```ts
  * import * as O from "effect/Option"
- * import { PracticeKgDocketRegisterRow, practiceKgRegisterClientNames } from "../../src/PracticeKg.register.ts"
+ * import { PracticeKgDocketRegisterRow, practiceKgRegisterClientNames } from "./PracticeKg.register.ts"
  *
  * const nameOf = practiceKgRegisterClientNames([
  *   PracticeKgDocketRegisterRow.make({ client: "12345", clientName: "Example Client", docket: "10008US01" })

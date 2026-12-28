@@ -514,7 +514,7 @@ export class DocgenPackageIdentity extends S.Opaque<DocgenPackageIdentity, { rea
  * ```ts
  * import { BunServices } from "@effect/platform-bun"
  * import * as Effect from "effect/Effect"
- * import { readPackageJson } from "../../src/Configuration.ts"
+ * import { readPackageJson } from "./Configuration.ts"
  *
  * const identity = await Effect.runPromise(
  *   readPackageJson("package.json").pipe(Effect.provide(BunServices.layer))

@@ -92,11 +92,6 @@ const renderDocgenJson = Effect.fn(function* (filePath: string, value: unknown) 
   return yield* renderBiomeJson(filePath, value);
 });
 
-/**
- * The root's workspace patterns through `@beep/repo-workspaces` (4-A2): a
- * non-empty `pnpm-workspace.yaml` `packages:` list first, else the root
- * `package.json` `workspaces` field in either shape.
- */
 const readWorkspacePatterns = Effect.fn(function* (rootDir: string) {
   return yield* WorkspacePatterns.read(rootDir).pipe(
     Effect.mapError(DomainError.newCause(`Failed to read workspace patterns under "${rootDir}"`))
@@ -110,22 +105,6 @@ const readFileString = Effect.fn(function* (filePath: string) {
     .pipe(Effect.mapError(DomainError.newCause(`Failed to read file "${filePath}"`)));
 });
 
-/**
- * Write a generated config file with DomainError context.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { writeFileString } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * // Writes file content; provide FileSystem to run the effect.
- * const program = writeFileString("/repo/tsconfig.json", "{}\n")
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const writeFileString = Effect.fn(function* (filePath: string, content: string) {
   const fs = yield* FileSystem.FileSystem;
   yield* fs
@@ -133,29 +112,6 @@ const writeFileString = Effect.fn(function* (filePath: string, content: string) 
     .pipe(Effect.mapError(DomainError.newCause(`Failed to write file "${filePath}"`)));
 });
 
-/**
- * Render a file path relative to the repository root.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { relativeFromRoot } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * import * as Path from "effect/Path";
- * const program = Effect.gen(function* () {
- *   const path = yield* Path.Path
- *   return relativeFromRoot("/repo", "/repo/packages/schema/tsconfig.json", path)
- * })
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param rootDir - Absolute repository root the path is made relative to.
- * @param filePath - Absolute file path to render relative to the root.
- * @param path - Effect `Path` service used to compute the relative path.
- * @returns The POSIX-normalized path of `filePath` relative to `rootDir`.
- * @category utilities
- * @since 0.0.0
- */
 const relativeFromRoot = (rootDir: string, filePath: string, path: Path.Path): string =>
   toPosixPath(path.relative(rootDir, filePath));
 
@@ -215,22 +171,6 @@ const workspaceContainsPath = (workspace: WorkspaceDescriptor, targetPath: strin
   return Str.equivalence(normalizedTarget, workspaceDir) || Str.startsWith(`${workspaceDir}/`)(normalizedTarget);
 };
 
-/**
- * Discover workspace descriptors used by tsconfig-sync planners.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { buildWorkspaceDescriptors } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * // Scans the repo for workspace descriptors; provide FileSystem/Path to run it.
- * const program = buildWorkspaceDescriptors("/repo")
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -344,21 +284,6 @@ const summaryCounts = (
 const compareReferencePathsInOrder = (parsed: TsconfigJson): ReadonlyArray<string> =>
   A.map(parsed.references ?? A.empty(), (reference) => reference.path);
 
-/**
- * Plan root tsconfig package-reference edits.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { planRootReferenceSync } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * const program = planRootReferenceSync("/repo", [])
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const planRootReferenceSync = Effect.fn(function* (rootDir: string, workspaces: ReadonlyArray<WorkspaceDescriptor>) {
   const path = yield* Path.Path;
   const filePath = path.join(rootDir, "tsconfig.packages.json");
@@ -502,21 +427,6 @@ const pathValuesEqual = (currentValue: unknown, expectedValue: ReadonlyArray<str
   return arraysEqual(currentValue, expectedValue);
 };
 
-/**
- * Plan root tsconfig path-alias edits.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { planRootAliasSync } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * const program = planRootAliasSync("/repo", [])
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const planRootAliasSync = Effect.fn(function* (rootDir: string, workspaces: ReadonlyArray<WorkspaceDescriptor>) {
   const path = yield* Path.Path;
   const filePath = path.join(rootDir, "tsconfig.json");
@@ -581,24 +491,6 @@ const planRootAliasSync = Effect.fn(function* (rootDir: string, workspaces: Read
   });
 });
 
-/**
- * Plan the root manifest projection used by Turbo task inputs.
- *
- * **Details**
- * Every top-level field except catalog is retained, including scripts and unknown
- * future fields. Missing output is planned as drift so deletion cannot silently
- * remove the dependency from task hashes. Keys are sorted before rendering.
- *
- * **Example** (Plan the root projection)
- *
- * ```ts
- * import { TsconfigSyncPlan } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * const program = TsconfigSyncPlan.planRootPackageProjectionSync("/repo")
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const planRootPackageProjectionSync = Effect.fn("TsconfigSync.planRootPackageProjectionSync")(function* (
   rootDir: string
 ) {
@@ -675,31 +567,6 @@ const planRootVitestAliasSync = Effect.fn(function* (rootDir: string, plannedRoo
   });
 });
 
-/**
- * Plan the generated Fallow boundary config from the current workspace dependency edges.
- *
- * **Details**
- *
- * `fallow:boundaries:config-check` fails when a new workspace or a new
- * workspace dependency edge is missing from
- * `standards/fallow.boundaries.generated.jsonc`. The expected text comes from
- * the renderer behind `beep fallow boundaries --write`. A repository that does
- * not commit the file is left alone.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { planRootFallowBoundarySync } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * const program = planRootFallowBoundarySync("/repo")
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param rootDir - Absolute repository root directory.
- * @returns The planned boundary-config rewrite, or none when it is current or absent.
- * @category utilities
- * @since 0.0.0
- */
 const planRootFallowBoundarySync = Effect.fn(function* (rootDir: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -725,21 +592,6 @@ const planRootFallowBoundarySync = Effect.fn(function* (rootDir: string) {
   });
 });
 
-/**
- * Plan root syncpack source-array edits.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { planRootSyncpackSync } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * const program = planRootSyncpackSync("/repo")
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const planRootSyncpackSync = Effect.fn(function* (rootDir: string) {
   const path = yield* Path.Path;
   const workspacePatterns = yield* readWorkspacePatterns(rootDir);
@@ -987,22 +839,6 @@ const planOnePackageReferenceSync = Effect.fnUntraced(function* (
   });
 });
 
-/**
- * Plan per-package tsconfig reference edits.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { TsconfigSyncPlan } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * import * as HashMap from "effect/HashMap";
- * const program = TsconfigSyncPlan.planPackageReferenceSync("/repo", [], HashMap.empty(), undefined, false)
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const planPackageReferenceSync = Effect.fn(function* (
   rootDir: string,
   workspaces: ReadonlyArray<WorkspaceDescriptor>,
@@ -1090,34 +926,6 @@ const planOnePackageCheckReferenceSync = Effect.fnUntraced(function* (
   });
 });
 
-/**
- * Plan per-package check and test reference edits so every overlay consumes
- * the built dependencies of its canonical project.
- *
- * **Details**
- *
- * `plannedCanonicalContent` maps a canonical `tsconfig.json` path to the
- * content another planner already scheduled for it in this run; the overlay
- * is planned against that content instead of the file on disk so one sync
- * never leaves the overlay one run behind its canonical project.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { planPackageCheckReferenceSync } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * import * as HashMap from "effect/HashMap";
- * const program = planPackageCheckReferenceSync([], undefined, HashMap.empty())
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param workspaces - Every discovered workspace descriptor.
- * @param filter - Optional workspace name or relative path that narrows the planned packages.
- * @param plannedCanonicalContent - Canonical `tsconfig.json` content already planned by this run, by absolute path.
- * @returns One planned change per overlay whose references drift from its canonical project.
- * @category utilities
- * @since 0.0.0
- */
 const planPackageCheckReferenceSync = Effect.fn(function* (
   workspaces: ReadonlyArray<WorkspaceDescriptor>,
   filter: string | undefined,
@@ -1136,21 +944,6 @@ const planPackageCheckReferenceSync = Effect.fn(function* (
   return plannedChanges;
 });
 
-/**
- * Plan package docgen config edits.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { planPackageDocgenSync } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * const program = planPackageDocgenSync("/repo", [], undefined)
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const planPackageDocgenSync = Effect.fn(function* (
   rootDir: string,
   workspaces: ReadonlyArray<WorkspaceDescriptor>,
@@ -1196,43 +989,9 @@ const planPackageDocgenSync = Effect.fn(function* (
   return plannedChanges;
 });
 
-/**
- * Sort planned file changes in deterministic report order.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { sortChanges } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- *
- * const result = sortChanges([{ file: "tsconfig.json", section: "references", status: "changed" }])
- * console.log(result) // rendered command output
- * ```
- *
- * @param changes - Planned file changes to order for reporting.
- * @returns The planned changes sorted into deterministic report order.
- * @category utilities
- * @since 0.0.0
- */
 const sortChanges = (changes: ReadonlyArray<PlannedFileChange>): ReadonlyArray<PlannedFileChange> =>
   A.sort(changes, byPlannedChangeAscending);
 
-/**
- * Convert an internal planned file change into the public report shape.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { toReportedChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- *
- * const result = toReportedChange({ file: "tsconfig.json", section: "references", status: "changed" })
- * console.log(result) // rendered command output
- * ```
- *
- * @param change - Internal planned file change to convert.
- * @returns The public report shape describing the same file change.
- * @category utilities
- * @since 0.0.0
- */
 const toReportedChange = (change: PlannedFileChange): TsconfigSyncChange =>
   PlannedFileChange.match(change, {
     "root-references": ({ filePath, summary }): TsconfigSyncChange =>

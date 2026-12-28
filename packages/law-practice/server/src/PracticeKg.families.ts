@@ -38,7 +38,7 @@ const $I = $LawPracticeServerId.create("PracticeKg.families");
  * **Example** (Make an attributed document)
  *
  * ```ts
- * import { PracticeKgDocumentAttribution } from "../../src/PracticeKg.families.ts"
+ * import { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts"
  *
  * const attribution = PracticeKgDocumentAttribution.make({
  *   attributionSource: "text-reference",
@@ -92,7 +92,7 @@ export class PracticeKgDocumentAttribution extends S.Opaque<
  * **Example** (Key a docket document)
  *
  * ```ts
- * import { practiceKgDocumentKey } from "../../src/PracticeKg.families.ts"
+ * import { practiceKgDocumentKey } from "./PracticeKg.families.ts"
  *
  * console.log(practiceKgDocumentKey({ digest: "sha256:9f2c", docketKey: "12345.10008US01", familyKey: "12345.10008" }))
  * // "sha256:9f2c@12345.10008US01"
@@ -126,7 +126,7 @@ export const practiceKgDocumentKey = (
  * **Example** (Make a reconciled anchor)
  *
  * ```ts
- * import { PracticeKgAnchorRecord } from "../../src/PracticeKg.families.ts"
+ * import { PracticeKgAnchorRecord } from "./PracticeKg.families.ts"
  *
  * const anchor = PracticeKgAnchorRecord.make({
  *   applicationNumber: "14783547",
@@ -175,7 +175,7 @@ export class PracticeKgAnchorRecord extends S.Opaque<PracticeKgAnchorRecord, { r
  * **Example** (Make a mention-only resolution)
  *
  * ```ts
- * import { PracticeKgAnchorRecord, PracticeKgAnchorResolution } from "../../src/PracticeKg.families.ts"
+ * import { PracticeKgAnchorRecord, PracticeKgAnchorResolution } from "./PracticeKg.families.ts"
  *
  * const resolution = PracticeKgAnchorResolution.make({
  *   anchor: PracticeKgAnchorRecord.make({
@@ -233,7 +233,7 @@ const basenameOf = Str.replace(directoryPrefixPattern, "");
  * **Example** (Detect a recycle stub)
  *
  * ```ts
- * import { isRecycleStubPath } from "../../src/PracticeKg.families.ts"
+ * import { isRecycleStubPath } from "./PracticeKg.families.ts"
  *
  * console.log(isRecycleStubPath("recycle/$RX7K2P1.docx")) // true
  * console.log(isRecycleStubPath("dockets/10008/response.docx")) // false
@@ -323,7 +323,7 @@ const clientsByRowFor = (
  * **Example** (Make an empty attribution input)
  *
  * ```ts
- * import { PracticeKgAttributeDocumentsInput } from "../../src/PracticeKg.families.ts"
+ * import { PracticeKgAttributeDocumentsInput } from "./PracticeKg.families.ts"
  *
  * const input = PracticeKgAttributeDocumentsInput.make({ catalogRows: [], docketReferences: [] })
  *
@@ -354,7 +354,7 @@ export class PracticeKgAttributeDocumentsInput extends S.Opaque<
  * **Example** (Make an empty resolution input)
  *
  * ```ts
- * import { PracticeKgResolveAnchorsInput } from "../../src/PracticeKg.families.ts"
+ * import { PracticeKgResolveAnchorsInput } from "./PracticeKg.families.ts"
  *
  * const input = PracticeKgResolveAnchorsInput.make({ anchors: [], attributions: [], numberMentions: [] })
  *
@@ -429,8 +429,8 @@ const withPathEvidence = (row: PracticeKgCatalogRow): PracticeKgCatalogRow => {
  * **Example** (Read a working-folder path)
  *
  * ```ts
- * import { applyPracticeKgPathEvidence } from "../../src/PracticeKg.families.ts"
- * import { PracticeKgCatalogRow } from "../../src/PracticeKg.rows.ts"
+ * import { applyPracticeKgPathEvidence } from "./PracticeKg.families.ts"
+ * import { PracticeKgCatalogRow } from "./PracticeKg.rows.ts"
  *
  * const [row] = applyPracticeKgPathEvidence([
  *   PracticeKgCatalogRow.make({
@@ -569,9 +569,9 @@ const fallbackClient = (row: PracticeKgCatalogRow): O.Option<DirectClient> =>
  * **Example** (Attribute an empty catalog)
  *
  * ```ts
- * import { attributeCatalogRows } from "../../src/PracticeKg.families.ts"
+ * import { attributeCatalogRows } from "./PracticeKg.families.ts"
  *
- * import { PracticeKgAttributeDocumentsInput } from "../../src/PracticeKg.families.ts"
+ * import { PracticeKgAttributeDocumentsInput } from "./PracticeKg.families.ts"
  *
  * console.log(attributeCatalogRows(PracticeKgAttributeDocumentsInput.make({ catalogRows: [], docketReferences: [] })).length) // 0
  * ```
@@ -651,7 +651,7 @@ const firstNonNull = (left: string | null, right: string | null): string | null 
  * **Example** (Reconcile no rows)
  *
  * ```ts
- * import { reconcileAnchors } from "../../src/PracticeKg.families.ts"
+ * import { reconcileAnchors } from "./PracticeKg.families.ts"
  *
  * console.log(reconcileAnchors([]).length) // 0
  * ```
@@ -730,7 +730,7 @@ export const reconcileAnchors = (
  * **Example** (Read the dominance thresholds)
  *
  * ```ts
- * import { PRACTICE_KG_ANCHOR_DOMINANCE } from "../../src/PracticeKg.families.ts"
+ * import { PRACTICE_KG_ANCHOR_DOMINANCE } from "./PracticeKg.families.ts"
  *
  * console.log(PRACTICE_KG_ANCHOR_DOMINANCE.minimumDocuments, PRACTICE_KG_ANCHOR_DOMINANCE.minimumShare) // 3 0.8
  * ```
@@ -845,9 +845,9 @@ const dominantAnchorMember = (mentions: ReadonlyArray<AnchorMention>): O.Option<
  * **Example** (Resolve nothing)
  *
  * ```ts
- * import { resolveAnchors } from "../../src/PracticeKg.families.ts"
+ * import { resolveAnchors } from "./PracticeKg.families.ts"
  *
- * import { PracticeKgResolveAnchorsInput } from "../../src/PracticeKg.families.ts"
+ * import { PracticeKgResolveAnchorsInput } from "./PracticeKg.families.ts"
  *
  * console.log(resolveAnchors(PracticeKgResolveAnchorsInput.make({ anchors: [], attributions: [], numberMentions: [] })).length) // 0
  * ```

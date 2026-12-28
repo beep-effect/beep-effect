@@ -119,7 +119,7 @@ const exportedSchemaNames = (
  * import { strictEqual } from "node:assert/strict"
  * import plugin from "@beep/lint-rules/oxlint"
  *
- * const description = plugin.rules["no-exported-data-type-in-domain"]?.meta.docs.description
+ * const description = plugin.rules["no-exported-data-type-in-domain"]?.meta?.docs?.description
  *
  * strictEqual(description, "Disallow exported interfaces and object types in domain packages")
  * ```

@@ -530,3 +530,65 @@ export class DoctestReport extends S.Opaque<DoctestReport, { readonly brand: uni
     })
   )
 ) {}
+
+/**
+ * **Example** (Describe a broken example)
+ *
+ * ```ts
+ * import { ExampleTypeFault } from "@beep/repo-cli/commands/Docgen"
+ *
+ * const fault = ExampleTypeFault.make({
+ *   file: "packages/example/src/index.ts",
+ *   line: 12,
+ *   code: "TS2307",
+ *   message: "Cannot find module"
+ * })
+ * console.log(fault.code)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ExampleTypeFault extends S.Opaque<ExampleTypeFault, { readonly brand: unique symbol }>()(
+  S.Struct({
+    file: S.NonEmptyString,
+    line: S.Natural,
+    code: S.NonEmptyString,
+    message: S.String,
+  }).pipe(
+    $I.annoteSchema("ExampleTypeFault", {
+      description: "Compiler fault in a documentation example, at its line in the documented source file.",
+    })
+  )
+) {}
+
+/**
+ * **Example** (Report a clean check)
+ *
+ * ```ts
+ * import { ExampleTypesReport } from "@beep/repo-cli/commands/Docgen"
+ *
+ * const report = ExampleTypesReport.make({
+ *   schemaVersion: "example-types-report/v1",
+ *   packages: 1,
+ *   examples: 3,
+ *   faults: []
+ * })
+ * console.log(report.examples)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ExampleTypesReport extends S.Opaque<ExampleTypesReport, { readonly brand: unique symbol }>()(
+  S.Struct({
+    schemaVersion: S.tag("example-types-report/v1"),
+    packages: S.Natural,
+    examples: S.Natural,
+    faults: S.Array(ExampleTypeFault),
+  }).pipe(
+    $I.annoteSchema("ExampleTypesReport", {
+      description: "Result of type-checking the documentation examples: packages and examples read, and each fault.",
+    })
+  )
+) {}

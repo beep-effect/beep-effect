@@ -55,7 +55,7 @@ const loadFreshConfigurationPerFile = Effect.fn("Docs.loadTSDocConfiguration")(f
  * **Example** (Inspect the parser rule)
  * ```ts
  * import plugin from "@beep/lint-rules/oxlint-docs"
- * console.log(plugin.rules["tsdoc-syntax"]?.meta.type)
+ * console.log(plugin.rules["tsdoc-syntax"]?.meta?.type)
  * ```
  * @category tools
  * @since 0.0.0

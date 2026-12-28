@@ -10,7 +10,7 @@ enforcedBy:
 
 Benjamin ruled on 2026-12-25, as part of the great-deletion campaign, that the count of faults in source comments ends. It changes the earlier ruling that every documentation check stays before the merge. The job `JSDoc Ratchet`, its scan, its baseline and its row in `Gate` are deleted together, and with them `beep topo-sort`, whose order only the scan read.
 
-Doctest still compiles and runs every `**Example** (Title)` section, and the oxlint rule `beep/no-comments` still refuses free comments. `beep quality jsdoc-module-tags` now also refuses `@example` and `@remarks` in every `src/` file of `apps/` and `packages/`, because Doctest does not read those tags and such an example would never run.
+Every example is still type-checked, and Doctest still runs each one marked `import.meta.vitest`. The oxlint rule `beep/no-comments` still refuses free comments. `beep quality jsdoc-module-tags` now also refuses `@example` and `@remarks` in every `src/` file of `apps/` and `packages/`, because `doctest mark` names an example by its titled section, so one under a tag can never be marked to run.
 
 Nothing refuses these any more, apart from missing descriptions in this package while Docgen still runs, so a reviewer has to see them:
 

@@ -20,7 +20,7 @@ const $I = $RepoCliId.create("commands/CreatePackage/TemplateService");
  * **Example** (Validate TemplateSpec with Schema)
  *
  * ```ts
- * import { TemplateSpec } from "@beep/repo-cli/commands/CreatePackage"
+ * import { TemplateSpec } from "./TemplateService.ts"
  * import * as S from "effect/Schema"
  *
  * const candidate = { outputPath: "README.md", templateName: "README.md.hbs" }
@@ -45,7 +45,7 @@ export class TemplateSpec extends S.Opaque<TemplateSpec, { readonly brand: uniqu
  * **Example** (Validate RenderedTemplate with Schema)
  *
  * ```ts
- * import { RenderedTemplate } from "@beep/repo-cli/commands/CreatePackage"
+ * import { RenderedTemplate } from "./TemplateService.ts"
  * import * as S from "effect/Schema"
  *
  * const candidate = { content: "# Example\n", outputPath: "README.md" }
@@ -70,7 +70,7 @@ export class RenderedTemplate extends S.Opaque<RenderedTemplate, { readonly bran
  * **Example** (Validate TemplateRenderRequest with Schema)
  *
  * ```ts
- * import { TemplateRenderRequest } from "@beep/repo-cli/commands/CreatePackage"
+ * import { TemplateRenderRequest } from "./TemplateService.ts"
  * import * as S from "effect/Schema"
  *
  * const candidate = { templateDir: "templates/package", templates: [{ outputPath: "README.md", templateName: "README.md.hbs" }] }
@@ -101,7 +101,7 @@ export class TemplateRenderRequest extends S.Opaque<TemplateRenderRequest, { rea
  * **Example** (Cast TemplateServiceShape value)
  *
  * ```ts
- * import type { TemplateServiceShape } from "@beep/repo-cli/commands/CreatePackage"
+ * import type { TemplateServiceShape } from "./TemplateService.ts"
  * const value = {} as TemplateServiceShape
  * console.log(value) // example value
  * ```
@@ -121,7 +121,7 @@ export type TemplateServiceShape = {
  * **Example** (Resolve TemplateService from Effect)
  *
  * ```ts
- * import { TemplateService } from "@beep/repo-cli/commands/CreatePackage"
+ * import { TemplateService } from "./TemplateService.ts"
  * import * as Effect from "effect/Effect";
  * const program = Effect.service(TemplateService)
  * console.log(Effect.isEffect(program)) // true
@@ -138,7 +138,7 @@ export class TemplateService extends Context.Service<TemplateService, TemplateSe
  * **Example** (Create default template service)
  *
  * ```ts
- * import { createTemplateService } from "@beep/repo-cli/commands/CreatePackage"
+ * import { createTemplateService } from "./TemplateService.ts"
  *
  * const service = createTemplateService()
  * console.log("renderTemplates" in service) // true

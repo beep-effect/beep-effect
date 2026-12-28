@@ -46,6 +46,7 @@ export {
   scanDoctestFencesForTesting,
   validateDoctestAssertions,
 } from "../commands/Docgen/internal/Doctest.ts";
+export { checkExampleTypes, exampleTypeFaults } from "../commands/Docgen/internal/DoctestTypes.ts";
 export { getDeclaredJsDocs } from "../commands/Docgen/internal/JsDocNodes.ts";
 export * from "../commands/Docgen/internal/Local.ts";
 export * from "../commands/Docgen/internal/Operations.ts";

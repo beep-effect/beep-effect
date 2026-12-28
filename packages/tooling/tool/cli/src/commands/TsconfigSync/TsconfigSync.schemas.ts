@@ -49,17 +49,6 @@ export const DOCGEN_CONFIG_FILENAME = "docgen.json" as const;
  */
 export const CHECK_TSCONFIG_FILENAME = "tsconfig.check.json" as const;
 
-/**
- * Canonical alias key matcher managed by this command.
- *
- * Matches exactly:
- * - `@beep/<name>`
- * - `@beep/<name>/*`
- * - `@beep/<name>/<subpath>`
- *
- * @category configuration
- * @since 0.0.0
- */
 const CANONICAL_ALIAS_KEY_PATTERN = /^@beep\/[^/*]+(?:\/(?!\*)[^*]+)*(?:\/\*)?$/;
 
 /**
@@ -252,24 +241,6 @@ const sourceOnlyTestKitAliasesForPackage = (packageName: string): ReadonlyArray<
   return A.empty();
 };
 
-/**
- * Build source-only test-kit alias targets for a workspace package.
- *
- * **Example** (Use tsconfig-sync schemas)
- *
- * ```ts
- * import { buildSourceOnlySubpathAliasTargets } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
- *
- * const targets = buildSourceOnlySubpathAliasTargets("@beep/repo-cli", "packages/tooling/tool/cli")
- * console.log(targets["@beep/repo-cli/test/Docgen"]) // "./packages/tooling/tool/cli/src/test/Docgen.test-kit.ts"
- * ```
- *
- * @param packageName - Workspace package whose source-only test-kit aliases are resolved.
- * @param packageRelativePath - Repo-relative package directory used to build target paths.
- * @returns A record mapping each source-only subpath alias key to its relative target file.
- * @category utilities
- * @since 0.0.0
- */
 const buildSourceOnlySubpathAliasTargets = (
   packageName: string,
   packageRelativePath: string
@@ -280,12 +251,6 @@ const buildSourceOnlySubpathAliasTargets = (
     R.fromEntries
   );
 
-/**
- * Command execution mode.
- *
- * @category models
- * @since 0.0.0
- */
 const TsconfigSyncModeKit = LiteralKit(["sync", "check", "dry-run"]);
 /**
  * **Example** (Use tsconfig-sync schemas)

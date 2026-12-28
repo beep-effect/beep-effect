@@ -99,7 +99,7 @@ const inlineSchemaMessage = (method: string) =>
  * import { strictEqual } from "node:assert/strict"
  * import plugin from "@beep/lint-rules/oxlint"
  *
- * const description = plugin.rules["no-inline-schema-compile"]?.meta.docs.description
+ * const description = plugin.rules["no-inline-schema-compile"]?.meta?.docs?.description
  *
  * strictEqual(description?.includes("per-AST parser cache"), true)
  * ```

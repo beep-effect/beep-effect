@@ -38,7 +38,7 @@ const $I = $LawPracticeServerId.create("PracticeKg.matters");
  * **Example** (Make a matter row)
  *
  * ```ts
- * import { PracticeKgMatterRow } from "../../src/PracticeKg.matters.ts"
+ * import { PracticeKgMatterRow } from "./PracticeKg.matters.ts"
  *
  * const row = PracticeKgMatterRow.make({
  *   attributionSource: "text-reference",
@@ -80,7 +80,7 @@ export class PracticeKgMatterRow extends S.Opaque<PracticeKgMatterRow, { readonl
  * **Example** (Make a matter docket row)
  *
  * ```ts
- * import { PracticeKgMatterDocketRow } from "../../src/PracticeKg.matters.ts"
+ * import { PracticeKgMatterDocketRow } from "./PracticeKg.matters.ts"
  *
  * const row = PracticeKgMatterDocketRow.make({
  *   applicationNumbers: ["14783547"],
@@ -119,7 +119,7 @@ export class PracticeKgMatterDocketRow extends S.Opaque<PracticeKgMatterDocketRo
  * **Example** (Make empty matter tables)
  *
  * ```ts
- * import { PracticeKgMatterTables } from "../../src/PracticeKg.matters.ts"
+ * import { PracticeKgMatterTables } from "./PracticeKg.matters.ts"
  *
  * const tables = PracticeKgMatterTables.make({ dockets: [], matters: [] })
  * console.log(tables.matters.length) // 0
@@ -146,7 +146,7 @@ export class PracticeKgMatterTables extends S.Opaque<PracticeKgMatterTables, { r
  * **Example** (Make an empty graph input)
  *
  * ```ts
- * import { PracticeKgMatterGraph } from "../../src/PracticeKg.matters.ts"
+ * import { PracticeKgMatterGraph } from "./PracticeKg.matters.ts"
  *
  * const graph = PracticeKgMatterGraph.make({ edges: [], nodes: [] })
  * console.log(graph.nodes.length) // 0
@@ -212,7 +212,7 @@ const bareDocketFromClientDotDocketOrBareKey = (node: PracticeKgNodeRow): string
  * **Example** (Derive from an empty graph)
  *
  * ```ts
- * import { buildMatterTables, PracticeKgMatterGraph } from "../../src/PracticeKg.matters.ts"
+ * import { buildMatterTables, PracticeKgMatterGraph } from "./PracticeKg.matters.ts"
  *
  * const tables = buildMatterTables(PracticeKgMatterGraph.make({ edges: [], nodes: [] }))
  * console.log(tables.dockets.length) // 0
@@ -335,7 +335,7 @@ INSERT INTO matter_dockets VALUES (
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { PracticeKgMatterTables, writeMatterTables } from "../../src/PracticeKg.matters.ts"
+ * import { PracticeKgMatterTables, writeMatterTables } from "./PracticeKg.matters.ts"
  *
  * const write = writeMatterTables(
  *   PracticeKgMatterTables.make({ dockets: [], matters: [] })
@@ -520,7 +520,7 @@ const lookupFailure =
  * ```ts
  * import { PracticeKgMatterLookupRequest } from "@beep/law-practice-use-cases/server"
  * import * as Effect from "effect/Effect";
- * import { lookupPracticeKgMatters } from "../../src/PracticeKg.matters.ts"
+ * import { lookupPracticeKgMatters } from "./PracticeKg.matters.ts"
  * import { PracticeKgReadScope } from "@beep/law-practice-server"
  *
  * const lookup = lookupPracticeKgMatters(

@@ -47,7 +47,7 @@ const $I = $LawPracticeServerId.create("PracticeKg.rows");
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { PracticeKgCatalogRow } from "../../src/PracticeKg.rows.ts"
+ * import { PracticeKgCatalogRow } from "./PracticeKg.rows.ts"
  *
  * const row = S.decodeUnknownSync(PracticeKgCatalogRow)({
  *   category: "correspondence",
@@ -116,7 +116,7 @@ export class PracticeKgCatalogRow extends S.Opaque<PracticeKgCatalogRow, { reado
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { PracticeKgEnrichmentRow } from "../../src/PracticeKg.rows.ts"
+ * import { PracticeKgEnrichmentRow } from "./PracticeKg.rows.ts"
  *
  * const row = S.decodeUnknownSync(PracticeKgEnrichmentRow)({
  *   applicationNumber: "16123456",
@@ -170,7 +170,7 @@ export class PracticeKgEnrichmentRow extends S.Opaque<PracticeKgEnrichmentRow, {
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { PracticeKgDocketReferenceRow } from "../../src/PracticeKg.rows.ts"
+ * import { PracticeKgDocketReferenceRow } from "./PracticeKg.rows.ts"
  *
  * const row = S.decodeUnknownSync(PracticeKgDocketReferenceRow)({
  *   client: "12345",
@@ -215,7 +215,7 @@ export class PracticeKgDocketReferenceRow extends S.Opaque<
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { PracticeKgNumberMentionRow } from "../../src/PracticeKg.rows.ts"
+ * import { PracticeKgNumberMentionRow } from "./PracticeKg.rows.ts"
  *
  * const row = S.decodeUnknownSync(PracticeKgNumberMentionRow)({
  *   digest: "sha256:9f2c",
@@ -268,7 +268,7 @@ const provideScopedLayer =
  * ```ts
  * import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
  * import * as Effect from "effect/Effect";
- * import { withDuckDb } from "../../src/PracticeKg.rows.ts"
+ * import { withDuckDb } from "./PracticeKg.rows.ts"
  *
  * const program = Effect.gen(function* () {
  *   const db = yield* DuckDb
@@ -298,7 +298,7 @@ export const withDuckDb = (options: DuckDbConnectionOptions) => provideScopedLay
  *
  * ```ts
  * import * as O from "effect/Option"
- * import { stripPrefix } from "../../src/PracticeKg.rows.ts"
+ * import { stripPrefix } from "./PracticeKg.rows.ts"
  *
  * const stripArtifact = stripPrefix("artifact:")
  *

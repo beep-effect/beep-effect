@@ -878,7 +878,7 @@ const readContactRows = (
  * ```ts
  * import { PracticeKgOptions } from "@beep/law-practice-server"
  * import * as Effect from "effect/Effect";
- * import { buildPracticeKgBundleImpl } from "../../src/PracticeKg.projections.ts"
+ * import { buildPracticeKgBundleImpl } from "./PracticeKg.projections.ts"
  *
  * const build = buildPracticeKgBundleImpl(
  *   PracticeKgOptions.make({

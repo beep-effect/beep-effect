@@ -14,8 +14,9 @@ import * as S from "effect/Schema";
  *
  * ```ts
  * import * as S from "effect/Schema"
+ * import * as SchemaIssue from "effect/SchemaIssue"
  * import { schemaIssueToError } from "@beep/repo-configs/next/internal"
- * const error = schemaIssueToError(new S.SchemaError(new S.InvalidValue(undefined, { message: "bad" })))
+ * const error = schemaIssueToError(new SchemaIssue.InvalidValue())
  * console.log(error instanceof S.SchemaError)
  * ```
  *
