@@ -26,7 +26,15 @@ bun run packages/tooling/tool/corpus-restore/src/bin.ts <command> --corpus-root 
 
 ## Phases
 
-Current phase state:
+| Phase | Status |
+| --- | --- |
+| P0 Preservation gate | complete |
+| P1 Mail vertical slice | complete |
+| P2 Transformation wave | in-progress |
+| P3 Close | pending |
+| P4 Provenance index | complete |
+
+What each phase is, and how it went:
 
 - **P0 Preservation gate:** tooling is implemented. The approved archive run
   started 2026-08-27 (`restore-preserve`, 400 GB ceiling) and stalled the same

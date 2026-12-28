@@ -29,6 +29,10 @@ describe("goal files", () => {
     }
   );
 
+  it("reads a status with Windows line endings", () => {
+    expect(goalStatusOf("---\r\nstatus: done\r\n---\r\n# Demo\r\n")).toStrictEqual(Result.succeed("done"));
+  });
+
   it("finds nothing left in a finished goal", () => {
     expect(leftIn(spec("done"))).toStrictEqual([]);
   });
@@ -57,6 +61,29 @@ describe("goal files", () => {
       "SPEC.md has no Acceptance section",
     ]);
   });
+
+  it("asks for a box under Acceptance and for a step with a status", () => {
+    expect(leftIn(spec("done", "## Acceptance\n\n- It works\n"), "# Plan\n\n- Build, complete\n")).toStrictEqual([
+      "SPEC.md has no checkbox under Acceptance",
+      "PLAN.md has no step in a table with a Status column",
+    ]);
+  });
+
+  it.each(["done-later", "complete/in-progress", "completed", "done soon"])(
+    "does not take %s for settled",
+    (status) => {
+      expect(leftIn(spec("done"), `| Step | Status |\n| --- | --- |\n| Ship | ${status} |\n`)).toStrictEqual([
+        `PLAN.md:3 step "Ship" is ${status}`,
+      ]);
+    }
+  );
+
+  it.each(["complete", "Done", "complete (#7)", "dropped: not needed", "done; #7."])(
+    "takes %s for settled",
+    (status) => {
+      expect(leftIn(spec("done"), `| Step | Status |\n| --- | --- |\n| Ship | ${status} |\n`)).toStrictEqual([]);
+    }
+  );
 
   it("names each open step, with its line, and leaves tables without a Status column alone", () => {
     const plan =
@@ -126,6 +153,15 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep goals", (it) => {
       answers: {
         [PULLS]: [{ body: [pull({ title: "feat: x" })] }],
         [FILES]: [{ body: [{ filename: "goals/demo/PLAN.md", status: "modified" }] }],
+      },
+    },
+    {
+      how: "moves a file out of its folder",
+      answers: {
+        [PULLS]: [{ body: [pull({ title: "feat: x" })] }],
+        [FILES]: [
+          { body: [{ filename: "docs/archive.md", previous_filename: "goals/demo/PLAN.md", status: "renamed" }] },
+        ],
       },
     },
   ])("refuses a goal while an open pull request $how", ({ answers }) =>

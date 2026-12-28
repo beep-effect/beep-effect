@@ -13,6 +13,7 @@ import * as Yaml from "effect/encoding/Yaml";
 import { pipe } from "effect/Function";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
+import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -21,10 +22,10 @@ import type { MarkdownNode } from "../../internal/markdown/MarkdownNodes.ts";
 
 const $I = $RepoCliId.create("commands/Goals/GoalFile");
 
-const FRONT_MATTER = /^---\n([\s\S]*?)\n---(?:\n|$)/;
+const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 const ACCEPTANCE = /^acceptance\b/i;
 const STATUS_COLUMN = /^status$/i;
-const SETTLED = /^(?:complete|done|dropped)\b/i;
+const SETTLED = /^(?:complete|done|dropped)(?=$|\s*[(,;:.])/i;
 const STATUS_RULE = "SPEC.md must start with a `---` block that holds `status: active`, `done` or `dropped`";
 
 /**
@@ -113,38 +114,52 @@ const openBoxes = (spec: string): ReadonlyArray<string> => {
     A.findFirstIndex(blocks, (node) => isSection(node) && ACCEPTANCE.test(textOf(node))),
     {
       onNone: () => ["SPEC.md has no Acceptance section"],
-      onSome: (start) =>
-        pipe(
+      onSome: (start) => {
+        const boxes = pipe(
           flattenNodes(A.takeWhile(A.drop(blocks, start + 1), (node) => !isSection(node))),
-          A.filter((node) => node.type === "listItem" && node.checked === false),
+          A.filter((node) => node.type === "listItem" && P.isBoolean(node.checked))
+        );
+        if (A.isReadonlyArrayEmpty(boxes)) return ["SPEC.md has no checkbox under Acceptance"];
+        return pipe(
+          A.filter(boxes, (node) => node.type === "listItem" && node.checked === false),
           A.map((node) => `SPEC.md:${lineOf(node)} an acceptance box is not ticked`)
-        ),
+        );
+      },
     }
   );
 };
 
-const openSteps = (plan: string): ReadonlyArray<string> =>
+const stepTables = (plan: string) =>
   A.flatMap(flattenNodes(markdownBlocks(plan)), (table) => {
     if (table.type !== "table") return [];
     const rows = A.map(table.children, (row) => ({ line: lineOf(row), cells: A.map(row.children, textOf) }));
     const header = A.flatMap(A.take(rows, 1), ({ cells }) => cells);
-    return A.flatMap(O.toArray(A.findFirstIndex(header, (cell) => STATUS_COLUMN.test(cell))), (column) =>
-      pipe(
-        A.drop(rows, 1),
-        A.map(({ cells, line }) => ({ line, step: cells[0], status: A.join(A.take(A.drop(cells, column), 1), "") })),
-        A.filter(({ status }) => !SETTLED.test(status)),
-        A.map(({ line, status, step }) => `PLAN.md:${line} step "${step}" is ${status || "without a status"}`)
-      )
+    return A.map(O.toArray(A.findFirstIndex(header, (cell) => STATUS_COLUMN.test(cell))), (column) =>
+      A.map(A.drop(rows, 1), ({ cells, line }) => ({
+        line,
+        step: cells[0],
+        status: A.join(A.take(A.drop(cells, column), 1), ""),
+      }))
     );
   });
+
+const openSteps = (plan: string): ReadonlyArray<string> => {
+  const steps = A.flatten(stepTables(plan));
+  if (A.isReadonlyArrayEmpty(steps)) return ["PLAN.md has no step in a table with a Status column"];
+  return pipe(
+    A.filter(steps, ({ status }) => !SETTLED.test(status)),
+    A.map(({ line, status, step }) => `PLAN.md:${line} step "${step}" is ${status || "without a status"}`)
+  );
+};
 
 /**
  * Lists what the files of a goal still leave open.
  *
  * **Details**
  *
- * The status must be `done` or `dropped`. A goal that is not dropped also needs every box under the Acceptance heading
- * of `SPEC.md` ticked, and `complete`, `done` or `dropped` in the Status column of every table in `PLAN.md`.
+ * The status must be `done` or `dropped`. A goal that is not dropped also needs at least one box under the Acceptance
+ * heading of `SPEC.md`, all of them ticked, and a step table in `PLAN.md` with `complete`, `done` or `dropped` in each
+ * Status cell. A note may follow that word after a bracket or a punctuation mark.
  *
  * **Example** (Find an open step)
  *

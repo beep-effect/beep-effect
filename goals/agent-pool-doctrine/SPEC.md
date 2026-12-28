@@ -94,12 +94,12 @@ P1 and worse findings hold a merge from review round 3, and wakes the orchestrat
 
 ## Acceptance Criteria
 
-- `AGENTS.md` states the [R16](history/2026-12-16-neon-astra.md) orchestrator order, worker and panel pins, corpus safeguards and runbook link.
-- `docs/runbooks/agent-pools.md` contains the Codex meter probe (copy-paste), the Cursor recipe v2 with
+- [x] `AGENTS.md` states the [R16](history/2026-12-16-neon-astra.md) orchestrator order, worker and panel pins, corpus safeguards and runbook link.
+- [x] `docs/runbooks/agent-pools.md` contains the Codex meter probe (copy-paste), the Cursor recipe v2 with
   success rule and jq cookbook, the seat map with list prices and buckets, the deny list rationale, the
   hooks/GAPs section, sandbox notes, failure signatures, and cited sources.
-- `.cursor/cli.json` denies git/sudo/pkexec and a headless lane's transcript shows zero `git` commands.
-- The source and installed Asking Benjamin blocks match. Projection preserves unowned file
+- [x] `.cursor/cli.json` denies git/sudo/pkexec and a headless lane's transcript shows zero `git` commands.
+- [x] The source and installed Asking Benjamin blocks match. Projection preserves unowned file
   bytes and places Junie's copy before the mirror marker.
 
 ## Verification Matrix

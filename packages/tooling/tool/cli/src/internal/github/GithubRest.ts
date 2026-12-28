@@ -170,7 +170,7 @@ const PullWire = S.Struct({
   stack: PullStackWire.pipe(S.NullOr, S.optionalKey),
 });
 
-const PullFileWire = S.Struct({ filename: S.String });
+const PullFileWire = S.Struct({ filename: S.String, previous_filename: S.optionalKey(S.String) });
 
 const toPullRequestRecord = (wire: typeof PullWire.Type): GithubPullRequestRecord => {
   const merged = wire.merged ?? wire.merged_at !== null;
@@ -930,7 +930,7 @@ export interface GithubRestShape {
   readonly openPullRequests: Effect.Effect<ReadonlyArray<GithubPullRequestRecord>, GitHubError>;
   /** One pull request by number. */
   readonly pullRequest: (number: number) => Effect.Effect<GithubPullRequestRecord, GitHubError>;
-  /** The repository-relative paths the pull request changes (all pages). */
+  /** The repository-relative paths the pull request changes, with the old path of a renamed file (all pages). */
   readonly pullRequestFiles: (number: number) => Effect.Effect<ReadonlyArray<string>, GitHubError>;
   /** The REST rate-limit buckets. */
   readonly rateLimit: Effect.Effect<GithubRateLimitRecord, GitHubError>;
@@ -1055,7 +1055,7 @@ const makeGithubRest = Effect.gen(function* () {
       .paginate("GET /repos/{owner}/{repo}/pulls/{pull_number}/files", { ...at, pull_number: number })
       .pipe(
         Effect.flatMap(decodeWith(S.Array(PullFileWire), "GET /repos/{owner}/{repo}/pulls/{pull_number}/files")),
-        Effect.map(A.map((file) => file.filename))
+        Effect.map(A.flatMap((file) => [file.filename, ...O.toArray(O.fromUndefinedOr(file.previous_filename))]))
       );
 
   const updatePullRequest = (

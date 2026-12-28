@@ -84,7 +84,9 @@ Prefer these, so prompts read the same across sessions:
 - `Remove the lane` — post-merge closeout.
 - `Delete the <slug> folder (Recommended)` — once `bun run beep goals done <slug>`
   passes. Steps: `goals/README.md`, "Finishing". Run that check yourself after a
-  goal's final PR merges; `/goal` must not stop before it passes.
+  goal's final PR merges, and finish whatever it still lists. If only another
+  session's PR or an unreadable GitHub stands in the way, stop as blocked and
+  name the blocker.
 - `Park it: record state and stop` — writes the state to memory or the packet
   and ends the turn.
 
