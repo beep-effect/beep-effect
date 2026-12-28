@@ -220,18 +220,32 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
     );
 
     it.effect(
-      "refuses a decision file without frontmatter and one whose frontmatter is not YAML",
+      "refuses a decision file without frontmatter, with broken YAML and with pull request 0",
       Effect.fnUntraced(function* () {
         const folder = "goals/demo/decisions";
         const problems = yield* problemsOf({
           [`${folder}/2026-11-21-bare.md`]: "Only prose.\n",
           [`${folder}/2026-11-21-broken.md`]: lines("---", "title: [open", "---", "", "Body."),
+          [`${folder}/2026-11-21-zero.md`]: lines(
+            "---",
+            "title: Demo",
+            "date: 2026-11-21",
+            "reversal: Undo it.",
+            "pullRequest: 0",
+            "---",
+            "",
+            "Body."
+          ),
         });
-        expect(problems).toHaveLength(2);
+        expect(problems).toHaveLength(3);
         expect(problems[0]).toContain("2026-11-21-bare.md  invalid-file: missing YAML frontmatter (");
         expect(problems[1]).toContain(
           "2026-11-21-broken.md  invalid-file: frontmatter does not decode as GoalDecisionFrontmatter"
         );
+        expect(problems[2]).toContain(
+          "2026-11-21-zero.md  invalid-file: frontmatter does not decode as GoalDecisionFrontmatter"
+        );
+        expect(problems[2]).toContain("pullRequest");
       })
     );
 
