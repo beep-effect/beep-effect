@@ -1,12 +1,17 @@
 import { expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as Ref from "effect/Ref"
 import * as TestClock from "effect/testing/TestClock"
 
 import * as Domain from "@alchemy.run/domain"
+import * as InMemory from "@alchemy.run/domain/InMemory"
+import type { TriggerOf } from "@alchemy.run/domain/Policy"
 
-import { Batch, Locked, Recorded, Review } from "./fixtures/Batch.aggregate.ts"
+import { Batch, LockBatch, Locked, RecordVerdict, Recorded, Review } from "./fixtures/Batch.aggregate.ts"
 
 const batch = Batch.ref("A")
 const recorded = Recorded.make({})
@@ -75,4 +80,32 @@ it.effect("checking only the final state misses a lock before the first recorded
     const validFinal = yield* client.get(valid)
     expect(invalidFinal).toEqual(validFinal)
   }).pipe(Effect.provide(host))
+)
+
+class Notice extends Domain.Policy("Notice", { from: Batch, on: [Recorded, Locked] }) {}
+class ReviewWithNotice extends Domain.Model("ReviewWithNotice", { aggregates: [Batch], policies: [Notice] }) {}
+
+it.effect("import and retry fold both facts without notifying a policy that handles live verdicts", () =>
+  Effect.gen(function* () {
+    const notices = yield* Ref.make(A.empty<string>())
+    const policy = Notice.toLayer(
+      Effect.succeed(({ event }: TriggerOf<typeof Notice>) => Ref.update(notices, A.append(event._tag)))
+    )
+    const memory = InMemory.make({ manual: true })
+    const services = yield* ReviewWithNotice.layer(policy).pipe(Layer.provide(memory.layer), Layer.build)
+    const client = Context.get(services, Batch)
+    yield* client.import(batch, [recorded, locked], segment)
+    yield* client.import(batch, [recorded, locked], segment)
+    yield* memory.control.drain
+    const restored = yield* client.get(batch)
+    const historical = yield* Ref.get(notices)
+    expect(restored).toEqual({ locked: true, recorded: true })
+    expect(historical).toEqual([])
+    yield* client.send(RecordVerdict.make({ batchId: "B" }))
+    yield* client.send(LockBatch.make({ batchId: "B" }))
+    yield* memory.control.drain
+    const live = yield* Ref.get(notices)
+    expect(live).toEqual(["Recorded", "Locked"])
+    expect(memory.control.failures).toEqual([])
+  })
 )
