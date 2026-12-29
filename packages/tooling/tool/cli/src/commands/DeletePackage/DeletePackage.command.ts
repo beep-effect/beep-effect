@@ -30,6 +30,7 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import { CreatePackageIdentityRegistration } from "../CreatePackage/internal/IdentityRegistration.ts";
+import { retirePackageName } from "../CreatePackage/internal/RetiredNameRegistry.ts";
 import { subtractPackageFromCoverageRegressionBaseline } from "../Quality/internal/CoverageRegression.ts";
 import { syncTsconfigAtRoot } from "../TsconfigSync/index.ts";
 import { TsconfigSyncRunOptionsSync } from "../TsconfigSync/TsconfigSync.schemas.ts";
@@ -621,6 +622,7 @@ const handler = Effect.fn("DeletePackage.handler")(function* (options: DeletePac
     yield* removeShapeTestRow(repoRoot, plan.target.packageName);
     yield* removeWorkspaceLiteral(repoRoot, plan.target.packagePath);
     yield* fs.remove(path.join(repoRoot, plan.target.packagePath), { recursive: true, force: true });
+    yield* retirePackageName(repoRoot, plan.target.packageName);
     yield* syncTsconfigAtRoot(
       repoRoot,
       TsconfigSyncRunOptionsSync.make({ mode: "sync", filter: undefined, verbose: false })
