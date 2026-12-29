@@ -1,8 +1,8 @@
 import * as NodeModule from "node:module";
 import * as NodeURL from "node:url";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { renderBiomeJson, renderBiomeJsonAt } from "@beep/repo-utils/schemas/BiomeJson";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";

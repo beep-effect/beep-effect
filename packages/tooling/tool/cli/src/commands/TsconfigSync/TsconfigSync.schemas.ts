@@ -568,7 +568,7 @@ export class PackageReferencesChange extends S.Opaque<PackageReferencesChange, {
  *
  * const change = PackageCheckReferencesChange.make({
  *   filePath: `packages/drivers/hubspot/${CHECK_TSCONFIG_FILENAME}`,
- *   summary: "add reference ../../tooling/test-kit/test-utils"
+ *   summary: "add reference ../../tooling/test-kit/test-runner"
  * })
  *
  * console.log(change.filePath) // => "packages/drivers/hubspot/tsconfig.check.json"
@@ -851,10 +851,10 @@ export class RootSyncpackPlannedFileChange extends S.Opaque<
 ) {}
 
 /**
- * **Example** (Order two writes to the same file by section)
+ * **Example** (Order two reference updates by file path)
  *
  * ```ts
- * import { byPlannedChangeSectionAscending, PackageCheckReferencesPlannedFileChange, PackageReferencesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ * import { byPlannedChangeAscending, PackageCheckReferencesPlannedFileChange, PackageReferencesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
  *
  * const references = PackageReferencesPlannedFileChange.make({
  *   filePath: "packages/drivers/hubspot/tsconfig.json",
@@ -867,7 +867,7 @@ export class RootSyncpackPlannedFileChange extends S.Opaque<
  *   content: "{ \"references\": [{ \"path\": \"../../foundation/modeling/schema\" }] }\n"
  * })
  *
- * console.log(byPlannedChangeSectionAscending(checkReferences, references)) // => -1
+ * console.log(byPlannedChangeAscending(checkReferences, references)) // => -1
  * ```
  *
  * @category models
@@ -897,7 +897,7 @@ export class PackageReferencesPlannedFileChange extends S.Opaque<
  *
  * const planned = PackageCheckReferencesPlannedFileChange.make({
  *   filePath: "packages/drivers/hubspot/tsconfig.check.json",
- *   summary: "add reference ../../tooling/test-kit/test-utils",
+ *   summary: "add reference ../../tooling/test-kit/test-runner",
  *   content: "{ \"extends\": \"./tsconfig.json\", \"references\": [] }\n"
  * })
  *
@@ -1274,56 +1274,6 @@ const plannedChangeSectionOrder: Order.Order<PlannedFileChange> = Order.mapInput
   (change: PlannedFileChange) => change.section
 );
 
-/**
- * Planned-change order by file path.
- *
- * **Example** (Use tsconfig-sync schemas)
- *
- * ```ts
- * import { byPlannedChangeFileAscending, PlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
- * import * as S from "effect/Schema"
- *
- * const change = S.decodeUnknownSync(PlannedFileChange)({
- *   section: "root-references",
- *   filePath: "tsconfig.json",
- *   summary: "sync references",
- *   content: "{}"
- * })
- * console.log(byPlannedChangeFileAscending(change, change)) // 0
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const byPlannedChangeFileAscending: {
-  (that: PlannedFileChange): (self: PlannedFileChange) => Ordering.Ordering;
-  (self: PlannedFileChange, that: PlannedFileChange): Ordering.Ordering;
-} = dual(2, plannedChangeFileOrder);
-/**
- * Planned-change order by managed section.
- *
- * **Example** (Use tsconfig-sync schemas)
- *
- * ```ts
- * import { byPlannedChangeSectionAscending, PlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
- * import * as S from "effect/Schema"
- *
- * const change = S.decodeUnknownSync(PlannedFileChange)({
- *   section: "root-references",
- *   filePath: "tsconfig.json",
- *   summary: "sync references",
- *   content: "{}"
- * })
- * console.log(byPlannedChangeSectionAscending(change, change)) // 0
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const byPlannedChangeSectionAscending: {
-  (that: PlannedFileChange): (self: PlannedFileChange) => Ordering.Ordering;
-  (self: PlannedFileChange, that: PlannedFileChange): Ordering.Ordering;
-} = dual(2, plannedChangeSectionOrder);
 /**
  * Combined planned-change order for deterministic reporting.
  *

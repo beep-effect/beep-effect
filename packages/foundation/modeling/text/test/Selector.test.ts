@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { QuoteSelector } from "@beep/text/Selector";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";

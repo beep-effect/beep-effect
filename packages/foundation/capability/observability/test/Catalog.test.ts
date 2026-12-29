@@ -33,9 +33,8 @@ import {
   VcsRevision,
   Workstation,
 } from "@beep/observability/catalog";
-import { ScopedPackageName } from "@beep/package-json/PackageName";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe } from "@effect/vitest";
 import {
   assertFailure,
@@ -54,6 +53,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type { CatalogConflict } from "@beep/observability/catalog";
+import type * as Brand from "effect/Brand";
 
 const CatalogOwner = S.Struct({ owner: PackageName });
 const pkgA = PackageName.make("@beep/a");
@@ -182,7 +182,7 @@ describe("catalog names", () => {
     assertFalse(S.is(VcsRevision)("main"));
   });
 
-  it("follows the npm scoped-name rules of @beep/package-json (3-A9)", () => {
+  it("follows the npm scoped-name rules (3-A9)", () => {
     const isPackageName = S.is(PackageName);
     assertTrue(isPackageName("@-scope/name"), "npm accepts a leading `-`");
     assertTrue(isPackageName("@scope/-name"));
@@ -193,9 +193,9 @@ describe("catalog names", () => {
   });
 
   it("shares the ScopedPackageName brand and its decode message (3-A9)", () => {
-    const owner: PackageName = ScopedPackageName.make("@beep/observability");
-    const scoped: ScopedPackageName = PackageName.make("@beep/observability");
-    strictEqual(owner, scoped, "a @beep/package-json ScopedPackageName is a catalog owner name, and back");
+    const scoped: string & Brand.Brand<"ScopedPackageName"> = PackageName.make("@beep/observability");
+    const owner: PackageName = scoped;
+    strictEqual(owner, "@beep/observability");
     const decoded = S.decodeResult(CatalogOwner)({ owner: "observability" });
     assertFailure(
       Result.mapError(decoded, (error) => error.message),
@@ -475,6 +475,14 @@ describe("emitter context tiers", () => {
   it("gives each variant its ceiling", () => {
     for (const [context, ceiling] of contexts) {
       strictEqual(tierCeiling(context), ceiling);
+    }
+  });
+
+  it("keeps both desktop identities at shape-only for every requested tier", () => {
+    for (const identitySource of ["vouched", "self-claimed"] as const) {
+      for (const requested of TelemetryTier.literals) {
+        strictEqual(effectiveTier(StrictDesktop.make({ identitySource }), requested), "shape-only");
+      }
     }
   });
 

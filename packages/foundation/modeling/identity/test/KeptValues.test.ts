@@ -1,8 +1,8 @@
-import { fcRuns } from "@beep/fc-runs";
 import { IRI } from "@beep/identity/Iri";
 import { $I as $BeepId } from "@beep/identity/packages";
 import { iri, mint, namespace } from "@beep/identity/Registry";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as S from "effect/Schema";

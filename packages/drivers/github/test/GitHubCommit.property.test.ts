@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { CommitFile, FileStatus } from "@beep/github/GitHubCommit";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

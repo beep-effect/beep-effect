@@ -31,11 +31,8 @@
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./CauseRedaction": "./src/CauseRedaction.ts",
     "./catalog": "./src/catalog/index.ts",
     "./server": "./src/server/index.ts",
-    "./strict": "./src/strict/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
@@ -51,26 +48,20 @@
     "access": "public",
     "provenance": true,
     "exports": {
-      ".": "./dist/index.js",
-      "./CauseRedaction": "./dist/CauseRedaction.js",
       "./catalog": "./dist/catalog/index.js",
       "./server": "./dist/server/index.js",
-      "./strict": "./dist/strict/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     }
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/package-json": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@beep/memfs": "workspace:^",
     "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",

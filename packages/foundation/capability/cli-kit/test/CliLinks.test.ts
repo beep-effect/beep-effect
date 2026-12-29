@@ -1,7 +1,7 @@
 import { CliLinks } from "@beep/cli-kit";
 import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt";
-import { MemoryFileSystem } from "@beep/memfs";
 import { CurrentRuntimeEnv } from "@beep/runtime-env";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";

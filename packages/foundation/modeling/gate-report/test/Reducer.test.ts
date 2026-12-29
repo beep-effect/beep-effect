@@ -23,7 +23,7 @@ import {
 } from "./support/builders.ts";
 import type { GateEvent } from "@beep/gate-report/GateEvent";
 
-const fileUnit = Unit.make({ id: FILE, kind: "file", parent: O.some("@beep/glob") });
+const fileUnit = Unit.make({ id: FILE, kind: "file", parent: O.some("@beep/text") });
 const key = (name: string) => ItemKey.cases.TestKey.make({ file: FILE, fullName: `math > ${name}` });
 
 describe("reduceEvents — individual events", () => {
@@ -31,7 +31,7 @@ describe("reduceEvents — individual events", () => {
     const report = reduce([runStarted({ head: O.some("abc"), branch: O.some("main") }), runFinished()]);
     assert.strictEqual(report.runId, "r1");
     assert.strictEqual(report.gate, "test");
-    assert.strictEqual(report.subject, "@beep/glob");
+    assert.strictEqual(report.subject, "@beep/text");
     assert.strictEqual(report.inputFingerprint, "fingerprint");
     assertSome(report.head, "abc");
     assertSome(report.branch, "main");
@@ -93,7 +93,7 @@ describe("reduceEvents — individual events", () => {
       E.UnitQueued.make({ unit: Unit.make({ id: "src/b.test.ts", kind: "file" }) }),
       runFinished({ collected: O.some(1) }),
     ]);
-    assertSome(report.units[0]?.parent ?? O.none(), "@beep/glob");
+    assertSome(report.units[0]?.parent ?? O.none(), "@beep/text");
     assertNone(report.units[1]?.parent ?? O.some("unexpected"));
   });
 

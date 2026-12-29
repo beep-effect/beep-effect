@@ -1,7 +1,7 @@
 /**
  * Bundle-graph hygiene for the compiled practice KG host: proves the host's
  * module graph cannot reach the OpenTelemetry SDK or the observability
- * server and experimental-server entrypoints, which the strict tier must
+ * server and experimental-server entrypoints, which the host must
  * never ship.
  *
  * **Details**
@@ -99,7 +99,7 @@ export const assertBundleGraph = Effect.fn("PracticeKgBundleGraph.assert")(funct
   const forbidden = forbiddenBundleInputs(inputs);
   if (A.isReadonlyArrayNonEmpty(forbidden)) {
     return yield* PackageFailure.make({
-      message: `The host bundle reaches modules the strict tier forbids: ${A.join(forbidden, ", ")}`,
+      message: `The host bundle reaches forbidden modules: ${A.join(forbidden, ", ")}`,
     });
   }
   return A.length(inputs);

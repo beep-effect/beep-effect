@@ -90,7 +90,7 @@ A namespace that is empty, or contains a path separator, or is exactly `.` or `.
 
 ### Testing
 
-`@beep/memfs` virtualizes the filesystem, not the platform. `AppDirs` reads the platform through `HostProcessPlatform`, which defaults to the host's `process.platform`, so a test that only swaps the filesystem still takes the host's branch. Provide `Layer.succeed(HostProcessPlatform, "linux")` (or `Effect.provideService`) beside `Xdg.layerFrom(...)` and `MemoryFileSystem.layer` to pin it, and drive `Xdg.layer` and `XdgBase` with `ConfigProvider.fromUnknown({ ... })` instead of mutating the real environment.
+`@beep/test-runner/MemoryFileSystem` virtualizes the filesystem, not the platform. `AppDirs` reads the platform through `HostProcessPlatform`, which defaults to the host's `process.platform`, so a test that only swaps the filesystem still takes the host's branch. Provide `Layer.succeed(HostProcessPlatform, "linux")` (or `Effect.provideService`) beside `Xdg.layerFrom(...)` and `MemoryFileSystem.layer` to pin it, and drive `Xdg.layer` and `XdgBase` with `ConfigProvider.fromUnknown({ ... })` instead of mutating the real environment.
 
 ## Features
 

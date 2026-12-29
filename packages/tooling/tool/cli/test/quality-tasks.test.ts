@@ -2,12 +2,11 @@ import * as NodeOS from "node:os";
 import * as NodeURL from "node:url";
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git } from "@beep/git/Git";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import {
   CiLaneRunOptions,
   CiLocalStepPlan,
+  ciLaneDispatchStep,
   ciLaneStepsForTesting,
-  ciLocalStepsForTesting,
 } from "@beep/repo-cli/commands/Ci";
 import {
   QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
@@ -34,7 +33,6 @@ import {
   resolveCoverageSelector,
   runQualityTaskBufferedStepGroup,
   runQualityTaskGithubCheckLaneWaves,
-  runQualityTaskStreamingLaneGroup,
 } from "@beep/repo-cli/commands/Quality/Tasks";
 import {
   baselineEntriesLostByReplacement,
@@ -170,11 +168,12 @@ import {
   turboCachePlanArgs,
 } from "@beep/repo-cli/test/SharedInternals";
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { DomainError, findRepoRoot } from "@beep/repo-utils";
 import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
 import { Percentage } from "@beep/schema/Percentage";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A, Str } from "@beep/utils";
 import { NodeChildProcessSpawner } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -253,7 +252,7 @@ const PlatformLayer = Layer.provideMerge(
   Layer.mergeAll(FileSystemLayer, NodeChildProcessSpawner.layer.pipe(Layer.provideMerge(FileSystemLayer)))
 );
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
-const decodeCoverageRegressionBaselineJsoncForTesting = Jsonc.bind(CoverageRegressionBaseline).decode;
+const decodeCoverageRegressionBaselineJsoncForTesting = decodeJsoncText(CoverageRegressionBaseline);
 const isDomainError = S.is(DomainError);
 const isQualityTaskFailed = S.is(QualityTaskFailed);
 const isQualityTaskGroupFailed = S.is(QualityTaskGroupFailed);
@@ -495,6 +494,27 @@ const githubCheckTestLane = (id: string, wave: GithubCheckLaneWave, source: stri
     tier: "pre-push",
     wave,
   });
+
+const runTestLane = (id: string, step: QualityTaskStep) =>
+  runQualityTaskGithubCheckLaneWaves(
+    "pre-push",
+    [
+      GithubCheckLaneWaveSpec.make({
+        wave: "preflight",
+        lanes: [
+          GithubCheckLaneSpec.make({
+            blockedBy: [],
+            id,
+            stage: "repo-quality",
+            step,
+            tier: "pre-push",
+            wave: "preflight",
+          }),
+        ],
+      }),
+    ],
+    "fail-fast"
+  );
 
 const spawnedLines = (spawner: ScriptedSpawner): ReadonlyArray<string> =>
   A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "));
@@ -1480,7 +1500,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const lanes = githubCheckQualityLanesForTesting("/repo");
       const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main" });
       const hostedArgs = (laneId: CiLaneId): ReadonlyArray<string> =>
-        O.getOrThrow(A.head(ciLocalStepsForTesting("/repo", [laneId], prPlan))).args;
+        ciLaneDispatchStep("/repo", "replay", laneId, prPlan).args;
 
       expect(qualityLaneArgs(lanes, "quality:lint")).toEqual(hostedArgs("lint"));
       expect(qualityLaneArgs(lanes, "quality:build")).toEqual(hostedArgs("build"));
@@ -1701,17 +1721,16 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     );
 
-    it.effect("emits machine-readable lane reports from both wrapper writers", () =>
+    it.effect("emits machine-readable lane reports from the GitHub check wrapper", () =>
       Effect.gen(function* () {
         yield* runQualityTaskGithubCheckLaneWaves("pre-push", [], "fail-fast");
-        yield* runQualityTaskStreamingLaneGroup("ci:local", []);
         const logLines3 = yield* TestConsole.logLines;
         const reportLines = pipe(
           logLines3,
           A.filter(isString),
           A.filter(Str.startsWith(QUALITY_TASK_LANE_RUN_REPORT_PREFIX))
         );
-        expect(reportLines).toHaveLength(2);
+        expect(reportLines).toHaveLength(1);
         yield* Effect.forEach(
           reportLines,
           (line) => decodeQualityTaskLaneRunReportJson(Str.slice(QUALITY_TASK_LANE_RUN_REPORT_PREFIX.length)(line)),
@@ -1739,7 +1758,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           args: ["run", "beep", "ci", "lane", "lint"],
           cwd: tempDir,
         });
-        yield* runQualityTaskStreamingLaneGroup("ci:local", [["lint", wrapper, O.none()]]);
+        yield* runTestLane("lint", wrapper);
         const logLines4 = yield* TestConsole.logLines;
         const report = yield* pipe(
           logLines4,
@@ -1782,9 +1801,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         yield* withEnvVarEffect(
           TURBO_LANE_LEDGER_ENV,
           ledger,
-          runQualityTaskStreamingLaneGroup("ci:local", [
-            ["check", bunScriptStep("ci:check", "process.exit(0)"), O.none()],
-          ])
+          runTestLane("check", bunScriptStep("ci:check", "process.exit(0)"))
         );
         const readFileString5 = yield* fs.readFileString(ledger);
         const rows = yield* pipe(
@@ -1848,11 +1865,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           env: { PATH: `${bin}:${ambientPath}` },
         });
         const ledger = path.join(tempDir, "lane", "ledger.jsonl");
-        yield* withEnvVarEffect(
-          TURBO_LANE_LEDGER_ENV,
-          ledger,
-          runQualityTaskStreamingLaneGroup("ci:local", [["lint", direct, O.none()]])
-        );
+        yield* withEnvVarEffect(TURBO_LANE_LEDGER_ENV, ledger, runTestLane("lint", direct));
         const turboLaneDigestFromSummary7 = yield* turboLaneDigestFromSummary(summary, ["lint:typos"]);
         const expected = yield* Effect.fromOption(turboLaneDigestFromSummary7);
         // The child declared the step's digest and closed the ledger with that one attempt.
@@ -1936,11 +1949,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             });
             const ledger = path.join(tempDir, "lane", "ledger.jsonl");
             // The collector stamps each step's start from the live clock, as the fresh-summary filter expects.
-            const failure = yield* withEnvVarEffect(
-              TURBO_LANE_LEDGER_ENV,
-              ledger,
-              runQualityTaskStreamingLaneGroup("ci:local", [["check", direct, O.none()]])
-            ).pipe(Effect.flip, TestClock.withLive);
+            const failure = yield* withEnvVarEffect(TURBO_LANE_LEDGER_ENV, ledger, runTestLane("check", direct)).pipe(
+              Effect.flip,
+              TestClock.withLive
+            );
             expect(failure._tag).toBe("QualityTaskGroupFailed");
             const turboLaneDigestFromSummary10 = yield* turboLaneDigestFromSummary(summary, ["check"]);
             const expected = yield* Effect.fromOption(turboLaneDigestFromSummary10);
@@ -2017,9 +2029,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           withEnvVarEffect(
             QUALITY_TASK_LANE_RUN_PARENT_ID_ENV,
             "full:02-ci-parity",
-            runQualityTaskStreamingLaneGroup("ci:local", [
-              ["check", bunScriptStep("ci:check", "process.exit(0)"), O.none()],
-            ])
+            runTestLane("check", bunScriptStep("ci:check", "process.exit(0)"))
           )
         );
         const readFileString13 = yield* fs.readFileString(artifactPath);
@@ -2150,58 +2160,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             Effect.gen(function* () {
               const wrapper = yield* Effect.forkChild(
                 runQualityTaskGithubCheckLaneWaves("pre-push", waves, "fail-fast")
-              );
-              const lines = yield* fs.readFileString(artifactPath).pipe(
-                Effect.orElseSucceed(() => Str.empty),
-                Effect.map(flow(Str.split("\n"), A.filter(Str.isNonEmpty))),
-                Effect.repeat({
-                  schedule: Schedule.spaced("10 millis"),
-                  until: (read) => A.length(read) >= 2,
-                  times: 200,
-                })
-              );
-              yield* Fiber.interrupt(wrapper);
-              expect(lines).toHaveLength(2);
-              const reports = yield* Effect.forEach(lines, (line) => decodeQualityTaskLaneRunReportJson(line), {
-                concurrency: 1,
-              });
-              expect(A.flatMap(reports, (report) => A.map(report.lanes, (lane) => lane.id))).toEqual([
-                "first",
-                "second",
-              ]);
-            })
-          )
-        );
-      }).pipe(
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        TestClock.withLive
-      )
-    );
-
-    it.effect("retains completed streaming lanes before the group returns", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const tempDir = yield* fs.makeTempDirectoryScoped();
-        const artifactPath = path.join(tempDir, "streaming-inner-lanes.ndjson");
-        yield* withEnvVarEffect(
-          QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
-          artifactPath,
-          withEnvVarEffect(
-            QUALITY_TASK_LANE_RUN_PARENT_ID_ENV,
-            "full:02-ci-parity",
-            Effect.gen(function* () {
-              const wrapper = yield* Effect.forkChild(
-                runQualityTaskStreamingLaneGroup(
-                  "ci:local",
-                  [
-                    ["first", bunScriptStep("ci:first", "process.exit(0)"), O.none()],
-                    ["second", bunScriptStep("ci:second", "process.exit(0)"), O.none()],
-                    ["interrupted", bunScriptStep("ci:interrupted", "await Bun.sleep(60_000)"), O.none()],
-                  ],
-                  1
-                )
               );
               const lines = yield* fs.readFileString(artifactPath).pipe(
                 Effect.orElseSucceed(() => Str.empty),
@@ -3261,11 +3219,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(labelled(changed, label).args).toContain("--summarize");
         expect(labelled(changed, label).args).toContain("--continue=dependencies-successful");
       }
-      expect(taskNames(labelled(full, "lint:policy:cheap"))).toEqual([
-        "lint:package-scripts",
-        "lint:deprecated-imports",
-        "lint:judge-rubric",
-      ]);
+      expect(taskNames(labelled(full, "lint:policy:cheap"))).toEqual(["lint:package-scripts", "lint:judge-rubric"]);
       expect(taskNames(labelled(full, "lint:policy:medium"))).toEqual([
         "lint:circular",
         "lint:holds",
@@ -3360,7 +3314,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           A.dedupe
         );
         const additions = [
-          "lint:deprecated-imports",
           "lint:private-home-paths",
           "lint:no-tracked-python",
           "lint:decisions",
@@ -3554,7 +3507,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
     );
 
-    it("applies Biome lint fixes in the changed-file lint fix fast path", () => {
+    it("applies Biome formatting and import order in the changed-file lint fix fast path", () => {
       const step = lintFixChangedStepForTesting("/repo", ["packages/example/src/index.ts"]);
 
       expect(step).toMatchObject({
@@ -6746,7 +6699,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(planCoverageAffectedScope(owners, ["packages/a/package.json"])).toMatchObject({ _tag: "full" });
       expect(planCoverageAffectedScope(owners, ["packages/b/package.json"])).toMatchObject({ _tag: "full" });
       expect(
-        planCoverageAffectedScope(owners, ["packages/tooling/test-kit/test-utils/src/TestClock.ts"])
+        planCoverageAffectedScope(owners, ["packages/tooling/test-kit/test-runner/src/TestClock.ts"])
       ).toMatchObject({
         _tag: "full",
       });
@@ -6773,14 +6726,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
 
     it("assigns every full-run coverage owner to exactly one stable weighted shard", () => {
-      const packageNames = [
-        "@beep/repo-cli",
-        "@beep/repo-utils",
-        "@beep/duckdb",
-        "@beep/markdown",
-        "@beep/a",
-        "@beep/b",
-      ];
+      const packageNames = ["@beep/repo-cli", "@beep/repo-utils", "@beep/duckdb", "@beep/a", "@beep/b"];
       const shards = planCoverageFullShards(packageNames, 3);
 
       expect(A.length(shards)).toBe(3);
@@ -6853,7 +6799,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "--maxWorkers=1",
         ]);
         const mixed = A.filter(shards, (shard) => A.length(shard.packageNames) > 1);
-        expect(A.length(mixed)).toBe(8);
+        expect(A.length(mixed)).toBe(7);
         expect(A.every(mixed, (shard) => shard.weightSeconds < coverageScopeWeightSeconds(["@beep/repo-cli"]))).toBe(
           true
         );
@@ -6864,11 +6810,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const shards = planCoverageFullShards(
         [
           "@beep/duckdb",
-          "@beep/glob",
+          "@beep/text",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/lint-rules",
-          "@beep/markdown",
           "@beep/identity",
           "@beep/observability",
           "@beep/practice-kg-mcp",
@@ -6876,7 +6821,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "@beep/repo-utils",
           "@beep/repo-workspaces",
           "@beep/schema",
-          "@beep/test-utils",
+          "@beep/test-runner",
         ],
         10
       );
@@ -8698,7 +8643,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
     it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {
       assertNone(parseQualityTaskInvocation(["lint", "unknown-policy"]));
-      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/yaml"]];
+      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/jsonl"]];
       expect(A.map(A.getSomes(A.map(sweeps, parseQualityTaskInvocation)), ({ task }) => task)).toEqual([
         "lint",
         "lint",

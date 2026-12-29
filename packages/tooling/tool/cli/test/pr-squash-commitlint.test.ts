@@ -1,5 +1,4 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   COMMITLINT_MAX_LINE_LENGTH,
   CommitlintRun,
@@ -13,6 +12,7 @@ import {
   squashCommitlintOffendingLines,
   squashPullRequestTitleMaxLength,
 } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodeChildProcessSpawner } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";

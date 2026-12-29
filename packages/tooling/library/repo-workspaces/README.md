@@ -100,7 +100,7 @@ bun run test:integration
 bun run check
 ```
 
-The unit suites run on `@beep/memfs` volumes and do not touch the disk. `test/integration/` reads this repository through the real file system.
+The unit suites run on `@beep/test-runner/MemoryFileSystem` volumes and do not touch the disk. `test/integration/` reads this repository through the real file system.
 
 
 ## Provenance

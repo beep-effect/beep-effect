@@ -28,7 +28,7 @@ const $I = $RepoGateRecordId.create("GateRecordFile");
  * import * as S from "effect/Schema";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "errored", outcome: "some-fail", units: [], items: [], totals: Totals.make({}),
  * });
@@ -169,7 +169,7 @@ export type RecordProvenance = typeof RecordProvenance.Type;
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "errored", outcome: "some-fail", units: [], items: [], totals: Totals.make({}),
  * });

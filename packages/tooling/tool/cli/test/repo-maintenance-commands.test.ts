@@ -1,5 +1,4 @@
 import { Git } from "@beep/git/Git";
-import { gitCommand } from "@beep/repo-cli/commands/Git";
 import { pruneTsgoBackups, versionSyncCommand } from "@beep/repo-cli/commands/VersionSync";
 import { it } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
@@ -15,7 +14,6 @@ import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 
-const runGit = Command.runWith(gitCommand, { version: "0.0.0" });
 const runVersionSync = Command.runWith(versionSyncCommand, { version: "0.0.0" });
 
 const lines = (logged: ReadonlyArray<unknown>) => A.map(logged, (line) => `${line}`);
@@ -33,15 +31,6 @@ const prunePrefixed = Effect.map(errorLines, A.filter(Str.startsWith("[prune-tsg
 const platformWithGit = Layer.mergeAll(NodeServices.layer, Git.layerTest(), FetchHttpClient.layer);
 
 it.layer(platformWithGit, { timeout: "60 seconds" })("repo maintenance commands in-process", (it) => {
-  it.effect(
-    "lists the git guard command",
-    Effect.fnUntraced(function* () {
-      yield* runGit([]);
-      const logged = yield* loggedLines;
-      expect(logged).toContain("git commands: guard");
-    })
-  );
-
   it.effect(
     "prunes the directory the command resolves as current",
     Effect.fnUntraced(function* () {

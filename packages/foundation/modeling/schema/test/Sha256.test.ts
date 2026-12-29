@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs";
 import { Sha256Hex, Sha256HexFromBytes, Sha256PrefixedDigest } from "@beep/schema/Sha256";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { Str } from "@beep/utils";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { describe, expect } from "@effect/vitest";

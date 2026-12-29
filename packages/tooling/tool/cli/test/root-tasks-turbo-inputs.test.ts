@@ -1,11 +1,10 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
-import { TurboConfigProofTaskName } from "@beep/repo-cli/test/Quality";
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
 import { LiteralKit } from "@beep/schema/LiteralKit";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
@@ -26,7 +25,6 @@ import * as Tuple from "effect/Tuple";
 const $I = $RepoCliId.create("test/root-tasks-turbo-inputs");
 const nonInput = ".beep/c3-fixture-excluded.bin";
 const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
-const isProofTaskName = S.is(TurboConfigProofTaskName);
 const Strings = S.Array(S.String).pipe(S.withDecodingDefaultKey(Effect.succeed([])));
 
 const SupportedWorkspacePattern = S.String.check(
@@ -128,7 +126,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:decisions": "packages/fixture/decisions/2026-01-01-c3-probe.md",
   "lint:holds": "decisions/2026-01-01-c3-probe.md",
   "lint:oxlint": "scripts/c3-probe.ts",
-  "lint:deprecated-imports": "packages/fixture/src/c3-probe.ts",
   "lint:shadcn": ".oxlintrc.shadcn.json",
   "lint:jsdoc-module-tags": "tooling/c3-probe.hbs",
   "lint:judge-rubric": "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md",
@@ -179,7 +176,6 @@ const expectedOutputs = (name: string): ReadonlyArray<string> => {
 // One row of the §2.2 contract: script presence, dependency edge, cache flag, env and outputs.
 const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Record<string, string>>): void => {
   const name = rootScriptName(id);
-  expect(isProofTaskName(id), id).toBe(true);
   expect(R.has(directInputs, name), id).toBe(true);
   expect(R.has(scripts, name), id).toBe(true);
   expect(task.dependsOn, id).toEqual([]);
@@ -420,7 +416,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       "ignores gitignored Vitest runtime residue in the tasks whose scanners skip it",
       Effect.fnUntraced(function* () {
         const { root, binary } = yield* fixture();
-        const residueRoot = "packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation";
+        const residueRoot = "packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation";
         yield* writeFile(root, ".gitignore", `node_modules\n.turbo\n/${residueRoot}/.runtime-*/\n`);
         const negated = [
           "//#fallow:boundaries:advisory",
@@ -431,7 +427,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#fallow:health:advisory",
           "//#fallow:health:check",
           "//#fallow:security:advisory",
-          "//#lint:deprecated-imports",
           "//#lint:identity-registry",
           "//#lint:jsdoc-module-tags",
         ];

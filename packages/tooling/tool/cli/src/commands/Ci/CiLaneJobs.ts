@@ -45,8 +45,6 @@ const DESCRIPTOR_BY_LANE: HashMap.HashMap<CiLaneId, CiLaneDescriptor> = HashMap.
  *
  * Every lane id has exactly one descriptor (the conservation test in
  * `ci-lane-jobs.test.ts` holds it), so the lookup is total.
- * Only runnable lanes have a descriptor here: `pr-size` and `dependency-review` are checks, not
- * lanes.
  *
  * **Example** (Read a lane's reporting job)
  *

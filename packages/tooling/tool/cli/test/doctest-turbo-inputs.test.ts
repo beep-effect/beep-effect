@@ -3,7 +3,7 @@ import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import { workspacePackages } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { computeTransitiveClosure, FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { DependencyGraph } from "@beep/repo-workspaces/DependencyGraph";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
@@ -110,7 +110,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("shared Vitest inputs", (it) 
         { concurrency: 1 }
       );
       const packages = A.dedupe(A.flatten(imports));
-      expect(packages).toContain("@beep/glob");
+      expect(packages).toContain("@beep/test-runner");
       const transit = yield* decodeTransit(config.tasks.transit);
       expect(transit.dependsOn).toContain("^transit");
       for (const family of ["test", "test:property", "doctest"] as const) {
@@ -156,7 +156,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) 
         dependencies: { "@beep/identity": "workspace:*" },
       });
       yield* writeJson(root, "packages/identity/package.json", { name: "@beep/identity" });
-      yield* writeJson(root, "packages/glob/package.json", { name: "@beep/glob" });
+      yield* writeJson(root, "packages/test-runner/package.json", { name: "@beep/test-runner" });
 
       yield* writeJson(root, "packages/unrelated/package.json", { name: "@fixture/unrelated" });
       yield* writeJson(root, "turbo.json", { tasks: { doctest: config.tasks.doctest, transit: config.tasks.transit } });
@@ -172,7 +172,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) 
         "vitest.setup.ts",
         "vitest.aliases.generated.json",
         "packages/foundation/modeling/utils/src/index.ts",
-        "packages/glob/src/GlobPattern.ts",
+        "packages/test-runner/src/PropertySelection.ts",
         "packages/identity/src/index.ts",
         "packages/tooling/tool/cli/test/global-cleanup.ts",
         "packages/upstream/src/index.ts",
@@ -203,7 +203,11 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) 
         expect(run.exitCode, run.output).toBe(0);
         const summary = yield* decodeSummary(run.output);
         const task = O.getOrThrow(A.findFirst(summary.tasks, (row) => row.taskId === "@fixture/consumer#doctest"));
-        expect(task.dependencies).toEqual(["@beep/glob#transit", "@beep/utils#transit", "@fixture/upstream#transit"]);
+        expect(task.dependencies).toEqual([
+          "@beep/test-runner#transit",
+          "@beep/utils#transit",
+          "@fixture/upstream#transit",
+        ]);
         return task.hash;
       });
       const baseline = yield* hash();
@@ -246,7 +250,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test Turbo cache boundaries"
       yield* writeJson(root, "packages/upstream/package.json", { name: "@fixture/upstream" });
       yield* writeJson(root, "packages/helper/package.json", { name: "@fixture/helper" });
       yield* writeJson(root, "packages/utils/package.json", { name: "@beep/utils" });
-      yield* writeJson(root, "packages/glob/package.json", { name: "@beep/glob" });
+      yield* writeJson(root, "packages/test-runner/package.json", { name: "@beep/test-runner" });
       yield* writeJson(root, "packages/gate-vitest/package.json", { name: "@beep/repo-gate-vitest" });
       yield* writeJson(root, "turbo.json", {
         futureFlags: { globalConfiguration: true },
@@ -260,7 +264,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test Turbo cache boundaries"
         "packages/upstream/src/index.ts",
         "packages/helper/src/index.ts",
         "packages/utils/src/index.ts",
-        "packages/glob/src/GlobPattern.ts",
+        "packages/test-runner/src/PropertySelection.ts",
         "vitest.shared.ts",
         "vitest.setup.ts",
         "vitest.aliases.generated.json",
@@ -378,7 +382,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("CLI Turbo configuration cons
         });
       }
       yield* writeJson(root, "packages/utils/package.json", { name: "@beep/utils" });
-      yield* writeJson(root, "packages/glob/package.json", { name: "@beep/glob" });
+      yield* writeJson(root, "packages/test-runner/package.json", { name: "@beep/test-runner" });
       yield* writeJson(root, "packages/gate-vitest/package.json", { name: "@beep/repo-gate-vitest" });
       yield* writeFile(root, "packages/cli/turbo.json", override);
       const divisionFiles = ["vitest.sequencer.ts", "vitest.timings.json"];

@@ -1,7 +1,6 @@
-import { GlobSet } from "@beep/glob";
-import { MemoryFileSystem } from "@beep/memfs";
 import { enumerate } from "@beep/repo-workspaces/internal/enumerate";
 import { BudgetStop, Traversal } from "@beep/repo-workspaces/internal/traverse";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, it, vi } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -33,14 +32,14 @@ const layer = Layer.merge(
 it.layer(layer, { timeout: "30 seconds" })((it) => {
   it.effect("excluded, missing, and failed literal probes do not fabricate packages", () =>
     Effect.gen(function* () {
-      const globs = yield* GlobSet.compile(["a", "missing", "faulty", "!a"]);
+      const globs = ["a", "missing", "faulty", "!a"];
       const value = yield* enumerate(globs)("/repo");
       assert.deepStrictEqual(value, []);
     })
   );
   it.effect("a missing root reports its absolute path", () =>
     Effect.gen(function* () {
-      const globs = yield* GlobSet.compile(["*"]);
+      const globs = ["*"];
       const failure = yield* Effect.flip(enumerate("/missing", globs));
       assert.strictEqual(failure.kind, "missingBaseDir");
       assert.strictEqual(failure.detail, "/missing");
@@ -48,10 +47,10 @@ it.layer(layer, { timeout: "30 seconds" })((it) => {
   );
   it.effect("vanished directories are benign while unreadable descendants fail closed", () =>
     Effect.gen(function* () {
-      const compile6 = yield* GlobSet.compile(["a/**"]);
+      const compile6 = ["a/**"];
       const enumerate1 = yield* enumerate("/repo", compile6);
       assert.deepStrictEqual(enumerate1, []);
-      const compile2 = yield* GlobSet.compile(["b/**"]);
+      const compile2 = ["b/**"];
       const failure = yield* Effect.flip(enumerate("/repo", compile2));
       assert.strictEqual(failure.kind, "unreadableDirectory");
       assert.strictEqual(failure.detail, "b");
@@ -59,7 +58,7 @@ it.layer(layer, { timeout: "30 seconds" })((it) => {
   );
   it.effect("the root itself is named when its listing fails", () =>
     Effect.gen(function* () {
-      const compile3 = yield* GlobSet.compile(["**"]);
+      const compile3 = ["**"];
       const failure = yield* Effect.flip(enumerate("/repo/b", compile3));
       assert.strictEqual(failure.detail, "/repo/b");
     })
@@ -74,7 +73,7 @@ it.layer(layer, { timeout: "30 seconds" })((it) => {
         ),
         (spy) => Effect.sync(() => spy.mockRestore())
       );
-      const compile4 = yield* GlobSet.compile(["*"]);
+      const compile4 = ["*"];
       const failure = yield* Effect.flip(enumerate("/repo", compile4));
       assert.deepStrictEqual(failure, { kind: "budgetExceeded", detail: "visited directory limit", pattern: "*" });
     })
@@ -106,7 +105,7 @@ const listing = Layer.merge(
 it.layer(listing, { timeout: "30 seconds" })((it) => {
   it.effect("defaults skip nothing but the unconditional prune", () =>
     Effect.gen(function* () {
-      const compile5 = yield* GlobSet.compile(["packages/*"]);
+      const compile5 = ["packages/*"];
       const directories = yield* enumerate("/repo", compile5);
       assert.deepStrictEqual(
         A.map(directories, (directory) => directory.relativePath),
@@ -117,7 +116,7 @@ it.layer(listing, { timeout: "30 seconds" })((it) => {
   it.effect("a skipped name, a pruned entry and an excluded match are never probed for a package", () =>
     Effect.gen(function* () {
       recordedPackageJsonProbes.length = 0;
-      const globs = yield* GlobSet.compile(["packages/*", "!packages/beta"]);
+      const globs = ["packages/*", "!packages/beta"];
       const directories = yield* enumerate("/repo", globs, { skipDirectoryNames: ["dist"] });
       assert.deepStrictEqual(
         A.map(directories, (directory) => directory.relativePath),

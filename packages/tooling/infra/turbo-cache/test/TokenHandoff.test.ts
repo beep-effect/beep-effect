@@ -1,7 +1,7 @@
 import { CachePolicy, Principal, Team } from "@beep/infra-turbo-cache/CachePolicy";
 import { deployedCacheState, withoutStateProvisioning } from "@beep/infra-turbo-cache/internal/StateReader";
 import { handoffToken, stateReadFailure, TokenHandoffOptions } from "@beep/infra-turbo-cache/TokenHandoff";
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { expect, it, layer } from "@effect/vitest";

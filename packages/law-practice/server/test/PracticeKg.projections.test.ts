@@ -37,8 +37,7 @@ import {
 } from "@beep/law-practice-use-cases/server";
 import { conformance2026 } from "@beep/mcp-kit/test/Conformance";
 import * as Pglite from "@beep/pglite";
-import { it } from "@beep/test-runner";
-import { fcRuns, provideScopedLayer } from "@beep/test-utils";
+import { fcRuns, it, provideScopedLayer } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect } from "@effect/vitest";

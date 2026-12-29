@@ -1,4 +1,3 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { CI_LANE_PARTITIONS, proveCiLanePartition } from "@beep/repo-cli/commands/Ci";
 import { createPackageCommand } from "@beep/repo-cli/commands/CreatePackage";
 import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration";
@@ -7,9 +6,10 @@ import { syncTsconfigAtRoot, TsconfigSyncRunOptionsCheck } from "@beep/repo-cli/
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 import { RETIRED_REGISTRY_PATH } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { FsUtilsLive, findRepoRoot, TSMorphServiceLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A, Str } from "@beep/utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
@@ -281,7 +281,7 @@ it.layer(CommandTestLayer, { concurrent: false, timeout: "30 seconds" })((it) =>
   const readJsoncFile = Effect.fn(function* (filePath: string) {
     const fs = yield* FileSystem.FileSystem;
     const readFileString2 = yield* fs.readFileString(filePath);
-    return yield* Jsonc.parse(readFileString2);
+    return yield* decodeJsoncText(S.Unknown)(readFileString2);
   });
 
   const toFailureMessage = (error: unknown): string =>
@@ -1540,7 +1540,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(exists61).toBe(false);
             const readJsonFile62 = yield* readJsonFile(path.join(serviceDir, "package.json"));
             const serviceManifest = yield* decodeGeneratedPackageManifest(readJsonFile62);
-            expect(R.keys(serviceManifest.devDependencies ?? {})).not.toContain("@beep/test-utils");
+            expect(R.keys(serviceManifest.devDependencies ?? {})).not.toContain("@beep/test-runner");
 
             const serviceMain = yield* fs.readFileString(path.join(serviceDir, "src", "main.ts"));
             expect(serviceMain).toContain(`Config.Port("PORT")`);
@@ -1563,7 +1563,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(serviceTest).toContain(`Match.tag("InetAddressV4", "InetAddressV6"`);
             expect(serviceTest).toContain(`it.layer(TestLayer, { timeout: "10 seconds" })`);
             expect(serviceTest).not.toContain("Effect.scoped");
-            expect(serviceTest).not.toContain("@beep/test-utils");
+            expect(serviceTest).not.toContain("@beep/test-runner");
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       CreatePackageTestTimeoutMs

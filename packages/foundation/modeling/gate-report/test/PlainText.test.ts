@@ -19,7 +19,7 @@ import { agentBudget, recordPaths } from "./support/builders.ts";
 
 const verdict = VerdictLine.make({
   gate: "test",
-  scope: "@beep/glob",
+  scope: "@beep/text",
   reason: "failed",
   counts: "0/9 passed",
   durationMs: 5,
@@ -81,7 +81,7 @@ describe("projectLines", () => {
       document: ConsoleDocument.make({ verdict: wide, entries: [], folds: [] }),
       budget: narrow,
     });
-    assert.strictEqual(line, `test @beep/glob: FAILED, ${Str.repeat(12)("9")}...`);
+    assert.strictEqual(line, `test @beep/text: FAILED, ${Str.repeat(12)("9")}...`);
     const note = projectLines({
       document: ConsoleDocument.make({ ...red([]), entries: [NoteEntry.make({ lines: [Str.repeat(300)("n")] })] }),
       budget: agentBudget,
@@ -246,12 +246,12 @@ describe("fitDocument and the cap", () => {
 
 describe("verdict and delta text", () => {
   it("renders the verdict, and appends the delta when the verdict carries one", () => {
-    assert.strictEqual(verdictText(verdict), "test @beep/glob: FAILED, 0/9 passed (5ms)");
+    assert.strictEqual(verdictText(verdict), "test @beep/text: FAILED, 0/9 passed (5ms)");
     const withDelta = VerdictLine.make({
       ...verdict,
       delta: RunDelta.makeOption({ fixed: 1, stillFailing: 0, new: 0 }),
     });
-    assert.strictEqual(verdictText(withDelta), "test @beep/glob: FAILED, 0/9 passed (5ms) (1 fixed since last run)");
+    assert.strictEqual(verdictText(withDelta), "test @beep/text: FAILED, 0/9 passed (5ms) (1 fixed since last run)");
   });
 
   it("renders the delta phrase", () => {

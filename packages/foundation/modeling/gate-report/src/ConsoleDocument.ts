@@ -191,7 +191,7 @@ export class RecordPaths extends S.Opaque<RecordPaths, { readonly brand: unique 
  * ```ts
  * import { VerdictLine } from "@beep/gate-report/ConsoleDocument";
  *
- * const verdict = VerdictLine.make({ gate: "test", scope: "@beep/glob", reason: "passed", counts: "3/3 passed", durationMs: 10 });
+ * const verdict = VerdictLine.make({ gate: "test", scope: "@beep/text", reason: "passed", counts: "3/3 passed", durationMs: 10 });
  * console.log(verdict.reason); // passed
  * ```
  *
@@ -390,7 +390,7 @@ export class PointerLine extends S.Opaque<PointerLine, { readonly brand: unique 
  * import { ConsoleDocument, VerdictLine } from "@beep/gate-report/ConsoleDocument";
  *
  * const document = ConsoleDocument.make({
- *   verdict: VerdictLine.make({ gate: "test", scope: "@beep/glob", reason: "passed", counts: "3/3 passed", durationMs: 10 }),
+ *   verdict: VerdictLine.make({ gate: "test", scope: "@beep/text", reason: "passed", counts: "3/3 passed", durationMs: 10 }),
  *   entries: [],
  *   folds: [],
  * });

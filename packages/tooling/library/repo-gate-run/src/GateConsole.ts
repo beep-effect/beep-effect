@@ -134,7 +134,7 @@ export class ConsoleSettings extends S.Opaque<ConsoleSettings, { readonly brand:
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 1, passed: 1 }),
  * });
@@ -165,7 +165,7 @@ export class ConsoleRequest extends S.Opaque<ConsoleRequest, { readonly brand: u
  * ```ts
  * import { ConsoleOutput } from "@beep/repo-gate-run/GateConsole";
  *
- * console.log(ConsoleOutput.make({ projection: "agent", text: "test @beep/glob: PASSED" }).projection); // agent
+ * console.log(ConsoleOutput.make({ projection: "agent", text: "test @beep/text: PASSED" }).projection); // agent
  * ```
  *
  * @category schemas
@@ -191,7 +191,7 @@ export class ConsoleOutput extends S.Opaque<ConsoleOutput, { readonly brand: uni
  * ```ts
  * import { ProgressSnapshot } from "@beep/repo-gate-run/GateConsole";
  *
- * console.log(ProgressSnapshot.make({ gate: "test", subject: "@beep/glob", done: 12, failed: 1, elapsedMs: 3400 }).done); // 12
+ * console.log(ProgressSnapshot.make({ gate: "test", subject: "@beep/text", done: 12, failed: 1, elapsedMs: 3400 }).done); // 12
  * ```
  *
  * @category schemas
@@ -370,12 +370,12 @@ export interface GateConsoleShape {
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 10, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 3, passed: 3 }),
  * });
  * const console_ = makeGateConsole(ConsoleSettings.make({ audience: "agent" }));
- * console.log(console_.render(ConsoleRequest.make({ report })).text); // test @beep/glob: PASSED, 3/3 passed (10ms)
+ * console.log(console_.render(ConsoleRequest.make({ report })).text); // test @beep/text: PASSED, 3/3 passed (10ms)
  * ```
  *
  * @param settings - the audience, colour level, budget and pointer table to render with

@@ -1,6 +1,5 @@
-import { GlobSet } from "@beep/glob";
-import { MemoryFileSystem } from "@beep/memfs";
 import { enumerate } from "@beep/repo-workspaces/internal/enumerate";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -54,7 +53,7 @@ describe("enumerate — literal pattern probes", () => {
   it.layer(Counted, { timeout: "30 seconds" })((it) => {
     it.effect("checks literal package candidates with overlapping exists probes", () =>
       Effect.gen(function* () {
-        const globs = yield* GlobSet.compile(literals);
+        const globs = literals;
         const directories = yield* enumerate("/repo", globs);
 
         assert.deepStrictEqual(
@@ -96,7 +95,7 @@ describe("enumerate — skipMissingBaseDirs skips only a base whose stat fails N
   it.layer(DeniedApps, { timeout: "30 seconds" })((it) => {
     it.effect("selects nothing for a missing base", () =>
       Effect.gen(function* () {
-        const globs = yield* GlobSet.compile(["packages/*", "missing/*"]);
+        const globs = ["packages/*", "missing/*"];
         const directories = yield* enumerate("/repo", globs, { skipMissingBaseDirs: true });
         assert.deepStrictEqual(
           A.map(directories, (directory) => directory.relativePath),
@@ -107,7 +106,7 @@ describe("enumerate — skipMissingBaseDirs skips only a base whose stat fails N
 
     it.effect("reports a base whose stat fails otherwise as unreadableDirectory", () =>
       Effect.gen(function* () {
-        const globs = yield* GlobSet.compile(["packages/*", "apps/*"]);
+        const globs = ["packages/*", "apps/*"];
         const failure = yield* Effect.flip(enumerate("/repo", globs, { skipMissingBaseDirs: true }));
         assert.deepStrictEqual(
           failure,
@@ -148,7 +147,7 @@ describe("enumerate — an unreadable root-level wildcard base names the root", 
   it.layer(DeniedRoot, { timeout: "30 seconds" })((it) => {
     it.effect("reports the root path as the unreadable directory", () =>
       Effect.gen(function* () {
-        const globs = yield* GlobSet.compile(["*"]);
+        const globs = ["*"];
         const failure = yield* Effect.flip(enumerate("/repo", globs, { skipMissingBaseDirs: true }));
         assert.deepStrictEqual(
           failure,

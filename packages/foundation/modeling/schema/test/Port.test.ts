@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs";
 import { Port } from "@beep/schema/Port";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

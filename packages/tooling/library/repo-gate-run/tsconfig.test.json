@@ -39,7 +39,7 @@
       "path": "../repo-gate-record/tsconfig.json"
     },
     {
-      "path": "../../test-kit/fc-runs/tsconfig.json"
+      "path": "../../test-kit/test-runner/tsconfig.json"
     }
   ]
 }

@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { CurrentRuntimeEnv, RuntimeEnv, RuntimeEnvOverrides } from "@beep/runtime-env/RuntimeEnv";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it, vi } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

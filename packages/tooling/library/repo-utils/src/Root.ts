@@ -8,14 +8,13 @@
  * @since 0.0.0
  */
 import { A } from "@beep/utils";
-import { Walker } from "@beep/walker/Walker";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import { NoSuchFileError } from "./errors/index.ts";
-import type * as FileSystem from "effect/FileSystem";
 
 /**
  * Markers that indicate a repository root directory.
@@ -41,9 +40,18 @@ const posixPath = Path.layer.pipe(Layer.build, Effect.map(Context.get(Path.Path)
  */
 const findMarkedAncestor = Effect.fn(function* (start: string) {
   const path = yield* Path.Path;
-  const dirs = yield* Walker.ascend(start);
-  const marker = yield* Walker.findUpward(dirs, (dir) => A.map(ROOT_MARKERS, (name) => path.join(dir, name)));
-  return O.map(marker, path.dirname);
+  const fs = yield* FileSystem.FileSystem;
+  let dir = start;
+  for (;;) {
+    const marker = yield* Effect.findFirst(
+      A.map(ROOT_MARKERS, (name) => path.join(dir, name)),
+      (candidate) => fs.exists(candidate).pipe(Effect.orElseSucceed(() => false))
+    );
+    if (O.isSome(marker)) return O.some(path.dirname(marker.value));
+    const parent = path.dirname(dir);
+    if (parent === dir || /^(?:\.\.\/)*\.\.$/u.test(dir)) return O.none<string>();
+    dir = parent;
+  }
 });
 
 /**
@@ -53,7 +61,7 @@ const findMarkedAncestor = Effect.fn(function* (start: string) {
  * **Details**
  *
  * Root markers are `.git` (directory) and `bun.lock` (file). The ascent is
- * `@beep/walker`'s lexical `Walker.ascend` with posix path semantics, so the
+ * lexical with posix path semantics, so the
  * returned directory is normalized (no trailing separator). A relative start
  * ascends to `.` and stops there; it never jumps to the filesystem root.
  *

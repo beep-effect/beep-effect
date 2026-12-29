@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import {
   GitHubError,
   GitHubErrorKind,
@@ -7,6 +6,7 @@ import {
   readRateLimitHeaders,
 } from "@beep/github/GitHubError";
 import { headerString } from "@beep/github/internal/headers";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

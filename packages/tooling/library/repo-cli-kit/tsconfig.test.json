@@ -30,19 +30,7 @@
       "path": "../../../foundation/capability/runtime-env/tsconfig.json"
     },
     {
-      "path": "../../../foundation/capability/walker/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/modeling/glob/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/identity/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/modeling/jsonc/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/modeling/package-json/tsconfig.json"
     },
     {
       "path": "../../../foundation/modeling/schema/tsconfig.json"
@@ -51,22 +39,13 @@
       "path": "../../../foundation/modeling/utils/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/yaml/tsconfig.json"
-    },
-    {
       "path": "../repo-utils/tsconfig.json"
     },
     {
       "path": "../repo-workspaces/tsconfig.json"
     },
     {
-      "path": "../../test-kit/memfs/tsconfig.json"
-    },
-    {
       "path": "../../test-kit/test-runner/tsconfig.json"
-    },
-    {
-      "path": "../../test-kit/test-utils/tsconfig.json"
     }
   ]
 }

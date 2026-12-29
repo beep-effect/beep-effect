@@ -72,14 +72,6 @@ const merge = Command.make(
     return yield* runPr(["merge", String(number), "--head", head]);
   })
 );
-const ready = Command.make(
-  "ready",
-  { inherited: Flag.String("inherited").pipe(Flag.atMost(16)) },
-  Effect.fnUntraced(function* ({ inherited }) {
-    const number = yield* numberOfBranch();
-    return yield* runPr(["ready", String(number), ...repeated("--inherited", inherited)]);
-  })
-);
 const reply = Command.make(
   "reply",
   { packetDir: Flag.String("packet-dir").pipe(Flag.withDefault(".beep/yeet")) },
@@ -90,23 +82,8 @@ const reply = Command.make(
     return yield* runPr(["reply", "--from", path.resolve(root, packetDir, "reply-drafts.json")]);
   })
 );
-const open = Command.make(
-  "open",
-  {
-    title: Flag.String("title").pipe(Flag.withDefault("")),
-    body: Flag.String("body-file").pipe(Flag.withDefault("")),
-    stack: Flag.String("stack-on").pipe(Flag.optional),
-  },
-  Effect.fnUntraced(function* ({ title, body, stack }) {
-    if (O.isSome(stack)) return yield* refuse(stacks);
-    if (Str.isEmpty(title) || Str.isEmpty(body))
-      return yield* refuse("Use beep pr open --title <title> --body-file <file>.");
-    return yield* runPr(["open", "--title", title, "--body-file", body]);
-  })
-);
-
 /**
- * Forward the five old names to the pull request commands.
+ * Forward the remaining old names to the pull request commands.
  *
  * **Example** (Read the command name)
  *
@@ -122,5 +99,5 @@ export const yeetCommand = Command.make("yeet", { words: Argument.String("comman
   Effect.fail(refuse("Use beep push to publish commits and beep pr to manage pull requests."))
 ).pipe(
   Command.withDescription("The old pull request commands. `beep push` and `beep pr` replace them"),
-  Command.withSubcommands([gate, merge, ready, reply, open])
+  Command.withSubcommands([gate, merge, reply])
 );

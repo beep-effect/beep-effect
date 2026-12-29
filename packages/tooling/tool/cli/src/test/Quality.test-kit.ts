@@ -25,7 +25,6 @@ export {
   TURBO_CONCURRENCY_ENV,
   VITEST_MAX_WORKERS_ENV,
 } from "@beep/repo-cli/commands/Quality/Quality.plan";
-export * from "@beep/repo-cli/commands/Quality/Quality.render";
 export {
   GITHUB_CHECK_RUN_REPORT_FILE_NAME,
   GITHUB_CHECK_RUN_REPORT_PREFIX,
@@ -48,7 +47,6 @@ export {
 } from "@beep/repo-cli/commands/Quality/Quality.schemas";
 export * from "@beep/repo-cli/commands/Quality/Tasks";
 export * from "@beep/repo-cli-kit/process/index";
-export { effectDiagnosticsAffectedPackages, effectDiagnosticsProjects } from "../commands/Quality/EffectDiagnostics.ts";
 export {
   failedFallowInvocationMessage,
   fallowFeatureArgsForTesting,
@@ -86,9 +84,9 @@ export {
   collectFiles,
   discoverWorkspacePackages,
   listGitVisiblePaths,
+  QualityArtifactGeneratorError,
   readWorkspacePackageText,
 } from "../commands/Quality/internal/QualityArtifactSupport.ts";
 export * from "../commands/Quality/internal/QuarantineHistory.ts";
 export { testTsgoPrograms } from "../commands/Quality/internal/TestTsgoPrograms.ts";
-export * from "../commands/Quality/internal/TurboConfigProof.ts";
 export * from "../commands/Quality/internal/TurboLaneDigest.ts";

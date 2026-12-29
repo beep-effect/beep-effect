@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs";
 import {
   CodeId,
   CodeIdMove,
@@ -35,6 +34,7 @@ import {
   ShardEditInput,
 } from "@beep/repo-cli/commands/Identity/ShardEdit";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
 import { assertFailure, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";

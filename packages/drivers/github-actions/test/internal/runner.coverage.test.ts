@@ -1,6 +1,6 @@
 import { ActionEnvironment } from "@beep/github-actions/ActionEnvironment";
 import { isWindowsRunner } from "@beep/github-actions/internal/runner";
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 

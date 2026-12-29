@@ -1,5 +1,3 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
-import { JsoncFormatter } from "@beep/jsonc/JsoncFormatter";
 import {
   syncTsconfigAtRoot,
   TsconfigSyncRunOptions,
@@ -15,6 +13,8 @@ import {
   RootAliasesPlannedFileChange,
   TsconfigSyncSchemaInternals,
 } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas";
+import { renderPrettyCommandJson } from "@beep/repo-cli-kit/cli/Json";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { FsUtilsLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
@@ -94,10 +94,7 @@ const writeTextFile = Effect.fn(function* (filePath: string, content: string) {
 
 const writeJsonFile = Effect.fn(function* (filePath: string, value: unknown) {
   const encoded = yield* encodeJson(value);
-  yield* writeTextFile(
-    filePath,
-    `${JsoncFormatter.formatToString(encoded, undefined, { tabSize: 2, insertSpaces: true })}\n`
-  );
+  yield* writeTextFile(filePath, renderPrettyCommandJson(encoded));
 });
 
 const readJsonFile = Effect.fn(function* (filePath: string) {
@@ -109,7 +106,7 @@ const readJsonFile = Effect.fn(function* (filePath: string) {
 const readJsoncFile = Effect.fn(function* (filePath: string) {
   const fs = yield* FileSystem.FileSystem;
   const readFileString2 = yield* fs.readFileString(filePath);
-  return yield* Jsonc.parse(readFileString2);
+  return yield* decodeJsoncText(S.Unknown)(readFileString2);
 });
 
 const writeSyncpackConfig = (filePath: string, sources: ReadonlyArray<string>) =>
@@ -1098,13 +1095,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
       20_000
     );
 
-    // 3-A7: tsconfig documents decode through `@beep/tsconfig` `TsconfigJson`.
-    // Each case below was tolerated by the retired partial projections: a
-    // non-string reference `path` was skipped; an empty one was a string, so it
-    // reached the comparison and `--write` repaired it (the root rewrote
-    // `references`, a package resolved it to its own tsconfig.json and pruned
-    // it); `compilerOptions` was read for `paths` only. Each is now a typed
-    // parse failure for the file (SPEC 3-A7 row, shift 3).
     const strictDecodeCases = [
       {
         name: "a non-string root reference path",
@@ -1133,7 +1123,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             paths: { "@beep/example-domain": ["./packages/example-domain/src/index.ts"] },
           },
         },
-        issue: 'Expected @beep/tsconfig/CompilerOptions/Target\n  at ["compilerOptions"]["target"]',
+        issue: 'Expected Target\n  at ["compilerOptions"]["target"]',
       },
       {
         name: "a malformed root path alias value",

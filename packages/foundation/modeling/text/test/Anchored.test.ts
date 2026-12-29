@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { Anchored, mintOccurrenceId, OccurrenceId } from "@beep/text/Occurrence";
 import { TextAnchor } from "@beep/text/TextAnchor";
 import { TextAnchorVerificationReceipt } from "@beep/text/VerifiedTextAnchor";

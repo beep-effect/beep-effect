@@ -1,7 +1,7 @@
 {
   "name": "@beep/lint-rules",
   "version": "0.1.0",
-  "description": "Repo-local Biome GritQL and oxlint rules for Effect-aligned quality enforcement",
+  "description": "Repository oxlint plugins for code and documentation",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -24,12 +24,9 @@
   },
   "devDependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/jsonc": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@beep/utils": "workspace:^",
-    "@biomejs/biome": "catalog:",
     "@effect/platform-node": "catalog:",
     "@microsoft/tsdoc": "catalog:",
     "@microsoft/tsdoc-config": "catalog:",
@@ -43,19 +40,13 @@
   },
   "exports": {
     "./package.json": "./package.json",
-    ".": "./src/index.ts",
+    ".": "./src/rules/index.ts",
     "./oxlint": "./src/rules/index.ts",
-    "./recommended": "./configs/core.jsonc",
-    "./core": "./configs/core.jsonc",
-    "./schema": "./configs/schema.jsonc",
-    "./services": "./configs/services.jsonc",
     "./oxlint-docs": "./src/rules/docs.index.ts",
     "./comment-grammar": "./src/rules/comment-grammar.ts"
   },
   "files": [
     "src/**/*.ts",
-    "rules/*.grit",
-    "configs/*.jsonc",
     "docs/**/*.md",
     "dist/**/*.js",
     "dist/**/*.js.map",
@@ -78,11 +69,7 @@
     "provenance": true,
     "exports": {
       "./package.json": "./package.json",
-      ".": "./dist/index.js",
-      "./recommended": "./configs/core.jsonc",
-      "./core": "./configs/core.jsonc",
-      "./schema": "./configs/schema.jsonc",
-      "./services": "./configs/services.jsonc"
+      ".": "./dist/rules/index.js"
     }
   }
 }

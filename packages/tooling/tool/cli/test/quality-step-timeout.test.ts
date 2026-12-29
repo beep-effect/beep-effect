@@ -1,7 +1,7 @@
 import { Git } from "@beep/git/Git";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { collectStepOutput, QualityTaskStep } from "@beep/repo-cli/test/Quality";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect } from "@effect/vitest";
@@ -50,7 +50,6 @@ const makeNeverExitSpawner = Effect.fnUntraced(function* () {
   });
   // Own double: a handle that never exits until killed, to drive the capture timeout; `ScriptedSpawner`
   // completes every script.
-  // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double, reason above
   return ChildProcessSpawner.make(() => Effect.succeed(handle));
 });
 

@@ -1,7 +1,7 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { exists, FsUtils, FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import { normalizePath } from "@beep/schema";
 import { it as rootIt } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { A, Str } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, vi } from "@effect/vitest";
@@ -23,23 +23,25 @@ const deniedReadDirectoryLayer = (reason: "PermissionDenied" | "NotFound") =>
   FsUtilsLive.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        MemoryFileSystem.layerWith(
-          { "/repo/src/a.ts": "", "/repo/locked/b.ts": "" },
-          {
-            faults: {
-              readDirectory: (path: string) =>
+        Layer.effect(
+          Fs.FileSystem,
+          Effect.gen(function* () {
+            const fs = yield* MemoryFileSystem.makeWith({ "/repo/src/a.ts": "", "/repo/locked/b.ts": "" });
+            return Fs.make({
+              ...fs,
+              readDirectoryEntries: (path) =>
                 path === "/repo/locked"
                   ? Effect.fail(
                       PlatformError.systemError({
                         _tag: reason,
                         module: "FileSystem",
-                        method: "readDirectory",
+                        method: "readDirectoryEntries",
                         pathOrDescriptor: path,
                       })
                     )
-                  : undefined,
-            },
-          }
+                  : fs.readDirectoryEntries(path),
+            });
+          })
         ),
         Path.layer
       )
@@ -447,16 +449,13 @@ describe("FsUtils", () => {
 
           const files = yield* utils.globFiles("**/*.ts", { cwd: tmpDir });
           expect(A.sort(files, Order.String)).toEqual(["link.ts", "pkg/index.ts", "real.ts"]);
-
-          const followed = yield* utils.globFiles("**/*.ts", { cwd: tmpDir, followSymlinks: true });
-          expect(followed).toEqual(["alias/index.ts", "link.ts", "pkg/index.ts", "real.ts"]);
         })
       );
     });
 
     rootIt.layer(TestLayer, { timeout: "10 seconds" })((it) => {
       it.effect(
-        "should terminate on a symlink directory cycle under followSymlinks",
+        "should terminate on a symlink directory cycle",
         Effect.fn(function* () {
           const utils = yield* FsUtils;
           const fs = yield* Fs.FileSystem;
@@ -469,7 +468,6 @@ describe("FsUtils", () => {
           const files = yield* utils.globFiles("**", {
             cwd: tmpDir,
             absolute: true,
-            followSymlinks: true,
           });
           expect(files).toEqual([`${tmpDir}/pkg/index.ts`]);
         })
@@ -497,22 +495,12 @@ describe("FsUtils", () => {
 
     rootIt.layer(deniedReadDirectoryLayer("PermissionDenied"), { timeout: "10 seconds" })((it) => {
       it.effect(
-        "should fail with DomainError when readDirectory is denied mid-walk (injected fault)",
+        "skips unreadable subdirectories (injected fault)",
         Effect.fn(function* () {
           const utils = yield* FsUtils;
 
-          const error = yield* utils.globFiles("**/*.ts", { cwd: "/repo", ignore: ["locked/**"] }).pipe(Effect.flip);
-          expect(error._tag, "the injected fault fails the walk whatever the process uid or capabilities").toBe(
-            "DomainError"
-          );
-          expect(error.message).toBe('Glob failed for pattern "**/*.ts"');
-          expect(
-            error.cause,
-            "every globFiles failure shares one message, so only the cause identifies the unreadable-directory branch"
-          ).toMatchObject({
-            _tag: "GlobExpansionError",
-            cause: { _tag: "DescendError", reason: "unreadableDirectory", path: "locked" },
-          });
+          const files = yield* utils.globFiles("**/*.ts", { cwd: "/repo" });
+          expect(files).toEqual(["src/a.ts"]);
         })
       );
     });
@@ -533,7 +521,7 @@ describe("FsUtils", () => {
 
     rootIt.layer(TestLayer, { timeout: "10 seconds" })((it) => {
       it.effect(
-        "should fail with DomainError when a directory mid-walk is unreadable",
+        "skips unreadable directories and lists them once readable",
         Effect.fn(function* (ctx) {
           const utils = yield* FsUtils;
           const fs = yield* Fs.FileSystem;
@@ -551,9 +539,8 @@ describe("FsUtils", () => {
             );
           }
 
-          const error = yield* utils.globFiles("**/*.ts", { cwd: tmpDir, ignore: ["locked/**"] }).pipe(Effect.flip);
-          expect(error._tag).toBe("DomainError");
-          expect(error.message).toBe('Glob failed for pattern "**/*.ts"');
+          const files = yield* utils.globFiles("**/*.ts", { cwd: tmpDir });
+          expect(files).toEqual([]);
 
           yield* fs.chmod(`${tmpDir}/locked`, 0o755);
           const globFiles15 = yield* utils.globFiles("**/*.ts", { cwd: tmpDir });

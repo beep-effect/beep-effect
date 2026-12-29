@@ -1,4 +1,3 @@
-import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git } from "@beep/git/Git";
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 import {
@@ -7,10 +6,9 @@ import {
   CiLaneDescriptor,
   CiRunnerOutputsLive,
   ciLaneCommand,
-  ciLocalCommand,
 } from "@beep/repo-cli/commands/Ci";
 import { FsUtilsLive } from "@beep/repo-utils";
-import { provideScopedLayer } from "@beep/test-utils";
+import { provideScopedLayer } from "@beep/test-runner";
 import { A } from "@beep/utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
@@ -41,7 +39,6 @@ const TestLayer = Layer.provideMerge(
 );
 const ciTest = it.layer(TestLayer, { timeout: "30 seconds" });
 const runCiLaneCommand = Command.runWith(ciLaneCommand, { version: "0.0.0" });
-const runCiLocalCommand = Command.runWith(ciLocalCommand, { version: "0.0.0" });
 const decodeLaneInventory = S.decodeUnknownEffect(S.fromJsonString(S.Array(CiLaneDescriptor)));
 const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow);
 const isString = (value: unknown): value is string => typeof value === "string";
@@ -167,36 +164,6 @@ describe("CI commands", () => {
           A.map(malformed, () => "[ci] --shard must be <index>/<total> with the index no larger than the total.")
         );
       })
-    );
-  });
-
-  ciTest("names every unknown lane id a local battery selection holds", (it) => {
-    it.effect("runs", () =>
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(runCiLocalCommand(["--lanes", "secrets, nope,gone"]));
-        const errorLines = yield* TestConsole.errorLines;
-        expect(exit._tag).toBe("Failure");
-        expect(A.join(A.filter(errorLines, isString), "\n")).toContain(
-          "[ci] Unknown lane id(s): nope, gone. Valid ids: "
-        );
-      })
-    );
-  });
-
-  ciTest("runs each selected lane once and leaves the slow lanes out of a --fast battery", (it) => {
-    it.effect("runs", () =>
-      withTempRepo(() =>
-        Effect.gen(function* () {
-          const spawner = ScriptedSpawner.make(() => ({}));
-          yield* runCiLocalCommand(["--fast", "--lanes", "coverage, secrets,secrets,test-integration"]).pipe(
-            provideScopedLayer(spawner.layer)
-          );
-          const dispatched = A.filter(spawner.spawns, (spawn) => A.contains(spawn.args, "lane"));
-          expect(A.map(dispatched, (spawn) => spawn.args)).toEqual([["run", "beep", "ci", "lane", "secrets"]]);
-          const logLines = yield* TestConsole.logLines;
-          expect(logLines).toContain("[ci] local battery: secrets");
-        })
-      )
     );
   });
 

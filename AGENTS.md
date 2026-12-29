@@ -221,7 +221,7 @@ the agent 1Password lane take precedence; a dialog never replaces those routes.
   where the code needs it by one `// decision: <slug>` line naming that
   file. Directives
   keep their exact tokens with a one-line reason. The oxlint rule
-  `beep/no-comments` (`bun run lint:oxlint`) enforces it; `.oxlintrc.json`
+  `beep/no-comments` (`bun run lint:oxlint`) enforces it; `oxlint.config.ts`
   lists the packages that still hold old comments.
 - In `packages/**/test/**/*.{ts,tsx}`, import package source through
   `@beep/*` aliases instead of relative paths into any workspace `src/`;

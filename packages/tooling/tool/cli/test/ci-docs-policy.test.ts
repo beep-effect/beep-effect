@@ -1,5 +1,4 @@
 import { Git } from "@beep/git/Git";
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import {
   CI_LANE_DESCRIPTORS,
   CI_RELEVANCE_LANE_VALUES,
@@ -17,6 +16,7 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
@@ -160,7 +160,7 @@ const SYNTHETIC_BASENAMES = [
   "Cargo.toml",
 ];
 
-const globOptions = GlobPatternOptions.make({ dot: true });
+const globOptions = { dot: true };
 
 type RootTaskObligation = {
   readonly task: string;
@@ -186,20 +186,16 @@ const rootTaskObligations = Effect.fnUntraced(function* (repoRoot: string, docsP
         const excludeSources = A.filter(sources, Str.startsWith("!"));
         const includeSources = A.filter(sources, (source) => !Str.startsWith("!")(source));
         // A docs-classified path never sits under a code root, so those includes cannot match.
-        const includes = yield* Effect.forEach(
+        const includes = A.map(
           A.filter(includeSources, (source) => !CODE_ROOT_GLOB.test(source)),
-          (source) => GlobPattern.compile(source, globOptions),
-          { concurrency: 1 }
+          (source) => Glob.make(source, globOptions)
         );
-        const excludes = yield* Effect.forEach(
-          excludeSources,
-          (source) => GlobPattern.compile(Str.slice(1)(source), globOptions),
-          { concurrency: 1 }
-        );
+        const excludes = A.map(excludeSources, (source) => Glob.make(Str.slice(1)(source), globOptions));
         const docsHit = A.findFirst(
           docsPaths,
           (candidate) =>
-            A.some(includes, (glob) => glob.matches(candidate)) && !A.some(excludes, (glob) => glob.matches(candidate))
+            A.some(includes, (glob) => Glob.match(glob, candidate)) &&
+            !A.some(excludes, (glob) => Glob.match(glob, candidate))
         );
         return {
           task: Str.slice(ROOT_TASK_PREFIX.length)(key),
@@ -333,8 +329,7 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
       assert.include(runs, "bun run beep ci lane docs-policy");
       const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (row) => row.id === "docs-policy"));
       assert.strictEqual(descriptor.contextName, "Docs Policy");
-      // Repo Sanity keeps the merge-blocking documentation checks; Docs Policy is advisory.
-      assert.isFalse(descriptor.required);
+      assert.isTrue(descriptor.required);
     })
   );
 

@@ -39,7 +39,7 @@ import {
   TaskScriptRule,
   taskScriptRules,
 } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -208,9 +208,7 @@ describe("canonical package scripts schemas", () => {
     for (const kind of ["library", "tool", "ecosystem"] as const)
       expect(scaffoldPackageScripts(kind, [])["beep:check"], kind).toBe(served);
     expect(scaffoldPackageScripts("app", [])["beep:check"]).toBe(DECLARATION_CHECK_COMMAND);
-    expect(A.map(ownSourceCheckOverrides, (row) => row.manifest)).toEqual([
-      "packages/foundation/modeling/markdown/package.json",
-    ]);
+    expect(ownSourceCheckOverrides).toEqual([]);
     const override = { manifest: "packages/a/package.json", reason: "the check program adds scripts" };
     expect(A.map([override, { ...override, reason: "" }], S.is(OwnSourceCheckOverride))).toEqual([true, false]);
   });

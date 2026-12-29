@@ -1,9 +1,9 @@
-import { fcRuns } from "@beep/fc-runs";
 import { RegistryVocab } from "@beep/identity/internal/generated/Registry.data";
 import { SafePnLocal, SafePnPrefix } from "@beep/identity/PnLocal";
 import { CurieFromIri, view } from "@beep/identity/Registry";
 import { Namespace, RegistryShard, RegistryTable, TermLocal } from "@beep/identity/Term";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

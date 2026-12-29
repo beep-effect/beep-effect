@@ -12,6 +12,6 @@ import type * as Layer from "effect/Layer";
  * It reads the real checkout, so it needs the host's `FileSystem` and `Path`
  * rather than a virtual volume. Naming the layer once here keeps a single
  * platform provenance point for the whole integration directory; the unit
- * suites stay on `@beep/memfs`.
+ * suites stay on `@beep/test-runner/MemoryFileSystem`.
  */
 export const nodeHost: Layer.Layer<NodeServices.NodeServices> = NodeServices.layer;

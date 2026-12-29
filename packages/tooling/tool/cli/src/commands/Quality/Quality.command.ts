@@ -37,7 +37,6 @@ import * as S from "effect/Schema";
 import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { GITHUB_CHECK_MODE_VALUES } from "../../internal/repo-run/RepoRun.proofs.ts";
-import { checkPackageReferencesBuilt } from "../Gate/CheckProbe.ts";
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
 import { qualityFallowCommand } from "./FallowQuality.command.ts";
 import {
@@ -54,12 +53,6 @@ import {
 } from "./internal/GithubChecks.ts";
 import { runPackageVerifyCli } from "./internal/PackageVerify.ts";
 import { testTsgoPrograms } from "./internal/TestTsgoPrograms.ts";
-import {
-  renderTurboConfigProofReport,
-  renderTurboConfigProofReportJson,
-  runTurboConfigProof,
-  TurboConfigProofOptions,
-} from "./internal/TurboConfigProof.ts";
 import { QualityScriptCommandError } from "./Quality.errors.ts";
 import {
   activeOsvIgnoreIdsForTesting as activeOsvIgnoreIdsForTestingImpl,
@@ -67,14 +60,12 @@ import {
   selectOsvPackageOverrideIdsForAudit,
 } from "./Quality.osv-ignore.ts";
 import {
-  detectQualityProfile,
   detectQualityProfileForTesting as detectQualityProfileForTestingImpl,
   provideQualityConcurrency,
   qualityConcurrencyPlan,
   qualityProfileConfigForTesting as qualityProfileConfigForTestingImpl,
 } from "./Quality.plan.ts";
-import { printQualityProfileConfig, printQualityProfileDetection } from "./Quality.render.ts";
-import { GithubCheckFailurePolicy, GithubCheckMode, QualityHardwareProfile } from "./Quality.schemas.ts";
+import { GithubCheckFailurePolicy, GithubCheckMode } from "./Quality.schemas.ts";
 import { runQualityTaskGithubCheckLaneWaves, runQualityTaskStreamingStepGroup } from "./Tasks.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -517,7 +508,6 @@ const tokenHeaderThroughGitConfigEnv = Effect.map(
 const isShallowClone = (repoRoot: string) =>
   collectSuccessfulOutput(
     // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
     QualityTaskStep.make({
       label: "git:shallow",
       command: "git",
@@ -529,7 +519,6 @@ const isShallowClone = (repoRoot: string) =>
 const resolvedOriginMainSha = (repoRoot: string) =>
   collectOutput(
     // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
     QualityTaskStep.make({
       label: "git:origin-main",
       command: "git",
@@ -551,7 +540,6 @@ const fetchOriginMain = Effect.fn("QualityScriptCommands.fetchOriginMain")(funct
   const gitFetch = (label: string, args: ReadonlyArray<string>) =>
     runStep(
       // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-      // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
       QualityTaskStep.make({ label, command: "git", args, cwd: repoRoot, ...auth })
     ).pipe(Effect.retry({ schedule: attempts }));
   if (shallow) {
@@ -850,7 +838,6 @@ const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function*
 > {
   const mergeBase = yield* collectSuccessfulOutput(
     // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
     QualityTaskStep.make({
       label: "secrets:merge-base",
       command: "git",
@@ -1848,7 +1835,6 @@ export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDoc
     const { fs, path, repoRoot } = yield* qualityFileContext();
     const result = yield* collectOutput(
       // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-      // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
       QualityTaskStep.make({
         label: "lint:jsdoc-module-tags:git-ls-files",
         command: "git",
@@ -1988,14 +1974,6 @@ const testTsgoPackageCommand = Command.make(
   ({ args }) => runQualityProgram(runTestTsgoPackageTask(args as ReadonlyArray<string>))
 ).pipe(Command.withDescription("Run one package-owned tsgo test task for the aggregate lane"));
 
-const checkProbeCommand = Command.make("check-probe", {}, () =>
-  Effect.flatMap(Path.Path, (path) => checkPackageReferencesBuilt(path.resolve(process.cwd())))
-).pipe(
-  Command.withDescription(
-    "Fail with one line, before any compiler, when a project this package references has no built declarations; run from the package directory"
-  )
-);
-
 const tsgoSmokeCommand = Command.make("tsgo-smoke", {}, () => runQualityProgram(runTsgoSmokeCheck())).pipe(
   Command.withDescription("Smoke test the repo tsgo Effect diagnostics")
 );
@@ -2003,64 +1981,6 @@ const tsgoSmokeCommand = Command.make("tsgo-smoke", {}, () => runQualityProgram(
 const jsdocModuleTagsCommand = Command.make("jsdoc-module-tags", {}, () =>
   runQualityProgram(runJSDocModuleTagsCheck())
 ).pipe(Command.withDescription("Check for the retired @module, @example and @remarks tags"));
-
-const turboConfigProofCommand = Command.make(
-  "turbo-config-proof",
-  {
-    base: Flag.String("base").pipe(
-      Flag.withDefault("origin/main"),
-      Flag.withDescription("Base git ref for Turbo affected query proof")
-    ),
-    head: Flag.String("head").pipe(Flag.withDefault("HEAD"), Flag.withDescription("Head git ref for proof")),
-    selector: Flag.ChoiceWithValue("selector", [
-      ["affected", "affected"],
-      ["filter-range", "filter-range"],
-    ]).pipe(
-      Flag.withDefault("affected"),
-      Flag.withDescription("Dry-run selector: affected for CI shape, filter-range for deterministic base/head probes")
-    ),
-    json: Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDescription("Print the proof report as JSON")),
-    taskArgs: Argument.String("task").pipe(
-      Argument.variadic,
-      Argument.withDescription("Optional Turbo tasks to prove; defaults to lint check test doctest")
-    ),
-  },
-  ({ base, head, json, selector, taskArgs }) =>
-    runQualityProgram(
-      findRepoRoot().pipe(
-        QualityScriptCommandError.mapError("Failed to locate repository root."),
-        Effect.flatMap((repoRoot) =>
-          runTurboConfigProof(
-            repoRoot,
-            TurboConfigProofOptions.make({
-              base,
-              head,
-              selector,
-              tasks: variadicStrings(taskArgs),
-            })
-          ).pipe(
-            Effect.mapError((error) =>
-              QualityScriptCommandError.new(error, error.message, {
-                command: "bun run beep quality turbo-config-proof",
-                exitCode: 1,
-              })
-            )
-          )
-        ),
-        Effect.flatMap((report) =>
-          (json ? renderTurboConfigProofReportJson(report) : Effect.succeed(renderTurboConfigProofReport(report))).pipe(
-            Effect.mapError((error) =>
-              QualityScriptCommandError.new(error, error.message, {
-                command: "bun run beep quality turbo-config-proof",
-                exitCode: 1,
-              })
-            ),
-            Effect.flatMap(Console.log)
-          )
-        )
-      )
-    )
-).pipe(Command.withDescription("Summarize Turbo affected and dry-run task-input blast radius"));
 
 const packageVerifyCommand = Command.make(
   "package-verify",
@@ -2095,41 +2015,6 @@ const catalogUsageCommand = Command.make("catalog-usage", {}, () =>
   )
 ).pipe(Command.withDescription("Fail when a root catalog entry or root override has no consumer"));
 
-const qualityProfileDetectCommand = Command.make(
-  "detect",
-  {
-    json: Flag.Boolean("json").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Print the detected profile as JSON")
-    ),
-  },
-  ({ json }) => runQualityProgram(printQualityProfileDetection(detectQualityProfile(), json))
-).pipe(Command.withDescription("Detect the local quality hardware profile"));
-
-const qualityProfileConfigCommand = Command.make(
-  "config",
-  {
-    json: Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDescription("Print the profile config as JSON")),
-    profile: Argument.Literals("profile", QualityHardwareProfile.literals).pipe(
-      Argument.withDescription("Quality hardware profile to inspect")
-    ),
-  },
-  ({ json, profile }) => runQualityProgram(printQualityProfileConfig(qualityProfileConfigForTesting(profile), json))
-).pipe(Command.withDescription("Print quality scheduling settings for a hardware profile"));
-
-const qualityProfileCommand = Command.make("profile", {}, () =>
-  printLines([
-    "Quality profile commands:",
-    "- bun run beep quality profile detect",
-    "- bun run beep quality profile config current",
-    "- bun run beep quality profile config workstation",
-    "- bun run beep quality profile config ci",
-  ])
-).pipe(
-  Command.withDescription("Inspect quality scheduling hardware profiles"),
-  Command.withSubcommands([qualityProfileDetectCommand, qualityProfileConfigCommand])
-);
-
 /**
  * Quality command group for repo operational checks.
  *
@@ -2156,8 +2041,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality test-tsgo",
     "- bun run beep quality tsgo-smoke",
     "- bun run beep quality jsdoc-module-tags",
-    "- bun run beep quality turbo-config-proof --base origin/main --head HEAD",
-    "- bun run beep quality profile detect",
     "- bun run beep quality package-verify @beep/repo-cli",
     "- bun run beep quality catalog-usage",
     "- bun run beep quality fallow audit --advisory",
@@ -2171,11 +2054,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     testTsgoCommand,
     testTsgoPackageCommand,
     tsgoSmokeCommand,
-    checkProbeCommand,
     jsdocModuleTagsCommand,
-
-    turboConfigProofCommand,
-    qualityProfileCommand,
     packageVerifyCommand,
     catalogUsageCommand,
     qualityFallowCommand,

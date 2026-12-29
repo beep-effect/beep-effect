@@ -42,21 +42,15 @@ Unit tests stay outside `test/integration`; package integration tests live under
 
 MIT
 
-The runner uses the public Effect Vitest API. `@beep/test-utils/Vitest` re-exports
-this same runner and its error classes. This package has no runtime dependency on
-identity, schema, utils or test-utils, allowing foundation tests to adopt it.
+The runner, property helpers and memory filesystem share one package. Foundation tests can use them without a workspace dependency cycle. Import the filesystem from `@beep/test-runner/MemoryFileSystem` and property settings from `@beep/test-runner/FastCheckRuns`.
 
 `@beep/test-runner/test/Vitest` is a source-only controlled-clock seam. Its exact
-published export and the `test/*` wildcard are blocked. Historical error schema
-identifiers remain pinned to their original test-utils namespace for compatibility.
+published export and the `test/*` wildcard are blocked.
 
 ## Contributor boundaries
 
-- This bootstrap package must not depend on identity, schema, utils or test-utils,
-  including through its tests. `Vitest.errors.ts` reads its schema identifiers, IRIs
-  and CURIEs from `src/internal/generated/RegistryTerms.ts`, the projection of the
-  `vitest` registry shard that `bun run beep identity registry --write` generates.
-  Never edit that module by hand, write an identity literal in its place or import a
-  composer: a composer import would create a cycle.
-- Test-utils compatibility exports must reference the same runner and error
-  constructors. Do not duplicate runtime instances or error classes.
+- This package must not depend on another workspace package, including through its tests:
+  the foundation packages test with it.
+- `src/internal/generated/RegistryTerms.ts` is written by
+  `bun run beep identity registry --write`. Never edit it by hand, and never import an
+  identity composer in its place.

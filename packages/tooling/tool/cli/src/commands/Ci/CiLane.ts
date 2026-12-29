@@ -52,11 +52,7 @@ import * as Semaphore from "effect/Semaphore";
 import { assertCacheRuntimeKeyUnspecified, cacheRuntimeStep } from "../Cache/Cache.runtime.step.ts";
 import { provideQualityConcurrency } from "../Quality/Quality.plan.ts";
 import { QualityCheckConcurrency } from "../Quality/Quality.schemas.ts";
-import {
-  QualityTaskStep,
-  runQualityTaskStreamingLaneGroup,
-  runQualityTaskStreamingStepGroup,
-} from "../Quality/Tasks.ts";
+import { QualityTaskStep, runQualityTaskStreamingStepGroup } from "../Quality/Tasks.ts";
 import { CiCommandError, CiLanePartitionError, reportCiCommandError } from "./Ci.errors.ts";
 import { ciCoveragePlan, ciCoverageTestArgs, runCiCoverageComparison, runCiCoveragePartition } from "./CiCoverage.ts";
 import { CI_LANE_DEFAULT_BASE, resolveCiLaneBase } from "./CiEventBase.ts";
@@ -101,7 +97,6 @@ import type {
   CiCoverageArtifactPlan,
   QualityTaskConfigurationError,
   QualityTaskGroupFailed,
-  QualityTaskLaneInput,
 } from "../Quality/Tasks.ts";
 import type { CiLanePartition, PartitionedCiLane } from "./CiLanePartitions.ts";
 import type { PropertySweepPackage } from "./CiPropertySweep.ts";
@@ -217,8 +212,6 @@ export type CiLaneReplay = typeof CiLaneReplay.Type;
 
 export { CI_LANE_ID_VALUES, CiLaneId } from "./CiLaneId.ts";
 
-const isCiLaneId = S.is(CiLaneId);
-
 const CiWorkflow = LiteralKit(["check", "heavy"]).pipe(
   $I.annoteSchema("CiWorkflow", { description: "The workflow that produces a declared CI lane context." })
 );
@@ -301,15 +294,6 @@ const PARTITION_PLAN_FLAGS = ["--plan-partitions", "--planned-partitions"] as co
 // decision: ci-lane-context-promotion
 export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
-    id: "pr-size",
-    contextName: "PR Size Label",
-    required: false,
-    laneClass: "ci-native",
-    replay: "none",
-    flags: [],
-    notes: "CLI-owned label diff; same-repository PR only.",
-  }),
-  CiLaneDescriptor.make({
     id: "lint",
     contextName: "Lint",
     required: true,
@@ -321,7 +305,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     id: "lint-policy",
     workflow: "heavy",
     contextName: "Heavy / Lint Policy",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS],
@@ -341,7 +325,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "docs-policy",
     contextName: "Docs Policy",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [],
@@ -382,7 +366,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     id: "coverage",
     workflow: "check",
     contextName: "Heavy / Coverage Regression",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS, "--compare-only", "--coverage-input"],
@@ -411,7 +395,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "fallow",
     contextName: "Fallow Advisory Envelopes",
-    required: false,
+    required: true,
     laneClass: "workflow-gated",
     replay: "exact",
     flags: ["--base", "--validate-envelopes"],
@@ -422,7 +406,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     id: "build",
     workflow: "heavy",
     contextName: "Heavy / Build",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS],
@@ -480,12 +464,12 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "property",
     contextName: "Property Laws",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: ["--affected", "--base", "--summarize", "--runs", "--seed", "--filter", "--shard", "--sweep-slice"],
     notes:
-      "Added by one-round-loop P1 (D3): schema property laws at a 400-run PR floor via BEEP_FC_NUM_RUNS, pinned to a fixed BEEP_FC_SEED so local and CI test identical inputs (one-round determinism; nightly rotates seeds); lands non-required, flips to required at P4 after a stable green history. Hosted CI runs it as five slices under one aggregate context: the two Vitest shards of @beep/repo-cli (--filter @beep/repo-cli --shard 1/2 and 2/2), packages/foundation without its UI system, that UI system with drivers, the other tooling packages and apps, and every other package; --filter takes comma-separated Turbo filters, and without --filter and --shard the lane runs everything. The nightly runs everything too, one --sweep-slice per hosted job.",
+      "Added by one-round-loop P1 (D3): schema property laws at a 400-run PR floor via BEEP_FC_NUM_RUNS, pinned to a fixed BEEP_FC_SEED so local and CI test identical inputs (one-round determinism; nightly rotates seeds). Hosted CI runs it as five slices under one aggregate context: the two Vitest shards of @beep/repo-cli (--filter @beep/repo-cli --shard 1/2 and 2/2), packages/foundation without its UI system, that UI system with drivers, the other tooling packages and apps, and every other package; --filter takes comma-separated Turbo filters, and without --filter and --shard the lane runs everything. The nightly runs everything too, one --sweep-slice per hosted job.",
   }),
 ];
 
@@ -669,9 +653,7 @@ const githubActionsCheckConcurrency = (): number =>
 
 const qualityCheckConcurrencyArg = (): string =>
   `--concurrency=${pipe(
-    // biome-ignore lint/suspicious/noUndeclaredEnvVars: Declared in turbo.json global.passThroughEnv, which Biome cannot read. Owner: @beep/repo-cli. Exit: Biome reads turbo global.* declarations, or the name joins allowedEnvVars (#1855).
     decodeUnknownQualityCheckConcurrencyOption(Bun.env.BEEP_QUALITY_CHECK_CONCURRENCY),
-    // biome-ignore lint/suspicious/noUndeclaredEnvVars: Declared in turbo.json global.passThroughEnv, which Biome cannot read. Owner: @beep/repo-cli. Exit: Biome reads turbo global.* declarations, or the name joins allowedEnvVars (#1855).
     O.getOrElse(() => (Bun.env.GITHUB_ACTIONS === "true" ? githubActionsCheckConcurrency() : LOCAL_CHECK_CONCURRENCY))
   )}`;
 
@@ -2765,69 +2747,6 @@ export const ciLaneCommand = Command.make(
 );
 
 /**
- * The lanes `beep ci local` runs when no `--lanes` selection is given.
- *
- * **Example** (Count the default battery)
- *
- * ```ts
- * import { CI_LOCAL_DEFAULT_LANES } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(CI_LOCAL_DEFAULT_LANES.includes("coverage")) // true
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const CI_LOCAL_DEFAULT_LANES: ReadonlyArray<CiLaneId> = [
-  "commitlint",
-  "repo-sanity",
-  "lint-policy",
-  "lint",
-  "check",
-  "codegen",
-  "secrets",
-  "sast",
-  "security",
-  "build",
-  "test-unit",
-  "test-integration",
-  "property",
-  "doctest",
-  "coverage",
-  "fallow",
-];
-
-const CI_LOCAL_FAST_SKIPS: ReadonlyArray<CiLaneId> = ["coverage", "test-integration"];
-
-type CiLocalOptions = {
-  readonly affected: boolean;
-  readonly base: string;
-  readonly fast: boolean;
-  readonly lanes: O.Option<string>;
-};
-
-const parseCiLocalLaneSelection = Effect.fn("CiLane.parseCiLocalLaneSelection")(function* (
-  options: CiLocalOptions
-): Effect.fn.Return<ReadonlyArray<CiLaneId>, CiCommandError> {
-  const requested = yield* O.match(options.lanes, {
-    onNone: () => Effect.succeed(CI_LOCAL_DEFAULT_LANES),
-    onSome: Effect.fnUntraced(function* (rawLanes) {
-      const entries = pipe(Str.split(rawLanes, ","), A.map(Str.trim), A.filter(Str.isNonEmpty), A.dedupe);
-      const invalid = A.filter(entries, (entry) => !isCiLaneId(entry));
-      if (A.isReadonlyArrayNonEmpty(invalid)) {
-        return yield* CiCommandError.make({
-          message: `Unknown lane id(s): ${A.join(invalid, ", ")}. Valid ids: ${A.join(CI_LANE_ID_VALUES, ", ")}.`,
-        });
-      }
-
-      return A.filter(entries, isCiLaneId);
-    }),
-  });
-
-  return options.fast ? A.filter(requested, (laneId) => !A.contains(CI_LOCAL_FAST_SKIPS, laneId)) : requested;
-});
-
-/**
  * **Example** (Configure a CI lane)
  *
  * ```ts
@@ -2849,7 +2768,7 @@ export class CiLocalStepPlan extends S.Opaque<CiLocalStepPlan, { readonly brand:
     base: S.String,
   }).pipe(
     $I.annoteSchema("CiLocalStepPlan", {
-      description: "Resolved shape for planning the local battery's lane dispatch steps.",
+      description: "Resolved shape for planning the GitHub check lane dispatch steps.",
     })
   )
 ) {}
@@ -2882,14 +2801,6 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
 /**
  * Build the `beep ci lane <id>` dispatch step for one lane.
  *
- * **Details**
- *
- * This is the single source of the argv every local replay of a hosted lane
- * runs — the local CI battery and Yeet's pre-push proof both dispatch through
- * it, so neither can drift into a cousin root command that only approximates
- * the hosted body (ship-velocity B1). Callers own the label because failure
- * attribution keys on it.
- *
  * **Example** (Dispatch the affected check lane)
  *
  * ```ts
@@ -2902,7 +2813,7 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
  * @param repoRoot - Repository root used as the subprocess working directory.
  * @param label - Lane label used for failure attribution.
  * @param laneId - CI lane to dispatch.
- * @param plan - Resolved local battery shape.
+ * @param plan - Resolved lane options.
  * @returns The planned `beep ci lane` dispatch step.
  * @category constructors
  * @since 0.0.0
@@ -2920,158 +2831,3 @@ export const ciLaneDispatchStep: {
       cwd: repoRoot,
     })
 );
-
-/**
- * Build the local battery step plan. Exposed for focused unit tests.
- *
- * **Example** (Configure a CI lane)
- *
- * ```ts
- * import { CiLocalStepPlan, ciLocalStepsForTesting } from "@beep/repo-cli/commands/Ci"
- * import * as A from "effect/Array"
- *
- * const steps = ciLocalStepsForTesting(
- *   "/repo",
- *   ["fallow"],
- *   CiLocalStepPlan.make({ affected: false, base: "origin/main" })
- * )
- * console.log(A.map(steps, (step) => step.label))
- * ```
- *
- * @param repoRoot - Repository root used as every subprocess working directory.
- * @param selection - Lanes to run, in order.
- * @param plan - Resolved local battery shape.
- * @returns One `beep ci lane` dispatch step per selected lane.
- * @category testing
- * @since 0.0.0
- */
-export const ciLocalStepsForTesting: {
-  (repoRoot: string, selection: ReadonlyArray<CiLaneId>, plan: CiLocalStepPlan): ReadonlyArray<QualityTaskStep>;
-  (selection: ReadonlyArray<CiLaneId>, plan: CiLocalStepPlan): (repoRoot: string) => ReadonlyArray<QualityTaskStep>;
-} = dual(
-  3,
-  (repoRoot: string, selection: ReadonlyArray<CiLaneId>, plan: CiLocalStepPlan): ReadonlyArray<QualityTaskStep> =>
-    A.map(selection, (laneId) => ciLaneDispatchStep(repoRoot, `ci:local:${laneId}`, laneId, plan))
-);
-
-/**
- * Pair selected local-CI lane ids with their executable steps and known input digests.
- *
- * **Details**
- *
- * Local CI currently has no executor-issued Turbo task hash at planning time,
- * so each lane records an explicitly absent digest rather than substituting a
- * proof-tree hash.
- *
- * **Example** (Pair a local CI lane with its step)
- *
- * ```ts
- * import { CiLocalStepPlan, ciLocalLaneInputsForTesting, ciLocalStepsForTesting } from "@beep/repo-cli/commands/Ci"
- * import type { CiLaneId } from "@beep/repo-cli/commands/Ci"
- *
- * const selection: ReadonlyArray<CiLaneId> = ["check"]
- * const plan = CiLocalStepPlan.make({ affected: false, base: "origin/main" })
- * const inputs = ciLocalLaneInputsForTesting(selection, ciLocalStepsForTesting("/repo", selection, plan))
- * console.log(inputs[0]?.[0]) // "check"
- * ```
- *
- * @param selection - Stable selected local-CI lane ids.
- * @param steps - Executable steps created for the same ordered selection.
- * @returns Ordered lane inputs with absent executor digests.
- * @category utilities
- * @since 0.0.0
- */
-export const ciLocalLaneInputsForTesting: {
-  (selection: ReadonlyArray<CiLaneId>, steps: ReadonlyArray<QualityTaskStep>): ReadonlyArray<QualityTaskLaneInput>;
-  (steps: ReadonlyArray<QualityTaskStep>): (selection: ReadonlyArray<CiLaneId>) => ReadonlyArray<QualityTaskLaneInput>;
-} = dual(2, (selection: ReadonlyArray<CiLaneId>, steps: ReadonlyArray<QualityTaskStep>) =>
-  A.map(A.zip(selection, steps), ([laneId, step]) => [laneId, step, O.none()])
-);
-
-/**
- * Run the faithful local CI battery: every locally-runnable check.yml lane.
- *
- * **Details**
- *
- * Every Turbo-backed lane replays with `--summarize`, as check.yml dispatches it, so the local argv
- * stays identical to the hosted one; it writes only gitignored `.turbo/runs/*.json` receipts.
- *
- * **Example** (Configure a CI lane)
- *
- * ```ts
- * import { runCiLocal } from "@beep/repo-cli/commands/Ci"
- * import * as Effect from "effect/Effect"
- * import * as O from "effect/Option"
- *
- * const program = runCiLocal({
- *   affected: true,
- *   base: "origin/main",
- *   fast: true,
- *   lanes: O.none()
- * })
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param options - Local battery options (lane selection, fast preset, shape).
- * @returns Effect that fails when any selected lane's verdict is red.
- * @category use-cases
- * @since 0.0.0
- */
-export const runCiLocal = Effect.fn("CiLane.runCiLocal")(function* (
-  options: CiLocalOptions
-): Effect.fn.Return<void, CiCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed, CiLaneEnvironment> {
-  const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
-  const selection = yield* parseCiLocalLaneSelection(options);
-  const steps = ciLocalStepsForTesting(
-    repoRoot,
-    selection,
-    CiLocalStepPlan.make({ affected: options.affected, base: options.base })
-  );
-
-  yield* Console.log(`[ci] local battery: ${A.join(selection, ", ")}`);
-  yield* Console.log("[ci] CI-only (not replayed): pr-size, dependency-review — see beep ci lane --list");
-  yield* Console.log("[ci] approximate replays: secrets, security (hosted CI runs pinned images/actions)");
-
-  yield* runQualityTaskStreamingLaneGroup("ci:local", ciLocalLaneInputsForTesting(selection, steps));
-});
-
-/**
- * `beep ci local` command: replay the locally-runnable CI battery.
- *
- * **Example** (Configure a CI lane)
- *
- * ```ts
- * import { ciLocalCommand } from "@beep/repo-cli/commands/Ci"
- * import * as Command from "effect/cli/Command";
- * import * as Effect from "effect/Effect"
- *
- * const run = Command.run(ciLocalCommand, { version: "0.0.0" })
- * console.log(Effect.isEffect(run)) // true
- * ```
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export const ciLocalCommand = Command.make(
-  "local",
-  {
-    affected: Flag.Boolean("affected").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Replay CI's pull-request --affected shape instead of full runs")
-    ),
-    base: Flag.String("base").pipe(
-      Flag.withDefault("origin/main"),
-      Flag.withDescription("Base git ref for affected/fallow/commitlint shapes")
-    ),
-    fast: Flag.Boolean("fast").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Skip the slow lanes: coverage, test-integration")
-    ),
-    lanes: Flag.String("lanes").pipe(
-      Flag.withDescription("Comma-separated lane ids to run (default: the full battery)"),
-      Flag.optional
-    ),
-  },
-  ({ affected, base, fast, lanes }) =>
-    runCiLocal({ affected, base, fast, lanes }).pipe(Effect.catchTag("CiCommandError", reportCiCommandError))
-).pipe(Command.withDescription("Run the locally-runnable CI battery from the same lane definitions as hosted CI"));

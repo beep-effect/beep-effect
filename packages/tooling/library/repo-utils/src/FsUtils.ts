@@ -8,19 +8,18 @@
  * @since 0.0.0
  */
 
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { $RepoUtilsId } from "@beep/identity/packages";
 import { A, thunkFalse } from "@beep/utils";
 import * as O from "@beep/utils/Option";
-import { DescendOptions } from "@beep/walker/Descend";
-import { compileAndExpand } from "@beep/walker/Expand";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { flow, pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as PathFilter from "effect/PathFilter";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { DomainError, NoSuchFileError } from "./errors/index.ts";
@@ -57,12 +56,6 @@ export class GlobOptions extends S.Opaque<GlobOptions, { readonly brand: unique 
     dot: S.optionalKey(S.Boolean).annotateKey({
       description: "Include dotfiles and dot-directories in glob results when true.",
     }),
-    followSymlinks: S.optionalKey(S.Boolean).annotateKey({
-      description: "Descend into symlinked directories, with a per-branch cycle guard, when true.",
-    }),
-    onStatError: DescendOptions.fields.onStatError.annotateKey({
-      description: "Skip stat errors by default; fail preserves non-NotFound failures with their cause.",
-    }),
     ignore: S.optionalKey(S.Union([S.String, S.Array(S.String)])).annotateKey({
       description: "One or more glob patterns excluded from the search.",
     }),
@@ -73,32 +66,15 @@ export class GlobOptions extends S.Opaque<GlobOptions, { readonly brand: unique 
   )
 ) {}
 
-const ignoreDialect = GlobPatternOptions.make({ dot: true });
-
-const prunableIgnore = /^\*\*\/([^/*?[\]{}()!+@\\]+)\/\*\*$/;
-
-const pruneFromIgnores: (ignores: ReadonlyArray<string>) => ReadonlyArray<string> = flow(
-  A.flatMap(
-    flow(
-      Str.match(prunableIgnore),
-      O.flatMapNullishOr((match) => match[1]),
-      O.toArray
-    )
-  ),
-  A.dedupe
-);
-
 const normalizeSource: (source: string) => string = flow(Str.replace(/\/{2,}/g, "/"), Str.replace(/^(?:\.\/)+/, ""));
 
 const isExclusion = Str.startsWith("!");
 
-const compileIgnores = Effect.fnUntraced(function* (ignores: ReadonlyArray<string>) {
-  const sources = A.flatMap(ignores, (ignore) => {
+const compileIgnores = (ignores: ReadonlyArray<string>) =>
+  A.map(ignores, (ignore) => {
     const base = Str.replace(/\/+$/, "")(normalizeSource(ignore));
-    return [base, `${base}/**`];
+    return Glob.make(`${base}/**`, { dot: true });
   });
-  return yield* Effect.forEach(sources, (source) => GlobPattern.compile(source, ignoreDialect), { concurrency: 1 });
-});
 
 type WalkAnchor = {
   readonly cwd: string;
@@ -107,8 +83,8 @@ type WalkAnchor = {
 };
 
 type IgnoreSets = {
-  readonly relative: ReadonlyArray<GlobPattern>;
-  readonly absolute: ReadonlyArray<GlobPattern>;
+  readonly relative: ReadonlyArray<Glob.Glob>;
+  readonly absolute: ReadonlyArray<Glob.Glob>;
 };
 
 const leadingClimb: (source: string) => string = flow(
@@ -122,18 +98,12 @@ const anchorOf = (path: Path.Path, cwd: string, source: string): WalkAnchor => {
   return { cwd: path.resolve(cwd, prefix), prefix, pattern: Str.slice(prefix.length)(source) };
 };
 
-const compileIgnoreSets = Effect.fnUntraced(function* (path: Path.Path, ignores: ReadonlyArray<string>) {
-  const relative = yield* compileIgnores(A.filter(ignores, (ignore) => !path.isAbsolute(ignore)));
-  const absolute = yield* compileIgnores(A.filter(ignores, path.isAbsolute));
-  return { relative, absolute } satisfies IgnoreSets;
-});
-
 const isIgnored = (path: Path.Path, ignores: IgnoreSets, anchor: WalkAnchor, match: string): boolean => {
   const reported = path.isAbsolute(anchor.prefix) ? match : `${anchor.prefix}${match}`;
   const absolute = path.resolve(anchor.cwd, match);
   return (
-    A.some(ignores.relative, (ignore) => ignore.matches(reported)) ||
-    A.some(ignores.absolute, (ignore) => ignore.matches(absolute))
+    A.some(ignores.relative, (ignore) => Glob.match(ignore, reported)) ||
+    A.some(ignores.absolute, (ignore) => Glob.match(ignore, absolute))
   );
 };
 
@@ -189,24 +159,11 @@ export interface FsUtilsShape {
    *
    * **Details**
    *
-   * Each pattern compiles under the `@beep/glob` minimatch dialect and expands
-   * with the `@beep/walker` descent over the provided `FileSystem`. A leading
-   * `./` and repeated slashes are dropped, a leading-`!` pattern excludes what
-   * it names, a pattern that starts with `../` walks from the directory it
-   * climbs to and keeps the climb in its results, and an absolute pattern
-   * yields absolute paths. Ignore patterns exclude a match and everything below
-   * it; an absolute ignore is matched against the absolute path. Ignore
-   * patterns match dot segments too. An ignore made of one plain directory name
-   * between two globstar segments keeps the walk out of every directory with
-   * that name; no other directory is pruned, so `node_modules` and `.git` are
-   * walked unless an ignore names them. Results are deduplicated and sorted, and
-   * symlinked directories are entered only under `followSymlinks`.
-   *
-   * **Gotchas**
-   *
-   * A relative pattern fails with `DomainError` when `cwd` is missing or not a
-   * directory, as does an unreadable directory the walk must enter or a walk
-   * deeper than 256 levels. A symlink to a file matches like the file.
+   * Effect expands each pattern relative to its root. A leading `!` excludes
+   * matches. Ignore patterns also exclude descendants. A leading `../`
+   * remains in relative results. Absolute patterns yield absolute paths.
+   * Files are deduplicated and sorted. Recursive globs skip directory links
+   * and unreadable subdirectories. A missing working directory fails.
    *
    * @since 0.0.0
    */
@@ -306,25 +263,34 @@ export const FsUtilsLive: Layer.Layer<FsUtils, never, FileSystem.FileSystem | Pa
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const platform = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
 
     const globFiles: FsUtilsShape["globFiles"] = Effect.fn("FsUtils.globFiles")(
       function* (pattern, options = {}) {
         const cwd = path.resolve(options.cwd ?? ".");
         const { includes, ignores } = splitPatterns(pattern, options.ignore);
-        const ignoreSets = yield* compileIgnoreSets(path, ignores);
-        const expandSettings = {
-          glob: { dot: options.dot ?? false },
-          prune: pruneFromIgnores(A.filter(ignores, (ignore) => !path.isAbsolute(ignore))),
-          followSymlinks: options.followSymlinks ?? false,
-          onUnreadable: "fail" as const,
-          onStatError: options.onStatError ?? "skip",
+        const ignoreSets = {
+          relative: compileIgnores(A.filter(ignores, (ignore) => !path.isAbsolute(ignore))),
+          absolute: compileIgnores(A.filter(ignores, path.isAbsolute)),
         };
+        const prune = A.map(
+          A.filter(ignores, (ignore) => Str.startsWith("**/")(ignore)),
+          (ignore) => `!${ignore}`
+        );
         if (A.some(includes, (include) => !path.isAbsolute(include))) yield* requireDirectory(fs, cwd);
 
         const expandOne = Effect.fnUntraced(function* (source: string) {
           const anchor = anchorOf(path, cwd, source);
-          const matches = yield* compileAndExpand(anchor.pattern, { ...expandSettings, cwd: anchor.cwd });
+          const filter = PathFilter.select([anchor.pattern, ...prune], { dot: options.dot ?? false });
+          const entries = yield* fs.glob(filter, { root: anchor.cwd });
+          const matches = yield* Effect.filter(
+            entries,
+            (entry) =>
+              fs.stat(path.resolve(anchor.cwd, entry)).pipe(
+                Effect.map((info) => info.type === "File"),
+                Effect.orElseSucceed(() => false)
+              ),
+            { concurrency: 8 }
+          );
           return pipe(
             matches,
             A.filter((match) => !isIgnored(path, ignoreSets, anchor, match)),
@@ -332,8 +298,8 @@ export const FsUtilsLive: Layer.Layer<FsUtils, never, FileSystem.FileSystem | Pa
           );
         });
 
-        const pipe1 = yield* Effect.forEach(includes, expandOne, { concurrency: 1 }).pipe(Effect.provide(platform));
-        const matched = A.flatten(pipe1);
+        const matchesByPattern = yield* Effect.forEach(includes, expandOne, { concurrency: 1 });
+        const matched = A.flatten(matchesByPattern);
         const resolved = options.absolute === true ? A.map(matched, (match) => path.resolve(cwd, match)) : matched;
         return pipe(resolved, A.dedupe, A.sort(Order.String));
       },

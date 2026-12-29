@@ -1788,11 +1788,6 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
   });
 
   describe("identity-registry lint in a trimmed checkout", { concurrent: false }, () => {
-    const declare = Effect.fnUntraced(function* (declaration: unknown) {
-      const fs = yield* FileSystem.FileSystem;
-      yield* fs.makeDirectory("ledgers", { recursive: true });
-      yield* fs.writeFileString("ledgers/checkout-prune.jsonc", `${encodeJson(declaration)}\n`);
-    });
     const lintOutcome = Effect.gen(function* () {
       const exit = yield* Effect.exit(runLintCommand(["identity-registry"]));
       const logLines = yield* TestConsole.logLines;
@@ -1807,22 +1802,18 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
       A.some(lines, (line) => Str.startsWith(`@beep/${slug} [orphan-registration]`)(line));
 
     it.effect(
-      "skips and counts a registration whose declared workspace is gone, and one of a product leaf the fixture never had",
+      "skips a registration for an absent product leaf",
       () =>
         Effect.andThen(
           temporaryWorkingDirectory,
           Effect.gen(function* () {
-            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget", "retired-widget", "hubspot"] });
-            yield* declare({
-              version: 1,
-              prune: [{ path: "packages/retired-widget", why: "not shipped", packageName: "@beep/retired-widget" }],
-            });
+            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget", "hubspot"] });
 
             const outcome = yield* lintOutcome;
 
             expect(outcome.passed).toBe(true);
             expect(outcome.logLines).toContain(
-              "[lint:identity-registry] skipped 2 registration row(s) whose workspace is pruned from this checkout: workspace @beep/hubspot, workspace @beep/retired-widget"
+              "[lint:identity-registry] skipped 1 registration row(s) whose workspace is pruned from this checkout: workspace @beep/hubspot"
             );
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
@@ -1830,7 +1821,7 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
     );
 
     it.effect(
-      "still reports an ownerless registration nobody declared, or one a keep entry carves out",
+      "reports missing owners except absent product leaves",
       () =>
         Effect.andThen(
           temporaryWorkingDirectory,
@@ -1838,76 +1829,13 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             yield* writeWorkspaceFixture({
               registrySlugs: ["identity", "widget", "retired-widget", "typo-widget", "hubspot"],
             });
-            yield* declare({
-              version: 1,
-              prune: [{ path: "packages/retired-widget", why: "not shipped", packageName: "@beep/retired-widget" }],
-              keep: [
-                { path: "packages/retired-widget", why: "the keep wins" },
-                { path: "packages/drivers/hubspot", why: "this checkout keeps hubspot", packageName: "@beep/hubspot" },
-              ],
-            });
 
             const outcome = yield* lintOutcome;
 
             expect(outcome.passed).toBe(false);
             expect(orphanReported(outcome.errorLines, "retired-widget")).toBe(true);
             expect(orphanReported(outcome.errorLines, "typo-widget")).toBe(true);
-            // A missing product leaf under a keep entry fails like any missing workspace.
-            expect(orphanReported(outcome.errorLines, "hubspot")).toBe(true);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "skips an owned workspace's registration although its directory remains, and only while it is owned",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            // The checkout replaced @beep/replaced with its own package in the same directory.
-            yield* writeWorkspaceFixture({
-              registrySlugs: ["identity", "widget", "own", "replaced"],
-              extraPackages: ["widget", "own"],
-            });
-            yield* fs.makeDirectory("packages/replaced/src", { recursive: true });
-
-            const strict = yield* lintOutcome;
-            expect(strict.passed).toBe(false);
-            expect(orphanReported(strict.errorLines, "replaced")).toBe(true);
-
-            yield* declare({
-              version: 1,
-              owned: [{ path: "packages/replaced", why: "replaced by this checkout", packageName: "@beep/replaced" }],
-            });
-            const owned = yield* lintOutcome;
-            expect(owned.passed).toBe(true);
-            expect(owned.logLines).toContain(
-              "[lint:identity-registry] skipped 1 registration row(s) whose workspace is pruned from this checkout: workspace @beep/replaced"
-            );
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "reads the declaration only for an ownerless row, and fails on an invalid one instead of reading it as empty",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* declare({ version: 1, prunes: [] });
-            // A clean registry has nothing to judge, so it never reads the declaration.
-            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget"] });
-            const clean = yield* lintOutcome;
-            expect(clean.passed).toBe(true);
-
-            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget", "retired-widget"] });
-            const invalid = yield* lintOutcome;
-            expect(invalid.passed).toBe(false);
-            // The invalid declaration fails the read; the orphan is not reported as if nothing were declared.
-            expect(orphanReported(invalid.errorLines, "retired-widget")).toBe(false);
+            expect(orphanReported(outcome.errorLines, "hubspot")).toBe(false);
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       LINT_TIMEOUT

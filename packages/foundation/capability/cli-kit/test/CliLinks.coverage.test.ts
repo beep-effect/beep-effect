@@ -1,6 +1,6 @@
 import { ambientLinksLayer, CliLinks } from "@beep/cli-kit/CliLinks";
-import { MemoryFileSystem } from "@beep/memfs";
 import { CurrentRuntimeEnv } from "@beep/runtime-env";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as ConfigProvider from "effect/ConfigProvider";

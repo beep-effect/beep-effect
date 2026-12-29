@@ -33,7 +33,6 @@
   "dependencies": {
     "@beep/hubspot": "workspace:^",
     "@beep/identity": "workspace:^",
-    "@beep/repo-configs": "workspace:^",
     "@beep/sanity": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/ui": "workspace:^",
@@ -61,7 +60,6 @@
     "@beep/alchemy-vercel": "workspace:^",
     "@beep/repo-utils": "workspace:^",
     "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@effect/vitest": "catalog:",
     "@mdx-js/loader": "catalog:",
     "@tailwindcss/postcss": "catalog:",

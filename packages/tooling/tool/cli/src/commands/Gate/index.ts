@@ -14,18 +14,7 @@ export * from "./Gate.command.ts";
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./GateBaseline.ts";
-/**
- * @category use-cases
- * @since 0.0.0
- */
 export * from "./GateCheck.ts";
-/**
- * The gate history queries: a subject's runs and one item's series.
- *
- * @since 0.0.0
- */
-export * from "./GateHistoryQuery.ts";
 /**
  * Gate run history on the task path.
  *

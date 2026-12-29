@@ -147,6 +147,8 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
   `tsrs -p tsconfig.json --emitDeclarationOnly --checkerCostCache source.tsrs-cost-cache`
   (see [Compiler performance defaults](#compiler-performance-defaults)); the
   cost cache does not disturb the build's incremental state.
+- `ownSourceCheckOverrides` (same file) keeps the no-emit check first for a
+  declaration-only package whose check program is wider than its build program.
 - Every other package with a `check` (the bundler apps, the no-emit apps
   whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
   old graph through its own `turbo.json`: `tasks.check.dependsOn` lists
@@ -465,7 +467,7 @@ On 2026-11-05, isolated fixtures were checked with both installed compilers:
 Only `preferNamespaceImport` was enabled in the fixture profile, with
 `namespaceImportPackages: ["effect"]` and Effect errors included in the exit
 code. The same fixtures were checked with the import law of that day, a scanner
-that also read JSDoc and Markdown. The oxlint rules in `.oxlintrc.json` have since
+that also read JSDoc and Markdown. The oxlint rules in `oxlint.config.ts` have since
 replaced it for code.
 
 | Fixture | Compiler diagnostic | Existing import law |
@@ -495,6 +497,18 @@ an 8-vCPU runner, a 19 GiB cgroup and 20 to 25 minutes per PR. A bump that adds 
 update the complete root severity map and the copied profiles, keep the
 declared-off ledger explicit, remove retired plugin options, and run the full
 check graph as the census.
+
+## New compiler option values
+
+`beep tsconfig-sync` decodes every tsconfig it reads through
+the CLI project schema, whose `target`, `module`, `moduleResolution`,
+`jsx`, `newLine`, `moduleDetection`, `lib` and `ignoreDeprecations` fields are
+closed vocabularies in
+`packages/tooling/tool/cli/src/commands/Gate/Tsconfig.ts`. Before a
+tsconfig adopts a value a TypeScript bump introduces (a new `target`, an
+`esnext.*` lib), add it to the matching literal set in the same PR. Otherwise
+the sync, and with it `create-package` and the cheap gates, fails with
+`Failed to parse JSONC in "<file>"` naming the field.
 
 ## What still needs TS6
 

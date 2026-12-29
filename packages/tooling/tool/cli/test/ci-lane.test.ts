@@ -14,12 +14,11 @@ import {
   ciLaneCommand,
   ciLaneDefaultPlacementLinesForTesting,
   ciLaneDefaultPlacements,
+  ciLaneDispatchStep,
   ciLanePartitionArgsForTesting,
   ciLanePartitionStepForTesting,
   ciLaneStartOrder,
   ciLaneStepsForTesting,
-  ciLocalLaneInputsForTesting,
-  ciLocalStepsForTesting,
   ciOperationalPatterns,
   DOCS_POLICY_ROOT_TASKS,
   isFullPropertySweep,
@@ -356,7 +355,7 @@ describe("CI lane descriptors", () => {
   it("enumerates every check.yml lane exactly once", () => {
     const ids = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id);
     expect(A.length(A.dedupe(ids))).toBe(A.length(ids));
-    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(19);
+    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(18);
   });
 
   it("retires the standalone Effect diagnostics lane", () => {
@@ -384,7 +383,7 @@ describe("CI lane descriptors", () => {
       );
       expect(requiredContexts).toEqual(
         pipe(
-          withChecksBehindGate(snapshot.requiredStatusChecks),
+          withChecksBehindGate(snapshot.requiredStatusChecks, []),
           A.filter((context) => context !== GATE_CHECK),
           A.sort(Order.String)
         )
@@ -406,7 +405,7 @@ describe("CI lane descriptors", () => {
       A.map((descriptor) => descriptor.id),
       A.sort(Order.String)
     );
-    expect(residue).toEqual(["dependency-review", "pr-size"]);
+    expect(residue).toEqual(["dependency-review"]);
   });
 });
 
@@ -1628,7 +1627,7 @@ describe("ciLaneStepsForTesting", () => {
   it("replays the lint-policy lane locally with the hosted pull-request shape", () => {
     const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main" });
     const fullPlan = CiLocalStepPlan.make({ ...prPlan, affected: false });
-    expect([...firstOf(ciLocalStepsForTesting(REPO_ROOT, ["lint-policy"], prPlan)).args]).toEqual([
+    expect([...ciLaneDispatchStep(REPO_ROOT, "replay", "lint-policy", prPlan).args]).toEqual([
       "run",
       "beep",
       "ci",
@@ -1639,7 +1638,7 @@ describe("ciLaneStepsForTesting", () => {
       "origin/main",
       "--summarize",
     ]);
-    expect([...firstOf(ciLocalStepsForTesting(REPO_ROOT, ["lint-policy"], fullPlan)).args]).toEqual([
+    expect([...ciLaneDispatchStep(REPO_ROOT, "replay", "lint-policy", fullPlan).args]).toEqual([
       "run",
       "beep",
       "ci",
@@ -2129,7 +2128,6 @@ const fallowCiLayer = (probe: FallowLaneProbe, failingTask?: string, released = 
     ChildProcessSpawner.ChildProcessSpawner,
     // Own double (D-14): exits held on a latch with an in-flight count (the Fallow sub-lane concurrency
     // probe).
-    // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double (D-14), reason above
     ChildProcessSpawner.make((command) => {
       if (!ChildProcess.isStandardCommand(command)) {
         return Effect.die("the Fallow lane test never spawns a piped command");
@@ -2212,11 +2210,11 @@ it.layer(fallowCiLayer(failingFallowProbe, "fallow:health:check"), { timeout: "1
   }
 );
 
-describe("ciLocalStepsForTesting", () => {
+describe("ciLaneDispatchStep", () => {
   const branchPlan = CiLocalStepPlan.make({ affected: false, base: "origin/main" });
 
   it("dispatches each lane through beep ci lane", () => {
-    const step = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["fallow"], branchPlan));
+    const step = ciLaneDispatchStep(REPO_ROOT, "replay", "fallow", branchPlan);
     expect([...step.args]).toEqual([
       "run",
       "beep",
@@ -2227,21 +2225,6 @@ describe("ciLocalStepsForTesting", () => {
       "origin/main",
       "--validate-envelopes",
     ]);
-  });
-
-  it("pairs inner-lane ids with steps and honest absent executor digests", () => {
-    const selection = ["fallow"] as const;
-    const steps = ciLocalStepsForTesting(REPO_ROOT, selection, branchPlan);
-    const inputs = ciLocalLaneInputsForTesting(selection, steps);
-
-    expect(inputs).toHaveLength(1);
-    expect(inputs[0]?.[0]).toBe("fallow");
-    expect(inputs[0]?.[1]).toBe(steps[0]);
-    {
-      const optionUnderTest = inputs[0]?.[2];
-      assertDefined(optionUnderTest);
-      assertNone(optionUnderTest);
-    }
   });
 
   // TTC ruling 58: a lane whose descriptor accepts --summarize replays it locally,
@@ -2256,7 +2239,7 @@ describe("ciLocalStepsForTesting", () => {
     const missingFor = (plan: CiLocalStepPlan) =>
       A.filter(
         summarizing,
-        (laneId) => !A.contains(firstOf(ciLocalStepsForTesting(REPO_ROOT, [laneId], plan)).args, "--summarize")
+        (laneId) => !A.contains(ciLaneDispatchStep(REPO_ROOT, "replay", laneId, plan).args, "--summarize")
       );
     expect(summarizing).toContain("lint");
     expect(missingFor(branchPlan)).toEqual([]);
@@ -2264,13 +2247,13 @@ describe("ciLocalStepsForTesting", () => {
   });
 
   it("keeps --summarize on turbo-backed lanes even without the affected shape", () => {
-    const check = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["check"], branchPlan));
+    const check = ciLaneDispatchStep(REPO_ROOT, "replay", "check", branchPlan);
     expect([...check.args]).toEqual(["run", "beep", "ci", "lane", "check", "--summarize"]);
   });
 
   it("forwards the affected shape to turbo-backed lanes", () => {
     const affectedPlan = CiLocalStepPlan.make({ ...branchPlan, affected: true });
-    const lint = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["lint"], affectedPlan));
+    const lint = ciLaneDispatchStep(REPO_ROOT, "replay", "lint", affectedPlan);
     expect([...lint.args]).toEqual([
       "run",
       "beep",
@@ -2285,7 +2268,7 @@ describe("ciLocalStepsForTesting", () => {
   });
 
   it("replays fallow with envelope validation locally", () => {
-    const fallow = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["fallow"], branchPlan));
+    const fallow = ciLaneDispatchStep(REPO_ROOT, "replay", "fallow", branchPlan);
     expect([...fallow.args]).toEqual([
       "run",
       "beep",
@@ -2724,26 +2707,21 @@ describe("the unfiltered property lane's second step", () => {
     );
   });
 
-  const addSplitPackages = Effect.fnUntraced(function* (markdownScript: "test" | "test:property") {
+  const addCli = Effect.fnUntraced(function* () {
     const fs = yield* FileSystem.FileSystem;
-    for (const [name, script] of [
-      ["repo-cli", "test:property"],
-      ["markdown", markdownScript],
-    ] as const) {
-      yield* fs.makeDirectory(`packages/${name}/test`, { recursive: true });
-      yield* fs.writeFileString(
-        `packages/${name}/package.json`,
-        `{ "name": "@beep/${name}", "version": "0.0.0", "private": true, "scripts": { "${script}": "x" } }`
-      );
-      yield* fs.writeFileString(`packages/${name}/test/law.test.ts`, "it.effect.prop(x);");
-    }
+    yield* fs.makeDirectory("packages/repo-cli/test", { recursive: true });
+    yield* fs.writeFileString(
+      "packages/repo-cli/package.json",
+      '{"name":"@beep/repo-cli","version":"0.0.0","private":true,"scripts":{"test:property":"x"}}'
+    );
+    yield* fs.writeFileString("packages/repo-cli/test/law.test.ts", "it.effect.prop(x);");
   });
 
   it.layer(PartitionLaneLayer, { timeout: "60 seconds" })("in slices", (it) => {
     it.effect("runs a cli slice as one Vitest shard at every run and the sweep's seed", () =>
       withSweepRepo({ firstExit: 0, secondExit: 1, receipt: false }, (commands) =>
         Effect.gen(function* () {
-          yield* addSplitPackages("test:property");
+          yield* addCli();
           yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "cli-2" }));
           const logged = yield* commands;
           expect(logged).toHaveLength(1);
@@ -2757,7 +2735,7 @@ describe("the unfiltered property lane's second step", () => {
     it.effect("runs a rest slice's packages through test alone when none has a property script", () =>
       withSweepRepo({ firstExit: 1, secondExit: 0, receipt: true }, (commands) =>
         Effect.gen(function* () {
-          yield* addSplitPackages("test:property");
+          yield* addCli();
           yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "rest-1" }));
           const logged = yield* commands;
           const lines = yield* TestConsole.logLines;
@@ -2771,45 +2749,26 @@ describe("the unfiltered property lane's second step", () => {
       )
     );
 
-    it.effect("runs a deep slice at a quarter of the runs, from its own seed", () =>
-      withSweepRepo({ firstExit: 0, secondExit: 0, receipt: false }, (commands) =>
+    it.effect("reports the replay command when the first CLI shard fails", () =>
+      withSweepRepo({ firstExit: 1, secondExit: 0, receipt: false }, () =>
         Effect.gen(function* () {
-          yield* addSplitPackages("test");
+          yield* addCli();
           const error = yield* Effect.flip(
-            runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "deep-2" }))
+            runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "cli-1" }))
           );
-          expect(error.message).toBe("The property sweep did not execute every expected file.");
-          const logged = yield* commands;
-          expect(logged).toHaveLength(1);
-          expect(Str.startsWith("1073741901/250 ")(firstOf(logged))).toBe(true);
-          expect(Str.endsWith(" --filter=@beep/markdown")(firstOf(logged))).toBe(true);
+          expect(error._tag).toBe("QualityTaskGroupFailed");
+          const lines = yield* TestConsole.logLines;
+          expect(A.map(lines, (line) => `${line}`)).toContain(
+            `[property-sweep] test:property red; replay with: bun run beep ci lane property --runs 1000 --seed 77 --filter @beep/repo-cli --shard 1/3`
+          );
         })
       )
     );
 
-    for (const [sweepSlice, replay] of [
-      ["cli-1", "--runs 1000 --seed 77 --filter @beep/repo-cli --shard 1/3"],
-      ["deep-1", "--runs 250 --seed 77 --filter @beep/markdown"],
-    ] as const) {
-      it.effect(`is red when ${sweepSlice}'s property scripts are, and prints that slice's own replay command`, () =>
-        withSweepRepo({ firstExit: 1, secondExit: 0, receipt: false }, () =>
-          Effect.gen(function* () {
-            yield* addSplitPackages("test:property");
-            const error = yield* Effect.flip(runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice })));
-            expect(error._tag).toBe("QualityTaskGroupFailed");
-            const lines = yield* TestConsole.logLines;
-            expect(A.map(lines, (line) => `${line}`)).toContain(
-              `[property-sweep] test:property red; replay with: bun run beep ci lane property ${replay}`
-            );
-          })
-        )
-      );
-    }
-
     it.effect("refuses a slice of another lane, of a narrowed lane, or of runs and a seed no generator takes", () =>
       withSweepRepo({ firstExit: 0, secondExit: 0, receipt: true }, () =>
         Effect.gen(function* () {
-          yield* addSplitPackages("test:property");
+          yield* addCli();
           const slice = CiLaneRunOptions.make({ ...nightly, sweepSlice: "rest-1" });
           for (const [laneId, options] of [
             ["check", slice],
@@ -2837,7 +2796,7 @@ describe("the unfiltered property lane's second step", () => {
       it.effect("takes the slice the nightly job names", () =>
         withSweepRepo({ firstExit: 0, secondExit: 1, receipt: false }, (commands) =>
           Effect.gen(function* () {
-            yield* addSplitPackages("test:property");
+            yield* addCli();
             yield* Command.runWith(ciLaneCommand, { version: "0.0.0" })([
               "property",
               "--base",

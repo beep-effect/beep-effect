@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { PdfTools, UndecodableStream } from "@beep/pdf-tools";
 import {
   CRITIC_CLAUDE_LIMITS,
@@ -45,7 +44,8 @@ import {
 } from "@beep/repo-cli/commands/Drawings";
 import { Sha256Hex } from "@beep/schema";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect } from "@effect/vitest";
 import { assertExitFailure, assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -835,7 +835,6 @@ const fakeSeatHandle = (command: ChildProcess.StandardCommand) =>
   );
 
 // Own double (D-14): never-ending streams whose piece split is asserted.
-// biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double (D-14), reason above
 const fakeSeats = ChildProcessSpawner.make((command) =>
   ChildProcess.isStandardCommand(command)
     ? Effect.sync(() => {

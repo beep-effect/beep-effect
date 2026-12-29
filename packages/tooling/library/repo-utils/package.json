@@ -57,22 +57,16 @@
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
   },
   "dependencies": {
-    "@beep/glob": "workspace:^",
     "@beep/identity": "workspace:^",
-    "@beep/markdown": "workspace:^",
-    "@beep/package-json": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
-    "@beep/walker": "workspace:^",
     "@biomejs/biome": "catalog:",
     "@effect/platform-node": "catalog:",
     "effect": "catalog:",
     "ts-morph": "catalog:"
   },
   "devDependencies": {
-    "@beep/memfs": "workspace:^",
     "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"

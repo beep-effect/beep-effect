@@ -1,6 +1,6 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { linkReferences } from "@beep/repo-cli/commands/Worktree";
-import { provideScopedLayer } from "@beep/test-utils";
+import { provideScopedLayer } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import * as Config from "effect/Config";

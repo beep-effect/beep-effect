@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * The `decode*TextWith` helpers parse text with the `@beep/yaml` and `effect/encoding/Toml`
+ * The `decode*TextWith` helpers parse text with the `effect/encoding/Yaml` and `effect/encoding/Toml`
  * engines, the one parser each format has in this repo, and decode
  * the parsed value into a target schema; a parse failure surfaces as the same
  * `SchemaError` a schema codec would raise. Workflow files, docker-compose
@@ -13,9 +13,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Yaml } from "@beep/yaml/Yaml";
+
 import * as Effect from "effect/Effect";
+import * as Jsonc from "effect/encoding/Jsonc";
 import * as Toml from "effect/encoding/Toml";
+import * as Yaml from "effect/encoding/Yaml";
 import * as S from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 
@@ -29,7 +31,7 @@ const invalidInput =
     );
 
 const parseYamlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
-  Yaml.parse(text).pipe(Effect.mapError(invalidInput("YAML")));
+  Effect.fromResult(Yaml.parse(text)).pipe(Effect.mapError(invalidInput("YAML")));
 
 const parseTomlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
   Effect.fromResult(Toml.parse(text)).pipe(Effect.mapError(invalidInput("TOML")));
@@ -39,7 +41,7 @@ const parseTomlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
  *
  * **Details**
  *
- * Parses with `@beep/yaml`, then runs `decode` on the parsed value.
+ * Parses with `effect/encoding/Yaml`, then runs `decode` on the parsed value.
  * Malformed YAML fails with a `SchemaError` whose message starts with
  * `Invalid YAML input`. Pass a module-scoped `S.decodeUnknownEffect(Target)`.
  *
@@ -93,3 +95,32 @@ export const decodeTomlTextWith =
   <A, E, R>(decode: (input: unknown) => Effect.Effect<A, E, R>) =>
   (text: string): Effect.Effect<A, E | S.SchemaError, R> =>
     Effect.flatMap(parseTomlText(text), decode);
+
+/**
+ * Decode a JSONC document with comments and trailing commas. Syntax errors
+ * carry the location without retaining the source text.
+ *
+ * **Example** (Decode a configuration)
+ *
+ * ```ts
+ * import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
+ * import * as Effect from "effect/Effect"
+ * import * as S from "effect/Schema"
+ *
+ * const decode = decodeJsoncText(S.Struct({ enabled: S.Boolean }))
+ * console.log(Effect.runSync(decode('{"enabled": true,}')).enabled) // true
+ * ```
+ *
+ * @param schema - Schema for the parsed document.
+ * @returns A decoder for JSONC text.
+ * @category constructors
+ * @since 0.0.0
+ */
+export const decodeJsoncText = <Schema extends S.Top>(schema: Schema) => {
+  const decode = S.decodeUnknownEffect(schema);
+  return (text: string) =>
+    Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })).pipe(
+      Effect.mapError(invalidInput("JSONC")),
+      Effect.flatMap(decode)
+    );
+};

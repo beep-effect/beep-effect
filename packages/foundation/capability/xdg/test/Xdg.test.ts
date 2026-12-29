@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { Xdg, XdgEnvError, XdgPaths, XdgPlatform } from "@beep/xdg";
 import { assert, describe, it } from "@effect/vitest";
 import { assertExitFailure, assertTrue } from "@effect/vitest/utils";

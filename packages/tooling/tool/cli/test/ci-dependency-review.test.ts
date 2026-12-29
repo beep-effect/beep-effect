@@ -27,7 +27,7 @@ import {
   renderDependencyReview,
   runDependencyReview,
 } from "@beep/repo-cli/commands/Ci";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -320,9 +320,6 @@ const RecordedGithub = Layer.effect(
     return GithubPolicyClient.of({
       read: Effect.fn("RecordedGithub.read")(() =>
         Effect.fail(CiCommandError.make({ message: "read is not used by dependency review" }))
-      ),
-      write: Effect.fn("RecordedGithub.write")(() =>
-        Effect.fail(CiCommandError.make({ message: "write is not used by dependency review" }))
       ),
       request: respond,
     });

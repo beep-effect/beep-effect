@@ -13,7 +13,7 @@ import {
 } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { DerivationEvidence, PackageScriptsPolicy } from "@beep/repo-cli-kit/package-scripts/PackageScriptsPolicy";
 import { FsUtilsLive, jsonStringifyPretty } from "@beep/repo-utils";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";

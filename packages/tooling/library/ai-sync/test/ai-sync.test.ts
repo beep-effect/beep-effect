@@ -19,9 +19,9 @@ import {
   validateRepoSafetyPolicy,
 } from "@beep/ai-sync";
 import { renderGeneratedSchemas } from "@beep/ai-sync/generator";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodeServices } from "@effect/platform-node";
 import { assert, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";

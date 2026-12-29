@@ -11,12 +11,7 @@
 
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
-import { GlobSet } from "@beep/glob/GlobSet";
-import {
-  isCheckoutSubjectPruned,
-  loadCheckoutInventoryWith,
-  workspaceSubject,
-} from "@beep/repo-cli-kit/CheckoutSubject";
+import { loadCheckoutInventoryWith } from "@beep/repo-cli-kit/CheckoutSubject";
 import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
 import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
@@ -32,9 +27,9 @@ import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as PathFilter from "effect/PathFilter";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Struct from "effect/Struct";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
@@ -73,13 +68,20 @@ const collectWorkspacePackageJsonFiles = Effect.fn("CatalogUsage.collectWorkspac
 ) {
   const git = yield* Git;
   const patterns = yield* WorkspacePatterns.read(repoRoot);
-  const workspaceManifests = yield* GlobSet.compile(A.map(patterns, packageJsonGlobForWorkspacePattern));
+  if (!A.every(patterns, WorkspacePatterns.isBounded)) {
+    return yield* CatalogUsageError.make({
+      message: "Failed to list workspace package manifests: glob expansion limit exceeded.",
+    });
+  }
+  const includes = A.filter(patterns, (pattern) => !Str.startsWith("!")(pattern));
+  const excludes = A.filter(patterns, Str.startsWith("!"));
+  const workspaceManifests = PathFilter.select(A.map([...includes, ...excludes], packageJsonGlobForWorkspacePattern));
   const tracked = yield* git.lsFiles(repoRoot, { pathspec: gitTrackedPackageJsonPathspecs });
 
   return pipe(
     tracked,
     A.map((entry) => entry.path),
-    A.filter((file) => file !== "package.json" && workspaceManifests.matches(file)),
+    A.filter((file) => file !== "package.json" && PathFilter.match(workspaceManifests, file)._tag === "Include"),
     A.dedupe,
     A.sort(Order.String)
   );
@@ -118,17 +120,11 @@ const catalogProtocol = "catalog:";
 const nulSeparator = "\u0000";
 const templateCatalogReferencePattern = /["']?((?:@[\w.-]+\/)?[\w.-]+)["']?\s*:\s*["']catalog:([\w.-]*)["']/g;
 
-const parseRootManifest = manifestParser(["catalog", "overrides"]);
+const parseRootManifest = manifestParser(["catalog", "catalogs", "overrides"]);
 const decodeRootCatalogs = S.decodeUnknownEffect(CatalogUsageRootManifest);
 /**
  * Read the root `package.json` text's `catalog`, named `catalogs` and
  * `overrides`.
- *
- * **Details**
- *
- * The manifest reads through `LenientManifest`; Bun's named `catalogs` map is
- * not a field the kit models, so it is taken from `rest`. Strict JSON only:
- * JSONC text fails.
  *
  * **Example** (Read the default catalog)
  *
@@ -154,7 +150,7 @@ export const readRootCatalogs = Effect.fn("CatalogUsage.readRootCatalogs")(funct
   return yield* decodeRootCatalogs(
     O.getSomesStruct({
       catalog: O.fromUndefinedOr(root.catalog),
-      catalogs: O.flatMap(O.fromUndefinedOr(root.rest), R.get("catalogs")),
+      catalogs: O.fromUndefinedOr(root.catalogs),
       overrides: O.fromUndefinedOr(root.overrides),
     })
   ).pipe(CatalogUsageError.mapError("Failed to parse the root package.json.", "package.json"));
@@ -447,13 +443,8 @@ const prunedLockfileManifests = Effect.fn("CatalogUsage.prunedLockfileManifests"
   const inventory = yield* loadCheckoutInventoryWith(repoRoot, productLeaves, workspaces).pipe(
     CatalogUsageError.mapError("Failed to read the checkout inventory.")
   );
-  const owned = A.filterMap(inventory.declaration.owned, (entry) =>
-    entry.packageName !== undefined && isCheckoutSubjectPruned(inventory, workspaceSubject(entry.packageName))
-      ? Result.succeed(entry.path)
-      : Result.failVoid
-  );
   return A.getSomes(
-    A.map(A.dedupe([...HashMap.values(inventory.prunedWorkspaces), ...owned]), (directory) =>
+    A.map(A.dedupe(HashMap.values(inventory.prunedWorkspaces)), (directory) =>
       O.map(R.get(lockfile.workspaces, directory), (importer) =>
         CatalogUsageManifest.make({ file: `bun.lock#${directory}`, ...importer })
       )
@@ -527,8 +518,7 @@ const readCatalogUsageSnapshot = Effect.fn("CatalogUsage.readCatalogUsageSnapsho
  * An aliased lockfile install answers to both its alias and its real package
  * name. The lockfile still records a pruned workspace's declared dependencies
  * under its last-known directory until it is regenerated, and those records
- * stand in for the pruned workspace's manifest; a workspace the checkout owns
- * replaced upstream's content, so upstream's record covers it too. A record of
+ * stand in for the pruned workspace's manifest. A record of
  * an undeclared missing workspace is not read.
  *
  * **Example** (Provide the live source)

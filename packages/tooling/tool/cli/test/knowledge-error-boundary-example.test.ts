@@ -1,5 +1,4 @@
-import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
-import { MarkdownFence } from "@beep/markdown/MarkdownFence";
+import { flattenNodes, markdownBlocks } from "@beep/repo-cli/test/SharedInternals";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import * as BunServices from "@effect/platform-bun/BunServices";
@@ -21,14 +20,12 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
       const repoRoot = yield* findRepoRoot();
       const sourcePath = "docs/standards/errors.md";
       const markdown = yield* fs.readFileString(path.join(repoRoot, sourcePath));
-      const document = yield* MarkdownDocument.parse(markdown);
-      const fences = A.filter(MarkdownFence.fences(document), (fence) =>
-        Str.includes("const handler = Effect.fn")(fence.body)
-      );
+      const blocks = A.filter(flattenNodes(markdownBlocks(markdown)), (node) => node.type === "code");
+      const fences = A.filter(blocks, (fence) => Str.includes("const handler = Effect.fn")(fence.value));
       expect(fences).toHaveLength(1);
       const fence = A.getUnsafe(fences, 0);
       const expanded = pipe(
-        fence.body,
+        fence.value,
         Str.replace(
           "declare const service:",
           'class UntranslatedActionError extends S.TaggedError<UntranslatedActionError, { readonly brand: unique symbol }>()("UntranslatedActionError", {}) {}\ndeclare const service:'
@@ -62,7 +59,7 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
       );
       yield* Effect.forEach(
         [
-          { name: "current", body: fence.body, expectedExit: 0 },
+          { name: "current", body: fence.value, expectedExit: 0 },
           { name: "expanded-open-control", body: openControl, expectedExit: 0 },
           { name: "expanded-closed", body: expanded, expectedExit: 2 },
         ],
@@ -79,7 +76,7 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
             { cwd: repoRoot, stdin: "ignore", stdout: "inherit", stderr: "inherit" }
           );
           const exitCode = yield* child.exitCode;
-          expect(exitCode, `${sourcePath}:${fence.line} ${testCase.name}`).toBe(testCase.expectedExit);
+          expect(exitCode, `${sourcePath}:${fence.position?.start.line} ${testCase.name}`).toBe(testCase.expectedExit);
         }),
         { discard: true, concurrency: 1 }
       );
@@ -94,16 +91,14 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
       const repoRoot = yield* findRepoRoot();
       const sourcePath = "docs/standards/errors.md";
       const markdown = yield* fs.readFileString(path.join(repoRoot, sourcePath));
-      const document = yield* MarkdownDocument.parse(markdown);
-      const fences = A.filter(MarkdownFence.fences(document), (fence) =>
-        Str.includes("const handleSpecificErrors =")(fence.body)
-      );
+      const blocks = A.filter(flattenNodes(markdownBlocks(markdown)), (node) => node.type === "code");
+      const fences = A.filter(blocks, (fence) => Str.includes("const handleSpecificErrors =")(fence.value));
       expect(fences).toHaveLength(1);
       const fence = A.getUnsafe(fences, 0);
       const stubbed = Str.replace(
         /^declare (const complexOperation:.*);$/m,
         '$1 = () => Effect.fail({ _tag: "ValidationError", field: "fixture" });'
-      )(fence.body);
+      )(fence.value);
       expect(Str.includes('field: "fixture"')(stubbed)).toBe(true);
       const scratchRoot = path.join(repoRoot, ".beep");
       yield* fs.makeDirectory(scratchRoot, { recursive: true });
@@ -136,7 +131,7 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
         stderr: "inherit",
       });
       const exitCode = yield* child.exitCode;
-      expect(exitCode, `${sourcePath}:${fence.line}`).toBe(0);
+      expect(exitCode, `${sourcePath}:${fence.position?.start.line}`).toBe(0);
     })
   );
 });

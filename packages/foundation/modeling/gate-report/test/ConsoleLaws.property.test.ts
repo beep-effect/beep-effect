@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { verdictWord } from "@beep/gate-report/Classify";
 import {
   ConsoleBudget,
@@ -11,6 +10,7 @@ import { ConsoleInput, dispatch } from "@beep/gate-report/Dispatch";
 import { formatDuration } from "@beep/gate-report/Format";
 import { GateReport } from "@beep/gate-report/GateReport";
 import { fitDocument, projectLines } from "@beep/gate-report/PlainText";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

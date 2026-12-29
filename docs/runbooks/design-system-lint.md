@@ -43,6 +43,7 @@ There are no contracts, no allow-lists, and no `eslint-disable` or
 | --- | --- |
 | `**/*.tsx`, `**/*.jsx`, `apps/**/*.ts`, `packages/foundation/ui-system/**/*.ts`, `packages/*/ui/**/*.ts` | `no-raw-colors` and `no-arbitrary-values` run with `scanAllStrings: true`: every string literal is a class site, so lookup tables, variant maps, and theme objects are checked too. |
 | `packages/foundation/ui-system/ui/src/themes/**/*.ts` | `scanAllStrings` is off again. These are MUI theme objects whose `transitions.create([...])` arguments are CSS property names, not classes. Recognized class sites are still checked. |
+| `apps/oip-web/src/next/models/**/*.ts` | `scanAllStrings` is off. This is the schema of the Next.js config, whose Lightning CSS feature names are option values, not classes. Recognized class sites are still checked. |
 | `packages/foundation/ui-system/ui/src/components/**` | `no-restyle` and `require-static-classes` are off, so components can style themselves and call their own variant factories. Raw colors, arbitrary values, inline styles, and unknown classes are still errors. |
 
 Build output and generated code are ignored (`dist`, `build`, `.next`,

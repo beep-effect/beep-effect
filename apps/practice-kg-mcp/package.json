@@ -40,7 +40,6 @@
     "@beep/identity": "workspace:^",
     "@beep/law-practice-server": "workspace:^",
     "@beep/mcpb-kit": "workspace:^",
-    "@beep/observability": "workspace:^",
     "@beep/pglite": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
@@ -50,9 +49,8 @@
   },
   "devDependencies": {
     "@beep/mcp-kit": "workspace:^",
-    "@beep/memfs": "workspace:^",
+    "@beep/observability": "workspace:^",
     "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:"
   }

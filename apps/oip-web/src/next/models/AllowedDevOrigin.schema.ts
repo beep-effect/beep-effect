@@ -1,0 +1,62 @@
+/**
+ * A module containing the AllowedDevOrigin schema for Next.js configuration.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+import { $OipWebId } from "@beep/identity/packages";
+import * as S from "effect/Schema";
+
+const $I = $OipWebId.create("next/models/AllowedDevOrigin.schema");
+
+const allowedDevOriginPattern =
+  /^(?:\*\.)?(?:localhost|[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)$/;
+
+/**
+ * **Example** (Decode wildcard dev origin)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect";
+ * import * as S from "effect/Schema"
+ * import { AllowedDevOrigin } from "@/next"
+ * const program = S.decodeUnknownEffect(AllowedDevOrigin)("*.local-origin.dev")
+ * console.log(Effect.runPromise(program))
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const AllowedDevOrigin = S.Trim.check(
+  S.isPattern(
+    allowedDevOriginPattern,
+    $I.annote("AllowedDevOriginPatternCheck", {
+      title: "Allowed Dev Origin",
+      description: "A Next.js dev origin entry must be a hostname or a hostname prefixed with '*.'.",
+      message: "Expected a Next.js allowedDevOrigins hostname entry",
+    })
+  )
+).pipe(
+  S.brand("AllowedDevOrigin"),
+  $I.annoteSchema("AllowedDevOrigin", {
+    description: "A hostname or leading-wildcard hostname entry for Next.js allowedDevOrigins.",
+    documentation:
+      "Next.js allowedDevOrigins entries are additional development hostnames, such as local-origin.dev or *.local-origin.dev.",
+  })
+);
+
+/**
+ * Hostname entry for one element of Next.js `allowedDevOrigins`.
+ *
+ * **Example** (Type hostname origin entry)
+ *
+ * ```ts
+ * import * as S from "effect/Schema"
+ * import { AllowedDevOrigin } from "@/next"
+ * const origin: AllowedDevOrigin = S.decodeSync(AllowedDevOrigin)("local-origin.dev")
+ * console.log(origin)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type AllowedDevOrigin = typeof AllowedDevOrigin.Type;

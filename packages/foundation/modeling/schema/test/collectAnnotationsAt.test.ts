@@ -1,6 +1,6 @@
 import { collectAnnotationsAt } from "@beep/schema/SchemaUtils/collectAnnotationsAt";
 import { it } from "@beep/test-runner";
-import { throwInTest } from "@beep/test-throw";
+import { throwInTest } from "@beep/test-runner/throwInTest";
 import { describe, expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";

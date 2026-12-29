@@ -7,10 +7,10 @@
 
 import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { hashFileSha256, readContainedFileBytesNoFollow } from "@beep/repo-cli-kit/cli/FsGuards";
 import { OutputBound, runCaptured } from "@beep/repo-cli-kit/process/index";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { Sha256HexFromBytes } from "@beep/schema";
 import { HostProcessArchitecture, HostProcessPlatform } from "@beep/utils";
 import * as Duration from "effect/Duration";
@@ -64,7 +64,7 @@ class NativeSigningRoot extends S.Opaque<NativeSigningRoot, { readonly brand: un
     })
   )
 ) {}
-const decodeNativeSigningRootText = Jsonc.bind(NativeSigningRoot).decode;
+const decodeNativeSigningRootText = decodeJsoncText(NativeSigningRoot);
 
 /**
  * Read the checkout's bounded native signing requirement without retaining configuration values.
@@ -194,7 +194,6 @@ const hashBytes = S.decodeEffect(Sha256HexFromBytes);
  * @since 0.0.0
  */
 export const collectCacheGitExclusions = Effect.fn("CacheFingerprint.gitExclusions")(function* (root: string) {
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: scrubbed env (D-19); an inherited GIT_DIR misdirects it
   const commonDirectory = yield* captureVersion(root, "git", [
     "rev-parse",
     "--path-format=absolute",
@@ -216,7 +215,6 @@ const captureCacheTrackedDiscovery = Effect.fn("CacheFingerprint.captureTrackedD
   const searchPath = yield* configStringOption("PATH").pipe(
     Effect.flatMap(Effect.fromOption(() => CacheCommandError.new(`${subject} requires PATH.`)))
   );
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: raw NUL-framed stdout, scrubbed env; the kit parses (D-22)
   const result = yield* runCaptured({
     command: "git",
     args,

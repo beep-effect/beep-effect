@@ -68,7 +68,7 @@ canonical public subpaths:
 
 ```ts
 import * as LocalDate from "@beep/schema/LocalDate"
-import * as HttpHeaders from "@beep/schema/HttpHeaders"
+import * as FilePath from "@beep/schema/FilePath"
 ```
 
 Do not create broad suite aggregators such as `@beep/schema/Blockchain`,

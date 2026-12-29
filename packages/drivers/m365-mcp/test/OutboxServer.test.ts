@@ -10,8 +10,8 @@ import {
 } from "@beep/m365-mcp";
 import { JsonRpcMessage, JsonRpcMessageFromLine } from "@beep/mcp-kit/client";
 import { conformance2026 } from "@beep/mcp-kit/test/Conformance";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { assert, describe } from "@effect/vitest";

@@ -1,7 +1,7 @@
 {
   "name": "@beep/file-processing",
   "version": "0.0.0",
-  "description": "Runtime-neutral archive export contracts, path safety and secret scrubbing",
+  "description": "Runtime-neutral archive export contracts and path safety",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -42,7 +42,6 @@
     "./Extraction": "./src/Extraction/index.ts",
     "./Operation": "./src/Operation/index.ts",
     "./PathSafety": "./src/PathSafety/index.ts",
-    "./SecretScrub": "./src/SecretScrub/index.ts",
     "./Strategy": "./src/Strategy/index.ts",
     "./*": "./src/*.ts",
     "./internal/*": null,
@@ -65,7 +64,6 @@
       "./Extraction": "./dist/Extraction/index.js",
       "./Operation": "./dist/Operation/index.js",
       "./PathSafety": "./dist/PathSafety/index.js",
-      "./SecretScrub": "./dist/SecretScrub/index.js",
       "./Strategy": "./dist/Strategy/index.js",
       "./*": "./dist/*.js",
       "./internal/*": null,
@@ -80,7 +78,6 @@
   },
   "devDependencies": {
     "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@effect/platform-bun": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",

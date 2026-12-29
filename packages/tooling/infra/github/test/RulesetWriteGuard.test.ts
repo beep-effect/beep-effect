@@ -4,7 +4,7 @@ import { productionConfig } from "@beep/infra-github/Production";
 import { decodeLiveRuleset, liveReviewerCheck } from "@beep/infra-github/RulesetGuard";
 import { guardedRulesetProvider } from "@beep/infra-github/RulesetWriteGuard";
 import { declareStack } from "@beep/infra-github/Stack";
-import { atRegistration } from "@beep/test-utils/Registration";
+import { atRegistration } from "@beep/test-runner/Registration";
 import { expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";

@@ -1,42 +1,55 @@
-/**
- * Shared package.json projection reader for the repo CLI.
- *
- * **Details**
- *
- * The Quality, VersionSync and Lint commands each carried a local
- * `package.json` schema (a few optional fields over `S.fromJsonString`) and
- * their own decode. They now read through `@beep/package-json`'s
- * `LenientManifest` discovery tier, and this module keeps the one verdict those
- * projections had that the tier relaxes: a present field the caller reads must
- * still have its JSON shape. A malformed field the caller does not read stays a
- * degraded `LenientManifest` issue, exactly as the old projections ignored it.
- *
- * @internal
- * @packageDocumentation
- * @since 0.0.0
- */
-
 import { $RepoCliKitId } from "@beep/identity/packages";
-import { LenientManifest } from "@beep/package-json/LenientManifest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import type { LenientFieldIssue } from "@beep/package-json/LenientManifest";
-import type { PackageDecodeError } from "@beep/package-json/Package";
-import type { PackageJsonSyntaxError } from "@beep/package-json/PackageJsonFormat";
+import * as Struct from "effect/Struct";
 
 const $I = $RepoCliKitId.create("ManifestRead");
+const TextMap = S.Record(S.String, S.String);
+const JsonObject = S.Record(S.String, S.Unknown);
+const parse = S.decodeEffect(S.fromJsonString(JsonObject));
 
 /**
- * A top-level `package.json` field that `LenientManifest` types.
+ * **Example** (Read a package name)
+ *
+ * ```ts
+ * import { RepoManifest } from "@beep/repo-cli-kit/ManifestRead"
+ *
+ * console.log(RepoManifest.make({ name: "demo" }).name)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class RepoManifest extends S.Class<RepoManifest, { readonly brand: unique symbol }>($I`RepoManifest`)(
+  {
+    name: S.optionalKey(S.String),
+    version: S.optionalKey(S.String),
+    packageManager: S.optionalKey(S.String),
+    private: S.optionalKey(S.Boolean),
+    scripts: S.optionalKey(TextMap),
+    catalog: S.optionalKey(TextMap),
+    catalogs: S.optionalKey(S.Record(S.String, TextMap)),
+    dependencies: S.optionalKey(TextMap),
+    devDependencies: S.optionalKey(TextMap),
+    peerDependencies: S.optionalKey(TextMap),
+    optionalDependencies: S.optionalKey(TextMap),
+    overrides: S.optionalKey(JsonObject),
+    workspaces: S.optionalKey(S.Union([S.Array(S.String), JsonObject])),
+  },
+  $I.annote("RepoManifest", { description: "The package.json fields selected by a repository command." })
+) {}
+
+/**
+ * A field available to manifest readers.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type ManifestField = Exclude<keyof typeof LenientManifest.fields, "rest" | "issues">;
+export type ManifestField = keyof typeof RepoManifest.fields;
 
 /**
- * A field a caller reads arrived in a shape `LenientManifest` degraded.
+ * A selected manifest field has the wrong JSON shape.
  *
  * **Example** (Describe a degraded `private` flag)
  *
@@ -67,31 +80,30 @@ export class DegradedManifestFieldError extends S.TaggedError<
   })
 ) {}
 
-const describeIssue = (issue: LenientFieldIssue): string => `${issue.field} is not ${issue.expected}`;
+class PackageJsonSyntaxError extends S.TaggedError<PackageJsonSyntaxError, { readonly brand: unique symbol }>()(
+  "PackageJsonSyntaxError",
+  { message: S.String }
+) {}
+class PackageDecodeError extends S.TaggedError<PackageDecodeError, { readonly brand: unique symbol }>()(
+  "PackageDecodeError",
+  { message: S.String }
+) {}
 
-const requireFieldShapes =
-  (read: ReadonlyArray<string>) =>
-  (manifest: LenientManifest): Effect.Effect<LenientManifest, DegradedManifestFieldError> => {
-    const degraded = A.filter(manifest.issues, (issue) => A.contains(read, issue.field));
-    return A.isReadonlyArrayNonEmpty(degraded)
-      ? Effect.fail(
-          DegradedManifestFieldError.make({
-            message: `package.json field ${A.join(A.map(degraded, describeIssue), "; ")}.`,
-            fields: A.map(degraded, (issue) => issue.field),
-          })
-        )
-      : Effect.succeed(manifest);
-  };
+const project = (fields: ReadonlyArray<ManifestField>) => {
+  const decode = S.decodeUnknownEffect(RepoManifest);
+  return (input: typeof JsonObject.Type) =>
+    decode(Struct.pick(input, fields)).pipe(
+      Effect.mapError((error) =>
+        DegradedManifestFieldError.make({
+          message: error.message,
+          fields: A.filter(fields, (field) => field in input && !S.is(RepoManifest.fields[field])(input[field])),
+        })
+      )
+    );
+};
 
 /**
- * Build a `package.json` text parser that reads through `LenientManifest` and
- * fails when one of `fields` degraded.
- *
- * **Details**
- *
- * Text that is not a JSON object fails as the kit's
- * `PackageJsonSyntaxError`. A degraded field outside `fields` is left on
- * `issues` and the raw value in `rest`, as `LenientManifest` documents.
+ * Read selected fields from strict JSON.
  *
  * **Example** (Read the name and private flag of a manifest)
  *
@@ -101,34 +113,25 @@ const requireFieldShapes =
  *
  * const parse = manifestParser(["name", "private"])
  * const manifest = Effect.runSync(parse('{"name":"@beep/demo","private":true,"bin":7}'))
- * console.log(manifest.name, manifest.isPrivate) // @beep/demo true
+ * console.log(manifest.name, manifest.private) // @beep/demo true
  * ```
  *
  * @param fields - The fields the caller reads; each must keep its JSON shape when present.
- * @returns A parser from `package.json` text to the lenient manifest.
+ * @returns A parser from `package.json` text to the selected fields.
  * @category parsing
  * @since 0.0.0
  */
-export const manifestParser = (
-  fields: ReadonlyArray<ManifestField>
-): ((text: string) => Effect.Effect<LenientManifest, PackageJsonSyntaxError | DegradedManifestFieldError>) => {
-  const requireShapes = requireFieldShapes(fields);
-  return Effect.fn("ManifestRead.parse")(function* (text: string) {
-    const parsed1 = yield* LenientManifest.parse(text);
-    return yield* requireShapes(parsed1);
-  });
+export const manifestParser = (fields: ReadonlyArray<ManifestField>) => {
+  const read = project(fields);
+  return (text: string) =>
+    parse(text).pipe(
+      Effect.mapError((error) => PackageJsonSyntaxError.make({ message: error.message })),
+      Effect.flatMap(read)
+    );
 };
 
 /**
- * Build a decoder for an already-parsed `package.json` value that reads through
- * `LenientManifest` and fails when one of `fields` degraded.
- *
- * **Details**
- *
- * The verdict of {@link manifestParser}, for a caller that already holds the
- * parsed JSON (a discovery record's as-read manifest), so the file is not read
- * and parsed a second time. A value that is not a JSON object fails as the
- * kit's `PackageDecodeError`.
+ * Read selected fields from an already parsed manifest.
  *
  * **Example** (Decode a parsed manifest)
  *
@@ -142,16 +145,16 @@ export const manifestParser = (
  * ```
  *
  * @param fields - The fields the caller reads; each must keep its JSON shape when present.
- * @returns A decoder from a parsed `package.json` value to the lenient manifest.
+ * @returns A decoder from a parsed `package.json` value to the selected fields.
  * @category parsing
  * @since 0.0.0
  */
-export const manifestDecoder = (
-  fields: ReadonlyArray<ManifestField>
-): ((input: unknown) => Effect.Effect<LenientManifest, PackageDecodeError | DegradedManifestFieldError>) => {
-  const requireShapes = requireFieldShapes(fields);
-  return Effect.fn("ManifestRead.decode")(function* (input: unknown) {
-    const decoded = yield* LenientManifest.decode(input);
-    return yield* requireShapes(decoded);
-  });
+export const manifestDecoder = (fields: ReadonlyArray<ManifestField>) => {
+  const decode = S.decodeUnknownEffect(JsonObject);
+  const read = project(fields);
+  return (input: unknown) =>
+    decode(input).pipe(
+      Effect.mapError((error) => PackageDecodeError.make({ message: error.message })),
+      Effect.flatMap(read)
+    );
 };

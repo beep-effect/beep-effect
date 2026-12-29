@@ -106,6 +106,19 @@ it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((i
       expect(Str.includes('"b": 2')(next)).toBe(true);
     });
 
+    it("uses two spaces when the document has no indentation", () => {
+      const next = applyJsoncModification(JsoncModification.make({ content: "{}", path: ["a"], value: 2 }));
+      expect(next).toBe('{\n  "a": 2\n}');
+    });
+
+    it("uses the first indented line for tabs and spaces", () => {
+      for (const indent of ["\t", "    "]) {
+        const content = `{\n${indent}"a": 1\n}`;
+        const next = applyJsoncModification(JsoncModification.make({ content, path: ["b"], value: 2 }));
+        expect(next).toBe(`{\n${indent}"a": 1,\n${indent}"b": 2\n}`);
+      }
+    });
+
     it("appends, deletes and creates exactly as jsonc-parser did", () => {
       const source = '{\n  "workspaces": ["a"], // keep\n  "b": {}\n}\n';
       expect(

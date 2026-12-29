@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   CI_LANE_PARTITIONS,
   CiLanePartition,
@@ -18,6 +17,7 @@ import {
   vitestFileTimings,
   worstCaseRunTimings,
 } from "@beep/repo-cli/commands/Ci";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodePath } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
@@ -253,7 +253,7 @@ describe("partition table shape", () => {
   });
 
   it("requires a weight where no shard divides the tests", () => {
-    const bin = { id: "unit-a", lane: "test-unit", packages: ["@beep/glob"] };
+    const bin = { id: "unit-a", lane: "test-unit", packages: ["@beep/text"] };
     const decode = S.decodeUnknownOption(CiLanePartition);
     assertNone(decode(bin));
     assertTrue(O.isSome(decode({ ...bin, weightSeconds: 30 })));
@@ -266,8 +266,8 @@ const decodeTimings = S.decodeUnknownEffect(S.fromJsonString(VitestFileTimings))
 
 const fixturePackages: ReadonlyArray<readonly [string, string]> = [
   ["@beep/repo-cli", "packages/tooling/tool/cli"],
-  ["@beep/glob", "packages/foundation/modeling/glob"],
-  ["@beep/yaml", "packages/foundation/modeling/yaml"],
+  ["@beep/text", "packages/foundation/modeling/text"],
+  ["@beep/jsonl", "packages/foundation/modeling/jsonl"],
 ];
 
 const shard = (id: "repo-cli-1" | "repo-cli-2", packageName: string, index: number) =>
@@ -281,8 +281,8 @@ const shard = (id: "repo-cli-1" | "repo-cli-2", packageName: string, index: numb
 const fixtureTable: ReadonlyArray<CiLanePartition> = [
   shard("repo-cli-1", "@beep/repo-cli", 1),
   shard("repo-cli-2", "@beep/repo-cli", 2),
-  CiLanePartition.make({ id: "unit-a", lane: "test-unit", weightSeconds: 0, packages: ["@beep/glob"] }),
-  CiLanePartition.make({ id: "unit-b", lane: "test-unit", weightSeconds: 0, packages: ["@beep/yaml"] }),
+  CiLanePartition.make({ id: "unit-a", lane: "test-unit", weightSeconds: 0, packages: ["@beep/text"] }),
+  CiLanePartition.make({ id: "unit-b", lane: "test-unit", weightSeconds: 0, packages: ["@beep/jsonl"] }),
 ];
 
 const file = (partitionId: "repo-cli-1" | "repo-cli-2", name: string, ms: number) =>
@@ -299,12 +299,12 @@ const fixtureTimings = CiPartitionRunTimings.make({
   packages: [
     CiPartitionPackageTiming.make({
       partitionId: "unit-a",
-      packagePath: "packages/foundation/modeling/glob",
+      packagePath: "packages/foundation/modeling/text",
       seconds: 30,
     }),
     CiPartitionPackageTiming.make({
       partitionId: "unit-b",
-      packagePath: "packages/foundation/modeling/yaml",
+      packagePath: "packages/foundation/modeling/jsonl",
       seconds: 10,
     }),
   ],
@@ -386,17 +386,16 @@ it.layer(FixtureCheckout, { timeout: "30 seconds" })("rebalance from a measured 
         "  repo-cli-2: 2.0 s of 130 s",
       ]);
       assertTrue(A.some(lines, Str.includes("bin proposal: 2 measured packages over 2 bins")));
-      // LPT puts the heavier package (@beep/glob, 30 s) in the first bin and the lighter one in the second.
       const proposal = A.dropWhile(lines, (line) => !Str.startsWith("bin proposal")(line));
       deepStrictEqual(
         A.filter(proposal, (line) => Str.startsWith("  unit-")(line) || Str.startsWith("    ")(line)),
         [
           "  unit-a: weightSeconds 30 (table 0)",
-          '    startFirst: ["@beep/glob" /* 30 s */],',
-          '    "@beep/glob",',
+          '    startFirst: ["@beep/text" /* 30 s */],',
+          '    "@beep/text",',
           "  unit-b: weightSeconds 10 (table 0)",
           "    startFirst: [],",
-          '    "@beep/yaml",',
+          '    "@beep/jsonl",',
         ]
       );
     })

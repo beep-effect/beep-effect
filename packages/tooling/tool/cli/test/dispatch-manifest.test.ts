@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { rootCommand } from "@beep/repo-cli/commands/Root";
 import {
   CommandGroupHelp,
@@ -16,6 +15,7 @@ import {
   rootHelpFormatterLayer,
 } from "@beep/repo-cli/test/Dispatch";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { A, O, P } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 import * as Console from "effect/Console";
@@ -260,7 +260,7 @@ describe("argv-first dispatch target", () => {
 
   it("hands a lint word that names no subcommand to the lint group instead of the repo-wide sweep", () => {
     expect(resolveDispatchTarget(["lint", "unknown-policy"])).toStrictEqual(group("lint"));
-    expect(resolveDispatchTarget(["lint", "--filter=@beep/yaml"])).toStrictEqual(qualityTask);
+    expect(resolveDispatchTarget(["lint", "--filter=@beep/jsonl"])).toStrictEqual(qualityTask);
     expect(resolveDispatchTarget(["lint"])).toStrictEqual(qualityTask);
   });
 

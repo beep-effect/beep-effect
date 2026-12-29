@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `e710c3f1ea3a24b6308d59aa5e564270a22a358c04cef888a167c087fee75bca`
+Corpus admission SHA-256: `8f325e3eeb13dfee40d16c84f0030780801a9230420a0deb2bfbb6f1778da874`
 
 ## Documentation-only heads
 
@@ -66,3 +66,21 @@ one disagreement from that shard. All other groups are unchanged.
 Config-file belonged to unit-b and managed-section to unit-e. Removing those owners
 and their dependency edges changes which historical paths select unit tests. The
 eight unit partitions and law-practice move. CLI, integration and security rows stay fixed.
+
+The CLI and its libraries no longer depend on the package manifest parser or
+the version parser. Six more historical changes therefore skip unit-a in the
+dependency plan while the path selector still runs it (2167 to 2173).
+
+Removing five workspace packages changes which historical paths map to a
+workspace. The route-only counts fall by seven for law-practice and units
+a, b, d, e, f, g and h. Unit c also loses the lockfile parser and its
+dependency edges, so its route-only count rises by 18 overall. The corpus
+and selection rules stay the same.
+
+## Remove the last file discovery and YAML packages
+
+Paths under the three retired packages lose their owners in the live test
+plan. The route still starts the same jobs. The plan skips 22 fewer cases
+in law-practice, all 14 CLI shards and unit-b, unit-e, unit-f, unit-g and
+unit-h. It skips 20 fewer in unit-c and 19 fewer in unit-d. Unit-a stays
+the same.

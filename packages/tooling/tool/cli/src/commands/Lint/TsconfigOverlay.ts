@@ -33,9 +33,9 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { renderTruncatedLines } from "@beep/repo-cli-kit/artifacts/index";
 import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { LiteralKit, normalizePath } from "@beep/schema";
 import { A, O, pipe, R, Str } from "@beep/utils";
 import * as Console from "effect/Console";
@@ -238,7 +238,7 @@ export class TsconfigOverlayViolation extends S.Opaque<TsconfigOverlayViolation,
 ) {}
 
 const TsconfigOverlayRawDocument = S.Record(S.String, S.Unknown);
-const decodeOverlayDocument = Jsonc.bind(TsconfigOverlayRawDocument).decode;
+const decodeOverlayDocument = decodeJsoncText(TsconfigOverlayRawDocument);
 const isRawDocument = S.is(TsconfigOverlayRawDocument);
 const isAllowedDocumentKey = S.is(TsconfigOverlayDocumentKey);
 const isAllowedCompilerOptionKey = S.is(TsconfigOverlayCompilerOptionKey);
@@ -247,7 +247,7 @@ const TsconfigReferenceList = S.Struct({
   references: S.Struct({ path: S.String }).pipe(S.Array, S.optionalKey),
 });
 const decodeReferenceList = S.decodeUnknownEffect(TsconfigReferenceList);
-const decodeCanonicalReferenceList = Jsonc.bind(TsconfigReferenceList).decode;
+const decodeCanonicalReferenceList = decodeJsoncText(TsconfigReferenceList);
 const referencePathsOf = (document: typeof TsconfigReferenceList.Type): ReadonlyArray<string> =>
   A.map(document.references ?? A.empty(), (entry) => entry.path);
 const referenceListEquivalence = A.makeEquivalence(Str.equivalence);
@@ -301,7 +301,6 @@ const referenceViolationOf = (
   const extra = HashSet.size(HashSet.difference(actualSet, expectedSet));
   const reordered = missing === 0 && extra === 0 ? ", reordered" : "";
 
-  // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
   return O.some(
     TsconfigOverlayViolation.make({
       file,

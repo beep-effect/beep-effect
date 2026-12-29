@@ -1,6 +1,5 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git } from "@beep/git/Git";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   checkBunRuntimeVersion,
   compareBunRuntimeVersion,
@@ -8,6 +7,7 @@ import {
 } from "@beep/repo-cli/commands/VersionSync";
 import { FsUtilsLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as NodeStdio from "@effect/platform-node/NodeStdio";
 import * as NodeTerminal from "@effect/platform-node/NodeTerminal";
 import { afterEach, describe, expect, vi } from "@effect/vitest";

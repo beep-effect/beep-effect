@@ -3,19 +3,16 @@
  *
  * **Details**
  *
- * Deliberately a TOLERANT projection rather than `@beep/package-json`'s
- * `Package` — that model requires a `PackageName` and a strict `SemVer`, so a
- * single member with a non-semver version would fail discovery for the whole
- * repo. `WorkspacePackage` is a *located member*, `Package` is a *decoded
- * manifest*.
+ * Discovery keeps version text so a non-semver version cannot block other members.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GlobPattern } from "@beep/glob";
+
 import { $RepoWorkspacesId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Glob from "effect/Glob";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
@@ -33,11 +30,7 @@ const EMPTY_MANIFEST: Readonly<Record<string, unknown>> = R.fromEntries([]);
  *
  * **Details**
  *
- * Deliberately narrow. `@beep/package-json` models `publishConfig` as an
- * open `Record<string, unknown>` for round-trip fidelity, which preserves every
- * key but types none of them; this is the typed projection of the handful that
- * decide *where, whether and as what* a package publishes. Unknown keys are
- * ignored, not rejected.
+ * This projection reads only the fields that determine publication.
  *
  * **Example** (Choose scoped package visibility)
  *
@@ -563,16 +556,11 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * Whether any dependency name (across all four kinds) matches the glob
-   * `pattern`, using `@beep/glob`.
+   * `pattern`, using `effect/Glob`.
    *
    * **Gotchas**
    *
-   * A `GlobPattern` is total and free to test. A `string` is compiled on every
-   * call and an **uncompilable** literal throws: a glob written into a call
-   * site is developer wiring, not untrusted input, so it belongs in the defect
-   * channel rather than widening the typed channel every caller must branch
-   * on. Compile once with `GlobPattern.compile` and pass the result when
-   * testing many packages.
+   * Compile a pattern once with `Glob.make` when testing many packages.
    *
    * **Example** (Match a dependency name with a glob)
    *
@@ -595,8 +583,8 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @category predicates
    * @since 0.0.0
    */
-  matchesDependency(pattern: GlobPattern | string): boolean {
-    const compiled = P.isString(pattern) ? GlobPattern.make({ source: pattern }) : pattern;
-    return A.some(R.keys(this.allDependencies), (dependency) => compiled.matches(dependency));
+  matchesDependency(pattern: Glob.Glob | string): boolean {
+    const compiled = P.isString(pattern) ? Glob.make(pattern) : pattern;
+    return A.some(R.keys(this.allDependencies), (dependency) => Glob.match(compiled, dependency));
   }
 }

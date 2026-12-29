@@ -1,9 +1,8 @@
 import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration";
+import { removeRetiredPackageName } from "@beep/repo-cli/commands/CreatePackage/internal/RetiredNameRegistry";
 import { TSMorphServiceLive } from "@beep/repo-utils";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
-import { it } from "@beep/test-runner";
-import { provideScopedLayer } from "@beep/test-utils";
-import { Str } from "@beep/utils";
+import { it, provideScopedLayer } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -13,7 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import { withTempWorkingDirectory } from "./support/CommandTest.ts";
 
-const removalLayer = Layer.mergeAll(
+const registrationLayer = Layer.mergeAll(
   NodeServices.layer,
   NodeCrypto.layer,
   TSMorphServiceLive.pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
@@ -44,22 +43,8 @@ const withRegistry = <A, E, R>(registry: string, use: Effect.Effect<A, E, R>) =>
       yield* fs.writeFileString("packages.ts", registry);
       return yield* use;
     })
-  ).pipe(provideScopedLayer(removalLayer));
+  ).pipe(provideScopedLayer(registrationLayer));
 
-const removeFrom = (registry: string, packageName: string) =>
-  withRegistry(
-    registry,
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      yield* CreatePackageIdentityRegistration.removeIdentityPackageRegistration("packages.ts", packageName);
-      return yield* fs.readFileString("packages.ts");
-    })
-  );
-
-const runRemoval = (packageName: string) => removeFrom(REGISTRY_FIXTURE, packageName);
-
-// `$CourtlistenerIdentityId` extends `$CourtlistenerId`, so only whole-token
-// matching tells the two registrations apart.
 const PREFIX_SIBLING_REGISTRY = A.join(
   [
     'const composers = $I.compose("courtlistener", "courtlistener-identity");',
@@ -70,93 +55,7 @@ const PREFIX_SIBLING_REGISTRY = A.join(
   "\n"
 );
 
-describe("identity registration removal", () => {
-  it.effect("removes the compose slug, typed export, and nothing else", () =>
-    Effect.gen(function* () {
-      const next = yield* runRemoval("target-pkg");
-      expect(Str.includes('"target-pkg"')(next)).toBe(false);
-      expect(Str.includes("$TargetPkgId")(next)).toBe(false);
-      expect(Str.includes('"alpha"')(next)).toBe(true);
-      expect(Str.includes("$AlphaId")(next)).toBe(true);
-      expect(Str.includes('"gamma"')(next)).toBe(true);
-      expect(Str.includes("$GammaId")(next)).toBe(true);
-    })
-  );
-
-  it.effect("removes manual casing aliases through their composer initializer", () =>
-    Effect.gen(function* () {
-      const next = yield* runRemoval("langextract");
-      expect(Str.includes('"langextract"')(next)).toBe(false);
-      expect(Str.includes("$LangExtractId")(next)).toBe(false);
-      expect(Str.includes("$LangextractId")(next)).toBe(false);
-      expect(Str.includes("$AlphaId")(next)).toBe(true);
-    })
-  );
-
-  it.effect("keeps a prefix-sharing sibling export when removing a package", () =>
-    Effect.gen(function* () {
-      const next = yield* removeFrom(PREFIX_SIBLING_REGISTRY, "courtlistener");
-      expect(next).toBe(
-        A.join(
-          [
-            'const composers = $I.compose("courtlistener-identity");',
-            'export const $CourtlistenerIdentityId: Identity.IdentityComposer<"@beep/courtlistener-identity"> = /*#__PURE__*/ $I.create("courtlistener-identity");',
-            "",
-          ],
-          "\n"
-        )
-      );
-    })
-  );
-
-  it.effect("removes an untyped accessor-named leaf by its name and a legacy composers read by its token", () =>
-    Effect.gen(function* () {
-      const registry = A.join(
-        [
-          'const generatedComposers = /*#__PURE__*/ $I.compose("courtlistener", "courtlistener-identity", "beta");',
-          'export const $CourtListenerId = /*#__PURE__*/ $I.create("courtlistener");',
-          'export const $CourtlistenerIdentityId = /*#__PURE__*/ $I.create("courtlistener-identity");',
-          "export const $BetaAliasId = composers.$BetaId;",
-          "",
-        ],
-        "\n"
-      );
-      const withoutCourtlistener = yield* removeFrom(registry, "courtlistener");
-      expect(Str.includes("$CourtListenerId")(withoutCourtlistener)).toBe(false);
-      expect(Str.includes("$CourtlistenerIdentityId")(withoutCourtlistener)).toBe(true);
-      const withoutBeta = yield* removeFrom(registry, "beta");
-      expect(Str.includes("$BetaAliasId")(withoutBeta)).toBe(false);
-      expect(Str.includes("$CourtListenerId")(withoutBeta)).toBe(true);
-    })
-  );
-
-  it.effect("keeps a vocabulary composer whose $I.create literal equals the deleted package slug", () =>
-    Effect.gen(function* () {
-      const registry = A.join(
-        [
-          'const generatedComposers = /*#__PURE__*/ $I.compose("alpha", "epistemic");',
-          'export const $AlphaId: Identity.IdentityComposer<"@beep/alpha"> = /*#__PURE__*/ $I.create("alpha");',
-          'export const $EpistemicId: Identity.IdentityComposer<"@beep/epistemic"> = /*#__PURE__*/ $I.create("epistemic");',
-          'export const $EpistemicVocabularyId = /*#__PURE__*/ $I.create("epistemic");',
-          "",
-        ],
-        "\n"
-      );
-      const next = yield* removeFrom(registry, "epistemic");
-      expect(next).toBe(
-        A.join(
-          [
-            'const generatedComposers = /*#__PURE__*/ $I.compose("alpha");',
-            'export const $AlphaId: Identity.IdentityComposer<"@beep/alpha"> = /*#__PURE__*/ $I.create("alpha");',
-            'export const $EpistemicVocabularyId = /*#__PURE__*/ $I.create("epistemic");',
-            "",
-          ],
-          "\n"
-        )
-      );
-    })
-  );
-
+describe("identity registration", () => {
   it.effect("needs a registration when only a prefix-sharing sibling export exists", () =>
     Effect.gen(function* () {
       const courtlistenerNeeded = CreatePackageIdentityRegistration.identityPackageRegistrationNeeded(
@@ -179,16 +78,6 @@ describe("identity registration removal", () => {
     })
   );
 
-  it.effect("leaves the registry untouched when the slug is absent", () =>
-    Effect.gen(function* () {
-      const next = yield* runRemoval("missing-slug");
-      expect(Str.includes('"alpha"')(next)).toBe(true);
-      expect(Str.includes('"target-pkg"')(next)).toBe(true);
-      expect(Str.includes("$LangExtractId")(next)).toBe(true);
-      expect(Str.includes("$GammaId")(next)).toBe(true);
-    })
-  );
-
   it("reads composer slugs across every compose group", () => {
     expect(CreatePackageIdentityRegistration.registeredIdentityComposerSlugs(REGISTRY_FIXTURE)).toEqual([
       "alpha",
@@ -207,34 +96,20 @@ describe("identity registration removal", () => {
     ]);
   });
 
-  it.effect("neither counts nor removes a typed leaf whose own statement lacks the export keyword", () =>
-    Effect.gen(function* () {
-      const localLeaf =
-        'const $BetaId: Identity.IdentityComposer<"@beep/beta"> = /*#__PURE__*/ $I.create("beta");\nexport { $BetaId };';
-      const registry = A.join(
-        [
-          'const composers = $I.compose("alpha", "beta");',
-          'export const $AlphaId: Identity.IdentityComposer<"@beep/alpha"> = /*#__PURE__*/ $I.create("alpha");',
-          localLeaf,
-          "",
-        ],
-        "\n"
-      );
-      expect(CreatePackageIdentityRegistration.registeredIdentityExportSlugs(registry)).toEqual(["alpha"]);
-      const next = yield* removeFrom(registry, "beta");
-      expect(next).toBe(
-        A.join(
-          [
-            'const composers = $I.compose("alpha");',
-            'export const $AlphaId: Identity.IdentityComposer<"@beep/alpha"> = /*#__PURE__*/ $I.create("alpha");',
-            localLeaf,
-            "",
-          ],
-          "\n"
-        )
-      );
-    })
-  );
+  it("ignores a typed leaf whose own statement lacks the export keyword", () => {
+    const localLeaf =
+      'const $BetaId: Identity.IdentityComposer<"@beep/beta"> = /*#__PURE__*/ $I.create("beta");\nexport { $BetaId };';
+    const registry = A.join(
+      [
+        'const composers = $I.compose("alpha", "beta");',
+        'export const $AlphaId: Identity.IdentityComposer<"@beep/alpha"> = /*#__PURE__*/ $I.create("alpha");',
+        localLeaf,
+        "",
+      ],
+      "\n"
+    );
+    expect(CreatePackageIdentityRegistration.registeredIdentityExportSlugs(registry)).toEqual(["alpha"]);
+  });
 
   it("filters slugs missing a compose segment or dedicated export", () => {
     expect(
@@ -248,7 +123,17 @@ describe("identity registration removal", () => {
     expect(pattern.test("export const $OtherId")).toBe(false);
   });
 
-  it.layer(removalLayer, { timeout: "30 seconds" })((it) => {
+  it.layer(registrationLayer, { timeout: "30 seconds" })((it) => {
+    it.effect("leaves a missing retirement registry absent", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const removed = yield* removeRetiredPackageName(root, "@beep/absent");
+        expect(removed).toBe(false);
+        const entries = yield* fs.readDirectory(root);
+        expect(entries).toEqual([]);
+      })
+    );
     it.effect("fails to resolve the registry path when no identity workspace exists", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;

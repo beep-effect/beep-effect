@@ -5,9 +5,8 @@
 # default owner triages it.
 #
 # One job per slice since 2026-12-24: as a single job the sweep ran for 26 to
-# 42 minutes. `cli-*` are Vitest shards of @beep/repo-cli, `deep-*` share the
-# runs of the packages whose slowest property outlasts a job (250 runs each,
-# every slice from its own seed) and `rest-*` share out every other package.
+# 42 minutes. `cli-*` are Vitest shards of @beep/repo-cli and `rest-*`
+# share every other package.
 # The packages of a slice come from the checkout, not from a table here
 # (packages/tooling/tool/cli/decisions/2026-12-24-property-sweep-runs-as-slices.md).
 #
@@ -47,10 +46,6 @@ jobs:
           - cli-1
           - cli-2
           - cli-3
-          - deep-1
-          - deep-2
-          - deep-3
-          - deep-4
           - rest-1
           - rest-2
           - rest-3

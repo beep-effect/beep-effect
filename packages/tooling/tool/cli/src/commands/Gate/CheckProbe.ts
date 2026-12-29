@@ -1,11 +1,6 @@
 /**
  * Unbuilt-reference probe: a filesystem-only check that every project a package
- * references has its declaration index on disk, shared by the package-local
- * `check` entry points and the check gate.
- *
- * The module stays lean on purpose: `beep-cli quality check-probe` runs it from
- * the slim entry before every package-local `bun run check`, so it imports no
- * command group.
+ * references has its declaration index on disk before the check gate runs the compiler.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -13,7 +8,6 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { buildClosureCommand } from "@beep/repo-gate-run/ConsoleDefaults";
-import { TsconfigLoader } from "@beep/repo-tsconfig/TsconfigLoader";
 import { thunkFalse } from "@beep/utils/thunk";
 import * as A from "effect/Array";
 import * as Cache from "effect/Cache";
@@ -24,6 +18,7 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
+import { Tsconfig } from "./Tsconfig.ts";
 
 const $I = $RepoCliId.create("commands/Quality/CheckProbe");
 
@@ -106,6 +101,8 @@ export class UnbuiltReferenceOutputs extends S.TaggedError<UnbuiltReferenceOutpu
 // project that sets no `outDir` of its own lands there.
 const DEFAULT_DECLARATION_OUT_DIR = "dist";
 const DECLARATION_INDEX_FILE = "index.d.ts";
+const SOURCE_DIR = "src";
+const SOURCE_INDEX_FILE = "index.ts";
 
 /**
  * A referenced project whose declaration index is absent, so a program that
@@ -174,7 +171,7 @@ export const readTsconfigReferences = Effect.fn("CheckProbe.readTsconfigReferenc
 ): Effect.fn.Return<ReadonlyArray<{ readonly path: string }>, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
   const path = yield* Path.Path;
   const tsconfigPath = path.join(packageDir, "tsconfig.json");
-  const tsconfig = yield* TsconfigLoader.load(tsconfigPath).pipe(
+  const tsconfig = yield* Tsconfig.load(tsconfigPath).pipe(
     Effect.mapError(readFailure(`Failed to read references from ${tsconfigPath}.`))
   );
 
@@ -196,13 +193,18 @@ const referencedTsconfigPath = Effect.fn("CheckProbe.referencedTsconfigPath")(fu
 const referencedDeclarationIndex = Effect.fn("CheckProbe.referencedDeclarationIndex")(function* (
   tsconfigPath: string
 ): Effect.fn.Return<string, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const compilerOptions = yield* TsconfigLoader.compilerOptions(tsconfigPath).pipe(
+  const { compilerOptions } = yield* Tsconfig.resolve(tsconfigPath).pipe(
     Effect.mapError(readFailure(`Failed to resolve compilerOptions.outDir of referenced project ${tsconfigPath}.`))
   );
-  const outDir = compilerOptions.outDir ?? DEFAULT_DECLARATION_OUT_DIR;
+  const projectDir = path.dirname(tsconfigPath);
+  const outDir = path.resolve(projectDir, compilerOptions.outDir ?? DEFAULT_DECLARATION_OUT_DIR);
+  const sourceEntries = yield* fs
+    .readDirectory(path.join(projectDir, SOURCE_DIR))
+    .pipe(Effect.orElseSucceed(() => [SOURCE_INDEX_FILE]));
 
-  return path.resolve(path.dirname(tsconfigPath), outDir, DECLARATION_INDEX_FILE);
+  return A.contains(sourceEntries, SOURCE_INDEX_FILE) ? path.join(outDir, DECLARATION_INDEX_FILE) : outDir;
 });
 
 /**
@@ -246,7 +248,8 @@ export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, nev
  *
  * A project's declaration index is `<outDir>/index.d.ts`, with `outDir`
  * resolved through the project's full `extends` chain (absolute, with
- * `${configDir}` substituted).
+ * `${configDir}` substituted). A project without a `src/index.ts` emits no
+ * such file, so its `outDir` itself must exist.
  *
  * **Example** (Probe one package)
  *
@@ -263,7 +266,7 @@ export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, nev
  * @param relativeTo - Directory each reported `declarationFile` is made relative to.
  * @param pkg - The package's name and absolute directory.
  * @param declarationIndexes - The run's declaration-index memo.
- * @returns One entry per reference whose `<outDir>/index.d.ts` does not exist, in reference order.
+ * @returns One entry per reference whose declaration output does not exist, in reference order.
  * @category use-cases
  * @since 0.0.0
  */

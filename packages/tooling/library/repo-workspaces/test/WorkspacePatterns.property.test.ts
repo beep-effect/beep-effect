@@ -1,16 +1,16 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { MemoryFileSystem } from "@beep/memfs";
 import {
   WorkspacePatternReadError,
   WorkspacePatternReadFailureKind,
   WorkspacePatterns,
 } from "@beep/repo-workspaces/WorkspacePatterns";
-import { Yaml } from "@beep/yaml";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Yaml from "effect/encoding/Yaml";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
@@ -84,7 +84,7 @@ it.layer(Path.layer, { timeout: "30 seconds" })("WorkspacePatterns.read fidelity
     [utf8SafeStringEntries, utf8SafeStringEntries],
     ([patterns, fallback]) =>
       Effect.gen(function* () {
-        const yaml = yield* Yaml.stringify({ packages: patterns });
+        const yaml = yield* Effect.fromResult(Yaml.stringify({ packages: patterns }));
         const manifest = yield* S.encodeEffect(json)({ workspaces: { packages: fallback } });
         const handle = yield* MemoryFileSystem.makeHandle({
           "/repo/pnpm-workspace.yaml": yaml,
@@ -94,14 +94,16 @@ it.layer(Path.layer, { timeout: "30 seconds" })("WorkspacePatterns.read fidelity
           Effect.provideService(FileSystem.FileSystem, handle.fileSystem)
         );
         assert.deepStrictEqual(parsed, patterns.length > 0 ? patterns : fallback);
-        const normalized = yield* Yaml.stringify({ packages: parsed });
+        const normalized = yield* Effect.fromResult(Yaml.stringify({ packages: parsed }));
         yield* handle.fileSystem.writeFileString("/repo/pnpm-workspace.yaml", normalized);
         const pipe4 = yield* WorkspacePatterns.read("/repo").pipe(
           Effect.provideService(FileSystem.FileSystem, handle.fileSystem)
         );
         assert.deepStrictEqual(pipe4, parsed);
-        const parsed6 = yield* Yaml.parse(normalized);
-        const stringify5 = yield* Yaml.stringify({ packages: WorkspacePatterns.fromPnpmWorkspace(parsed6) });
+        const parsed6 = yield* Effect.fromResult(Yaml.parse(normalized));
+        const stringify5 = yield* Effect.fromResult(
+          Yaml.stringify({ packages: WorkspacePatterns.fromPnpmWorkspace(parsed6) })
+        );
         assert.strictEqual(stringify5, normalized);
       }),
     runs

@@ -1,20 +1,20 @@
 ---
-title: Biome noRestrictedImports bans the third-party packages an installed Effect module replaces, and allowlists only by dropping whole rows
+title: One oxlint table bans the third-party packages that an installed Effect module replaces
 date: 2026-11-29
-reversal: Delete a row from the `noRestrictedImports` paths (and patterns) in biome.jsonc and from every allowlist override, or delete the overrides to ban a package in the oracle tests too.
+reversal: Delete a row from `paths` or `patterns` in oxlint.config.ts to allow that package again.
 governs:
-  - test/effect-import-deny-table.test.ts#EXPECTED_ALLOWLISTS
+  - test/effect-import-deny-table.test.ts#readConfig
 enforcedBy:
   - test/effect-import-deny-table.test.ts#names an installed Effect module, and only real @beep homes, in every message
-  - test/effect-import-deny-table.test.ts#allowlists exactly the declared packages per scope by dropping whole rows from the root table
+  - test/effect-import-deny-table.test.ts#applies the root import restrictions without package exceptions
 ---
 
-The root `biome.jsonc` `noRestrictedImports` rule bans 43 third-party packages that an installed `effect` module replaces, each with a message naming that module in backticks and, where the repo chose a `@beep/*` home for it, that package: `js-yaml` → `effect/encoding/Yaml`; `smol-toml`, `toml`, `@iarna/toml` → `effect/encoding/Toml`; `fast-xml-parser` → `effect/encoding/Xml`; `tar` → `effect/encoding/Tar`; the glob matchers → `effect/Glob` for matching and the `glob` method of `effect/FileSystem` for discovery; the schema libraries (`zod`, `valibot`, `yup`, `joi`, `superstruct`, `io-ts`) → `effect/Schema` (`@beep/schema`); `immer` and `immutable` → the Effect data and collection modules; the date, retry, concurrency, stream, HTTP, id and socket libraries → their Effect modules. Subpath imports of the packages most often imported by subpath (`lodash/*`, `date-fns/*`, `rxjs/*`, `fp-ts/*`, `io-ts/*`, `zod/*`, `uuid/*`) are banned through patterns. A test reads the root and nested configs and checks that every named Effect module is in the curated module table (`EFFECT_MODULE_NEEDS`, itself checked against the installed packages) and every named `@beep/*` package is an overlay home.
+`no-restricted-imports` in `oxlint.config.ts` bans 43 packages. Each message names the Effect module to use instead, and the `@beep/*` package where the repo chose one. Common subpath imports are banned through patterns.
 
-An allowlist is an override whose rule options are the root table minus whole rows, because Biome replaces, not merges, a rule's options in an override; the test declares each override's scope and allowed packages and fails when an override changes a message, its level, its scope or the rows it drops, or when the root table loses the `uuid` ban. The one interop suite left, `@beep/glob`, gets its own override allowing only the reference package it compares against, `minimatch`. Every other existing import, the repo-cli uses of `fast-xml-parser` and `tar`, moved to the Effect module in the same change.
+oxlint replaces a rule's options in an override instead of merging them. So every override is built from the same shared table, and the test fails when one of them drops a row. No package has an exception.
 
-Amended 2026-12-25: `yaml` and `jsonc-parser` are not banned, because Effect cannot edit a file in place, and Effect's JSONC, TOML and YAML modules may be imported directly.
+`yaml` and `jsonc-parser` are not banned (amended 2026-12-25), because Effect cannot edit a file in place.
 
-Reason: a package ban is exact where a name or syntax hint guesses, so this tell class needs no precision sample: an import of `smol-toml` is a TOML parser every time. Before the change, eight banned packages were imported: four as test oracles, one as an interop test, `@beep/schema/Xml`'s parser, and `fast-xml-parser` and `tar` in repo-cli source and tests.
+Reason: a package ban is exact where a name or syntax hint guesses. Rejected: directives at each import, which spread the list over dozens of files, and a ban without messages, which does not say what to use.
 
-Rejected: per-line `biome-ignore` directives at each oracle import, which spread the allowlist over dozens of files instead of one checked list; one override shared by every oracle suite, which let each suite import the others' oracles; turning the rule off in the oracle test directories, which would also drop the `uuid` ban there; and a ban without messages, which tells an agent what not to use but not what to use instead.
+On 2026-12-29 the table moved from Biome to oxlint, and the last exception went with the glob package.

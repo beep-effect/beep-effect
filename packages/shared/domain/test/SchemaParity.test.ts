@@ -1,7 +1,7 @@
 import * as EntityId from "@beep/shared-domain/entity/EntityId";
 import * as ClaimLifecycle from "@beep/shared-domain/values/ClaimLifecycle";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
 import { assertSuccess, assertTrue } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";

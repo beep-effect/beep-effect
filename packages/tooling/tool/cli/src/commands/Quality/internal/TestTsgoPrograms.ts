@@ -6,7 +6,6 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { jsonStringifyPretty } from "@beep/repo-utils";
 import { thunkFalse } from "@beep/utils";
-import { Walker } from "@beep/walker/Walker";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -17,7 +16,6 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { checkScriptTestTypecheckCoverage } from "../../../internal/quality/TestTypecheckCoverage.ts";
 import { QualityScriptCommandError } from "../Quality.errors.ts";
 import { collectFiles } from "./QualityArtifactSupport.ts";
 import { testTsgoSyntheticConfigTemplate } from "./TestTsgoSyntheticConfig.ts";
@@ -78,11 +76,13 @@ const findOwningPackageDir = Effect.fn("QualityScriptCommands.findOwningPackageD
   const path = yield* Path.Path;
   // Segment-aware containment: a bare prefix test would let `/repo` claim `/repo-worktrees/...`.
   const isInsideRepo = (dir: string) => dir === repoRoot || Str.startsWith(`${repoRoot}${path.sep}`)(dir);
-  const ascend1 = yield* Walker.ascend(path.dirname(filePath), { stopAt: repoRoot });
-  const dirs = A.takeWhile(ascend1, isInsideRepo);
-  const manifest = yield* Walker.findUpward(dirs, (dir) => [path.join(dir, "package.json")]);
-
-  return O.match(manifest, { onNone: () => repoRoot, onSome: path.dirname });
+  const fs = yield* FileSystem.FileSystem;
+  let dir = path.dirname(filePath);
+  while (isInsideRepo(dir) && dir !== repoRoot) {
+    if (yield* fs.exists(path.join(dir, "package.json")).pipe(Effect.orElseSucceed(thunkFalse))) return dir;
+    dir = path.dirname(dir);
+  }
+  return repoRoot;
 });
 
 const collectOwnedTestTsgoFiles = Effect.fn("QualityScriptCommands.collectOwnedTestTsgoFiles")(function* (
@@ -182,17 +182,6 @@ const discover = Effect.fn("TestTsgoPrograms.discover")(function* (repoRoot: str
   }).pipe(Effect.map(A.flatten));
   return yield* collectTestTsgoPackageGroups(repoRoot, files);
 });
-const uncovered = Effect.fn("TestTsgoPrograms.uncovered")(function* (repoRoot: string) {
-  const discover3 = yield* discover(repoRoot);
-  return yield* Effect.filter(
-    discover3,
-    (group) =>
-      checkScriptTestTypecheckCoverage(group.packageDir, group.scripts, group.files).pipe(
-        Effect.map((result) => !result.covered)
-      ),
-    { concurrency: 1 }
-  );
-});
 const writeConfig = Effect.fn("TestTsgoPrograms.writeConfig")(function* (
   repoRoot: string,
   tempDir: string,
@@ -218,15 +207,11 @@ const writeConfig = Effect.fn("TestTsgoPrograms.writeConfig")(function* (
 /**
  * Discover the same package-owned programs and render the same test overlays for both gates.
  *
- * **Details**
- * Covered groups need no second diagnostics program because canonical checks already include
- * every discovered test file. The package task and standalone lane share discovery and rendering.
- *
  * **Example** (Discover the fallback test programs)
  * ```ts
  * import { testTsgoPrograms } from "@beep/repo-cli/test/Quality"
  * import * as Effect from "effect/Effect"
- * console.log(Effect.isEffect(testTsgoPrograms.uncovered("."))) // true
+ * console.log(Effect.isEffect(testTsgoPrograms.discover("."))) // true
  * ```
  * @category utilities
  * @since 0.0.0
@@ -234,7 +219,6 @@ const writeConfig = Effect.fn("TestTsgoPrograms.writeConfig")(function* (
 export const testTsgoPrograms = {
   taskName: testTsgoPackageTaskName,
   discover,
-  uncovered,
   writeConfig,
   collectGroups: collectTestTsgoPackageGroups,
   collectOwnedFiles: collectOwnedTestTsgoFiles,

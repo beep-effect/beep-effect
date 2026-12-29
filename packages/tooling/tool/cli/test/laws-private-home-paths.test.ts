@@ -559,7 +559,7 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
     );
 
     it.effect(
-      "skips the rows of subjects the checkout's declaration prunes or owns, and no other",
+      "skips only rows of absent product packets",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -580,30 +580,10 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
           row("docs/removed.txt"),
         ];
         const prunablePackets = [PacketRoot.make("goals/pruned")];
-        const skippedWith = Effect.fnUntraced(function* (declaration: string) {
-          yield* fs.makeDirectory(path.join(root, "ledgers"), { recursive: true });
-          yield* fs.writeFileString(path.join(root, "ledgers/checkout-prune.jsonc"), declaration);
-          const summary = yield* runPrivateHomePaths(
-            PrivateHomePathsOptions.make({ cwd: root, strictCheck: true, exemptions, prunablePackets })
-          );
-          return summary.skippedExemptions;
-        });
-
-        // Only the declared product-leaf packet skips without a declaration.
-        const undeclared = yield* skippedWith('{ "version": 1 }');
-        expect(undeclared).toEqual(["goals/pruned/history/sealed.txt"]);
-        const declared = yield* skippedWith(
-          '{ "version": 1, "prune": [{ "path": "goals/demo-*", "why": "not shipped" }, { "path": "docs/removed.txt", "why": "not shipped" }], "keep": [{ "path": "goals/demo-kept", "why": "kept" }], "owned": [{ "path": "goals/owned", "why": "replaced" }] }'
+        const summary = yield* runPrivateHomePaths(
+          PrivateHomePathsOptions.make({ cwd: root, strictCheck: true, exemptions, prunablePackets })
         );
-        expect(declared).toEqual([
-          "goals/demo-gone/history/sealed.txt",
-          "goals/owned/history/sealed.txt",
-          "goals/pruned/history/sealed.txt",
-          "docs/removed.txt",
-        ]);
-        // A missing product-leaf packet under a keep entry keeps its row stale.
-        const kept = yield* skippedWith('{ "version": 1, "keep": [{ "path": "goals/pruned", "why": "kept" }] }');
-        expect(kept).toEqual([]);
+        expect(summary.skippedExemptions).toEqual(["goals/pruned/history/sealed.txt"]);
       })
     );
 

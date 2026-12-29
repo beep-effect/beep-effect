@@ -1,4 +1,4 @@
-// biome-ignore lint/suspicious/noExplicitAny: Node's own types must stay out of the browser program. Owner: @beep/observability. Exit: @beep/utils reads Node without naming its types.
+// oxlint-disable-next-line typescript/no-explicit-any -- Node's own types must stay out of the browser program. Owner: @beep/observability. Exit: @beep/utils reads Node without naming its types.
 type UntypedNodeValue = any;
 
 declare module "node:fs" {

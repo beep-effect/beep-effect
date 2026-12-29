@@ -1,7 +1,7 @@
 // Adapted from upstream Line.test.ts and LineProperty.test.ts (MIT).
 
-import { fcRuns } from "@beep/fc-runs";
 import { Line, LineSlice, MalformedLine, ParsedLine } from "@beep/jsonl";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertFailure, assertNone, assertSome, assertSuccess } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

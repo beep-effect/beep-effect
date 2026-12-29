@@ -6,9 +6,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { isPropertyTestFile, relativeImportCandidates } from "@beep/fc-runs/PropertySelection";
+
 import { $RepoCliId } from "@beep/identity/packages";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
+import { isPropertyTestFile, relativeImportCandidates } from "@beep/test-runner/PropertySelection";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -57,7 +58,7 @@ export const PROPERTY_SWEEP_RECEIPTS = ".beep/property-sweep";
  * ```ts
  * import { PropertySweepPackage } from "@beep/repo-cli/commands/Ci"
  *
- * const entry = PropertySweepPackage.make({ name: "@beep/yaml", dir: "packages/foundation/modeling/yaml", files: ["test/Yaml.property.test.ts"], integration: [] })
+ * const entry = PropertySweepPackage.make({ name: "@beep/jsonl", dir: "packages/foundation/modeling/jsonl", files: ["test/Properties.test.ts"], integration: [] })
  * console.log(entry.files.length) // 1
  * ```
  *
@@ -298,7 +299,7 @@ export const clearPropertySweepReceipts = Effect.fn("CiPropertySweep.clear")(
  * ```ts
  * import { PropertySweepPackage, PropertySweepVerdict } from "@beep/repo-cli/commands/Ci"
  *
- * const entry = PropertySweepPackage.make({ name: "@beep/yaml", dir: "packages/yaml", files: ["test/a.test.ts"], integration: [] })
+ * const entry = PropertySweepPackage.make({ name: "@beep/jsonl", dir: "packages/jsonl", files: ["test/a.test.ts"], integration: [] })
  * console.log(PropertySweepVerdict.make({ package: entry, executed: 0, missing: ["test/a.test.ts"] }).missing.length) // 1
  * ```
  *
@@ -428,8 +429,8 @@ export const propertySweepLines: {
  * ```ts
  * import { propertySweepReplay } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(propertySweepReplay("@beep/yaml", { seed: "7", runs: "1000" }))
- * // BEEP_FC_SEED=7 BEEP_FC_NUM_RUNS=1000 bunx turbo run test --filter=@beep/yaml --cache=local:,remote:
+ * console.log(propertySweepReplay("@beep/jsonl", { seed: "7", runs: "1000" }))
+ * // BEEP_FC_SEED=7 BEEP_FC_NUM_RUNS=1000 bunx turbo run test --filter=@beep/jsonl --cache=local:,remote:
  * ```
  *
  * @param name - the package to replay

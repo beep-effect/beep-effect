@@ -65,7 +65,9 @@
       // MUI theme overrides: CSS property names in `transitions.create([...])` are not classes.
       // `lib/utils.ts` holds the tailwind-merge registration, whose class-group ids (`bg-image`)
       // and scale names are configuration keys, not classes.
+      // `next/models` is the Next.js config schema: Lightning CSS feature names are option values.
       "files": [
+        "apps/oip-web/src/next/models/**/*.ts",
         "packages/foundation/ui-system/ui/src/themes/**/*.ts",
         "packages/foundation/ui-system/ui/src/lib/utils.ts"
       ],

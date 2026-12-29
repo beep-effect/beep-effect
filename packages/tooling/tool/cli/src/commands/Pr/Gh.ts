@@ -45,7 +45,7 @@ import * as Stream from "effect/Stream";
  */
 export const gh = Effect.fn("Pr.gh")(function* (cwd: string, args: ReadonlyArray<string>, stdin: string) {
   return yield* Run.text(
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-22): the pull request commands use gh's own sign-in
+    // decision: pr-commands-rewritten-from-inventory-import
     ChildProcess.make("gh", args, { cwd, stdin: Stream.make(stdin).pipe(Stream.encodeText) }),
     { timeout: "2 minutes" }
   );

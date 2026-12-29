@@ -8,6 +8,7 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import recorded from "./fixtures/ci-gate-needs.json" with { type: "json" };
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 
 const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow);
@@ -25,10 +26,15 @@ const NEEDS = [
   "test-integration-shard",
   "commitlint",
   "sast",
+  "docs-policy",
+  "coverage-regression",
+  "property-laws-shard",
+  "fallow-advisory",
 ];
 
 type Texts = Readonly<Record<string, string>>;
 type Case = {
+  readonly recordedNeeds?: unknown;
   readonly results?: Texts;
   readonly profile?: Texts;
   readonly plan?: Texts;
@@ -62,6 +68,10 @@ const documentation: Case = {
   plan: { ...emptyUnitPlan, test_integration: "[]" },
   lanes: "",
   results: {
+    "docs-policy": "success",
+    "coverage-regression": "skipped",
+    "property-laws-shard": "skipped",
+    "fallow-advisory": "skipped",
     codegen: "skipped",
     "lint-shard": "skipped",
     "test-unit-shard": "skipped",
@@ -77,7 +87,7 @@ const needsOf = (state: Case) => {
     "test-plan": { ...greenPlan, ...state.plan },
     heavy: { lane_results: lanes },
   };
-  const results: Texts = { "test-unit-overflow": "skipped", ...state.results };
+  const results: Texts = { "docs-policy": "skipped", "test-unit-overflow": "skipped", ...state.results };
   return R.fromEntries(
     A.map(
       A.filter(NEEDS, (id) => id !== state.without),
@@ -89,10 +99,6 @@ const needsOf = (state: Case) => {
 const GREEN: Readonly<Record<string, Case>> = {
   "a code change with every check green": {},
   "a push to main": { heavyLanesRun: "true" },
-  "a red Lint Policy and a red Build alone": {
-    results: { heavy: "failure" },
-    lanes: { "lint-policy": "failure", build: "failure" },
-  },
   "a documentation change": documentation,
   "a documentation change whose heavy call reports skipped": {
     ...documentation,
@@ -108,7 +114,7 @@ const GREEN: Readonly<Record<string, Case>> = {
   },
 };
 
-const plainJobs: ReadonlyArray<string> = A.filter(NEEDS, (id) => id !== "heavy" && id !== "test-unit-overflow");
+const plainJobs: ReadonlyArray<string> = A.filter(NEEDS, (id) => id !== "docs-policy" && id !== "test-unit-overflow");
 const withoutReason = A.flatMap(
   plainJobs,
   (id): ReadonlyArray<readonly [string, Case]> => [
@@ -119,7 +125,7 @@ const withoutReason = A.flatMap(
     [`${id} missing`, { without: id }] as const,
   ]
 );
-const requiredLanes = A.flatMap(["check", "doctest"], (lane) =>
+const requiredLanes = A.flatMap(R.keys(greenLanes), (lane) =>
   A.map(["failure", "cancelled", "skipped", ""], (result): readonly [string, Case] => [
     `the heavy lane ${lane} with the result "${result}"`,
     { lanes: { [lane]: result } },
@@ -128,7 +134,29 @@ const requiredLanes = A.flatMap(["check", "doctest"], (lane) =>
 const RED: Readonly<Record<string, Case>> = {
   ...R.fromEntries(withoutReason),
   ...R.fromEntries(requiredLanes),
-  "a draft or a fork": { heavyLanesRun: "false", results: { heavy: "skipped" }, lanes: "" },
+  ...R.fromEntries(
+    A.map(R.keys(greenLanes), (lane): readonly [string, Case] => [
+      `missing heavy lane ${lane}`,
+      { lanes: encodeJson(R.remove(greenLanes, lane)) },
+    ])
+  ),
+  ...R.fromEntries(
+    A.map(["failure", "cancelled", "skipped", ""], (result): readonly [string, Case] => [
+      `docs policy ${result}`,
+      { ...documentation, results: { ...documentation.results, "docs-policy": result } },
+    ])
+  ),
+  ...R.fromEntries(
+    A.map(["coverage-regression", "property-laws-shard", "fallow-advisory"], (id): readonly [string, Case] => [
+      `unexpected ${id} on docs`,
+      { ...documentation, results: { ...documentation.results, [id]: "success" } },
+    ])
+  ),
+  "missing docs policy": { ...documentation, without: "docs-policy" },
+  "unexpected docs policy on code": { results: { "docs-policy": "success" } },
+  "missing routed result": { plan: routed, without: "test-unit-overflow" },
+  "a draft": { heavyLanesRun: "false", results: { heavy: "skipped" }, lanes: "" },
+  "a fork": { heavyLanesRun: "false", results: { heavy: "skipped" }, lanes: "" },
   "a documentation change on a draft or a fork": {
     ...documentation,
     heavyLanesRun: "false",
@@ -206,7 +234,7 @@ const verdicts = (script: string, cases: ReadonlyArray<Case>): ReadonlyArray<str
   const entries = A.map(
     cases,
     (state) =>
-      `( export NEEDS='${encodeJson(needsOf(state))}' HEAVY_LANES_RUN='${state.heavyLanesRun ?? "true"}'\n${script}\n) > /dev/null 2>&1; echo $?`
+      `( export NEEDS='${encodeJson(state.recordedNeeds ?? needsOf(state))}' HEAVY_LANES_RUN='${state.heavyLanesRun ?? "true"}'\n${script}\n) > /dev/null 2>&1; echo $?`
   );
   const ran = Bun.spawnSync(["bash"], {
     stdin: new TextEncoder().encode(`${A.join(entries, "\n")}\n`),
@@ -260,10 +288,35 @@ it.effect(
 );
 
 it.effect(
-  "names each red check and prints the lanes that do not decide",
+  "replays 40 green and 18 failed Check runs with reconstructed plan and lane outputs",
   Effect.fnUntraced(function* () {
     const script = yield* gateScript;
-    const state: Case = { results: { "lint-shard": "failure" }, lanes: { "lint-policy": "failure" } };
+    const groups: Readonly<Record<string, Readonly<Record<string, unknown>>>> = recorded;
+    const runs = A.flatMap(R.toEntries(groups), ([expected, group]) =>
+      A.flatMap(R.toEntries(group), ([ids, recordedNeeds]) =>
+        A.map(Str.split(ids, ","), (id) => ({
+          expected,
+          id,
+          recordedNeeds,
+          heavyLanesRun: id === "51986045029" ? "false" : "true",
+        }))
+      )
+    );
+    assert.strictEqual(A.length(A.dedupe(A.map(runs, (run) => run.id))), 58);
+    assert.strictEqual(A.length(A.filter(runs, (run) => run.expected === "green")), 40);
+    assert.deepEqual(
+      A.zipWith(runs, verdicts(script, runs), (run, verdict) => [run.id, verdict]),
+      A.map(runs, (run) => [run.id, run.expected])
+    );
+  }),
+  30_000
+);
+
+it.effect(
+  "names every red check including heavy lanes",
+  Effect.fnUntraced(function* () {
+    const script = yield* gateScript;
+    const state: Case = { results: { "lint-shard": "failure", heavy: "failure" }, lanes: { "lint-policy": "failure" } };
     const ran = Bun.spawnSync(["bash", "-c", script], {
       env: { PATH: Bun.env.PATH, NEEDS: encodeJson(needsOf(state)), HEAVY_LANES_RUN: "true" },
       stdout: "pipe",
@@ -271,8 +324,12 @@ it.effect(
     });
     const lines = Str.split(ran.stdout.toString(), "\n");
     assert.strictEqual(ran.exitCode, 1);
-    assert.deepEqual(A.filter(lines, Str.startsWith("RED")), ["RED   Lint: failure"]);
-    assert.deepEqual(A.filter(lines, Str.startsWith("info")), ["info  lint-policy: failure", "info  build: success"]);
+    assert.deepEqual(A.filter(lines, Str.startsWith("RED")), [
+      "RED   Lint: failure",
+      "RED   Heavy: failure",
+      "RED   Heavy / Lint Policy: failure",
+    ]);
+    assert.include(lines, "green Heavy / Build: success");
     assert.include(lines, "Gate: red");
   })
 );
