@@ -833,6 +833,31 @@ pin the newest one after the current pin that passes, or keep the current pin,
 and put the failing output in the pull request. The tool's choices are in
 `packages/tooling/tool/cli/decisions/2026-12-29-vendor-alchemy-*.md`.
 
+### Plans before a repin merges
+
+The merge of a repin changes `bun.lock`, which starts every armed deploy
+workflow. Plan each stack on the old pin and on the new one, and keep
+`owner-merge-hold` on the pull request until both sets are read:
+
+1. Before the repin, plan a personal stage of all six stacks with the recipes
+   on this page: `BeepEffectWeb`, `CiRunners`, `CostControls`, `InfraGithub`
+   (`preview_$USER`), `OipWeb` and `TurboCache`. Keep the logs.
+2. After the repin, plan the same stages again. The rows must be the same. A
+   row that is new, gone or has another action is a change of the build.
+3. Read the plan in the latest `main` run of each deploy workflow. That is what
+   `prod` shows without a repin. `BeepEffectWeb` and `TurboCache` can show
+   `update` on their Worker there, so "no change" means no row beyond those.
+4. Compare `STATE_STORE_FORMAT` in `node_modules/alchemy/src/State/StoreFormat.ts`
+   with the format below.
+
+A personal stage without state plans only creates. It proves that the new build
+loads the stack and reads the store, not what it would change on a live object.
+`prod` plans run only from `main`, in the workflows, before their deploy step.
+Ask Benjamin before the merge when a plan has a row beyond the ones `main`
+already shows, when a stack could not be planned for its live stage, or when
+the build raises the store format. After the merge, check every deploy it
+started.
+
 ### Store format and rollback
 
 The a9196b9 build keeps state in store format 2 and stamps the bucket's

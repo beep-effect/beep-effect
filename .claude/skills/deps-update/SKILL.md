@@ -48,7 +48,7 @@ Commit the reviewed catalog update before the repin. The repin refuses uncommitt
 
 ## Repin Alchemy
 
-Run this in every update, also when the catalog had none.
+Run this in every update, also when the catalog had none. The merge deploys the stacks, so first [plan each of them](../../../docs/runbooks/alchemy-infra.md#plans-before-a-repin-merges) on the current pin and keep the logs. Then repin.
 
 ```sh
 bun run beep vendor alchemy repin main --install
@@ -69,7 +69,7 @@ Then do what the tool leaves to you ([runbook](../../../docs/runbooks/alchemy-in
 
 When a check fails, decide first whose fault it is. Adapt Beep's code to an intended upstream change. If that is a large port, ask Benjamin whether to ship the catalog now and the repin in the next pull request. If the build itself is wrong, try the commits between it and the current pin, newest first, and keep the first that passes. If none passes, keep the current pin, and never move to an older one. Name the refused commits and their failing output in the PR body.
 
-The merge deploys the stacks, so [plan each of them](../../../docs/runbooks/alchemy-infra.md#plans-before-a-repin-merges) before it.
+Then plan every stack again on the new pin and compare.
 
 ## Prove the update
 
