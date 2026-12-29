@@ -854,8 +854,6 @@ const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function*
     "--redact",
     "--config",
     ".gitleaks.toml",
-    "--gitleaks-ignore-path",
-    ".gitleaksignore",
     "--log-opts",
     `${mergeBase}..HEAD`,
     "."
