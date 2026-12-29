@@ -40,6 +40,8 @@ const eventFile = "packages/review/domain/src/Batch/events/VerdictRecorded.event
 const domainImport = 'import * as D from "@alchemy.run/domain"'
 const verdictCommand = lines(domainImport, 'export class Command extends D.Command("RecordVerdict", {}) {}')
 const verdictEvent = lines(domainImport, 'export class Event extends D.Event("VerdictRecorded", {}) {}')
+const batchFile = "packages/review/domain/src/Batch/Batch.aggregate.ts"
+const batchAggregate = lines(domainImport, 'export class Batch extends D.Aggregate("Batch", {}) {}')
 const decide = "export const decide = () => []"
 
 export const OXLINT_SOURCES: {
@@ -47,6 +49,35 @@ export const OXLINT_SOURCES: {
 } = {
   "model-role-exports": {
     valid: [
+      { filename: batchFile, source: batchAggregate, count: 0 },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.decision.ts",
+        source: lines(domainImport, 'export class Batch extends D.Decision("Batch", {}) {}'),
+        count: 0
+      },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.view.ts",
+        source: lines(verdictEvent, 'class Batch extends D.View("Batch", {}) {}'),
+        count: 0
+      },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.stream.ts",
+        source: lines(verdictEvent, 'class Batch extends D.Stream("Batch", {}) {}'),
+        count: 0
+      },
+      { filename: "packages/review/domain/src/Batch/Batch.test.ts", source: verdictCommand, count: 0 },
+      { filename: "packages/review/domain/src/Batch/Batch.spec.tsx", source: verdictEvent, count: 0 },
+      { filename: "packages/review/domain/src/Batch/Batch.d.mts", source: batchAggregate, count: 0 },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.ts",
+        source: 'class Local extends Other.Command("Other", {}) {}',
+        count: 0
+      },
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, 'class Failure extends D.Rejection("Failure", {}) {}'),
+        count: 0
+      },
       {
         filename: commandFile,
         source: lines(
@@ -97,6 +128,46 @@ export const OXLINT_SOURCES: {
       }
     ],
     invalid: [
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "export const evolve = apply", "class Save extends D.Command(tag, {}) {}"),
+        count: 1
+      },
+      {
+        filename: batchFile,
+        source: lines(domainImport, "export default class extends D.Event(tag, {}) {}"),
+        count: 1
+      },
+      {
+        filename: "packages/review/domain/src/Batch/RecordVerdict.rules.ts",
+        source: lines(verdictCommand, decide),
+        count: 1
+      },
+      { filename: "packages/review/domain/src/Batch/Batch.ts", source: batchAggregate, count: 1 },
+      { filename: "packages/review/contract/src/Batch.aggregate.ts", source: batchAggregate, count: 1 },
+      { filename: "packages/review/contract/src/Batch.payload.cts", source: verdictCommand, count: 1 },
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, 'class Recorded extends D.Event("Recorded", {}) {}'),
+        count: 1
+      },
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, 'class Choice extends D.Decision("Choice", {}) {}'),
+        count: 1
+      },
+      { filename: "packages/review/domain/src/Batch/Batch.view.ts", source: verdictEvent, count: 1 },
+      { filename: "packages/review/domain/src/Batch/Batch.stream.ts", source: verdictEvent, count: 1 },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.rules.mts",
+        source: lines('import {Command as Make} from "@alchemy.run/domain"', "class Cmd extends Make(tag, {}) {}"),
+        count: 1
+      },
+      {
+        filename: commandFile,
+        source: lines(verdictCommand, decide, 'class Batch extends D.Aggregate("Batch", {}) {}'),
+        count: 1
+      },
       { filename: eventFile, source: lines(verdictEvent, "export const [first, ...remaining] = handlers"), count: 1 },
       { filename: commandFile, source: lines(verdictCommand, "export default function decide() {}"), count: 1 },
       {

@@ -99,11 +99,28 @@ const hasHandler = (body: ESTree.Program["body"], name: string) =>
     )
   })
 
+const moduleBlocks = (body: ESTree.Program["body"]) => {
+  const domain = bindingsFrom(body, "@alchemy.run/domain")
+  if (A.isReadonlyArrayEmpty(domain)) return []
+  return A.getSomes(
+    A.map(body, (statement) =>
+      O.flatMap(classFactory(statement), ({ node, callee, args }) =>
+        O.map(factoryName(domain, callee), (maker) => ({
+          maker,
+          node,
+          tag: O.getOrElse(literalStringValue(args[0]), () => node.id?.name ?? "Block")
+        }))
+      )
+    )
+  )
+}
+
 /**
  * Check the public roles and literal tags of Alchemy command and event classes.
  *
  * **Details**
  *
+ * Checks command, event, aggregate and decision placement in slice source.
  * Reads direct named and namespace imports. Contract declarations leave decision
  * and evolution handlers to the domain. A command can carry its own events.
  *
@@ -119,13 +136,53 @@ const hasHandler = (body: ESTree.Program["body"], name: string) =>
  * @category tools
  */
 export default defineRule({
-  meta: { type: "problem", docs: { description: "Match Alchemy command and event exports to their module" } },
+  meta: { type: "problem", docs: { description: "Check Alchemy block placement and command and event exports" } },
   create(context) {
     const file = toRepoPath(context.filename, context.cwd)
-    const match =
-      /(?:^|\/)packages\/[^/]+\/(domain|contract)\/src\/(?:.*\/)?([^/]+)\.(command|event)\.(?:[cm]?ts|tsx)$/u.exec(file)
+    const match = /(?:^|\/)packages\/[^/]+\/(domain|contract)\/src\/.+\.(?:[cm]?ts|tsx)$/u.exec(file)
     if (match === null) return {}
-    const [, layer, stem, kind] = match
+    const [, layer] = match
+    const filename = A.lastNonEmpty(Str.split(file, "/"))
+    const extension = A.lastNonEmpty(Str.split(filename, "."))
+    const base = Str.slice(0, -(extension.length + 1))(filename)
+    if (/\.(?:test|spec|d)$/u.test(base)) return {}
+    const parts = Str.split(base, ".")
+    const kind = parts.length > 1 ? A.lastNonEmpty(parts) : ""
+    const misplacedBlock = (maker: string, tag: string, hostsEvents: boolean) => {
+      switch (maker) {
+        case "Command":
+          return `Move the command to commands/${tag}.command.${extension}.`
+        case "Event":
+          return hostsEvents ? undefined : `Move the event to events/${tag}.event.${extension}.`
+        case "Aggregate":
+        case "Decision": {
+          const suffix = Str.toLowerCase(maker)
+          if (kind === suffix && layer === "domain") return undefined
+          return `Move the ${maker} to a domain .${suffix}.${extension} file.`
+        }
+        default:
+          return undefined
+      }
+    }
+
+    if (kind !== "command" && kind !== "event") {
+      return {
+        Program(program) {
+          const blocks = moduleBlocks(program.body)
+          const hostsEvents =
+            layer === "domain" &&
+            A.some(
+              blocks,
+              ({ maker }) => (kind === "view" && maker === "View") || (kind === "stream" && maker === "Stream")
+            )
+          for (const { maker, node, tag } of blocks) {
+            const message = misplacedBlock(maker, tag, hostsEvents)
+            if (message !== undefined) context.report({ node, message })
+          }
+        }
+      }
+    }
+    const stem = Str.slice(0, -(kind.length + 1))(base)
     const role = kind === "command" ? "Command" : "Event"
     const handler = kind === "command" ? "decide" : "evolve"
     const checkTag = (node: ESTree.Declaration, argument: ESTree.Argument | undefined) => {
@@ -134,7 +191,7 @@ export default defineRule({
       else if (tag.value !== stem)
         context.report({
           node,
-          message: `Rename this file to ${tag.value}.${kind}.${A.lastNonEmpty(Str.split(file, "."))} to match its tag.`
+          message: `Rename this file to ${tag.value}.${kind}.${extension} to match its tag.`
         })
     }
     return {
@@ -152,8 +209,12 @@ export default defineRule({
           const maker = factoryName(domain, callee)
           if (O.isNone(maker)) return O.none()
           if (maker.value !== role) {
-            if (maker.value === "Command" && role === "Event")
-              context.report({ node, message: "Move the command to its own .command.ts file." })
+            const message = misplacedBlock(
+              maker.value,
+              O.getOrElse(literalStringValue(args[0]), () => stem),
+              role === "Command"
+            )
+            if (message !== undefined) context.report({ node, message })
             return O.none()
           }
           return O.some({ node, args, statement })
