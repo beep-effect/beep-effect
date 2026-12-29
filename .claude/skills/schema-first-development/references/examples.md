@@ -60,7 +60,7 @@ Why it matters:
 
 File:
 
-- `packages/tooling/tool/cli/src/commands/Docgen/Docgen.schemas.ts`
+- `packages/tooling/tool/cli/src/commands/Docgen/Doctest.schemas.ts`
 
 Use this file when you need:
 
@@ -70,10 +70,9 @@ Use this file when you need:
 
 What to copy:
 
-- `DocgenConfigDocument` for optional config fields
-- `DocgenWorkspacePackage` for boundary data decoded from package metadata
-- inspect the consuming Docgen services separately for filesystem/process
-  error mapping
+- `FenceLocation` and `FenceInfo` for optional fields
+- `DoctestReport` for a schema class that a report is printed from
+- inspect `Doctest.service.ts` separately for filesystem error mapping
 
 Why it matters:
 
@@ -156,7 +155,7 @@ Why it matters:
   Start with the field usage in `packages/foundation/modeling/md/src/Md.model.ts`
   (upstream `S.withConstructorDefault` / `S.withDecodingDefaultTypeKey`)
 - Need exact optional config fields or package-metadata schemas:
-  Start with `packages/tooling/tool/cli/src/commands/Docgen/Docgen.schemas.ts`
+  Start with `packages/tooling/tool/cli/src/commands/Docgen/Doctest.schemas.ts`
 - Need a `kind` or `type` tagged union:
   Start with `packages/tooling/tool/cli/src/commands/CreatePackage/FileGenerationPlanService.ts`
 - Need a static API refresher:

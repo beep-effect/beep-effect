@@ -541,6 +541,24 @@ layer(
 layer(
   fixtureLayer(
     tree(
+      ["/proj/base-url.json", '{"extends":"../paths-base.json","compilerOptions":{"baseUrl":"./workspace"}}'],
+      ["/paths-base.json", '{"compilerOptions":{"paths":{"@shared/*":["./packages/*/src","/external/*"]}}}']
+    )
+  ),
+  { timeout: "30 seconds" }
+)("TsconfigLoader.compilerOptions, inherited paths", (it) => {
+  it.effect("keeps paths relative to an explicit baseUrl", () =>
+    Effect.gen(function* () {
+      const options = yield* TsconfigLoader.compilerOptions("/proj/base-url.json");
+      assert.strictEqual(options.baseUrl, "/proj/workspace");
+      assert.deepStrictEqual(options.paths, { "@shared/*": ["./packages/*/src", "/external/*"] });
+    })
+  );
+});
+
+layer(
+  fixtureLayer(
+    tree(
       ["/proj/base.json", '{"compilerOptions":{"strict":true,"noEmit":false}}'],
       ["/proj/app/tsconfig.json", '{"extends":"../base.json","compilerOptions":{"noEmit":true,"declaration":true}}']
     )

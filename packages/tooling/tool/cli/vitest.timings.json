@@ -166,7 +166,6 @@
     "test/idiom-hook.test.ts": 41,
     "test/idiom-index-runtime-package-exports.test.ts": 44,
     "test/install-guard-hook.test.ts": 378,
-    "test/jsdoc-categories.test.ts": 6,
     "test/knowledge-error-boundary-example.test.ts": 771,
     "test/knowledge-topic-example.test.ts": 571,
     "test/laws-command-rendering.test.ts": 34,

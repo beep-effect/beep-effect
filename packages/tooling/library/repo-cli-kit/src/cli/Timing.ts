@@ -1,9 +1,7 @@
 /**
  * Shared time, duration, and text-bounding helpers for repo-cli command
- * adapters. These reproduce the byte-copied `timestampIso` / `durationMsSince`
- * / `errorMessage` trio in the docgen quality workers and the duplicated
- * `boundedText` / `firstLine` helpers across lint and laws
- * commands.
+ * adapters, among them `timestampIso`, `durationMsSince`, `errorMessage`,
+ * `boundedText` and `firstLine`.
  *
  * **Details**
  *

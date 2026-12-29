@@ -3,7 +3,7 @@ name: jsdoc-annotation-specialist
 description: >
   JSDoc/TSDoc and schema annotation compliance: Effect-style section grammar,
   kind-aware Examples, described @see, $I.annote/$I.annoteSchema gaps, TSDoc
-  violations, docgen failures, and documentation post-passes on exported symbols.
+  violations, Examples that do not compile, and documentation post-passes on exported symbols.
 metadata:
   version: "0.3.0"
   status: active
@@ -48,7 +48,7 @@ the annotation reference for schemas and the grep reference for multi-file audit
 8. Verify `@category`, `@since 0.0.0`, TSDoc grammar, imports, and Example safety.
 9. For schema values, verify `$I.annote` or `$I.annoteSchema` using the annotation
    reference.
-10. Run the bounded docgen check and fix Example compilation failures.
+10. Type-check the Examples of the package and fix each failure.
 
 ## Section grammar
 
@@ -100,8 +100,7 @@ type companions. Their Example is optional.
    `declare`, empty generators, or deprecated `@effect/schema` imports.
 7. Schema annotations and same-name type companions follow
    `references/annotation-patterns.md`.
-8. `bun run docgen:local` passes; use
-   `bun run beep docgen quality -p <package>` as advisory editorial input.
+8. `bun run beep docgen doctest types --filter=<@beep/package>` passes.
 
 No check counts missing Examples, categories or restating leads. Review them.
 
@@ -115,6 +114,5 @@ No check counts missing Examples, categories or restating leads. Review them.
 
 - `.patterns/jsdoc-documentation.md` — binding JSDoc/TSDoc law
 - `tsdoc.json` — registered custom tags
-- `packages/tooling/library/repo-utils/src/schemas/JSDocCategories.ts` — categories
 - `packages/tooling/tool/cli/src/commands/Quality/Tasks.ts` — tagged error and
   annotation examples

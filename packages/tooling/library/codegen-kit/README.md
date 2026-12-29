@@ -34,7 +34,6 @@ export const program = check.pipe(Effect.provide(CodegenKit.layer().pipe(Layer.p
 bun run beep:check
 bunx --bun vitest run --pool=threads --maxWorkers=1
 bun run beep:lint
-bun run docgen
 ```
 
 Tests import package source through `@beep/codegen-kit`. Relative test imports are reserved for local helpers, fixtures, and snapshots.

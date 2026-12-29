@@ -10,7 +10,6 @@ Tracked, authored documentation for the beep-effect monorepo.
 | `docs/product/` | yes | Per-product specs and PRDs (one named file per product — no generic `PRD.md`). |
 | `docs/security/` | yes | Reviewed shared threat models and security context. |
 | `docs/runbooks/` | yes | Operational runbooks: step-by-step command sequences with gates. |
-| `docs/generated/` | **no** (gitignored) | Docgen aggregate output. Produced by `bun run docgen` / `bun run docs:aggregate`; safe to delete, regenerable. |
 | `docs/_internal/` | **no** (gitignored) | Private working notes. This repository is public — never commit anything under `_internal/`. |
 
 Operational guidance: timer units, their refresh, and the agent-run post-merge closeout: [systemd timers](runbooks/systemd-timers.md). Where the CLI looks for the fleet, the authored seat registry, and the `worktree fleet --join`, `describe` and `register` views: [fleet roots and registry](runbooks/fleet-roots-and-registry.md). The 1Password `BEEP_SECRETS` item's section rule and rename debt: [BEEP_SECRETS layout](runbooks/onepassword-beep-secrets-layout.md).
@@ -40,5 +39,3 @@ workflow cutover: [CI coverage artifacts](runbooks/ci-coverage-artifacts.md).
 - Authored documents live here and are committed like code.
 - Loose ideas and raw notes live in [`explorations/`](../explorations/README.md),
   not under `docs/`.
-- Never hand-edit anything under `docs/generated/` — it is overwritten by `beep docgen aggregate` (the `--clean` flag removes only `docs/generated/`).
-- A future docs site (e.g. a dedicated docs app, not yet created, in the style of <https://effect-ts.github.io/effect/>) should consume `docs/generated/` as its content source.

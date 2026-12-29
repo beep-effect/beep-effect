@@ -325,8 +325,8 @@ describe("canonical package scripts schemas", () => {
           )
         ).toBe(expected);
       }
-      expect(TaskScriptName.literals).toHaveLength(14);
-      expect(implScriptDefaults).toHaveLength(32);
+      expect(TaskScriptName.literals).toHaveLength(13);
+      expect(implScriptDefaults).toHaveLength(28);
     })
   );
   it.effect(

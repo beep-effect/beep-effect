@@ -143,7 +143,7 @@ rest acted on local variables, platform values or parser input. Fix the
 definition when the value does come from a schema; the compensating line then
 goes with it.
 
-Do not run manual `turbo`/`docgen`/`vitest` while a background `package-verify` is
+Do not run manual `turbo`/`vitest` while a background `package-verify` is
 in flight — daemon contention emits spurious failures; use read-only probes.
 
 ## Reference & escalation

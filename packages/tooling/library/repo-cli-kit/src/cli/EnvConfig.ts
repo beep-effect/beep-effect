@@ -450,7 +450,7 @@ export const turboCacheSecretSessionEnvironment = (
  * import { turboSecretSessionStep } from "@beep/repo-cli-kit/cli/EnvConfig"
  * import { QualityTaskStep } from "@beep/repo-cli-kit/process/StepExec"
  *
- * const step = QualityTaskStep.make({ label: "docgen", command: "/repo/node_modules/.bin/turbo", args: ["run", "docgen"], cwd: "/repo" })
+ * const step = QualityTaskStep.make({ label: "doctest", command: "/repo/node_modules/.bin/turbo", args: ["run", "doctest"], cwd: "/repo" })
  * console.log(turboSecretSessionStep(step, { PATH: "/usr/bin" }).command) // "op"
  * ```
  *
@@ -995,7 +995,7 @@ export const canUseTurboCacheSecretSession = Effect.fn("EnvConfig.canUseTurboCac
  * import { resolveTurboCacheStep } from "@beep/repo-cli-kit/cli/EnvConfig"
  * import { QualityTaskStep } from "@beep/repo-cli-kit/process/StepExec"
  * import * as Effect from "effect/Effect"
- * console.log(Effect.isEffect(resolveTurboCacheStep(QualityTaskStep.make({ label: "docgen", command: "turbo", args: ["run", "docgen"], cwd: "/repo" }))))
+ * console.log(Effect.isEffect(resolveTurboCacheStep(QualityTaskStep.make({ label: "doctest", command: "turbo", args: ["run", "doctest"], cwd: "/repo" }))))
  * ```
  *
  * @category processes

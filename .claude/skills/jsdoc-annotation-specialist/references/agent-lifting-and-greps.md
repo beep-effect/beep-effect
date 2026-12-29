@@ -30,8 +30,8 @@ is not exempt.
 
 ## Grep audits
 
-These commands are heuristics for focusing review. The doctest and docgen gates
-remain authoritative.
+These commands are heuristics for focusing review. The Doctest lane
+remains authoritative.
 
 ### Export ownership and required metadata
 

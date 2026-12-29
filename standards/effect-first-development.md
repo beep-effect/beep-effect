@@ -305,7 +305,7 @@ export class YouTubeMapper extends Context.Service<YouTubeMapper, {
 ### EF-11: Public APIs are documented
 
 - Exported APIs in package/tooling source require JSDoc.
-- Examples must remain docgen-clean.
+- Examples must compile (`bun run beep docgen doctest types`).
 
 ### EF-12: Schema annotation is required
 
@@ -630,7 +630,7 @@ You are not done if these fail:
 - `bun run check`
 - `bun run lint`
 - `bun run test`
-- `bun run docgen`
+- `bun run beep docgen doctest types`
 
 ### EF-21: Runtime execution stays at the boundary
 

@@ -30,8 +30,7 @@ does not add capacity. The condition on the job `heavy` in `check.yml` decides
 it: a pull request enters when it is not a draft and comes from this
 repository, and every main push and merge group enters. The job starts after
 Change Profile and passes `admitted: false` for a docs-only diff, so every lane
-context reports without an EC2 runner. It passes `lane_skips: docgen` when the
-diff gives Docgen nothing to do. No label takes part, and a fork's change runs
+context reports without an EC2 runner. No label takes part, and a fork's change runs
 the heavy lanes only from a branch of this repository. Throughput is still
 heavy duration times queue depth. The operator controls the VM cap and purchase
 model.
@@ -57,7 +56,7 @@ root (`ciCodeShapedPathPatterns`):
   (npm, Composer, Maven, Gradle, NuGet, pip, Poetry, RubyGems, Cargo, Go, pub, Swift, Bazel,
   OpenTofu and others). Dependency review and OSV read them.
 - Tool configuration that repo-wide globs read: `tsconfig*.json`,
-  `.gitignore`, `.gitattributes`, Biome, Turbo, docgen, `components.json` and
+  `.gitignore`, `.gitattributes`, Biome, Turbo, `components.json` and
   oxlintrc files.
 
 A mixed PR with product code or CI configuration keeps full verification, and
@@ -120,11 +119,10 @@ lock, Codex configuration, the `skills` command, the
 `@beep/ai-sync` schemas it decodes frontmatter with and the gate's own sources). Pushes, local replays and `yeet final-check` always run it.
 
 On code pull requests, Change Profile also reports per-lane relevance
-(`codegen_relevant`, `docgen_relevant`, `sast_relevant`, `security_relevant`) from the `lanes`
+(`codegen_relevant`, `sast_relevant`, `security_relevant`) from the `lanes`
 rows of the same pattern data. Each job's guard reads `!= 'false'`, so a pinned
 binary that predates an output leaves the lane running. The jobs' own path gates
-read the same rows with `jq` and `grep -E`. No job reads `docgen_relevant` yet: Heavy
-Admission decides the Docgen skip from the same row. Every other relevance lane runs when its gate
+read the same rows with `jq` and `grep -E`. Each relevance lane runs when its gate
 sources change: the lane bodies, the pattern data, `check.yml` and the shared setup
 actions. Security, SAST and Codegen also run whenever the `@beep/repo-cli` workspace
 closure changes. That closure implements their dispatch and GitHub policy reads, and

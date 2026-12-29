@@ -1262,20 +1262,10 @@ export const runFoldedStdout = Effect.fn("StepExec.runFoldedStdout")(function* (
  * @category models
  * @since 0.0.0
  */
-export type RunToExitOptions = SpawnFields & {
+export type RunToExitOptions = Omit<SpawnFields, "forceKillAfter"> & {
   readonly command: string;
   readonly args: ReadonlyArray<string>;
   readonly stdio: "inherit" | "ignore";
-  /**
-   * Escalate to `SIGKILL` this long after the scope closes and the child is
-   * sent `SIGTERM`.
-   *
-   * Interrupting a `runToExit` closes the child's scope, which signals the
-   * process group and then waits for the exit event. Without this, a child that
-   * ignores `SIGTERM` makes that wait unbounded, so a caller-side timeout
-   * cannot reclaim the process. Left `undefined`, behavior is unchanged.
-   */
-  readonly forceKillAfter?: Duration.Input | undefined;
 };
 
 /**

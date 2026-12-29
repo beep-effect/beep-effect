@@ -21,7 +21,7 @@ dependency on `@effect/jsdocs`.
   oxlint rule `beep/no-comments`).
 - Value-level exports require at least one Example. Pure type-level exports require
   useful prose, written or derived; their Example is optional.
-- Examples compile through the docgen TypeScript gate. Never remove an Example to
+- Every Example compiles (`bun run beep docgen doctest types`). Never remove an Example to
   hide a compilation error.
 - New and touched documentation uses titled `**Example** (Title)` sections.
 - `@remarks` is forbidden. `@module` and `@template` are forbidden in new work.
@@ -62,9 +62,8 @@ empty or formulaic sections merely to fill out the shape.
 A lead is said once. An annotated schema or schema-backed class takes its lead
 from its own `$I.annote*` `description`; a same-name type alias, interface or
 namespace, and an `Encoded` type inside that namespace, take the value's
-description; a re-export declaration needs none. Docgen supplies the derived lead
-when the block has no lead or opens with a section, so these blocks keep only
-their Examples, real Details and Gotchas, and tags.
+description; a re-export declaration needs none. These blocks keep only their Examples, real
+Details and Gotchas, and tags.
 
 Do not write a lead on them that restates the annotation, the name or the
 documentation boilerplate (`Runtime type for {@link X}.`, `X schema exports.`).
@@ -290,43 +289,15 @@ relax the separate repo-wide prohibition on `@example` and `@remarks`.
 
 ## Example quality and compilation
 
-Every Example must compile via the docgen TypeScript gate and demonstrate a useful,
+Every Example must compile and demonstrate a useful,
 observable result: a returned or decoded value, assertion, Effect execution,
 visible output, or meaningful inferred type. A void-discarded value is a compile
 trick, not documentation.
 
-Run a bounded edit-loop check with:
+Check the Examples of one package, or of every package without the filter:
 
 ```bash
-bun run docgen:local
-```
-
-`docgen:local` plans from `origin/main...HEAD` plus dirty worktree files, but it
-refuses rather than narrows when a global input moved. Changing the root
-`bun.lock`, `package.json`, `turbo.json`, `.bun-version`, `tsconfig.json`,
-`tsconfig.base.json`, `tsconfig.packages.json`, or anything under
-`packages/tooling/tool/docgen/` or `packages/tooling/tool/cli/src/commands/Docgen/`
-marks the plan `full-required`, and the bare script then prints
-`full docgen proof required` and exits non-zero. Only `--allow-full` (what the
-hosted `quality:docgen` lane passes) or `--full` executes the repo-wide proof.
-An explicit package selector remains a bounded edit loop even on such a branch:
-
-```bash
-bun run docgen:local -- --package <package>
-```
-
-Package selection bypasses changed-file planning and stays scoped unless `--full`
-is explicit. The bare automatic loop is unavailable after a global input moves;
-the package-scoped loop is still available when the operator can name the affected
-package. The trigger list is a hand-maintained exact-path constant in
-`packages/tooling/tool/cli/src/commands/Docgen/internal/Local.ts`, not a Turbo
-`globalDependencies` declaration.
-
-Use the full-repo `bun run docgen` only when full proof is required. The report-only
-quality subject remains available as:
-
-```bash
-bun run beep docgen quality -p <package> --json --score codex
+bun run beep docgen doctest types --filter=<@beep/package>
 ```
 
 Never remove an Example to make compilation pass. Fix the imports, API usage, or
@@ -342,8 +313,8 @@ may trail an expression statement or one initialized `const` identifier. It may
 appear inside control flow only when that control-flow body has an explicit
 block.
 
-Runnable fences complement the docgen TypeScript gate; they do not replace it.
-Type-only fences still compile through docgen and are reported as vacuous by
+Runnable fences complement the type check of Examples; they do not replace it.
+Type-only fences still compile there and are reported as vacuous by
 `bun run beep docgen doctest verify`. Do not add a tautological runtime assertion
 to make a type-only fence appear executable.
 
@@ -401,8 +372,7 @@ Import `pipe` and `flow` from `effect/Function`. Never import from the root
 
 ## Category annotation
 
-Use the most specific canonical kebab-case role from
-`packages/tooling/library/repo-utils/src/schemas/JSDocCategories.ts`. Choose the
+Use the most specific kebab-case role from the list below. Choose the
 symbol's semantic role rather than its file or architectural layer.
 
 - Core API roles: `models`, `schemas`, `type-level`, `constructors`, `factories`,
@@ -476,4 +446,4 @@ use Details or Gotchas for general semantics.
 - [ ] TSDoc grammar is clean: no `{type}`, `@template`, `@module`, or misplaced
       hyphen.
 - [ ] Schema annotations remain aligned with runtime schemas.
-- [ ] `bun run docgen:local` passes for the changed documentation.
+- [ ] `bun run beep docgen doctest types --filter=<@beep/package>` passes.

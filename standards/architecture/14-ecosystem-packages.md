@@ -118,7 +118,7 @@ unrelated work.
 
 ## Gate Profile
 
-Members run the standard workspace lanes (check, test, lint, docgen) plus
+Members run the standard workspace lanes (check, test, lint, doctest) plus
 family additions:
 
 - the inverted-import boundary test (see above);
