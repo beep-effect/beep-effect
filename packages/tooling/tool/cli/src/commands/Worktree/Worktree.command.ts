@@ -28,14 +28,12 @@ import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { constFalse, dual } from "effect/Function";
-import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { patientGit } from "../../internal/repo-run/PatientGit.ts";
 import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts";
 import { runRepoCommandCapture, runRepoCommandStreamingCapture } from "../../internal/repo-run/RepoRun.executor.ts";
-import { ReferenceWorkspace, referenceWorkspaceLayer } from "../Refs/index.ts";
 import { recordSweepDone } from "../Session/SessionLedger.service.ts";
 import { renderAttemptJournalExport } from "../Yeet/internal/AttemptJournalStore.ts";
 import { worktreeFleetCommand } from "./Fleet.command.ts";
@@ -859,23 +857,16 @@ const renderDoctorReport = Effect.fn("Worktree.renderDoctorReport")(function* (r
  */
 export const linkReferences = Effect.fn("Worktree.linkReferences")(
   function* (checkoutRoot: string, targetPath: string) {
-    const home = yield* Config.String("HOME");
-    const program = ReferenceWorkspace.use(
-      Effect.fnUntraced(function* (workspace) {
-        const root = yield* workspace.resolveRoot(home, O.none());
-        return yield* workspace.linkInto(targetPath, root);
-      })
+    const result = yield* runRepoCommandCapture(
+      "machine-tools",
+      ["refs", "provision", "--checkout", targetPath],
+      checkoutRoot
     );
-    return yield* referenceWorkspaceLayer(checkoutRoot).pipe(
-      Layer.build,
-      Effect.flatMap((context) => program.pipe(Effect.provide(context))),
-      Effect.scoped
-    );
+    return result.exitCode === 0
+      ? A.filter(Str.split(Str.trim(result.output), "\n"), Str.isNonEmpty)
+      : [`warning: machine-tools refs provision exited with code ${result.exitCode}.`];
   },
-  Effect.catchTags({
-    ReferenceWorkspaceError: (error) => Effect.succeed([`warning: ${error.message}`]),
-    ConfigError: () => Effect.succeed(["warning: HOME is missing; reference links were not created."]),
-  })
+  Effect.orElseSucceed(() => ["warning: could not run machine-tools refs provision."])
 );
 
 const runWorktreeNew = Effect.fn("Worktree.runWorktreeNew")(function* (options: {

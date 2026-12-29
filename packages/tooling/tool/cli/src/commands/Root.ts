@@ -33,7 +33,6 @@ import { palantiriCommand } from "./Palantiri/index.ts";
 import { prCommand, pushCommand } from "./Pr/index.ts";
 import { purgeCommand } from "./Purge/index.ts";
 import { qualityCommand } from "./Quality/index.ts";
-import { refsCommand } from "./Refs/index.ts";
 import { reviewerCommand } from "./Reviewer/index.ts";
 import { runnersCommand } from "./Runners/index.ts";
 import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts";
@@ -87,7 +86,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     goalsCommand as Command.Command<"goals", {}, {}, never, never>,
     holdsCommand,
     identityCommand,
-    refsCommand,
     lintCommand,
     gateCommand,
     lawsCommand,

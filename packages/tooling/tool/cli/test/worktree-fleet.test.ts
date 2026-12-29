@@ -1,3 +1,4 @@
+import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { StatusEntry } from "@beep/git/Git";
 import {
   buildContestedIndex,
@@ -18,16 +19,21 @@ import {
   statusFactsFromEntries,
   transcriptProjectDirName,
 } from "@beep/repo-cli/commands/Worktree";
+import { provideScopedLayer } from "@beep/test-utils";
 import { A, O } from "@beep/utils";
+import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
-import { fixture, ReferenceFixture, referenceFixtureLayer, testPlatform, writeExecutable } from "./refs-test-utils.ts";
 
 const FRESH_SECONDS = 30;
 const STALE_SECONDS = FLEET_LIVENESS_WINDOW_SECONDS * 2;
@@ -358,60 +364,46 @@ describe("contestedSwampingNotes", () => {
   });
 });
 
-// The same step runWorktreeNew invokes immediately after copyLocalFiles.
-describe("worktree reference linking", () => {
-  it.layer(referenceFixtureLayer, { timeout: "30 seconds" })(
-    "links and repairs every manifest member plus the workspace",
-    (it) => {
-      it.effect(
-        "links and repairs every manifest member plus the workspace",
-        Effect.fnUntraced(function* () {
-          const f = yield* ReferenceFixture;
-          const target = f.path.join(f.temp, "new-worktree");
-          yield* f.fs.makeDirectory(target);
-          const lines = yield* linkReferences(f.owner, target);
-          expect(lines).toHaveLength(3);
-          for (const name of ["effect", "effect-tsgo", "effect-workspace"]) {
-            const link = f.path.join(target, ".repos", name);
-            const readLink1 = yield* f.fs.readLink(link);
-            expect(readLink1).toBe(name === "effect-workspace" ? f.root : f.path.join(f.root, name));
-            yield* f.fs.remove(link);
-            yield* f.fs.symlink(f.path.join(f.temp, "missing"), link);
-          }
-          const linkReferences2 = yield* linkReferences(f.owner, target);
-          expect(linkReferences2).toEqual(lines);
-          const collision = f.path.join(target, ".repos/effect");
-          yield* f.fs.remove(collision);
-          yield* f.fs.makeDirectory(collision);
-          yield* f.fs.writeFileString(f.path.join(collision, "keep"), "preserve");
-          const preserved = yield* linkReferences(f.owner, target);
-          expect(preserved[0]).toContain("warning:");
-          const readFileString3 = yield* f.fs.readFileString(f.path.join(collision, "keep"));
-          expect(readFileString3).toBe("preserve");
-        })
-      );
-    }
-  );
-
-  it.layer(referenceFixtureLayer, { timeout: "30 seconds" })(
-    "returns a warning without failing creation when the reference root is missing",
-    (it) => {
-      it.effect(
-        "returns a warning without failing creation when the reference root is missing",
-        Effect.fnUntraced(function* () {
-          const f = yield* ReferenceFixture;
-          yield* f.fs.remove(f.root, { recursive: true });
-          const target = f.path.join(f.temp, "new-worktree");
-          yield* f.fs.makeDirectory(target);
-          const lines = yield* linkReferences(f.owner, target);
-          expect(lines[0]).toContain("warning: Reference root is missing");
-          const exists4 = yield* f.fs.exists(f.path.join(target, ".repos"));
-          expect(exists4).toBe(false);
-        })
-      );
-    }
-  );
+const writeExecutable = Effect.fn("WorktreeTest.writeExecutable")(function* (file: string, content: string) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.writeFileString(file, content);
+  yield* fs.chmod(file, 0o755);
 });
+
+const fixture = Effect.fn("WorktreeTest.fixture")(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const temp = yield* fs.makeTempDirectoryScoped({ prefix: "beep-refs-test-" });
+  const owner = path.join(temp, "owner");
+  const root = path.join(temp, "references");
+  const home = path.join(temp, "home");
+  const bin = path.join(temp, "bin");
+  for (const directory of [owner, root, home, bin]) yield* fs.makeDirectory(directory, { recursive: true });
+  return { fs, path, temp, owner, root, home, bin };
+});
+
+const testPlatform = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(provideScopedLayer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
+
+it.effect("warns once when machine-tools cannot start", () =>
+  linkReferences("/checkout", "/new worktree").pipe(
+    provideScopedLayer(
+      ScriptedSpawner.make(() =>
+        PlatformError.badArgument({ description: "missing executable", method: "spawn", module: "ChildProcess" })
+      ).layer
+    ),
+    Effect.map((lines) => expect(lines).toEqual(["warning: could not run machine-tools refs provision."])),
+    testPlatform
+  )
+);
+
+it.effect("warns once when reference provisioning fails", () =>
+  linkReferences("/checkout", "/new worktree").pipe(
+    provideScopedLayer(ScriptedSpawner.make(() => ({ exit: 2, stderr: "missing root\nmore details" })).layer),
+    Effect.map((lines) => expect(lines).toEqual(["warning: machine-tools refs provision exited with code 2."])),
+    testPlatform
+  )
+);
 
 it.effect(
   "worktree new calls reference linking after copying files and prints its links",
@@ -435,6 +427,19 @@ esac
 `
     );
     yield* writeExecutable(f.path.join(f.bin, "bun"), "#!/bin/sh\nexit 0\n");
+    yield* writeExecutable(
+      f.path.join(f.bin, "machine-tools"),
+      `#!/bin/sh
+[ "$#" = 4 ] && [ "$1 $2 $3" = "refs provision --checkout" ] && [ -f "$4/.env" ] || exit 1
+mkdir -p "$4/.repos"
+for name in effect effect-tsgo effect-workspace; do
+  dest="$BEEP_REFERENCES_ROOT/$name"
+  if [ "$name" = effect-workspace ]; then dest="$BEEP_REFERENCES_ROOT"; fi
+  ln -s "$dest" "$4/.repos/$name"
+  echo ".repos/$name -> $dest"
+done
+`
+    );
     const cli = yield* f.path.fromFileUrl(new URL("../src/bin.ts", import.meta.url));
     const ambientPath = yield* Config.String("PATH");
     // Real Bun must be on ambient PATH even when Vitest runs under Node.

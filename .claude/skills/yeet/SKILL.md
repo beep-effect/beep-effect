@@ -140,9 +140,6 @@ open review thread that says why.
   `bun run beep worktree remove <name> --archive --delete-branch`. It keeps dirty
   files and unpushed commits in an archive first. When it names a process that
   still uses the folder, stop your own and leave the others.
-- If the change renders a systemd unit, run
-  `bun run beep refs install-timer --refresh` from the updated main checkout
-  (`docs/runbooks/systemd-timers.md`).
 - Watch the run on `main`. A required check that turns red there gets an owner and
   a fix the same day.
 - Other open pull requests of the same goal merge `main` before they merge.

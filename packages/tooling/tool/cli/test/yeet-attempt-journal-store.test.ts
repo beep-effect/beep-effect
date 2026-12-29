@@ -10,13 +10,6 @@ import {
 } from "@beep/repo-cli/commands/Worktree";
 import { UUID } from "@beep/repo-cli/test/SharedInternals";
 import {
-  layerResidueDrainProbeTest,
-  layerResidueTerminalLaneProbeTest,
-  ResidueTerminalLaneAuthority,
-  ResidueTerminalLaneProbe,
-  runResidueReap,
-} from "@beep/repo-cli/test/Worktree";
-import {
   AttemptJournalExported,
   AttemptJournalExportUnpartitioned,
   AttemptJournalStore,
@@ -47,7 +40,6 @@ import {
 } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -59,7 +51,6 @@ import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import { NodeCommandTestLayer } from "./support/CommandTest.ts";
 import { git } from "./support/YeetHeadMove.ts";
-import type { ResidueReapClass, ResidueReapReport } from "@beep/repo-cli/test/Worktree";
 import type { EconomicsJournal } from "@beep/repo-cli/test/Yeet";
 
 const ORIGIN_URL = "https://github.com/beep-effect/attempt-journal-fixture.git";
@@ -250,58 +241,6 @@ const plantCopyFailure = Effect.fnUntraced(function* (home: string) {
   return storeRoot;
 });
 
-// The reaper ages entries against an instant thirty days after a fixture file was
-// written, past its seven-day live-write fence (the test clock stands at the epoch).
-const reapInstantAfter = Effect.fnUntraced(function* (file: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const info = yield* fs.stat(file);
-  return O.getOrElse(O.map(info.mtime, DateTime.makeUnsafe), () => DateTime.makeUnsafe(0)).pipe(
-    DateTime.add({ days: 30 }),
-    DateTime.toEpochMillis
-  );
-});
-const noLiveCwd = () => Effect.succeedSome(false);
-
-// A linked worktree of the clone inside `<home>/.codex/worktrees/<id>`, as Codex lays them out.
-const addCodexWorktree = Effect.fnUntraced(function* (fixture: Fixture, id: string, branch: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const container = path.join(fixture.home, ".codex", "worktrees", id);
-  yield* fs.makeDirectory(container, { recursive: true });
-  yield* git(fixture.clone, ["worktree", "add", "-b", branch, path.join(container, "beep-effect")]);
-  // Candidate paths are canonical, so expectations use the real path.
-  return yield* fs.realPath(container);
-});
-
-// An applied residue-reap of directory classes, aged past the journal's own write.
-const reapDirectories = Effect.fnUntraced(function* (
-  fixture: Fixture,
-  classes: ReadonlyArray<ResidueReapClass>,
-  checkout: string
-) {
-  const path = yield* Path.Path;
-  const nowMillis = yield* reapInstantAfter(
-    path.join(checkout, ".beep", "yeet", "runs", OTHER_RUN_ID, "attempts.ndjson")
-  );
-  return yield* runResidueReap({
-    apply: true,
-    classes,
-    homeRoot: fixture.home,
-    maxAgeDays: 0,
-    turboMaxAgeDays: 0,
-    nowMillis,
-    probeLiveCwd: noLiveCwd,
-    repoRoot: fixture.clone,
-  });
-});
-
-const dispositions = (report: ResidueReapReport) =>
-  A.sort(
-    A.map(report.candidates, (candidate) => [candidate.path, candidate.action, candidate.skipReason] as const),
-    Order.mapInput(Order.String, (row: readonly [string, string, string | undefined]) => row[0])
-  );
-const noLivePid = () => Effect.succeedSome(false);
-
 const noMergedPullRequest = Layer.succeed(
   WorktreeMergedPullRequestProbe,
   WorktreeMergedPullRequestProbe.of({
@@ -314,12 +253,6 @@ const TestLayer = Layer.provideMerge(
     WorktreeRemovalServiceLayer.pipe(Layer.provide(Layer.mergeAll(noMergedPullRequest, AttemptJournalStore.layer))),
     AttemptJournalStore.layer,
     YeetEconomicsSource.layer,
-    layerResidueTerminalLaneProbeTest(() => Effect.succeedNone),
-    layerResidueDrainProbeTest({
-      facts: () => Effect.succeedNone,
-      livenessReadings: () => Effect.die("attempt-journal tests read no drain liveness"),
-      updateRegistry: () => Effect.succeedNone,
-    }),
     TestConsole.layer
   ),
   NodeCommandTestLayer
@@ -328,7 +261,7 @@ const TestLayer = Layer.provideMerge(
 describe("attempt journal store", () => {
   it.layer(TestLayer, { timeout: "180 seconds" })("retire fixture", (it) => {
     it.effect(
-      "retire, copy failure, restore, duplicate import and residue reap count each (runId, attemptId) once",
+      "retire, copy failure, restore, duplicate import count each (runId, attemptId) once",
       Effect.fnUntraced(function* () {
         const fixture = yield* scratchClone(O.some(ORIGIN_URL));
         yield* Effect.gen(function* () {
@@ -394,190 +327,9 @@ describe("attempt journal store", () => {
           const reimported = yield* fleetCensus(fixture.clone);
           deepStrictEqual(attemptKeys(reimported), keysOf(RUN_ID, a1, a2, a3));
 
-          // The residue reaper at maxAgeDays=0 never reaches the store.
-          const reap = yield* runResidueReap({
-            apply: true,
-            homeRoot: fixture.home,
-            maxAgeDays: 0,
-            probeLiveCwd: noLiveCwd,
-            repoRoot: fixture.clone,
-          });
-          assertTrue(reap.applied);
-          const reaped = yield* fleetCensus(fixture.clone);
-          deepStrictEqual(attemptKeys(reaped), keysOf(RUN_ID, a1, a2, a3));
           // Every attempt is now read from the store only, still terminated and counted once.
-          deepStrictEqual(A.dedupe(A.map(reaped, (journal) => journal.checkout)), ["(retained)"]);
-          deepStrictEqual(classMixOf(reaped), [["terminated", 3]]);
-        }).pipe(withHome(fixture.home));
-      })
-    );
-
-    it.effect(
-      "residue-reap before the retirement archives only the lane's yeet jobs, so the journals are filed once",
-      Effect.fnUntraced(function* () {
-        const fixture = yield* scratchClone(O.some(ORIGIN_URL));
-        yield* Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const a6 = attemptId("6");
-          const lane = yield* addLane(fixture.clone);
-          yield* appendJournal(lane, RUN_ID, attempt(a6));
-          const journal = path.join(lane, ".beep", "yeet", "runs", RUN_ID, "attempts.ndjson");
-          const job = path.join(lane, ".beep", "yeet", "jobs", "7c1aa8c8-e336-4970-9e98-ec7898ff6fa2.json");
-          yield* fs.makeDirectory(path.dirname(job), { recursive: true });
-          yield* fs.writeFileString(job, "{}\n");
-          const head = yield* git(lane, ["rev-parse", "HEAD"]);
-          const authority = ResidueTerminalLaneAuthority.make({
-            checkoutRoot: yield* fs.realPath(lane),
-            commonDir: yield* git(lane, ["rev-parse", "--path-format=absolute", "--git-common-dir"]),
-            branch: "feat/lane",
-            pullRequest: 1,
-            pullRequestHead: head,
-            head,
-            headRelation: "equal",
-            verifiedAt: DateTime.makeUnsafe(0),
-          });
-          // A merged lane's checkout residue is the janitor's to archive, but the `yeet`
-          // entry contributes only `.beep/yeet/jobs/*`: its runs are never a candidate.
-          const reap = yield* runResidueReap({
-            apply: true,
-            classes: ["checkout-jobs"],
-            homeRoot: fixture.home,
-            maxAgeDays: 0,
-            nowMillis: yield* reapInstantAfter(job),
-            probeLiveCwd: noLiveCwd,
-            probePidAlive: noLivePid,
-            repoRoot: lane,
-          }).pipe(
-            Effect.provideService(
-              ResidueTerminalLaneProbe,
-              ResidueTerminalLaneProbe.of({
-                verify: Effect.fn("ResidueTerminalLaneProbe.verify")(() => Effect.succeedSome(authority)),
-              })
-            )
-          );
-          deepStrictEqual(reap.reapedCount, 1);
-          deepStrictEqual(
-            A.map(reap.candidates, (candidate) => path.basename(candidate.path)),
-            [path.basename(job)]
-          );
-          const jobArchived = yield* fs.exists(job);
-          assertTrue(!jobArchived);
-          const journalKept = yield* fs.exists(journal);
-          assertTrue(journalKept);
-          const reaped = yield* fleetCensus(fixture.clone);
-          deepStrictEqual(attemptKeys(reaped), keysOf(RUN_ID, a6));
-
-          const retired = yield* remove(fixture.clone, true);
-          const runs = yield* attemptJournalStoreRunsDirectory(REPOSITORY);
-          assertSome(
-            retired.attemptJournals,
-            AttemptJournalExported.make({ runsDirectory: runs, journals: 1, appendedRows: 2, retainedRows: 0 })
-          );
-          const census = yield* fleetCensus(fixture.clone);
-          deepStrictEqual(attemptKeys(census), keysOf(RUN_ID, a6));
-        }).pipe(withHome(fixture.home));
-      })
-    );
-
-    it.effect(
-      "a residue-reap directory removal files the journals its census recorded and keeps the directory when it cannot",
-      Effect.fnUntraced(function* () {
-        const fixture = yield* scratchClone(O.some(ORIGIN_URL));
-        yield* Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const a7 = attemptId("7");
-          // Codex worktrees: linked worktrees of the clone, one level inside their containers.
-          const container = yield* addCodexWorktree(fixture, "abcd", "feat/codex");
-          const codexLane = path.join(container, "beep-effect");
-          yield* appendJournal(codexLane, OTHER_RUN_ID, attempt(a7, OTHER_RUN_ID));
-          // A census that meets a symlink is incomplete: that directory is never removed.
-          const linked = yield* addCodexWorktree(fixture, "efgh", "feat/codex-linked");
-          yield* fs.symlink("/nonexistent", path.join(linked, "dangling"));
-          const reapCodex = reapDirectories(fixture, ["codex-worktrees"], codexLane);
-
-          const storeRoot = yield* plantCopyFailure(fixture.home);
-          const kept = yield* reapCodex;
-          deepStrictEqual(kept.reapedCount, 0);
-          deepStrictEqual(dispositions(kept), [
-            [container, "skip", "journal-export-failed"],
-            [linked, "skip", "census-failed"],
-          ]);
-          assertTrue(A.some(kept.warnings, Str.includes("left in place")));
-          const journalKept = yield* fs.exists(path.join(codexLane, ".beep", "yeet", "runs", OTHER_RUN_ID));
-          assertTrue(journalKept);
-
-          yield* fs.remove(storeRoot);
-          const reaped = yield* reapCodex;
-          deepStrictEqual(reaped.reapedCount, 1);
-          deepStrictEqual(dispositions(reaped), [
-            [container, "remove-dir", undefined],
-            [linked, "skip", "census-failed"],
-          ]);
-          deepStrictEqual(
-            // Directory listings have no stable order; keep each census attached to its path.
-            A.sort(
-              A.map(reaped.candidates, (candidate) => [candidate.path, candidate.embeddedCheckouts] as const),
-              Order.mapInput(Order.String, (row: readonly [string, ReadonlyArray<string> | undefined]) => row[0])
-            ),
-            [
-              [container, [codexLane]],
-              [linked, undefined],
-            ]
-          );
-          const containerGone = yield* fs.exists(container);
-          assertTrue(!containerGone);
-          const linkedKept = yield* fs.exists(linked);
-          assertTrue(linkedKept);
-          const census = yield* fleetCensus(fixture.clone);
-          deepStrictEqual(attemptKeys(census), keysOf(OTHER_RUN_ID, a7));
-        }).pipe(withHome(fixture.home));
-      })
-    );
-
-    it.effect(
-      "a residue-reap directory removal keeps checkouts whose journals have no store partition",
-      Effect.fnUntraced(function* () {
-        const fixture = yield* scratchClone(O.none());
-        yield* Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const container = yield* addCodexWorktree(fixture, "abcd", "feat/codex");
-          const codexLane = path.join(container, "beep-effect");
-          yield* appendJournal(codexLane, OTHER_RUN_ID, attempt(attemptId("b"), OTHER_RUN_ID));
-          const kept = yield* reapDirectories(fixture, ["codex-worktrees"], codexLane);
-          deepStrictEqual(dispositions(kept), [[container, "skip", "journal-export-failed"]]);
-          assertTrue(A.some(kept.warnings, Str.includes("names no repository")));
-          const containerKept = yield* fs.exists(container);
-          assertTrue(containerKept);
-        }).pipe(withHome(fixture.home));
-      })
-    );
-
-    it.effect(
-      "a residue-reap Turbo cache directory removal files the journals of a checkout inside it",
-      Effect.fnUntraced(function* () {
-        const fixture = yield* scratchClone(O.some(ORIGIN_URL));
-        yield* Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          yield* fs.makeDirectory(path.join(fixture.clone, ".turbo", "cache", "entry"), { recursive: true });
-          const entry = yield* fs.realPath(path.join(fixture.clone, ".turbo", "cache", "entry"));
-          const checkout = path.join(entry, "beep-effect");
-          yield* git(fixture.clone, ["worktree", "add", "-b", "feat/turbo", checkout]);
-          const ac = attemptId("c");
-          yield* appendJournal(checkout, OTHER_RUN_ID, attempt(ac, OTHER_RUN_ID));
-          const reaped = yield* reapDirectories(fixture, ["turbo-cache"], checkout);
-          deepStrictEqual(reaped.reapedCount, 1);
-          deepStrictEqual(
-            A.map(reaped.candidates, (candidate) => candidate.embeddedCheckouts),
-            [[checkout]]
-          );
-          const entryGone = yield* fs.exists(entry);
-          assertTrue(!entryGone);
-          const census = yield* fleetCensus(fixture.clone);
-          deepStrictEqual(attemptKeys(census), keysOf(OTHER_RUN_ID, ac));
+          deepStrictEqual(A.dedupe(A.map(reimported, (journal) => journal.checkout)), ["(retained)"]);
+          deepStrictEqual(classMixOf(reimported), [["terminated", 3]]);
         }).pipe(withHome(fixture.home));
       })
     );

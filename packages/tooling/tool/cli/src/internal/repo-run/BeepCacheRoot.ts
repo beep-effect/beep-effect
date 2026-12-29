@@ -1,5 +1,5 @@
 /**
- * Persistent cache root resolution shared by the beep janitors and installers.
+ * Persistent cache root resolution shared by installers.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -19,9 +19,7 @@ import * as Str from "effect/String";
  * The XDG cache home (`@beep/xdg` `XdgBase.resolve("cache")`): `XDG_CACHE_HOME`
  * when it is absolute, otherwise `.cache` under an absolute `$HOME`; failing
  * both, `TMPDIR` (default `/tmp`). A relative `XDG_CACHE_HOME` or `HOME` is
- * ignored rather than resolved against the working directory. An explicit
- * override bypasses ambient configuration for tests and callers that already
- * resolved policy.
+ * ignored rather than resolved against the working directory.
  *
  * `XdgBase` is POSIX-only, so Windows roots keep their old rungs beside it: a
  * drive or UNC `XDG_CACHE_HOME` is still used as is, and a drive or UNC `HOME`
@@ -37,17 +35,12 @@ import * as Str from "effect/String";
  * console.log(Effect.isEffect(resolveBeepCacheRoot())) // true
  * ```
  *
- * @param override - Explicit cache root, primarily for fixture isolation.
  * @returns The absolute cache root.
  * @category configuration
  * @since 0.0.0
  */
-export const resolveBeepCacheRoot = Effect.fn("BeepCacheRoot.resolveBeepCacheRoot")(function* (override?: string) {
+export const resolveBeepCacheRoot = Effect.fn("BeepCacheRoot.resolveBeepCacheRoot")(function* () {
   const pathService = yield* Path.Path;
-  const explicit = O.fromUndefinedOr(override);
-  if (O.isSome(explicit)) {
-    return pathService.resolve(explicit.value);
-  }
   const [xdgCacheHome, home] = yield* Effect.all([configuredPath("XDG_CACHE_HOME"), configuredPath("HOME")], {
     concurrency: 1,
   });

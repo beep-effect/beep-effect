@@ -12,7 +12,6 @@ import {
   renderSweepReport,
   revalidateLocalDeletion,
   revalidateRemoteDeletion,
-  runTmpfsWorktreesStep,
   SweepGitState,
   SweepPlan,
   SweepReport,
@@ -657,8 +656,6 @@ const removeTempDirectory = Effect.fn("removeTempDirectory")((root: string) =>
   FileSystem.FileSystem.use((fs) => fs.remove(root, { recursive: true }))
 );
 
-// `Git` rides over the scripted spawner: the sweep's is-ancestor probe and the tmpfs worktree
-// removals run through the kit, whose argv the stubs above answer (W1b).
 const sweepTestLayer = (stubs: ReadonlyArray<readonly [string, CommandStub]>) =>
   Layer.provideMerge(
     Git.layer,
@@ -736,9 +733,7 @@ describe("executeSweep", () => {
             expect(spawned).not.toContain("git branch -d feat/merge-loop");
             expect(spawned).not.toContain("git checkout main");
             expect(A.map(report.steps, (step) => step.id)).toEqual([...SweepStepId.literals]);
-            expect(A.map(report.steps, (step) => step.outcome.status)).toEqual(
-              A.map(report.steps, (step) => (step.id === "tmpfs-worktrees" ? "skipped" : "executed"))
-            );
+            expect(A.map(report.steps, (step) => step.outcome.status)).toEqual(A.map(report.steps, () => "executed"));
 
             const fs = yield* FileSystem.FileSystem;
             const sweepReportPath1 = yield* sweepReportPath(context);
@@ -861,25 +856,6 @@ describe("executeSweep", () => {
             const reason = skipReason(report, "delete-local-branch");
             expect(reason).toContain("failed (exit 1)");
             expect(reason).toContain("not fully merged");
-          }),
-        removeTempDirectory
-      )
-    );
-  });
-
-  it.layer(sweepTestLayer([["git worktree list --porcelain", nonzero(128)], ...mergedSweepStubs]), {
-    timeout: "30 seconds",
-  })((it) => {
-    it.effect("skips the tmpfs reap when the worktree list cannot be read", () =>
-      Effect.acquireUseRelease(
-        makeTempDirectory,
-        (root) =>
-          Effect.gen(function* () {
-            const outcome = yield* runTmpfsWorktreesStep(root);
-            expect(outcome.status).toBe("skipped");
-            expect(outcome.status === "skipped" ? outcome.reason : "").toContain(
-              "git worktree list --porcelain failed or was truncated"
-            );
           }),
         removeTempDirectory
       )

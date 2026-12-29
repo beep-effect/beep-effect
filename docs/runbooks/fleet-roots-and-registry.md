@@ -5,11 +5,7 @@ and the three `beep worktree fleet` views.
 
 ## Discovery roots
 
-Every path-dependent surface reads one ordered list of discovery roots:
-
-- `beep worktree fleet` (mirror, `--join`, `describe`, `register`)
-- `beep quality residue-reap --fleet` (it asks the fleet mirror for its
-  checkouts)
+The `beep worktree fleet` views and registration commands share one ordered list of discovery roots.
 
 Each root is a directory whose immediate children are candidates. Discovery
 reads one level, never recurses and never follows symlinks. A child counts when
@@ -72,7 +68,7 @@ T3 Code creates each of its lanes as a linked worktree of the clone it was
 opened on, under `<home>/.t3/worktrees/<clone name>/<lane>`, outside the
 projects directory.
 
-- `beep worktree fleet` and `beep quality residue-reap --fleet` already see
+- `beep worktree fleet` sees
   them without a root: the mirror lists every linked worktree of each
   origin-matched clone through `git worktree list`, wherever it lives.
 - Removal knows the T3 root. The removal fence behind `beep worktree remove`,
@@ -108,7 +104,7 @@ checkout path and authors only what git cannot derive:
 | --- | --- | --- |
 | `seatRole` | `main`, `ops`, `review`, `research`, `impl`, `legacy`, `adopted` | `fleet register`; the scan for `legacy` and `adopted` |
 | `owningSeat` | path of the clone whose `.git` holds the lane, or `null` | the scan (`git rev-parse --git-common-dir`), `register --owning-seat` |
-| `drainStatus` | `active`, `draining`, `retired` (default `active`) | `quality residue-reap --fleet` |
+| `drainStatus` | `active`, `draining`, `retired` (default `active`) | registry default on adoption |
 | `retentionExempt` | boolean (default `false`) | `register --retention-exempt` |
 
 Every write (adoption and `register`) holds `registry.json.lock` across its
@@ -125,8 +121,8 @@ from the newest session-ledger row for the checkout
 a row: an origin-matched clone whose parent is a legacy root (a prefix root,
 or the derived root) becomes `legacy`, and everything else becomes `adopted`.
 Adoption only adds rows. It never changes or deletes an existing row, so a
-`register` survives every rescan, and a checkout that disappeared keeps its row
-until `quality residue-reap --fleet` retires it. Plain `fleet` and `fleet --json` never write.
+`register` survives every rescan, and a checkout that disappeared keeps its row.
+Plain `fleet` and `fleet --json` never write.
 
 ## Views
 

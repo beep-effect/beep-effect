@@ -263,7 +263,7 @@ Agent law: [`AGENTS.md`](AGENTS.md).
 First-party work lives under `packages/`, `apps/`, `goals/`,
 `explorations/`, `standards/`, and the authored `docs/` tree. The gitignored
 `.repos/` links point at a reference workspace that
-`bun run beep refs provision` sets up; see
+`machine-tools refs provision --checkout .` sets up; see
 [`docs/runbooks/reference-workspace.md`](docs/runbooks/reference-workspace.md).
 
 ---

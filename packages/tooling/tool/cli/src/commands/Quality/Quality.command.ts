@@ -68,7 +68,6 @@ import {
 } from "../../internal/repo-run/QualityScheduler.ts";
 import { GITHUB_CHECK_MODE_VALUES } from "../../internal/repo-run/RepoRun.proofs.ts";
 import { checkPackageReferencesBuilt } from "../Gate/CheckProbe.ts";
-import { residueReapCommand, tmpfsReapCommand } from "../Janitor/index.ts";
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
 import { qualityFallowCommand } from "./FallowQuality.command.ts";
 import {
@@ -2712,8 +2711,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality jsdoc-module-tags",
     "- bun run beep quality turbo-config-proof --base origin/main --head HEAD",
     "- bun run beep quality profile detect",
-    "- bun run beep quality tmpfs-reap [--apply] [--json]",
-    "- bun run beep quality residue-reap [--apply] [--json] [--fleet] [--classes <class>]",
     "- bun run beep quality package-verify @beep/repo-cli",
     "- bun run beep quality catalog-usage",
     "- bun run beep quality fallow audit --advisory",
@@ -2733,8 +2730,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     turboConfigProofCommand,
     qualityProfileCommand,
     qualitySchedulerCommand,
-    tmpfsReapCommand,
-    residueReapCommand,
     packageVerifyCommand,
     catalogUsageCommand,
     qualityFallowCommand,

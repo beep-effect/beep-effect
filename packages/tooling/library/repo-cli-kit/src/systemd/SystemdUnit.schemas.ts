@@ -1,12 +1,5 @@
 /**
- * Schemas for what a rendered systemd user unit may carry.
- *
- * **Details**
- *
- * The timer installers in the repo CLI (`beep refs install-timer` and
- * `beep github ledger install-timer`) write `Exec*` lines into
- * `~/.config/systemd/user/`. The Bun candidates and the path schema live here
- * so their units resolve and quote their executables the same way.
+ * Bun candidates for systemd user units.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -14,7 +7,6 @@
 
 import { $RepoCliKitId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
 
 const $I = $RepoCliKitId.create("systemd/SystemdUnit.schemas");
 
@@ -53,94 +45,3 @@ export const SystemdBunCandidate = LiteralKit([".local/share/mise/shims/bun", ".
  * @since 0.0.0
  */
 export type SystemdBunCandidate = typeof SystemdBunCandidate.Type;
-
-const SYSTEMD_UNIT_PATH_PATTERN = /^[^"\\%$\p{Cc}]+$/u;
-
-/**
- * A path that reaches a rendered systemd unit verbatim.
- *
- * **Details**
- *
- * Double quotes, backslashes, percent signs, dollar signs, and control
- * characters are refused: quoting an argument only protects whitespace, and
- * systemd would reinterpret each of those inside the quotes. Spaces are fine
- * because every `Exec*` path argument is rendered quoted.
- *
- * **Example** (Accept a spaced path and refuse a quoted one)
- *
- * ```ts
- * import { SystemdUnitPath } from "@beep/repo-cli-kit/systemd/SystemdUnit.schemas"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(SystemdUnitPath)("/opt/bun 1/bin/bun")) // true
- * console.log(S.is(SystemdUnitPath)('/opt/"bun"/bin/bun')) // false
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const SystemdUnitPath = S.String.check(S.isPattern(SYSTEMD_UNIT_PATH_PATTERN)).pipe(
-  $I.annoteSchema("SystemdUnitPath", {
-    description:
-      "Path free of the quote, escape, specifier, and control characters systemd would reinterpret in a unit.",
-  })
-);
-
-/**
- * A path accepted into a rendered systemd unit.
- *
- * @category type-level
- * @since 0.0.0
- */
-export type SystemdUnitPath = typeof SystemdUnitPath.Type;
-
-/**
- * One `Key=Value` directive read back from an installed unit file.
- *
- * **Example** (Make a directive)
- *
- * ```ts
- * import { SystemdUnitDirective } from "@beep/repo-cli-kit/systemd/SystemdUnit.schemas"
- *
- * console.log(SystemdUnitDirective.make({ key: "WorkingDirectory", value: "/clones/beep-effect0" }).key) // WorkingDirectory
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class SystemdUnitDirective extends S.Opaque<SystemdUnitDirective, { readonly brand: unique symbol }>()(
-  S.Struct({ key: S.NonEmptyString, value: S.String }).pipe(
-    $I.annoteSchema("SystemdUnitDirective", {
-      description:
-        "One Key=Value directive of an installed systemd unit; section headers and comments are not directives.",
-    })
-  )
-) {}
-
-/**
- * **Details**
- *
- * A timer installer records everything a refresh needs (`WorkingDirectory`,
- * `EnvironmentFile`, `ExecStart`, `OnCalendar`) in the unit it writes, so a
- * later `--refresh` can re-render the unit without the operator repeating the
- * original flags. This is that read-back model.
- *
- * **Example** (Make an installed unit)
- *
- * ```ts
- * import { SystemdInstalledUnit } from "@beep/repo-cli-kit/systemd/SystemdUnit.schemas"
- *
- * const unit = SystemdInstalledUnit.make({ fileName: "beep-refs-refresh.service", directives: [] })
- * console.log(unit.directives.length) // 0
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class SystemdInstalledUnit extends S.Opaque<SystemdInstalledUnit, { readonly brand: unique symbol }>()(
-  S.Struct({ fileName: S.NonEmptyString, directives: S.Array(SystemdUnitDirective) }).pipe(
-    $I.annoteSchema("SystemdInstalledUnit", {
-      description: "An installed systemd user unit read back as its file name and ordered Key=Value directives.",
-    })
-  )
-) {}

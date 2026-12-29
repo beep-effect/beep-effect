@@ -125,7 +125,6 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
       const output = yield* consoleText();
       expect(output).toContain("Quality commands:");
       expect(output).toContain("bun run beep quality profile detect");
-      expect(output).toContain("bun run beep quality tmpfs-reap");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
@@ -280,13 +279,11 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
     Effect.gen(function* () {
       yield* runQualityCommand(["github-checks", "--help"]);
       yield* runQualityCommand(["turbo-config-proof", "--help"]);
-      yield* runQualityCommand(["tmpfs-reap", "--help"]);
 
       const output = yield* consoleText();
       expect(output).toContain("Run repository GitHub verification lanes");
       expect(output).toContain("Run every local GitHub-check wave");
       expect(output).toContain("Dry-run selector");
-      expect(output).toContain("Emit the encoded tmpfs-reap/v1 report as JSON");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
@@ -297,8 +294,6 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
           ["github-checks", "not-a-mode"],
           ["profile", "config", "not-a-profile"],
           ["turbo-config-proof", "--selector", "not-a-selector"],
-          ["residue-reap", "--qualification-views-keep", "not-an-integer"],
-          ["residue-reap", "--session-max-age-days", "179"],
         ],
         (argv) => Effect.exit(runQualityCommand(argv)),
         { concurrency: 1 }
@@ -310,8 +305,6 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
       expect(output).toContain("not-a-mode");
       expect(output).toContain("not-a-profile");
       expect(output).toContain("not-a-selector");
-      expect(output).toContain("not-an-integer");
-      expect(output).toContain("The Codex session age limit must be at least 180 days");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 });

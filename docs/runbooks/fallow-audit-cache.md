@@ -45,12 +45,8 @@ Three independent collectors, from most to least targeted:
    `bun run beep quality fallow audit --discard-base-cache` does the same for
    the current checkout after a passing audit, for a lane that will not audit
    again but is not being retired yet.
-3. **The janitor.** `bun run beep quality tmpfs-reap [--apply]` classifies the
-   snapshots under `/tmp`, a distinct `TMPDIR`, and `~/.cache/beep/fallow` as
-   `fallow-cache`. A snapshot with a live `/proc` cwd or fd reference or a held
-   `.lock` flock is skipped. Otherwise it is reaped immediately when its
-   recorded owner root is gone (`ownerRoot` in the report) and after one idle
-   hour when the owner still exists; the sidecars go with it.
+3. Workstation timers run `agent-temp-clean caches` and `agent-temp-clean tmp`.
+   Both commands preview changes unless given `--apply`.
 
 ## Inspect or purge by hand
 
@@ -59,14 +55,9 @@ TMPDIR=~/.cache/beep/fallow bun run fallow -- audit-cache prune --dry-run --form
 ```
 
 ```bash
-bun run beep quality tmpfs-reap --json | jq '.candidates[] | select(.reapClass == "fallow-cache")'
-```
-
-```bash
 bun run fallow -- audit-cache remove --root "$PWD" --dry-run
 ```
 
-Legacy snapshots that predate the move still sit in `/tmp`. The janitor reaps
-them under the same rules, and any `fallow audit` run with `TMPDIR` unset
+For legacy snapshots in `/tmp`, a `fallow audit` run with `TMPDIR` unset
 reclaims the ones whose lanes are gone. Do not `rm -rf` a snapshot whose
 `.lock` is held: that is an audit in flight.

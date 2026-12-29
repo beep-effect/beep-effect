@@ -8,14 +8,17 @@ import {
   FallowAuditCacheSettings,
   fallowAuditCacheEnv,
   fallowAuditCacheRemoveArgs,
+  resolveBeepCacheRoot,
   resolveFallowAuditCacheSettings,
 } from "@beep/repo-cli/test/RepoRun";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
+import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
 import * as Path from "effect/Path";
 
 const PlatformLayer = Layer.mergeAll(MemoryFileSystem.layer, Path.layer);
@@ -25,6 +28,23 @@ const withEnvironment = (environment: Record<string, string>) =>
 
 describe("fallow audit cache", () => {
   it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
+    it.effect("selects the HOME cache without creating it when TMPDIR cannot be read", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.makeDirectory("/home");
+        const provider = ConfigProvider.make((key) => {
+          const name = O.getOrUndefined(A.head(key));
+          if (name === "HOME") return Effect.succeed(ConfigProvider.makeValue("/home"));
+          if (name === "TMPDIR") return Effect.fail(new ConfigProvider.SourceError({ message: "TMPDIR unavailable" }));
+          return Effect.undefined;
+        });
+        const root = yield* resolveBeepCacheRoot().pipe(Effect.provideService(ConfigProvider.ConfigProvider, provider));
+        expect(root).toBe("/home/.cache");
+        const exists = yield* fs.exists(root);
+        expect(exists).toBe(false);
+      })
+    );
+
     it.effect("resolves the disk-backed root under the beep cache root by default", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;

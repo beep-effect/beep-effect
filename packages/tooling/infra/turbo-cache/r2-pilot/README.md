@@ -43,7 +43,7 @@ destruction is disabled. Tokens are not Alchemy resources or stack outputs.
 its distilled gitlink `b659514328c8001c39ac22667da2d331b980310b`. The split provider
 at this source revision was unpublished; the isolated frozen workspace install is
 intentional. The reference checkout remains untouched. It is provisioned through
-`bun run beep refs provision`; `BEEP_REFERENCES_ROOT` selects its parent root.
+`machine-tools refs provision --checkout .`; `BEEP_REFERENCES_ROOT` selects its parent root.
 
 Only the owner workstation runs deployment. The tool clone lives under
 `~/.cache/beep/alchemy-r2-pilot-95f1581`. The wrapper relocates existing local

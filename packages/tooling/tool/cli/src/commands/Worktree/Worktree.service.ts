@@ -10,7 +10,7 @@
  * renamed tree is waited out), then captures the fenced copy: the
  * target commit becomes reachable through a create-only ref, tracked and
  * untracked residue is written outside the checkout, the git-ignored `.beep`
- * entries residue-reap treats as owner material or protected bookkeeping are
+ * owner material and protected bookkeeping entries are
  * moved into the residue root (a clean lane that carries them is archived for
  * them alone), and only then is the fenced copy deleted and its branch ref
  * removed by compare-and-swap on the archived head.
@@ -88,7 +88,6 @@ import {
   ProcessTable,
   processLineage,
 } from "../../internal/repo-run/ProcessTable.ts";
-import { isRetainedCheckoutResidueName } from "../Janitor/internal/ResidueReap.ts";
 import { AttemptJournalStore } from "../Yeet/internal/AttemptJournalStore.ts";
 import { resolveWorktreeRemovalRoots, worktreeRemovalCandidates } from "./internal/RemovalRoots.ts";
 import { WorktreeCommandError, WorktreeDirtyError, WorktreePreservationError } from "./Worktree.errors.ts";
@@ -1014,9 +1013,21 @@ const copyUntrackedFiles = Effect.fn("WorktreeRemovalService.copyUntrackedFiles"
   }
 });
 
-// Git-ignored `.beep` state is not in the tracked patch or the untracked list, so
-// it would be deleted with the worktree (#2167). The entries residue-reap treats as
-// owner material or protected bookkeeping are listed here and preserved below.
+const isRetainedCheckoutResidueName = (name: string): boolean =>
+  Match.value(name).pipe(
+    Match.whenOr(
+      "qa",
+      "ci",
+      "yeet",
+      "run",
+      Str.startsWith("qualification"),
+      Str.includes("worktree"),
+      Str.endsWith(".pid"),
+      () => false
+    ),
+    Match.orElse(() => true)
+  );
+
 const listBeepMaterialEntries = Effect.fn("WorktreeRemovalService.listBeepMaterialEntries")(function* (
   targetPath: string
 ): Effect.fn.Return<ReadonlyArray<string>, WorktreePreservationError, FileSystem.FileSystem | Path.Path> {
@@ -1677,7 +1688,7 @@ const makeRemovalReceipt = (
     attemptJournals,
   });
 
-// `.beep/yeet` is not retained material (residue-reap classes it as job state),
+// `.beep/yeet` is not retained material,
 // so the lane's attempt journals would be deleted with the checkout (PERIL-11).
 // They are filed in the workstation store first; a failed export refuses the
 // removal before anything is deleted (decision D18: a copy failure blocks deletion).
