@@ -99,13 +99,32 @@ const hasHandler = (body: ESTree.Program["body"], name: string) =>
     )
   })
 
+const isService = (services: ReturnType<typeof bindingsFrom>, callee: ESTree.CallExpression["callee"]) =>
+  O.contains(factoryName(services, callee.type === "CallExpression" ? callee.callee : callee), "Service")
+
+const incompatibleDeciderBlocks: ReadonlyArray<string> = [
+  "View",
+  "Query",
+  "Projection",
+  "Stream",
+  "Policy",
+  "Saga",
+  "ExternalSystem",
+  "Api",
+  "Rewrite",
+  "Compaction",
+  "Model",
+  "Relation",
+  "RequestContext"
+]
+
 const moduleBlocks = (body: ESTree.Program["body"]) => {
   const domain = bindingsFrom(body, "@alchemy.run/domain")
-  if (A.isReadonlyArrayEmpty(domain)) return []
+  const services = bindingsFrom(body, "effect/Context")
   return A.getSomes(
     A.map(body, (statement) =>
       O.flatMap(classFactory(statement), ({ node, callee, args }) =>
-        O.map(factoryName(domain, callee), (maker) => ({
+        O.map(isService(services, callee) ? O.some("Context.Service") : factoryName(domain, callee), (maker) => ({
           maker,
           node,
           tag: O.getOrElse(literalStringValue(args[0]), () => node.id?.name ?? "Block")
@@ -113,6 +132,19 @@ const moduleBlocks = (body: ESTree.Program["body"]) => {
       )
     )
   )
+}
+
+type Block = ReturnType<typeof moduleBlocks>[number]
+
+const deciderError = (owner: string | undefined, first: O.Option<Block>, block: Block) => {
+  if (owner === undefined) return undefined
+  const { maker } = block
+  if (maker === owner && O.exists(first, (original) => original !== block)) return `Keep one ${owner} per file.`
+  if (maker === "Rejection" && O.isNone(first))
+    return "Move this rejection to a .rejection.ts file or beside its decider."
+  if (maker === "Context.Service") return "Move the Context.Service port to its own .port.ts file."
+  if (A.contains(incompatibleDeciderBlocks, maker)) return `Move Domain.${maker} out of this ${owner} file.`
+  return undefined
 }
 
 /**
@@ -175,9 +207,11 @@ export default defineRule({
               blocks,
               ({ maker }) => (kind === "view" && maker === "View") || (kind === "stream" && maker === "Stream")
             )
-          for (const { maker, node, tag } of blocks) {
-            const message = misplacedBlock(maker, tag, hostsEvents)
-            if (message !== undefined) context.report({ node, message })
+          const owner = kind === "aggregate" ? "Aggregate" : kind === "decision" ? "Decision" : undefined
+          const first = A.findFirst(blocks, ({ maker }) => maker === owner)
+          for (const block of blocks) {
+            const message = misplacedBlock(block.maker, block.tag, hostsEvents) ?? deciderError(owner, first, block)
+            if (message !== undefined) context.report({ node: block.node, message })
           }
         }
       }
@@ -203,7 +237,7 @@ export default defineRule({
           const factory = classFactory(statement)
           if (O.isNone(factory)) return O.none()
           const { node, callee, args } = factory.value
-          if (O.contains(factoryName(services, callee.type === "CallExpression" ? callee.callee : callee), "Service")) {
+          if (isService(services, callee)) {
             context.report({ node, message: "Move the Context.Service port to its own .port.ts file." })
           }
           const maker = factoryName(domain, callee)
