@@ -27,12 +27,12 @@ export const LeafImportRefusal = S.TaggedStruct("LeafImportRefusal", {
 
 export type LeafImportRefusal = typeof LeafImportRefusal.Type
 
-export const LeafImportRewrite = S.Struct({
+const LeafImportRewrite = S.Struct({
   text: S.String,
   declarations: S.Int
 })
 
-export type LeafImportRewrite = typeof LeafImportRewrite.Type
+type LeafImportRewrite = typeof LeafImportRewrite.Type
 
 const ROOT_LITERAL = /(["'])@beep\/github-commands\1/g
 
