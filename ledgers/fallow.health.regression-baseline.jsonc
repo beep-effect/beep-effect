@@ -13,7 +13,7 @@
     },
     "packages/foundation/modeling/identity/src/Iri.ts": {
       "complexity_moderate": {
-        "count": 5
+        "count": 4
       },
       "crap_moderate": {
         "count": 4
@@ -25,11 +25,6 @@
       }
     },
     "packages/foundation/modeling/schema/src/LocalDate/LocalDate.schema.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/modeling/utils/src/Struct.ts": {
       "complexity_moderate": {
         "count": 1
       }
@@ -75,11 +70,6 @@
       "crap_moderate": {
         "count": 1
       }
-    },
-    "packages/tooling/tool/corpus-restore/src/CorpusRestore.recyclebin.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
     }
   },
   "runtime_coverage_findings": [],
@@ -95,7 +85,6 @@
     "packages/drivers/git/test/Git.coverage.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/Laws.errors.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/CreatePackage/CreatePackage.command.ts:complexity",
-    "packages/shared/domain/src/entity/EntityId.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.matters.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.correspondents.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.tool-handlers.ts:hidden coupling",

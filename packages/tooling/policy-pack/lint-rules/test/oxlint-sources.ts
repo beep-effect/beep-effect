@@ -210,7 +210,8 @@ export const OXLINT_SOURCES: {
         count: 0
       },
       { filename: "packages/review/contract/src/commands/RecordVerdict.command.ts", source: verdictCommand, count: 0 },
-      { filename: "packages/review/host/src/Run.command.ts", source: "export {}", count: 0 },
+      { filename: "packages/tooling/tool/cli/src/commands/Run/Run.command.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/host/src/Review.cli.ts", source: verdictCommand, count: 0 },
       { filename: eventFile, source: lines(verdictEvent, "export function evolve() {}"), count: 0 },
       {
         filename: commandFile,
