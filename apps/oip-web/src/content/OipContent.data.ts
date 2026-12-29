@@ -360,7 +360,7 @@ const rawOipSiteContent = {
  * **Example** (Access site content metadata)
  *
  * ```ts
- * import { oipSiteContent } from "@beep/oip-web/content"
+ * import { oipSiteContent } from "@/content"
  *
  * console.log(oipSiteContent.metadata.siteName)
  * ```
@@ -376,7 +376,7 @@ export const oipSiteContent = Result.getOrThrow(decodeOipSiteContentResult(rawOi
  * **Example** (Check launch review gates)
  *
  * ```ts
- * import { launchReviewGates } from "@beep/oip-web/content"
+ * import { launchReviewGates } from "@/content"
  *
  * console.log(launchReviewGates.contact.status)
  * ```

@@ -113,9 +113,11 @@ class ContactFormProps extends S.Opaque<ContactFormProps, { readonly brand: uniq
  * **Example** (Rendering ContactForm with props)
  *
  * ```tsx
- * import { ContactForm } from "@beep/oip-web/components/ContactForm"
+ * import { EmailString } from "@beep/schema"
+ * import { ContactForm } from "@/components/ContactForm"
  *
- * const form = <ContactForm email="tom@example.com" initialSubmittedAt={0} status={undefined} />
+ * const email = EmailString.make("tom@example.com")
+ * const form = <ContactForm email={email} initialSubmittedAt={0} status={undefined} />
  * console.log(form.type)
  * ```
  *

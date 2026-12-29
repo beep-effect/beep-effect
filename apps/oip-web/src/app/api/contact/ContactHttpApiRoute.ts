@@ -60,10 +60,11 @@ const OipContactHttpApiAppLayer = makeOipContactHttpApiAppLayer(submitContact);
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { makeOipContactHttpApiWebHandlerWithSubmit } from "@beep/oip-web/app/api/contact/ContactHttpApiRoute"
+ * import { makeOipContactHttpApiWebHandlerWithSubmit } from "@/app/api/contact/ContactHttpApiRoute"
+ * import { ContactSubmissionResponse } from "@/contact"
  *
  * const handler = makeOipContactHttpApiWebHandlerWithSubmit(() =>
- *   Effect.succeed({ message: "Your note was received.", status: "accepted" })
+ *   Effect.succeed(ContactSubmissionResponse.make({ message: "Your note was received.", status: "accepted" }))
  * )
  *
  * console.log(typeof handler)
@@ -83,7 +84,7 @@ export const makeOipContactHttpApiWebHandlerWithSubmit = (
  * **Example** (Typing the contact handler)
  *
  * ```ts
- * import { oipContactHttpApiWebHandler } from "@beep/oip-web/app/api/contact/ContactHttpApiRoute"
+ * import { oipContactHttpApiWebHandler } from "@/app/api/contact/ContactHttpApiRoute"
  *
  * const handler: (request: Request) => Promise<Response> = oipContactHttpApiWebHandler
  * console.log(typeof handler)

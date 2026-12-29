@@ -46,7 +46,7 @@ const ForbiddenBundleFragments: ReadonlyArray<string> = [
  * **Example** (Find a forbidden input)
  *
  * ```ts
- * import { forbiddenBundleInputs } from "../../src/BundleGraph.ts"
+ * import { forbiddenBundleInputs } from "./BundleGraph.ts"
  *
  * console.log(forbiddenBundleInputs(["src/bin.ts", "node_modules/@opentelemetry/api/index.js"]))
  * // ["node_modules/@opentelemetry/api/index.js"]
@@ -70,7 +70,7 @@ export const forbiddenBundleInputs = (inputs: ReadonlyArray<string>): ReadonlyAr
  * **Example** (Check the host entrypoint)
  *
  * ```ts
- * import { assertBundleGraph } from "../../src/BundleGraph.ts"
+ * import { assertBundleGraph } from "./BundleGraph.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(assertBundleGraph("apps/practice-kg-mcp/src/bin.ts"))) // true

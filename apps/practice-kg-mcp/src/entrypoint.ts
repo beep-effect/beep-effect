@@ -38,7 +38,7 @@ const scopedMain = <A, E>(
  * **Example** (Run a program when the module is the entrypoint)
  *
  * ```ts
- * import { runEntrypoint } from "../../src/entrypoint.ts"
+ * import { runEntrypoint } from "./entrypoint.ts"
  * import * as Effect from "effect/Effect";
  * runEntrypoint({ isMain: false, program: Effect.void })
  * ```

@@ -25,7 +25,7 @@ import * as Layer from "effect/Layer";
  * import * as BunServices from "@effect/platform-bun/BunServices"
  * import * as Effect from "effect/Effect";
  * import * as Layer from "effect/Layer";
- * import { makePracticeKgBuildLayer } from "../../src/runtime/Layer.ts"
+ * import { makePracticeKgBuildLayer } from "./Layer.ts"
  *
  * const bundleOut = "/corpus/staging/practice-kg-bundle"
  *

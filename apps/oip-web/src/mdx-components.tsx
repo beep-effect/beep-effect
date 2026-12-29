@@ -15,7 +15,7 @@ const components: MDXComponents = {};
  * **Example** (Counting MDX components)
  *
  * ```ts
- * import { useMDXComponents } from "@beep/oip-web/mdx-components"
+ * import { useMDXComponents } from "@/mdx-components"
  *
  * const components = useMDXComponents()
  * console.log(Object.keys(components).length)

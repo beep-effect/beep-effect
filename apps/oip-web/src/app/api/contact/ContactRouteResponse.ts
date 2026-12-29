@@ -90,10 +90,10 @@ const readContactFormPayload = Effect.fn("OipContact.readContactFormPayload")(fu
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { ContactSubmissionResponse } from "@beep/oip-web/contact"
+ * import { ContactSubmissionResponse } from "@/contact"
  * import {
  *   contactRequestResponseWithSubmit,
- * } from "@beep/oip-web/app/api/contact/ContactRouteResponse"
+ * } from "@/app/api/contact/ContactRouteResponse"
  *
  * const request = new Request("https://oip.law/api/contact", { method: "POST" })
  * const submit = () => Effect.succeed(ContactSubmissionResponse.make({ message: "Received.", status: "accepted" }))
@@ -138,7 +138,7 @@ export const contactRequestResponseWithSubmit: {
  * import * as Effect from "effect/Effect";
  * import {
  *   contactRequestResponse,
- * } from "@beep/oip-web/app/api/contact/ContactRouteResponse"
+ * } from "@/app/api/contact/ContactRouteResponse"
  *
  * const request = new Request("https://oip.law/api/contact", { method: "POST" })
  * const program = contactRequestResponse(request)

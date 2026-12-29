@@ -65,13 +65,19 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("documentation example types"
         "packages/tooling/tool/cli/src/Open.ts": documented(['const open: string = "1"'], "open"),
         "packages/tooling/tool/cli/src/commands/internal/Shut.ts": documented(['const shut: number = "1"'], "shut"),
         "apps/web/package.json": '{ "name": "@beep/web" }',
-        "apps/web/src/index.ts": documented(['const app: number = "1"'], "app"),
+        "apps/web/src/index.ts": documented(['import { app } from "@/index"', "const text: string = app"], "app"),
       });
 
       const report = yield* checkExampleTypes(root, O.none());
 
-      expect(report).toMatchObject({ packages: 2, examples: 3 });
+      expect(report).toMatchObject({ packages: 3, examples: 4 });
       expect(report.faults).toEqual([
+        {
+          file: "apps/web/src/index.ts",
+          line: 4,
+          code: "TS2322",
+          message: "Type 'number' is not assignable to type 'string'.",
+        },
         {
           file: "packages/one/src/Broken.ts",
           line: 4,

@@ -27,7 +27,7 @@ const profileUrls = (content: OipSiteContent): ReadonlyArray<string> =>
  * **Example** (Building JSON-LD graph)
  *
  * ```ts
- * import { makeJsonLdGraph, oipSiteContent } from "@beep/oip-web/content"
+ * import { makeJsonLdGraph, oipSiteContent } from "@/content"
  *
  * const graph = makeJsonLdGraph(oipSiteContent)
  * console.log(graph["@context"])
@@ -85,7 +85,7 @@ export const makeJsonLdGraph = (content: OipSiteContent) => ({
  * **Example** (Deriving Twitter handle)
  *
  * ```ts
- * import { oipSiteContent, oipTwitterHandle } from "@beep/oip-web/content"
+ * import { oipSiteContent, oipTwitterHandle } from "@/content"
  *
  * console.log(oipTwitterHandle(oipSiteContent))
  * ```
@@ -108,7 +108,7 @@ export const oipTwitterHandle = (content: OipSiteContent): string | undefined =>
  * **Example** (Generating llms.txt content)
  *
  * ```ts
- * import { makeLlmsText, oipSiteContent } from "@beep/oip-web/content"
+ * import { makeLlmsText, oipSiteContent } from "@/content"
  *
  * const text = makeLlmsText(oipSiteContent)
  * console.log(text.includes("# OIP - Oppold IP Law"))
