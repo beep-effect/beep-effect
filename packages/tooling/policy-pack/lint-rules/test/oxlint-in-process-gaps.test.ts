@@ -514,6 +514,7 @@ describe("inline suppression migration", () => {
     const source = A.join(lines, "\n")
     const { program, comments } = parseSync(filename, source)
     const rule = createRule("no-inline-suppression", `/repo/${filename}`, reports, singleQuoted, importingModule, {
+      text: source,
       lines,
       getAllComments: () => comments,
       getLocFromIndex: (start: number) => ({ line: Str.split(Str.slice(0, start)(source), "\n").length, column: 0 })
