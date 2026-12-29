@@ -2,18 +2,18 @@
 /** Fleet Claude and Codex login; OAuth code bytes stay in the private FIFO and remote PTY. */
 import * as Fs from "node:fs";
 import * as Os from "node:os";
+import { LiteralKit } from "@beep/schema/LiteralKit";
+import * as BunServices from "@effect/platform-bun/BunServices";
 import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
 import { pipe } from "effect/Function";
-import * as BunServices from "@effect/platform-bun/BunServices";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { requestCode, runAdapter } from "../../plasma-sensitive-entry/scripts/transport.ts";
+import * as O from "effect/Option";
+import * as P from "effect/Predicate";
+import * as S from "effect/Schema";
+import * as Str from "effect/String";
 import { runOwned } from "../../plasma-sensitive-entry/scripts/prompt.ts";
+import { requestCode, runAdapter } from "../../plasma-sensitive-entry/scripts/transport.ts";
 
 const bin = `${Os.homedir()}/.local/bin`;
 export const HELPER = new URL("../../plasma-sensitive-entry/scripts/prompt.ts", import.meta.url).pathname;
@@ -117,8 +117,8 @@ const versionParts = (value: string) =>
   );
 /** True when `version` is older than `minimum`; both are dotted numbers such as `0.174.0`. */
 export const versionBelow = (version: string, minimum: string) => {
-  const have = versionParts(version),
-    need = versionParts(minimum);
+  const have = versionParts(version);
+  const need = versionParts(minimum);
   return pipe(
     A.makeBy(Math.max(have.length, need.length), (index) => (have[index] ?? 0) - (need[index] ?? 0)),
     A.findFirst((difference) => difference !== 0),
@@ -217,8 +217,8 @@ const guiEnv = Effect.fn("Auth.guiEnv")(function* () {
   if (!(env.DBUS_SESSION_BUS_ADDRESS && (env.DISPLAY || env.WAYLAND_DISPLAY))) {
     const uid = process.geteuid?.();
     if (!uid || uid !== process.getuid?.()) return undefined;
-    const runtime = `/run/user/${uid}`,
-      bus = `${runtime}/bus`;
+    const runtime = `/run/user/${uid}`;
+    const bus = `${runtime}/bus`;
     const ownership = yield* Effect.try(() => [Fs.lstatSync(runtime), Fs.lstatSync(bus)]).pipe(Effect.option);
     if (ownership._tag === "None") return undefined;
     const [directory, socket] = ownership.value;
@@ -434,7 +434,9 @@ const codexLogin = Effect.fn("Auth.codexLogin")(function* (host: string) {
   }
   let attempt = 0;
   return yield* Effect.suspend(() => codexAttempt(host, env, ++attempt)).pipe(
-    Effect.tapError((error) => Effect.sync(() => log(host, error instanceof CodexRetry ? error.reason : String(error)))),
+    Effect.tapError((error) =>
+      Effect.sync(() => log(host, error instanceof CodexRetry ? error.reason : String(error)))
+    ),
     Effect.retry({ times: 2, while: (error) => error instanceof CodexRetry }),
     Effect.catchTag("CodexRetry", () => Effect.succeed(false))
   );
@@ -451,20 +453,22 @@ export const describeCodex = (state: HostAuth, home: string | undefined) =>
     state.ok ? state.account || "unknown" : "not logged in",
     ...(state.accountId === undefined
       ? []
-      : [`account ${state.accountId}…${home !== undefined && state.accountId !== home ? " (not this workstation's)" : ""}`]),
+      : [
+          `account ${state.accountId}…${home !== undefined && state.accountId !== home ? " (not this workstation's)" : ""}`,
+        ]),
     ...(state.version === undefined ? [] : [`codex ${state.version}`]),
   ].join(", ");
 export const USAGE = "usage: auth_env.ts {status,login} [--provider claude|codex] [--email EMAIL] [--force] [HOST ...]";
 export const main = Effect.fn("Auth.main")(function* <R>(argv: readonly string[], ops: HostOps<R>) {
-  const args = [...argv],
-    action = args.shift();
+  const args = [...argv];
+  const action = args.shift();
   if (action !== "status" && action !== "login") {
     console.error(USAGE);
     return 2;
   }
-  let email: string | undefined,
-    providerArg: string | undefined = Provider.Enum.claude,
-    force = false;
+  let email: string | undefined;
+  let providerArg: string | undefined = Provider.Enum.claude;
+  let force = false;
   const hosts: string[] = [];
   while (args.length) {
     const arg = args.shift();

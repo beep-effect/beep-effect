@@ -784,6 +784,21 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("vendored skill trees in
     })
   );
 
+  it.effect("keeps every vendored skill folder out of oxlint, whose fixes would change its locked files", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const repoRoot = yield* findRepoRoot();
+      const { skills } = yield* readLock(repoRoot);
+      const config = yield* fs.readFileString(path.join(repoRoot, "oxlint.config.ts"));
+      const vendored = R.keys(R.filter(skills, (entry) => entry._tag === "vendored"));
+      const ignored = (name: string) => Str.includes(`".claude/skills/${name}/**"`)(config);
+
+      expect(A.isArrayNonEmpty(vendored)).toBe(true);
+      expect(A.filter(vendored, (name) => !ignored(name))).toEqual([]);
+    })
+  );
+
   it.effect("names exactly the skills whose files the lock holds, all vendored but adhd", () =>
     Effect.gen(function* () {
       const repoRoot = yield* findRepoRoot();

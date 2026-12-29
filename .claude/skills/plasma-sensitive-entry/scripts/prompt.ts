@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
+import { dlopen, FFIType, ptr } from "bun:ffi";
 /** Masked Plasma input. Only the inherited FIFO receives successful bytes. */
 import * as Fs from "node:fs";
+import * as BunServices from "@effect/platform-bun/BunServices";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
-import * as BunServices from "@effect/platform-bun/BunServices";
-import { dlopen, FFIType, ptr } from "bun:ffi";
+import * as Stream from "effect/Stream";
 
 const libc = dlopen("libc.so.6", {
   fcntl: { args: [FFIType.i32, FFIType.i32, FFIType.i32], returns: FFIType.i32 },
@@ -119,8 +119,8 @@ if (import.meta.main) {
   const args = process.argv.slice(2);
   const value = (key: string) => args[args.indexOf(key) + 1];
   const fd = args.includes("--write-fd") ? Number(value("--write-fd")) : -1;
-  const title = args.includes("--title") ? value("--title") : undefined,
-    label = args.includes("--label") ? value("--label") : undefined;
+  const title = args.includes("--title") ? value("--title") : undefined;
+  const label = args.includes("--label") ? value("--label") : undefined;
   const program =
     title !== undefined && label !== undefined
       ? prompt(fd, title, label, args.includes("--timeout") ? Number(value("--timeout")) : 60)

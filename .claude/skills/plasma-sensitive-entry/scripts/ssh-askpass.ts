@@ -10,8 +10,8 @@ export function classify(env: NodeJS.ProcessEnv, args: readonly string[]) {
   if (env.SSH_ASKPASS_PROMPT === "confirm") return "confirmation";
   if (env.SSH_ASKPASS_PROMPT) return "unknown";
   const expected = (env.PLASMA_AUTH_SSH_PROMPT ?? "").replace(/[ \t]+$/, "");
-  const title = env.PLASMA_AUTH_TITLE ?? "",
-    label = env.PLASMA_AUTH_LABEL ?? "";
+  const title = env.PLASMA_AUTH_TITLE ?? "";
+  const label = env.PLASMA_AUTH_LABEL ?? "";
   if (
     !expected.startsWith("(") ||
     !expected.includes(") ") ||
