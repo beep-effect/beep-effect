@@ -368,6 +368,13 @@ it.effect("observes expired setup without resetting the budget during shrinking"
 
 it.effect("preserves callable tester metadata for tooling that inspects registration functions", () =>
   Effect.sync(() => {
+    expect(controlledIt.name).toBe(upstreamIt.name)
+    expect(controlledIt.length).toBe(upstreamIt.length)
+    expect(Reflect.ownKeys({ ...controlledIt })).toEqual(Reflect.ownKeys({ ...upstreamIt }))
+    const localKey = Symbol("registration")
+    expect(Reflect.defineProperty(controlledIt, localKey, { configurable: true, value: true })).toBe(true)
+    expect(Reflect.has(upstreamIt, localKey)).toBe(false)
+    expect(Reflect.deleteProperty(controlledIt, localKey)).toBe(true)
     expect(controlledIt.effect.name).toBe(upstreamIt.effect.name)
     expect(controlledIt.effect.length).toBe(upstreamIt.effect.length)
   })
