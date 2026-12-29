@@ -66,12 +66,6 @@
         ]
       },
       {
-        "name": "@beep/config-file",
-        "patterns": [
-          "packages/foundation/capability/config-file/src/**"
-        ]
-      },
-      {
         "name": "@beep/corpus-restore",
         "patterns": [
           "packages/tooling/tool/corpus-restore/src/**"
@@ -237,12 +231,6 @@
         "name": "@beep/m365-mcp",
         "patterns": [
           "packages/drivers/m365-mcp/src/**"
-        ]
-      },
-      {
-        "name": "@beep/managed-section",
-        "patterns": [
-          "packages/foundation/modeling/managed-section/src/**"
         ]
       },
       {
@@ -703,29 +691,6 @@
           "@beep/fc-runs",
           "@beep/identity",
           "@beep/schema"
-        ]
-      },
-      {
-        "from": "@beep/config-file",
-        "allow": [
-          "@beep/config-file",
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/memfs",
-          "@beep/utils",
-          "@beep/walker",
-          "@beep/yaml"
-        ],
-        "allowTypeOnly": [
-          "@beep/config-file",
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/memfs",
-          "@beep/utils",
-          "@beep/walker",
-          "@beep/yaml"
         ]
       },
       {
@@ -1270,23 +1235,6 @@
           "@beep/test-utils",
           "@beep/utils",
           "@beep/xdg"
-        ]
-      },
-      {
-        "from": "@beep/managed-section",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/managed-section",
-          "@beep/schema",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/managed-section",
-          "@beep/schema",
-          "@beep/utils"
         ]
       },
       {

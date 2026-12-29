@@ -35,7 +35,6 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { FALLOW_BOUNDARY_CONFIG_PATH, renderFallowBoundaryConfig } from "../Fallow/Fallow.command.ts";
-import { TsconfigSyncFilterError } from "./TsconfigSync.errors.ts";
 import {
   byPlannedChangeAscending,
   byStringAscending,
@@ -142,11 +141,6 @@ const buildCanonicalSyncpackSources = (workspacePatterns: ReadonlyArray<string>)
 
 const chooseOwnerTsconfig = (paths: ReadonlyArray<string>): string | undefined => {
   const normalized = A.map(paths, toPosixPath);
-  const buildPath = A.findFirst(normalized, Str.endsWith("/tsconfig.build.json"));
-  if (O.isSome(buildPath)) {
-    return buildPath.value;
-  }
-
   const packageTsconfigPath = A.findFirst(normalized, Str.endsWith("/tsconfig.json"));
   if (O.isSome(packageTsconfigPath)) {
     return packageTsconfigPath.value;
@@ -162,7 +156,6 @@ const workspaceContainsPath = (workspace: WorkspaceDescriptor, targetPath: strin
 };
 
 const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
-  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const workspaceDirs = yield* workspaceDirectories(rootDir);
@@ -174,7 +167,6 @@ const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
     const tsconfigPaths = O.getOrElse(HashMap.get(tsconfigPathsByPackage, packageName), A.empty<string>);
 
     const ownerTsconfigPath = chooseOwnerTsconfig(tsconfigPaths);
-    const hasProjectTsconfig = A.some(tsconfigPaths, (entry) => Str.endsWith("/tsconfig.json")(toPosixPath(entry)));
     const relativeDir = toPosixPath(path.relative(rootDir, absoluteDir));
     const packageJsonPath = path.join(absoluteDir, "package.json");
     const packageJsonContent = yield* readFileString(packageJsonPath);
@@ -188,9 +180,6 @@ const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
         })
       )
     );
-    const hasCheckTsconfig = yield* fs
-      .exists(path.join(absoluteDir, CHECK_TSCONFIG_FILENAME))
-      .pipe(Effect.orElseSucceed(thunkFalse));
     // The package.json decoder accepts any string export, but a root alias
     // cannot be a wildcard; reject it here as a typed error instead of letting
     // the canonical alias constructor throw.
@@ -241,8 +230,6 @@ const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
         absoluteDir,
         relativeDir,
         ownerTsconfigPath,
-        hasProjectTsconfig,
-        hasCheckTsconfig,
         ...aliasTargetFields,
       })
     );
@@ -280,7 +267,9 @@ const planRootReferenceSync = Effect.fn(function* (rootDir: string, workspaces: 
   const expected = uniqueSorted(
     pipe(
       workspaces,
-      A.flatMap((workspace) => (workspace.hasProjectTsconfig ? A.make(workspace.relativeDir) : A.empty<string>()))
+      A.flatMap((workspace) =>
+        workspace.ownerTsconfigPath !== undefined ? A.make(workspace.relativeDir) : A.empty<string>()
+      )
     )
   );
 
@@ -619,36 +608,6 @@ const buildSubsetAdjacency = (
   return subset;
 };
 
-const resolveTargetWorkspacesForPackageSync = (
-  workspaces: ReadonlyArray<WorkspaceDescriptor>,
-  filter: string | undefined
-): Effect.Effect<ReadonlyArray<WorkspaceDescriptor>, TsconfigSyncFilterError> => {
-  const normalizedFilter = filter === undefined ? undefined : Str.replace(/^\.\//, "")(toPosixPath(filter));
-
-  const targetWorkspaces = A.filter(workspaces, (workspace) => {
-    if (workspace.ownerTsconfigPath === undefined) {
-      return false;
-    }
-
-    if (normalizedFilter === undefined) {
-      return true;
-    }
-
-    const packageNameMatchesFilter = O.match(O.fromUndefinedOr(filter), {
-      onNone: thunkFalse,
-      onSome: (filterValue) => Str.equivalence(workspace.packageName, filterValue),
-    });
-
-    return packageNameMatchesFilter || Str.equivalence(workspace.relativeDir, normalizedFilter);
-  });
-
-  if (filter !== undefined && A.isArrayEmpty(targetWorkspaces)) {
-    return Effect.fail(TsconfigSyncFilterError.new(filter, `No workspace matched filter "${filter}"`));
-  }
-
-  return Effect.succeed(targetWorkspaces);
-};
-
 const canonicalizeExistingRefTarget = Effect.fn(function* (
   sourceWorkspace: WorkspaceDescriptor,
   sourceOwnerTsconfigPath: string,
@@ -770,8 +729,7 @@ const planOnePackageReferenceSync = Effect.fnUntraced(function* (
   workspace: WorkspaceDescriptor,
   workspaces: ReadonlyArray<WorkspaceDescriptor>,
   workspaceByName: HashMap.HashMap<string, WorkspaceDescriptor>,
-  adjacency: HashMap.HashMap<string, HashSet.HashSet<string>>,
-  verbose: boolean
+  adjacency: HashMap.HashMap<string, HashSet.HashSet<string>>
 ) {
   if (workspace.ownerTsconfigPath === undefined) {
     return O.none<PlannedFileChange>();
@@ -812,12 +770,6 @@ const planOnePackageReferenceSync = Effect.fnUntraced(function* (
     return O.none<PlannedFileChange>();
   }
 
-  if (verbose) {
-    const sourcePath = toPosixPath(path.relative(rootDir, sourceOwnerTsconfigPath));
-    yield* Console.log(
-      `[verbose] ${sourcePath}: computed ${computedTargets.value.length} ref(s), pruned ${extraTargets.length} existing ref(s)`
-    );
-  }
   return PlannedFileChange.cases["package-references"].makeOption({
     filePath: sourceOwnerTsconfigPath,
     summary: summaryCounts(currentResolvedRefPaths, finalRefPaths, "references"),
@@ -828,26 +780,16 @@ const planOnePackageReferenceSync = Effect.fnUntraced(function* (
 const planPackageReferenceSync = Effect.fn(function* (
   rootDir: string,
   workspaces: ReadonlyArray<WorkspaceDescriptor>,
-  adjacency: HashMap.HashMap<string, HashSet.HashSet<string>>,
-  filter: string | undefined,
-  verbose: boolean
+  adjacency: HashMap.HashMap<string, HashSet.HashSet<string>>
 ) {
   const workspaceByName = HashMap.fromIterable(
     A.map(workspaces, (workspace) => [workspace.packageName, workspace] as const)
   );
-  const targetWorkspaces = yield* resolveTargetWorkspacesForPackageSync(workspaces, filter);
 
   const plannedChanges = A.empty<PlannedFileChange>();
 
-  for (const workspace of targetWorkspaces) {
-    const change = yield* planOnePackageReferenceSync(
-      rootDir,
-      workspace,
-      workspaces,
-      workspaceByName,
-      adjacency,
-      verbose
-    );
+  for (const workspace of workspaces) {
+    const change = yield* planOnePackageReferenceSync(rootDir, workspace, workspaces, workspaceByName, adjacency);
     pipe(change, O.match({ onNone: thunkUndefined, onSome: (planned) => A.appendInPlace(plannedChanges, planned) }));
   }
 
@@ -866,17 +808,13 @@ const planOnePackageCheckReferenceSync = Effect.fnUntraced(function* (
   plannedCanonicalContent: HashMap.HashMap<string, string>,
   overlayRelativePath: string
 ) {
-  if (!workspace.hasProjectTsconfig) {
+  if (workspace.ownerTsconfigPath === undefined) {
     return O.none<PlannedFileChange>();
   }
 
   const path = yield* Path.Path;
   const fs = yield* FileSystem.FileSystem;
-  // The overlay mirrors the project package-references maintains: the owner
-  // tsconfig (tsconfig.build.json when one exists, else tsconfig.json), read
-  // from this run's planned content so a same-run reference change lands in
-  // both files.
-  const canonicalPath = workspace.ownerTsconfigPath ?? path.join(workspace.absoluteDir, "tsconfig.json");
+  const canonicalPath = workspace.ownerTsconfigPath;
   const overlayPath = path.join(workspace.absoluteDir, overlayRelativePath);
   if (!(yield* fs.exists(overlayPath).pipe(Effect.orElseSucceed(thunkFalse)))) {
     return O.none<PlannedFileChange>();
@@ -914,13 +852,11 @@ const planOnePackageCheckReferenceSync = Effect.fnUntraced(function* (
 
 const planPackageCheckReferenceSync = Effect.fn(function* (
   workspaces: ReadonlyArray<WorkspaceDescriptor>,
-  filter: string | undefined,
   plannedCanonicalContent: HashMap.HashMap<string, string>
 ) {
-  const targetWorkspaces = yield* resolveTargetWorkspacesForPackageSync(workspaces, filter);
   const plannedChanges = A.empty<PlannedFileChange>();
 
-  for (const workspace of targetWorkspaces) {
+  for (const workspace of workspaces) {
     for (const overlayRelativePath of [CHECK_TSCONFIG_FILENAME, "tsconfig.test.json", "test/tsconfig.json"]) {
       const change = yield* planOnePackageCheckReferenceSync(workspace, plannedCanonicalContent, overlayRelativePath);
       pipe(change, O.match({ onNone: thunkUndefined, onSome: (planned) => A.appendInPlace(plannedChanges, planned) }));

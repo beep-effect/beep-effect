@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `1ca29ff014e3fb2b0a018867feeeaa3edfa44705fe800659df63cbc470e43879`
+Corpus admission SHA-256: `10e4faa1e604a5f2eb74756dac860c068503eaf018e27485b87684e841b4e28e`
 
 ## Documentation-only heads
 
@@ -45,3 +45,9 @@ Deleting the parcel package removes a unit shard member and the owner of its old
 The CLI also drops its edges to Chalk, managed sections, MCP and observability. The historical
 path sets therefore select different dependent tests. The CLI shards move from 1,427 to 1,428
 disagreements each. Integration and security rows are unchanged.
+
+## Retired foundation packages
+
+Config-file belonged to unit-b and managed-section to unit-e. Removing those owners
+and their dependency edges changes which historical paths select unit tests. The
+eight unit partitions and law-practice move. CLI, integration and security rows stay fixed.

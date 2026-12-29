@@ -8,7 +8,7 @@ lives at `packages/foundation/modeling/glob` (`src/`, `test/`) and runs through 
 scripts listed in README.md → Development. Package names inside the bundle are upstream's too:
 upstream `@effected/glob` ships here as `@beep/glob`, `@effected/yaml` as `@beep/yaml`,
 `@effected/jsonc` as `@beep/jsonc`, `@effected/semver` as `@beep/semver`,
-`@effected/walker` as `@beep/walker` and `@effected/templates` as `@beep/managed-section`.
+and `@effected/walker` as `@beep/walker`.
 
 ---
 <!-- packages/glob/CLAUDE.md -->

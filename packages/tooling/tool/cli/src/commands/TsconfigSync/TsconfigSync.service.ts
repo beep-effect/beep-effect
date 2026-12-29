@@ -22,7 +22,6 @@ import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
-import type { TsconfigSyncFilterError } from "./TsconfigSync.errors.ts";
 import type { PlannedFileChange, TsconfigSyncRunOptions } from "./TsconfigSync.schemas.ts";
 
 const {
@@ -62,8 +61,7 @@ export type TsconfigSyncError =
   | PlatformError.PlatformError
   | CyclicDependencyError
   | TsconfigSyncCycleError
-  | TsconfigSyncDriftError
-  | TsconfigSyncFilterError;
+  | TsconfigSyncDriftError;
 /**
  * Synchronize tsconfig references, check-overlay references, and root aliases under a specific repository root.
  *
@@ -74,7 +72,7 @@ export type TsconfigSyncError =
  * import * as Effect from "effect/Effect";
  * import * as S from "effect/Schema"
  *
- * const options = S.decodeUnknownSync(TsconfigSyncRunOptions)({ mode: "check", verbose: false })
+ * const options = S.decodeUnknownSync(TsconfigSyncRunOptions)({ mode: "check" })
  * // Build the sync effect for a repo root; provide FileSystem/Path/FsUtils to run it.
  * const program = syncTsconfigAtRoot("/repo", options)
  * console.log(Effect.isEffect(program)) // true
@@ -143,13 +141,7 @@ export const syncTsconfigAtRoot: {
       ])
     );
 
-    const packageChanges = yield* planPackageReferenceSync(
-      rootDir,
-      workspaces,
-      adjacency,
-      options.filter,
-      options.verbose
-    );
+    const packageChanges = yield* planPackageReferenceSync(rootDir, workspaces, adjacency);
     A.appendAllInPlace(plannedChanges, packageChanges);
 
     // Overlays are planned against the canonical content scheduled above so a
@@ -157,11 +149,7 @@ export const syncTsconfigAtRoot: {
     const plannedCanonicalContent = HashMap.fromIterable(
       A.map(packageChanges, (change) => [change.filePath, change.content] as const)
     );
-    const checkOverlayChanges = yield* planPackageCheckReferenceSync(
-      workspaces,
-      options.filter,
-      plannedCanonicalContent
-    );
+    const checkOverlayChanges = yield* planPackageCheckReferenceSync(workspaces, plannedCanonicalContent);
     A.appendAllInPlace(plannedChanges, checkOverlayChanges);
 
     const sortedPlannedChanges = sortChanges(plannedChanges);
@@ -193,12 +181,6 @@ export const syncTsconfigAtRoot: {
       check: () =>
         TsconfigSyncResult.cases.check.make({
           mode: "check",
-          changedFiles: A.length(reportedChanges),
-          changes: reportedChanges,
-        }),
-      "dry-run": () =>
-        TsconfigSyncResult.cases["dry-run"].make({
-          mode: "dry-run",
           changedFiles: A.length(reportedChanges),
           changes: reportedChanges,
         }),

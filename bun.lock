@@ -520,27 +520,6 @@
         "string-width": "catalog:",
       },
     },
-    "packages/foundation/capability/config-file": {
-      "name": "@beep/config-file",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "@beep/walker": "workspace:^",
-        "@beep/yaml": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-        "jsonc-parser": "catalog:",
-        "yaml": "catalog:",
-      },
-    },
     "packages/foundation/capability/file-processing": {
       "name": "@beep/file-processing",
       "version": "0.0.0",
@@ -819,23 +798,6 @@
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
-      },
-    },
-    "packages/foundation/modeling/managed-section": {
-      "name": "@beep/managed-section",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-        "immer": "^11.1.18",
       },
     },
     "packages/foundation/modeling/markdown": {
@@ -2047,8 +2009,6 @@
 
     "@beep/commands": ["@beep/commands@workspace:packages/drivers/commands"],
 
-    "@beep/config-file": ["@beep/config-file@workspace:packages/foundation/capability/config-file"],
-
     "@beep/corpus-restore": ["@beep/corpus-restore@workspace:packages/tooling/tool/corpus-restore"],
 
     "@beep/duckdb": ["@beep/duckdb@workspace:packages/drivers/duckdb"],
@@ -2104,8 +2064,6 @@
     "@beep/m365": ["@beep/m365@workspace:packages/drivers/m365"],
 
     "@beep/m365-mcp": ["@beep/m365-mcp@workspace:packages/drivers/m365-mcp"],
-
-    "@beep/managed-section": ["@beep/managed-section@workspace:packages/foundation/modeling/managed-section"],
 
     "@beep/markdown": ["@beep/markdown@workspace:packages/foundation/modeling/markdown"],
 
@@ -3264,8 +3222,6 @@
     "html-escaper": ["html-escaper@2.0.2", "", {}, "sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg=="],
 
     "idb": ["idb@8.0.3", "", {}, "sha512-LtwtVyVYO5BqRvcsKuB2iUMnHwPVByPCXFXOpuU96IZPPoPN6xjOGxZQ74pgSVVLQWtUOYgyeL4GE98BY5D3wg=="],
-
-    "immer": ["immer@11.1.18", "", {}, "sha512-EQyQtLiYW029lyoczMl/Hh4Xu7cDecSc58JRYpHyL4tIAu3eqd1yJzQX04d2BZHDkzFFvm6qJEJWOtfDSWAXbQ=="],
 
     "import-fresh": ["import-fresh@3.3.1", "", { "dependencies": { "parent-module": "^1.0.0", "resolve-from": "^4.0.0" } }, "sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ=="],
 
