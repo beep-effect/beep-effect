@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.json",
+  "references": [
+    {
+      "path": "../../drivers/sqlite/tsconfig.json"
+    },
+    {
+      "path": "../../foundation/modeling/jsonl/tsconfig.json"
+    },
+    {
+      "path": "../domain/tsconfig.json"
+    }
+  ],
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "incremental": false,
+    "noEmit": true,
+    "rootDir": "../../../."
+  }
+}

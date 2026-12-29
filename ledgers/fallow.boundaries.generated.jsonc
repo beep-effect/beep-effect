@@ -312,6 +312,12 @@
         ]
       },
       {
+        "name": "@beep/review-host",
+        "patterns": [
+          "packages/review/host/src/**"
+        ]
+      },
+      {
         "name": "@beep/runtime-env",
         "patterns": [
           "packages/foundation/capability/runtime-env/src/**"
@@ -1284,6 +1290,19 @@
         ],
         "allowTypeOnly": [
           "@beep/review-domain"
+        ]
+      },
+      {
+        "from": "@beep/review-host",
+        "allow": [
+          "@beep/jsonl",
+          "@beep/review-domain",
+          "@beep/review-host"
+        ],
+        "allowTypeOnly": [
+          "@beep/jsonl",
+          "@beep/review-domain",
+          "@beep/review-host"
         ]
       },
       {

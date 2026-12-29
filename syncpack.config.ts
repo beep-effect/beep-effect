@@ -60,7 +60,8 @@ const config = {
     "apps/beep-effect-web/package.json",
     "packages/drivers/sqlite/package.json",
     "apps/practice-service/package.json",
-    "packages/review/domain/package.json"
+    "packages/review/domain/package.json",
+    "packages/review/host/package.json"
   ],
   customTypes: {
     catalog: {
