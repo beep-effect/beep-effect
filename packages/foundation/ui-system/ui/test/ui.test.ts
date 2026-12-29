@@ -16,9 +16,9 @@ import {
   DialogPortal,
   DialogTitle,
   DialogTrigger
-} from "@beep/ui/components/dialog"
-import { Input } from "@beep/ui/components/input"
-import { Textarea } from "@beep/ui/components/textarea"
+} from "@beep/ui/components/Dialog"
+import { Input } from "@beep/ui/components/Input"
+import { Textarea } from "@beep/ui/components/Textarea"
 import { cn } from "@beep/ui/lib/utils"
 
 describe("@beep/ui", () => {

@@ -5879,16 +5879,16 @@
             "functions": 1
           }
         },
-        "apps/oip-web/src/components/ContactForm.tsx": {
-          "lines": 71.42,
-          "statements": 72,
-          "branches": 50,
-          "functions": 56.25,
+        "apps/oip-web/src/components/ContactForm.component.tsx": {
+          "lines": 96.36,
+          "statements": 96.61,
+          "branches": 82.14,
+          "functions": 88.88,
           "uncovered": {
-            "lines": 14,
-            "statements": 14,
-            "branches": 14,
-            "functions": 7
+            "lines": 2,
+            "statements": 2,
+            "branches": 5,
+            "functions": 2
           }
         },
         "apps/oip-web/src/components/HeroVideo.tsx": {
@@ -11304,17 +11304,29 @@
     },
     "@beep/ui": {
       "path": "packages/foundation/ui-system/ui",
-      "lines": 55.28,
-      "statements": 55.29,
-      "branches": 33.33,
-      "functions": 22.48,
+      "lines": 70.91,
+      "statements": 70.38,
+      "branches": 36.89,
+      "functions": 43.41,
       "uncovered": {
-        "lines": 110,
-        "statements": 114,
-        "branches": 216,
-        "functions": 100
+        "lines": 73,
+        "statements": 77,
+        "branches": 207,
+        "functions": 73
       },
       "files": {
+        "packages/foundation/ui-system/ui/src/components/Badge.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/foundation/ui-system/ui/src/components/Button.component.tsx": {
           "lines": 100,
           "statements": 100,
@@ -11327,55 +11339,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/components/badge.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 1,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/card.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 4,
-            "functions": 7
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/collapsible.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 0,
-            "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/dialog.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 12,
-            "statements": 12,
-            "branches": 6,
-            "functions": 10
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/input.tsx": {
+        "packages/foundation/ui-system/ui/src/components/Card.component.tsx": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -11387,55 +11351,91 @@
             "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/components/kbd.tsx": {
-          "lines": 0,
-          "statements": 0,
+        "packages/foundation/ui-system/ui/src/components/Collapsible.component.tsx": {
+          "lines": 100,
+          "statements": 100,
           "branches": 100,
-          "functions": 0,
+          "functions": 100,
           "uncovered": {
-            "lines": 2,
-            "statements": 2,
+            "lines": 0,
+            "statements": 0,
             "branches": 0,
-            "functions": 2
+            "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/components/separator.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 1,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/spinner.tsx": {
-          "lines": 0,
-          "statements": 0,
+        "packages/foundation/ui-system/ui/src/components/Dialog.component.tsx": {
+          "lines": 100,
+          "statements": 100,
           "branches": 100,
-          "functions": 0,
+          "functions": 100,
           "uncovered": {
-            "lines": 1,
-            "statements": 1,
+            "lines": 0,
+            "statements": 0,
             "branches": 0,
-            "functions": 1
+            "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/components/table.tsx": {
-          "lines": 0,
-          "statements": 0,
+        "packages/foundation/ui-system/ui/src/components/Input.component.tsx": {
+          "lines": 100,
+          "statements": 100,
           "branches": 100,
-          "functions": 0,
+          "functions": 100,
           "uncovered": {
-            "lines": 9,
-            "statements": 9,
+            "lines": 0,
+            "statements": 0,
             "branches": 0,
-            "functions": 8
+            "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/components/textarea.tsx": {
+        "packages/foundation/ui-system/ui/src/components/Kbd.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Separator.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Spinner.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Table.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Textarea.component.tsx": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

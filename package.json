@@ -6,7 +6,6 @@
     "@alchemy.run/github": "2.0.0-beta.88-a9196b9",
     "@alchemy.run/test": "2.0.0-beta.88-a9196b9",
     "@azure/msal-node": "^7.2.5",
-    "@base-ui/react": "^1.10.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@commitlint/is-ignored": "^21.3.0",

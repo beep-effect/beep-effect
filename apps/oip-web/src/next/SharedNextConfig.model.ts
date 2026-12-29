@@ -47,7 +47,7 @@ const stringListWithEmptyDefault = (description: string) =>
 const DEFAULT_PAGE_EXTENSIONS: ReadonlyArray<string> = ["ts", "tsx", "md", "mdx"]
 const DEFAULT_TRANSPILE_PACKAGES: ReadonlyArray<string> = ["@beep/ui", "@beep/identity", "@beep/schema", "@beep/utils"]
 const DEFAULT_OPTIMIZE_PACKAGE_IMPORTS: ReadonlyArray<string> = [
-  "@base-ui/react",
+  "@ui-sdk/react",
   "@mui/material",
   "@mui/x-charts",
   "@mui/x-data-grid",

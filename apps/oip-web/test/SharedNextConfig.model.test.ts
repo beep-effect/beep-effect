@@ -83,7 +83,7 @@ describe("Shared Next.js config preset", () => {
       "@beep/utils",
       "@beep/shared-domain"
     ])
-    expect(config.experimental?.optimizePackageImports).toContain("@base-ui/react")
+    expect(config.experimental?.optimizePackageImports).toContain("@ui-sdk/react")
     expect(config.experimental?.optimizePackageImports).toContain("@mui/material")
     expect(config.experimental?.useTypeScriptCli).toBe(true)
     expect(config.agentRules).toBe(false)

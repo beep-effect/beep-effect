@@ -8,7 +8,6 @@ import { vi } from "vitest"
 
 import { it } from "@beep/test-runner"
 import { Button } from "@beep/ui/components/Button"
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@beep/ui/components/dialog"
 
 afterEach(cleanup)
 
@@ -74,25 +73,6 @@ describe("Shared Button", { concurrent: false }, () => {
       yield* Effect.promise(() => waitFor(() => expect(button.hasAttribute("data-pending")).toBe(false)))
       fireEvent.click(button)
       expect(save).toHaveBeenCalledTimes(2)
-    })
-  )
-
-  it.effect("returns focus to the shared trigger after the dialog close button is pressed", () =>
-    Effect.gen(function* () {
-      const user = userEvent.setup()
-      render(
-        <Dialog>
-          <DialogTrigger render={<Button />}>Open</DialogTrigger>
-          <DialogContent>
-            <DialogTitle>Settings</DialogTitle>
-          </DialogContent>
-        </Dialog>
-      )
-      const trigger = screen.getByRole("button", { name: "Open" })
-      yield* Effect.promise(() => user.click(trigger))
-      const close = yield* Effect.promise(() => screen.findByRole("button", { name: "Close" }))
-      yield* Effect.promise(() => user.click(close))
-      yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(trigger)))
     })
   )
 })

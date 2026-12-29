@@ -27,7 +27,7 @@ import { A } from "@beep/utils"
 import type { ContactSubmissionStatus } from "../contact"
 import type { OipSiteContent, SocialPlatform } from "../content"
 import { BackToTop } from "./BackToTop"
-import { ContactForm } from "./ContactForm"
+import { ContactForm } from "./ContactForm.component"
 import { HeroVideo } from "./HeroVideo"
 import { ThemeModeToggle } from "./ThemeModeToggle"
 

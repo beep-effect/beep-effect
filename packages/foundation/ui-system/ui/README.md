@@ -1,6 +1,6 @@
 # @beep/ui
 
-Shared UI components use UI SDK and Base UI with a Tailwind v4 theme.
+Shared UI components use UI SDK with a Tailwind v4 theme.
 
 ## Installation
 
@@ -37,8 +37,8 @@ Notes:
   you already have.
 - Generated code must be normalized to repo conventions: Phosphor icons, `cn` from
   `@beep/ui/lib/utils`, `@beep/utils` helpers (`A`/`P`/`Str`/`Struct`) over native
-  `Array`/`String`/`Object` methods, strict boolean expressions, and house
-  `@category`/`@since` JSDoc on exports.
+  `Array`/`String`/`Object` methods, strict boolean expressions, UI SDK parts, and
+  documented exports. Use `Name.component.tsx` with a matching `./components/Name` export.
 
 ## Development
 

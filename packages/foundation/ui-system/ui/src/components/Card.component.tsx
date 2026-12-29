@@ -1,13 +1,22 @@
-/**
- * Card primitive: a framed content container with standard and compact density.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
-
 import type * as React from "react"
 
 import { cn } from "../lib/index.ts"
+
+/**
+ * Properties for `Card`.
+ *
+ * **Example** (Configure Card)
+ *
+ * ```ts
+ * import type { CardProps } from "@beep/ui/components/Card"
+ *
+ * const props: CardProps = { size: "sm" }
+ * console.log(props)
+ * ```
+ *
+ * @category models
+ */
+export type CardProps = React.ComponentProps<"div"> & { readonly size?: undefined | "default" | "sm" }
 
 /**
  * Framed content container with standard and compact density.
@@ -15,13 +24,13 @@ import { cn } from "../lib/index.ts"
  * **Example** (Compact billing card)
  *
  * ```tsx
- * import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@beep/ui/components/card"
+ * import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@beep/ui/components/Card"
  *
  * export function BillingCard() {
  *   return (
  *     <Card size="sm">
  *       <CardHeader>
- *         <CardTitle>Billing</CardTitle>
+ *         <CardTitle><h2>Billing</h2></CardTitle>
  *         <CardDescription>Next invoice posts July 15.</CardDescription>
  *       </CardHeader>
  *       <CardContent>$248.00 due</CardContent>
@@ -31,13 +40,8 @@ import { cn } from "../lib/index.ts"
  * ```
  *
  * @category components
- * @since 0.0.0
  */
-function Card({
-  className,
-  size = "default",
-  ...props
-}: React.ComponentProps<"div"> & { readonly size?: undefined | "default" | "sm" }) {
+function Card({ className, size = "default", ...props }: CardProps) {
   return (
     <div
       data-slot="card"
@@ -52,6 +56,22 @@ function Card({
 }
 
 /**
+ * Properties for `CardHeader`.
+ *
+ * **Example** (Configure CardHeader)
+ *
+ * ```ts
+ * import type { CardHeaderProps } from "@beep/ui/components/Card"
+ *
+ * const props: CardHeaderProps = { bordered: true }
+ * console.log(props)
+ * ```
+ *
+ * @category models
+ */
+export type CardHeaderProps = React.ComponentProps<"div"> & { readonly bordered?: undefined | boolean }
+
+/**
  * Header grid for card title, description, and optional action.
  *
  * **Details**
@@ -63,7 +83,7 @@ function Card({
  * **Example** (Bordered header above a list)
  *
  * ```tsx
- * import { CardHeader, CardTitle } from "@beep/ui/components/card"
+ * import { CardHeader, CardTitle } from "@beep/ui/components/Card"
  *
  * export function QueueHeader() {
  *   return (
@@ -77,7 +97,7 @@ function Card({
  * **Example** (Header with action)
  *
  * ```tsx
- * import { CardAction, CardHeader, CardTitle } from "@beep/ui/components/card"
+ * import { CardAction, CardHeader, CardTitle } from "@beep/ui/components/Card"
  *
  * export function CardHeaderWithAction() {
  *   return (
@@ -90,13 +110,8 @@ function Card({
  * ```
  *
  * @category components
- * @since 0.0.0
  */
-function CardHeader({
-  className,
-  bordered = false,
-  ...props
-}: React.ComponentProps<"div"> & { readonly bordered?: undefined | boolean }) {
+function CardHeader({ className, bordered = false, ...props }: CardHeaderProps) {
   return (
     <div
       data-slot="card-header"
@@ -111,12 +126,28 @@ function CardHeader({
 }
 
 /**
+ * Properties for `CardTitle`.
+ *
+ * **Example** (Configure CardTitle)
+ *
+ * ```ts
+ * import type { CardTitleProps } from "@beep/ui/components/Card"
+ *
+ * const props: CardTitleProps = { children: "Orders" }
+ * console.log(props)
+ * ```
+ *
+ * @category models
+ */
+export type CardTitleProps = React.ComponentProps<"div">
+
+/**
  * Primary heading slot for a card.
  *
  * **Example** (Simple card title)
  *
  * ```tsx
- * import { CardTitle } from "@beep/ui/components/card"
+ * import { CardTitle } from "@beep/ui/components/Card"
  *
  * export function CardSectionTitle() {
  *   return <CardTitle>Recent activity</CardTitle>
@@ -124,9 +155,8 @@ function CardHeader({
  * ```
  *
  * @category components
- * @since 0.0.0
  */
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+function CardTitle({ className, ...props }: CardTitleProps) {
   return (
     <div
       data-slot="card-title"
@@ -137,12 +167,28 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
+ * Properties for `CardDescription`.
+ *
+ * **Example** (Configure CardDescription)
+ *
+ * ```ts
+ * import type { CardDescriptionProps } from "@beep/ui/components/Card"
+ *
+ * const props: CardDescriptionProps = { children: "This week" }
+ * console.log(props)
+ * ```
+ *
+ * @category models
+ */
+export type CardDescriptionProps = React.ComponentProps<"div">
+
+/**
  * Muted supporting text for a card heading.
  *
  * **Example** (Muted card subtitle)
  *
  * ```tsx
- * import { CardDescription } from "@beep/ui/components/card"
+ * import { CardDescription } from "@beep/ui/components/Card"
  *
  * export function CardSubtitle() {
  *   return <CardDescription>Updated two minutes ago.</CardDescription>
@@ -150,11 +196,26 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
  * ```
  *
  * @category components
- * @since 0.0.0
  */
-function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
+function CardDescription({ className, ...props }: CardDescriptionProps) {
   return <div data-slot="card-description" className={cn("text-muted-foreground text-sm", className)} {...props} />
 }
+
+/**
+ * Properties for `CardAction`.
+ *
+ * **Example** (Configure CardAction)
+ *
+ * ```ts
+ * import type { CardActionProps } from "@beep/ui/components/Card"
+ *
+ * const props: CardActionProps = { children: "Edit" }
+ * console.log(props)
+ * ```
+ *
+ * @category models
+ */
+export type CardActionProps = React.ComponentProps<"div">
 
 /**
  * Top-right action slot in a card header.
@@ -163,7 +224,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
  *
  * ```tsx
  * import { Button } from "@beep/ui/components/Button"
- * import { CardAction } from "@beep/ui/components/card"
+ * import { CardAction } from "@beep/ui/components/Card"
  *
  * export function CardHeaderAction() {
  *   return (
@@ -175,9 +236,8 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
  * ```
  *
  * @category components
- * @since 0.0.0
  */
-function CardAction({ className, ...props }: React.ComponentProps<"div">) {
+function CardAction({ className, ...props }: CardActionProps) {
   return (
     <div
       data-slot="card-action"
@@ -188,12 +248,28 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
+ * Properties for `CardContent`.
+ *
+ * **Example** (Configure CardContent)
+ *
+ * ```ts
+ * import type { CardContentProps } from "@beep/ui/components/Card"
+ *
+ * const props: CardContentProps = { children: "No orders" }
+ * console.log(props)
+ * ```
+ *
+ * @category models
+ */
+export type CardContentProps = React.ComponentProps<"div">
+
+/**
  * Main body area for a card.
  *
  * **Example** (Monospace metric content)
  *
  * ```tsx
- * import { CardContent } from "@beep/ui/components/card"
+ * import { CardContent } from "@beep/ui/components/Card"
  *
  * export function CardMetricContent() {
  *   return <CardContent className="font-mono">$12,480</CardContent>
@@ -201,11 +277,26 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
  * ```
  *
  * @category components
- * @since 0.0.0
  */
-function CardContent({ className, ...props }: React.ComponentProps<"div">) {
+function CardContent({ className, ...props }: CardContentProps) {
   return <div data-slot="card-content" className={cn("px-4 group-data-[size=sm]/card:px-3", className)} {...props} />
 }
+
+/**
+ * Properties for `CardFooter`.
+ *
+ * **Example** (Configure CardFooter)
+ *
+ * ```ts
+ * import type { CardFooterProps } from "@beep/ui/components/Card"
+ *
+ * const props: CardFooterProps = { children: "Updated today" }
+ * console.log(props)
+ * ```
+ *
+ * @category models
+ */
+export type CardFooterProps = React.ComponentProps<"div">
 
 /**
  * Footer band for card totals, metadata, or secondary actions.
@@ -214,7 +305,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
  *
  * ```tsx
  * import { Button } from "@beep/ui/components/Button"
- * import { CardFooter } from "@beep/ui/components/card"
+ * import { CardFooter } from "@beep/ui/components/Card"
  *
  * export function CardFooterActions() {
  *   return (
@@ -227,9 +318,8 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
  * ```
  *
  * @category components
- * @since 0.0.0
  */
-function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
+function CardFooter({ className, ...props }: CardFooterProps) {
   return (
     <div
       data-slot="card-footer"
@@ -241,6 +331,5 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * @category components
- * @since 0.0.0
  */
 export { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
