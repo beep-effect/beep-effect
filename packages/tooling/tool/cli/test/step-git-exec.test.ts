@@ -10,6 +10,8 @@ import {
   gitPathListFromNulOutput,
   isSafeOriginBranch,
   originBranchFromBase,
+  PATIENT_GIT_OPTIONS,
+  patientGit,
   readGitRenames,
   resolveGitCommit,
   resolveGitMergeBase,
@@ -21,6 +23,7 @@ import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it, layer } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -31,6 +34,12 @@ import type { GitCommandErrorAdapter } from "@beep/repo-cli/test/RepoRun";
 
 // `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer));
+
+it("allows long Git mutations fifteen minutes and preserves the default output bound", () => {
+  expect(Duration.equals(PATIENT_GIT_OPTIONS.timeout, Duration.minutes(15))).toBe(true);
+  expect(PATIENT_GIT_OPTIONS.maxOutputBytes).toBe(16 * 1024 * 1024);
+  expect(Effect.isEffect(patientGit)).toBe(true);
+});
 
 describe("GitExec path parsing", () => {
   it("parses NUL-delimited output into sorted unique paths", () => {

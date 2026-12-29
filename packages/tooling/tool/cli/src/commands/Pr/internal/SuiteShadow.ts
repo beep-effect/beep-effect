@@ -23,9 +23,7 @@
  * drops it: a red copy stays red, a green copy is shadowed, and a copy still
  * running, or one whose replacing run is, is pending. An optional check is
  * not the ruleset's to read, so it keeps its newest run per name over every
- * run on the head, a red in a replaced suite included. All three gates
- * (`yeet merge-gate`, `yeet gh`, `yeet gate-table`) read that one
- * classification.
+ * run on the head, a red in a replaced suite included.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -463,8 +461,7 @@ export const rulesetReadsSuite = (
  * so it applies to them alone (see {@link rulesetReadsSuite}). An optional
  * check keeps the newest run per name over every run on the head, wherever it
  * reported, as the gates read it before #3133: a red in a replaced suite stays
- * that check's red, so the relaxed merge record, the strict optional-red hold,
- * `yeet gh` and the gate table still see it.
+ * that check's red and still holds the merge.
  *
  * **Example** (An optional red in the replaced admitted suite still counts)
  *

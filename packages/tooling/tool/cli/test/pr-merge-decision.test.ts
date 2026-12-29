@@ -31,10 +31,12 @@ import {
 } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint";
 import {
   HeadSuiteCheck,
+  headWorkflowSuites,
   hiddenRequiredChecks,
   RequiredShadowInput,
   SHADOWED_REQUIRED_REMEDY,
 } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow";
+import { GithubWorkflowRunRecord } from "@beep/repo-cli/test/SharedInternals";
 import { describe, expect, it } from "@effect/vitest";
 import { assertInclude, assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -1268,4 +1270,22 @@ describe("yeet merge-gate shadowed required checks (#3133)", () => {
     // An older run listed last never replaces a newer one, and the Check run never shadows a Heavy Admit suite.
     expect(hiddenOf(shadowRead({ workflowSuites: [skippedSuite, checkSuite, admittedSuite] }))).toHaveLength(3);
   });
+});
+
+it("keeps only suites reported on the requested head", () => {
+  const run = GithubWorkflowRunRecord.make({
+    headBranch: O.some("feature"),
+    id: 9,
+    name: "Check",
+    status: "completed",
+    conclusion: O.some("success"),
+    headSha: "abc",
+    checkSuiteId: O.some(90),
+    path: ".github/workflows/check.yml",
+    event: "pull_request",
+    createdAt: DateTime.makeUnsafe("2026-11-12T23:20:00Z"),
+  });
+  const noSuite = GithubWorkflowRunRecord.make({ ...run, checkSuiteId: O.none() });
+  expect(headWorkflowSuites([run, noSuite], "abc")).toMatchObject([{ runId: 9, checkSuiteId: 90 }]);
+  expect(headWorkflowSuites("def")([run])).toEqual([]);
 });

@@ -167,9 +167,6 @@
       "@beep/repo-cli/test/Quality": [
         "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
       ],
-      "@beep/repo-cli/test/Yeet": [
-        "./packages/tooling/tool/cli/src/test/Yeet.test-kit.ts"
-      ],
       "@beep/schema/Csp": [
         "./packages/foundation/modeling/schema/src/Csp/index.ts"
       ],

@@ -1,7 +1,7 @@
 ---
 title: beep push is a small copy of the one in inventory-import
 date: 2026-12-25
-reversal: Delete src/commands/Pr and its registration, and push through beep yeet publish.
+reversal: Revert the introduction of this command.
 governs:
   - src/commands/Pr/Push.command.ts#pushCommand
   - src/commands/Pr/Checkout.ts#originUrl

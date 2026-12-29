@@ -24,7 +24,7 @@ const input = (overrides: Partial<Parameters<typeof YeetReviewThreadStateInput.m
     threadId: "PRRT_1",
     isResolved: true,
     isOutdated: false,
-    path: O.some("packages/tooling/tool/cli/src/commands/Yeet/internal/Reply.ts"),
+    path: O.some("packages/tooling/tool/cli/src/commands/Pr/internal/ReviewThreadState.ts"),
     line: O.some(412),
     pullRequestAuthor: O.some(AUTHOR),
     resolvedBy: O.some(AUTHOR),
@@ -46,7 +46,7 @@ describe("review thread state derivation", () => {
 
     expect(state.threadId).toBe("PRRT_1");
     expect(state.isOutdated).toBe(true);
-    expect(O.getOrNull(state.path)).toBe("packages/tooling/tool/cli/src/commands/Yeet/internal/Reply.ts");
+    expect(O.getOrNull(state.path)).toBe("packages/tooling/tool/cli/src/commands/Pr/internal/ReviewThreadState.ts");
     expect(O.getOrNull(state.line)).toBe(412);
   });
 

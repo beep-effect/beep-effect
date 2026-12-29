@@ -29,4 +29,4 @@ The slice carries the workstation heavy budget (`MemoryHigh=48G`,
 
 ## Related
 
-- `standards/git-worktrees.md` — lane retirement, including `yeet sweep --retire`.
+- `standards/git-worktrees.md` — worktree retirement.

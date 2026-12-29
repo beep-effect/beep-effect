@@ -182,8 +182,7 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
  * The check lane runs `ci lane check`, the Turbo `check` graph only; the
  * Effect rules run inside its patched tsrs typecheck, and test-file
  * typecheck belongs to `quality:lint-policy`. `lint:shadcn` has no lane here:
- * its one hosted owner is the Repo Sanity CiLane body, which
- * `yeet final-check` replays. Doctest runs the
+ * its one hosted owner is the Repo Sanity CiLane body. Doctest runs the
  * full fleet with no `--affected --base` narrowing, as `heavy.yml` does, and
  * unchanged packages replay from the Turbo cache, so the doctest inputs
  * exclude every nested `node_modules`.

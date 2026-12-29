@@ -18,7 +18,7 @@
  */
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git, GitCommandError, MergeTreeResult } from "@beep/git/Git";
-import { YeetHeadMoveClassifier } from "@beep/repo-cli/test/Yeet";
+import { YeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove";
 import * as A from "effect/Array";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -27,10 +27,9 @@ import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 /** The replay's checkout root; nothing reads it, every answer is recorded. */
-export const REPLAY_ROOT = "/replay/base-merge";
+const REPLAY_ROOT = "/replay/base-merge";
 
 /** The recorded commit ids. */
 export const sha = {
@@ -458,13 +457,6 @@ export const replayClassifier = (checkout: ReplayCheckout): Layer.Layer<YeetHead
   YeetHeadMoveClassifier.layer(checkout.root).pipe(
     Layer.provide(Layer.mergeAll(replayGit(checkout), checkout.spawner.layer, replaySecureRandom))
   );
-
-/**
- * The services a gh-login surface asks for beside GitHub: a silent spawner and
- * the deterministic `SecureRandom`, so no `gh` or `git` process ever runs.
- */
-export const replayPlatform: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner | SecureRandom.SecureRandom> =
-  Layer.mergeAll(ScriptedSpawner.make(() => ({})).layer, replaySecureRandom);
 
 /**
  * Provide built layers to one effect, the way the suites hand doubles to a read

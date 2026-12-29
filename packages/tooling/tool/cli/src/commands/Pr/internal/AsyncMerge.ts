@@ -3,15 +3,12 @@
  *
  * **Details**
  *
- * Every Yeet merge (`yeet merge-gate`, `yeet merge` and `yeet gh merge`)
- * goes through {@link settleYeetMerge}: one
+ * {@link settleYeetMerge} submits one
  * `PUT pulls/{n}/merge-async` pinned to the gated head, then a bounded poll of
  * its result until GitHub reports a terminal outcome. GitHub evaluates the
  * base's rules after it accepts the request, so acceptance is never read as
  * success, and a request still pending when the poll budget runs out settles as
  * `Unsettled`, never as merged.
- *
- * It is the only merge call Yeet has.
  *
  * @internal
  * @packageDocumentation

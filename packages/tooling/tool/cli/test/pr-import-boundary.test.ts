@@ -39,7 +39,7 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("the commands/Pr folder", (it
   );
 
   it.effect(
-    "limits Yeet imports to command registration, test kits and the removal journal store",
+    "limits Yeet imports to command registration, test kits",
     Effect.fnUntraced(function* () {
       const path = yield* Path.Path;
       const sources = yield* sourcesIn("");
@@ -58,12 +58,7 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("the commands/Pr folder", (it
           return /^(?:commands|test)\/Yeet(?:\/|$)/u.test(target) ? [`${file} -> ${target}`] : [];
         });
       });
-      expect(A.sort(edges, Str.Order)).toEqual([
-        "commands/Worktree/Worktree.command.ts -> commands/Yeet/internal/AttemptJournalStore.ts",
-        "commands/Worktree/Worktree.schemas.ts -> commands/Yeet/internal/AttemptJournalStore.schemas.ts",
-        "commands/Worktree/Worktree.service.ts -> commands/Yeet/internal/AttemptJournalStore.schemas.ts",
-        "commands/Worktree/Worktree.service.ts -> commands/Yeet/internal/AttemptJournalStore.ts",
-      ]);
+      expect(A.sort(edges, Str.Order)).toEqual([]);
     })
   );
 

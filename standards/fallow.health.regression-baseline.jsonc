@@ -107,20 +107,6 @@
         "count": 1
       }
     },
-    "packages/tooling/tool/cli/src/commands/Yeet/internal/MonitorLoop.ts": {
-      "complexity_high": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 2
-      },
-      "crap_high": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/tooling/tool/corpus-restore/src/CorpusRestore.recyclebin.ts": {
       "complexity_moderate": {
         "count": 1
@@ -148,28 +134,20 @@
     "packages/tooling/tool/cli/test/single-project-emit.test.ts:hidden coupling",
     "packages/drivers/occt/src/internal/kernel.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.schemas.ts:hidden coupling",
-    "packages/tooling/tool/cli/test/yeet-monitor-ready.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/Laws.command.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.families.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.projections.ts:hidden coupling",
-    "packages/tooling/tool/cli/test/yeet-settle.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Quality/internal/TurboConfigProof.ts:hidden coupling",
-    "packages/tooling/tool/cli/test/yeet-artifact-writers.test.ts:hidden coupling",
     "packages/drivers/occt/src/internal/shading.ts:hidden coupling",
-    "packages/tooling/tool/cli/test/yeet-watch-mode.test.ts:hidden coupling",
     "packages/drivers/occt/test/Shading.test.ts:hidden coupling",
-    "packages/tooling/tool/cli/test/yeet-verdict-json.test.ts:hidden coupling",
     "packages/drivers/git/test/Git.test.ts:hidden coupling",
     "apps/oip-web/src/app/page.tsx:hidden coupling",
     "packages/foundation/modeling/utils/src/NodeUrl.ts:hidden coupling",
-    "packages/tooling/tool/cli/test/yeet-economics.test.ts:hidden coupling",
     "packages/drivers/occt/test/Occt.service.test.ts:hidden coupling",
     "packages/foundation/modeling/utils/src/FileSystem.ts:hidden coupling",
     "packages/law-practice/use-cases/src/PracticeKg.tools.ts:hidden coupling",
     "packages/tooling/policy-pack/repo-configs/test/EffectTsgoEffectFnPolicy.test.ts:hidden coupling",
     "packages/foundation/capability/technical-drawing/test/Shading.test.ts:hidden coupling",
-    "packages/tooling/tool/cli/test/yeet-review-lane.test.ts:hidden coupling",
-    "packages/tooling/tool/cli/test/yeet-watch-stream.test.ts:hidden coupling",
     "apps/oip-web/src/app/layout.tsx:hidden coupling",
     "packages/foundation/capability/technical-drawing/test/FigureSet.test.ts:hidden coupling",
     "packages/drivers/git/test/GitCommand.test.ts:hidden coupling",

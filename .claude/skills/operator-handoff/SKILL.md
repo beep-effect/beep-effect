@@ -47,7 +47,6 @@ Do these in order, without asking the operator anything:
    owns. When a watch update shows the gate is met, the
    orchestrator runs `bun run beep pr merge <pr> --head <sha>` directly.
    Never schedule a merge or poll for readiness.
-   - For detached non-merge jobs only, use `bun run beep yeet job wait <id>`.
    - `list_scheduled_tasks` covers the project, including wakes still bound
      to the predecessor’s thread. For each pending one-time wake the
      predecessor owned, rebind it with
@@ -85,7 +84,7 @@ successor's claim appears.
    one-time wake’s task ID and deadline.
 2. Update `HANDOFF.md` by hand in
    [the template's format](../orchestrate/HANDOFF.template.md). Record holder,
-   rulings, `bun run beep yeet gate-table` output, register, journal pointer,
+   rulings, `bun run beep pr list` output, register, journal pointer,
    merges this role owns (with owner
    addresses), pending operator decisions, operator-hands items, ordered
    next actions, recipes (PR watches, one-time wakes, detached jobs, workers),

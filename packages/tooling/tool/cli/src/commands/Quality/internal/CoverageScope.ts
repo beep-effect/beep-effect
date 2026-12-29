@@ -431,9 +431,7 @@ export type CoverageAffectedScope = typeof CoverageAffectedScope.Type;
  * `--affected`, or a baseline-writing flag, and the resolver honours those
  * arguments as written. `full` is the sharded whole-workspace proof: the
  * default under CI and the `--full` opt-in locally. `affected` is the local
- * default: a bare run plans against the merge base exactly as
- * `yeet final-check` does, so a local coverage run is no longer a full proof
- * unless it says so. Hosted Test Unit remains the proof of record.
+ * default: a bare run plans against the merge base. Hosted Test Unit remains the proof of record.
  *
  * **Example** (Read the mode a bare local run resolves to)
  *

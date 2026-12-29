@@ -50,29 +50,9 @@ import type { GithubIdentityLabel } from "./GithubLedger.schemas.ts";
 
 const $I = $RepoCliId.create("internal/github/GithubIdentity");
 
-/**
- * Environment variable naming a 1Password reference to an alternate GitHub token.
- *
- * @category constants
- * @since 0.0.0
- */
-export const GITHUB_TOKEN_REF_ENV = "BEEP_GH_TOKEN_REF";
+const GITHUB_TOKEN_REF_ENV = "BEEP_GH_TOKEN_REF";
 
-/**
- * Environment variables that together select a GitHub App installation identity.
- *
- * **Example** (Read the App variable names)
- *
- * ```ts
- * import { GITHUB_APP_ENV } from "@beep/repo-cli/test/SharedInternals"
- *
- * console.log(GITHUB_APP_ENV.appId) // "BEEP_GH_APP_ID"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const GITHUB_APP_ENV = {
+const GITHUB_APP_ENV = {
   appId: "BEEP_GH_APP_ID",
   installationId: "BEEP_GH_APP_INSTALLATION_ID",
   privateKeyRef: "BEEP_GH_APP_KEY_REF",
@@ -336,7 +316,7 @@ export const GithubTransportFetch: Context.Reference<O.Option<typeof globalThis.
  * **Details**
  *
  * A reference, so the client layer's output stays `GitHubClient` and no caller
- * signature changes. `GraphqlBudget` and the rate-limit sampler read it to find
+ * signature changes. The rate-limit sampler reads it to find
  * the bucket the client draws on.
  *
  * **Example** (Read the default)

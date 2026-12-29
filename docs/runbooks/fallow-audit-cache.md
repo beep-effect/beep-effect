@@ -20,7 +20,7 @@ need an upstream key change.
 
 | Path | When |
 | --- | --- |
-| `~/.cache/beep/fallow/` | Every `bun run beep quality fallow <lane>` (so `yeet` cheap gates, `beep ci lane fallow`, and the `fallow:*:check` root scripts). Respects `XDG_CACHE_HOME`; `BEEP_FALLOW_CACHE_ROOT=<absolute dir>` overrides the whole root. |
+| `~/.cache/beep/fallow/` | Every `bun run beep quality fallow <lane>` (so `beep ci lane fallow`, and the `fallow:*:check` root scripts). Respects `XDG_CACHE_HOME`; `BEEP_FALLOW_CACHE_ROOT=<absolute dir>` overrides the whole root. |
 | `$TMPDIR` or `/tmp` | A bare `bun run fallow audit` or `bun run fallow:audit` invoked by hand, because only the repo-cli wrapper exports the cache root to the child. |
 
 The wrapper sets the child's `TMPDIR` to the cache root and forwards
@@ -40,9 +40,7 @@ Three independent collectors, from most to least targeted:
    Snapshots owned by other live roots are never touched. It scans only the
    `TMPDIR` of the invocation, so run it with
    `TMPDIR=~/.cache/beep/fallow` to see the shared root.
-2. **Lane retirement.** `bun run beep yeet sweep --retire` runs
-   `fallow audit-cache remove --root <lane>` before the worktree is removed.
-   `bun run beep quality fallow audit --discard-base-cache` does the same for
+2. `bun run beep quality fallow audit --discard-base-cache` removes the base cache for
    the current checkout after a passing audit, for a lane that will not audit
    again but is not being retired yet.
 3. Workstation timers run `agent-temp-clean caches` and `agent-temp-clean tmp`.

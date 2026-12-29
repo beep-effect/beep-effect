@@ -441,8 +441,13 @@ it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((i
     it.effect("does not open a secret session for literal credentials, local-only Turbo or other commands", () =>
       Effect.gen(function* () {
         const neverSpawnGuard = ChildProcessSpawner.make(() => Effect.die("an unnecessary secret session was opened"));
+        const git = QualityTaskStep.make({ label: "git", command: "git", args: ["status"], cwd: "/repo" });
+        const inherited = yield* resolveTurboCacheStep(git).pipe(
+          Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, neverSpawnGuard)
+        );
+        expect(inherited).toBe(git);
         for (const step of [
-          QualityTaskStep.make({ label: "git", command: "git", args: ["status"], cwd: "/repo" }),
+          git,
           QualityTaskStep.make({
             label: "local",
             command: "turbo",

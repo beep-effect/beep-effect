@@ -2557,9 +2557,7 @@ export const ciLaneCommand = Command.make(
     ),
     serial: Flag.Boolean("serial").pipe(
       Flag.withDefault(false),
-      Flag.withDescription(
-        "fallow: run the Fallow sub-lanes one at a time (yeet final-check --force-local passes it on a worker host)"
-      )
+      Flag.withDescription("fallow: run the Fallow sub-lanes one at a time")
     ),
     runs: Flag.String("runs").pipe(
       Flag.withDefault("400"),

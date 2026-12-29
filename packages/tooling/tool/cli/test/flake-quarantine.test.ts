@@ -11,7 +11,6 @@ import {
   QualityTaskStep,
   standaloneQuarantineRerunStep,
 } from "@beep/repo-cli/test/Quality";
-import { BuildYeetVerdictInput, buildYeetVerdictForTesting } from "@beep/repo-cli/test/Yeet";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -284,26 +283,4 @@ describe("flake-quarantine artifact", () => {
       expect(decoded).toEqual(artifact);
     })
   );
-
-  it("embeds incidents in the yeet verdict only when present", () => {
-    const base = {
-      base: "origin/main",
-      branch: "feature",
-      createdAt: "2026-08-01T00:00:00.000Z",
-      executed: [],
-      head: "HEAD",
-      message: "yeet verification proof passed.",
-      mode: "verify",
-      outcome: "success",
-      packetPaths: [],
-      planned: [],
-      runId: "feature",
-    } as const;
-    const withIncidents = buildYeetVerdictForTesting(
-      BuildYeetVerdictInput.make({ ...base, flakeQuarantine: [incident] })
-    );
-    expect(withIncidents.flakeQuarantine).toHaveLength(1);
-    const withoutIncidents = buildYeetVerdictForTesting(BuildYeetVerdictInput.make({ ...base, flakeQuarantine: [] }));
-    expect(withoutIncidents.flakeQuarantine).toBeUndefined();
-  });
 });

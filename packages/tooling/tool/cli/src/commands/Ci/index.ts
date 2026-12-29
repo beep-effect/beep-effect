@@ -296,11 +296,6 @@ export * from "./FleetMissedEvent.ts";
  */
 export * from "./FleetPoolCaps.generated.ts";
 /**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./HeavyAdmission.ts";
-/**
  * The job time budget check subcommand (`beep ci job-budget`).
  *
  * @category cli-commands

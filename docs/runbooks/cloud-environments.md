@@ -184,8 +184,7 @@ Known gotchas:
   depends on them. See [MCP availability in a Claude cloud session](#mcp-availability-in-a-claude-cloud-session).
 - To publish, commit, push the assigned branch,
   open a draft PR through the session's GitHub integration with the proof
-  output in the body, and request the flip to ready plus the Yeet closeout
-  there. `monitor --until-ready` and `sweep --retire` stay operator-side.
+  output in the body, then use `bun run beep pr ready <n>` when ready.
 
 ### MCP availability in a Claude cloud session
 
@@ -304,7 +303,7 @@ smoke.
 ## Routing work to the cloud
 
 Cloud lanes follow the pool doctrine in [`AGENTS.md`](../../AGENTS.md) and
-[agent-pools](./agent-pools.md). They land as PRs through Yeet like any
+[agent-pools](./agent-pools.md). They land as PRs through `beep pr` like any
 other lane; `claude --cloud` clones the pushed branch, so push before
 delegating. Credits and limits per vendor are account state, not repo state:
 check `Settings → Usage` on each Claude account and the Codex usage page before
