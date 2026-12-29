@@ -33,6 +33,18 @@ const factoryName = (bindings: ReturnType<typeof bindingsFrom>, callee: ESTree.C
     )
   })
 
+const classFactory = (statement: Statement) => {
+  const node =
+    statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration"
+      ? statement.declaration
+      : statement
+  if (node?.type !== "ClassDeclaration") return O.none()
+  const base = unwrapExpression(node.superClass)
+  if (O.isNone(base) || base.value.type !== "CallExpression") return O.none()
+  const { callee, arguments: args } = base.value
+  return O.some({ node, callee, args })
+}
+
 const exportsLocal = (body: ESTree.Program["body"], statement: Statement, local: string, name: string) =>
   (statement.type === "ExportNamedDeclaration" && local === name) ||
   A.some(
@@ -93,44 +105,45 @@ export default defineRule({
     const [, layer, stem, kind] = match
     const role = kind === "command" ? "Command" : "Event"
     const handler = kind === "command" ? "decide" : "evolve"
+    const checkTag = (node: ESTree.Declaration, argument: ESTree.Argument | undefined) => {
+      const tag = literalStringValue(argument)
+      if (O.isNone(tag)) context.report({ node, message: `Use the literal tag "${stem}" for this ${role}.` })
+      else if (tag.value !== stem)
+        context.report({
+          node,
+          message: `Rename this file to ${tag.value}.${kind}.${A.lastNonEmpty(Str.split(file, "."))} to match its tag.`
+        })
+    }
     return {
       Program(program) {
         const { body } = program
         const domain = bindingsFrom(body, "@alchemy.run/domain")
         const services = bindingsFrom(body, "effect/Context")
-        let found = false
-        for (const statement of body) {
-          const node =
-            statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration"
-              ? statement.declaration
-              : statement
-          if (node?.type !== "ClassDeclaration") continue
-          const base = unwrapExpression(node.superClass)
-          if (O.isNone(base) || base.value.type !== "CallExpression") continue
-          const { callee, arguments: args } = base.value
+        const roleClass = (statement: Statement) => {
+          const factory = classFactory(statement)
+          if (O.isNone(factory)) return O.none()
+          const { node, callee, args } = factory.value
           if (O.contains(factoryName(services, callee.type === "CallExpression" ? callee.callee : callee), "Service")) {
             context.report({ node, message: "Move the Context.Service port to its own .port.ts file." })
           }
           const maker = factoryName(domain, callee)
-          if (O.isNone(maker)) continue
+          if (O.isNone(maker)) return O.none()
           if (maker.value !== role) {
             if (maker.value === "Command" && role === "Event")
               context.report({ node, message: "Move the command to its own .command.ts file." })
-            continue
+            return O.none()
           }
-          if (found) context.report({ node, message: `Keep one ${role} per .${kind} file.` })
-          found = true
+          return O.some({ node, args, statement })
+        }
+        const declarations = A.getSomes(A.map(body, roleClass))
+        A.forEach(declarations, ({ node, args, statement }, index) => {
+          if (index > 0) context.report({ node, message: `Keep one ${role} per .${kind} file.` })
           if (node.id === null || !exportsLocal(body, statement, node.id.name, role))
             context.report({ node, message: `Export this class as ${role}.` })
-          const tag = literalStringValue(args[0])
-          if (O.isNone(tag)) context.report({ node, message: `Use the literal tag "${stem}" for this ${role}.` })
-          else if (tag.value !== stem)
-            context.report({
-              node,
-              message: `Rename this file to ${tag.value}.${kind}.${A.lastNonEmpty(Str.split(file, "."))} to match its tag.`
-            })
-        }
-        if (!found) context.report({ node: program, message: `Declare and export an Alchemy ${role} in this module.` })
+          checkTag(node, args[0])
+        })
+        if (A.isReadonlyArrayEmpty(declarations))
+          context.report({ node: program, message: `Declare and export an Alchemy ${role} in this module.` })
         if (layer === "domain" && !hasHandler(body, handler))
           context.report({ node: program, message: `Export ${handler} beside ${role}.` })
       }
