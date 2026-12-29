@@ -32,7 +32,7 @@ const $I = $GateReportId.create("GateReport");
  * import { Unit } from "@beep/gate-report/GateReport";
  * import * as O from "effect/Option";
  *
- * const unit = Unit.make({ id: "src/a.test.ts", kind: "file", parent: O.some("@beep/glob") });
+ * const unit = Unit.make({ id: "src/a.test.ts", kind: "file", parent: O.some("@beep/text") });
  * console.log(unit.kind); // file
  * ```
  *
@@ -113,7 +113,7 @@ export class Totals extends S.Opaque<Totals, { readonly brand: unique symbol }>(
  *
  * const report = GateReport.make({
  *   gate: "test",
- *   subject: "@beep/glob",
+ *   subject: "@beep/text",
  *   itemKind: "test",
  *   runId: "20261119T100000Z-1",
  *   startedAt: DateTime.makeUnsafe(0),

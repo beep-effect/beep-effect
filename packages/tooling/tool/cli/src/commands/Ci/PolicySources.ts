@@ -7,8 +7,8 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { FsUtils, GlobOptions } from "@beep/repo-utils";
 import { normalizePath } from "@beep/schema";
 import { A, O } from "@beep/utils";
@@ -51,7 +51,7 @@ class WorkspaceManifest extends S.Opaque<WorkspaceManifest, { readonly brand: un
  * @since 0.0.0
  */
 export const parseJsonc = (file: string) => (text: string) =>
-  Jsonc.parse(text).pipe(
+  decodeJsoncText(S.Unknown)(text).pipe(
     Effect.mapError((cause) => PolicyFingerprintError.make({ message: `Cannot parse ${file}`, cause }))
   );
 

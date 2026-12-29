@@ -5,7 +5,6 @@
  * @since 0.0.0
  */
 
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { isTurboCacheControlArg } from "@beep/repo-cli-kit/cli/TurboCache";
 import { OutputBound, runCaptured } from "@beep/repo-cli-kit/process/index";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
@@ -18,6 +17,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as HashMap from "effect/HashMap";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
@@ -304,7 +304,7 @@ export const cacheTaskSelectionArgs = Effect.fn("Cache.taskSelectionArgs")(funct
   return A.appendAll(A.appendAll(selected, ["--dry=json", "--cache=local:"]), forwardedArgs);
 });
 
-const turboEnvGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
+const maxEnvPatternLength = 65_536;
 const isTurboEnvExclusion = Str.startsWith("!");
 
 /**
@@ -339,17 +339,11 @@ const isTurboEnvExclusion = Str.startsWith("!");
 export const forwardsBiomeConfigPath = Effect.fn("Cache.forwardsBiomeConfigPath")(function* (
   entries: ReadonlyArray<string>
 ) {
-  const patterns = yield* Effect.forEach(
-    A.filter(entries, P.not(isTurboEnvExclusion)),
-    (entry) =>
-      Effect.fromResult(GlobPattern.compileResult(entry, turboEnvGlob)).pipe(
-        Effect.mapError((error) =>
-          CacheCommandError.new(`Turbo env entry ${entry} is not a glob pattern: ${error.message}`)
-        )
-      ),
-    { concurrency: 1 }
-  );
-  return A.some(patterns, (pattern) => pattern.matches("BIOME_CONFIG_PATH"));
+  const positive = A.filter(entries, P.not(isTurboEnvExclusion));
+  if (A.some(positive, (entry) => entry.length > maxEnvPatternLength)) {
+    return yield* CacheCommandError.new("Turbo env entry is not a glob pattern within the length limit.");
+  }
+  return A.some(positive, (entry) => Glob.match(Glob.make(entry, { dot: true }), "BIOME_CONFIG_PATH"));
 });
 
 const validateIdentityProfileScope = Effect.fn("Cache.validateIdentityProfileScope")(function* (

@@ -8,7 +8,6 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { buildClosureCommand } from "@beep/repo-gate-run/ConsoleDefaults";
-import { TsconfigLoader } from "@beep/repo-tsconfig/TsconfigLoader";
 import { thunkFalse } from "@beep/utils/thunk";
 import * as A from "effect/Array";
 import * as Cache from "effect/Cache";
@@ -19,6 +18,7 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
+import { Tsconfig } from "./Tsconfig.ts";
 
 const $I = $RepoCliId.create("commands/Quality/CheckProbe");
 
@@ -171,7 +171,7 @@ export const readTsconfigReferences = Effect.fn("CheckProbe.readTsconfigReferenc
 ): Effect.fn.Return<ReadonlyArray<{ readonly path: string }>, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
   const path = yield* Path.Path;
   const tsconfigPath = path.join(packageDir, "tsconfig.json");
-  const tsconfig = yield* TsconfigLoader.load(tsconfigPath).pipe(
+  const tsconfig = yield* Tsconfig.load(tsconfigPath).pipe(
     Effect.mapError(readFailure(`Failed to read references from ${tsconfigPath}.`))
   );
 
@@ -195,7 +195,7 @@ const referencedDeclarationIndex = Effect.fn("CheckProbe.referencedDeclarationIn
 ): Effect.fn.Return<string, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const compilerOptions = yield* TsconfigLoader.compilerOptions(tsconfigPath).pipe(
+  const { compilerOptions } = yield* Tsconfig.resolve(tsconfigPath).pipe(
     Effect.mapError(readFailure(`Failed to resolve compilerOptions.outDir of referenced project ${tsconfigPath}.`))
   );
   const projectDir = path.dirname(tsconfigPath);

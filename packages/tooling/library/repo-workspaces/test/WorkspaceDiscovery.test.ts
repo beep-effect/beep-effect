@@ -182,7 +182,7 @@ describe("WorkspaceDiscovery — packages/** crosses segments (workspaces #62)",
       })
     );
 
-    it.effect("reads the packages list from pnpm-workspace.yaml via @effected/yaml", () =>
+    it.effect("reads the packages list from pnpm-workspace.yaml via Effect", () =>
       Effect.gen(function* () {
         const discovery = yield* WorkspaceDiscovery;
         const info = yield* discovery.info;

@@ -1,8 +1,8 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import {
   coverageRegressionBaselinePath,
   subtractPackageFromCoverageRegressionBaseline,
 } from "@beep/repo-cli/test/Quality";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { it } from "@beep/test-runner";
 import { Str } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
@@ -91,7 +91,7 @@ describe("coverage baseline subtraction", () => {
         expect(Str.startsWith("// Coverage regression baseline. Do not edit by hand.")(text)).toBe(true);
         expect(Str.includes("@beep/courtlistener")(text)).toBe(false);
 
-        const parsed = yield* Jsonc.parse(text);
+        const parsed = yield* decodeJsoncText(S.Unknown)(text);
         const decoded = yield* decodeUnknownBaselineProjection(parsed);
         expect(R.keys(decoded.packages)).toStrictEqual(["@beep/alpha"]);
         expect(R.keys(decoded.exemptions)).toStrictEqual([]);

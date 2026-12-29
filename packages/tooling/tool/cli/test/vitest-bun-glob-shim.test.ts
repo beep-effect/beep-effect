@@ -7,12 +7,6 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
 
-// Parity for the Bun.Glob shim that vitest.setup.ts installs for Node runs (effected-promotion R2a,
-// W4-p): the same suite runs on Bun against the native Bun.Glob and on Node against the shim, so every
-// expectation below is a verdict both runtimes must share. The match cases are the patterns the repo
-// hands to `new Bun.Glob(...)` plus the dot and trailing-globstar semantics the shim's matcher switch
-// (picomatch to `@beep/glob` GlobPattern) moved onto Bun's side, and the leading `#` (a literal for
-// Bun, a comment for minimatch unless `nocomment`) and leading `!` (a negation for both) probes.
 const matchCases: ReadonlyArray<readonly [pattern: string, path: string, expected: boolean]> = [
   ["**/*.ts", "src/index.ts", true],
   ["**/*.ts", "index.ts", true],

@@ -5,9 +5,9 @@
  * @since 0.0.0
  */
 
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { A, Str, thunkFalse, thunkTrue } from "@beep/utils";
 import * as DateTime from "effect/DateTime";
+import * as Jsonc from "effect/encoding/Jsonc";
 import { dual, flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
@@ -130,7 +130,7 @@ export const selectOsvPackageOverrideIdsForAudit: {
   (configText: string, lockfileText: string, now: DateTime.DateTime): ReadonlyArray<string>;
   (lockfileText: string, now: DateTime.DateTime): (configText: string) => ReadonlyArray<string>;
 } = dual(3, (configText: string, lockfileText: string, now: DateTime.DateTime): ReadonlyArray<string> => {
-  const parsed = Result.getOrUndefined(Jsonc.parseResult(lockfileText));
+  const parsed = Result.getOrUndefined(Jsonc.parse(lockfileText, { allowTrailingComma: true }));
   if (!S.is(bunAuditLock)(parsed)) return [];
 
   return pipe(

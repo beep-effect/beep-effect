@@ -45,8 +45,8 @@ const filterOf = (subject: string): string => (isDirectory(subject) ? `./${subje
  * ```ts
  * import { buildClosureCommand } from "@beep/repo-gate-run/ConsoleDefaults";
  *
- * console.log(buildClosureCommand("@beep/glob")); // bun x turbo run build --filter=@beep/glob^...
- * console.log(buildClosureCommand("packages/glob")); // bun x turbo run build --filter=./packages/glob^...
+ * console.log(buildClosureCommand("@beep/text")); // bun x turbo run build --filter=@beep/text^...
+ * console.log(buildClosureCommand("packages/text")); // bun x turbo run build --filter=./packages/text^...
  * ```
  *
  * @param subject - the run's subject: a package name, a package directory or the workspace
@@ -66,7 +66,7 @@ export const buildClosureCommand = (subject: string): string =>
  * ```ts
  * import { foldFixesFor } from "@beep/repo-gate-run/ConsoleDefaults";
  *
- * console.log(foldFixesFor("@beep/glob").TS6305); // bun x turbo run build --filter=@beep/glob^...
+ * console.log(foldFixesFor("@beep/text").TS6305); // bun x turbo run build --filter=@beep/text^...
  * ```
  *
  * @param subject - the run's subject: a package name, a package directory or the workspace

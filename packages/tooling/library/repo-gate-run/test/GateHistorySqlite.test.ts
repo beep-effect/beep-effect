@@ -104,7 +104,7 @@ describe.skipIf(!isBunRuntime)("GateHistorySqlite (Bun runtime)", () => {
         const runs = yield* withStoreAt(
           sqliteLayer(file),
           Effect.flatMap(GateHistoryStore, (store) =>
-            store.runs(HistoryRunsQuery.make({ gate: "test", subject: "@beep/glob" }))
+            store.runs(HistoryRunsQuery.make({ gate: "test", subject: "@beep/text" }))
           )
         );
         assert.deepStrictEqual(
@@ -176,7 +176,7 @@ describe.skipIf(!isBunRuntime)("GateHistorySqlite (Bun runtime)", () => {
             const error = yield* Effect.flip(store.answer(report, laneA));
             yield* fs.makeDirectory(inner);
             const ingest = yield* store.ingest(report, laneA);
-            const runs = yield* store.runs(HistoryRunsQuery.make({ gate: "test", subject: "@beep/glob" }));
+            const runs = yield* store.runs(HistoryRunsQuery.make({ gate: "test", subject: "@beep/text" }));
             return { error, ingest, runs };
           })
         );
@@ -290,7 +290,7 @@ describe.skipIf(!isBunRuntime)("GateHistorySqlite (Bun runtime)", () => {
         const runs = yield* withStoreAt(
           sqliteLayer(file),
           Effect.flatMap(GateHistoryStore, (store) =>
-            store.runs(HistoryRunsQuery.make({ gate: "test", subject: "@beep/glob" }))
+            store.runs(HistoryRunsQuery.make({ gate: "test", subject: "@beep/text" }))
           )
         );
         assert.strictEqual(A.length(runs), 300);

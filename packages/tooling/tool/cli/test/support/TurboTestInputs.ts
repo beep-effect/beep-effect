@@ -1,10 +1,10 @@
-import { GlobSet } from "@beep/glob";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as PathFilter from "effect/PathFilter";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -55,14 +55,20 @@ const testInputGlobs = Effect.fnUntraced(function* (root: string, directory: str
   const rootInputs = A.filterMap(inputs, (input) =>
     TURBO_ROOT_INPUT.test(input) ? Result.succeed(Str.replace(TURBO_ROOT_INPUT, "$1")(input)) : Result.failVoid
   );
-  return yield* GlobSet.compile(A.isReadonlyArrayNonEmpty(rootInputs) ? rootInputs : ["!**"]);
+  const includes = A.filter(rootInputs, (pattern) => !Str.startsWith("!")(pattern));
+  const excludes = A.filter(rootInputs, Str.startsWith("!"));
+  return PathFilter.select([...includes, ...excludes]);
 });
 
 export const undeclaredTestTasks = Effect.fnUntraced(function* (root: string, directory: string, consumed: string) {
   const tasks = yield* testTasksOf(root, directory);
   return yield* Effect.filter(
     tasks,
-    (task) => Effect.map(testInputGlobs(root, directory, task), (globs) => !globs.matches(consumed)),
+    (task) =>
+      Effect.map(
+        testInputGlobs(root, directory, task),
+        (globs) => PathFilter.match(globs, consumed)._tag !== "Include"
+      ),
     { concurrency: 1 }
   );
 });

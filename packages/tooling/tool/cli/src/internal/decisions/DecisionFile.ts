@@ -18,16 +18,16 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
-import { FrontmatterSource } from "@beep/markdown/FrontmatterSource";
-import { Frontmatter } from "@beep/markdown/MarkdownNode";
-import { YamlFrontmatter } from "@beep/markdown/YamlFrontmatter";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Yaml from "effect/encoding/Yaml";
 import { pipe } from "effect/Function";
 import * as Match from "effect/Match";
+import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { cutFrontmatter } from "../Frontmatter.ts";
 import type * as SchemaIssue from "effect/SchemaIssue";
 
 const $I = $RepoCliId.create("internal/decisions/DecisionFile");
@@ -235,15 +235,11 @@ export const readDecisionFrontmatter = Effect.fn("DecisionFile.readDecisionFront
   if (!isDecisionFileName(file)) {
     return Result.fail("file name is not <YYYY-MM-DD>-<topic>.md (lowercase hyphenated topic).");
   }
-  const split = FrontmatterSource.split(raw);
-  if (split.frontmatter === undefined) {
+  const block = cutFrontmatter(raw);
+  if (O.isNone(block)) {
     return Result.fail(`missing YAML frontmatter (${reader.requiredKeys}).`);
   }
-  const block = split.frontmatter;
-  const decoded = yield* YamlFrontmatter.decode(Frontmatter.make({ format: block.format, value: block.value })).pipe(
-    Effect.flatMap(reader.decode),
-    Effect.result
-  );
+  const decoded = yield* Effect.fromResult(Yaml.parse(block.value)).pipe(Effect.flatMap(reader.decode), Effect.result);
   if (Result.isFailure(decoded)) {
     const unknownKeys = S.isSchemaError(decoded.failure) ? unexpectedKeys(decoded.failure.issue, A.empty()) : A.empty();
     const issue = pipe(String(decoded.failure.message), Str.replace(/\s+/g, " "), Str.slice(0, 200));
@@ -258,5 +254,7 @@ export const readDecisionFrontmatter = Effect.fn("DecisionFile.readDecisionFront
   if (frontmatter.date !== fileDate(file)) {
     return Result.fail(`frontmatter date ${frontmatter.date} differs from the file name date ${fileDate(file)}.`);
   }
-  return Result.succeed({ frontmatter, body: Str.trim(split.body) });
+  const afterOpening = Str.replace(/^---[ \t]*\r?\n/u, "")(raw);
+  const body = pipe(afterOpening, Str.slice(block.value.length + 3), Str.trim);
+  return Result.succeed({ frontmatter, body });
 });

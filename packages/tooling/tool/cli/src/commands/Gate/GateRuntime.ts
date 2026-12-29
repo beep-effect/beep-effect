@@ -58,7 +58,7 @@ const $I = $RepoCliId.create("commands/Gate/GateRuntime");
  * ```ts
  * import { GateToolExit } from "@beep/repo-cli/commands/Gate"
  *
- * console.log(GateToolExit.make({ gate: "check", subject: "@beep/glob", exitCode: 2 }).exitCode) // 2
+ * console.log(GateToolExit.make({ gate: "check", subject: "@beep/text", exitCode: 2 }).exitCode) // 2
  * ```
  *
  * @category errors
@@ -438,7 +438,7 @@ export const renderStoredRecord = Effect.fn("Gate.renderStoredRecord")(function*
  * import { exitWithTool, GateToolExit } from "@beep/repo-cli/commands/Gate"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(exitWithTool(GateToolExit.make({ gate: "check", subject: "@beep/glob", exitCode: 0 })))) // true
+ * console.log(Effect.isEffect(exitWithTool(GateToolExit.make({ gate: "check", subject: "@beep/text", exitCode: 0 })))) // true
  * ```
  *
  * @param failure - The gate, the package and the tool's exit code.

@@ -34,7 +34,7 @@ const totals = {
 
 const report = {
   gate: "test",
-  subject: "@beep/glob",
+  subject: "@beep/text",
   itemKind: "test",
   runId: "r1",
   startedAt: "2026-11-19T10:00:00.000Z",
@@ -129,7 +129,7 @@ describe("Item (TestReport retargeted)", () => {
 describe("Unit (ModuleReport retargeted)", () => {
   it("accepts a unit with and without a parent and duration", () => {
     assert.isTrue(accepts(Unit, { id: "src/a.test.ts", kind: "file" }));
-    assert.isTrue(accepts(Unit, { id: "src/a.test.ts", kind: "file", parent: "@beep/glob", durationMs: 3 }));
+    assert.isTrue(accepts(Unit, { id: "src/a.test.ts", kind: "file", parent: "@beep/text", durationMs: 3 }));
   });
 
   it("rejects a missing kind and an empty id", () => {

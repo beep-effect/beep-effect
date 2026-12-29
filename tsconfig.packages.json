@@ -88,9 +88,6 @@
       "path": "packages/foundation/capability/technical-drawing"
     },
     {
-      "path": "packages/foundation/capability/walker"
-    },
-    {
       "path": "packages/foundation/capability/xdg"
     },
     {
@@ -98,9 +95,6 @@
     },
     {
       "path": "packages/foundation/modeling/github-commands"
-    },
-    {
-      "path": "packages/foundation/modeling/glob"
     },
     {
       "path": "packages/foundation/modeling/identity"
@@ -112,9 +106,6 @@
       "path": "packages/foundation/modeling/jsonl"
     },
     {
-      "path": "packages/foundation/modeling/markdown"
-    },
-    {
       "path": "packages/foundation/modeling/schema"
     },
     {
@@ -124,13 +115,7 @@
       "path": "packages/foundation/modeling/text"
     },
     {
-      "path": "packages/foundation/modeling/tsconfig"
-    },
-    {
       "path": "packages/foundation/modeling/utils"
-    },
-    {
-      "path": "packages/foundation/modeling/yaml"
     },
     {
       "path": "packages/foundation/primitive/types"
@@ -188,9 +173,6 @@
     },
     {
       "path": "packages/tooling/library/repo-gate-run"
-    },
-    {
-      "path": "packages/tooling/library/repo-tsconfig"
     },
     {
       "path": "packages/tooling/library/repo-utils"

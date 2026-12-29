@@ -32,8 +32,13 @@ describe("exampleFences", () => {
     "a\n\n```tsx skip-type-checking\nconst view = <div />\n```\n\nb",
     "a\n\n```json\n{}\n```\n\nb",
     "a `` b ~~ c",
+    "    ```ts\n    x\n    ```",
   ])("leaves out a text without a fence to type-check: %j", (markdown) => {
     assertSuccess(codeOf(markdown), []);
+  });
+
+  it("reads an empty TypeScript fence", () => {
+    assertSuccess(codeOf("~~~ts\n~~~"), [""]);
   });
 
   it("keeps the extension of a tsx fence", () => {
@@ -65,6 +70,7 @@ describe("exampleFences", () => {
     const source =
       "```ts\r\nconst a = 1\r\n```\n\n> ```ts\n> const b = 2\n> ```\n\n- item\n\n  ```ts\n  const c = 3\n  ```\n";
 
+    assertSuccess(codeOf(source), ["const a = 1", "const b = 2", "const c = 3"]);
     expect(A.map(fencesOf(source), (fence) => fence.inPlace)).toEqual([true, false, false]);
   });
 

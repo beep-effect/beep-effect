@@ -19,7 +19,7 @@ const unexplained: ReadonlyArray<GateEvent> = [
   GateEvent.cases.RunStarted.make({
     runId: "r1",
     gate: "test",
-    subject: "@beep/glob",
+    subject: "@beep/text",
     itemKind: "test",
     startedAt: epoch,
     inputFingerprint: "x",
@@ -49,7 +49,7 @@ describe("GateRecorder", () => {
           const recorded = yield* recorder.record(request(testRunEvents(["adds"])), Stream.make(encoder.encode("abc")));
           const paths = O.getOrThrow(recorded.paths);
           assert.strictEqual(paths.logBytes, 3);
-          assert.strictEqual(paths.log, "packages/foundation/primitive/glob/.beep/gates/test/report.log");
+          assert.strictEqual(paths.log, "packages/foundation/modeling/text/.beep/gates/test/report.log");
           assert.deepStrictEqual(recorded.omissions, []);
         })
       );

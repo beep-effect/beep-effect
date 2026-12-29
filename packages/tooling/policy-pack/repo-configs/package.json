@@ -24,7 +24,6 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/jsonc": "workspace:^",
     "@beep/utils": "workspace:^",
     "@effect/platform-node": "catalog:",
     "effect": "catalog:"
@@ -33,7 +32,8 @@
     "@beep/test-runner": "workspace:^",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:"
+    "@typescript/native": "catalog:",
+    "jsonc-parser": "catalog:"
   },
   "exports": {
     "./package.json": "./package.json",

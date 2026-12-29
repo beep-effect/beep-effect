@@ -1,6 +1,6 @@
 # @beep/jsonc
 
-JSONC parsing, editing and formatting as Effect schemas and pure functions
+Canonical JSON fingerprints and domain-tagged content hashes
 
 ## Surface
 

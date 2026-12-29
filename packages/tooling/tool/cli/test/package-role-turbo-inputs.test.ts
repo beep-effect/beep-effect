@@ -1,9 +1,9 @@
 import { fcRuns } from "@beep/fc-runs";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import { workspaceDirectories } from "@beep/repo-cli/test/SharedInternals";
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
@@ -84,7 +84,7 @@ const tsconfigInclude = Effect.fnUntraced(function* (file: string) {
   let current = file;
   for (let depth = 0; depth < 8; depth++) {
     const readFileString7 = yield* fs.readFileString(current);
-    const parsed = yield* Jsonc.parse(readFileString7);
+    const parsed = yield* decodeJsoncText(S.Unknown)(readFileString7);
     const config = yield* decodeTsconfig(parsed);
     if (config.include !== undefined) return config.include;
     if (config.extends === undefined || !Str.startsWith(".")(config.extends)) break;
@@ -123,7 +123,7 @@ const effectiveBuildInputs = Effect.fnUntraced(function* (directory: string, roo
   const file = path.join(directory, "turbo.json");
   if (!(yield* fs.exists(file))) return root;
   const readFileString8 = yield* fs.readFileString(file);
-  const parsed3 = yield* Jsonc.parse(readFileString8);
+  const parsed3 = yield* decodeJsoncText(S.Unknown)(readFileString8);
   const overlay = yield* decodeOverlay(parsed3);
   const inputs = overlay.tasks.build?.inputs;
   if (inputs === undefined) return root;

@@ -1,6 +1,5 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
-import { decodeTomlTextWith } from "@beep/repo-cli-kit/schema/TextCodec";
+import { decodeJsoncText, decodeTomlTextWith } from "@beep/repo-cli-kit/schema/TextCodec";
 import { LiteralKit } from "@beep/schema";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -22,15 +21,9 @@ const CodexServersFile = S.Struct({ mcp_servers: Servers });
 const OpenCodeServersFile = S.Struct({ mcp: S.Struct({ servers: Servers }) });
 
 const mcpServersJson = (text: string) =>
-  Jsonc.parse(text).pipe(
-    Effect.flatMap(S.decodeUnknownEffect(McpServersFile)),
-    Effect.map(({ mcpServers }) => mcpServers)
-  );
+  decodeJsoncText(McpServersFile)(text).pipe(Effect.map(({ mcpServers }) => mcpServers));
 const openCodeServersJson = (text: string) =>
-  Jsonc.parse(text).pipe(
-    Effect.flatMap(S.decodeUnknownEffect(OpenCodeServersFile)),
-    Effect.map(({ mcp }) => mcp.servers)
-  );
+  decodeJsoncText(OpenCodeServersFile)(text).pipe(Effect.map(({ mcp }) => mcp.servers));
 const codexServersToml = flow(
   decodeTomlTextWith(S.decodeUnknownEffect(CodexServersFile)),
   Effect.map(({ mcp_servers }) => mcp_servers)

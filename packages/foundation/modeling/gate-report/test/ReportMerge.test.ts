@@ -10,8 +10,8 @@ import * as A from "effect/Array";
 import * as O from "effect/Option";
 import { failedTest, makeReport, testItem } from "./support/builders.ts";
 
-const pkg = Unit.make({ id: "@beep/glob", kind: "package" });
-const fileUnit = (id: string) => Unit.make({ id, kind: "file", parent: O.some("@beep/glob") });
+const pkg = Unit.make({ id: "@beep/text", kind: "package" });
+const fileUnit = (id: string) => Unit.make({ id, kind: "file", parent: O.some("@beep/text") });
 
 const other = (name: string) =>
   testItem({
@@ -58,7 +58,7 @@ describe("mergeReports", () => {
     assert.strictEqual(merged.durationMs, 140);
     assert.deepStrictEqual(
       A.map(merged.units, (unit) => unit.id),
-      ["@beep/glob", "src/math.test.ts", "test/node.test.ts"]
+      ["@beep/text", "src/math.test.ts", "test/node.test.ts"]
     );
     assert.deepStrictEqual(
       A.map(merged.items, (item) => item.name),

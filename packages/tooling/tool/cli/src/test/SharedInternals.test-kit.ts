@@ -23,6 +23,7 @@ export * from "../commands/Ci/TestRunLog.ts";
 export * from "../commands/Skills/internal/SkillFrontmatterCheck.ts";
 export * from "../internal/archive/ZipEntries.ts";
 export * from "../internal/decisions/DecisionFile.ts";
+export * from "../internal/Frontmatter.ts";
 export * from "../internal/github/GhSchema.ts";
 export * from "../internal/github/GithubIdentity.fields.ts";
 export * from "../internal/github/GithubIdentity.ts";

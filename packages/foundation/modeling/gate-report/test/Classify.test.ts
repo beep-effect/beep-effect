@@ -9,7 +9,7 @@ import * as O from "effect/Option";
 import { FILE, failedTest, makeReport, testItem } from "./support/builders.ts";
 import type { ItemDetail } from "@beep/gate-report/Item";
 
-const file = (id: string) => Unit.make({ id, kind: "file", parent: O.some("@beep/glob") });
+const file = (id: string) => Unit.make({ id, kind: "file", parent: O.some("@beep/text") });
 const pkg = (id: string) => Unit.make({ id, kind: "package" });
 
 describe("classifyShape", () => {
@@ -70,7 +70,7 @@ describe("classifyShape", () => {
   it("one package unit is not a workspace", () => {
     assert.strictEqual(
       classifyShape(
-        makeReport({ units: [pkg("@beep/glob"), file(FILE)], items: [testItem({ name: "adds", outcome: "passed" })] })
+        makeReport({ units: [pkg("@beep/text"), file(FILE)], items: [testItem({ name: "adds", outcome: "passed" })] })
       ),
       "item"
     );

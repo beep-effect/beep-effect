@@ -371,7 +371,7 @@ const incomplete = (message: string): IncompleteRunError => IncompleteRunError.m
  *
  * const result = reduceEvents([
  *   GateEvent.cases.RunStarted.make({
- *     runId: "r1", gate: "test", subject: "@beep/glob", itemKind: "test",
+ *     runId: "r1", gate: "test", subject: "@beep/text", itemKind: "test",
  *     startedAt: DateTime.makeUnsafe(0), inputFingerprint: "x",
  *   }),
  *   GateEvent.cases.RunFinished.make({ durationMs: 3, reason: "passed" }),

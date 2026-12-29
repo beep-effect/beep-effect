@@ -2,7 +2,6 @@ import * as NodeOS from "node:os";
 import * as NodeURL from "node:url";
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git } from "@beep/git/Git";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import {
   CiLaneRunOptions,
   CiLocalStepPlan,
@@ -169,6 +168,7 @@ import {
   turboCachePlanArgs,
 } from "@beep/repo-cli/test/SharedInternals";
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { DomainError, findRepoRoot } from "@beep/repo-utils";
 import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
 import { Percentage } from "@beep/schema/Percentage";
@@ -252,7 +252,7 @@ const PlatformLayer = Layer.provideMerge(
   Layer.mergeAll(FileSystemLayer, NodeChildProcessSpawner.layer.pipe(Layer.provideMerge(FileSystemLayer)))
 );
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
-const decodeCoverageRegressionBaselineJsoncForTesting = Jsonc.bind(CoverageRegressionBaseline).decode;
+const decodeCoverageRegressionBaselineJsoncForTesting = decodeJsoncText(CoverageRegressionBaseline);
 const isDomainError = S.is(DomainError);
 const isQualityTaskFailed = S.is(QualityTaskFailed);
 const isQualityTaskGroupFailed = S.is(QualityTaskGroupFailed);
@@ -6731,14 +6731,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
 
     it("assigns every full-run coverage owner to exactly one stable weighted shard", () => {
-      const packageNames = [
-        "@beep/repo-cli",
-        "@beep/repo-utils",
-        "@beep/duckdb",
-        "@beep/markdown",
-        "@beep/a",
-        "@beep/b",
-      ];
+      const packageNames = ["@beep/repo-cli", "@beep/repo-utils", "@beep/duckdb", "@beep/a", "@beep/b"];
       const shards = planCoverageFullShards(packageNames, 3);
 
       expect(A.length(shards)).toBe(3);
@@ -6811,7 +6804,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "--maxWorkers=1",
         ]);
         const mixed = A.filter(shards, (shard) => A.length(shard.packageNames) > 1);
-        expect(A.length(mixed)).toBe(8);
+        expect(A.length(mixed)).toBe(7);
         expect(A.every(mixed, (shard) => shard.weightSeconds < coverageScopeWeightSeconds(["@beep/repo-cli"]))).toBe(
           true
         );
@@ -6822,11 +6815,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const shards = planCoverageFullShards(
         [
           "@beep/duckdb",
-          "@beep/glob",
+          "@beep/text",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/lint-rules",
-          "@beep/markdown",
           "@beep/identity",
           "@beep/observability",
           "@beep/practice-kg-mcp",
@@ -8656,7 +8648,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
     it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {
       assertNone(parseQualityTaskInvocation(["lint", "unknown-policy"]));
-      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/yaml"]];
+      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/jsonl"]];
       expect(A.map(A.getSomes(A.map(sweeps, parseQualityTaskInvocation)), ({ task }) => task)).toEqual([
         "lint",
         "lint",

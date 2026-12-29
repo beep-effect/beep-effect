@@ -1,18 +1,6 @@
-import { Jsonc, JsoncParseOptions } from "@beep/jsonc/Jsonc";
 import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
-import * as S from "effect/Schema";
-
-export const decodeJson = S.decodeUnknownEffect(S.Json);
-export const jsonEquivalent = S.toEquivalence(S.Json);
-export const commentsRejected = JsoncParseOptions.make({ disallowComments: true });
-
-export const parseJson = Effect.fnUntraced(function* (text: string, options?: JsoncParseOptions) {
-  const parsed1 = yield* Jsonc.parse(text, options);
-  return yield* decodeJson(parsed1);
-});
 
 export const members = (value: unknown): ReadonlyArray<readonly [string, unknown]> => {
   if (A.isArray(value)) {

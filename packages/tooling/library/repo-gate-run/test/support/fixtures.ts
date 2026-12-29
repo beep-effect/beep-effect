@@ -39,7 +39,7 @@ export const testRunEvents = (failing: ReadonlyArray<string>): ReadonlyArray<Gat
   E.RunStarted.make({
     runId: "20261119T100000000Z-0001",
     gate: "test",
-    subject: "@beep/glob",
+    subject: "@beep/text",
     itemKind: "test",
     startedAt: epoch,
     inputFingerprint: "fingerprint",
@@ -57,7 +57,7 @@ export const testRunEvents = (failing: ReadonlyArray<string>): ReadonlyArray<Gat
 
 export const checkRun = CheckRun.make({
   runId: "20261119T100000000Z-0002",
-  subject: "@beep/glob",
+  subject: "@beep/text",
   startedAt: epoch,
   durationMs: 900,
   inputFingerprint: "fingerprint",
@@ -82,7 +82,7 @@ export const checkRunEvents = compilerEvents(
 export const eventsSource = (events: ReadonlyArray<GateEvent>) => RunSource.cases.RunEvents.make({ events });
 
 export const packageTarget = (gate: string) =>
-  RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/primitive/glob", gate });
+  RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/modeling/text", gate });
 
 export const agentConsole = makeGateConsole(ConsoleSettings.make({ audience: "agent" }));
 export const terminalConsole = makeGateConsole(ConsoleSettings.make({ audience: "human", color: "truecolor" }));

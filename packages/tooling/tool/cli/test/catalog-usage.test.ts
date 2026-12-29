@@ -24,7 +24,6 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Result from "effect/Result";
@@ -455,7 +454,7 @@ describe("catalog usage", () => {
         }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
       );
 
-      it.effect("skips entries consumed only by pruned or owned workspaces, and reports every other", () =>
+      it.effect("skips only catalog entries consumed by missing product leaves", () =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const tmpDir = yield* fs.makeTempDirectoryScoped({ prefix: "catalog-usage-test-" });
@@ -492,50 +491,17 @@ describe("catalog usage", () => {
             },
             packages: fixtureLockfile,
           });
-          const declare = (declaration: unknown) => writeJson(tmpDir, "standards/checkout-prune.jsonc", declaration);
           const keysOf = (findings: ReadonlyArray<{ readonly catalog?: string; readonly key: string }>) =>
             A.map(findings, (finding) => `${finding.catalog ?? ""}:${finding.key}`);
 
-          // Without a declaration only the product leaf is excused: the other three are unused.
           const strict = yield* Effect.flip(runCatalogUsageCheck(tmpDir));
           expect(strict.message).toBe("3 root catalog entr(ies) or override(s) have no consumer.");
 
-          yield* declare({
-            version: 1,
-            prune: [{ path: "packages/gone", why: "not shipped", packageName: "@beep/gone" }],
-            owned: [
-              { path: "packages/replaced", why: "replaced", packageName: "@beep/replaced" },
-              // An owned path that names no workspace has no lockfile record to read.
-              { path: "docs/replaced-guide.md", why: "replaced" },
-            ],
-          });
-          const declared = yield* Effect.flip(runCatalogUsageCheck(tmpDir));
-          expect(declared.message).toBe("1 root catalog entr(ies) or override(s) have no consumer.");
-          const errorLines = yield* TestConsole.errorLines;
-          const errors = A.filter(errorLines, P.isString);
-          expect(errors).toContain("  - catalog-entry default:typo-only");
-          const logLines = yield* TestConsole.logLines;
-          const logs = A.filter(logLines, P.isString);
-          expect(logs).toContain(
-            "[catalog-usage] skipped_pruned=3: consumed only by workspaces pruned from this checkout:"
-          );
-
-          // The pure report names what each rule excused.
-          yield* declare({
-            version: 1,
-            prune: [{ path: "packages/gone", why: "not shipped", packageName: "@beep/gone" }],
-            keep: [
-              { path: "packages/drivers/hubspot", why: "this checkout keeps hubspot", packageName: "@beep/hubspot" },
-            ],
-          });
-          const kept = yield* Effect.flip(runCatalogUsageCheck(tmpDir));
-          // A missing product leaf under keep, and the replaced workspace without its owned entry, are strict.
-          expect(kept.message).toBe("3 root catalog entr(ies) or override(s) have no consumer.");
           const source = yield* CatalogUsageSource;
           const snapshot = yield* source.snapshot(tmpDir);
-          expect(keysOf(catalogUsageReport(snapshot).prunedConsumers)).toEqual(["default:gone-only"]);
+          expect(keysOf(catalogUsageReport(snapshot).prunedConsumers)).toEqual(["default:hubspot-only"]);
           expect(keysOf(catalogUsageReport(snapshot).findings)).toEqual([
-            "default:hubspot-only",
+            "default:gone-only",
             "default:replaced-only",
             "default:typo-only",
           ]);

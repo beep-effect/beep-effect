@@ -12,7 +12,7 @@
  *   with a trailing newline). Its encode failure is left on the error channel
  *   unmapped so each caller attaches its own tagged error.
  * - {@link readArtifact} reads a committed JSONC document and decodes it through
- *   the `@beep/jsonc` codec bound to the caller's schema (`Jsonc.bind`), mapping
+ *   the caller's schema with `decodeJsoncText`, mapping
  *   the read and decode phases with the caller-supplied factories.
  * - {@link writeArtifact} makes the parent directory and writes `header + body`
  *   verbatim; the trailing bytes (a `formatJsonc` result already ends with one
@@ -25,12 +25,12 @@
  * @since 0.0.0
  */
 
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { A, O, pipe, thunkEmptyStr } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as SchemaGetter from "effect/SchemaGetter";
+import { decodeJsoncText } from "../schema/TextCodec.ts";
 import type * as S from "effect/Schema";
 
 const stringifyJsonPretty = SchemaGetter.stringifyJson({ space: 2 });
@@ -71,8 +71,7 @@ export const formatJsonc = Effect.fn("ArtifactIo.formatJsonc")(function* (value:
  *
  * **Details**
  *
- * Standardizes reads on the `@beep/jsonc` codec bound to the target schema
- * (`Jsonc.bind(schema).decode`). The read and decode phases are mapped separately
+ * Standardizes reads on `decodeJsoncText`. The read and decode phases are mapped separately
  * so callers keep their existing `Failed to read ...` / `Failed to decode ...`
  * message pair.
  *
@@ -108,7 +107,7 @@ export const readArtifact = Effect.fn("ArtifactIo.readArtifact")(function* <Sche
 }) {
   const fs = yield* FileSystem.FileSystem;
   const text = yield* fs.readFileString(input.path).pipe(Effect.mapError(input.onReadError));
-  return yield* Jsonc.bind(input.schema).decode(text).pipe(Effect.mapError(input.onDecodeError));
+  return yield* decodeJsoncText(input.schema)(text).pipe(Effect.mapError(input.onDecodeError));
 });
 
 /**

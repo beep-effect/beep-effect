@@ -1,5 +1,4 @@
 import { Git } from "@beep/git/Git";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import {
   CoveragePackageBaseline,
   CoverageRegressionBaseline,
@@ -10,6 +9,7 @@ import {
   validateCoverageTaskArgsForTesting,
   writeCoverageRegressionBaseline,
 } from "@beep/repo-cli/test/Quality";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A, Str } from "@beep/utils";
@@ -37,7 +37,7 @@ import type { CoverageFileBaseline } from "@beep/repo-cli/test/Quality";
 
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 const encodeCoverageRegressionBaseline = S.encodeEffect(CoverageRegressionBaseline);
-const decodeCoverageRegressionBaselineJsoncForTesting = Jsonc.bind(CoverageRegressionBaseline).decode;
+const decodeCoverageRegressionBaselineJsoncForTesting = decodeJsoncText(CoverageRegressionBaseline);
 
 it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
   describe("counterless coverage geometry and additive file identities", () => {

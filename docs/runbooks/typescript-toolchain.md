@@ -149,8 +149,6 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
   cost cache does not disturb the build's incremental state.
 - `ownSourceCheckOverrides` (same file) keeps the no-emit check first for a
   declaration-only package whose check program is wider than its build program.
-  One row today: `@beep/markdown` adds `scripts` to its `tsconfig.check.json`
-  `include`.
 - Every other package with a `check` (the bundler apps, the no-emit apps
   whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
   old graph through its own `turbo.json`: `tasks.check.dependsOn` lists
@@ -503,10 +501,10 @@ check graph as the census.
 ## New compiler option values
 
 `beep tsconfig-sync` decodes every tsconfig it reads through
-`@beep/tsconfig/TsconfigJson`, whose `target`, `module`, `moduleResolution`,
+the CLI project schema, whose `target`, `module`, `moduleResolution`,
 `jsx`, `newLine`, `moduleDetection`, `lib` and `ignoreDeprecations` fields are
 closed vocabularies in
-`packages/foundation/modeling/tsconfig/src/CompilerOptions.ts`. Before a
+`packages/tooling/tool/cli/src/commands/Gate/Tsconfig.ts`. Before a
 tsconfig adopts a value a TypeScript bump introduces (a new `target`, an
 `esnext.*` lib), add it to the matching literal set in the same PR. Otherwise
 the sync, and with it `create-package` and the cheap gates, fails with
