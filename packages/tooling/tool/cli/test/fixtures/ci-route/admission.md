@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `804c0b8be0096b24cd6e4535fca6fdd5bf2eead92e9463c2a876f4b25461688f`
+Corpus admission SHA-256: `2d50c406de96d06840989e378648d4d08af1dc8a617c186e17b1f93f634adb1b`
 
 ## Documentation-only heads
 

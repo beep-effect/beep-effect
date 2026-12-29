@@ -99,7 +99,7 @@ export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [st
  */
 export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ...A.map(
-    ["@beep/ai-sync", "@beep/lint-rules", "@beep/repo-cli", "@beep/repo-configs"],
+    ["@beep/ai-sync", "@beep/lint-rules", "@beep/repo-cli"],
     (owner) => [".claude", ".claude/skills/**", owner] as const
   ),
   ["skills-lock.json", "skills-lock.json", "@beep/repo-cli"],
@@ -130,7 +130,6 @@ export const COVERAGE_SCANNED_OWNER_ROWS: ReadonlyArray<readonly [string, string
 
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, string]> = [
   ["ledgers/branch-protection-contexts.json", "@beep/repo-cli"],
-  [".claude/skills/effect-first-development/SKILL.md", "@beep/repo-configs"],
   [".claude/hooks/circuit-breaker.sh", "@beep/repo-cli"],
   [".claude/hooks/permission-notice.sh", "@beep/repo-cli"],
   [".claude/hooks/sequence-break-notifier.sh", "@beep/repo-cli"],
