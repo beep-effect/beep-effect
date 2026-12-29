@@ -1,62 +1,36 @@
 import { describe, expect } from "@effect/vitest"
 
 import { it } from "@beep/test-runner"
-import { chipTheme } from "@beep/ui/themes/components/chip"
-import { controlsTheme } from "@beep/ui/themes/components/controls"
+import { createAppTheme, themeOptions } from "@beep/ui/themes"
+import {
+  CONTROL_HEIGHTS,
+  CONTROL_TOUCH_HEIGHTS,
+  SWITCH_SIZES,
+  SWITCH_TOUCH_SIZES,
+  TOUCH_MEDIA_QUERY
+} from "@beep/ui/themes/scales"
 
-const paletteColor = { main: "#246", text: "#fff" }
-const theme = {
-  applyStyles: () => ({}),
-  palette: {
-    common: { background: "#000", onBackground: "#fff", white: "#fff" },
-    error: paletteColor,
-    grey: { 300: "#ccc", 700: "#555", 900: "#111" },
-    info: paletteColor,
-    primary: paletteColor,
-    secondary: paletteColor,
-    success: paletteColor,
-    text: { icon: "#777", primary: "#111" },
-    warning: paletteColor
-  },
-  spacing: (value: number) => `${value * 8}px`,
-  typography: { body2: { fontSize: "0.875rem" } }
-}
-
-describe("@beep/ui component themes", () => {
-  it("renders chip root overrides from the active theme", () => {
-    expect(chipTheme).toBeDefined()
-    if (chipTheme === undefined) return
-
-    const root = chipTheme.MuiChip?.styleOverrides?.root
-    expect(root).toBeTypeOf("function")
-    if (typeof root === "function") {
-      expect(root({ theme } as never)).toMatchObject({
-        borderRadius: 6,
-        fontSize: "0.875rem"
-      })
-    }
+describe("@beep/ui theme customization", () => {
+  it("leaves component defaults to the consumer", () => {
+    expect(themeOptions.components).toBeUndefined()
+    const custom = createAppTheme({ components: { MuiChip: { defaultProps: { size: "small" } } } })
+    expect(custom.components?.MuiChip?.defaultProps?.size).toBe("small")
+    expect(createAppTheme().components?.MuiChip).toBeUndefined()
   })
+})
 
-  it("renders switch and form-control-label root overrides", () => {
-    expect(controlsTheme).toBeDefined()
-    if (controlsTheme === undefined) return
-
-    const switchRoot = controlsTheme.MuiSwitch?.styleOverrides?.root
-    const labelRoot = controlsTheme.MuiFormControlLabel?.styleOverrides?.root
-    expect(switchRoot).toBeTypeOf("function")
-    expect(labelRoot).toBeTypeOf("function")
-
-    if (typeof switchRoot === "function") {
-      expect(switchRoot({ theme } as never)).toMatchObject({
-        height: "var(--_h)",
-        width: "var(--_w)"
-      })
-    }
-    if (typeof labelRoot === "function") {
-      expect(labelRoot({ theme } as never)).toMatchObject({
-        gap: "var(--_gap)",
-        marginLeft: -4
-      })
-    }
+it("keeps the public control and switch dimensions available to touch layouts", () => {
+  expect(TOUCH_MEDIA_QUERY).toBe("@media (max-width: 768px)")
+  expect(CONTROL_HEIGHTS).toEqual({ sm: 32, md: 36, lg: 42 })
+  expect(CONTROL_TOUCH_HEIGHTS).toEqual({ sm: 34, md: 40, lg: 48 })
+  expect(SWITCH_SIZES).toEqual({
+    sm: { height: 22, width: 36, inset: 2 },
+    md: { height: 28, width: 44, inset: 2 },
+    lg: { height: 32, width: 52, inset: 3 }
+  })
+  expect(SWITCH_TOUCH_SIZES).toEqual({
+    sm: { height: 28, width: 44, inset: 2 },
+    md: { height: 34, width: 56, inset: 3 },
+    lg: { height: 40, width: 64, inset: 4 }
   })
 })

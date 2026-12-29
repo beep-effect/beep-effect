@@ -432,7 +432,7 @@ const config: OxlintConfig = {
       rules: { "no-var": "off" }
     },
     {
-      files: ["**/ui/src/themes/components/{date-picker,data-grid,tree-view}.ts", "**/ui/src/themes/theme.ts"],
+      files: ["**/ui/src/themes/theme.ts"],
       rules: { "import/no-empty-named-blocks": "off" }
     },
     {

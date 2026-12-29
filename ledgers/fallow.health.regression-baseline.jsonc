@@ -24,14 +24,6 @@
         "count": 1
       }
     },
-    "packages/foundation/ui-system/ui/src/themes/components/controls.ts": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/tooling/library/repo-utils/src/Graph.ts": {
       "complexity_moderate": {
         "count": 1

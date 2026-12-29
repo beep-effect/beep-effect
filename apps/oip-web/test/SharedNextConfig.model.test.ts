@@ -68,7 +68,7 @@ describe("Shared Next.js config preset", () => {
         pageExtensions: ["tsx", "story.tsx"],
         transpilePackages: ["@beep/ui"],
         experimental: {
-          optimizePackageImports: ["@mui/material"],
+          optimizePackageImports: ["custom-library"],
           useTypeScriptCli: true
         }
       }
@@ -83,8 +83,12 @@ describe("Shared Next.js config preset", () => {
       "@beep/utils",
       "@beep/shared-domain"
     ])
-    expect(config.experimental?.optimizePackageImports).toContain("@ui-sdk/react")
-    expect(config.experimental?.optimizePackageImports).toContain("@mui/material")
+    expect(config.experimental?.optimizePackageImports).toEqual([
+      "@ui-sdk/react",
+      "@phosphor-icons/react",
+      "@beep/ui",
+      "custom-library"
+    ])
     expect(config.experimental?.useTypeScriptCli).toBe(true)
     expect(config.agentRules).toBe(false)
     expect(config.mcpServer).toBe(true)
