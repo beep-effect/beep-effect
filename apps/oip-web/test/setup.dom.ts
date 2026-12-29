@@ -1,4 +1,4 @@
-import { MediaQueryListFixture } from "./MediaQueryList.fixture"
+import { makeMediaQueryList } from "./MediaQueryList.fixture"
 
 // decision: browser-storage-fixtures
 const localStorageIsUsable = (): boolean => {
@@ -37,7 +37,7 @@ if (typeof window !== "undefined" && !localStorageIsUsable()) {
 }
 
 if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
-  window.matchMedia = (query) => new MediaQueryListFixture(query, false)
+  window.matchMedia = (query) => makeMediaQueryList({ media: query, matches: false })
 }
 
 if (typeof globalThis.IntersectionObserver === "undefined") {

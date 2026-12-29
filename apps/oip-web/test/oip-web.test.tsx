@@ -60,7 +60,7 @@ import {
 import { OipAtomProvider } from "@/runtime/OipAtomProvider"
 
 import { HeroClipMedia } from "../src/components/HeroVideo.tsx"
-import { MediaQueryListFixture } from "./MediaQueryList.fixture"
+import { makeMediaQueryList } from "./MediaQueryList.fixture"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 
@@ -157,7 +157,9 @@ const formContactRequest = (formData = contactFormData()) =>
   })
 
 const mockMatchMedia = (matches: boolean) => {
-  const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => new MediaQueryListFixture(query, matches))
+  const spy = vi
+    .spyOn(window, "matchMedia")
+    .mockImplementation((query) => makeMediaQueryList({ media: query, matches }))
   return () => spy.mockRestore()
 }
 

@@ -1,14 +1,16 @@
-export class MediaQueryListFixture extends EventTarget implements MediaQueryList {
-  readonly media: string
-  readonly matches: boolean
-  onchange = null
+import { constVoid } from "effect/Function"
 
-  constructor(media: string, matches: boolean) {
-    super()
-    this.media = media
-    this.matches = matches
+export const makeMediaQueryList = ({ media, matches }: Pick<MediaQueryList, "media" | "matches">): MediaQueryList => {
+  const events = new EventTarget()
+  const list = {
+    media,
+    matches,
+    onchange: null,
+    addListener: constVoid,
+    removeListener: constVoid,
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+    dispatchEvent: events.dispatchEvent.bind(events)
   }
-
-  addListener(): void {}
-  removeListener(): void {}
+  return list
 }
