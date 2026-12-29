@@ -1,6 +1,6 @@
 language js
 
-// EF-12 (standards/effect-first-development.md): identity annotations reach a
+// EF-12 (docs/standards/schema-first.md): identity annotations reach a
 // non-class schema through the pipeable composer helpers, never through the raw
 // `.annotate` / `.annotateKey` methods. `$C` is any `$`-prefixed IdentityComposer,
 // or a chain rooted at one such as `$Pkg.create("internal/x")`.
@@ -31,13 +31,13 @@ or {
     `$schema.annotate<$...>($annotation)`
   } as $call where {
     $annotation <: identity_annote(),
-    register_diagnostic(span=$call, message="Rule: identity annotations go through `$I.annoteSchema`, not `.annotate($I.annote(...))`. Why: the raw `.annotate` returns a plain schema and drops statics such as `match`, `cases`, `guards` and `isAnyOf` on `S.toTaggedUnion` results; `annoteSchema` preserves them (EF-12 in standards/effect-first-development.md). Fix: write `X.pipe($I.annoteSchema(...))`; a check takes the annotations as its argument, `S.isInt($I.annote(...))`.", severity="error")
+    register_diagnostic(span=$call, message="Rule: identity annotations go through `$I.annoteSchema`, not `.annotate($I.annote(...))`. Why: the raw `.annotate` returns a plain schema and drops statics such as `match`, `cases`, `guards` and `isAnyOf` on `S.toTaggedUnion` results; `annoteSchema` preserves them (EF-12 in docs/standards/schema-first.md). Fix: write `X.pipe($I.annoteSchema(...))`; a check takes the annotations as its argument, `S.isInt($I.annote(...))`.", severity="error")
   },
   or {
     `$schema.annotateKey($annotation)`,
     `$schema.annotateKey<$...>($annotation)`
   } as $call where {
     $annotation <: identity_annote(),
-    register_diagnostic(span=$call, message="Rule: identity annotations go through `$I.annoteKey`, not `.annotateKey($I.annote(...))`. Why: `annoteKey` is the canonical field form and types its extras as key annotations (EF-12 in standards/effect-first-development.md). Fix: write `X.pipe($I.annoteKey('Parent.key', {...}))`; inside a recursive class's own base, where the pipe form trips TS2310, apply it directly: `$I.annoteKey('Parent.key', {...})(S.suspend(...))`.", severity="error")
+    register_diagnostic(span=$call, message="Rule: identity annotations go through `$I.annoteKey`, not `.annotateKey($I.annote(...))`. Why: `annoteKey` is the canonical field form and types its extras as key annotations (EF-12 in docs/standards/schema-first.md). Fix: write `X.pipe($I.annoteKey('Parent.key', {...}))`; inside a recursive class's own base, where the pipe form trips TS2310, apply it directly: `$I.annoteKey('Parent.key', {...})(S.suspend(...))`.", severity="error")
   }
 }

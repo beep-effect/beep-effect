@@ -1,6 +1,6 @@
 language js
 
-// EF-40 (standards/effect-first-development.md): schema fields use exact optional
+// EF-40 (docs/standards/schema-first.md): schema fields use exact optional
 // keys. `S.optional(X)` is `S.optionalKey(S.UndefinedOr(X))`: under
 // `exactOptionalPropertyTypes` it puts `| undefined` back into the field type,
 // admits a present key holding `undefined`, and its JSON Schema advertises a

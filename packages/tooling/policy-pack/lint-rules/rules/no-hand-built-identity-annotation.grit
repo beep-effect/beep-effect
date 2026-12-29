@@ -1,6 +1,6 @@
 language js
 
-// EF-12 (standards/effect-first-development.md): identity annotations come from
+// EF-12 (docs/standards/schema-first.md): identity annotations come from
 // the composer helpers, never from an object literal that hand-builds the
 // `identifier` from a `$`-prefixed IdentityComposer, whether as a template
 // (`$I`Name``, `$I.create(id)`Name``) or a `.make(...)` call (`$I.make("Name")`,
@@ -28,5 +28,5 @@ JsPropertyObjectMember(name=$name, value=$value) as $member where {
     JsTemplateExpression(tag=$tag) where { $tag <: composer_rooted() },
     `$receiver.make($...)` where { $receiver <: composer_rooted() }
   },
-  register_diagnostic(span=$member, message="Rule: identity annotations come from `$I.annote`, not a hand-built `{ identifier: $I`Name` }` or `{ identifier: $I.make('Name') }` object. Why: the object skips the schema id, IRI and CURIE the composer writes (EF-12 in standards/effect-first-development.md). Fix: pass `$I.annote('Name', {...})` as the check, filter or `S.declare` argument; on a schema, write `X.pipe($I.annoteSchema('Name', {...}))`.", severity="error")
+  register_diagnostic(span=$member, message="Rule: identity annotations come from `$I.annote`, not a hand-built `{ identifier: $I`Name` }` or `{ identifier: $I.make('Name') }` object. Why: the object skips the schema id, IRI and CURIE the composer writes (EF-12 in docs/standards/schema-first.md). Fix: pass `$I.annote('Name', {...})` as the check, filter or `S.declare` argument; on a schema, write `X.pipe($I.annoteSchema('Name', {...}))`.", severity="error")
 }

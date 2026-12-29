@@ -1,21 +1,15 @@
 # Contributing
 
-This repository is a **public laboratory and publication**, not a community
-support project. Issues are not a help desk. Unsolicited feature requests
-and drive-by refactors are not accepted.
+Read the [architecture](docs/architecture.md), [engineering standards](docs/standards/README.md)
+and the affected package README. Agents also follow [AGENTS.md](AGENTS.md).
 
-## If you still open a pull request
-
-1. Read [`standards/architecture/13-onboarding-the-minimum-viable-slice.md`](standards/architecture/13-onboarding-the-minimum-viable-slice.md)
-   and [`AGENTS.md`](AGENTS.md).
-2. Work on a feature branch. `main` is PR-only.
-3. Do not add empty workspace packages to reserve a name. Recreate a driver
-   only in the same PR as its first real surface.
-4. Use `bun run beep create-package` instead of hand-authoring topology.
-5. Commit, run `bun run beep push`, then `bun run beep pr open --title "type(scope): summary" --body-file <file>`.
-6. Keep commit and squash-merge bodies wrapped under 100 characters
-   (commitlint applies to GitHub merge messages too).
-7. Hosted required checks are the merge gate. Unresolved review threads are
-   a hard stop.
-
-Do not commit secrets, `.env` files, or `docs/_internal/`.
+1. Work on a branch. Install with `bun install --frozen-lockfile`.
+2. Read package decisions with `bun run beep decisions for <path>`.
+3. Add a focused test and update any examples or operational instructions.
+   Keep client material, credentials and private notes outside the repository.
+4. Run `bun run beep quality package-verify <@beep/package>` for each changed
+   package and `bun run beep docs links` for documentation.
+5. Commit the change, run `bun run beep push` and open a pull request with
+   `bun run beep pr open --title "<title>" --body-file <path>`. Describe the
+   behavior, checks and limits. Address review findings and wait for the
+   [merge conditions](AGENTS.md#quality-operator).

@@ -21,10 +21,7 @@ ADAPT: it keeps `Enum`, `is`, `match`, `matchOrElse`, `toTaggedUnion` and
 returns a bare `Literals` (2026-10-22 census amendments). Persisted and served
 encodings stay byte-identical.
 
-Decision: `standards/architecture/DECISIONS.md`, "Upstream-First
-Foundation/Modeling". Operational rules:
-`standards/architecture/11-evolution-and-deprecation.md`, "Upstream-first
-retirement in `foundation/modeling`".
+See [upstream-first reuse](../../../../docs/standards/new-packages.md).
 
 ## Topology
 
@@ -84,13 +81,7 @@ Package-local tests may use source-only test seams such as
 under `src/internal/` are not public package subpaths, and the test seam
 implementations live under `src/internal/test`.
 
-Topology is enforced by:
-
-```bash
-bun run beep lint schema-topology
-```
-
-See `standards/ARCHITECTURE.md` for the doctrine.
+See [import rules](../../../../docs/standards/effect-imports.md).
 
 ## Installation
 

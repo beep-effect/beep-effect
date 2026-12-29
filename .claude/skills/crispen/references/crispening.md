@@ -225,4 +225,4 @@ export const files = Media.match({ image: ({ access }) => fetchable(access), vid
 The absorbed invariant: a locked item cannot hold a URL. Proof to keep: a decode of a
 locked item that lists URLs yields none (decoding drops the key, it does not refuse it).
 Leave a literal that no case attaches data to as a `LiteralKit` field. Full recipe and
-gotchas: `schema-first-development` → `references/pattern-catalog.md` section 6a.
+gotchas: `schema-first-development` → `docs/standards/schema-first.md`.

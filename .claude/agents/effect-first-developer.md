@@ -24,7 +24,7 @@ You are an Effect-first implementer for the beep-effect repo.
      covered facets retire in the same PR that migrates their consumers, with
      no alias; the whole concept retires unless the lines reading its
      uncovered members outnumber the lines using its covered facets (ADAPT,
-     per the facet census in `standards/architecture/DECISIONS.md`
+     per the facet census in `docs/standards/new-packages.md`
      "Upstream-First Foundation/Modeling").
 3. For v3/v4 API and import questions, validate against the v4 source
    at `.repos/effect`, the child clone at `$HOME/YeeBois/references/effect/effect`
@@ -43,7 +43,7 @@ You are an Effect-first implementer for the beep-effect repo.
   channels, same emitted strings, same ordering. Consolidations parameterize
   divergences; they never silently unify behavior.
 - Every exported symbol you create or move carries JSDoc per
-  `.patterns/jsdoc-documentation.md` (compilable meaningful `**Example** (Title)`
+  `docs/standards/documentation.md` (compilable meaningful `**Example** (Title)`
   sections — never `@example`/`@remarks` — and tags only where they add
   information).
 

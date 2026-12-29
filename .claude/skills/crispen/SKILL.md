@@ -49,12 +49,12 @@ Absorbing logic into the wrong schema is a second bug wearing a smaller diff.
    what ships for a string, number, bigint, date or other shape on the wire), then search
    `@beep/schema` and `@beep/identity` before
    inventing — see `schema-first-development` →
-   `references/local-primitives.md`. Where upstream covers a
+   `docs/standards/schema-first.md`. Where upstream covers a
    `foundation/modeling` concept's intent, its covered facets retire in the same
    PR that migrates their consumers, with no alias; the whole concept retires
    unless the lines reading its uncovered members outnumber the lines using its
    covered facets (ADAPT, per the facet census in
-   `standards/architecture/DECISIONS.md` "Upstream-First Foundation/Modeling").
+   `docs/standards/new-packages.md` "Upstream-First Foundation/Modeling").
 3. **Absence/nullish → `Option` in the schema**, not a null-check.
 4. **Constant/bool default → the schema**, not a `*Defaults` spread.
 5. **Decode/guard wall → colocated statics** on the schema const/class. The
@@ -74,12 +74,7 @@ Absorbing logic into the wrong schema is a second bug wearing a smaller diff.
    `.behavior.ts`, never onto the class.
 
 For every rung, the exact combinator, its signature, and a real usage site are in
-**`references/crispening.md`** (this skill). The governing rules for *which*
-pattern is lawful are in **`schema-first-development`**: `references/repo-laws.md`
-(enforced laws), `references/pattern-catalog.md` (pattern selection +
-anti-patterns), `references/local-primitives.md` (shared `@beep/schema`
-primitives), `references/examples.md` (real exemplars). Load those, don't
-re-derive them here.
+**`references/crispening.md`** (this skill). See `docs/standards/schema-first.md` for schema selection.
 
 ## Output discipline
 
@@ -151,8 +146,6 @@ in flight — daemon contention emits spurious failures; use read-only probes.
 - **`references/crispening.md`** (this skill) — the crispening toolkit map:
   every combinator, its signature, the noise it kills, a real usage site; plus
   the before→after moves catalog from a Markdown refactor.
-- **`schema-first-development`** — THE law source: `references/repo-laws.md`,
-  `references/pattern-catalog.md`, `references/local-primitives.md`,
-  `references/examples.md`.
+- **`schema-first-development`** — see `docs/standards/schema-first.md`.
 - **`effect-first-development`** — anything broader than schema work (services,
   errors, concurrency).

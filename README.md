@@ -1,289 +1,51 @@
 # beep-effect
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/beep-effect/beep-effect)
-[![Greptile: The War on Bugs](https://www.greptile.com/badge.svg)](https://www.greptile.com/?utm_source=oss_badge&utm_medium=readme&utm_campaign=greptile_for_open_source)
-![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/beep-effect/beep-effect?utm_source=oss&utm_medium=github&utm_campaign=beep-effect%2Fbeep-effect&labelColor=171717&color=FF570A&label=CodeRabbit+Reviews)
+A TypeScript workspace for running a law practice. The practice service
+processes incoming mail, proposes calendar entries for review and sends a
+daily notice. A separate read-only server answers questions about matters
+from a local knowledge graph.
 
-beep-effect is a public Effect v4 monorepo where I build **Prose-to-Proof**, a
-grounded-citation workbench for a solo intellectual-property practice, with
-coding agents working under CI gates and an auditable execution record.
+The repository contains code and synthetic fixtures. Mail, client records
+and graph bundles stay outside it.
 
-It started as a way to never rebuild auth. It stayed because my father is
-opening a solo IP practice, and every legal AI he tried wanted his client
-files and still could not show which page a sentence came from.
+## Find the right entry point
 
-Documents go in. Candidate claims come out. Nothing becomes practice memory
-until the exact source span checks out and the attorney says yes.
-
-> Obsidian for lawyers, but it proves its sources.
-
----
-
-## How it is built
-
-The product is the reason this repo exists. The engineering practice is what a
-visitor can actually read today. People operate this repository and agents
-write its code.
-
-- **Every change passes gates before it lands.** Change profiling and
-  heavy-tier admission, coverage regression, property laws, compiled code
-  examples, secrets and security scans, SAST
-  ([`.github/workflows/check.yml`](.github/workflows/check.yml)). Ratchets
-  only tighten.
-  In October 2026 that let 900+ agent-authored PRs merge to `main`, up from
-  217 in July, while the median PR got smaller.
-- **Review findings block the merge.** Every actionable finding, from a bot
-  reviewer or a human, any severity, is fixed in the PR before it lands, and
-  whoever merges re-reads the review threads first ([`AGENTS.md`](AGENTS.md)).
-- **Machine output has zero citation authority.** A quote crosses only when
-  the proposed span reproduces the source
-  ([`docs/product/citation-grounding.md`](docs/product/citation-grounding.md)).
-- **Third-party SDKs live only in drivers.** Retries, rate limits and error
-  translation stop at that boundary; the domain never imports a vendor
-  ([`03-driver-boundaries.md`](standards/architecture/03-driver-boundaries.md)).
-- **Errors are typed and translated at every boundary**, so an API client or an
-  MCP tool never sees a stack trace or somebody else's identifier
-  ([`09-errors-across-boundaries.md`](standards/architecture/09-errors-across-boundaries.md)).
-- **A read-only MCP server over the practice graph**, with tool declarations in
-  use-cases and only the process in the app
-  ([`apps/practice-kg-mcp`](apps/practice-kg-mcp/README.md)).
-- Scale, for what it is worth: about 110 packages, 2,500+ test files, one
-  maintainer.
-
----
-
-## What this is
-
-A solo IP attorney is the whole firm: partner, associate, paralegal, librarian,
-and IT. Cloud tools that "show their work" rarely prove where a sentence came
-from. Local tools that keep the files on-device mostly shrug when you ask.
-
-This repo exists to occupy the unoccupied intersection:
-
-- **quality first**: hosted AI providers are welcome where they do the work
-  best, and the attorney chooses which ones to configure
-- **every assertion grounded**: a plausible citation is not evidence
-- **IP-specialized**: office actions, matters, inventors, claims, deadlines
-
-The first user is not a persona. He is my dad. His archive is the seed. His
-daily use is the standard. Agents propose; he approves; the record only keeps
-what survived. That loop is the product strategy, not a footnote.
-
-The product spec is
-[`docs/product/prose-to-proof.md`](docs/product/prose-to-proof.md).
-
-```txt
-document in
-    → model proposes a claim
-    → the span must reproduce the source
-    → the attorney approves
-    → practice memory
-```
-
-The model *guesses*. The graph *proves*. Confidence gets you to the boundary.
-Only proof gets you across.
-
----
-
-## What this is not
-
-- **Not a chatbot with a gavel emoji.** A confident model is not an attorney.
-- **Not a vault upload.** Practice files and the local store stay in the
-  attorney's control. Text reaches a model provider only when that provider
-  is configured. That is an explicit egress, not a silent sync.
-- **Not an autonomous lawyer.** Legal advice, filings, and anything a client
-  sees wait behind an explicit approval gate.
-- **Not a replacement for email, billing, docketing, or the USPTO.** Those
-  stay systems of record. This owns claims, evidence, drafts, approvals, and
-  provenance.
-- **Not a community starter kit.** This is a public laboratory and
-  publication, not a help desk. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- **Not a place for privileged files.** Real client material never enters
-  git. The repo carries synthetic fixtures only.
-
----
-
-## What's in front of a user
-
-Honest status, not a launch deck.
-
-| Surface | What it actually is |
+| To understand | Start with |
 | --- | --- |
-| [`apps/practice-kg-mcp`](apps/practice-kg-mcp) | Read-only local MCP server over a portable practice graph. First-user front: Claude Desktop asks the archive; the corpus never enters this repo. |
-| [`apps/oip-web`](apps/oip-web) | Public site for Oppold IP Law. Decoupled from the first-user metric. |
+| A message becoming a tentative calendar entry | [Practice service](apps/practice-service/README.md) |
+| Matter lookup and access checks | [Graph server](apps/practice-kg-mcp/README.md) |
+| Drafts, attachments and guarded sending | [Microsoft 365 outbox](packages/drivers/m365-mcp/README.md) |
+| Practice rules and their adapters | [Architecture](docs/architecture.md) |
+| Reusable values and infrastructure | [Foundation](packages/foundation/) and [drivers](packages/drivers/) |
+| The public websites | [Beep](apps/beep-effect-web/) and [OIP](apps/oip-web/) |
+| Repository commands | [CLI](packages/tooling/tool/cli/) |
 
-The north star is **Prose-to-Proof in front of Tom**: a real attorney doing
-real work in a shipped surface. Priority lives in
-[`docs/ROADMAP.md`](docs/ROADMAP.md). Each goal's status is the first
-line of its `goals/<slug>/SPEC.md`.
+## Get started
 
----
+Use Git and the Bun version specified in [package.json](package.json).
+From the repository root, install dependencies with lifecycle scripts enabled.
+The install prepares the compiler used for Effect diagnostics.
 
-## How it started
-
-I spent two years building a multi-tenant warehouse management system for
-customers in regulated industries. Four products went from empty repositories
-to production in that time, and I am proud of them. I am less proud of the
-feedback loop. Typecheck grew to half an hour and type errors stopped
-surfacing in the editor. I learned that feedback speed is a feature.
-
-Every SaaS idea I spawned after that started the same way: three weeks
-rewiring auth, uploads, and settings, then I got impatient and duct-taped the
-dream. This repo was supposed to make Idea #37 start at "ship."
-
-Then the idea that mattered showed up, and it was not another SaaS. It was
-building the machine my father will actually run his practice on.
-
-The rule I took with me: feedback has to be fast, and the invariants that
-matter have to fail before merge, not in a retrospective.
-
----
-
-## This repo has no backlog
-
-It has compile errors.
-
-If a third-party contract is violated, the schema throws. The backlog stays
-small because the states I can encode do not merge.
-
-Every type constraint is a promise that a mistake I have already made stays
-made once.
-
-- **Branded IDs.** `UserId` is not `string`. `OrganizationId` is not `string`.
-  The type system remembers what you will forget.
-- **Matter walls.** A matter wall is authorization at every access path, not
-  a graph name. Cross-matter reads for conflict checks are a specific, bounded
-  question under an explicit grant, not "the model has context."
-
----
-
-## Effect-first, cry-never
-
-This codebase uses Effect. All of it. v4, because the alternative is waiting
-for a newsletter to tell me the ecosystem moved.
-
-- No `async/await` in domain code
-- No `try/catch` in domain code. Boundaries may catch; they still surface
-  typed errors.
-- Dependency injection via Layers
-- Errors as values, typed and tracked
-- Schema as the source of truth for shape, codecs, and persistence
-
-```typescript
-const program = Effect.gen(function* () {
-  const db = yield* Database
-  const result = yield* db.query(/* ... */)
-  return yield* S.decode(ResponseSchema)(result)
-})
-
-// NOT this
-// async function program() {
-//   try {
-//     return await db.query(/* ... */) // hope it's valid lol
-//   } catch (e) {
-//     console.log(e) // cool, very helpful
-//   }
-// }
+```sh
+bun install --frozen-lockfile
+bun run beep --help
+bun run beep docs links
 ```
 
-The Effect version tells you what it needs, what can go wrong, and what it
-returns. The async version *hopes*. I am done hoping.
+These commands require no mailbox or corpus. To check a package, pass its
+manifest name to the verification command.
 
-APIs get validated against the live Effect source, not against whatever an
-agent remembers from training. See
-[`standards/effect-first-development.md`](standards/effect-first-development.md)
-and the [reference workspace runbook](docs/runbooks/reference-workspace.md).
-
----
-
-## The recursion
-
-There is a `goals/` directory. There is an `explorations/` directory.
-
-I use agents to write goals for agents to implement. The agent researches.
-The agent writes the plan. The agent executes. Then the goal is deleted.
-
-```txt
-explorations/   loose ideas
-goals/          the things we actually committed to, deleted once done
+```sh
+bun run beep quality package-verify @beep/schema
 ```
 
-If this concerns you, remember: the alternative was me doing it manually at
-2am. I do not trust the agents either. That is what the gates and review on
-every PR are for.
+Read the [toolchain notes](docs/runbooks/typescript-toolchain.md) if the
+compiler patch fails. See [contributing](CONTRIBUTING.md) for changes and
+[security](SECURITY.md) for reporting a problem.
 
-Shipping that recursion without lying to git is
-[`bun run beep pr`](packages/tooling/tool/cli/README.md). Feature branch.
-Push. PR. Hosted checks. No `wip` on `main`.
+## Read further
 
----
-
-## Run it
-
-This is a laboratory, not `npx create-beep`. You want Bun, a willingness to
-read, and the onboarding doc, not a four-command fantasy.
-
-```bash
-bun install
-bun run check                     # types; CI holds the real quality bar
-bun run beep create-package --help # how a workspace package starts
-```
-
-Dev servers go through portless hostnames, never raw `localhost:3000`:
-
-```bash
-# examples, see each app's package.json
-# http://beep-effect-web.beep.localhost:1355
-# http://oip-web.beep.localhost:1355
-```
-
-If something does not work, it is probably Docker. It is always Docker.
-
-Newcomers who came for the *shape* of the monorepo, not the product: start at
-[`standards/architecture/13-onboarding-the-minimum-viable-slice.md`](standards/architecture/13-onboarding-the-minimum-viable-slice.md).
-Binding law: [`standards/ARCHITECTURE.md`](standards/ARCHITECTURE.md).
-
----
-
-## The rules
-
-1. **Make `any` painful.** The friction is the point.
-2. **Slices do not import other slices.** Cross-slice language earns a
-   promotion record or it does not exist.
-3. **The compiler is the first reviewer.** Warnings do not compile. Hope
-   does not type-check.
-4. **Search live source before inventing a helper.** The symbol you want is
-   probably already named.
-5. **Publish with `beep push` and `beep pr`.** `main` is PR-only.
-
-Human contribution and vulnerability reporting:
-[`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md).
-Agent law: [`AGENTS.md`](AGENTS.md).
-
-First-party work lives under `packages/`, `apps/`, `goals/`,
-`explorations/`, `standards/`, and the authored `docs/` tree. The gitignored
-`.repos/` links point at a reference workspace that
-`machine-tools refs provision --checkout .` sets up; see
-[`docs/runbooks/reference-workspace.md`](docs/runbooks/reference-workspace.md).
-
----
-
-## The promise
-
-I will never again:
-
-- Let a vendor SDK leak past its driver
-- Let tenant data leak
-- Ship untyped errors
-- Let a model invent a citation
-- Let a model's output become a record without a human approving it
-
-If you call this over-engineered, wait until you meet a malpractice carrier.
-
----
-
-## License
-
-Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
-
-Public laboratory. Session notes you can clone. Not a support contract.
+- [Documentation](docs/README.md) links operating instructions and design rules.
+- [Engineering standards](docs/standards/README.md) explain schemas, Effect and testing.
+- [Roadmap](docs/ROADMAP.md) lists active and paused work.
+- [License](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md)

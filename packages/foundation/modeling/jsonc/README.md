@@ -276,7 +276,7 @@ New members on existing exports (not index exports): the static `JsoncEdit.apply
 
 ### Deviations
 
-Each entry gives the test that pins it, upstream behaviour, this package's behaviour and the reason (`law:<id>` from `standards/effect-laws-v1.md`, or `upstream-bug:<evidence>`). Upstream behaviour was reproduced against upstream source at the commit above.
+Each entry gives the test that pins it, upstream behaviour, this package's behaviour and the reason (historical `law:<id>`, now covered by the [Effect standard](../../../../docs/standards/effect.md), or `upstream-bug:<evidence>`). Upstream behaviour was reproduced against upstream source at the commit above.
 
 1. **A throwing `toJSON` fails typed instead of escaping as a defect.**
    - Test: `test/Jsonc.test.ts` ("a throwing toJSON fails typed with SerializationFailed"), adjusting upstream `__test__/Jsonc.test.ts:389` ("a throwing toJSON rethrows as a defect, never a typed error").
@@ -337,7 +337,7 @@ Each entry gives the test that pins it, upstream behaviour, this package's behav
    - Test: `test/Jsonc.test.ts` ("carries the schema codec's sentence as detail for every thrown failure"). Upstream `__test__/Jsonc.test.ts:330` and `:342` assert only `code`, so no upstream assertion changes.
    - Upstream: `Jsonc.stringifyResult` catches the engine's `TypeError` and stores its message as `detail`. On JavaScriptCore that is `JSON.stringify cannot serialize BigInt.` or `JSON.stringify cannot serialize cyclic structures.`; upstream's JSDoc notes that on V8 the cycle message also names the offending property path.
    - Lab: for `BigIntValue`, `CircularReference` and `SerializationFailed` the `detail` is `Expected a JSON-serializable value`, the message of the schema issue the `S.fromJsonString` codec reports. The codec catches the throw and keeps nothing of it. `code` still names the cause, and for a `bigint` (primitive or boxed) or a cycle it is the code upstream reports; `TopLevelUnrepresentable` carries upstream's sentence unchanged.
-   - Reason: `law:13` (schema transformations over ad-hoc serialization) and the JSON-codec rule of `standards/effect-first-development.md` ("Never use `JSON.parse` / `JSON.stringify`; use schema JSON codecs"). Only a direct `JSON.stringify` call inside a `try` can observe the engine's message, and that is the call the rule forbids.
+   - Reason: `law:13` (schema transformations over ad-hoc serialization) and the JSON-codec rule of `docs/standards/schema-first.md`. Only a direct `JSON.stringify` call inside a `try` can observe the engine's message, and that is the call the rule forbids.
 
 11. **A caller's thrown `TypeError` is never classified by its message.**
    - Test: `test/Jsonc.test.ts` ("classifies a caller-thrown TypeError as SerializationFailed whatever its message says").

@@ -13,10 +13,7 @@ import * as Str from "effect/String";
 
 it.layer(BunServices.layer)("TopicName documentation contract", (it) => {
   A.forEach(
-    [
-      "standards/effect-first-development.md",
-      ".claude/skills/effect-first-development/references/always-never-core.md",
-    ],
+    ["docs/standards/schema-first.md", ".claude/skills/effect-first-development/references/always-never-core.md"],
     (sourcePath) => {
       it.effect(
         `preserves valid segments and rejects empty ones in ${sourcePath}`,

@@ -365,7 +365,6 @@
         "AGENTS.md",
         "docs/**",
         "goals/**",
-        ".patterns/**",
         ".claude/skills/**",
         "skills-lock.json",
         "!docs/_internal/**"
@@ -451,7 +450,8 @@
       "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"],
       "outputs": [],
       "inputs": [
-        "{.patterns,apps,packages,tooling}/**/*.{hbs,md,ts,tsx}",
+        "{apps,packages,tooling}/**/*.{hbs,md,ts,tsx}",
+        "docs/standards/**/*.{hbs,md,ts,tsx}",
         "!**/node_modules/**",
         "!**/.beep/**",
         "!**/.turbo/**",
@@ -498,7 +498,6 @@
         "!explorations/**",
         "!outputs/agent-reliability/**",
         "!goals/**",
-        "!standards/repo-exports.catalog.md",
         "!**/internal/data/**",
         "!patches/**",
         "!.claude/worktrees/**"

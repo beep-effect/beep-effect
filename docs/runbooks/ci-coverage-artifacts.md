@@ -7,80 +7,15 @@ or regenerate the baseline.
 
 ## Producers
 
-The Test Unit partitions are `unit-a` through `unit-h`, `law-practice`
-and `repo-cli-1` through `repo-cli-14`. A sharded partition runs three Vitest workers. The
-sharded partitions divide their package's test files during the run. Every
-shard job packs the files Vitest collected by the times saved in the package's
-`vitest.timings.json`, so all shards of a run agree and each file runs in one of
-them. A new test file needs no edit there: without a saved time it counts as an
-average file. When the shards become uneven, save new times with
-`bun run beep ci partitions rebalance --write --run <id>` from green `main` runs
-(repeat `--run` to keep each file's worst measurement, because hosted durations
-swing between runs). `rebalance --check` judges the result against the budgets in
-`CiPartitions.schemas.ts`. Each unit partition runs its packages three at a
-time with buffered output. They run each package's canonical coverage
-commands, preserving environment assignments, configuration and test selection.
-Node invocations use V8; Bun invocations use Istanbul. The CLI's partitions
-use its existing Node/V8 coverage command. Providers are recorded per invocation,
-and a package's canonical coverage shards must use the same provider before their
-raw counters can be merged. The coverage scope planner supplies required owners in
-addition to ordinary unit-test selection, so affected dependents remain represented.
+Read the current partitions from the [workflow](../../.github/workflows/check.yml)
+and the CLI partition plan. A sharded package uses `vitest.timings.json` to
+distribute files. New tests start at the average duration. Update uneven
+shards with `bun run beep ci partitions rebalance --write --run <id>` using
+a green main run. Verify with `bun run beep ci partitions rebalance --check`.
 
-A push allocates all of them. A pull request allocates only the partitions with
-selected work: the Check workflow's `Test Plan` job runs
-
-```sh
-bun run beep ci lane test-unit --plan-partitions --affected --base <PR base SHA>
-```
-
-(and the same for `test-integration`), which resolves the lane's Turbo
-selection and the coverage planner's owners exactly as a partition does and
-publishes the partitions that carry a selected task as the `partitions` step
-output. The shard matrices are built from that list, so an unaffected
-partition no longer takes a hosted runner to run nothing. Each allocated
-partition receives the list through `--planned-partitions` and fails with
-`unplanned-partition` when its own selection needs a partition the plan left
-out. `Test Plan` also lists every partition of both lanes (what a push runs and
-the bound a pull-request plan is checked against); `ci-lane.test.ts` holds
-those lists equal to `CiLanePartitions.ts`.
-
-The workflow invokes each unit partition with:
-
-```sh
-bun run beep ci lane test-unit --partition unit-a \
-  --coverage-output .beep/ci-coverage/unit-a
-```
-
-The producer discovers configured tests without executing their bodies, then
-runs the selected suite once. A package whose canonical script contains two
-test invocations retains both, with a distinct report for each invocation.
-Its dependency builds run before those invocations. A reporter inside each
-Vitest process records the actual test runtime, version and completion status;
-the CLI runtime that seals the artifact is recorded separately.
-
-Unit tests outside the canonical coverage census run once as disjoint
-complements, preserving their original command, runtime and environment. The
-trusted assignment marks these invocations `testOnly`. Their reports, runtime
-receipts, test census, sources and digests must still validate, but their hits
-do not contribute to canonical coverage totals. This permits Bun-only unit
-tests alongside Node/V8 coverage without mixing providers or changing the
-measurement used by the existing ratchet.
-
-Coverage producers and the consumer pin Node 22.23.4, the October 21 security
-release. This keeps the existing Node 22/V8 measurement engine used to avoid
-native escaped-key corruption observed on newer Node majors; it does not
-reintroduce the vulnerable 22.22.3 pin. Full coverage compatibility on 22.23.4
-is verified by the hosted producer and consumer checks before merge. The producer verifies Float16Array support; its worker flag remains
-scoped by `vitest.shared.ts`. Other CI lanes retain the repository's default Node.
-The combined producer clears the legacy standalone coverage flag that skips
-some test cases. Explicit coverage arguments enable instrumentation, while the
-artifact consumer enforces the ratchet, so ordinary unit cases remain eligible.
-
-The producer records raw `coverage-final.json` counters, test results,
-runtime receipts and a manifest. A partition that was allocated with no
-selected package still supplies an explicit receipt; a partition the plan did
-not allocate supplies nothing. Instrumented tasks run fresh during the initial rollout;
-ordinary cached logs are insufficient evidence of a coverage report.
+Each partition uploads its own reports from `.beep/ci-coverage/`. When a
+report is missing, inspect the producer's test outcome and upload step
+before interpreting a regression. An absent report cannot prove coverage.
 
 ## Comparison
 
@@ -139,30 +74,3 @@ configured source itself.
 
 The existing package/per-file floors, minimums and ratchet remain authoritative.
 Report consumption does not authorize writing or weakening the baseline.
-
-## Rollout and required checks
-
-Check invokes the trusted reusable Heavy workflow at `main`. Editing its file
-in a PR does not change the revision already executing from main.
-`heavy.yml@main` declares no Coverage Regression job. The Check
-`coverage-regression` comparator reports `Heavy / Coverage Regression`, a
-literal job name, so a skipped comparator still shows its context name. Other
-Heavy jobs retain their parallel execution.
-
-## Retained local tooling and rollback
-
-Root and package coverage commands still produce reports for local diagnosis.
-The scoped baseline writer and existing comparator remain in use. The standalone
-`ci lane coverage` route without `--compare-only` also remains available to
-legacy callers during transition. Their presence does not mean the hosted
-artifact comparison should fall back to test execution.
-
-Only the old Heavy matrix entry and its exclusive runtime, preflight and summary
-branches retire in this change. Remove another helper only after checking its
-remaining callers. Preserve historical coverage receipts.
-
-To roll back the CI cutover, restore the standalone Heavy producer and remove
-the artifact consumer together, preserving exactly one required coverage
-context. Keep the baseline unchanged. Reverting just a job name or dropping the
-consumer while Heavy no longer produces coverage would leave the required
-status unreported.

@@ -1,6 +1,6 @@
 language js
 
-// EF-35b (standards/effect-first-development.md): an `Option` of a schema value
+// EF-35b (docs/standards/schema-first.md): an `Option` of a schema value
 // comes from the constructor's own `makeOption`, never from wrapping `make` in
 // `O.some`. `makeOption` returns `O.none()` on input the schema refuses, where
 // `make` throws inside what reads as a total `Option` constructor.

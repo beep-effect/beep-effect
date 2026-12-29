@@ -7563,7 +7563,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
         expect(isScannedPath("packages/demo/src/File.ts")).toBe(true);
         expect(isScannedPath("apps/demo/src/File.ts")).toBe(true);
-        expect(isScannedPath(".patterns/jsdoc-documentation.md")).toBe(true);
+        expect(isScannedPath("docs/standards/documentation.md")).toBe(true);
         expect(isScannedPath("packages/demo/src/data.json")).toBe(false);
       })
     );

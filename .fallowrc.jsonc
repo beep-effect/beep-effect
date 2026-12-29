@@ -185,8 +185,7 @@
     "ignore": [".claude/skills/extract-taste/**", ".claude/skills/shadcn/**"]
   },
   "health": {
-    // Complexity ceilings — ratified 2026-07-30 (law in standards/effect-laws-v1.md;
-    // mechanism in standards/architecture/DECISIONS.md). Only maxCognitive tightens vs
+    // Complexity ceilings keep functions reviewable. Only maxCognitive tightens vs
     // fallow defaults; the rest are pinned so the effective gate is explicit in-repo.
     // Calibration: p99 cognitive = 6 across 41,469 functions; a judged marginal-band
     // panel put every honest best-version ceiling at <=8 (two outliers, override

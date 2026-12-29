@@ -9,10 +9,9 @@ and the in-repo MCP `2026-07-28` client — built natively on `effect/ai`
 `handshakeMcpProtocols` (stateless first, then the handshake-era adapters) for
 a host that a handshake client such as Claude Desktop launches.
 
-## Consumers (`foundation/capability` ≥2-consumer gate)
+## Consumers
 
-Per `standards/architecture/07-non-slice-families.md`, `foundation/capability`
-requires ≥2 named consumers. Every importer today, with what it uses and the
+Each importer, what it uses and the
 protocol its host serves (`rg -n '"@beep/mcp-kit' --glob package.json`):
 
 | Consumer | Uses it for | Protocol state |

@@ -12,4 +12,4 @@ previews changes unless given `--apply`.
 
 ## Related
 
-- `standards/git-worktrees.md` — worktree retirement.
+- `docs/standards/working.md` — worktree retirement.

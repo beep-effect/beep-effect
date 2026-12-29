@@ -8,7 +8,7 @@ Resolving an `extends` chain takes more than `JSON.parse` and a recursive read. 
 
 This package replaces `get-tsconfig` in `@beep/repo-cli`. It follows `tsc` itself rather than another resolver.
 
-The document model (`TsconfigJson`, `CompilerOptions`, `ResolvedTsconfig` and the rest) lives in `@beep/tsconfig`, which has no IO. This package is the IO half. It is ESM-only. Its runtime dependencies are `effect` v4 and the workspace packages `@beep/identity`, `@beep/jsonc`, `@beep/schema`, `@beep/tsconfig` and `@beep/walker`.
+This ESM package owns file access and resolution for TypeScript configuration.
 
 ## Usage
 
@@ -55,7 +55,7 @@ Tests live in `test/` and import package source through `@beep/repo-tsconfig/<Mo
 
 ### Attribution
 
-- Upstream package: `@effected/tsconfig-json` 0.13.0, from the loader half (`TsconfigLoader`, `internal/extendsTarget`). The document model half is `@beep/tsconfig`.
+- Upstream package: `@effected/tsconfig-json` 0.13.0, from the loader half (`TsconfigLoader`, `internal/extendsTarget`).
 - Upstream commit: `af7566a9da2eff169cb74955efcc5ede1e5de9f8` (`$HOME/YeeBois/references/effect/effected`)
 - License: [LICENSE](./LICENSE) (upstream MIT notice alongside the beep-effect notice)
 

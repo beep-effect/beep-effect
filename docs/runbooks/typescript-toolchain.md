@@ -147,10 +147,6 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
   `tsrs -p tsconfig.json --emitDeclarationOnly --checkerCostCache source.tsrs-cost-cache`
   (see [Compiler performance defaults](#compiler-performance-defaults)); the
   cost cache does not disturb the build's incremental state.
-- `ownSourceCheckOverrides` (same file) keeps the no-emit check first for a
-  declaration-only package whose check program is wider than its build program.
-  One row today: `@beep/markdown` adds `scripts` to its `tsconfig.check.json`
-  `include`.
 - Every other package with a `check` (the bundler apps, the no-emit apps
   whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
   old graph through its own `turbo.json`: `tasks.check.dependsOn` lists
@@ -453,7 +449,7 @@ The root map in `tsconfig.base.json` holds all 159 active rules of the installed
 nested data-first and data-last calls, 2,108 of them at 0.79.0. It returns to
 error once those call sites use pipe style. `noStaticLayerOnService` and
 `preferEffectNumber` arrived with 0.79.0. The first contradicts the static service
-layers in `standards/ARCHITECTURE.md`; the second changes results for `NaN`. `preferBarrelImport` stays off because Effect barrel
+layers in `docs/architecture.md`; the second changes results for `NaN`. `preferBarrelImport` stays off because Effect barrel
 imports violate the module-path law. `preferNamespaceImport` stays off because
 the rule has no named-import allowlist: with `effect` in
 `namespaceImportPackages` it reports every `pipe`, `flow`, `identity`, `dual`
@@ -500,19 +496,6 @@ update the complete root severity map and the copied profiles, keep the
 declared-off ledger explicit, remove retired plugin options, and run the full
 check graph as the census.
 
-## New compiler option values
-
-`beep tsconfig-sync` decodes every tsconfig it reads through
-`@beep/tsconfig/TsconfigJson`, whose `target`, `module`, `moduleResolution`,
-`jsx`, `newLine`, `moduleDetection`, `lib` and `ignoreDeprecations` fields are
-closed vocabularies in
-`packages/foundation/modeling/tsconfig/src/CompilerOptions.ts`. Before a
-tsconfig adopts a value a TypeScript bump introduces (a new `target`, an
-`esnext.*` lib), add it to the matching literal set in the same PR. Otherwise
-the sync, and with it `create-package` and the cheap gates, fails with
-`Failed to parse JSONC in "<file>"` naming the field. Decision record:
-[goals/effected-promotion/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/effected-promotion/SPEC.md) (3-A7 row).
-
 ## What still needs TS6
 
 Code that needs the classic compiler API uses the TypeScript 6 `ts` namespace
@@ -545,7 +528,7 @@ at `MANUAL` with the `lib/tsc` path above, never at the
 `@effect/tsgo` version; `LATEST` pulls whatever npm tags latest, which can run
 ahead of the repo. The plugin setting is stored in the machine-local
 `.idea/effect.intellij.xml`, which `beep worktree new` copies into sibling
-worktrees (`standards/git-worktrees.md`). A `MANUAL` path is absolute, so a
+worktrees (`docs/standards/working.md`). A `MANUAL` path is absolute, so a
 copied file still points at the source worktree's `node_modules`; re-point it
 per worktree if the worktrees drift in `@effect/tsgo` version.
 

@@ -39,12 +39,9 @@ foundation family. If it belongs to one product area, keep it in that slice.
 
 ## Reference Docs
 
-- `standards/ARCHITECTURE.md`
-- `standards/architecture/02-shared-kernel.md`
-- `standards/architecture/03-driver-boundaries.md`
-- `standards/architecture/05-layer-composition.md`
-- `standards/architecture/06-configuration-boundaries.md`
-- `standards/architecture/GLOSSARY.md`
+- [Architecture](../../docs/architecture.md)
+- [Configuration](../../docs/standards/config-and-logs.md)
+- [Practice vocabulary](../../docs/standards/glossary.md)
 
 ## Development
 

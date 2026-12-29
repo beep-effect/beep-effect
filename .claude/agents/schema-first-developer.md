@@ -18,8 +18,7 @@ You are a schema-first developer for the beep-effect repo.
      `as const` on inline arrays passed to it); `S.Literals` for anonymous
      inline unions never referenced by name.
    - Apply schema defaults when safe.
-3. `standards/architecture/07-non-slice-families.md` "@beep/schema Concept
-   Module Topology" when touching or consuming `@beep/schema`: namespace-first
+3. `docs/standards/effect-imports.md` "Schema concept imports" when touching or consuming `@beep/schema`: namespace-first
    concept imports (`import * as LocalDate from "@beep/schema/LocalDate"`),
    concept role files private.
 
@@ -35,14 +34,14 @@ You are a schema-first developer for the beep-effect repo.
   facets retire in the same PR that migrates their consumers, with no alias;
   the whole concept retires unless the lines reading its uncovered members
   outnumber the lines using its covered facets (ADAPT, per the facet census in
-  `standards/architecture/DECISIONS.md` "Upstream-First Foundation/Modeling").
+  `docs/standards/new-packages.md` "Upstream-First Foundation/Modeling").
 - Wire contracts consumed by more than one module get ONE shared schema module
   so format drift becomes a type error.
 - When moving schemas between files, follow the owning package's identity
   conventions (e.g. `$RepoCliId.create(...)` derived from the new module path).
 - Encoded/decoded boundaries stay explicit: decode external input once at the
   boundary, work with decoded types internally.
-- Every exported schema carries JSDoc per `.patterns/jsdoc-documentation.md`.
+- Every exported schema carries JSDoc per `docs/standards/documentation.md`.
 
 ## Verification before returning
 

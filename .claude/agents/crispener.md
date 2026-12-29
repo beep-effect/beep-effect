@@ -26,7 +26,7 @@ Given code that already works, make the schema the single source of truth:
   facets retire in the same PR that migrates their consumers, with no alias;
   the whole concept retires unless the lines reading its uncovered members
   outnumber the lines using its covered facets (ADAPT, per the facet census in
-  `standards/architecture/DECISIONS.md` "Upstream-First Foundation/Modeling").
+  `docs/standards/new-packages.md` "Upstream-First Foundation/Modeling").
 - Option-ify nullish fields instead of scattering null checks.
 - Tear down helper walls whose only job is to re-shape schema-known data;
   colocate behavior with the schema that owns it.
@@ -42,7 +42,7 @@ Given code that already works, make the schema the single source of truth:
 - Respect `CLAUDE.md` code laws (effect helper modules, match helpers, tersest
   equivalent forms) while rewriting.
 - Keep JSDoc on surviving exports rubric-compliant
-  (`.patterns/jsdoc-documentation.md`); deleting code may not orphan its docs.
+  (`docs/standards/documentation.md`); deleting code may not orphan its docs.
 
 ## Verification before returning
 
