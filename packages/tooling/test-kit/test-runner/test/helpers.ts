@@ -7,7 +7,7 @@ import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import type * as FileSystem from "effect/FileSystem";
 
-export const ErrnoFields = S.Struct({
+const ErrnoFields = S.Struct({
   code: S.optionalKey(S.String),
   errno: S.optionalKey(S.Finite),
   syscall: S.optionalKey(S.String),

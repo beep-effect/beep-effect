@@ -1,6 +1,9 @@
 import { defineConfig, mergeConfig } from "vitest/config";
 import shared from "../../../../vitest.shared.ts";
 
+// decision: errno-parity-runs-on-tmpfs
+const tmpfsTempDirectory = "/tmp";
+
 /**
  * Vitest configuration for the test runner package.
  *
@@ -17,7 +20,7 @@ export default mergeConfig(
   shared,
   defineConfig({
     test: {
-      env: { TMPDIR: "/tmp" },
+      env: { TMPDIR: tmpfsTempDirectory },
       isolate: false,
       maxWorkers: 1,
       sequence: { concurrent: false },

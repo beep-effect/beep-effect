@@ -598,48 +598,48 @@ const createSymbolicLink: {
   })
 );
 
-const attachDirectory: {
-  (state: State, parent: Inode, name: string, inode: Inode, method: string): Effect.Effect<State, PlatformError>;
-  (parent: Inode, name: string, inode: Inode, method: string): (state: State) => Effect.Effect<State, PlatformError>;
-} = dual(
-  (args) => isState(args[0]),
-  Effect.fnUntraced(function* (state: State, parent: Inode, name: string, inode: Inode, method: string) {
-    yield* validateEntryName(method, name);
-    const parentEntry = yield* getDirectory(state, parent, method, name);
-    const freshDirectory = O.getOrThrow(O.filter(HashMap.get(state.inodes, inode), InodeEntry.isAnyOf(["Directory"])));
-    const now = yield* DateTime.now;
-    const nextParent = {
-      ...parentEntry,
-      entries: HashMap.set(parentEntry.entries, name, inode),
-      nlink: parentEntry.nlink + 1,
-    };
-    const nextEntry = { ...freshDirectory, nlink: freshDirectory.nlink + 1 };
-    return touchNamespaceMutation(state, nextParent, nextEntry, now);
-  })
-);
+const attachDirectory = Effect.fnUntraced(function* (
+  state: State,
+  parent: Inode,
+  name: string,
+  inode: Inode,
+  method: string
+) {
+  yield* validateEntryName(method, name);
+  const parentEntry = yield* getDirectory(state, parent, method, name);
+  const freshDirectory = O.getOrThrow(O.filter(HashMap.get(state.inodes, inode), InodeEntry.isAnyOf(["Directory"])));
+  const now = yield* DateTime.now;
+  const nextParent = {
+    ...parentEntry,
+    entries: HashMap.set(parentEntry.entries, name, inode),
+    nlink: parentEntry.nlink + 1,
+  };
+  const nextEntry = { ...freshDirectory, nlink: freshDirectory.nlink + 1 };
+  return touchNamespaceMutation(state, nextParent, nextEntry, now);
+});
 
-const linkInode: {
-  (state: State, parent: Inode, name: string, inode: Inode, method: string): Effect.Effect<State, PlatformError>;
-  (parent: Inode, name: string, inode: Inode, method: string): (state: State) => Effect.Effect<State, PlatformError>;
-} = dual(
-  (args) => isState(args[0]),
-  Effect.fnUntraced(function* (state: State, parent: Inode, name: string, inode: Inode, method: string) {
-    yield* validateEntryName(method, name);
-    const parentEntry = yield* getDirectory(state, parent, method, name);
-    // decision: case-folding-in-lookup-entry
-    if (findEntry(state, parentEntry, name) !== undefined) {
-      return yield* alreadyExists(method, name);
-    }
-    const entry = yield* getInode(state, inode, method, name);
-    if (entry._tag === "Directory") {
-      return yield* errnoError(method, name, "EPERM", "Cannot create a hard link to a directory");
-    }
-    const now = yield* DateTime.now;
-    const nextParent = { ...parentEntry, entries: HashMap.set(parentEntry.entries, name, inode) };
-    const nextEntry = { ...entry, nlink: entry.nlink + 1 };
-    return touchNamespaceMutation(state, nextParent, nextEntry, now);
-  })
-);
+const linkInode = Effect.fnUntraced(function* (
+  state: State,
+  parent: Inode,
+  name: string,
+  inode: Inode,
+  method: string
+) {
+  yield* validateEntryName(method, name);
+  const parentEntry = yield* getDirectory(state, parent, method, name);
+  // decision: case-folding-in-lookup-entry
+  if (findEntry(state, parentEntry, name) !== undefined) {
+    return yield* alreadyExists(method, name);
+  }
+  const entry = yield* getInode(state, inode, method, name);
+  if (entry._tag === "Directory") {
+    return yield* errnoError(method, name, "EPERM", "Cannot create a hard link to a directory");
+  }
+  const now = yield* DateTime.now;
+  const nextParent = { ...parentEntry, entries: HashMap.set(parentEntry.entries, name, inode) };
+  const nextEntry = { ...entry, nlink: entry.nlink + 1 };
+  return touchNamespaceMutation(state, nextParent, nextEntry, now);
+});
 
 interface ResolveCursor {
   components: Array<string>;

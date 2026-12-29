@@ -6,11 +6,11 @@
     }
   },
   "devDependencies": {
-    "@beep/test-runner": "workspace:^",
     "@beep/glob": "workspace:^",
     "@beep/jsonc": "workspace:^",
     "@beep/repo-configs": "workspace:^",
     "@beep/repo-gate-vitest": "workspace:^",
+    "@beep/test-runner": "workspace:^",
     "@beep/tsgo-shim": "workspace:^",
     "@beep/utils": "workspace:^",
     "@biomejs/biome": "catalog:",

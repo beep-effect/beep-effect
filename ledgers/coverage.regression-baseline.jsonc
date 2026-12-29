@@ -34,7 +34,6 @@
     "@beep/repo-configs": "Configuration helper function coverage remains below the tier.",
     "@beep/repo-utils": "The large utility surface needs additional focused function tests.",
     "@beep/sanity": "Driver error and request paths remain below the tier.",
-    "@beep/test-utils": "Environment-sensitive helper coverage remains below the tier.",
     "@beep/ui": "The shared UI system is interaction-heavy and remains materially below the tier."
   },
   "packages": {
@@ -2077,20 +2076,6 @@
           }
         }
       }
-    },
-    "@beep/fc-runs": {
-      "path": "packages/tooling/test-kit/fc-runs",
-      "lines": 100,
-      "statements": 100,
-      "branches": 100,
-      "functions": 100,
-      "uncovered": {
-        "lines": 0,
-        "statements": 0,
-        "branches": 0,
-        "functions": 0
-      },
-      "files": {}
     },
     "@beep/file-processing": {
       "path": "packages/foundation/capability/file-processing",
@@ -6540,20 +6525,6 @@
           }
         }
       }
-    },
-    "@beep/memfs": {
-      "path": "packages/tooling/test-kit/memfs",
-      "lines": 99.46,
-      "statements": 99.34,
-      "branches": 99.21,
-      "functions": 97.94,
-      "uncovered": {
-        "lines": 9,
-        "statements": 12,
-        "branches": 7,
-        "functions": 11
-      },
-      "files": {}
     },
     "@beep/observability": {
       "path": "packages/foundation/capability/observability",
@@ -13244,20 +13215,6 @@
           }
         }
       }
-    },
-    "@beep/test-utils": {
-      "path": "packages/tooling/test-kit/test-utils",
-      "lines": 96.71,
-      "statements": 96.11,
-      "branches": 93.18,
-      "functions": 92.68,
-      "uncovered": {
-        "lines": 64,
-        "statements": 82,
-        "branches": 45,
-        "functions": 45
-      },
-      "files": {}
     },
     "@beep/text": {
       "path": "packages/foundation/modeling/text",
