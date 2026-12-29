@@ -267,7 +267,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
     );
 
     it.effect(
-      "accepts --write as explicit sync mode",
+      "reports drift with --check and repairs it with --write",
       () =>
         Effect.andThen(
           temporaryRepository,
@@ -286,7 +286,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               packageName: "@beep/example-domain",
             });
 
-            yield* runTsconfigSyncCommand(["--write", "--filter", "@beep/example-domain"]);
+            const drift = yield* Effect.flip(runTsconfigSyncCommand(["--check"]));
+            expect(drift).toMatchObject({ exitCode: 1 });
+            yield* runTsconfigSyncCommand(["--write"]);
 
             const readJsoncFile3 = yield* readJsoncFile(path.join(rootDir, "tsconfig.packages.json"));
             const refs = yield* decodeTsconfigReferences(readJsoncFile3);
@@ -362,8 +364,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             rootDir,
             TsconfigSyncRunOptionsSync.make({
               mode: "sync",
-              filter: "@beep/example-domain",
-              verbose: false,
             })
           );
 
@@ -426,8 +426,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 rootDir,
                 TsconfigSyncRunOptionsSync.make({
                   mode: "sync",
-                  filter: "@beep/repo-cli",
-                  verbose: false,
                 })
               );
 
@@ -471,8 +469,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 rootDir,
                 TsconfigSyncRunOptionsSync.make({
                   mode: "sync",
-                  filter: "@beep/mcp-kit",
-                  verbose: false,
                 })
               );
               const readJsoncFile7 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
@@ -515,8 +511,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 rootDir,
                 TsconfigSyncRunOptionsSync.make({
                   mode: "sync",
-                  filter: "@beep/corpus-restore",
-                  verbose: false,
                 })
               );
               const tsconfig = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
@@ -563,8 +557,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             rootDir,
             TsconfigSyncRunOptionsSync.make({
               mode: "sync",
-              filter: "@beep/example-use-cases",
-              verbose: false,
             })
           );
 
@@ -611,10 +603,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
           });
           const packageJsonPath = path.join(rootDir, "packages", "example-domain", "package.json");
 
-          const failure = yield* syncTsconfigAtRoot(
-            rootDir,
-            TsconfigSyncRunOptionsCheck.make({ mode: "check", filter: undefined, verbose: false })
-          ).pipe(Effect.flip);
+          const failure = yield* syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptionsCheck.make({ mode: "check" })).pipe(
+            Effect.flip
+          );
 
           expect(failure._tag).toBe("DomainError");
           expect(Str.startsWith(`Invalid root export "./src/*.ts" in "${packageJsonPath}": `)(failure.message)).toBe(
@@ -656,8 +647,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             rootDir,
             TsconfigSyncRunOptionsSync.make({
               mode: "sync",
-              filter: undefined,
-              verbose: false,
             })
           );
 
@@ -719,8 +708,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               rootDir,
               TsconfigSyncRunOptionsCheck.make({
                 mode: "check",
-                filter: "@beep/example-domain",
-                verbose: false,
               })
             ).pipe(
               Effect.match({
@@ -734,8 +721,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               rootDir,
               TsconfigSyncRunOptionsSync.make({
                 mode: "sync",
-                filter: "@beep/example-domain",
-                verbose: true,
               })
             );
             const referenceChanges = A.filter(syncResult.changes, (change) => change.section === "package-references");
@@ -811,8 +796,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               rootDir,
               TsconfigSyncRunOptionsCheck.make({
                 mode: "check",
-                filter: "@beep/example-domain",
-                verbose: false,
               })
             ).pipe(
               Effect.match({
@@ -830,8 +813,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               rootDir,
               TsconfigSyncRunOptionsSync.make({
                 mode: "sync",
-                filter: "@beep/example-domain",
-                verbose: false,
               })
             );
             expect(A.map(syncResult.changes, (change) => change.section)).toEqual([
@@ -877,8 +858,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               rootDir,
               TsconfigSyncRunOptionsCheck.make({
                 mode: "check",
-                filter: undefined,
-                verbose: false,
               })
             );
             expect(steadyState.changes).toHaveLength(0);
@@ -934,8 +913,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               rootDir,
               TsconfigSyncRunOptionsCheck.make({
                 mode: "check",
-                filter: undefined,
-                verbose: false,
               })
             ).pipe(
               Effect.match({
@@ -953,8 +930,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               rootDir,
               TsconfigSyncRunOptionsSync.make({
                 mode: "sync",
-                filter: undefined,
-                verbose: false,
               })
             );
             expect(syncResult.changes).toHaveLength(1);
@@ -984,9 +959,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const rootDir = process.cwd();
             const aliasesPath = path.join(rootDir, "vitest.aliases.generated.json");
             const boundariesPath = path.join(rootDir, "standards", "fallow.boundaries.generated.jsonc");
-            const runMode = (mode: "check" | "dry-run" | "sync") =>
-              syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptions.make({ mode, filter: undefined, verbose: false }));
-            const driftSections = Effect.map(runMode("dry-run"), (result) =>
+            const runMode = (mode: "check" | "sync") =>
+              syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptions.make({ mode }));
+            const syncedSections = Effect.map(runMode("sync"), (result) =>
               A.map(result.changes, (change) => change.section)
             );
             const boundaryRuleFor = Effect.fnUntraced(function* (packageName: string) {
@@ -1010,11 +985,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const drift = yield* runMode("check").pipe(Effect.flip);
             expect(drift._tag).toBe("TsconfigSyncDriftError");
             expect(drift._tag === "TsconfigSyncDriftError" ? drift.summary : "").toContain(`Run "beep tsconfig-sync"`);
-            const initialSections = yield* driftSections;
+            const initialSections = yield* syncedSections;
             expect(initialSections).toContain("root-vitest-aliases");
             expect(initialSections).toContain("root-fallow-boundaries");
-
-            yield* runMode("sync");
 
             const readJsoncFile18 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
             const rootPaths = yield* decodeTsconfigPaths(readJsoncFile18);
@@ -1038,11 +1011,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const appManifest = yield* decodeUnknownRecord(readJsonFile22);
             yield* writeJsonFile(appManifestPath, { ...appManifest, dependencies: { "@beep/core": "workspace:^" } });
 
-            const driftSections23 = yield* driftSections;
-            expect(driftSections23).toContain("root-fallow-boundaries");
             expect((yield* runMode("check").pipe(Effect.flip))._tag).toBe("TsconfigSyncDriftError");
-
-            yield* runMode("sync");
+            const updatedSections = yield* syncedSections;
+            expect(updatedSections).toContain("root-fallow-boundaries");
 
             const boundaryRuleFor24 = yield* boundaryRuleFor("@beep/app");
             assertSome(
@@ -1069,7 +1040,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const rootDir = process.cwd();
             const aliasesPath = path.join(rootDir, "vitest.aliases.generated.json");
             const runMode = (mode: "check" | "sync") =>
-              syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptions.make({ mode, filter: undefined, verbose: false }));
+              syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptions.make({ mode }));
 
             yield* bootstrapRootConfig(rootDir, {
               workspaces: ["packages/core", "packages/app"],
@@ -1114,10 +1085,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             });
             yield* bootstrapWorkspace(rootDir, { relativeDir: "packages/core", packageName: "@beep/core" });
 
-            const result = yield* syncTsconfigAtRoot(
-              rootDir,
-              TsconfigSyncRunOptionsSync.make({ mode: "sync", filter: undefined, verbose: false })
-            );
+            const result = yield* syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptionsSync.make({ mode: "sync" }));
 
             expect(A.map(result.changes, (change) => change.section)).not.toContain("root-vitest-aliases");
             expect(A.map(result.changes, (change) => change.section)).not.toContain("root-fallow-boundaries");
@@ -1210,7 +1178,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
 
               const failure = yield* syncTsconfigAtRoot(
                 rootDir,
-                TsconfigSyncRunOptionsCheck.make({ mode: "check", filter: undefined, verbose: false })
+                TsconfigSyncRunOptionsCheck.make({ mode: "check" })
               ).pipe(Effect.flip);
 
               expect(failure._tag).toBe("DomainError");
@@ -1250,10 +1218,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             });
             const before = yield* fs.readFileString(rootReferencesPath);
 
-            const result = yield* syncTsconfigAtRoot(
-              rootDir,
-              TsconfigSyncRunOptionsCheck.make({ mode: "check", filter: undefined, verbose: false })
-            );
+            const result = yield* syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptionsCheck.make({ mode: "check" }));
 
             expect(result.changedFiles).toBe(0);
             const readFileString30 = yield* fs.readFileString(rootReferencesPath);

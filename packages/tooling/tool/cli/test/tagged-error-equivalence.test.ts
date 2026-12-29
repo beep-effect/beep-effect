@@ -13,7 +13,6 @@ import { SkillsCommandError, SkillsDriftError } from "@beep/repo-cli/commands/Sk
 import {
   TsconfigSyncCycleError,
   TsconfigSyncDriftError,
-  TsconfigSyncFilterError,
 } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.errors";
 import { VersionSyncError } from "@beep/repo-cli/commands/VersionSync/VersionSync.errors";
 import {
@@ -277,22 +276,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(TsconfigSyncCycleError, first, second, different);
-  });
-  it("compares TsconfigSyncFilterError by declared fields", () => {
-    const first = TsconfigSyncFilterError.make({
-      filter: "same",
-      message: "same",
-    });
-    const second = TsconfigSyncFilterError.make({
-      filter: "same",
-      message: "same",
-    });
-    const different = TsconfigSyncFilterError.make({
-      filter: "same",
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(TsconfigSyncFilterError, first, second, different);
   });
   it("compares VersionSyncError by declared fields", () => {
     const first = VersionSyncError.make({

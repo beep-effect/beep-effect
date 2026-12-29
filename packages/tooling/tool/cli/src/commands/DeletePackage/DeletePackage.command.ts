@@ -623,10 +623,9 @@ const handler = Effect.fn("DeletePackage.handler")(function* (options: DeletePac
     yield* removeWorkspaceLiteral(repoRoot, plan.target.packagePath);
     yield* fs.remove(path.join(repoRoot, plan.target.packagePath), { recursive: true, force: true });
     yield* retirePackageName(repoRoot, plan.target.packageName);
-    yield* syncTsconfigAtRoot(
-      repoRoot,
-      TsconfigSyncRunOptionsSync.make({ mode: "sync", filter: undefined, verbose: false })
-    ).pipe(Effect.mapError(DomainError.newCause("tsconfig-sync failed after package deletion.")));
+    yield* syncTsconfigAtRoot(repoRoot, TsconfigSyncRunOptionsSync.make({ mode: "sync" })).pipe(
+      Effect.mapError(DomainError.newCause("tsconfig-sync failed after package deletion."))
+    );
     if (!options.skipLockfile) yield* runStep(repoRoot, "lockfile refresh", "bun", ["install", "--lockfile-only"]);
     if (!options.skipBaselines) yield* runBaselineWriters(repoRoot, plan.target.packageName);
     yield* invalidateCiMirrors(repoRoot);

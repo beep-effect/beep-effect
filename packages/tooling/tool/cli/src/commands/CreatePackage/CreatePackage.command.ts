@@ -1168,8 +1168,6 @@ export const createPackageCommand = Command.make(
       repoRoot,
       TsconfigSyncRunOptionsSync.make({
         mode: "sync",
-        filter: undefined,
-        verbose: false,
       })
     );
     const retiredNameCleared = retiredNameReused
