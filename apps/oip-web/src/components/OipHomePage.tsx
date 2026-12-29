@@ -29,7 +29,7 @@ import type { OipSiteContent, SocialPlatform } from "../content"
 import { BackToTop } from "./BackToTop"
 import { ContactForm } from "./ContactForm.component"
 import { HeroVideo } from "./HeroVideo"
-import { ThemeModeToggle } from "./ThemeModeToggle"
+import { ThemeModeToggle } from "./ThemeModeToggle.component"
 
 const sectionShell = "mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12"
 const monoLabel = "font-oip-mono text-xs font-medium uppercase tracking-oip-widest"

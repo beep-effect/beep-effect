@@ -1,11 +1,4 @@
 /**
- * OIP light and dark mode toggle.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
-
-/**
  * Static OIP light/dark theme toggle. The root layout attaches the tiny
  * behavior script (see `oipThemeToggleScript`) that flips `data-theme-mode`
  * on the button, so the page swaps icons through CSS without React hydration.
@@ -20,14 +13,13 @@
  * **Example** (Basic component instantiation)
  *
  * ```tsx
- * import { ThemeModeToggle } from "@/components/ThemeModeToggle"
+ * import { ThemeModeToggle } from "@/components/ThemeModeToggle.component"
  *
  * const toggle = <ThemeModeToggle />
  * console.log(toggle.type)
  * ```
  *
  * @category components
- * @since 0.0.0
  */
 export function ThemeModeToggle() {
   return (
@@ -43,7 +35,7 @@ export function ThemeModeToggle() {
       <span aria-hidden className="relative block size-4.25" suppressHydrationWarning>
         <svg
           aria-hidden="true"
-          className="absolute inset-0 size-full scale-100 rotate-0 opacity-100 transition-all duration-300 ease-out group-data-[theme-mode=dark]/theme:scale-0 group-data-[theme-mode=dark]/theme:-rotate-90 group-data-[theme-mode=dark]/theme:opacity-0"
+          className="absolute inset-0 size-full scale-100 rotate-0 opacity-100 transition-all duration-300 ease-out group-data-[theme-mode=dark]/theme:scale-0 group-data-[theme-mode=dark]/theme:-rotate-90 group-data-[theme-mode=dark]/theme:opacity-0 motion-reduce:transition-none"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -63,7 +55,7 @@ export function ThemeModeToggle() {
         </svg>
         <svg
           aria-hidden="true"
-          className="absolute inset-0 size-full scale-0 rotate-90 opacity-0 transition-all duration-300 ease-out group-data-[theme-mode=dark]/theme:scale-100 group-data-[theme-mode=dark]/theme:rotate-0 group-data-[theme-mode=dark]/theme:opacity-100"
+          className="absolute inset-0 size-full scale-0 rotate-90 opacity-0 transition-all duration-300 ease-out group-data-[theme-mode=dark]/theme:scale-100 group-data-[theme-mode=dark]/theme:rotate-0 group-data-[theme-mode=dark]/theme:opacity-100 motion-reduce:transition-none"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"

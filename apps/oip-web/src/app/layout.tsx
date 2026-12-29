@@ -93,32 +93,30 @@ const oipThemeToggleScript = `
     setItem(muiSchemeKey + "-light", "light");
     setItem(muiSchemeKey + "-dark", "dark");
   };
-  const syncThemeUi = () => {
-    const mode = readMode();
+  const selector = "[data-oip-theme-toggle]";
+  let mode = readMode();
+  applyRootMode(mode);
+  const syncControls = (root) => {
+    root.querySelectorAll(selector).forEach((button) => syncButton(button, mode));
+  };
+  syncControls(document);
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches(selector)) syncButton(node, mode);
+        if (node.childElementCount > 0) syncControls(node);
+      }
+    }
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || !target.closest(selector)) return;
+    mode = mode === "dark" ? "light" : "dark";
     applyRootMode(mode);
-    document.querySelectorAll("[data-oip-theme-toggle]").forEach((button) => syncButton(button, mode));
-  };
-  const scheduleHydratedSync = () => {
-    window.setTimeout(syncThemeUi, 0);
-    window.setTimeout(syncThemeUi, 250);
-  };
-  applyRootMode(readMode());
-  const init = () => {
-    scheduleHydratedSync();
-    document.addEventListener("click", (event) => {
-      const target = event.target;
-      const button = target instanceof Element ? target.closest("[data-oip-theme-toggle]") : null;
-      if (button === null) return;
-      const mode = readMode() === "dark" ? "light" : "dark";
-      applyRootMode(mode);
-      syncButton(button, mode);
-    });
-  };
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, { once: true });
-  } else {
-    init();
-  }
+    syncControls(document);
+  });
 })();
 `
 
