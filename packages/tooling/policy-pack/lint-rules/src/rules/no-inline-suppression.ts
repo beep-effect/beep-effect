@@ -79,7 +79,21 @@ export default defineRule({
     return {
       Program() {
         let remaining = R.get(inherited, path).pipe(O.getOrElse((): ReadonlyArray<string> => []))
-        for (const comment of sourceCode.getAllComments()) {
+        const comments = sourceCode.getAllComments()
+        // hazard: A first-line disable-line can cover offset zero, while a blanket disable can cover later lines.
+        const firstLineDisable = A.findLast(
+          comments,
+          (comment) =>
+            /^\s*(?:oxlint|eslint)-disable-line\b/u.test(comment.value) &&
+            sourceCode.getLocFromIndex(comment.start).line === 1
+        )
+        const start = sourceCode.getLocFromIndex(
+          O.match(firstLineDisable, {
+            onNone: () => 0,
+            onSome: (comment) => comment.end
+          })
+        )
+        for (const comment of comments) {
           if (!silences.test(comment.value)) continue
           const line = sourceCode.getLocFromIndex(comment.start).line
           const key = inheritedKey(comment.type, comment.value, sourceCode.lines[line])
@@ -87,7 +101,6 @@ export default defineRule({
             remaining = A.filter(remaining, (item) => item !== key)
             continue
           }
-          const start = sourceCode.getLocFromIndex(0)
           context.report({
             loc: { start, end: start },
             message: `Remove the suppression on line ${line}. Fix the finding or test a narrow exception in the rule.`

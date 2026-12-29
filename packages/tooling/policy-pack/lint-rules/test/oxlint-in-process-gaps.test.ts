@@ -1,5 +1,11 @@
+import * as NodeURL from "node:url"
+
+import { NodeServices } from "@effect/platform-node"
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as Str from "effect/String"
 
@@ -8,6 +14,7 @@ import { parseSync } from "oxc-parser"
 import plugin from "@beep/lint-rules/oxlint"
 import { it } from "@beep/test-runner"
 
+import { validateLinterProcess } from "./codec.ts"
 import { OXLINT_SOURCES } from "./oxlint-sources.ts"
 
 type RuleName = keyof typeof plugin.rules
@@ -502,22 +509,72 @@ describe("oxlint rules in process", () => {
 })
 
 describe("inline suppression migration", () => {
+  const findings = (filename: string, lines: ReadonlyArray<string>) => {
+    const reports: Array<unknown> = []
+    const source = A.join(lines, "\n")
+    const { program, comments } = parseSync(filename, source)
+    const rule = createRule("no-inline-suppression", `/repo/${filename}`, reports, singleQuoted, importingModule, {
+      lines,
+      getAllComments: () => comments,
+      getLocFromIndex: (start: number) => ({ line: Str.split(Str.slice(0, start)(source), "\n").length, column: 0 })
+    })
+    rule.Program?.(program as never)
+    return reports.length
+  }
+
+  it.layer(NodeServices.layer)((it) =>
+    it.effect("runs the rule outside directive filtering for tracked files with line disables", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const cwd = NodeURL.fileURLToPath(new URL("../../../../../", import.meta.url))
+        const candidates = yield* validateLinterProcess(
+          Bun.spawnSync(
+            [
+              "git",
+              "grep",
+              "-lz",
+              "-E",
+              "(oxlint|eslint)-disable-line",
+              "--",
+              "*.ts",
+              "*.tsx",
+              "*.mts",
+              "*.cts",
+              "*.js",
+              "*.jsx",
+              "*.mjs",
+              "*.cjs",
+              ":(exclude)**/generated/**",
+              ":(exclude)**/*.gen.*",
+              ":(exclude).claude/**",
+              ":(exclude).agents/**",
+              ":(exclude).codex/**",
+              ":(exclude)goals/**",
+              ":(exclude)explorations/**"
+            ],
+            { cwd }
+          )
+        )
+        for (const filename of Str.split(candidates.stdout.toString(), "\0")) {
+          if (Str.isEmpty(filename)) continue
+          const source = yield* fs.readFileString(path.join(cwd, filename))
+          expect(findings(filename, Str.split(source, /\r?\n/u)), filename).toBe(0)
+        }
+      })
+    )
+  )
+
+  it("detects paired directives even when they cover every report location", () => {
+    expect(
+      findings("pkg/src/paired.ts", ["\uFEFF/* oxlint-disable */ // oxlint-disable-line", "export const x = 1"])
+    ).toBe(2)
+  })
+
   it("admits the inherited target once and rejects changed targets, rules and paths", () => {
     const directive = "// oxlint-disable-next-line no-restricted-globals -- weak keys"
     const target = "const verifiedTextAnchorSnapshots = new WeakMap<object, VerifiedTextAnchorSnapshot>()"
     const file = "packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"
-    const findings = (filename: string, lines: ReadonlyArray<string>) => {
-      const reports: Array<unknown> = []
-      const source = A.join(lines, "\n")
-      const { program, comments } = parseSync(filename, source)
-      const rule = createRule("no-inline-suppression", `/repo/${filename}`, reports, singleQuoted, importingModule, {
-        lines,
-        getAllComments: () => comments,
-        getLocFromIndex: (start: number) => ({ line: Str.split(Str.slice(0, start)(source), "\n").length, column: 0 })
-      })
-      rule.Program?.(program as never)
-      return reports.length
-    }
     expect(findings(file, ["// @ts-expect-error wrong input", "const bad: string = 1"])).toBe(0)
     expect(findings(file, ["/* eslint-disable */"])).toBe(1)
     expect(findings(file, ["// @ts-nocheck"])).toBe(1)
