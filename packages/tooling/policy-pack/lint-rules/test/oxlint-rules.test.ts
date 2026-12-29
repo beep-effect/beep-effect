@@ -50,7 +50,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/foundation/modeling/glob/**",
   "packages/foundation/modeling/identity/**",
   "packages/foundation/modeling/lockfiles/**",
-  "packages/foundation/modeling/markdown/**",
   "packages/foundation/modeling/package-json/**",
   "packages/foundation/modeling/rdf/**",
   "packages/foundation/modeling/sbom/**",

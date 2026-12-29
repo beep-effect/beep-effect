@@ -583,13 +583,6 @@
       "@beep/runtime-env/internal/*": [
         "./packages/foundation/capability/runtime-env/src/internal/*"
       ],
-      "@beep/markdown": [
-        "./packages/foundation/modeling/markdown/src/index.ts"
-      ],
-      "@beep/markdown/*": ["./packages/foundation/modeling/markdown/src/*"],
-      "@beep/markdown/internal/*": [
-        "./packages/foundation/modeling/markdown/src/internal/*"
-      ],
       "@beep/repo-tsconfig": [
         "./packages/tooling/library/repo-tsconfig/src/index.ts"
       ],

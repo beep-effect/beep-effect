@@ -115,7 +115,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "walker",
   "github",
   "runtime-env",
-  "markdown",
   "repo-tsconfig",
   "package-json",
   "lockfiles",
@@ -1138,23 +1137,6 @@ export const $GithubId: Identity.IdentityComposer<"@beep/github"> = /*#__PURE__*
  * @since 0.0.0
  */
 export const $RuntimeEnvId: Identity.IdentityComposer<"@beep/runtime-env"> = /*#__PURE__*/ $I.create("runtime-env");
-
-/**
- * Identity composer for `@beep/markdown`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $MarkdownId } from "@beep/identity/packages"
- *
- * const id = $MarkdownId.make("Markdown")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $MarkdownId: Identity.IdentityComposer<"@beep/markdown"> = /*#__PURE__*/ $I.create("markdown");
 
 /**
  * Identity composer for `@beep/repo-tsconfig`.

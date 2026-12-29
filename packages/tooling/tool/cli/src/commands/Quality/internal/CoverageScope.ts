@@ -184,7 +184,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/lockfiles": 12.1,
   "@beep/m365": 3.1,
   "@beep/m365-mcp": 3.8,
-  "@beep/markdown": 124.8,
   "@beep/mcp-kit": 2.8,
   "@beep/mcpb-kit": 2.8,
   "@beep/memfs": 4.2,

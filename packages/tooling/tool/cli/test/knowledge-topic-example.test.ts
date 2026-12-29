@@ -1,5 +1,4 @@
-import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
-import { MarkdownFence } from "@beep/markdown/MarkdownFence";
+import { flattenNodes, markdownBlocks } from "@beep/repo-cli/test/SharedInternals";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import * as BunServices from "@effect/platform-bun/BunServices";
@@ -25,10 +24,8 @@ it.layer(BunServices.layer)("TopicName documentation contract", (it) => {
           const path = yield* Path.Path;
           const repoRoot = yield* findRepoRoot();
           const markdown = yield* fs.readFileString(path.join(repoRoot, sourcePath));
-          const document = yield* MarkdownDocument.parse(markdown);
-          const fences = A.filter(MarkdownFence.fences(document), (fence) =>
-            Str.includes("export const TopicName =")(fence.body)
-          );
+          const blocks = A.filter(flattenNodes(markdownBlocks(markdown)), (node) => node.type === "code");
+          const fences = A.filter(blocks, (fence) => Str.includes("export const TopicName =")(fence.value));
           expect(fences).toHaveLength(1);
           const fence = A.getUnsafe(fences, 0);
           const scratchRoot = path.join(repoRoot, ".beep");
@@ -42,7 +39,7 @@ it.layer(BunServices.layer)("TopicName documentation contract", (it) => {
             programPath,
             A.join(
               [
-                fence.body,
+                fence.value,
                 'import { assertTrue, assertFalse } from "@effect/vitest/utils";',
                 "const accepts = S.is(TopicName);",
                 'assertTrue(accepts("alpha"));',
@@ -65,7 +62,7 @@ it.layer(BunServices.layer)("TopicName documentation contract", (it) => {
             stderr: "inherit",
           });
           const exitCode = yield* child.exitCode;
-          expect(exitCode, `${sourcePath}:${fence.line}`).toBe(0);
+          expect(exitCode, `${sourcePath}:${fence.position?.start.line}`).toBe(0);
         })
       );
     }

@@ -797,7 +797,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("vendored skill trees in
 });
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("installed skill frontmatter check", (it) => {
-  it.effect("reads the YAML block through the @beep/markdown codec and names engine diagnostics", () =>
+  it.effect("reads the YAML block through Effect and names engine diagnostics", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;

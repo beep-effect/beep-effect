@@ -9,8 +9,6 @@ anc = "anc"
 # Exploration research cites Mata v. Avianca and the virtua.cloud domain.
 Mata = "Mata"
 virtua = "virtua"
-# @beep/markdown tests name the HTML entity "&curren;".
-curren = "curren"
 # @beep/commands quotes "raison d'etre".
 raison = "raison"
 optin = "optin" # Models manifest role muse.optin
@@ -112,8 +110,6 @@ extend-exclude = [
   # text (the SPDX license and exception lists).
   "packages/foundation/modeling/spdx/src/internal/licenseIds.ts",
   "packages/foundation/modeling/spdx/src/internal/licenseMeta.ts",
-  # The HTML5 named-character-reference table generated for @beep/markdown (entity names).
-  "packages/foundation/modeling/markdown/src/internal/entityMap.ts",
   # Exploration capture files are verbatim, append-only human dumps
   # (explorations/README.md conventions) — never spell-gated.
   "explorations/*/CAPTURE.md",

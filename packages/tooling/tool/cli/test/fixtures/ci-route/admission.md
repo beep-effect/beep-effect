@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `7a3ba72ec88e9e300a640826ce93fc07cb73198d2749ae87ecd7ebeb39f73233`
+Corpus admission SHA-256: `0bc8fe040b2a915e03214ac51f3b9aafac814c679817d21f2b08502732d2d175`
 
 ## Documentation-only heads
 
@@ -73,3 +73,11 @@ Removing the glob, walker and YAML dependency edges narrows the test plan for
 historical parser changes. The route still runs the same jobs. The skip count
 rises by 20 in unit-e, which holds repo-workspaces and repo-tsconfig, and by
 two each in unit-d, unit-g and unit-h. The other groups stay fixed.
+
+## Remove the Markdown workspace
+
+Old Markdown paths lose their workspace owner. Changes to the former
+parser no longer reach the CLI, cli-kit or repo-utils through that dependency.
+The route still starts the same jobs. The test plan skips 17 more cases per
+CLI shard and in unit-g and unit-h, 15 more in unit-d, one fewer in unit-a
+and four fewer in each remaining group.

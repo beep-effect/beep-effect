@@ -2724,26 +2724,21 @@ describe("the unfiltered property lane's second step", () => {
     );
   });
 
-  const addSplitPackages = Effect.fnUntraced(function* (markdownScript: "test" | "test:property") {
+  const addCli = Effect.fnUntraced(function* () {
     const fs = yield* FileSystem.FileSystem;
-    for (const [name, script] of [
-      ["repo-cli", "test:property"],
-      ["markdown", markdownScript],
-    ] as const) {
-      yield* fs.makeDirectory(`packages/${name}/test`, { recursive: true });
-      yield* fs.writeFileString(
-        `packages/${name}/package.json`,
-        `{ "name": "@beep/${name}", "version": "0.0.0", "private": true, "scripts": { "${script}": "x" } }`
-      );
-      yield* fs.writeFileString(`packages/${name}/test/law.test.ts`, "it.effect.prop(x);");
-    }
+    yield* fs.makeDirectory("packages/repo-cli/test", { recursive: true });
+    yield* fs.writeFileString(
+      "packages/repo-cli/package.json",
+      '{"name":"@beep/repo-cli","version":"0.0.0","private":true,"scripts":{"test:property":"x"}}'
+    );
+    yield* fs.writeFileString("packages/repo-cli/test/law.test.ts", "it.effect.prop(x);");
   });
 
   it.layer(PartitionLaneLayer, { timeout: "60 seconds" })("in slices", (it) => {
     it.effect("runs a cli slice as one Vitest shard at every run and the sweep's seed", () =>
       withSweepRepo({ firstExit: 0, secondExit: 1, receipt: false }, (commands) =>
         Effect.gen(function* () {
-          yield* addSplitPackages("test:property");
+          yield* addCli();
           yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "cli-2" }));
           const logged = yield* commands;
           expect(logged).toHaveLength(1);
@@ -2757,7 +2752,7 @@ describe("the unfiltered property lane's second step", () => {
     it.effect("runs a rest slice's packages through test alone when none has a property script", () =>
       withSweepRepo({ firstExit: 1, secondExit: 0, receipt: true }, (commands) =>
         Effect.gen(function* () {
-          yield* addSplitPackages("test:property");
+          yield* addCli();
           yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "rest-1" }));
           const logged = yield* commands;
           const lines = yield* TestConsole.logLines;
@@ -2771,45 +2766,26 @@ describe("the unfiltered property lane's second step", () => {
       )
     );
 
-    it.effect("runs a deep slice at a quarter of the runs, from its own seed", () =>
-      withSweepRepo({ firstExit: 0, secondExit: 0, receipt: false }, (commands) =>
+    it.effect("reports the replay command when the first CLI shard fails", () =>
+      withSweepRepo({ firstExit: 1, secondExit: 0, receipt: false }, () =>
         Effect.gen(function* () {
-          yield* addSplitPackages("test");
+          yield* addCli();
           const error = yield* Effect.flip(
-            runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "deep-2" }))
+            runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "cli-1" }))
           );
-          expect(error.message).toBe("The property sweep did not execute every expected file.");
-          const logged = yield* commands;
-          expect(logged).toHaveLength(1);
-          expect(Str.startsWith("1073741901/250 ")(firstOf(logged))).toBe(true);
-          expect(Str.endsWith(" --filter=@beep/markdown")(firstOf(logged))).toBe(true);
+          expect(error._tag).toBe("QualityTaskGroupFailed");
+          const lines = yield* TestConsole.logLines;
+          expect(A.map(lines, (line) => `${line}`)).toContain(
+            `[property-sweep] test:property red; replay with: bun run beep ci lane property --runs 1000 --seed 77 --filter @beep/repo-cli --shard 1/3`
+          );
         })
       )
     );
 
-    for (const [sweepSlice, replay] of [
-      ["cli-1", "--runs 1000 --seed 77 --filter @beep/repo-cli --shard 1/3"],
-      ["deep-1", "--runs 250 --seed 77 --filter @beep/markdown"],
-    ] as const) {
-      it.effect(`is red when ${sweepSlice}'s property scripts are, and prints that slice's own replay command`, () =>
-        withSweepRepo({ firstExit: 1, secondExit: 0, receipt: false }, () =>
-          Effect.gen(function* () {
-            yield* addSplitPackages("test:property");
-            const error = yield* Effect.flip(runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice })));
-            expect(error._tag).toBe("QualityTaskGroupFailed");
-            const lines = yield* TestConsole.logLines;
-            expect(A.map(lines, (line) => `${line}`)).toContain(
-              `[property-sweep] test:property red; replay with: bun run beep ci lane property ${replay}`
-            );
-          })
-        )
-      );
-    }
-
     it.effect("refuses a slice of another lane, of a narrowed lane, or of runs and a seed no generator takes", () =>
       withSweepRepo({ firstExit: 0, secondExit: 0, receipt: true }, () =>
         Effect.gen(function* () {
-          yield* addSplitPackages("test:property");
+          yield* addCli();
           const slice = CiLaneRunOptions.make({ ...nightly, sweepSlice: "rest-1" });
           for (const [laneId, options] of [
             ["check", slice],
@@ -2837,7 +2813,7 @@ describe("the unfiltered property lane's second step", () => {
       it.effect("takes the slice the nightly job names", () =>
         withSweepRepo({ firstExit: 0, secondExit: 1, receipt: false }, (commands) =>
           Effect.gen(function* () {
-            yield* addSplitPackages("test:property");
+            yield* addCli();
             yield* Command.runWith(ciLaneCommand, { version: "0.0.0" })([
               "property",
               "--base",

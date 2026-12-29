@@ -109,7 +109,7 @@ describe("doctest analyzer", () => {
     expect(A.map(parsed.sections, (section) => section.name)).toEqual(["Details"]);
   });
 
-  it("masks fences with the line scanner when the Markdown parser refuses the comment", () => {
+  it("masks fences after deeply nested quotes", () => {
     const deep = Str.repeat(300)(">");
     const parsed = parseJSDocSections(
       ParseJSDocSectionsOptions.make({
@@ -271,7 +271,7 @@ describe("doctest rewrite planning", () => {
     })
   );
 
-  it.effect("fails a comment the Markdown parser refuses instead of passing its marked fence", () =>
+  it.effect("checks marked examples after deeply nested quotes", () =>
     Effect.gen(function* () {
       const comment = (lead: string) =>
         A.join(
@@ -292,9 +292,8 @@ describe("doctest rewrite planning", () => {
       const readable = yield* analyzeExample(comment("Lead."));
       expect(A.map(readable.findings, (finding) => finding.kind)).toEqual(["marked-impure"]);
 
-      const error = yield* Effect.flip(analyzeExample(comment(`${Str.repeat(300)(">")} deep`)));
-      expect(error).toMatchObject({ _tag: "DoctestAnalysisError", file: "packages/example/src/index.ts", line: 1 });
-      expect(error.message).toContain("NestingDepthExceeded");
+      const nested = yield* analyzeExample(comment(`${Str.repeat(300)(">")} deep`));
+      expect(A.map(nested.findings, (finding) => finding.kind)).toEqual(["marked-impure"]);
     })
   );
 

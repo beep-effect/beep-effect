@@ -1,5 +1,4 @@
 import { Doc, Glyphs, Render, Status } from "@beep/cli-kit";
-import { Markdown } from "@beep/markdown/Markdown";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -9,6 +8,9 @@ import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfmFromMarkdown } from "mdast-util-gfm";
+import { gfm } from "micromark-extension-gfm";
 import { composite, ESC } from "./helpers/hostileDoc.ts";
 import { contextOf } from "./helpers/renderContext.ts";
 import type { Block, LinkTargetInput, RenderContext, Style, TokenName } from "@beep/cli-kit";
@@ -17,11 +19,11 @@ const Json = S.fromJsonString(S.Unknown);
 const ROWS_PER_PARSE = 400;
 
 interface ParsedNode {
-  readonly align?: ReadonlyArray<string | null>;
+  readonly align?: ReadonlyArray<string | null> | null | undefined;
   readonly children?: ReadonlyArray<ParsedNode>;
   readonly depth?: number;
-  readonly lang?: string | null;
-  readonly ordered?: boolean;
+  readonly lang?: string | null | undefined;
+  readonly ordered?: boolean | null | undefined;
   readonly type: string;
   readonly url?: string;
   readonly value?: string;
@@ -30,7 +32,12 @@ interface ParsedNode {
 const render = (doc: ReadonlyArray<Block>, overrides: Partial<RenderContext.Encoded> = {}) =>
   Effect.map(contextOf(overrides), (ctx) => Render.markdown(doc, ctx));
 
-const parse = (markdown: string) => Effect.map(Markdown.parse(markdown), (root) => root);
+const parseSource = (markdown: string) =>
+  fromMarkdown(markdown, {
+    extensions: [gfm()],
+    mdastExtensions: A.map(gfmFromMarkdown(), (extension) => ({ ...extension, transforms: [] })),
+  });
+const parse = (markdown: string) => Effect.sync(() => parseSource(markdown));
 
 const treeOf = (doc: ReadonlyArray<Block>, overrides: Partial<RenderContext.Encoded> = {}) =>
   Effect.flatMap(render(doc, overrides), parse);
@@ -272,12 +279,7 @@ describe("Render.markdown: headings and paragraphs", () => {
           const expected = expectedOf(text);
           if (expected === undefined) return;
           cases++;
-          const parsed = Markdown.parseResult(Render.markdown([Doc.paragraph(text)], ctx));
-          if (parsed._tag !== "Success") {
-            failures.push(`${Result.getOrThrowWith(S.encodeUnknownResult(Json)(text), identity)}: parse failed`);
-            return;
-          }
-          const node = parsed.success;
+          const node = parseSource(Render.markdown([Doc.paragraph(text)], ctx));
           const ok = kids(node).length === 1 && kids(node)[0]?.type === "paragraph" && textOf(node) === expected;
           if (!ok && failures.length < 5)
             failures.push(
@@ -310,6 +312,7 @@ describe("Render.markdown: headings and paragraphs", () => {
     "text that looks like an autolink stays text: URLs and www (an email may become a harmless mailto link)",
     () =>
       Effect.gen(function* () {
+        assert.include(descendantTypes(parseSource("https://evil.test")), "link");
         const text =
           "see https://evil.test/x and http://a.test and HTTPS://B.TEST and ftp://files.test/x and FTP://Y.TEST and git+ssh://h/r and www.evil.test and WWW.X.TEST now";
         const root = yield* treeOf([Doc.paragraph(text)]);

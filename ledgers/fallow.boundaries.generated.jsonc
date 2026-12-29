@@ -222,12 +222,6 @@
         ]
       },
       {
-        "name": "@beep/markdown",
-        "patterns": [
-          "packages/foundation/modeling/markdown/src/**"
-        ]
-      },
-      {
         "name": "@beep/mcp-kit",
         "patterns": [
           "packages/foundation/capability/mcp-kit/src/**"
@@ -615,7 +609,6 @@
           "@beep/fc-runs",
           "@beep/github-commands",
           "@beep/identity",
-          "@beep/markdown",
           "@beep/memfs",
           "@beep/runtime-env",
           "@beep/schema",
@@ -626,7 +619,6 @@
           "@beep/fc-runs",
           "@beep/github-commands",
           "@beep/identity",
-          "@beep/markdown",
           "@beep/memfs",
           "@beep/runtime-env",
           "@beep/schema",
@@ -1168,27 +1160,6 @@
         ]
       },
       {
-        "from": "@beep/markdown",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/schema",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/yaml"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/schema",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/yaml"
-        ]
-      },
-      {
         "from": "@beep/mcp-kit",
         "allow": [
           "@beep/identity",
@@ -1493,7 +1464,6 @@
           "@beep/jsonc",
           "@beep/jsonl",
           "@beep/m365",
-          "@beep/markdown",
           "@beep/memfs",
           "@beep/occt",
           "@beep/package-json",
@@ -1534,7 +1504,6 @@
           "@beep/jsonc",
           "@beep/jsonl",
           "@beep/m365",
-          "@beep/markdown",
           "@beep/memfs",
           "@beep/occt",
           "@beep/package-json",
@@ -1704,7 +1673,6 @@
         "from": "@beep/repo-utils",
         "allow": [
           "@beep/identity",
-          "@beep/markdown",
           "@beep/memfs",
           "@beep/package-json",
           "@beep/repo-utils",
@@ -1715,7 +1683,6 @@
         ],
         "allowTypeOnly": [
           "@beep/identity",
-          "@beep/markdown",
           "@beep/memfs",
           "@beep/package-json",
           "@beep/repo-utils",

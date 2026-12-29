@@ -18,9 +18,6 @@
       "path": "../../modeling/identity/tsconfig.json"
     },
     {
-      "path": "../../modeling/markdown/tsconfig.json"
-    },
-    {
       "path": "../../modeling/schema/tsconfig.json"
     },
     {
