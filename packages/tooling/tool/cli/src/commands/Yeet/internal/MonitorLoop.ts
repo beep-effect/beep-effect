@@ -17,7 +17,6 @@ import { GitHubClient } from "@beep/github/GitHubClient";
 import { Repo } from "@beep/github/Repo";
 import { $RepoCliId } from "@beep/identity/packages";
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
-import { repoRunOutputBound } from "@beep/repo-cli-kit/process/StepExec";
 import { UUID } from "@beep/repo-cli-kit/schema/Uuid";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
@@ -34,16 +33,9 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { GithubRateLimitSampler } from "../../../internal/github/GithubRateLimitSampler.ts";
-import { runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts";
-import {
-  classifyNormalizedLog,
-  isolateYeetMonitorJobLogFailure,
-  monitorRerunWorkflowSupported,
-  stripYeetMonitorLogDecoration,
-  YeetMonitorFlakeClass,
-} from "../../Ci/FlakeClass.ts";
+import { classifyNormalizedLog, monitorRerunWorkflowSupported, YeetMonitorFlakeClass } from "../../Ci/FlakeClass.ts";
 import { decideHeavyAdmission, HeavyAdmission, HeavyAdmissionEvent } from "../../Ci/HeavyAdmission.ts";
-import { GITHUB_JOB_LOG_MAX_CHARS, readGithubJobLog } from "../../Ci/JobLog.ts";
+import { CiJobLogRead, readFailedJobLog } from "../../Ci/JobLog.ts";
 import {
   detectGithubJobShapeClass,
   GithubJobRecord,
@@ -766,158 +758,13 @@ const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
     .pipe(Effect.flatMap(decodeGhMonitorRunJobs), Effect.orElseSucceed(A.empty<GhMonitorRunJob>));
 });
 
-const GH_UNSLICED_LOG_STEP = "\tUNKNOWN STEP\t";
-const GITHUB_STEP_EXIT_MARKER = "##[error]Process completed with exit code";
-
-const GH_STEP_LINE_PATTERN = /^[^\t]*\t([^\t]*)\t/u;
-const GITHUB_ERROR_MARKER = "##[error]";
-
-const ghStepOf = (line: string): O.Option<string> =>
-  O.flatMap(Str.match(GH_STEP_LINE_PATTERN)(line), (match) => O.fromNullishOr(match[1]));
-
-const lacksStepError = (output: string): boolean => {
-  const lines = Str.split(output, "\n");
-  const errored = A.dedupe(A.getSomes(A.map(A.filter(lines, Str.includes(GITHUB_ERROR_MARKER)), ghStepOf)));
-  return A.some(lines, (line) => O.exists(ghStepOf(line), (step) => !A.contains(errored, step)));
-};
-
 const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
 
-/**
- * How a failed job's failing-step log was read.
- *
- * **Details**
- *
- * `LogFailed` is `gh run view --job <id> --log-failed`'s answer: `output` is
- * its text with the GitHub decoration stripped and `raw` the text as served.
- * `EndpointRegion` is the per-job logs endpoint's whole-job log (`raw`) with
- * its last failing step cut out (`region`); `truncated` says the region
- * overruns the repo-run capture bound, and `severalStepsFailed` that another
- * step of the job exited with an error too, so the region alone proves no flake. `EndpointUnbounded` is an endpoint log whose
- * failing step could not be bounded. `Unreadable` is a refused `gh` read whose
- * endpoint read failed or overran 64 MiB.
- *
- * **Example** (Read an unbounded log)
- *
- * ```ts
- * import { YeetJobLogRead } from "@beep/repo-cli/test/Yeet"
- *
- * const read = YeetJobLogRead.cases.EndpointUnbounded.make({ raw: "no error marker" })
- * console.log(read._tag) // "EndpointUnbounded"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const YeetJobLogRead = S.TaggedUnion({
-  LogFailed: { exitCode: S.Int, output: S.String, truncated: S.Boolean, raw: S.String },
-  EndpointRegion: { region: S.String, truncated: S.Boolean, severalStepsFailed: S.Boolean, raw: S.String },
-  EndpointUnbounded: { raw: S.String },
-  Unreadable: {},
-}).pipe(
-  $I.annoteSchema("YeetJobLogRead", {
-    description:
-      "A failed job's log as gh --log-failed or the per-job logs endpoint served it, or why it was not read.",
-  })
-);
-
-/**
- * @category models
- * @since 0.0.0
- */
-export type YeetJobLogRead = typeof YeetJobLogRead.Type;
-
-/**
- * Read a failed job's failing-step log: `gh --log-failed` first, then the
- * per-job logs endpoint.
- *
- * **Details**
- *
- * `gh run view --job <id> --log-failed` is asked first and keeps its existing
- * reading (KEEP: gh slices the failing steps out of the run's log archive, a
- * reading no kit member has). It refuses (non-zero exit) while the parent run
- * is still in progress ("run … is still in progress; logs will be available
- * when it is complete") — a `gh` restriction, not a GitHub one — and some `gh`
- * versions exit 0 without printing a line. Others cannot match the log to its
- * steps and print the whole job under `UNKNOWN STEP`, which overruns the
- * capture bound and loses its middle. `gh` 2.46 also stops a step at its
- * first line over 64 KiB, such as Turbo's dry-run JSON, and still exits 0; that
- * step then lacks its `##[error]` line. A failure, or a blank, unsliced, cut
- * or truncated answer, falls back to the per-job endpoint
- * (`GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs`) through
- * `GitHubClient`, which serves a completed job's log mid-run. The endpoint's
- * failing step is cut out by {@link isolateYeetMonitorJobLogFailure} and held
- * to the primary read's bound, so a job reads the same mid-run as it will
- * after. A container action fails without an error line, so `gh`'s answer
- * stands when the endpoint names no failing step either. The merge loop and `beep ci failures` both read logs through this
- * route.
- *
- * **Example** (Build the read)
- *
- * ```ts
- * import { readYeetFailedJobLog } from "@beep/repo-cli/test/Yeet"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(readYeetFailedJobLog(".", 991))) // true
- * ```
- *
- * @param repoRoot - The checkout `gh` runs in.
- * @param jobDatabaseId - GitHub's numeric id for the failed job, as the jobs listing gives it.
- * @returns How the log was read.
- * @category use-cases
- * @since 0.0.0
- */
-export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog")(function* (
-  repoRoot: string,
-  jobDatabaseId: number
-): Effect.fn.Return<
-  YeetJobLogRead,
-  never,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | MonitorGithub
-> {
-  // KEEP (D-15): gh cuts the failing steps out of the run's log archive (`--log-failed`).
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-15), reason above
-  const primary = yield* runRepoCommandCaptureSplit(
-    "gh",
-    ["run", "view", "--job", `${jobDatabaseId}`, "--log-failed"],
-    repoRoot
-  ).pipe(Effect.orElseSucceed(() => unreadableJobLog));
-  // Only the exit code says `gh` refused: a successful body may itself contain
-  // "is still in progress" on some log line.
-  const answered = primary.truncated || (primary.exitCode === 0 && Str.isNonEmpty(Str.trim(primary.output)));
-  const logFailed = () =>
-    YeetJobLogRead.cases.LogFailed.make({
-      exitCode: primary.exitCode,
-      output: stripYeetMonitorLogDecoration(primary.output),
-      truncated: primary.truncated,
-      raw: primary.output,
-    });
-  const sliced = answered && !primary.truncated && !Str.includes(GH_UNSLICED_LOG_STEP)(primary.output);
-  if (sliced && !lacksStepError(primary.output)) {
-    return logFailed();
-  }
-  const fallback = yield* readGithubJobLog(jobDatabaseId, GITHUB_JOB_LOG_MAX_CHARS).pipe(Effect.option);
-  if (O.isNone(fallback)) {
-    return answered ? logFailed() : YeetJobLogRead.cases.Unreadable.make({});
-  }
-  const raw = fallback.value;
-  return O.match(isolateYeetMonitorJobLogFailure(raw), {
-    onNone: () => (sliced ? logFailed() : YeetJobLogRead.cases.EndpointUnbounded.make({ raw })),
-    onSome: (region) =>
-      YeetJobLogRead.cases.EndpointRegion.make({
-        region,
-        truncated: region.length > repoRunOutputBound.maxChars,
-        severalStepsFailed: Str.split(raw, GITHUB_STEP_EXIT_MARKER).length > 2,
-        raw,
-      }),
-  });
-});
-
-const monitorJobLogOf: (read: YeetJobLogRead) => {
+const monitorJobLogOf: (read: CiJobLogRead) => {
   readonly exitCode: number;
   readonly output: string;
   readonly truncated: boolean;
-} = YeetJobLogRead.match({
+} = CiJobLogRead.match({
   LogFailed: ({ exitCode, output, truncated }) => ({ exitCode, output, truncated }),
   EndpointRegion: ({ region, truncated, severalStepsFailed }) => ({
     exitCode: 0,
@@ -963,7 +810,7 @@ const classifyJob = Effect.fn("YeetMonitorLoop.classifyJob")(function* (
       runCompleted,
     });
   }
-  const read = yield* readYeetFailedJobLog(context.repoRoot, job.databaseId);
+  const read = yield* readFailedJobLog(context.repoRoot, job.databaseId);
   const result = monitorJobLogOf(read);
   const logUnavailable = result.exitCode !== 0 || result.truncated;
   const flakeClass = logUnavailable ? O.none<YeetMonitorFlakeClass>() : classifyNormalizedLog(result.output);

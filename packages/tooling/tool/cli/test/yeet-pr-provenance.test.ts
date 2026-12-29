@@ -60,7 +60,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("Yeet PR provenance v2", (it)
       const path = yield* Path.Path;
       const home = yield* fs.makeTempDirectoryScoped();
       const transcript = path.join(home, "session.jsonl");
-      const sessions = path.join(home, ".claude", "sessions");
+      const sessions = path.join(home, "custom", "sessions");
       yield* fs.makeDirectory(sessions, { recursive: true });
       yield* fs.writeFileString(
         transcript,
@@ -78,6 +78,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("Yeet PR provenance v2", (it)
               HOME: home,
               CLAUDE_CODE_SESSION_ID: "claude-session",
               CLAUDE_PID: "123",
+              CLAUDE_CONFIG_DIR: path.join(home, "custom"),
               CODEX_COMPANION_TRANSCRIPT_PATH: transcript,
             },
           })
@@ -87,6 +88,24 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("Yeet PR provenance v2", (it)
       assertSome(provenance.sessionHome, "/session/home");
       assertSome(provenance.sessionName, "FABLE");
       expect(provenance.model).toBe("claude-opus-4-1");
+    })
+  );
+
+  it.effect("finds the Claude transcript under the configured directory without HOME", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped();
+      const project = path.join(root, "projects", "example");
+      yield* fs.makeDirectory(project, { recursive: true });
+      yield* fs.writeFileString(path.join(project, "session.jsonl"), '{"cwd":"/custom/project"}\n');
+      const provenance = yield* detectPrProvenanceFromPaths("/clone", "/checkout", O.none(), "feat/footer").pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnv({ env: { CLAUDE_CONFIG_DIR: root, CLAUDE_CODE_SESSION_ID: "session" } })
+        )
+      );
+      assertSome(provenance.sessionHome, "/custom/project");
     })
   );
 

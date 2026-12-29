@@ -1,5 +1,5 @@
 {
-  "description": "Packet projections, session routes, law hints and permission notices.",
+  "description": "Law hints and permission notices.",
   "hooks": {
     "PreToolUse": [
       {

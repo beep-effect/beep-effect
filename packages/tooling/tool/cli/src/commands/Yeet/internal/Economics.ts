@@ -38,13 +38,13 @@ import * as Str from "effect/String";
 import { YeetAttemptTerminationReason } from "../../../internal/repo-run/AttemptTerminationJournal.ts";
 import { repoRunArtifactId } from "../../../internal/repo-run/RepoRunArtifacts.ts";
 import {
-  readCheckoutClone,
-  readCloneFleetOrigin,
   readCloneFleetRepository,
+  readCloneOriginUrl,
   readConfiguredFleetRoots,
 } from "../../Worktree/internal/FleetRoots.ts";
 import { CLAUDE_WORKTREES_RELATIVE_ROOT, WORKTREES_ROOT_SUFFIX } from "../../Worktree/Worktree.constants.ts";
-import { attemptJournalStoreRunsDirectory } from "./AttemptJournalStore.ts";
+import { canonicalRepositoryIdentity } from "./ArtifactPaths.ts";
+import { attemptJournalStoreRunsDirectory, readCheckoutClone } from "./AttemptJournalStore.ts";
 import {
   EconomicsAttempt,
   EconomicsAttemptClass,
@@ -960,3 +960,33 @@ export const provideYeetEconomicsSources = <A>(
   effect: Effect.Effect<A, YeetEconomicsError, FileSystem.FileSystem | YeetEconomicsSource>
 ): Effect.Effect<A, YeetEconomicsError, FileSystem.FileSystem | Path.Path | Digest.Digest> =>
   Effect.provideServiceEffect(effect, YeetEconomicsSource, YeetEconomicsSource.make);
+
+/**
+ * Canonicalize an origin URL for fleet membership: SCP and URL spellings of
+ * one remote compare equal, and a local path keeps only its trailing slash and
+ * `.git` stripped.
+ *
+ * **Example** (Two spellings, one origin)
+ *
+ * ```ts
+ * import { canonicalFleetOrigin } from "@beep/repo-cli/test/Yeet"
+ *
+ * console.log(canonicalFleetOrigin("git@github.com:o/r.git") === canonicalFleetOrigin("https://github.com/o/r"))
+ * // true
+ * ```
+ *
+ * @param url - A remote URL, SCP-style remote, or local path.
+ * @returns The comparison key for fleet origin matching.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const canonicalFleetOrigin = (url: string): string => {
+  const trimmed = canonicalRepositoryIdentity(url);
+  const withoutSlash = Str.endsWith("/")(trimmed) ? Str.slice(0, -1)(trimmed) : trimmed;
+  return Str.endsWith(".git")(withoutSlash) ? Str.slice(0, -4)(withoutSlash) : withoutSlash;
+};
+
+const readCloneFleetOrigin = Effect.fn("FleetRoots.readCloneOrigin")(function* (clone: string) {
+  const url = yield* readCloneOriginUrl(clone);
+  return O.map(url, canonicalFleetOrigin);
+});

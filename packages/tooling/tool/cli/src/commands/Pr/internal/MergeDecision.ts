@@ -76,7 +76,7 @@ import {
 import type { GithubCheckRunRecord } from "../../../internal/github/GithubRest.ts";
 import type { HeadCheckVerdict, HiddenRequiredCheck, HiddenRequiredState } from "./SuiteShadow.ts";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/MergeGate");
+const $I = $RepoCliId.create("commands/Pr/internal/MergeDecision");
 
 /**
  * A check the orchestrator tolerates red or pending, with the attribution that

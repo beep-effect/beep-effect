@@ -510,7 +510,7 @@ export interface WorktreeRemovalServiceShape {
  * ```ts
  * import { WorktreeRemovalService } from "@beep/repo-cli/commands/Worktree"
  * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(WorktreeRemovalService.asEffect())) // true
+ * console.log(Effect.isEffect(Effect.service(WorktreeRemovalService))) // true
  * ```
  *
  * @category services
@@ -947,7 +947,6 @@ const isRetainedCheckoutResidueName = (name: string): boolean =>
     Match.whenOr(
       "qa",
       "ci",
-      "yeet",
       "run",
       Str.startsWith("qualification"),
       Str.includes("worktree"),
@@ -1617,10 +1616,6 @@ const makeRemovalReceipt = (
     attemptJournals,
   });
 
-// `.beep/yeet` is not retained material,
-// so the lane's attempt journals would be deleted with the checkout (PERIL-11).
-// They are filed in the workstation store first; a failed export refuses the
-// removal before anything is deleted (decision D18: a copy failure blocks deletion).
 const journalStoreFailure = (error: AttemptJournalStoreError): WorktreePreservationError =>
   WorktreePreservationError.new("export-attempt-journals", error.message, {
     cause: error,

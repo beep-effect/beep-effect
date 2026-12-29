@@ -40,7 +40,7 @@ import type {
   GithubRefActivityType,
 } from "../../../internal/github/GithubRest.ts";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/ReviewWindow");
+const $I = $RepoCliId.create("commands/Pr/internal/ReviewWindow");
 
 /**
  * How long a pull request must stay ready for review on its current head

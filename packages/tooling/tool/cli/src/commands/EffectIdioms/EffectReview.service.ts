@@ -13,6 +13,7 @@
  * @since 0.0.0
  */
 
+import { Git } from "@beep/git/Git";
 import { $RepoCliId } from "@beep/identity/packages";
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
@@ -36,14 +37,16 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { makeJsonLinesStore } from "../../internal/state/JsonLinesStore.ts";
-import { repositoryJsonLinesFileName, resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
-import { detectCheckoutRepository } from "../Yeet/internal/ProvenanceFooter.ts";
+import {
+  checkoutRepositoryFromRemoteUrl,
+  repositoryJsonLinesFileName,
+  resolveWorkstationStateDir,
+} from "../../internal/state/WorkstationState.ts";
 import { EFFECT_CHANGES_FILE } from "./EffectChanges.extract.ts";
 import { EffectIdiomsError } from "./EffectIdioms.errors.ts";
 import { readEffectChange } from "./EffectReview.extract.ts";
 import { EffectAdviceLine, EffectAdviceLineJson, EffectOutcome, EffectProblem } from "./EffectReview.model.ts";
 import { EFFECT_READER_PAGE, renderEffectReview } from "./EffectReview.render.ts";
-import type { Git } from "@beep/git/Git";
 import type * as Digest from "effect/crypto/Digest";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { EffectAnswer, EffectSuggestion } from "./EffectReview.model.ts";
@@ -292,7 +295,12 @@ const tryOnCopy = Effect.fn("EffectReview.tryOnCopy")(function* (repoRoot: strin
 });
 
 const openRecord = Effect.fn("EffectReview.openRecord")(function* (repoRoot: string) {
-  const repository = yield* detectCheckoutRepository(repoRoot);
+  const git = yield* Git;
+  const origin = yield* git.configGet(repoRoot, "remote.origin.url");
+  const repository = yield* O.flatMap(origin, checkoutRepositoryFromRemoteUrl).pipe(
+    Effect.fromOption,
+    Effect.mapError(() => EffectIdiomsError.new("Expected the origin URL to name host/owner/name."))
+  );
   const home = yield* Config.option(Config.String("HOME"));
   const withoutHome = O.match(
     O.filter(home, (directory) => Str.length(directory) > 1),

@@ -601,7 +601,7 @@ export class PackageCheckReferencesChange extends S.Opaque<
  *
  * const change = RootVitestAliasesChange.make({
  *   filePath: "vitest.shared.ts",
- *   summary: "add alias @beep/repo-cli/test/Yeet"
+ *   summary: "add alias @beep/repo-cli/test/Quality"
  * })
  *
  * const label = TsconfigSyncChange.match(change, {
@@ -932,11 +932,11 @@ export class PackageCheckReferencesPlannedFileChange extends S.Opaque<
  *
  * const planned = RootVitestAliasesPlannedFileChange.make({
  *   filePath: "vitest.shared.ts",
- *   summary: "add alias @beep/repo-cli/test/Yeet",
- *   content: "export const aliases = { \"@beep/repo-cli/test/Yeet\": \"./packages/tooling/tool/cli/src/test/Yeet.test-kit.ts\" }\n"
+ *   summary: "add alias @beep/repo-cli/test/Quality",
+ *   content: "export const aliases = { \"@beep/repo-cli/test/Quality\": \"./packages/tooling/tool/cli/src/test/Quality.test-kit.ts\" }\n"
  * })
  *
- * console.log(planned.content.includes("Yeet.test-kit.ts")) // => true
+ * console.log(planned.content.includes("Quality.test-kit.ts")) // => true
  * ```
  *
  * @category models

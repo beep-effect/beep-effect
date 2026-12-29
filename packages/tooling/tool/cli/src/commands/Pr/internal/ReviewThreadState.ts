@@ -48,7 +48,7 @@ import * as Str from "effect/String";
 import { GhActor } from "../../../internal/github/GhSchema.ts";
 import type { ReviewThreadActor, ReviewThreadNode } from "@beep/github/ReviewThread";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/ReviewThreadState");
+const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreadState");
 
 /**
  * **Details**

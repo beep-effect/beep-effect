@@ -2,6 +2,7 @@ import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { JsonStringCodec, nearestRank, UUID } from "@beep/repo-cli/test/SharedInternals";
 import {
   buildYeetEconomicsReport,
+  canonicalFleetOrigin,
   collectYeetEconomicsReport,
   EconomicsAttempt,
   EconomicsModeDurationRow,
@@ -589,6 +590,13 @@ it.layer(Platform, { timeout: "30 seconds" })("yeet economics report", (layerIt)
       expect(failure.reason).toBe("run-id");
     })
   );
+});
+
+describe("fleet origin", () => {
+  it("canonicalizes a local origin path with a trailing slash and a .git suffix", () => {
+    expect(canonicalFleetOrigin("/srv/git/beep-effect.git/")).toBe("/srv/git/beep-effect");
+    expect(canonicalFleetOrigin("/srv/git/beep-effect")).toBe("/srv/git/beep-effect");
+  });
 });
 
 describe("yeet economics attempt class", () => {

@@ -26,7 +26,7 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/SquashCommitlint");
+const $I = $RepoCliId.create("commands/Pr/internal/SquashCommitlint");
 
 /**
  * The predicted squash commit: its header line and the body below it.

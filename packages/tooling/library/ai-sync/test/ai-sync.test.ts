@@ -77,8 +77,7 @@ const requiredClaudeRepoDenyPermissions: ReadonlyArray<string> = [
   "Bash(gh repo delete:*)",
   "Edit(**/docs/_internal/**)",
   "Edit(**/.claude/settings.json)",
-  "Bash(bun run beep refs refresh:*)",
-  "Bash(bun run beep refs install-timer)",
+  "Bash(machine-tools refs refresh:*)",
 ];
 const repoSafeClaudePermissions = {
   allow: ["Bash(gh pr view:*)"],
@@ -315,7 +314,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
   );
 
   it.effect(
-    "keeps checked-in Claude grants inside the exact 50-value allow domain",
+    "keeps checked-in Claude grants inside the exact 47-value allow domain",
     Effect.fn(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -323,13 +322,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
       const settingsText = yield* fs.readFileString(path.join(repoRoot, ".claude/settings.json"));
       const settings = yield* decodeStructInlineSchemaJson(settingsText);
 
-      assert.lengthOf(settings.permissions.allow, 50);
+      assert.lengthOf(settings.permissions.allow, 47);
       assert.include(settings.permissions.allow, "Bash(git worktree prune:*)");
       assert.include(settings.permissions.allow, "Bash(bun run beep research install-timers:*)");
-      assert.include(settings.permissions.allow, "Bash(bun run beep refs plan:*)");
-      assert.include(settings.permissions.allow, "Bash(bun run beep refs install-timer --refresh:*)");
-      assert.include(settings.permissions.deny, "Bash(bun run beep refs refresh:*)");
-      assert.include(settings.permissions.deny, "Bash(bun run beep refs install-timer)");
+      assert.include(settings.permissions.allow, "Bash(machine-tools refs plan:*)");
+      assert.include(settings.permissions.deny, "Bash(machine-tools refs refresh:*)");
       assert.include(settings.permissions.allow, "Bash(systemctl --user list-timers:*)");
       assert.notInclude(settings.permissions.allow, "Bash(systemctl --user status beep-:*)");
       assert.notInclude(settings.permissions.allow, "Bash(journalctl --user -u beep-:*)");

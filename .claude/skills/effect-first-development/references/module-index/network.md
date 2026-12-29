@@ -7,7 +7,6 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `@effect/platform-browser` | Platform specific implementations for the browser |  |
 | `@effect/platform-bun` | Platform specific implementations for the Bun runtime |  |
 | `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
-| `@effect/platform-node-shared` | Unified interfaces for common platform-specific services |  |
 | `effect/ai/AgUiServer` | Serves Agent User Interaction (AG-UI) runs over HTTP. |  |
 | `effect/ai/McpApps` | Serves interactive views from MCP servers with the MCP Apps extension. |  |
 | `effect/ai/McpClient` | Connects to MCP servers with scoped Effect clients. |  |

@@ -1932,8 +1932,11 @@ describe("worktree git operations", () => {
             const report = path.join(targetPath, ".beep", "fallow", "report.json");
             yield* fs.makeDirectory(path.dirname(report), { recursive: true });
             yield* fs.writeFileString(report, '{"findings":[]}\n');
-            yield* fs.makeDirectory(path.join(targetPath, ".beep", "yeet", "jobs"), { recursive: true });
-            yield* fs.writeFileString(path.join(targetPath, ".beep", "yeet", "jobs", "job.log"), "disposable\n");
+            yield* fs.makeDirectory(path.join(targetPath, ".beep", "yeet", "runs", "old"), { recursive: true });
+            yield* fs.writeFileString(
+              path.join(targetPath, ".beep", "yeet", "runs", "old", "attempts.ndjson"),
+              "torn\n"
+            );
             for (const entry of ["qa", "ci", "run", "qualification-view", "active-worktree.json", "worker.pid"]) {
               yield* fs.writeFileString(path.join(targetPath, ".beep", entry), "disposable\n");
             }
@@ -1972,6 +1975,7 @@ describe("worktree git operations", () => {
           expect(manifest.untrackedFiles).toEqual([]);
           expect(A.map(manifest.materialEntries, ({ name, files, bytes }) => [name, files, bytes])).toEqual([
             ["fallow", 1, 16],
+            ["yeet", 1, 5],
           ]);
           const archived = path.join(manifest.residueRoot, "beep-material", "fallow", "report.json");
           const readFileString62 = yield* fs.readFileString(archived);
@@ -1979,7 +1983,7 @@ describe("worktree git operations", () => {
           // Within the rename cap and on one filesystem the entry is moved, not copied.
           expect((yield* fs.stat(archived)).ino).toEqual(moved.sourceInode);
           const exists63 = yield* fs.exists(path.join(manifest.residueRoot, "beep-material", "yeet"));
-          expect(exists63).toBe(false);
+          expect(exists63).toBe(true);
           const exists64 = yield* fs.exists(moved.targetPath);
           expect(exists64).toBe(false);
           const persisted = yield* fs
@@ -1999,6 +2003,10 @@ describe("worktree git operations", () => {
           ]);
           const readFileString65 = yield* fs.readFileString(path.join(restorePath, ".beep", "fallow", "report.json"));
           expect(readFileString65).toBe('{"findings":[]}\n');
+          const originalJournal = yield* fs.readFileString(
+            path.join(restorePath, ".beep", "yeet", "runs", "old", "attempts.ndjson")
+          );
+          expect(originalJournal).toBe("torn\n");
           const exists66 = yield* fs.exists(path.join(manifest.residueRoot, "beep-material", "fallow"));
           expect(exists66).toBe(false);
           const again = yield* Effect.flip(restoreBeepMaterial(manifest, restorePath));
