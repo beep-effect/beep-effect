@@ -888,7 +888,7 @@ Decision:
 
 `@beep/schema` uses namespace-first concept modules as the canonical topology
 for reusable schema concepts. Public concept subpaths are flat, for example
-`@beep/schema/Glob`, `@beep/schema/Color`, and `@beep/schema/HttpHeaders`. Consumers import those modules as namespaces and use
+`@beep/schema/FilePath` and `@beep/schema/LocalDate`. Consumers import those modules as namespaces and use
 concise role members such as `Schema`, `Input`, `FromInput`, `Object`, and
 `Unit`.
 
@@ -900,8 +900,8 @@ such as `SchemaUtils` may expose helper leaves when the helper is itself the
 public concept.
 
 Former topical suites are represented by leaf concept modules, not broad suite
-aggregators. Import `@beep/schema/EvmAddress`, `@beep/schema/DomReactNode`, or
-`@beep/schema/HttpHeaders` directly instead of importing retired aggregators
+aggregators. Import `@beep/schema/FilePath` or
+`@beep/schema/LocalDate` directly instead of importing retired aggregators
 such as @beep/schema/Blockchain, @beep/schema/Dom, or
 @beep/schema/Http. Promote source concepts rather than every exported symbol;
 for example, `HttpStatus` remains one concept module rather than a public
@@ -932,9 +932,7 @@ modules. Lowercase topical source directories and public subpaths are retired:
 do not restore paths such as `src/color/`, `src/http/`,
 @beep/schema/color, or @beep/schema/http/headers. Public package exports for
 schema concepts point at concept indexes only; role files under
-`src/<Concept>/` are private source topology. Legacy acronym casing subpaths
-such as @beep/schema/ExpectCT and @beep/schema/XSSProtection are retired in
-favor of canonical concept casing (`ExpectCt`, `XssProtection`).
+`src/<Concept>/` are private source topology.
 
 The package root remains a curated flat facade for common helpers and migration
 aliases. Purposeful repeated names may remain inside canonical concept modules

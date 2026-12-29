@@ -57,7 +57,22 @@ const comparisonAgainst = (path: Path.Path, dir: string) => (next: PracticeKgMat
     }))
   );
 
-const verifyCommand = Command.make(
+/**
+ * Parse the practice KG verify flags and run the command against the supplied services.
+ *
+ * **Example** (Run with explicit arguments)
+ *
+ * ```ts
+ * import { verifyCommand } from "./verify.ts"
+ * import * as Command from "effect/cli/Command"
+ * const run = Command.runWith(verifyCommand, { version: "0.0.0" })
+ * console.log(typeof run) // "function"
+ * ```
+ *
+ * @category commands
+ * @since 0.0.0
+ */
+export const verifyCommand = Command.make(
   "verify",
   { bundleDir, compareTo },
   Effect.fnUntraced(function* (flags) {

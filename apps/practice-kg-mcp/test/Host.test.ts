@@ -4,10 +4,8 @@ import {
   PracticeKgBundle,
   PracticeKgBundleManifest,
   PracticeKgCounts,
-  PracticeKgFailureReasonKey,
   PracticeKgSchemaVersions,
   PracticeKgSourceRuns,
-  PracticeKgToolFailureReason,
   PracticeKgToolkit,
 } from "@beep/law-practice-server";
 import {
@@ -17,38 +15,22 @@ import {
   PracticeKgSelfCheckReport,
 } from "@beep/law-practice-server/PracticeKgHost";
 import { connectStdio, withStdioServer } from "@beep/mcp-kit/test/Conformance";
-import {
-  GateRule,
-  layerDevMemoryStrictSpoolKey,
-  layerInMemoryEgressSink,
-  layerStrictSpool,
-  layerStrictSpoolSink,
-  StrictEgressSink,
-  StrictGateConfig,
-  StrictGateRulesOn,
-  StrictSpool,
-  StrictSpoolOptions,
-} from "@beep/observability/strict";
 import { it } from "@beep/test-runner";
 import { provideScopedLayer } from "@beep/test-utils";
 import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import * as BunPath from "@effect/platform-bun/BunPath";
+import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect } from "@effect/vitest";
-import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
-import * as Clock from "effect/Clock";
-import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
+import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
-import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
-import * as Metric from "effect/Metric";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
@@ -57,30 +39,18 @@ import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Str from "effect/String";
-import * as Tracer from "effect/Tracer";
 import * as TestConsole from "effect/testing/TestConsole";
+import { buildCommand } from "../src/build.ts";
 import { SelfCheckFailure } from "../src/PracticeKgMcp.errors.ts";
-import { makePracticeKgHostServerLayer } from "../src/runtime/Host.ts";
-import { processCpuGauge, processRssGauge } from "../src/runtime/ProcessMetrics.ts";
+import { makePracticeKgHostLayer } from "../src/runtime/Host.ts";
 import { printPracticeKgSelfCheck, runPracticeKgMcpSelfCheck } from "../src/runtime/SelfCheck.ts";
-import {
-  layerInMemoryStrictSalt,
-  layerPracticeKgTelemetryFor,
-  PracticeKgStrictGateConfig,
-  shapeOnlyLogLine,
-} from "../src/runtime/Telemetry.ts";
+import { layerShapeOnlyStderr, shapeOnlyLogLine } from "../src/runtime/Stderr.ts";
 import { makePracticeKgSmokeBundle } from "../src/smoke.ts";
-import {
-  PracticeKgProcessRss,
-  PracticeKgToolId,
-  PracticeKgToolKey,
-} from "../src/telemetry/PracticeKgTelemetry.instruments.ts";
 import { PRACTICE_KG_EXTENSION_VERSION } from "../src/Version.ts";
-import type { GateRules } from "@beep/observability/strict";
+import { verifyCommand } from "../src/verify.ts";
 
 const TestServices = Layer.mergeAll(BunFileSystem.layer, BunPath.layer);
 const canary = (label: string): string => A.join([label, "Qz", "Canary", "8301"], "");
-const textDecoder = new TextDecoder();
 
 // decision: shared-smoke-template
 const makeSmokeTemplate = Effect.gen(function* () {
@@ -118,6 +88,29 @@ const printedOnOwnConsole = <A, E, R>(self: Effect.Effect<A, E, R>) =>
     },
     { concurrency: 1 }
   ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make));
+
+const runBuild = Command.runWith(buildCommand, { version: "0.0.0", renderErrors: false });
+const runVerify = Command.runWith(verifyCommand, { version: "0.0.0", renderErrors: false });
+const verify = (bundle: string, ...args: ReadonlyArray<string>) =>
+  runVerify(["--bundle-dir", bundle, ...args]).pipe(
+    provideScopedLayer(BunServices.layer),
+    Effect.result,
+    printedOnOwnConsole
+  );
+const editMatterStore = (databasePath: string, statement: string) =>
+  DuckDb.use((db) => db.run(statement)).pipe(
+    provideScopedLayer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath })))
+  );
+
+const commandFixture = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped();
+  const bundle = yield* copySmokeBundle(root);
+  const previous = path.join(root, "previous");
+  yield* fs.copy(bundle, previous);
+  return { root, bundle, previous, fs, path };
+});
 
 const refusalLine = Effect.fnUntraced(function* (bundleDir: string) {
   const { lines, value: error } = yield* runPracticeKgMcpSelfCheck(bundleDir).pipe(
@@ -167,6 +160,100 @@ const encodeUnknownJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (it) => {
   describe("@beep/practice-kg-mcp self-check", () => {
     it.layer(Layer.fresh(TestServices), { timeout: "2 minutes" })((it) => {
+      it.effect(
+        "validates options before replacing an existing bundle and verifies the rebuilt stores",
+        Effect.fnUntraced(function* () {
+          const { root, bundle, previous, fs, path } = yield* commandFixture;
+          const marker = path.join(bundle, "obsolete");
+          yield* fs.writeFileString(marker, "keep until validated");
+          const args = [
+            "--corpus-root",
+            path.join(root, "corpus"),
+            "--bundle-out",
+            bundle,
+            "--overwrite",
+            "--skip-emails",
+            "--bundle-version",
+            "rebuilt",
+          ];
+          const invalid = yield* runBuild([...args, "--max-text-bytes", "0"]).pipe(
+            provideScopedLayer(BunServices.layer),
+            Effect.exit
+          );
+          expect(invalid._tag).toBe("Failure");
+          const retained = yield* fs.readFileString(marker);
+          expect(retained).toBe("keep until validated");
+          yield* runBuild(args).pipe(provideScopedLayer(BunServices.layer));
+          const exists = yield* fs.exists(marker);
+          expect(exists).toBe(false);
+          const context = yield* loadPracticeKgBundleContext(bundle);
+          expect(context.manifest.bundleVersion).toBe("rebuilt");
+          expect(context.manifest.counts.documents).toBe(1);
+          const accepted = yield* verify(bundle, "--compare-to", previous);
+          expect(accepted.value).toMatchObject({ _tag: "Success" });
+          expect(accepted.lines).toHaveLength(2);
+          expect(accepted.lines[0]).toContain('"ok":true');
+          expect(accepted.lines[1]).toContain('"lost":false');
+        }),
+        { timeout: 60000 }
+      );
+
+      it.effect(
+        "prints an unresolved summary before refusing a bundle missing its document",
+        Effect.fnUntraced(function* () {
+          const { bundle, path } = yield* commandFixture;
+          yield* editMatterStore(path.join(bundle, "practice.duckdb"), "DELETE FROM documents");
+          const { value, lines } = yield* verify(bundle);
+          expect(lines).toHaveLength(1);
+          expect(lines[0]).toContain('"ok":false');
+          expect(value).toMatchObject({
+            _tag: "Failure",
+            failure: {
+              _tag: "PracticeKgProjectionError",
+              message: expect.stringContaining("rows that do not resolve"),
+            },
+          });
+        }),
+        { timeout: 60000 }
+      );
+
+      it.effect(
+        "rejects a removed docket even when all new graph rows resolve",
+        Effect.fnUntraced(function* () {
+          const { bundle, previous, path } = yield* commandFixture;
+          yield* editMatterStore(
+            path.join(previous, "practice.duckdb"),
+            "UPDATE matter_dockets SET docket_key = 'earlier-key'"
+          );
+          const { value, lines } = yield* verify(bundle, "--compare-to", previous);
+          expect(lines[0]).toContain('"ok":true');
+          expect(lines[1]).toContain('"docketsRemoved":["earlier-key"]');
+          expect(value).toMatchObject({
+            _tag: "Failure",
+            failure: { _tag: "PracticeKgProjectionError", message: expect.stringContaining("lost a matter") },
+          });
+        }),
+        { timeout: 60000 }
+      );
+
+      it.effect(
+        "names the old bundle when its matter table is unreadable",
+        Effect.fnUntraced(function* () {
+          const { bundle, previous, path } = yield* commandFixture;
+          yield* editMatterStore(path.join(previous, "practice.duckdb"), "DROP TABLE matter_dockets");
+          const { value, lines } = yield* verify(bundle, "--compare-to", previous);
+          expect(lines).toHaveLength(1);
+          expect(lines[0]).toContain('"ok":true');
+          expect(value).toMatchObject({
+            _tag: "Failure",
+            failure: {
+              _tag: "PracticeKgProjectionError",
+              message: expect.stringContaining(`--compare-to bundle "${previous}"`),
+            },
+          });
+        }),
+        { timeout: 60000 }
+      );
       it.effect(
         "prints one line naming the versions, both store counts and the toolkit size",
         Effect.fnUntraced(function* () {
@@ -476,7 +563,6 @@ it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (i
     digest: canary("Digest"),
     key: canary("Natural"),
     path: canary("Organized"),
-    leak: canary("Leak"),
   };
 
   const sha256Hex = (value: string): string => new Bun.CryptoHasher("sha256").update(value).digest("hex");
@@ -526,106 +612,10 @@ it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (i
     ["kg_provenance", { digest: canaries.digest }],
   ];
 
-  const ExportedSpans = S.fromJsonString(
-    S.Struct({
-      resourceSpans: S.Array(
-        S.Struct({
-          scopeSpans: S.Array(
-            S.Struct({
-              spans: S.Array(
-                S.Struct({
-                  name: S.String,
-                  attributes: S.Array(S.Struct({ key: S.String, value: S.Struct({ stringValue: S.String }) })),
-                })
-              ),
-            })
-          ),
-        })
-      ),
-    })
-  );
-  const decodeExportedSpans = S.decodeUnknownEffect(ExportedSpans);
-  const leakTraceId = "6c65616b6c65616b6c65616b6c65616b";
-  const leakParentSpanId = "6c65616b6c65616b";
-  const leakLinkTraceId = "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f";
-  const leakLinkSpanId = "0f0f0f0f0f0f0f0f";
-  const leakStartNanos = BigInt("1700000123456789000");
-  const leakMetricValue = 73_519_024;
-
-  class LeakProbeFailure extends S.TaggedError<LeakProbeFailure, { readonly brand: unique symbol }>()(
-    "LeakProbeFailure",
-    { message: S.String }
-  ) {}
-
-  const leakClock: Clock.Clock = {
-    currentTimeMillisUnsafe: () => Number(leakStartNanos / BigInt(1_000_000)),
-    currentTimeMillis: Effect.sync(() => Number(leakStartNanos / BigInt(1_000_000))),
-    currentTimeNanosUnsafe: () => leakStartNanos,
-    currentTimeNanos: Effect.succeed(leakStartNanos),
-    monotonicTimeNanosUnsafe: () => leakStartNanos,
-    monotonicTimeNanos: Effect.succeed(leakStartNanos),
-    sleep: () => Effect.void,
-  };
-
-  const leakProbe = Effect.gen(function* () {
-    const leak = canaries.leak;
-    yield* Effect.void.pipe(Effect.withSpan(`leak.${leak}`));
-    yield* Effect.gen(function* () {
-      const span = yield* Effect.currentSpan;
-      span.event(leak, leakStartNanos, { "leak.event": leak });
-      yield* Effect.logError(leak);
-      return yield* LeakProbeFailure.make({ message: leak });
-    }).pipe(
-      Effect.withSpan("PracticeKgTools.kg_find", {
-        parent: Tracer.externalSpan({ traceId: leakTraceId, spanId: leakParentSpanId }),
-        attributes: { [PracticeKgToolKey]: leak },
-        links: [
-          {
-            span: Tracer.externalSpan({ traceId: leakLinkTraceId, spanId: leakLinkSpanId }),
-            attributes: { "leak.link": leak },
-          },
-        ],
-      }),
-      Effect.provideService(Clock.Clock, leakClock),
-      Effect.ignore
-    );
-    yield* Metric.update(Metric.counter(`leak.${leak}`), 1);
-    yield* Metric.update(Metric.withAttributes(processCpuGauge, { "leak.label": leak }), 5);
-    yield* Metric.update(processRssGauge, leakMetricValue);
-  });
-
-  const leakResource = ConfigProvider.layer(
-    ConfigProvider.fromEnv({ env: { OTEL_RESOURCE_ATTRIBUTES: `host.name=${canaries.leak}` } })
-  );
-  const hostNeedles: { readonly [Rule in GateRule]: string } = {
-    "span-name": canaries.leak,
-    "span-attributes": canaries.leak,
-    "span-events": canaries.leak,
-    "span-links": canaries.leak,
-    "span-status-message": canaries.leak,
-    "span-ids": leakTraceId,
-    "span-timestamps": `${leakStartNanos}`,
-    resource: canaries.leak,
-    logs: canaries.leak,
-    "metric-names": canaries.leak,
-    "metric-attributes": canaries.leak,
-    "metric-values": `${leakMetricValue}`,
-  };
-  const runStrictHost = Effect.fnUntraced(function* (
-    bundleDir: string,
-    calls: ReadonlyArray<ToolCall>,
-    rules: GateRules = StrictGateRulesOn
-  ) {
-    const sink = yield* StrictEgressSink;
+  const runHost = Effect.fnUntraced(function* (bundleDir: string, calls: ReadonlyArray<ToolCall>) {
     const path = yield* Path.Path;
     const context = yield* loadPracticeKgBundleContext(bundleDir, path.join(path.dirname(bundleDir), "corpus"));
-    const telemetry = layerPracticeKgTelemetryFor(StrictGateConfig.make({ ...PracticeKgStrictGateConfig, rules })).pipe(
-      Layer.provide(Layer.mergeAll(layerInMemoryStrictSalt, leakResource))
-    );
-    const host = Layer.mergeAll(makePracticeKgHostServerLayer(context), Layer.effectDiscard(leakProbe)).pipe(
-      Layer.provide(telemetry),
-      Layer.provide(Layer.mergeAll(TestServices, Layer.succeed(StrictEgressSink, sink)))
-    );
+    const host = makePracticeKgHostLayer(context).pipe(Layer.provide(Layer.merge(TestServices, layerShapeOnlyStderr)));
     return yield* withStdioServer(host)((io) =>
       Effect.gen(function* () {
         const { rpc } = yield* connectStdio(io);
@@ -642,27 +632,14 @@ it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (i
     );
   });
 
-  const layerCanarySpool = (directory: string) =>
-    layerStrictSpoolSink.pipe(
-      Layer.provideMerge(
-        layerStrictSpool(StrictSpoolOptions.make({ directory, tier: "shape-only", maxBytes: 64 * 1024 * 1024 }))
-      ),
-      Layer.provide(layerDevMemoryStrictSpoolKey)
-    );
-
-  const withCanarySpool =
-    (directory: string) =>
-    <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-      effect.pipe(provideScopedLayer(layerCanarySpool(directory)));
-
-  describe("practice KG strict tier canary", () => {
+  describe("practice KG stdio canary", () => {
     it.layer(Layer.fresh(TestServices), { timeout: "3 minutes" })((it) => {
       it.effect(
-        "exports and prints no canary from any tool, in any encoding, on success or failure",
+        "prints no canary from any tool, in any encoding, on success or failure",
         Effect.fnUntraced(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
-          const root = yield* fs.makeTempDirectoryScoped({ prefix: `beep-strict-${canaries.root}-` });
+          const root = yield* fs.makeTempDirectoryScoped({ prefix: `beep-stdio-${canaries.root}-` });
           const healthyRoot = path.join(root, "healthy");
           const brokenRoot = path.join(root, "broken");
           yield* fs.makeDirectory(healthyRoot);
@@ -676,120 +653,23 @@ it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (i
             path.join(brokenBundle, "practice.duckdb")
           );
 
-          const spoolDir = path.join(root, "spool");
-
-          const { results, stderr, replay } = yield* Effect.all(
+          const { results, stderr } = yield* Effect.all(
             {
-              results: Effect.all(
-                [runStrictHost(healthyBundle, healthyCalls), runStrictHost(brokenBundle, brokenStoreCalls)],
-                { concurrency: 1 }
-              ),
-              stderr: TestConsole.errorLines,
-              replay: Effect.gen(function* () {
-                return yield* (yield* StrictSpool).replay;
+              results: Effect.all([runHost(healthyBundle, healthyCalls), runHost(brokenBundle, brokenStoreCalls)], {
+                concurrency: 1,
               }),
+              stderr: TestConsole.errorLines,
             },
             { concurrency: 1 }
-          ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), withCanarySpool(spoolDir));
-          const records = replay.records;
-
+          ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make));
           const forms = yield* canaryForms;
-
-          expect(
-            HashMap.size(replay.refused),
-            "Every held-back body reaches the encrypted spool and every sealed segment replays."
-          ).toBe(0);
-          const segments = yield* fs.readDirectory(spoolDir);
-          expect(A.length(segments)).toBeGreaterThan(0);
-          const atRest = yield* Effect.forEach(
-            segments,
-            (segment) =>
-              fs.readFile(path.join(spoolDir, segment)).pipe(Effect.map((bytes) => textDecoder.decode(bytes))),
-            { concurrency: 1 }
-          );
-          expect(countCanaries(A.join(atRest, "\n"), forms)).toBe(0);
-          const exported = A.join(
-            A.map(records, (record) => record.body),
-            "\n"
-          );
           const printedOnOwnConsole = A.join(A.filter(stderr, P.isString), "\n");
 
           expect(A.join(A.flatten(results), "")).toContain(canaries.bundle);
           expect(countCanaries(A.join(A.flatten(results), "\n"), forms)).toBeGreaterThan(0);
-          const spans = yield* Effect.forEach(
-            A.filter(records, (record) => record.signal === "traces"),
-            (record) => decodeExportedSpans(record.body),
-            { concurrency: 1 }
-          ).pipe(
-            Effect.map(
-              A.flatMap((body) =>
-                A.flatMap(body.resourceSpans, (resource) => A.flatMap(resource.scopeSpans, (scope) => scope.spans))
-              )
-            )
-          );
-          expect(A.sort(A.dedupe(A.map(spans, (span) => span.name)), Order.String)).toEqual(
-            A.sort(PracticeKgToolId.literals, Order.String)
-          );
-
-          const reasons = A.dedupe(
-            A.flatMap(spans, (span) =>
-              A.flatMap(span.attributes, (attribute) =>
-                attribute.key === PracticeKgFailureReasonKey ? [attribute.value.stringValue] : []
-              )
-            )
-          );
-          assertTrue(A.every(reasons, S.is(PracticeKgToolFailureReason)));
-          expect(reasons, "Failed calls expose only the handler span literal failure reason.").toEqual(
-            expect.arrayContaining(["invalid-input", "store-query-failed"])
-          );
-
-          expect(
-            countCanaries(exported, forms),
-            "Runtime-assembled canaries have distinct labels and eight-character prefixes; check raw, lowercase, URL, base64, JSON-escaped, prefix and unsalted SHA-256 forms. Production stdio tool success/failure paths run under strict telemetry with a test-visible sink; inspect common canary encodings in exports and stderr. The server scope closes before results return, triggering the final export."
-          ).toBe(0);
           expect(countCanaries(printedOnOwnConsole, forms)).toBe(0);
-
-          expect(Str.includes(`"${PracticeKgProcessRss.name}"`)(exported)).toBe(true);
-          expect(
-            A.filter(A.dedupe(R.values(hostNeedles)), (needle) => Str.includes(needle)(exported)),
-            "The pre-gate probe ran, but with every gate rule enabled none of its needles escaped."
-          ).toEqual([]);
         })
       );
     });
-  });
-
-  describe("practice KG strict tier mutation table", () => {
-    it.effect("has a host needle for every gate rule", () =>
-      Effect.sync(() => {
-        expect(A.sort(R.keys(hostNeedles), Order.String)).toEqual(A.sort(GateRule.literals, Order.String));
-      })
-    );
-
-    for (const rule of GateRule.literals) {
-      it.layer(Layer.mergeAll(TestServices, layerInMemoryEgressSink(4096)), { timeout: "3 minutes" })((it) => {
-        it.effect(
-          `exports the ${rule} needle when only the ${rule} rule is off`,
-          Effect.fnUntraced(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-strict-mutant-" });
-            const bundle = yield* copySmokeBundle(root);
-            yield* runStrictHost(bundle, [["kg_find", { query: canaries.query }]], {
-              ...StrictGateRulesOn,
-              [rule]: false,
-            }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make));
-            const records = yield* (yield* StrictEgressSink).records;
-            const exported = A.join(
-              A.map(records, (record) => record.body),
-              "\n"
-            );
-            expect(
-              Str.includes(hostNeedles[rule])(exported),
-              "Ordinary host errors are canned, SQL spans omit parameters and MCP strips arguments, so tool-only canaries cannot expose a disabled content rule. The test injects a pre-gate canary/linkage needle into span names, attributes, events, links, status, logs, OTEL resource attributes, metric names, labels and raw values under an external known trace and unaligned clock. Each rule has its own fresh sink; one rule off must export its typed needle while all-on exports none."
-            ).toBe(true);
-          })
-        );
-      });
-    }
   });
 });

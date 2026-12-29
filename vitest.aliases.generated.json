@@ -16,17 +16,11 @@
   "@beep/repo-configs/*": ["./packages/tooling/policy-pack/repo-configs/src/*"],
   "@beep/test-utils": ["./packages/tooling/test-kit/test-utils/src/index.ts"],
   "@beep/test-utils/*": ["./packages/tooling/test-kit/test-utils/src/*"],
-  "@beep/observability": [
-    "./packages/foundation/capability/observability/src/index.ts"
-  ],
   "@beep/chalk": ["./packages/foundation/capability/chalk/src/index.ts"],
   "@beep/chalk/*": ["./packages/foundation/capability/chalk/src/*"],
   "@beep/law-practice-domain": ["./packages/law-practice/domain/src/index.ts"],
   "@beep/identity/packages": [
     "./packages/foundation/modeling/identity/src/packages.ts"
-  ],
-  "@beep/observability/server": [
-    "./packages/foundation/capability/observability/src/server/index.ts"
   ],
   "@beep/shared-domain": ["./packages/shared/domain/src/index.ts"],
   "@beep/shared-domain/*": ["./packages/shared/domain/src/*"],
@@ -102,57 +96,6 @@
   ],
   "@beep/repo-cli/test/Quality": [
     "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
-  ],
-  "@beep/schema/Csp": [
-    "./packages/foundation/modeling/schema/src/Csp/index.ts"
-  ],
-  "@beep/schema/ExpectCt": [
-    "./packages/foundation/modeling/schema/src/ExpectCt/index.ts"
-  ],
-  "@beep/schema/ForceHttpsRedirect": [
-    "./packages/foundation/modeling/schema/src/ForceHttpsRedirect/index.ts"
-  ],
-  "@beep/schema/FrameGuard": [
-    "./packages/foundation/modeling/schema/src/FrameGuard/index.ts"
-  ],
-  "@beep/schema/HttpHeaders": [
-    "./packages/foundation/modeling/schema/src/HttpHeaders/index.ts"
-  ],
-  "@beep/schema/NoOpen": [
-    "./packages/foundation/modeling/schema/src/NoOpen/index.ts"
-  ],
-  "@beep/schema/NoSniff": [
-    "./packages/foundation/modeling/schema/src/NoSniff/index.ts"
-  ],
-  "@beep/schema/PermissionsPolicy": [
-    "./packages/foundation/modeling/schema/src/PermissionsPolicy/index.ts"
-  ],
-  "@beep/schema/PermittedCrossDomainPolicies": [
-    "./packages/foundation/modeling/schema/src/PermittedCrossDomainPolicies/index.ts"
-  ],
-  "@beep/schema/ReferrerPolicy": [
-    "./packages/foundation/modeling/schema/src/ReferrerPolicy/index.ts"
-  ],
-  "@beep/schema/SecureHeader": [
-    "./packages/foundation/modeling/schema/src/SecureHeader/index.ts"
-  ],
-  "@beep/schema/SecureHeaderError": [
-    "./packages/foundation/modeling/schema/src/SecureHeaderError/index.ts"
-  ],
-  "@beep/schema/SecureHeaderOptions": [
-    "./packages/foundation/modeling/schema/src/SecureHeaderOptions/index.ts"
-  ],
-  "@beep/schema/XssProtection": [
-    "./packages/foundation/modeling/schema/src/XssProtection/index.ts"
-  ],
-  "@beep/schema/CrossOriginEmbedderPolicy": [
-    "./packages/foundation/modeling/schema/src/CrossOriginEmbedderPolicy/index.ts"
-  ],
-  "@beep/schema/CrossOriginOpenerPolicy": [
-    "./packages/foundation/modeling/schema/src/CrossOriginOpenerPolicy/index.ts"
-  ],
-  "@beep/schema/CrossOriginResourcePolicy": [
-    "./packages/foundation/modeling/schema/src/CrossOriginResourcePolicy/index.ts"
   ],
   "@beep/schema/FilePath": [
     "./packages/foundation/modeling/schema/src/FilePath/index.ts"
@@ -329,9 +272,6 @@
   "@beep/test-utils/ConformanceLedger": [
     "./packages/tooling/test-kit/test-utils/src/ConformanceLedger/index.ts"
   ],
-  "@beep/observability/CauseRedaction": [
-    "./packages/foundation/capability/observability/src/CauseRedaction.ts"
-  ],
   "@beep/schema/SafeRemoteHost": [
     "./packages/foundation/modeling/schema/src/SafeRemoteHost.ts"
   ],
@@ -374,9 +314,6 @@
   "@beep/technical-drawing/*": [
     "./packages/foundation/capability/technical-drawing/src/*"
   ],
-  "@beep/observability/catalog": [
-    "./packages/foundation/capability/observability/src/catalog/index.ts"
-  ],
   "@beep/law-practice-domain/values/ReviewItem": [
     "./packages/law-practice/domain/src/values/ReviewItem/index.ts"
   ],
@@ -415,9 +352,6 @@
   ],
   "@beep/law-practice-use-cases/ReviewItemStore": [
     "./packages/law-practice/use-cases/src/ReviewItemStore/index.ts"
-  ],
-  "@beep/observability/strict": [
-    "./packages/foundation/capability/observability/src/strict/index.ts"
   ],
   "@beep/law-practice-server/PracticeKgHost": [
     "./packages/law-practice/server/src/PracticeKgHost/index.ts"
@@ -516,12 +450,6 @@
   ],
   "@beep/schema/IeeeNumber": [
     "./packages/foundation/modeling/schema/src/IeeeNumber.ts"
-  ],
-  "@beep/file-processing/SecretScrub": [
-    "./packages/foundation/capability/file-processing/src/SecretScrub/index.ts"
-  ],
-  "@beep/schema/CredentialPatternBank": [
-    "./packages/foundation/modeling/schema/src/CredentialPatternBank/index.ts"
   ],
   "@beep/repo-cli/commands/Holds": [
     "./packages/tooling/tool/cli/src/commands/Holds/index.ts"

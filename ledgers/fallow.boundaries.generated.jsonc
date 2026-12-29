@@ -1186,7 +1186,6 @@
         "from": "@beep/observability",
         "allow": [
           "@beep/identity",
-          "@beep/memfs",
           "@beep/observability",
           "@beep/schema",
           "@beep/test-runner",
@@ -1195,7 +1194,6 @@
         ],
         "allowTypeOnly": [
           "@beep/identity",
-          "@beep/memfs",
           "@beep/observability",
           "@beep/schema",
           "@beep/test-runner",
@@ -1299,7 +1297,6 @@
           "@beep/law-practice-server",
           "@beep/mcp-kit",
           "@beep/mcpb-kit",
-          "@beep/memfs",
           "@beep/observability",
           "@beep/pglite",
           "@beep/practice-kg-mcp",
@@ -1314,7 +1311,6 @@
           "@beep/law-practice-server",
           "@beep/mcp-kit",
           "@beep/mcpb-kit",
-          "@beep/memfs",
           "@beep/observability",
           "@beep/pglite",
           "@beep/practice-kg-mcp",
