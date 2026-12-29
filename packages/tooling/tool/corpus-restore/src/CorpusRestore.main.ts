@@ -10,16 +10,19 @@
  * @since 0.0.0
  */
 
-import { CliRuntime } from "@beep/cli-kit/CliRuntime";
 import { drainThenExit } from "@beep/repo-cli-kit/cli/ExitDrain";
 import { renderCliFailure } from "@beep/repo-cli-kit/cli/FailureRendering";
 import { streamConsole } from "@beep/repo-cli-kit/cli/Stdout";
+import * as Cause from "effect/Cause";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as P from "effect/Predicate";
 import * as Runtime from "effect/Runtime";
+import * as Str from "effect/String";
 import { corpusRestoreCommand } from "./CorpusRestore.command.ts";
+import { CorpusCommandError } from "./CorpusRestore.errors.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 
@@ -61,17 +64,23 @@ export const corpusRestoreMain = <E>({
   readonly argv: ReadonlyArray<string>;
   readonly platform: Layer.Layer<Command.Environment | Digest.Digest | SecureRandom.SecureRandom, E>;
 }): Effect.Effect<void, Error> =>
-  Effect.provideService(
-    CliRuntime.main(
-      platform.pipe(
-        Layer.build,
-        Effect.flatMap((context) => runCorpusRestore(argv).pipe(Effect.provide(context))),
-        Effect.scoped
-      ),
-      { platform: Layer.empty, usageExitCode: 1, render: renderCliFailure(argv) }
+  platform.pipe(
+    Layer.build,
+    Effect.flatMap((context) => Effect.provide(runCorpusRestore(argv), context)),
+    Effect.scoped,
+    Effect.tapCause((cause) =>
+      Effect.forEach(
+        renderCliFailure(argv)(Cause.squash(cause), { cause }),
+        (line) =>
+          Console.error(Str.replaceAll(Str.replaceAll(line, "##[", "##\u200b["), /^([\s\u0085]*)::/gm, "$1\u200b::")),
+        {
+          concurrency: 1,
+          discard: true,
+        }
+      )
     ),
-    Console.Console,
-    streamConsole
+    Effect.mapError((error) => (P.isError(error) ? error : CorpusCommandError.new(error, "Restore platform failed"))),
+    Effect.provideService(Console.Console, streamConsole)
   );
 
 /**

@@ -557,7 +557,6 @@
       "version": "0.0.3",
       "dependencies": {
         "@beep/identity": "workspace:^",
-        "@beep/package-json": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
         "effect": "catalog:",
@@ -733,25 +732,6 @@
         "bun-types": "catalog:",
       },
     },
-    "packages/foundation/modeling/lockfiles": {
-      "name": "@beep/lockfiles",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
-        "@beep/npm-spec": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "@beep/yaml": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
     "packages/foundation/modeling/markdown": {
       "name": "@beep/markdown",
       "version": "0.0.0",
@@ -771,44 +751,6 @@
         "bun-types": "catalog:",
         "commonmark": "catalog:",
         "vitest": "catalog:",
-      },
-    },
-    "packages/foundation/modeling/npm-spec": {
-      "name": "@beep/npm-spec",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/semver": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
-    "packages/foundation/modeling/package-json": {
-      "name": "@beep/package-json",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
-        "@beep/npm-spec": "workspace:^",
-        "@beep/semver": "workspace:^",
-        "@beep/spdx": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
-        "@beep/test-utils": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "@types/validate-npm-package-name": "catalog:",
-        "bun-types": "catalog:",
-        "validate-npm-package-name": "catalog:",
       },
     },
     "packages/foundation/modeling/schema": {
@@ -833,21 +775,6 @@
         "bun-types": "catalog:",
       },
     },
-    "packages/foundation/modeling/semver": {
-      "name": "@beep/semver",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
     "packages/foundation/modeling/skill-contract": {
       "name": "@beep/skill-contract",
       "version": "0.0.0",
@@ -861,21 +788,6 @@
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
-      },
-    },
-    "packages/foundation/modeling/spdx": {
-      "name": "@beep/spdx",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-        "spdx-expression-parse": "catalog:",
       },
     },
     "packages/foundation/modeling/text": {
@@ -1282,7 +1194,6 @@
         "@beep/glob": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/jsonc": "workspace:^",
-        "@beep/package-json": "workspace:^",
         "@beep/repo-utils": "workspace:^",
         "@beep/repo-workspaces": "workspace:^",
         "@beep/runtime-env": "workspace:^",
@@ -1373,7 +1284,6 @@
         "@beep/glob": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/markdown": "workspace:^",
-        "@beep/package-json": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
         "@beep/walker": "workspace:^",
@@ -1565,7 +1475,6 @@
         "@beep/m365": "workspace:^",
         "@beep/markdown": "workspace:^",
         "@beep/occt": "workspace:^",
-        "@beep/package-json": "workspace:^",
         "@beep/pdf-tools": "workspace:^",
         "@beep/repo-cli-kit": "workspace:^",
         "@beep/repo-configs": "workspace:^",
@@ -1576,7 +1485,6 @@
         "@beep/repo-workspaces": "workspace:^",
         "@beep/runtime-env": "workspace:^",
         "@beep/schema": "workspace:^",
-        "@beep/semver": "workspace:^",
         "@beep/skill-contract": "workspace:^",
         "@beep/technical-drawing": "workspace:^",
         "@beep/tsconfig": "workspace:^",
@@ -1624,7 +1532,6 @@
         "corpus-restore": "./src/bin.ts",
       },
       "dependencies": {
-        "@beep/cli-kit": "workspace:^",
         "@beep/file-processing": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/jsonl": "workspace:^",
@@ -1737,7 +1644,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/spdx-expression-parse": "4.0.0",
-    "@types/validate-npm-package-name": "4.0.2",
     "@typescript/native": "npm:typescript@7.1.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
@@ -1793,7 +1699,6 @@
     "type-fest": "^6.0.3",
     "typescript": "7.1.2",
     "universal-github-app-jwt": "^2.2.2",
-    "validate-npm-package-name": "8.0.0",
     "vite": "^8.4.6",
     "vitest": "5.1.2",
     "yaml": "^2.9.1",
@@ -1937,8 +1842,6 @@
 
     "@beep/lint-rules": ["@beep/lint-rules@workspace:packages/tooling/policy-pack/lint-rules"],
 
-    "@beep/lockfiles": ["@beep/lockfiles@workspace:packages/foundation/modeling/lockfiles"],
-
     "@beep/m365": ["@beep/m365@workspace:packages/drivers/m365"],
 
     "@beep/m365-mcp": ["@beep/m365-mcp@workspace:packages/drivers/m365-mcp"],
@@ -1951,15 +1854,11 @@
 
     "@beep/memfs": ["@beep/memfs@workspace:packages/tooling/test-kit/memfs"],
 
-    "@beep/npm-spec": ["@beep/npm-spec@workspace:packages/foundation/modeling/npm-spec"],
-
     "@beep/observability": ["@beep/observability@workspace:packages/foundation/capability/observability"],
 
     "@beep/occt": ["@beep/occt@workspace:packages/drivers/occt"],
 
     "@beep/oip-web": ["@beep/oip-web@workspace:apps/oip-web"],
-
-    "@beep/package-json": ["@beep/package-json@workspace:packages/foundation/modeling/package-json"],
 
     "@beep/pdf-tools": ["@beep/pdf-tools@workspace:packages/drivers/pdf-tools"],
 
@@ -1993,13 +1892,9 @@
 
     "@beep/schema": ["@beep/schema@workspace:packages/foundation/modeling/schema"],
 
-    "@beep/semver": ["@beep/semver@workspace:packages/foundation/modeling/semver"],
-
     "@beep/shared-domain": ["@beep/shared-domain@workspace:packages/shared/domain"],
 
     "@beep/skill-contract": ["@beep/skill-contract@workspace:packages/foundation/modeling/skill-contract"],
-
-    "@beep/spdx": ["@beep/spdx@workspace:packages/foundation/modeling/spdx"],
 
     "@beep/sqlite": ["@beep/sqlite@workspace:packages/drivers/sqlite"],
 
@@ -2742,8 +2637,6 @@
     "@types/trusted-types": ["@types/trusted-types@2.0.7", "", {}, "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw=="],
 
     "@types/unist": ["@types/unist@3.0.3", "", {}, "sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q=="],
-
-    "@types/validate-npm-package-name": ["@types/validate-npm-package-name@4.0.2", "", {}, "sha512-lrpDziQipxCEeK5kWxvljWYhUvOiB2A9izZd9B2AFarYAkqZshb4lPbRs7zKEic6eGtH8V/2qJW+dPp9OtF6bw=="],
 
     "@types/whatwg-mimetype": ["@types/whatwg-mimetype@3.0.2", "", {}, "sha512-c2AKvDT8ToxLIOUlN51gTiHXflsfIFisS4pO7pDPoKouJCESkhZnEy623gwP9laCy5lnLDAw1vAzu2vM2YLOrA=="],
 
@@ -3628,8 +3521,6 @@
     "use-sync-external-store": ["use-sync-external-store@1.7.0", "", { "peerDependencies": { "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0" } }, "sha512-6L+EeigHMQhdaIPNIFUKwfWJSwWFQ8gJbJ2DLOs5sDIegTwR9fRxvnM3uciHKjIZhFz+KAv2emhWMRvDmMcY8A=="],
 
     "util-deprecate": ["util-deprecate@1.0.2", "", {}, "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw=="],
-
-    "validate-npm-package-name": ["validate-npm-package-name@8.0.0", "", {}, "sha512-SCv6OOV6Xj2/3cXy3dGmADluJTNcL3o7hZAglNPTe+WYuEuvxgJzxPrSDLZhF+CwyQOubqgecjMmTJGMVLWjYQ=="],
 
     "vfile": ["vfile@6.0.3", "", { "dependencies": { "@types/unist": "^3.0.0", "vfile-message": "^4.0.0" } }, "sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q=="],
 

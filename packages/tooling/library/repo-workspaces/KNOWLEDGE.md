@@ -44,10 +44,7 @@ enumerator fails typed.
 ## WorkspacePackage
 
 A `Schema.Class` carrying a located workspace member.
-It keeps a tolerant manifest projection rather than embedding
-`@beep/package-json`'s strict `Package` model, because that model
-requires a valid name and a parseable semver version: one member with a
-non-semver version would otherwise fail discovery for the whole repository.
+Discovery accepts version text from each member, including non-semver versions.
 The as-read manifest record is captured at discovery, so a consumer needing
 a field outside the typed slice reads it without a second file read or a
 strict decode that can fail on odd manifests.

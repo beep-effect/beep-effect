@@ -21,7 +21,7 @@ import * as S from "effect/Schema";
 import { oncePerKey, routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts";
-import type { LenientManifest } from "@beep/package-json/LenientManifest";
+import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
 import type * as FileSystem from "effect/FileSystem";
 
 const $I = $RepoCliId.create("commands/Quality/internal/CoverageScope");
@@ -181,18 +181,15 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/law-practice-use-cases": 11.9,
   "@beep/libpff": 5.1,
   "@beep/lint-rules": 44.7,
-  "@beep/lockfiles": 12.1,
   "@beep/m365": 3.1,
   "@beep/m365-mcp": 3.8,
   "@beep/markdown": 124.8,
   "@beep/mcp-kit": 2.8,
   "@beep/mcpb-kit": 2.8,
   "@beep/memfs": 4.2,
-  "@beep/npm-spec": 4.1,
   "@beep/observability": 9,
   "@beep/occt": 15.2,
   "@beep/oip-web": 5.6,
-  "@beep/package-json": 6.9,
   "@beep/pdf-tools": 2.5,
   "@beep/pglite": 4.5,
   "@beep/practice-kg-mcp": 19.1,
@@ -205,9 +202,7 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/runtime-env": 4.8,
   "@beep/sanity": 2.4,
   "@beep/schema": 5.1,
-  "@beep/semver": 5.7,
   "@beep/shared-domain": 4.1,
-  "@beep/spdx": 2.1,
   "@beep/technical-drawing": 18,
   "@beep/test-runner": 1.5,
   "@beep/test-utils": 49.2,
@@ -280,7 +275,7 @@ const PACKAGE_JSON_DEPENDENCY_BUCKETS = [
 ] as const;
 
 const workspaceDependencyNames = (
-  packageJson: LenientManifest,
+  packageJson: RepoManifest,
   workspaceNames: MutableHashSet.MutableHashSet<string>
 ): ReadonlyArray<string> =>
   pipe(

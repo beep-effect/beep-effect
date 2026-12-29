@@ -11,7 +11,6 @@
  * @since 0.0.0
  */
 import { $ObservabilityId } from "@beep/identity/packages";
-import { ScopedPackageName } from "@beep/package-json/PackageName";
 import * as S from "effect/Schema";
 
 const $I = $ObservabilityId.create("catalog/Catalog.names");
@@ -263,11 +262,7 @@ export type AttributeKeyName = typeof AttributeKeyName.Type;
  *
  * **Details**
  *
- * Validated by `@beep/package-json` `ScopedPackageName`, the npm naming rules
- * for scoped names, including the 214-character limit. Its brand is
- * `ScopedPackageName`, so values decoded by `@beep/package-json` are catalog
- * owner names without re-validation, and a malformed owner fails with the
- * generic pattern message of that schema.
+ * A scoped name has at most 214 characters and keeps the ScopedPackageName brand.
  *
  * **Example** (Check package names)
  *
@@ -282,7 +277,9 @@ export type AttributeKeyName = typeof AttributeKeyName.Type;
  * @category identifiers
  * @since 0.0.0
  */
-export const PackageName = ScopedPackageName.pipe(
+export const PackageName = S.String.pipe(
+  S.check(S.isPattern(/^@[a-z0-9-][a-z0-9._-]*\/[a-z0-9-][a-z0-9._-]*$/u), S.isMaxLength(214)),
+  S.brand("ScopedPackageName"),
   $I.annoteSchema("PackageName", {
     description: "Scoped package name that owns a catalog entry.",
   })

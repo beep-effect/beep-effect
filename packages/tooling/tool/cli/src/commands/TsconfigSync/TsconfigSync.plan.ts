@@ -8,7 +8,7 @@
 import { Jsonc } from "@beep/jsonc/Jsonc";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
-import { collectTsConfigPaths, DomainError, decodePackageJsonEffect, topologicalSort } from "@beep/repo-utils";
+import { collectTsConfigPaths, DomainError, topologicalSort } from "@beep/repo-utils";
 import { renderBiomeJson } from "@beep/repo-utils/schemas/BiomeJson";
 import {
   buildCanonicalAliasTargets,
@@ -51,6 +51,9 @@ import {
 } from "./TsconfigSync.schemas.ts";
 
 const decodeJsonEffect = S.decodeEffect(S.fromJsonString(S.Unknown));
+const decodePackageExports = S.decodeUnknownEffect(
+  S.Struct({ exports: S.optionalKey(S.Union([S.String, S.Array(S.Json), S.Record(S.String, S.Json), S.Null])) })
+);
 const decodeRootAliasTarget = S.decodeUnknownEffect(RootAliasTarget);
 
 const decodeJsonObjectJson = S.decodeEffect(S.fromJsonString(JsonObject));
@@ -174,7 +177,7 @@ const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
       Effect.mapError(DomainError.newCause(`Failed to parse JSON in "${packageJsonPath}"`)),
       Effect.flatMap(
         Effect.fnUntraced(function* (parsed) {
-          return yield* decodePackageJsonEffect(parsed).pipe(
+          return yield* decodePackageExports(parsed).pipe(
             Effect.mapError(DomainError.newCause(`Failed to decode package.json at "${packageJsonPath}"`))
           );
         })
