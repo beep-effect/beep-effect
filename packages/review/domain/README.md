@@ -1,7 +1,45 @@
 # @beep/review-domain
 
-This workspace qualifies the pinned Alchemy engines before moving Review
-decisions out of the practice service. It exports no runtime API yet.
+The [Review model](src/Review.model.ts) hosts one [ReviewBatch](src/ReviewBatch/ReviewBatch.aggregate.ts)
+per sitting. RecordVerdict assigns an item revision. LockBatch copies the most
+recent judgment and adds a lock time. A tie goes to the later append. The
+revision comes from the highest revision for that item in the sitting, even
+when that row has an older timestamp. The host supplies times and must
+validate historical facts before importing them.
+
+Use [reconcileBatch](src/ReviewBatch/ReviewBatch.transition.ts) on the complete
+sitting in append order. Preserve duplicate judgments and original revisions.
+Stop on the first inconsistent fact, including a repeated lock. The returned
+ordinal starts at one within that sitting. Keep the original file positions
+for diagnostics and for ordering judgments across sittings.
+
+[Batch tests](test/ReviewBatch.test.ts) exercise these decisions in memory. The
+practice service still owns writes. The proof fixture below tests a smaller
+model and does not establish the full model’s invariants.
+
+The model uses integer UTC epoch milliseconds within the JavaScript date
+range. Convert legacy UTC values at the host boundary. The bounded search
+exercises the five outcomes reachable from an empty sitting in three commands.
+The two RevisionExhausted paths require a larger history. Tests import the
+largest safe revision and check both refusals and subsequent writes to another item.
+
+The lock proof runs on ReviewBatch itself. Alchemy treats nextRevision and
+advance as pure, schema-preserving functions of revision data. Neither receives
+the batch lock or closing state. Under those assumptions the lock invariant
+and transition hold independently of list length. The proof does not establish
+revision arithmetic. Exploration executes both helpers directly, and a separate
+test checks updates at every position in a 128-item history. Without abstraction
+the pinned prover checks revision lists only through two entries.
+
+The [revision fixture](test/fixtures/RevisionStep.aggregate.ts) calls both production
+helpers directly with one arbitrary prior counter. It proves that replay keeps
+the larger revision for a matching item, preserves an unrelated counter and
+appends the new item. Allocation starts at one for a different item, increments
+a matching revision and refuses to increment the largest safe integer. This
+proof covers one step with one prior counter. Longer lists rely on the
+separate history tests.
+
+## Engine qualification
 
 Run `bun run beep:test` here. The [batch fixture](test/fixtures/Batch.aggregate.ts)
 tracks whether a verdict exists and whether the batch has been locked. A lock
