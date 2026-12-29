@@ -93,47 +93,33 @@ const emptySecureHeaders: Array<SecureHeader> = [];
  */
 export const DEFAULT_BEEP_SECURE_HEADERS: ReadonlyArray<SecureHeader> = defaultBeepSecureHeaders;
 
-/**
- * **Example** (Limit headers to one route)
- *
- * ```ts
- * import { SecureHeadersConfigValue } from "@/next/security"
- * const value = SecureHeadersConfigValue.make({ source: "/api/:path*" })
- * console.log(value)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class SecureHeadersConfigValue extends S.Opaque<SecureHeadersConfigValue, { readonly brand: unique symbol }>()(
-  S.Struct({
-    source: S.String.pipe(
-      S.withConstructorDefault(Effect.succeed(defaultHeaderSource)),
-      S.annotateKey({
-        description: "Next.js route source receiving the secure headers.",
-      }),
-      S.withDecodingDefaultTypeKey(Effect.succeed(defaultHeaderSource))
-    ),
-    headers: HeaderList.pipe(
-      S.withConstructorDefault(Effect.succeed(defaultBeepSecureHeaders)),
-      S.annotateKey({
-        description: "Replacement secure header list.",
-      }),
-      S.withDecodingDefaultTypeKey(Effect.succeed(defaultBeepSecureHeaders))
-    ),
-    additionalHeaders: HeaderList.pipe(
-      S.withConstructorDefault(Effect.succeed(emptySecureHeaders)),
-      S.annotateKey({
-        description: "Additional secure headers merged with the repo default list.",
-      }),
-      S.withDecodingDefaultTypeKey(Effect.succeed(emptySecureHeaders))
-    ),
-  }).pipe(
-    $I.annoteSchema("SecureHeadersConfigValue", {
-      description: "Object form of shared secure-header configuration for the repo Next.js preset.",
-    })
-  )
-) {}
+const SecureHeadersConfigValue = S.Struct({
+  source: S.String.pipe(
+    S.withConstructorDefault(Effect.succeed(defaultHeaderSource)),
+    S.annotateKey({
+      description: "Next.js route source receiving the secure headers.",
+    }),
+    S.withDecodingDefaultTypeKey(Effect.succeed(defaultHeaderSource))
+  ),
+  headers: HeaderList.pipe(
+    S.withConstructorDefault(Effect.succeed(defaultBeepSecureHeaders)),
+    S.annotateKey({
+      description: "Replacement secure header list.",
+    }),
+    S.withDecodingDefaultTypeKey(Effect.succeed(defaultBeepSecureHeaders))
+  ),
+  additionalHeaders: HeaderList.pipe(
+    S.withConstructorDefault(Effect.succeed(emptySecureHeaders)),
+    S.annotateKey({
+      description: "Additional secure headers merged with the repo default list.",
+    }),
+    S.withDecodingDefaultTypeKey(Effect.succeed(emptySecureHeaders))
+  ),
+}).pipe(
+  $I.annoteSchema("SecureHeadersConfigValue", {
+    description: "Object form of shared secure-header configuration for the repo Next.js preset.",
+  })
+);
 
 /**
  * **Details**

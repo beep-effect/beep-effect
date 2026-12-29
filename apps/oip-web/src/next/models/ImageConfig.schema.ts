@@ -27,75 +27,47 @@ const ImageQuality = S.Int.check(S.isBetween({ minimum: 1, maximum: 100 })).pipe
   })
 );
 
-/**
- * **Example** (Match local images)
- *
- * ```ts
- * import { LocalPattern } from "@/next/models/ImageConfig.schema"
- * const value = LocalPattern.make({ pathname: "/images/*" })
- * console.log(value)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class LocalPattern extends S.Opaque<LocalPattern, { readonly brand: unique symbol }>()(
-  S.Struct({
-    pathname: S.optionalKey(S.String).annotateKey({
-      description:
-        "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
-    }),
-    search: S.optionalKey(S.String).annotateKey({
-      description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
-    }),
-  }).pipe(
-    $I.annoteSchema("LocalPattern", {
-      description: "Next.js local image matching pattern.",
+const LocalPattern = S.Struct({
+  pathname: S.optionalKey(S.String).annotateKey({
+    description:
+      "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
+  }),
+  search: S.optionalKey(S.String).annotateKey({
+    description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
+  }),
+}).pipe(
+  $I.annoteSchema("LocalPattern", {
+    description: "Next.js local image matching pattern.",
+  })
+);
+
+const RemotePattern = S.Struct({
+  protocol: S.optionalKey(
+    LiteralKit(["http", "https"]).annotateKey({
+      description: "Must be `http` or `https`.",
     })
-  )
-) {}
+  ),
+  hostname: S.String.annotateKey({
+    description:
+      "Can be literal or wildcard.\nSingle `*` matches a single subdomain.\nDouble `**` matches any number of subdomains.",
+  }),
+  port: S.optionalKey(S.String).annotateKey({
+    description: "Can be literal port such as `8080` or empty string\nmeaning no port.",
+  }),
 
-/**
- * **Example** (Match remote images)
- *
- * ```ts
- * import { RemotePattern } from "@/next/models/ImageConfig.schema"
- * const value = RemotePattern.make({ protocol: "https", hostname: "*.example.com" })
- * console.log(value)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class RemotePattern extends S.Opaque<RemotePattern, { readonly brand: unique symbol }>()(
-  S.Struct({
-    protocol: S.optionalKey(
-      LiteralKit(["http", "https"]).annotateKey({
-        description: "Must be `http` or `https`.",
-      })
-    ),
-    hostname: S.String.annotateKey({
-      description:
-        "Can be literal or wildcard.\nSingle `*` matches a single subdomain.\nDouble `**` matches any number of subdomains.",
-    }),
-    port: S.optionalKey(S.String).annotateKey({
-      description: "Can be literal port such as `8080` or empty string\nmeaning no port.",
-    }),
+  pathname: S.optionalKey(S.String).annotateKey({
+    description:
+      "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
+  }),
 
-    pathname: S.optionalKey(S.String).annotateKey({
-      description:
-        "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
-    }),
-
-    search: S.optionalKey(S.String).annotateKey({
-      description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
-    }),
-  }).pipe(
-    $I.annoteSchema("RemotePattern", {
-      description: "Next.js remote image matching pattern.",
-    })
-  )
-) {}
+  search: S.optionalKey(S.String).annotateKey({
+    description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
+  }),
+}).pipe(
+  $I.annoteSchema("RemotePattern", {
+    description: "Next.js remote image matching pattern.",
+  })
+);
 
 const ImageFormat = LiteralKit(["image/avif", "image/webp"]).pipe(
   $I.annoteSchema("ImageFormat", {
