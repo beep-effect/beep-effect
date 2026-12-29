@@ -519,7 +519,7 @@ const requestBody = (news: EnvVarProps, value: Redacted.Redacted<string>) =>
 
 // decision: edits-never-send-key-or-type
 const editFields = (news: EnvVarProps, body: typeof EnvVarRequestBody.Encoded, existing: EnvVarAttributes) => ({
-  value: body.value,
+  value: Redacted.make(body.value),
   ...O.getSomesStruct({
     target: sameTargets(existing.targets, body.target) ? O.none<Array<string>>() : O.some(A.copy(body.target)),
     gitBranch:

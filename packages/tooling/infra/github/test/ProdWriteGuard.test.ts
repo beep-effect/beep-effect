@@ -39,6 +39,9 @@ const convergeByName = ["GitHub.Repository", "GitHub.Environment", "GitHub.Varia
 
 const failureText = <A, E>(exit: Exit.Exit<A, E>) => Exit.match(exit, { onSuccess: () => "", onFailure: Cause.pretty })
 
+const rulesetCalls = (fake: FakeRepository) =>
+  A.filter(fake.calls, (call) => Str.startsWith("/repos/beep-effect/beep-effect/rulesets")(call.path))
+
 const writeCensus = (fake: FakeRepository) =>
   A.reduce(fake.writes(), R.empty<string, number>(), (census, call) => {
     const key = `${call.method} ${Str.replace(/\/(labels|environments)\/[^/]+$/u, "/$1/:name")(call.path)}`
@@ -48,9 +51,11 @@ const writeCensus = (fake: FakeRepository) =>
 const scenario = (
   name: string,
   body: (stack: TypedScratch, fake: FakeRepository) => Effect.Effect<void, DeployError>,
-  afterCapture: (fake: FakeRepository) => void = () => undefined
+  afterCapture: (fake: FakeRepository) => void = () => undefined,
+  beforeCapture: (fake: FakeRepository) => void = () => undefined
 ) => {
   const fake = FakeRepository.fromCensus()
+  beforeCapture(fake)
   const capture = atRegistration(decodeLiveRuleset(fake.ruleset(MAIN)))
   const providers = prodGitHubProviders(productionCreateAllowList, capture).pipe(
     Layer.provideMerge(fakeProviders(fake))
@@ -95,13 +100,40 @@ scenario("deploying over the live objects converges by name: no POST, no DELETE,
     expect(writeCensus(fake)).toEqual({
       "PATCH /repos/beep-effect/beep-effect": 1,
       "PUT /repos/beep-effect/beep-effect/topics": 1,
-      [`PUT /repos/beep-effect/beep-effect/rulesets/${MAIN}`]: 1,
       "PUT /repos/beep-effect/beep-effect/environments/:name": 5,
       "PATCH /repos/beep-effect/beep-effect/labels/:name": 26
     })
     expect(fake.rulesets.pipe(MutableHashMap.keys, A.fromIterable, A.sort(Order.Number))).toEqual([MAIN, 26_917_133])
     expect(MutableHashMap.size(fake.labels)).toBe(26)
   })
+)
+
+scenario(
+  "a main ruleset that drifted before the capture is written back once through the prod guard",
+  (stack, fake) =>
+    Effect.gen(function* () {
+      yield* stack.deploy(production)
+      const path = `/repos/beep-effect/beep-effect/rulesets/${MAIN}`
+      expect(
+        A.filter(rulesetCalls(fake), (call) => call.method !== "GET"),
+        "the capture equals the live ruleset, so the guard lets one PUT restore the declared enforcement"
+      ).toEqual([expect.objectContaining({ method: "PUT", path })])
+      expect(fake.ruleset(MAIN).enforcement).toBe("active")
+    }),
+  () => undefined,
+  (fake) => MutableHashMap.set(fake.rulesets, MAIN, { ...fake.ruleset(MAIN), enforcement: "evaluate" })
+)
+
+scenario(
+  "a main ruleset changed live after the capture is refused by the write guard, and no ruleset write is sent",
+  (stack, fake) =>
+    Effect.gen(function* () {
+      const deployed = yield* Effect.exit(stack.deploy(production))
+      expect(failureText(deployed)).toContain("RulesetChangedSinceCapture")
+      expect(A.filter(rulesetCalls(fake), (call) => call.method !== "GET")).toEqual([])
+      expect(fake.ruleset(MAIN).enforcement).toBe("evaluate")
+    }),
+  (fake) => MutableHashMap.set(fake.rulesets, MAIN, { ...fake.ruleset(MAIN), enforcement: "evaluate" })
 )
 
 scenario(

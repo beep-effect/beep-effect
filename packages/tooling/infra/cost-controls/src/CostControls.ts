@@ -10,6 +10,7 @@
 
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as Redacted from "effect/Redacted"
 
 import * as AWS from "@alchemy.run/aws"
 import * as Alchemy from "alchemy"
@@ -86,7 +87,7 @@ const pulumiBudgetCostTypes = {
 }
 
 const budgetNotifications = (recipients: ReadonlyArray<string>) => {
-  const subscribers = A.map(recipients, (address) => ({ subscriptionType: "EMAIL", address }))
+  const subscribers = A.map(recipients, (address) => ({ subscriptionType: "EMAIL", address: Redacted.make(address) }))
   return [
     ...A.map([50, 80, 100], (threshold) => ({
       notificationType: "ACTUAL",

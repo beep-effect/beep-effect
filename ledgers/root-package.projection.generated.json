@@ -46,11 +46,33 @@
     "sharp": "catalog:",
     "fast-uri": "3.1.9",
     "happy-dom": "21.0.4",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@alchemy.run/acme": "file:vendor/alchemy/alchemy.run-acme-a9196b9.tgz",
+    "@alchemy.run/aws": "file:vendor/alchemy/alchemy.run-aws-a9196b9.tgz",
+    "@alchemy.run/cloudflare": "file:vendor/alchemy/alchemy.run-cloudflare-a9196b9.tgz",
+    "@alchemy.run/cloudflare-runtime": "file:vendor/alchemy/alchemy.run-cloudflare-runtime-a9196b9.tgz",
+    "@alchemy.run/docker": "file:vendor/alchemy/alchemy.run-docker-a9196b9.tgz",
+    "@alchemy.run/github": "file:vendor/alchemy/alchemy.run-github-a9196b9.tgz",
+    "@alchemy.run/kubernetes": "file:vendor/alchemy/alchemy.run-kubernetes-a9196b9.tgz",
+    "@alchemy.run/node-utils": "file:vendor/alchemy/alchemy.run-node-utils-a9196b9.tgz",
+    "@alchemy.run/sql": "file:vendor/alchemy/alchemy.run-sql-a9196b9.tgz",
+    "@alchemy.run/test": "file:vendor/alchemy/alchemy.run-test-a9196b9.tgz",
+    "@distilled.cloud/acme": "file:vendor/alchemy/distilled.cloud-acme-a9196b9.tgz",
+    "@distilled.cloud/anthropic": "file:vendor/alchemy/distilled.cloud-anthropic-a9196b9.tgz",
+    "@distilled.cloud/aws": "file:vendor/alchemy/distilled.cloud-aws-a9196b9.tgz",
+    "@distilled.cloud/aws4signer": "file:vendor/alchemy/distilled.cloud-aws4signer-a9196b9.tgz",
+    "@distilled.cloud/cloudflare": "file:vendor/alchemy/distilled.cloud-cloudflare-a9196b9.tgz",
+    "@distilled.cloud/core": "file:vendor/alchemy/distilled.cloud-core-a9196b9.tgz",
+    "@distilled.cloud/github": "file:vendor/alchemy/distilled.cloud-github-a9196b9.tgz",
+    "@distilled.cloud/iceberg": "file:vendor/alchemy/distilled.cloud-iceberg-a9196b9.tgz",
+    "@distilled.cloud/s3": "file:vendor/alchemy/distilled.cloud-s3-a9196b9.tgz",
+    "@distilled.cloud/upload": "file:vendor/alchemy/distilled.cloud-upload-a9196b9.tgz",
+    "@distilled.cloud/vercel": "file:vendor/alchemy/distilled.cloud-vercel-a9196b9.tgz",
+    "alchemy": "file:vendor/alchemy/alchemy-a9196b9.tgz"
   },
   "packageManager": "bun@1.5.0",
   "patchedDependencies": {
-    "@alchemy.run/aws@2.0.0-beta.88": "patches/@alchemy.run%2Faws@2.0.0-beta.88.patch"
+    "@alchemy.run/aws@vendor/alchemy/alchemy.run-aws-a9196b9.tgz": "patches/alchemy-aws-role-delete-keeps-boundary.patch"
   },
   "private": true,
   "repository": {

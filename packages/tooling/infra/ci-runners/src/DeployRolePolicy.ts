@@ -611,7 +611,7 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
   {
     Sid: "StateFormat",
     Effect: "Allow",
-    Action: ["s3:GetObject"],
+    Action: ["s3:GetObject", "s3:PutObject"],
     Resource: [`arn:aws:s3:::alchemy-state-${account}-${region}-an/__alchemy_store__.json`]
   },
   {

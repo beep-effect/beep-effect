@@ -737,6 +737,9 @@
   "@beep/shared-domain/values/ClaimLifecycle/index": [
     "./packages/shared/domain/src/values/ClaimLifecycle/index.ts"
   ],
+  "@beep/repo-cli/commands/Vendor": [
+    "./packages/tooling/tool/cli/src/commands/Vendor/index.ts"
+  ],
   "@beep/ui/components/Button": [
     "./packages/foundation/ui-system/ui/src/components/Button.component.tsx"
   ],

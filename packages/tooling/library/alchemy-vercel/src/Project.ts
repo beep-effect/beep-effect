@@ -431,7 +431,8 @@ const toLink = Match.type<projects.GetProjectResponseLink>().pipe(
     }),
     vercel: (link) => ({ type: link.type, repo: "", productionBranch: link.productionBranch }),
     v0: (link) => ({ type: link.type, repo: "", productionBranch: link.productionBranch }),
-    "cursor-origin": (link) => ({ type: link.type, repo: "", productionBranch: link.productionBranch })
+    "cursor-origin": (link) => ({ type: link.type, repo: "", productionBranch: link.productionBranch }),
+    entire: (link) => ({ type: link.type, repo: "", productionBranch: link.productionBranch })
   })
 )
 

@@ -1,6 +1,11 @@
 import { describe, expect } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { constant, flow } from "effect/Function"
 import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
 import { Unowned, adopt } from "alchemy/AdoptPolicy"
 
@@ -25,6 +30,19 @@ const webProps = (name: string) =>
     nodeVersion: "22.x",
     autoExposeSystemEnvs: true
   }) as const
+
+const Mismatch = S.Struct({ projectId: S.String, declared: S.String, linked: S.String })
+const MismatchFailure = S.TaggedStruct("ProjectRepositoryMismatch", Mismatch.fields)
+
+const mismatchOf = <Out, Err>(exit: Exit.Exit<Out, Err>) =>
+  Exit.match(exit, {
+    onSuccess: constant(O.none<typeof Mismatch.Type>()),
+    onFailure: flow(
+      Cause.squash,
+      S.decodeUnknownOption(MismatchFailure),
+      O.map(({ projectId, declared, linked }) => ({ projectId, declared, linked }))
+    )
+  })
 
 describe("Vercel.Project", () => {
   test.provider("creates, updates and deletes a project", (scratch) =>
@@ -139,6 +157,56 @@ describe("Vercel.Project", () => {
         stack.deploy(Vercel.Project("Web", webProps("vt-project-provider")).pipe(adopt(true)))
       )
       expect(failureTag(refused)).toEqual(O.some("ProjectRepositoryMismatch"))
+      yield* stack.destroy()
+    })
+  )
+
+  A.forEach(["github-limited", "github-custom-host"], (type) =>
+    test.provider(`adopts a project linked through ${type} as its GitHub repository`, (scratch) =>
+      Effect.gen(function* () {
+        const stack = typed(scratch)
+        yield* stack.destroy()
+        const seeded = FakeVercel.seedProject(`vt-project-${type}`, "acme/oip", type)
+        const adopted = yield* stack.deploy(Vercel.Project("Web", webProps(`vt-project-${type}`)).pipe(adopt(true)))
+        expect(adopted.projectId).toBe(seeded.id)
+        expect(adopted.link).toEqual({ type, repo: "acme/oip", productionBranch: "main" })
+        yield* stack.destroy()
+      })
+    )
+  )
+
+  A.forEach(
+    [
+      { type: "bitbucket", linked: "bitbucket:acme/oip" },
+      { type: "vercel", linked: "vercel:" },
+      { type: "v0", linked: "v0:" },
+      { type: "cursor-origin", linked: "cursor-origin:" },
+      { type: "entire", linked: "entire:" }
+    ],
+    ({ type, linked }) =>
+      test.provider(`refuses to adopt a project linked through ${type}`, (scratch) =>
+        Effect.gen(function* () {
+          const stack = typed(scratch)
+          yield* stack.destroy()
+          const seeded = FakeVercel.seedProject(`vt-project-${type}`, "acme/oip", type)
+          const refused = yield* Effect.exit(
+            stack.deploy(Vercel.Project("Web", webProps(`vt-project-${type}`)).pipe(adopt(true)))
+          )
+          expect(mismatchOf(refused)).toEqual(O.some({ projectId: seeded.id, declared: "github:acme/oip", linked }))
+          yield* stack.destroy()
+        })
+      )
+  )
+
+  test.provider("refuses to adopt a project with no linked repository", (scratch) =>
+    Effect.gen(function* () {
+      const stack = typed(scratch)
+      yield* stack.destroy()
+      const seeded = FakeVercel.seedProject("vt-project-unlinked")
+      const refused = yield* Effect.exit(
+        stack.deploy(Vercel.Project("Web", webProps("vt-project-unlinked")).pipe(adopt(true)))
+      )
+      expect(mismatchOf(refused)).toEqual(O.some({ projectId: seeded.id, declared: "github:acme/oip", linked: "" }))
       yield* stack.destroy()
     })
   )

@@ -1,6 +1,14 @@
 import type { RcFile } from "syncpack"
 
-const heldDependencies = ["@distilled.cloud/**", "@electric-sql/pglite", "@oxlint/plugins", "fallow", "oxlint"]
+const heldDependencies = [
+  "@alchemy.run/**",
+  "@distilled.cloud/**",
+  "@electric-sql/pglite",
+  "@oxlint/plugins",
+  "alchemy",
+  "fallow",
+  "oxlint"
+]
 
 /**
  * Repo syncpack configuration.
@@ -70,6 +78,12 @@ const config = {
         ]
       : [],
   versionGroups: [
+    {
+      label: "Root overrides to kept archive files (bun run beep vendor alchemy check owns them)",
+      dependencyTypes: ["overrides"],
+      specifierTypes: ["file"],
+      isIgnored: true
+    },
     {
       label: "Private workspace root is intentionally unversioned",
       dependencies: ["@beep/root"],

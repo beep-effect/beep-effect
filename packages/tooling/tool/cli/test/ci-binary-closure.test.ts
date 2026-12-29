@@ -28,7 +28,7 @@ const platform = Layer.mergeAll(FsUtilsLive.pipe(Layer.provideMerge(NodeTestLaye
 
 const CI_BINARY = "packages/tooling/tool/cli/src/commands/Ci/CiBinary.ts"
 // bun.lock names a patch by path only, so the patch content is a closure input of its own.
-const PATCH_FILE = "patches/@alchemy.run%2Faws@2.0.0-beta.88.patch"
+const PATCH_FILE = "patches/alchemy-aws-role-delete-keeps-boundary.patch"
 const PATTERNS_JSON = "packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json"
 
 // The live tree with some files' content replaced (an edit) or created (a new file).
