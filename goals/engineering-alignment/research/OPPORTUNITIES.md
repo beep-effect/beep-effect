@@ -70,3 +70,12 @@ The pre-commit spelling check read part of the Domain archive digest as
 a word. Preserve the digest verbatim. Match the generated archive cell
 and its 16 hexadecimal digits together so the same text in prose still
 gets checked.
+
+## 2026-12-29 · A lock receipt can hide an unfinished projection
+
+A cold Review read after a judgment and a terminal lock returned an open
+item and an empty latest index. The log already contained both facts.
+The projection subscribes only to judgments. Waiting for the lock did
+not establish that it had processed the previous judgment. The host now
+waits on the last judgment in each batch. Keep the single-stream cold
+rebuild case in the journal tests. A prior query can mask the race.

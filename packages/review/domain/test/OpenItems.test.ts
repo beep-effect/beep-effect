@@ -23,7 +23,7 @@ import { PositionedVerdict, VerdictRows } from "@beep/review-domain/ReviewBatch/
 class ReviewApi extends Domain.Api("ReviewApi", {
   model: Review,
   commands: ["RecordVerdict", "LockBatch"],
-  queries: ["OpenItems"],
+  queries: ["OpenItems", "LatestByItem"],
   streams: [],
   views: []
 }) {}
@@ -52,6 +52,11 @@ it.layer(ReviewMemory)("Review reads", (it) => {
       const lock = yield* api.LockBatch({ batchId: "A", lockedAt: 300 })
       const afterLock = yield* api.OpenItems({ items }, { atLeast: { stream: lock.stream, version: lock.version } })
       expect(afterLock).toEqual(items)
+      const latest = yield* api.LatestByItem(
+        {},
+        { atLeast: A.map([tie, lock], ({ stream, version }) => ({ stream, version })) }
+      )
+      expect(HashMap.get(latest, "x")).toMatchObject(O.some({ judgment: judgment("B", 100, "withdrawn"), revision: 1 }))
       const wrong = yield* api.RecordVerdict({ judgment: judgment("B", 200, "wrong") })
       const afterWrong = yield* api.OpenItems({ items }, { atLeast: { stream: wrong.stream, version: wrong.version } })
       expect(afterWrong).toEqual(closed)

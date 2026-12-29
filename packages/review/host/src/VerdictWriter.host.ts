@@ -108,13 +108,19 @@ const replayAction = Effect.fn("ReviewHost.replayAction")(function* (
   return outcome
 })
 
+const readHead = Effect.fn("ReviewHost.readHead")(function* (sql: SqlClient.SqlClient) {
+  const [head] = yield* sql`SELECT owner,attempts,position FROM review_writer WHERE id=1`
+  if (!isHead(head)) return yield* damaged()
+  return head
+})
+
 const restore = Effect.fn("ReviewHost.restore")(function* (
   sql: SqlClient.SqlClient,
   input: { readonly source: unknown; readonly bytes: Uint8Array },
-  seal: boolean
+  mode: "Read" | "Open" | "Seal"
 ) {
   const imported = yield* replayVerdictImport(input)
-  const head = yield* claim(sql, imported.length, seal)
+  const head = yield* mode === "Read" ? readHead(sql) : claim(sql, imported.length, mode === "Seal")
   const rows = yield* sql`SELECT attempt,action,request,outcome FROM review_actions ORDER BY attempt`
   if (rows.length !== head.attempts) return yield* damaged()
   const events = A.empty<typeof ReviewBatchEvent.Type>()
@@ -123,7 +129,7 @@ const restore = Effect.fn("ReviewHost.restore")(function* (
     if (outcome._tag === "Accepted") events.push(outcome.event)
   }
   if (imported.length + events.length !== head.position) return yield* damaged()
-  return { head, events }
+  return { head, imported, events }
 })
 
 const decide = Effect.fn("ReviewHost.decide")(function* (command: typeof Command.Type, position: number) {
@@ -186,7 +192,7 @@ export const openVerdictWriter = Effect.fn("ReviewHost.openVerdictWriter")(funct
   const sql = (yield* SqlClient.SqlClient).withoutTransforms()
   yield* outside(sql)
   const model = yield* Layer.build(ReviewMemory)
-  const { head } = yield* sql.withTransaction(Effect.provide(restore(sql, input, false), model))
+  const { head } = yield* sql.withTransaction(Effect.provide(restore(sql, input, "Open"), model))
   const active = yield* Ref.make(true)
   const permit = yield* Semaphore.make(1)
   const close = Ref.set(active, false)
@@ -239,11 +245,33 @@ export const sealVerdictJournal = Effect.fn("ReviewHost.sealVerdictJournal")(fun
       const model = yield* Layer.build(ReviewMemory)
       return yield* sql.withTransaction(
         Effect.gen(function* () {
-          const { events } = yield* Effect.provide(restore(sql, { source: input.source, bytes }, true), model)
+          const { events } = yield* Effect.provide(restore(sql, { source: input.source, bytes }, "Seal"), model)
           const suffix = yield* Effect.forEach(events, encodeLegacyVerdict, { concurrency: 1 })
           return Bytes.concat([bytes, new TextEncoder().encode(Line.frame(suffix))])
         })
       )
     })
   )
+})
+
+/** Rebuild the committed log in a fresh model without acquiring the writer.
+ *
+ * **Example** (Load a snapshot for an offline comparison)
+ *
+ * ```ts
+ * import { replayVerdictJournal } from "@beep/review-host/VerdictWriter.host"
+ *
+ * const replay = (source: unknown, bytes: Uint8Array) => replayVerdictJournal({source, bytes})
+ * ```
+ *
+ * @category migration
+ */
+export const replayVerdictJournal = Effect.fn("ReviewHost.replayVerdictJournal")(function* (input: {
+  readonly source: unknown
+  readonly bytes: Uint8Array
+}) {
+  const sql = (yield* SqlClient.SqlClient).withoutTransforms()
+  yield* outside(sql)
+  const { imported, events } = yield* sql.withTransaction(restore(sql, input, "Read"))
+  return A.appendAll(imported, events)
 })

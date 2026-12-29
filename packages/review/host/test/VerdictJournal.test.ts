@@ -2,6 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
+import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Path from "effect/Path"
@@ -11,7 +12,7 @@ import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
 
 import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
-import { openVerdictWriter, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
+import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 
 const first = '{"batchId":"A","itemId":"x","verdict":"right","revision":7,"recordedAt":200}'
 const second = '{"batchId":"B","itemId":"x","verdict":"withdrawn","revision":1,"recordedAt":200}'
@@ -29,7 +30,22 @@ const setup = Effect.fn("test.setup")(function* (filename = ":memory:", input = 
     )
   const open = openVerdictWriter({ source, bytes: input }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
   const seal = sealVerdictJournal({ source, bytes: input }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-  return { sql, resume, open, seal }
+  const read = readVerdictSnapshot({
+    source,
+    bytes: input,
+    items: [
+      { itemId: "x", kind: "drawing" },
+      { itemId: "q", kind: "question" }
+    ]
+  }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+  return { sql, resume, open, seal, read }
+})
+
+const journalFile = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "review-host-" })
+  return path.join(dir, "history.sqlite")
 })
 
 const journal = it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))
@@ -64,10 +80,7 @@ journal("SQLite journal recovery", (it) => {
   )
   it.effect("opens a fresh connection and model for each file-backed checkpoint", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const path = yield* Path.Path
-      const dir = yield* fs.makeTempDirectoryScoped({ prefix: "review-host-" })
-      const filename = path.join(dir, "history.sqlite")
+      const filename = yield* journalFile
       for (const committed of [2, 3, 3]) {
         const result = yield* Effect.scoped(Effect.flatMap(setup(filename), ({ resume }) => resume(2)))
         expect(result).toEqual({ committed, total: 3 })
@@ -264,6 +277,72 @@ journal("legacy rollback", (it) => {
       expect(restart).toMatchObject({ reason: "Fenced" })
       const repeated = yield* seal
       expect(repeated).toEqual(output)
+    })
+  )
+})
+
+journal("offline read parity", (it) => {
+  it.effect("waits for the last projected judgment when a lock ends the only stream", () =>
+    Effect.gen(function* () {
+      const filename = yield* journalFile
+      const connect = setup(filename, new TextEncoder().encode(`${first}\n`))
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const { resume, open } = yield* connect
+          yield* resume(1)
+          const writer = yield* open
+          yield* writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 500 }))
+        })
+      )
+      const reopen = Effect.scoped(Effect.flatMap(connect, ({ read }) => read))
+      const snapshot = yield* reopen
+      expect(snapshot.batches).toMatchObject([{ batchId: "A", judgmentReceipt: { version: 1 } }])
+      expect(snapshot.open).toEqual([])
+      expect(HashMap.get(snapshot.latest, "x")).toMatchObject(O.some({ revision: 7 }))
+      yield* Effect.scoped(Effect.flatMap(connect, ({ seal }) => seal))
+      const sealed = yield* reopen
+      expect(sealed).toEqual(snapshot)
+      yield* Effect.scoped(Effect.flatMap(connect, ({ sql }) => sql`UPDATE review_actions SET outcome='{}'`))
+      const damaged = yield* Effect.flip(reopen)
+      expect(damaged).toMatchObject({ reason: "Damaged" })
+    })
+  )
+  it.effect("waits for tied judgments across batches without changing ownership or promoting locks", () =>
+    Effect.gen(function* () {
+      const { resume, open, read, seal } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      const before = yield* read
+      expect(before.log).toHaveLength(3)
+      expect(before.open).toEqual([])
+      expect(HashMap.get(before.latest, "x")).toMatchObject(O.some({ judgment: { batchId: "A" }, revision: 7 }))
+      const judgment = Judgment.make({
+        itemId: "x",
+        batchId: "B",
+        recordedAt: 200,
+        verdict: "withdrawn",
+        note: O.none()
+      })
+      yield* writer.send("withdraw", RecordVerdict.make({ judgment }))
+      const after = yield* read
+      expect(after.open).toEqual([{ itemId: "x", kind: "drawing" }])
+      expect(HashMap.get(after.latest, "x")).toMatchObject(O.some({ judgment, revision: 2 }))
+      const lock = LockBatch.make({ batchId: "A", lockedAt: 500 })
+      yield* writer.send("lock", lock)
+      yield* writer.send("retry-lock", lock)
+      const closed = yield* read
+      expect(closed.open).toEqual(after.open)
+      expect(closed.latest).toEqual(after.latest)
+      expect(closed.log).toHaveLength(5)
+      expect(closed.batches).toContainEqual(
+        expect.objectContaining({
+          batchId: "A",
+          state: expect.objectContaining({ lockedAt: O.some(500), revisions: [{ itemId: "x", revision: 8 }] })
+        })
+      )
+      yield* seal
+      const sealed = yield* read
+      expect(sealed).toEqual(closed)
     })
   )
 })
