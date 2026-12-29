@@ -1,4 +1,5 @@
 import * as A from "effect/Array"
+import * as Bytes from "effect/Bytes"
 import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 import * as R from "effect/Result"
@@ -97,4 +98,66 @@ export const inspectVerdictSnapshot = Effect.fn("ReviewFiles.inspectVerdictSnaps
     onNone: () => Snapshot.cases.InvalidUtf8.make({ source }),
     onSome: (text) => inspectText(source, text)
   })
+})
+
+const History = S.Struct({
+  source: Source,
+  committed: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+  entries: S.Array(S.Struct({ ordinal: S.Int.check(S.isGreaterThan(0)), row: VerdictRow }))
+})
+const sameRows = S.toEquivalence(S.Array(VerdictRow))
+const encodeVerdict = S.encodeEffect(S.fromJsonString(VerdictRow))
+const Export = S.TaggedUnion({
+  InvalidBackup: {},
+  IncompleteHistory: {},
+  PrefixMismatch: {},
+  Prepared: { bytes: S.Uint8Array }
+})
+
+/**
+ * Prepare legacy JSONL from a frozen backup and a quiesced global verdict history.
+ *
+ * **Details**
+ *
+ * The committed count comes from the writer at quiescence. Ordinals start at one,
+ * count verdicts rather than blank lines and continue across batch boundaries.
+ * Original bytes are retained and only subsequent facts are encoded.
+ *
+ * **Gotchas**
+ *
+ * The caller must reopen the candidate with the legacy reader and compare its
+ * answers before permitting a writer. This operation never writes a file.
+ *
+ * **Example** (Prepare an empty history)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import { inspectVerdictSnapshot, prepareVerdictExport } from "./VerdictSnapshot.ts"
+ *
+ * const candidate = Effect.gen(function* () {
+ *   const bytes = new Uint8Array()
+ *   const { source } = yield* inspectVerdictSnapshot("synthetic", bytes)
+ *   return yield* prepareVerdictExport("synthetic", bytes, { source, committed: 0, entries: [] })
+ * })
+ * ```
+ *
+ * @category migration
+ */
+export const prepareVerdictExport = Effect.fn("ReviewFiles.prepareVerdictExport")(function* (
+  identity: string,
+  backup: Uint8Array,
+  history: typeof History.Type
+) {
+  const frozen = new Uint8Array(backup)
+  const entries = A.map(history.entries, ({ ordinal, row }) => ({ ordinal, row }))
+  if (entries.length !== history.committed || !A.every(entries, (entry, index) => entry.ordinal === index + 1)) {
+    return Export.cases.IncompleteHistory.make({})
+  }
+  const snapshot = yield* inspectVerdictSnapshot(identity, frozen, O.some(history.source))
+  if (snapshot._tag !== "Decoded") return Export.cases.InvalidBackup.make({})
+  const prefix = A.flatMap(snapshot.frames, (frame) => (frame._tag === "Verdict" ? [frame.row] : []))
+  const rows = A.map(entries, (entry) => entry.row)
+  if (!sameRows(prefix, A.take(rows, prefix.length))) return Export.cases.PrefixMismatch.make({})
+  const suffix = yield* Effect.forEach(A.drop(rows, prefix.length), (row) => encodeVerdict(row), { concurrency: 1 })
+  return Export.cases.Prepared.make({ bytes: Bytes.concat([frozen, new TextEncoder().encode(Line.frame(suffix))]) })
 })
