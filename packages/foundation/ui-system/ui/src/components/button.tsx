@@ -4,7 +4,6 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-// fallow-ignore-next-line code-duplication -- jsdoc-carrier migration rewrote only comment carriers, so the audit attributes this pre-existing twin as introduced; button and ui/button share the CVA variant tables. Owner: @beep/ui. Exit: delete one button module once consumers import a single variant table.
 "use client"
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import type { VariantProps } from "class-variance-authority"

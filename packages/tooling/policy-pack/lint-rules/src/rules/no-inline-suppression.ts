@@ -3,10 +3,11 @@ import * as O from "effect/Option"
 
 import { defineRule } from "@oxlint/plugins"
 
-const silences = /^\s*(?:[*/]+\s*)?(?:(?:oxlint|eslint)-disable\b|@ts-(?:ignore|nocheck|expect-error)\b)/imu
+const silences =
+  /^\s*(?:[*/]+\s*)?(?:fallow-ignore\b|(?:oxlint|eslint)-disable\b|@ts-(?:ignore|nocheck|expect-error)\b)/imu
 
 /**
- * Refuse inline lint and TypeScript suppressions in owned code.
+ * Refuse inline lint, Fallow, coverage and TypeScript suppressions in owned code.
  *
  * **Example** (Locate the suppression rule)
  *

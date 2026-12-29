@@ -95,7 +95,6 @@ export const ReviewStatus = ReviewStatusBase.pipe(
  * @since 0.0.0
  */
 
-// fallow-ignore-next-line unused-type -- the schema-annotation policy requires the type companion although only the ReviewStatus value is consumed. Owner: @beep/oip-web. Exit: remove when the policy stops requiring a type alias per schema value or a consumer imports the type.
 export type ReviewStatus = typeof ReviewStatus.Type
 
 /**
@@ -344,7 +343,6 @@ export class NavItem extends S.Opaque<NavItem, { readonly brand: unique symbol }
  * @category models
  * @since 0.0.0
  */
-// fallow-ignore-next-line unused-export -- nested public content schema is consumed through HeroContent rather than imported directly. Owner: @beep/oip-web. Exit: remove when a consumer imports HeroClip or the hero clip stops being a public contract.
 export class HeroClip extends S.Opaque<HeroClip, { readonly brand: unique symbol }>()(
   S.Struct({
     poster: SiteAsset,

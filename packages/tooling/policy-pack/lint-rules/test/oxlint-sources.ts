@@ -1226,6 +1226,8 @@ export const OXLINT_SOURCES: {
   },
   "no-inline-suppression": {
     invalid: [
+      { count: 1, source: lines("// fallow-ignore-file unused-file", "export const x = 1") },
+      { count: 1, source: lines("// fallow-ignore-next-line complexity -- reason", "function run() {}") },
       { count: 1, source: lines("/* istanbul ignore file */", "export const x = 1") },
       { count: 1, source: lines("/** v8 ignore next @preserve */", "export const x = 1") },
       { count: 1, source: lines("/* c8 ignore if */", "if (flag) run()") },
@@ -1245,6 +1247,7 @@ export const OXLINT_SOURCES: {
       { count: 1, source: lines("export const x = 1 // oxlint-disable-line no-console") }
     ],
     valid: [
+      { count: 0, source: lines('const example = "// fallow-ignore-file unused-file"') },
       { count: 0, source: lines('const example = "// @ts-ignore"') },
       { count: 0, source: lines('const sample = "/* istanbul ignore next */"') },
       { count: 0, source: lines("// v8 ignore nextValue", "run()") },

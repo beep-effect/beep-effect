@@ -206,7 +206,6 @@ const AppKind = LiteralKit(VALID_APP_KINDS).pipe(
 )
 const decodeUnknownAppKind = S.decodeUnknownEffect(AppKind)
 type AppKind = typeof AppKind.Type
-const isAppKind = S.is(AppKind)
 const decodeAppKindEffect = (input: unknown) =>
   decodeUnknownAppKind(input).pipe(
     Effect.mapError(
@@ -222,7 +221,6 @@ const PackageFamily = LiteralKit(VALID_FAMILIES).pipe(
 )
 const decodeUnknownPackageFamily = S.decodeUnknownEffect(PackageFamily)
 type PackageFamily = typeof PackageFamily.Type
-const isPackageFamily = S.is(PackageFamily)
 const decodePackageFamilyEffect = (input: unknown) =>
   decodeUnknownPackageFamily(input).pipe(
     Effect.mapError(
@@ -239,7 +237,6 @@ const FoundationKind = LiteralKit(VALID_FOUNDATION_KINDS).pipe(
 const decodeUnknownFoundationKind = S.decodeUnknownEffect(FoundationKind)
 
 type FoundationKind = typeof FoundationKind.Type
-const isFoundationKind = S.is(FoundationKind)
 const decodeFoundationKindEffect = (input: unknown) =>
   decodeUnknownFoundationKind(input).pipe(
     Effect.mapError(
@@ -256,7 +253,6 @@ const ToolingKind = LiteralKit(VALID_TOOLING_KINDS).pipe(
 )
 const decodeUnknownToolingKind = S.decodeUnknownEffect(ToolingKind)
 type ToolingKind = typeof ToolingKind.Type
-const isToolingKind = S.is(ToolingKind)
 const decodeToolingKindEffect = (input: unknown) =>
   decodeUnknownToolingKind(input).pipe(
     Effect.mapError(
@@ -740,6 +736,325 @@ const refreshBunLockfile = Effect.fn("CreatePackage.refreshBunLockfile")(functio
   }
 })
 
+const resolvePackageType = Effect.fn("CreatePackage.resolvePackageType")(function* (
+  type: string,
+  appKindOption: string
+) {
+  if (!isPackageType(type)) {
+    return yield* DomainError.make({
+      message: `Invalid package type "${type}". Must be one of: ${A.join(VALID_TYPES, ", ")}`
+    })
+  }
+  const packageType = type
+
+  if (!packageTypeEquivalence(packageType, "app") && Str.isNonEmpty(appKindOption)) {
+    return yield* DomainError.make({
+      message: `--app-kind is only valid with --type app.`
+    })
+  }
+
+  if (packageTypeEquivalence(packageType, "app") && Str.isEmpty(appKindOption)) {
+    return yield* DomainError.make({
+      message: `--type app requires --app-kind nextjs, vite, service, or runtime-proof. Use --app-kind runtime-proof for package-like proof harnesses.`
+    })
+  }
+
+  const appKind: O.Option<AppKind> = Str.isNonEmpty(appKindOption)
+    ? yield* Effect.asSome(decodeAppKindEffect(appKindOption))
+    : O.none()
+  return { packageType, appKind }
+})
+
+const resolvePackageFamily = Effect.fn("CreatePackage.resolvePackageFamily")(function* (
+  packageType: PackageType,
+  familyOption: string,
+  kindOption: string
+) {
+  const requestedPackageFamily = Str.isNonEmpty(familyOption)
+    ? yield* Effect.asSome(decodePackageFamilyEffect(familyOption))
+    : O.none()
+
+  if (packageTypeEquivalence(packageType, "app") && O.isSome(requestedPackageFamily)) {
+    return yield* DomainError.make({
+      message: `--family is only valid for package scaffolds; --type app uses --app-kind and defaults to apps/.`
+    })
+  }
+
+  if (Str.isEmpty(kindOption)) return requestedPackageFamily
+  if (O.isNone(requestedPackageFamily)) {
+    return yield* DomainError.make({
+      message: `Package kind "${kindOption}" requires --family foundation or --family tooling.`
+    })
+  }
+  const family = requestedPackageFamily.value
+  if (PackageFamily.is.drivers(family) || PackageFamily.is.ecosystem(family)) {
+    return yield* DomainError.make({
+      message: `${Str.capitalize(family)} packages are a flat family and do not accept --kind.`
+    })
+  }
+  return requestedPackageFamily
+})
+
+const resolvePackageLayout = Effect.fn("CreatePackage.resolvePackageLayout")(function* (
+  packageType: PackageType,
+  requestedPackageFamily: O.Option<PackageFamily>,
+  kindOption: string,
+  parentDirOverride: string
+) {
+  const foundationKind = O.exists(requestedPackageFamily, PackageFamily.is.foundation)
+    ? yield* Effect.asSome(decodeFoundationKindEffect(kindOption))
+    : O.none<FoundationKind>()
+  const explicitToolingKind = O.exists(requestedPackageFamily, PackageFamily.is.tooling)
+    ? yield* Effect.asSome(decodeToolingKindEffect(kindOption))
+    : O.none<ToolingKind>()
+  const inferableToolingPackageType = pipe(
+    packageType,
+    O.liftPredicate(
+      (type) =>
+        O.isNone(requestedPackageFamily) && Str.isEmpty(parentDirOverride) && !packageTypeEquivalence(type, "app")
+    )
+  )
+  const inferredToolingKind = pipe(
+    [
+      pipe(inferableToolingPackageType, O.filter(PackageType.is.tool), O.as("tool" as const)),
+      pipe(inferableToolingPackageType, O.as("library" as const))
+    ] satisfies ReadonlyArray<O.Option<ToolingKind>>,
+    O.firstSomeOf
+  )
+  const toolingKind = pipe(
+    [explicitToolingKind, inferredToolingKind] satisfies ReadonlyArray<O.Option<ToolingKind>>,
+    O.firstSomeOf
+  )
+  const packageFamily = pipe(
+    [requestedPackageFamily, pipe(inferredToolingKind, O.as("tooling" as const))] satisfies ReadonlyArray<
+      O.Option<PackageFamily>
+    >,
+    O.firstSomeOf
+  )
+  const packageKind: O.Option<PackageKind> = pipe(
+    [foundationKind, toolingKind] satisfies ReadonlyArray<O.Option<PackageKind>>,
+    O.firstSomeOf
+  )
+  return { foundationKind, toolingKind, packageFamily, packageKind }
+})
+
+const resolveDirectory = Effect.fn("CreatePackage.resolveDirectory")(function* (
+  name: string,
+  packageFamily: O.Option<PackageFamily>,
+  packageType: PackageType,
+  kindOption: string,
+  dirNameOverride: string
+) {
+  if (!S.is(PackageName)(name)) {
+    return yield* DomainError.make({
+      message: `Invalid package name "${name}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`
+    })
+  }
+
+  const slice = yield* resolveSlice(packageFamily, name, packageType, kindOption, dirNameOverride)
+  const dirName = O.match(slice, {
+    onSome: ({ layer }) => layer,
+    onNone: () => (Str.isNonEmpty(dirNameOverride) ? dirNameOverride : name)
+  })
+  if (Str.isNonEmpty(dirNameOverride) && !S.is(PackageName)(dirName)) {
+    return yield* DomainError.make({
+      message: `Invalid dir name "${dirName}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`
+    })
+  }
+
+  return { slice, dirName }
+})
+
+const resolvePackageTarget = Effect.fn("CreatePackage.resolvePackageTarget")(function* (
+  name: string,
+  packageType: PackageType,
+  familyOption: string,
+  kindOption: string,
+  parentDirOverride: string,
+  dirNameOverride: string
+) {
+  const requestedPackageFamily = yield* resolvePackageFamily(packageType, familyOption, kindOption)
+  const { foundationKind, toolingKind, packageFamily, packageKind } = yield* resolvePackageLayout(
+    packageType,
+    requestedPackageFamily,
+    kindOption,
+    parentDirOverride
+  )
+
+  const { slice, dirName } = yield* resolveDirectory(name, packageFamily, packageType, kindOption, dirNameOverride)
+  if (O.isSome(requestedPackageFamily) && Str.isNonEmpty(parentDirOverride)) {
+    const kindHint = O.isSome(packageKind) ? ` --kind ${packageKind.value}` : ""
+    return yield* DomainError.make({
+      message: `${requestedPackageFamily.value} package paths are derived from --family ${requestedPackageFamily.value}${kindHint}; omit --parent-dir.`
+    })
+  }
+
+  const defaultParentDir = pipe(
+    [
+      O.map(slice, ({ context }) => `packages/${context}`),
+      pipe(
+        foundationKind,
+        O.map((kind) => `packages/foundation/${kind}`)
+      ),
+      pipe(
+        toolingKind,
+        O.map((kind) => `packages/tooling/${kind}`)
+      ),
+      pipe(requestedPackageFamily, O.filter(PackageFamily.is.drivers), O.as("packages/drivers")),
+      pipe(requestedPackageFamily, O.filter(PackageFamily.is.ecosystem), O.as("packages/ecosystem")),
+      pipe(packageType, O.liftPredicate(PackageType.is.app), O.as("apps"))
+    ] satisfies ReadonlyArray<O.Option<string>>,
+    O.firstSomeOf,
+    O.getOrElse(() => "packages/tooling/library")
+  )
+  const parentDir = Str.isNonEmpty(parentDirOverride) ? parentDirOverride : defaultParentDir
+  if (!S.is(ParentDir)(parentDir)) {
+    return yield* DomainError.make({
+      message: `Invalid parent dir "${parentDir}". Use a repo-relative path like "packages/tooling/library", "apps", or "packages/shared".`
+    })
+  }
+  const packagePath = `${parentDir}/${dirName}`
+  yield* ContextLayout.check(packagePath, `@beep/${name}`, O.getOrUndefined(slice))
+  return { slice, packageFamily, packageKind, dirName, parentDir, packagePath }
+})
+
+type PackageTarget = Effect.Success<ReturnType<typeof resolvePackageTarget>>
+
+const resolveManifestMetadata = Effect.fn("CreatePackage.resolveManifestMetadata")(function* (
+  repoRoot: string,
+  { slice, packageFamily, packageKind }: PackageTarget
+) {
+  const packageMetadata: O.Option<ScaffoldMetadata> = O.orElse(slice, () =>
+    O.map(packageFamily, (family) => BeepPackageMetadata.make({ family, ...O.getSomesStruct({ kind: packageKind }) }))
+  )
+  const ecosystemMetadata = ecosystemOnly(packageMetadata)
+  let ecosystemEffectPeerVersion = O.none<string>()
+  if (O.isSome(ecosystemMetadata)) {
+    const { packageJson: rootPackageJson } = yield* readRootPackageJsonDocument(repoRoot)
+    ecosystemEffectPeerVersion = pipe(O.fromUndefinedOr(rootPackageJson.catalog), O.flatMap(R.get("effect")))
+    if (O.isNone(ecosystemEffectPeerVersion)) {
+      return yield* DomainError.make({
+        message: `Root package.json catalog must define an exact effect version before creating an ecosystem package.`
+      })
+    }
+  }
+  return { packageMetadata, ecosystemEffectPeerVersion }
+})
+
+type Scaffold = {
+  readonly name: string
+  readonly type: PackageType
+  readonly appKind: O.Option<AppKind>
+  readonly target: PackageTarget
+  readonly repoRoot: string
+  readonly identityPackagesFilePath: string
+  readonly outputDir: string
+  readonly retiredNameReused: boolean
+  readonly skipLockfile: boolean
+}
+
+const previewPackage = Effect.fn("CreatePackage.previewPackage")(function* ({
+  name,
+  type,
+  appKind,
+  target,
+  repoRoot,
+  identityPackagesFilePath,
+  outputDir,
+  retiredNameReused,
+  skipLockfile
+}: Scaffold) {
+  const { packagePath, packageFamily, packageKind, dirName } = target
+  const workspaceEntryNeeded = yield* rootWorkspaceEntryNeeded(repoRoot, packagePath)
+  const identityLine = yield* Effect.map(
+    identityPackageRegistrationNeeded(repoRoot, identityPackagesFilePath, name),
+    (missing) =>
+      missing ? `Register "${name}" and export ${toIdentityAccessorName(name)}` : "SKIP (already registered)"
+  )
+
+  yield* Console.log(`[dry-run] Would create package @beep/${name} (type: ${type})`)
+  if (O.isSome(appKind)) {
+    yield* Console.log(`[dry-run] App kind: ${appKind.value}`)
+  }
+  if (O.isSome(packageFamily)) {
+    yield* Console.log(`[dry-run] Family: ${packageFamily.value}`)
+  }
+  if (O.isSome(packageKind)) {
+    yield* Console.log(`[dry-run] Kind: ${packageKind.value}`)
+  }
+  if (dirName !== name) {
+    yield* Console.log(`[dry-run] Directory name: ${dirName} (overridden from package name "${name}")`)
+  }
+
+  yield* printLines([
+    ...(retiredNameReused ? [`[dry-run] Retired name: reusing "@beep/${name}" (--reuse-retired-name)`] : []),
+    `[dry-run] Directory: ${outputDir}`,
+    `[dry-run] Files:`,
+    ...A.map(filesFor(appKind), (file) => `  - ${file}`),
+    `[dry-run] Root bootstrap updates:`,
+    `  - package.json workspaces: ${workspaceEntryNeeded ? `Add "${packagePath}"` : "SKIP (already covered by an existing workspace entry)"}`,
+    `  - ${identityPackagesFilePath}: ${identityLine}`,
+    `[dry-run] Derived repo configs: shared sync runs after scaffolding to update tsconfig references, aliases and syncpack`,
+    `[dry-run] Lockfile: ${skipLockfile ? "SKIP (--skip-lockfile)" : "bun install --lockfile-only"}`
+  ])
+})
+
+const registerPackage = Effect.fn("CreatePackage.registerPackage")(function* ({
+  repoRoot,
+  target: { packagePath },
+  identityPackagesFilePath,
+  name,
+  retiredNameReused,
+  skipLockfile,
+  outputDir,
+  appKind
+}: Scaffold) {
+  const path = yield* Path.Path
+  const workspaceUpdated = yield* ensureRootWorkspaceEntry(repoRoot, packagePath)
+  const identityUpdated = yield* ensureIdentityPackageRegistration(identityPackagesFilePath, name)
+  const syncResult = yield* syncTsconfigAtRoot(
+    repoRoot,
+    TsconfigSyncRunOptionsSync.make({
+      mode: "sync"
+    })
+  )
+  const retiredNameCleared = retiredNameReused
+    ? yield* RetiredNameRegistry.removeRetiredPackageName(repoRoot, `@beep/${name}`)
+    : false
+  const lockfileRefreshed = !skipLockfile
+  if (lockfileRefreshed) {
+    yield* refreshBunLockfile(repoRoot)
+  }
+
+  yield* printLines([
+    `Created package @beep/${name} at ${outputDir}`,
+    `Files created:`,
+    ...A.map(filesFor(appKind), (file) => `  - ${file}`)
+  ])
+  yield* Console.log(`\nRepo registration and config sync:`)
+  if (workspaceUpdated) {
+    yield* Console.log(`  - package.json: added workspace "${packagePath}"`)
+  }
+  if (retiredNameCleared) {
+    yield* Console.log(`  - ${RETIRED_REGISTRY_PATH}: removed the retired entry for "@beep/${name}"`)
+  }
+  if (identityUpdated) {
+    yield* Console.log(`  - ${identityPackagesFilePath}: registered "${name}" as ${toIdentityAccessorName(name)}`)
+  }
+  if (lockfileRefreshed) {
+    yield* Console.log(`  - bun.lock: refreshed via "bun install --lockfile-only"`)
+  }
+  if (skipLockfile) {
+    yield* Console.log(`  - bun.lock: SKIP (--skip-lockfile)`)
+  }
+  yield* printLines(
+    A.map(
+      syncResult.changes,
+      (change) => `  - ${path.relative(repoRoot, change.filePath)} [${change.section}] ${change.summary}`
+    )
+  )
+})
+
 /**
  * CLI command that scaffolds a new package with templates, a Schema-validated
  * `package.json`, root workspace registration, identity registration, and shared repo config synchronization.
@@ -821,7 +1136,6 @@ export const createPackageCommand = Command.make(
       Flag.withDescription("Skip the default bun.lock refresh after package creation")
     )
   },
-  // fallow-ignore-next-line complexity -- legacy scaffold handler keeps flag validation and file planning in one transaction (cognitive 92). Owner: @beep/repo-cli. Exit: remove when create-package moves to the operation-plan executor.
   Effect.fn(function* (config) {
     const {
       name,
@@ -837,180 +1151,16 @@ export const createPackageCommand = Command.make(
       skipLockfile
     } = config
 
-    if (!isPackageType(type)) {
-      return yield* DomainError.make({
-        message: `Invalid package type "${type}". Must be one of: ${A.join(VALID_TYPES, ", ")}`
-      })
-    }
-    const packageType = type
-
-    if (!packageTypeEquivalence(packageType, "app") && Str.isNonEmpty(appKindOption)) {
-      return yield* DomainError.make({
-        message: `--app-kind is only valid with --type app.`
-      })
-    }
-
-    if (packageTypeEquivalence(packageType, "app") && Str.isEmpty(appKindOption)) {
-      return yield* DomainError.make({
-        message: `--type app requires --app-kind nextjs, vite, service, or runtime-proof. Use --app-kind runtime-proof for package-like proof harnesses.`
-      })
-    }
-
-    if (Str.isNonEmpty(appKindOption) && P.not(isAppKind)(appKindOption)) {
-      return yield* DomainError.make({
-        message: `Invalid app kind "${appKindOption}". Must be one of: ${A.join(VALID_APP_KINDS, ", ")}`
-      })
-    }
-
-    const appKind: O.Option<AppKind> = Str.isNonEmpty(appKindOption)
-      ? yield* Effect.asSome(decodeAppKindEffect(appKindOption))
-      : O.none()
-
-    if (Str.isNonEmpty(familyOption) && P.not(isPackageFamily)(familyOption)) {
-      return yield* DomainError.make({
-        message: `Invalid package family "${familyOption}". Must be one of: ${A.join(VALID_FAMILIES, ", ")}`
-      })
-    }
-    const requestedPackageFamily = Str.isNonEmpty(familyOption)
-      ? yield* Effect.asSome(decodePackageFamilyEffect(familyOption))
-      : O.none()
-
-    if (packageTypeEquivalence(packageType, "app") && O.isSome(requestedPackageFamily)) {
-      return yield* DomainError.make({
-        message: `--family is only valid for package scaffolds; --type app uses --app-kind and defaults to apps/.`
-      })
-    }
-
-    if (O.isNone(requestedPackageFamily) && Str.isNonEmpty(kindOption)) {
-      return yield* DomainError.make({
-        message: `Package kind "${kindOption}" requires --family foundation or --family tooling.`
-      })
-    }
-
-    if (
-      O.isSome(requestedPackageFamily) &&
-      packageFamilyEquivalence(requestedPackageFamily.value, "foundation") &&
-      !isFoundationKind(kindOption)
-    ) {
-      return yield* DomainError.make({
-        message: `Invalid foundation kind "${kindOption}". Must be one of: ${A.join(VALID_FOUNDATION_KINDS, ", ")}`
-      })
-    }
-    const foundationKind =
-      O.isSome(requestedPackageFamily) && packageFamilyEquivalence(requestedPackageFamily.value, "foundation")
-        ? yield* Effect.asSome(decodeFoundationKindEffect(kindOption))
-        : O.none<FoundationKind>()
-    if (
-      O.isSome(requestedPackageFamily) &&
-      packageFamilyEquivalence(requestedPackageFamily.value, "tooling") &&
-      !isToolingKind(kindOption)
-    ) {
-      return yield* DomainError.make({
-        message: `Invalid tooling kind "${kindOption}". Must be one of: ${A.join(VALID_TOOLING_KINDS, ", ")}`
-      })
-    }
-    const explicitToolingKind =
-      O.isSome(requestedPackageFamily) && packageFamilyEquivalence(requestedPackageFamily.value, "tooling")
-        ? yield* Effect.asSome(decodeToolingKindEffect(kindOption))
-        : O.none<ToolingKind>()
-    if (
-      O.isSome(requestedPackageFamily) &&
-      packageFamilyEquivalence(requestedPackageFamily.value, "drivers") &&
-      Str.isNonEmpty(kindOption)
-    ) {
-      return yield* DomainError.make({
-        message: `Drivers packages are a flat family and do not accept --kind.`
-      })
-    }
-    if (
-      O.isSome(requestedPackageFamily) &&
-      packageFamilyEquivalence(requestedPackageFamily.value, "ecosystem") &&
-      Str.isNonEmpty(kindOption)
-    ) {
-      return yield* DomainError.make({
-        message: `Ecosystem packages are a flat family and do not accept --kind.`
-      })
-    }
-    const inferableToolingPackageType = pipe(
+    const { packageType, appKind } = yield* resolvePackageType(type, appKindOption)
+    const target = yield* resolvePackageTarget(
+      name,
       packageType,
-      O.liftPredicate(
-        (type) =>
-          O.isNone(requestedPackageFamily) && Str.isEmpty(parentDirOverride) && !packageTypeEquivalence(type, "app")
-      )
+      familyOption,
+      kindOption,
+      parentDirOverride,
+      dirNameOverride
     )
-    const inferredToolingKind = pipe(
-      [
-        pipe(inferableToolingPackageType, O.filter(PackageType.is.tool), O.as("tool" as const)),
-        pipe(inferableToolingPackageType, O.as("library" as const))
-      ] satisfies ReadonlyArray<O.Option<ToolingKind>>,
-      O.firstSomeOf
-    )
-    const toolingKind = pipe(
-      [explicitToolingKind, inferredToolingKind] satisfies ReadonlyArray<O.Option<ToolingKind>>,
-      O.firstSomeOf
-    )
-    const packageFamily = pipe(
-      [requestedPackageFamily, pipe(inferredToolingKind, O.as("tooling" as const))] satisfies ReadonlyArray<
-        O.Option<PackageFamily>
-      >,
-      O.firstSomeOf
-    )
-    const packageKind: O.Option<PackageKind> = pipe(
-      [foundationKind, toolingKind] satisfies ReadonlyArray<O.Option<PackageKind>>,
-      O.firstSomeOf
-    )
-
-    if (!S.is(PackageName)(name)) {
-      return yield* DomainError.make({
-        message: `Invalid package name "${name}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`
-      })
-    }
-
-    const slice = yield* resolveSlice(packageFamily, name, packageType, kindOption, dirNameOverride)
-    const dirName = O.match(slice, {
-      onSome: ({ layer }) => layer,
-      onNone: () => (Str.isNonEmpty(dirNameOverride) ? dirNameOverride : name)
-    })
-    if (Str.isNonEmpty(dirNameOverride) && !S.is(PackageName)(dirName)) {
-      return yield* DomainError.make({
-        message: `Invalid dir name "${dirName}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`
-      })
-    }
-
-    if (O.isSome(requestedPackageFamily) && Str.isNonEmpty(parentDirOverride)) {
-      const kindHint = O.isSome(packageKind) ? ` --kind ${packageKind.value}` : ""
-      return yield* DomainError.make({
-        message: `${requestedPackageFamily.value} package paths are derived from --family ${requestedPackageFamily.value}${kindHint}; omit --parent-dir.`
-      })
-    }
-
-    const defaultParentDir = pipe(
-      [
-        O.map(slice, ({ context }) => `packages/${context}`),
-        pipe(
-          foundationKind,
-          O.map((kind) => `packages/foundation/${kind}`)
-        ),
-        pipe(
-          toolingKind,
-          O.map((kind) => `packages/tooling/${kind}`)
-        ),
-        pipe(requestedPackageFamily, O.filter(PackageFamily.is.drivers), O.as("packages/drivers")),
-        pipe(requestedPackageFamily, O.filter(PackageFamily.is.ecosystem), O.as("packages/ecosystem")),
-        pipe(packageType, O.liftPredicate(PackageType.is.app), O.as("apps"))
-      ] satisfies ReadonlyArray<O.Option<string>>,
-      O.firstSomeOf,
-      O.getOrElse(() => "packages/tooling/library")
-    )
-    const parentDir = Str.isNonEmpty(parentDirOverride) ? parentDirOverride : defaultParentDir
-    if (!S.is(ParentDir)(parentDir)) {
-      return yield* DomainError.make({
-        message: `Invalid parent dir "${parentDir}". Use a repo-relative path like "packages/tooling/library", "apps", or "packages/shared".`
-      })
-    }
-    const packagePath = `${parentDir}/${dirName}`
-    yield* ContextLayout.check(packagePath, `@beep/${name}`, O.getOrUndefined(slice))
-
+    const { packageFamily, packageKind, parentDir, packagePath } = target
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
 
@@ -1021,50 +1171,24 @@ export const createPackageCommand = Command.make(
 
     const outputDir = path.join(repoRoot, packagePath)
 
-    if (!dryRun) {
-      const alreadyExists = yield* fs.exists(outputDir).pipe(Effect.orElseSucceed(thunkFalse))
-      if (alreadyExists) {
-        return yield* DomainError.newMessage(
-          `Directory already exists: ${outputDir}\nRemove it first or choose a different package name.`
-        )
-      }
+    const scaffold = {
+      name,
+      type: packageType,
+      appKind,
+      target,
+      repoRoot,
+      identityPackagesFilePath,
+      outputDir,
+      retiredNameReused,
+      skipLockfile
     }
+    if (dryRun) return yield* previewPackage(scaffold)
 
-    if (dryRun) {
-      const workspaceEntryNeeded = yield* rootWorkspaceEntryNeeded(repoRoot, packagePath)
-      const identityLine = yield* Effect.map(
-        identityPackageRegistrationNeeded(repoRoot, identityPackagesFilePath, name),
-        (missing) =>
-          missing ? `Register "${name}" and export ${toIdentityAccessorName(name)}` : "SKIP (already registered)"
+    const alreadyExists = yield* fs.exists(outputDir).pipe(Effect.orElseSucceed(thunkFalse))
+    if (alreadyExists) {
+      return yield* DomainError.newMessage(
+        `Directory already exists: ${outputDir}\nRemove it first or choose a different package name.`
       )
-
-      yield* Console.log(`[dry-run] Would create package @beep/${name} (type: ${type})`)
-      if (O.isSome(appKind)) {
-        yield* Console.log(`[dry-run] App kind: ${appKind.value}`)
-      }
-      if (O.isSome(packageFamily)) {
-        yield* Console.log(`[dry-run] Family: ${packageFamily.value}`)
-      }
-      if (O.isSome(packageKind)) {
-        yield* Console.log(`[dry-run] Kind: ${packageKind.value}`)
-      }
-      if (dirName !== name) {
-        yield* Console.log(`[dry-run] Directory name: ${dirName} (overridden from package name "${name}")`)
-      }
-
-      yield* printLines([
-        ...(retiredNameReused ? [`[dry-run] Retired name: reusing "@beep/${name}" (--reuse-retired-name)`] : []),
-        `[dry-run] Directory: ${outputDir}`,
-        `[dry-run] Files:`,
-        ...A.map(filesFor(appKind), (file) => `  - ${file}`),
-        `[dry-run] Root bootstrap updates:`,
-        `  - package.json workspaces: ${workspaceEntryNeeded ? `Add "${packagePath}"` : "SKIP (already covered by an existing workspace entry)"}`,
-        `  - ${identityPackagesFilePath}: ${identityLine}`,
-        `[dry-run] Derived repo configs: shared sync runs after scaffolding to update tsconfig references, aliases and syncpack`,
-        `[dry-run] Lockfile: ${skipLockfile ? "SKIP (--skip-lockfile)" : "bun install --lockfile-only"}`
-      ])
-
-      return
     }
 
     const currentYear = `${DateTime.getPartUtc(DateTime.nowUnsafe(), "year")}`
@@ -1108,27 +1232,7 @@ export const createPackageCommand = Command.make(
       })
     )
 
-    const packageMetadata: O.Option<ScaffoldMetadata> = O.isSome(slice)
-      ? slice
-      : O.isSome(packageFamily)
-        ? O.some<BeepPackageMetadata>(
-            BeepPackageMetadata.make({
-              family: packageFamily.value,
-              ...(O.isSome(packageKind) ? { kind: packageKind.value } : {})
-            })
-          )
-        : O.none<BeepPackageMetadata>()
-    const ecosystemMetadata = ecosystemOnly(packageMetadata)
-    let ecosystemEffectPeerVersion = O.none<string>()
-    if (O.isSome(ecosystemMetadata)) {
-      const { packageJson: rootPackageJson } = yield* readRootPackageJsonDocument(repoRoot)
-      ecosystemEffectPeerVersion = pipe(O.fromUndefinedOr(rootPackageJson.catalog), O.flatMap(R.get("effect")))
-      if (O.isNone(ecosystemEffectPeerVersion)) {
-        return yield* DomainError.make({
-          message: `Root package.json catalog must define an exact effect version before creating an ecosystem package.`
-        })
-      }
-    }
+    const { packageMetadata, ecosystemEffectPeerVersion } = yield* resolveManifestMetadata(repoRoot, target)
     const packageJson = yield* generatePackageJson(
       name,
       packageType,
@@ -1168,58 +1272,7 @@ export const createPackageCommand = Command.make(
     yield* fileGenerationPlanService.executePlan(plan)
     yield* formatGeneratedPackage(repoRoot, outputDir)
 
-    const workspaceUpdated = yield* ensureRootWorkspaceEntry(repoRoot, packagePath)
-    const identityUpdated = yield* ensureIdentityPackageRegistration(identityPackagesFilePath, name)
-    const syncResult = yield* syncTsconfigAtRoot(
-      repoRoot,
-      TsconfigSyncRunOptionsSync.make({
-        mode: "sync"
-      })
-    )
-    const retiredNameCleared = retiredNameReused
-      ? yield* RetiredNameRegistry.removeRetiredPackageName(repoRoot, `@beep/${name}`)
-      : false
-    const lockfileRefreshed = !skipLockfile
-    if (lockfileRefreshed) {
-      yield* refreshBunLockfile(repoRoot)
-    }
-
-    yield* printLines([
-      `Created package @beep/${name} at ${outputDir}`,
-      `Files created:`,
-      ...A.map(filesFor(appKind), (file) => `  - ${file}`)
-    ])
-    if (
-      workspaceUpdated ||
-      identityUpdated ||
-      retiredNameCleared ||
-      syncResult.changedFiles > 0 ||
-      lockfileRefreshed ||
-      skipLockfile
-    ) {
-      yield* Console.log(`\nRepo registration and config sync:`)
-      if (workspaceUpdated) {
-        yield* Console.log(`  - package.json: added workspace "${packagePath}"`)
-      }
-      if (retiredNameCleared) {
-        yield* Console.log(`  - ${RETIRED_REGISTRY_PATH}: removed the retired entry for "@beep/${name}"`)
-      }
-      if (identityUpdated) {
-        yield* Console.log(`  - ${identityPackagesFilePath}: registered "${name}" as ${toIdentityAccessorName(name)}`)
-      }
-      if (lockfileRefreshed) {
-        yield* Console.log(`  - bun.lock: refreshed via "bun install --lockfile-only"`)
-      }
-      if (skipLockfile) {
-        yield* Console.log(`  - bun.lock: SKIP (--skip-lockfile)`)
-      }
-      yield* printLines(
-        A.map(
-          syncResult.changes,
-          (change) => `  - ${path.relative(repoRoot, change.filePath)} [${change.section}] ${change.summary}`
-        )
-      )
-    }
+    yield* registerPackage(scaffold)
     const packageNextSteps = ['Run "bun install" to link the new package', "Start building in src/index.ts"]
     const nextSteps = pipe(
       appKind,

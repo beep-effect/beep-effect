@@ -51,6 +51,7 @@ import {
   submitContact
 } from "@/contact"
 import {
+  HeroClip,
   OipSiteContent,
   ReviewStatus,
   decodeOipSiteContentResult,
@@ -817,6 +818,11 @@ describe("@beep/oip-web", { concurrent: false }, () => {
     fireEvent.focus(screen.getByLabelText("Name"))
 
     return waitFor(() => expect(Number(submittedAtInput?.value ?? 0)).toBeGreaterThan(0))
+  })
+
+  it("ships at least one valid hero clip", () => {
+    expect(oipSiteContent.hero.clips.length).toBeGreaterThan(0)
+    expect(A.every(oipSiteContent.hero.clips, S.is(HeroClip))).toBe(true)
   })
 
   it("keeps launch-risk content review-gated", () => {

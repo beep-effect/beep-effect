@@ -39,6 +39,7 @@ import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 import { LiteralKit } from "@beep/schema"
 import { A, Str, thunkFalse } from "@beep/utils"
 
+import type { TestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts"
 import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts"
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts"
 import { GITHUB_CHECK_MODE_VALUES } from "../../internal/repo-run/RepoRun.proofs.ts"
@@ -1144,7 +1145,7 @@ const partitionTestTsgoPackageGroupsByCoverage = Effect.fn(
     groups,
     (group) =>
       checkScriptTestTypecheckCoverage(group.packageDir, group.scripts, group.files).pipe(
-        Effect.map((coverage) => [group, coverage.covered] as const)
+        Effect.map((coverage: TestTypecheckCoverage) => [group, coverage.covered] as const)
       ),
     { concurrency: 1 }
   )
