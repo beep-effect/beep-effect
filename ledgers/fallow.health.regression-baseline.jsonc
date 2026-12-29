@@ -1,11 +1,6 @@
 {
   "kind": "health",
   "finding_counts": {
-    "apps/oip-web/src/components/HeroVideo.component.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/foundation/modeling/identity/src/Iri.ts": {
       "complexity_moderate": {
         "count": 4

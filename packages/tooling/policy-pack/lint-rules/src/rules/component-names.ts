@@ -65,6 +65,24 @@ export default defineRule({
       !/\.(component|screen)\.tsx$/u.test(base)
     )
       return {}
+    const checkProps = (
+      body: ESTree.Program["body"],
+      name: string,
+      node: ESTree.Function | ESTree.ArrowFunctionExpression
+    ) => {
+      const first = node.params[0]
+      if (first === undefined) return
+      const param = first.type === "AssignmentPattern" ? first.left : first
+      const annotation = "typeAnnotation" in param && param.typeAnnotation?.typeAnnotation
+      const props = `${name}Props`
+      const text = annotation && Str.replace(/\s+/gu, "")(context.sourceCode.getText(annotation))
+      if (!localProps(body, props) || (text !== props && text !== `S.Struct.Type<typeof${props}.fields>`)) {
+        context.report({
+          node: first,
+          message: `Declare ${props} beside ${name} and annotate its props with that type.`
+        })
+      }
+    }
     let topLevel: ReadonlyArray<ESTree.Node> = []
     const checkNested = (name: string, node: ESTree.Node) => {
       if (match?.[2] === "screen" && /^[A-Z]/u.test(name) && !A.some(topLevel, (item) => item === node)) {
@@ -99,18 +117,7 @@ export default defineRule({
             context.report({ node, message: `Move ${name} to ${name}.component.tsx or its own screen.` })
             continue
           }
-          const first = node.params[0]
-          if (first === undefined) continue
-          const param = first.type === "AssignmentPattern" ? first.left : first
-          const annotation = "typeAnnotation" in param && param.typeAnnotation?.typeAnnotation
-          const props = `${name}Props`
-          const text = annotation && Str.replace(/\s+/gu, "")(context.sourceCode.getText(annotation))
-          if (!localProps(program.body, props) || (text !== props && text !== `S.Struct.Type<typeof${props}.fields>`)) {
-            context.report({
-              node: first,
-              message: `Declare ${props} beside ${name} and annotate its props with that type.`
-            })
-          }
+          checkProps(program.body, name, node)
         }
       }
     }

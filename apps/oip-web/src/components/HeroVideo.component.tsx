@@ -229,6 +229,9 @@ type HeroVideoClipLayerProps = {
   readonly webm?: string | undefined
 }
 
+const mediaClass = (visible: boolean) =>
+  `absolute inset-0 size-full object-cover transition-opacity duration-700 ${visible ? "opacity-70" : "opacity-0"}`
+
 function HeroVideoClipLayer({ active, index, layered, mp4, poster, webm }: HeroVideoClipLayerProps) {
   const key = heroClipKey(poster, mp4, webm)
   const playing = useAtomValue(heroVideoPlayingAtom(key))
@@ -246,9 +249,7 @@ function HeroVideoClipLayer({ active, index, layered, mp4, poster, webm }: HeroV
         fill
         quality={50}
         sizes="(min-width: 1024px) 46vw, 100vw"
-        className={`absolute inset-0 size-full object-cover transition-opacity duration-700 ${
-          posterHidden ? "opacity-0" : "opacity-70"
-        }`}
+        className={mediaClass(!posterHidden)}
         aria-hidden="true"
       />
       {active ? (
@@ -261,9 +262,7 @@ function HeroVideoClipLayer({ active, index, layered, mp4, poster, webm }: HeroV
           tabIndex={-1}
           aria-hidden="true"
           onPlaying={() => setPlaying(true)}
-          className={`absolute inset-0 size-full object-cover transition-opacity duration-700 ${
-            playing ? "opacity-70" : "opacity-0"
-          }`}
+          className={mediaClass(playing)}
         >
           {webm === undefined ? null : <source src={webm} type="video/webm" />}
           <source src={mp4} type="video/mp4" />
