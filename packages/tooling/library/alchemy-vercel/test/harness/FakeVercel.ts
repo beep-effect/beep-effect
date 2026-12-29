@@ -236,16 +236,34 @@ const projectResponse = (project: ProjectRecord) => ({
 const linkOf = (repo: string, type: string) => {
   const [owner = "", name = ""] = Str.split("/")(repo)
   const common = { type, productionBranch: "main", deployHooks: [], gitCredentialId: "cred" }
-  return type === "gitlab"
-    ? {
-        ...common,
-        projectId: "1",
-        projectName: name,
-        projectNamespace: owner,
-        projectNameWithNamespace: repo,
-        projectUrl: `https://gitlab.com/${repo}`
-      }
-    : { ...common, org: owner, repo: name }
+  return Match.value(type).pipe(
+    Match.when("gitlab", () => ({
+      ...common,
+      projectId: "1",
+      projectName: name,
+      projectNamespace: owner,
+      projectNameWithNamespace: repo,
+      projectUrl: `https://gitlab.com/${repo}`
+    })),
+    Match.when("github-custom-host", () => ({ ...common, host: "git.acme.test", org: owner, repo: name })),
+    Match.when("bitbucket", () => ({
+      ...common,
+      name,
+      owner,
+      slug: name,
+      uuid: "{repo}",
+      workspaceUuid: "{workspace}"
+    })),
+    Match.whenOr("vercel", "v0", () => ({ ...common, org: owner, repo: name, repoId: "repo_1" })),
+    Match.whenOr("cursor-origin", "entire", () => ({
+      ...common,
+      owner,
+      ownerId: "ns_1",
+      repo: name,
+      repoId: "repo_1"
+    })),
+    Match.orElse(() => ({ ...common, org: owner, repo: name }))
+  )
 }
 
 const apexOf = (name: string): string => A.join(A.takeRight(Str.split(".")(name), 2), ".")

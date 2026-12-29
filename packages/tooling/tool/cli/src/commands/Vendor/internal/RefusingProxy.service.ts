@@ -13,7 +13,7 @@ import * as Bytes from "effect/Bytes"
 import * as Context from "effect/Context"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
-import * as Formatter from "effect/Formatter"
+import { constant } from "effect/Function"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Ref from "effect/Ref"
@@ -60,8 +60,7 @@ const established = encoder.encode("HTTP/1.1 200 Connection Established\r\n\r\n"
 const latin1 = new TextDecoder("latin1")
 const idle = Duration.seconds(300)
 
-const joined = (chunks: ReadonlyArray<Uint8Array | string>): Uint8Array =>
-  Bytes.concat(A.map(chunks, (chunk) => (typeof chunk === "string" ? encoder.encode(chunk) : chunk)))
+const bytesOf = S.decodeUnknownOption(S.NonEmptyArray(S.Uint8Array))
 
 const headOf = Effect.fnUntraced(function* ({
   reader,
@@ -73,9 +72,10 @@ const headOf = Effect.fnUntraced(function* ({
   const text = latin1.decode(read)
   const end = Str.indexOf("\r\n\r\n")(text)
   if (O.isSome(end)) return O.some({ head: Str.slice(0, end.value)(text), rest: read.subarray(end.value + 4) })
-  const piece = yield* Effect.option(reader.pull)
+  const pulled = yield* Effect.option(reader.pull)
+  const piece = O.flatMap(pulled, bytesOf)
   if (O.isNone(piece)) return O.none()
-  return yield* headOf({ reader, read: joined([read, ...piece.value]) })
+  return yield* headOf({ reader, read: Bytes.concat([read, ...piece.value]) })
 })
 
 const pumped = ({ from, to }: { readonly from: Socket.Reader; readonly to: Socket.Writer }) =>
@@ -87,13 +87,7 @@ const pumped = ({ from, to }: { readonly from: Socket.Reader; readonly to: Socke
   )
 
 const PortText = S.String.check(S.isPattern(/^\s*\d+\s*$/u)).pipe(
-  S.decodeTo(
-    S.Int,
-    SchemaTransformation.transform({
-      decode: (text: string) => Number.parseInt(text, 10),
-      encode: (port: number) => `${port}`
-    })
-  )
+  S.decodeTo(S.Int, SchemaTransformation.numberFromString)
 )
 const decodePort = S.decodeOption(PortText)
 
@@ -134,11 +128,11 @@ export class RefusingProxy extends Context.Service<RefusingProxy, RefusingProxyS
   static readonly layer = Layer.sync(RefusingProxy, () => {
     const open: RefusingProxyShape["open"] = Effect.gen(function* () {
       const server = yield* BunSocketServer.make({ port: 0, host: "127.0.0.1" }).pipe(
-        Effect.mapError((cause) => DomainError.newMessage(`The proxy could not listen: ${Formatter.format(cause)}`))
+        Effect.mapError(DomainError.newCauseMessage("The proxy could not listen"))
       )
-      if (!NetAddress.isInetAddress(server.address)) {
-        return yield* DomainError.newMessage("The proxy was given no port")
-      }
+      const listening = yield* Effect.fromOption(O.liftPredicate(NetAddress.isInetAddress)(server.address)).pipe(
+        Effect.mapError(constant(DomainError.newMessage("The proxy was given no port")))
+      )
       const asked = yield* Ref.make<ReadonlyArray<ProxyAsked>>([])
       const remember = (verdict: ProxyVerdict, host: string) =>
         Ref.update(asked, A.append(ProxyAsked.make({ verdict, host })))
@@ -177,7 +171,7 @@ export class RefusingProxy extends Context.Service<RefusingProxy, RefusingProxyS
         Effect.ignore({ log: "Debug", message: "a request to the proxy ended in a failure" })
       )
       yield* Effect.forkScoped(server.run(serve))
-      return { port: server.address.port, asked: Ref.get(asked) }
+      return { port: listening.port, asked: Ref.get(asked) }
     })
     return RefusingProxy.of({ open })
   })

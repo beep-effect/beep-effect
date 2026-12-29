@@ -15,7 +15,7 @@ import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
 import * as FileSystem from "effect/FileSystem"
-import { pipe } from "effect/Function"
+import { constFalse, constant, flow, pipe } from "effect/Function"
 import * as HashSet from "effect/HashSet"
 import * as MutableHashMap from "effect/MutableHashMap"
 import * as O from "effect/Option"
@@ -34,7 +34,7 @@ import { DomainError } from "@beep/repo-utils"
 
 import type { PullRequestNumber } from "../Vendor.schemas.ts"
 import { PackageManifest, Pin, PinTarget, PinnedPackage, RegistryAddress, RegistryFile } from "../Vendor.schemas.ts"
-import { alchemyCheck, readPin, workspaceManifests } from "./AlchemyCheck.ts"
+import { alchemyCheck, readManifest, readPin, workspaceManifests } from "./AlchemyCheck.ts"
 import { installWithoutRegistry } from "./AlchemyInstall.ts"
 import type { Archive } from "./AlchemyTarball.ts"
 import { keptArchive, readArchive, sha256Hex, sha512Integrity } from "./AlchemyTarball.ts"
@@ -49,7 +49,6 @@ import {
   needs,
   parseTarget,
   pinnedFile,
-  readJsonObject,
   shortCommit,
   vendorFolder,
   wireRoot,
@@ -97,7 +96,7 @@ const decodeAddress = S.decodeUnknownEffect(RegistryAddress)
 const encodeAddress = S.encodeEffect(RegistryAddress)
 const byName = Order.mapInput(Order.String, (entry: Fetched) => entry.name)
 const readmeSeed = `# Vendored Alchemy\n\n<!-- pin:start -->\n<!-- pin:end -->\n`
-const overriddenName = (key: string): string => O.getOrElse(A.last(Str.split(key, ">")), () => key)
+const overriddenName = flow(Str.split(">"), A.lastNonEmpty)
 
 const rootNames = ({
   root,
@@ -108,8 +107,8 @@ const rootNames = ({
 }): ReadonlyArray<string> =>
   A.sort(
     A.dedupe([
-      ...A.filter(R.keys(recordOf(root["catalog"])), isAlchemyFamily),
-      ...A.filter(A.map(R.keys(recordOf(root["overrides"])), overriddenName), isAlchemyFamily),
+      ...A.filter(R.keys(recordOf(root.catalog)), isAlchemyFamily),
+      ...A.filter(A.map(R.keys(recordOf(root.overrides)), overriddenName), isAlchemyFamily),
       ...A.map(familyDependencies(root), ([name]) => name),
       ...A.flatMap(workspaces, ({ manifest }) => A.map(familyDependencies(manifest), ([name]) => name))
     ]),
@@ -315,7 +314,7 @@ const written = Effect.fn("RepoCli.Vendor.written")(function* ({
   const path = yield* Path.Path
   const folder = path.join(root, vendorFolder)
   const sourcesFile = path.join(folder, "sources.json")
-  const before = (yield* fs.exists(sourcesFile).pipe(Effect.orElseSucceed(() => false)))
+  const before = (yield* fs.exists(sourcesFile).pipe(Effect.orElseSucceed(constFalse)))
     ? A.map((yield* readPin(root)).packages, (source) => source.package)
     : []
   yield* fs.makeDirectory(folder, { recursive: true }).pipe(Effect.mapError(writeError(vendorFolder)))
@@ -361,8 +360,7 @@ const rewritten = Effect.fn("RepoCli.Vendor.rewritten")(function* ({
   readonly wire: (manifest: R.ReadonlyRecord<string, unknown>) => R.ReadonlyRecord<string, unknown>
 }): Effect.fn.Return<void, DomainError, FileSystem.FileSystem> {
   const fs = yield* FileSystem.FileSystem
-  const text = yield* fs.readFileString(file).pipe(Effect.mapError(readError(shownAs)))
-  const manifest = yield* Effect.fromOption(readJsonObject(text), () => failed(`${shownAs} is not a JSON object`))
+  const manifest = yield* readManifest(file, shownAs)
   const changed = writeJson(wire(manifest))
   if (changed === writeJson(manifest)) return
   yield* fs.writeFileString(file, changed).pipe(Effect.mapError(writeError(shownAs)))
@@ -432,7 +430,7 @@ const readmeWritten = Effect.fn("RepoCli.Vendor.readmeWritten")(function* ({
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const file = path.join(root, vendorFolder, "README.md")
-  const there = yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))
+  const there = yield* fs.exists(file).pipe(Effect.orElseSucceed(constFalse))
   const text = there
     ? yield* fs.readFileString(file).pipe(Effect.mapError(readError(`${vendorFolder}/README.md`)))
     : readmeSeed
@@ -462,7 +460,7 @@ const pinFiles = Effect.fn("RepoCli.Vendor.pinFiles")(function* (
   const filesUnder = Effect.fnUntraced(function* (
     folder: string
   ): Effect.fn.Return<ReadonlyArray<string>, DomainError, FileSystem.FileSystem | Path.Path> {
-    const there = yield* fs.exists(path.join(root, folder)).pipe(Effect.orElseSucceed(() => false))
+    const there = yield* fs.exists(path.join(root, folder)).pipe(Effect.orElseSucceed(constFalse))
     if (!there) return []
     const names = yield* fs
       .readDirectory(path.join(root, folder), { recursive: true })
@@ -628,14 +626,8 @@ const moved = Effect.fn("RepoCli.Vendor.moved")(function* ({
     O.match({ onNone: () => today, onSome: (pin) => pin.pinnedOn })
   )
   yield* Console.error(`1. The build of commit ${commit}, checked against the hashes in its addresses`)
-  const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  const rootText = yield* fs
-    .readFileString(path.join(root, "package.json"))
-    .pipe(Effect.mapError(readError("package.json")))
-  const rootManifest = yield* Effect.fromOption(readJsonObject(rootText), () =>
-    failed("package.json is not a JSON object")
-  )
+  const rootManifest = yield* readManifest(path.join(root, "package.json"), "package.json")
   const names = rootNames({ root: rootManifest, workspaces: yield* workspaceManifests(root) })
   if (A.isReadonlyArrayEmpty(names))
     return yield* failed("Nothing in package.json or the workspaces names an Alchemy package.")
@@ -708,7 +700,7 @@ const wentBack = Effect.fn("RepoCli.Vendor.wentBack")(function* ({
     const runs = yield* VendorRuns
     const code = yield* runs
       .run({ command: "bun", args: ["install", "--frozen-lockfile"], cwd: root })
-      .pipe(Effect.orElseSucceed(() => 1))
+      .pipe(Effect.orElseSucceed(constant(1)))
     if (code !== 0) yield* Console.error("`bun install --frozen-lockfile` failed: run it again by hand.")
   }
   return true
@@ -766,7 +758,7 @@ export const alchemyRepin = Effect.fn("RepoCli.Vendor.alchemyRepin")(function* (
     failed(`${asked} is not a target: give main, a commit of 7 to 40 hex digits, or pr:<number>[:<commit>]`)
   )
   const sourcesFile = path.join(root, vendorFolder, "sources.json")
-  const hasPin = yield* fs.exists(sourcesFile).pipe(Effect.orElseSucceed(() => false))
+  const hasPin = yield* fs.exists(sourcesFile).pipe(Effect.orElseSucceed(constFalse))
   const previous = hasPin ? yield* Effect.asSome(readPin(root)) : O.none<Pin>()
   const { commit, pullRequest } = yield* resolved(target)
   if (O.isSome(previous) && previous.value.commit !== commit) {

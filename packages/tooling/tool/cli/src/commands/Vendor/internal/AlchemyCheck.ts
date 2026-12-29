@@ -173,19 +173,19 @@ const manifestProblems = (state: PinState): ReadonlyArray<string> => {
   const commit7 = shortCommit(pin.commit)
   const kept = HashMap.fromIterable(A.map(pin.packages, (source) => [source.package, source] as const))
   const files = HashSet.fromIterable(A.map(pin.packages, (source) => source.file))
-  const overrides = HashMap.fromIterable(entriesOf(state.root["overrides"]))
+  const overrides = HashMap.fromIterable(entriesOf(state.root.overrides))
   const wrongOverrides = A.flatMap(expectedOverrides(pin), ([name, spec]) => {
     const now = HashMap.get(overrides, name)
     return O.contains(now, spec)
       ? []
       : [`package.json: overrides["${name}"] is ${shown(O.getOrUndefined(now))}, not "${spec}"`]
   })
-  const strayOverrides = A.flatMap(entriesOf(state.root["overrides"]), ([name, spec]) =>
+  const strayOverrides = A.flatMap(entriesOf(state.root.overrides), ([name, spec]) =>
     isText(spec) && Str.startsWith(`file:${vendorFolder}/`)(spec) && !HashMap.has(kept, name)
       ? [`package.json: overrides["${name}"] names a file of a package that is not pinned`]
       : []
   )
-  const catalog = A.flatMap(entriesOf(state.root["catalog"]), ([name, spec]) =>
+  const catalog = A.flatMap(entriesOf(state.root.catalog), ([name, spec]) =>
     O.match(HashMap.get(kept, name), {
       onNone: () =>
         isAlchemyFamily(name)
@@ -197,7 +197,7 @@ const manifestProblems = (state: PinState): ReadonlyArray<string> => {
       }
     })
   )
-  const patched = A.flatMap(entriesOf(state.root["patchedDependencies"]), ([key]) =>
+  const patched = A.flatMap(entriesOf(state.root.patchedDependencies), ([key]) =>
     O.match(
       O.flatMap(keyPackage(key), (name) => HashMap.get(kept, name)),
       {
@@ -373,7 +373,22 @@ export const readPin = Effect.fn("RepoCli.Vendor.readPin")(function* (
   )
 })
 
-const readManifest = Effect.fn("RepoCli.Vendor.readManifest")(function* (
+/**
+ * Read a manifest as a JSON object; `shownAs` names it in the error.
+ *
+ * **Example** (Compose the read)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import { readManifest } from "@beep/repo-cli/test/Vendor"
+ *
+ * console.log(Effect.isEffect(readManifest("/repo/package.json", "package.json"))) // true
+ * ```
+ *
+ * @category effects
+ * @since 0.0.0
+ */
+export const readManifest = Effect.fn("RepoCli.Vendor.readManifest")(function* (
   file: string,
   shownAs: string
 ): Effect.fn.Return<R.ReadonlyRecord<string, unknown>, DomainError, FileSystem.FileSystem> {

@@ -1,13 +1,9 @@
 import * as BunSocket from "@effect/platform-bun/BunSocket"
 import { afterAll, beforeAll, describe, expect, layer, vi } from "@effect/vitest"
 import * as A from "effect/Array"
-import * as Cause from "effect/Cause"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
-import * as Exit from "effect/Exit"
 import * as FileSystem from "effect/FileSystem"
-import { flow } from "effect/Function"
-import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Path from "effect/Path"
@@ -16,7 +12,6 @@ import * as Ref from "effect/Ref"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
-import * as Tar from "effect/encoding/Tar"
 import * as TestConsole from "effect/testing/TestConsole"
 
 import {
@@ -25,17 +20,13 @@ import {
   PinTarget,
   PinnedPackage,
   ProxyAsked,
-  RegistryAddress,
-  RegistryFile
+  RegistryAddress
 } from "@beep/repo-cli/commands/Vendor"
-import { runRepoCommandCapture } from "@beep/repo-cli/test/RepoRun"
-import type { ArchiveEntry, VendorRun } from "@beep/repo-cli/test/Vendor"
+import type { VendorRun } from "@beep/repo-cli/test/Vendor"
 import {
-  AlchemyUpstream,
   RefusingProxy,
   VendorRuns,
   alchemyCheck,
-  alchemyRepin,
   installWithoutRegistry,
   isRegistryHost,
   keptArchive,
@@ -47,25 +38,45 @@ import {
   noticeOf,
   parseTarget,
   pinSection,
-  pinState,
-  problems,
   quoteJson,
   readArchive,
   readJsonObject,
   readPin,
   registryHosts,
-  sha256Hex,
   sha512Integrity,
   siblingSpec,
   wireRoot,
   wireWorkspace,
   withPinSection,
-  writeArchive,
   writeJson
 } from "@beep/repo-cli/test/Vendor"
 import { DomainError } from "@beep/repo-utils"
 
 import { NodeTestLayer } from "./support/CommandTest.ts"
+import {
+  DISTILLED,
+  PINNED,
+  PULL_HEAD,
+  STRANGER,
+  alchemyFile,
+  archiveOf,
+  awsFile,
+  commit7,
+  committed,
+  decoder,
+  editFile,
+  encodeAddress,
+  failureMessage,
+  fixture,
+  isText,
+  lockText,
+  pinnedFixture,
+  problemsIn,
+  repinIn,
+  status,
+  upstreamBuilds,
+  writeFile
+} from "./support/VendorAlchemy.ts"
 
 beforeAll(() => {
   vi.stubEnv("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -75,350 +86,8 @@ afterAll(() => {
   vi.unstubAllEnvs()
 })
 
-const PINNED = "2222222222222222222222222222222222222222"
-const DISTILLED = "3333333333333333333333333333333333333333"
-const STRANGER = "4444444444444444444444444444444444444444"
-const PULL_HEAD = "5555555555555555555555555555555555555555"
-const commit7 = "2222222"
-const encoder = new TextEncoder()
-const decoder = new TextDecoder()
-const encodeAddress = flow(RegistryFile.make, S.encodeEffect(RegistryAddress))
-
-interface Build {
-  readonly name: string
-  readonly commit: string
-  readonly manifest: R.ReadonlyRecord<string, unknown>
-  readonly links: ReadonlyArray<string>
-}
-
-interface Served {
-  readonly name: string
-  readonly commit: string
-  readonly address: string
-  readonly bytes: Uint8Array
-}
-
-interface Upstream {
-  readonly served: ReadonlyArray<Served>
-  readonly tampered: ReadonlyArray<string>
-}
-
-type InstallBehaviour = "installs" | "fails" | "fails and blocks the way back" | "names the registry"
-
-const archiveOf = ({
-  manifest,
-  links
-}: {
-  readonly manifest: R.ReadonlyRecord<string, unknown>
-  readonly links: ReadonlyArray<string>
-}): Effect.Effect<Uint8Array, DomainError> => {
-  const manifestBody = encoder.encode(writeJson(manifest))
-  const indexBody = encoder.encode("export {}\n")
-  const entries: ReadonlyArray<ArchiveEntry> = [
-    { header: Tar.file("package/package.json", manifestBody).header, body: manifestBody },
-    { header: Tar.file("package/index.js", indexBody).header, body: indexBody },
-    ...A.map(links, (link) => ({
-      header: Tar.symlink(`package/${link}`, "../index.js").header,
-      body: new Uint8Array(0)
-    }))
-  ]
-  return writeArchive(entries)
-}
-
-const servedOf = Effect.fn("VendorAlchemyTest.servedOf")(function* (build: Build) {
-  const bytes = yield* archiveOf(build)
-  const sha256 = yield* sha256Hex(bytes)
-  const address = yield* encodeAddress({ package: build.name, sha256 })
-  const served: Served = { name: build.name, commit: build.commit, address, bytes }
-  return served
-})
-
-const upstreamBuilds = Effect.fn("VendorAlchemyTest.upstreamBuilds")(function* () {
-  const aws = yield* servedOf({
-    name: "@alchemy.run/aws",
-    commit: PINNED,
-    manifest: {
-      name: "@alchemy.run/aws",
-      version: "2.0.0-beta.2",
-      license: "Apache-2.0",
-      dependencies: { effect: "^4.2.0" }
-    },
-    links: []
-  })
-  const vercel = yield* servedOf({
-    name: "@distilled.cloud/vercel",
-    commit: DISTILLED,
-    manifest: { name: "@distilled.cloud/vercel", version: "1.0.0-rc.2", license: "Apache-2.0" },
-    links: ["bin/vercel"]
-  })
-  const alchemy = yield* servedOf({
-    name: "alchemy",
-    commit: PINNED,
-    manifest: {
-      name: "alchemy",
-      version: "2.0.0-beta.2",
-      license: "Apache-2.0",
-      dependencies: { "@alchemy.run/aws": aws.address, effect: "^4.2.0" }
-    },
-    links: []
-  })
-  return [aws, vercel, alchemy]
-})
-
-const fakeUpstream = (upstream: Upstream) => {
-  const served = HashMap.fromIterable(A.map(upstream.served, (one) => [`${one.name}@${one.commit}`, one] as const))
-  const byAddress = HashMap.fromIterable(A.map(upstream.served, (one) => [one.address, one] as const))
-  const commits = [PINNED, DISTILLED, PULL_HEAD]
-  return Layer.succeed(
-    AlchemyUpstream,
-    AlchemyUpstream.of({
-      buildAddress: Effect.fn("VendorAlchemyTest.buildAddress")(function* ({ name, commit }) {
-        return O.map(HashMap.get(served, `${name}@${commit}`), (one) => one.address)
-      }),
-      download: Effect.fn("VendorAlchemyTest.download")(function* ({ address, name }) {
-        const one = yield* Effect.fromOption(HashMap.get(byAddress, address), () =>
-          DomainError.newMessage(`${name}: ${address} is not served`)
-        )
-        return A.contains(upstream.tampered, one.name) ? encoder.encode("not the archive") : one.bytes
-      }),
-      mainCommit: Effect.succeed(PINNED),
-      pullRequestHead: Effect.fn("VendorAlchemyTest.pullRequestHead")(function* () {
-        return PULL_HEAD
-      }),
-      fullCommit: Effect.fn("VendorAlchemyTest.fullCommit")(function* (commit) {
-        return yield* Effect.fromOption(A.findFirst(commits, Str.startsWith(commit)), () =>
-          DomainError.newMessage(`${commit} is unknown`)
-        )
-      }),
-      distilledCommit: Effect.fn("VendorAlchemyTest.distilledCommit")(function* (commit) {
-        return commit === PINNED || commit === PULL_HEAD ? O.some(DISTILLED) : O.none()
-      })
-    })
-  )
-}
-
-const lockText = (entries: ReadonlyArray<readonly [string, string, string]>): string =>
-  A.join(
-    [
-      "{",
-      '  "lockfileVersion": 1,',
-      '  "packages": {',
-      A.join(
-        A.map(
-          entries,
-          ([name, resolution, integrity]) =>
-            `    ${quoteJson(name)}: [${quoteJson(resolution)}, {}, ${quoteJson(integrity)}]`
-        ),
-        ",\n"
-      ),
-      "  }",
-      "}",
-      ""
-    ],
-    "\n"
-  )
-
-const isText = S.is(S.String)
-const isRecord = S.is(S.Record(S.String, S.Unknown))
-
-const fakeRuns = ({
-  runs,
-  behaviour
-}: {
-  readonly runs: Ref.Ref<ReadonlyArray<VendorRun>>
-  readonly behaviour: InstallBehaviour
-}) =>
-  Layer.effect(
-    VendorRuns,
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const path = yield* Path.Path
-      const installed = Effect.fn("VendorAlchemyTest.installed")(function* (root: string) {
-        const text = yield* fs.readFileString(path.join(root, "package.json"))
-        const manifest = O.getOrElse(readJsonObject(text), () => R.empty<string, unknown>())
-        const overrides = R.toEntries(
-          O.getOrElse(O.filter(O.some(manifest["overrides"]), isRecord), () => R.empty<string, unknown>())
-        )
-        const entries = A.map(overrides, ([name, spec]): readonly [string, string, string] =>
-          isText(spec) && Str.startsWith("file:")(spec)
-            ? [name, `${name}@${Str.slice(5)(spec)}`, "sha512-stale"]
-            : [name, `${name}@1.0.0`, "sha512-registry"]
-        )
-        const named: ReadonlyArray<readonly [string, string, string]> =
-          behaviour === "names the registry"
-            ? [...entries, ["stray", "stray@https://pkg.alchemy.run/stray/-/0.tgz", "sha512-registry"]]
-            : entries
-        yield* fs.writeFileString(path.join(root, "bun.lock"), lockText(named))
-      })
-      const blocked = Effect.fn("VendorAlchemyTest.blocked")(function* (root: string) {
-        yield* fs.remove(path.join(root, "package.json"))
-        yield* fs.makeDirectory(path.join(root, "package.json"))
-        return 1
-      })
-      const run = (asked: VendorRun) =>
-        Ref.update(runs, A.append(asked)).pipe(
-          Effect.andThen(
-            behaviour === "fails"
-              ? Effect.succeed(1)
-              : behaviour === "fails and blocks the way back"
-                ? blocked(asked.cwd).pipe(Effect.mapError(DomainError.newCauseMessage("The fake install failed")))
-                : A.contains(asked.args, "--frozen-lockfile")
-                  ? Effect.succeed(0)
-                  : installed(asked.cwd).pipe(
-                      Effect.as(0),
-                      Effect.mapError(DomainError.newCauseMessage("The fake install failed"))
-                    )
-          )
-        )
-      return VendorRuns.of({ run })
-    })
-  )
-
-const git = (root: string, args: ReadonlyArray<string>) =>
-  runRepoCommandCapture("git", args, root).pipe(
-    Effect.flatMap((captured) =>
-      captured.exitCode === 0
-        ? Effect.succeed(Str.trim(captured.output))
-        : Effect.die(new Error(`git ${A.join(args, " ")} exited with ${captured.exitCode}: ${captured.output}`))
-    )
-  )
-
-const committed = (root: string, message: string) =>
-  git(root, ["add", "-A"]).pipe(Effect.andThen(git(root, ["commit", "-q", "--no-verify", "-m", message])))
-
-const writeFile = Effect.fn("VendorAlchemyTest.writeFile")(function* ({
-  root,
-  file,
-  text
-}: {
-  readonly root: string
-  readonly file: string
-  readonly text: string
-}) {
-  const fs = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
-  yield* fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true })
-  yield* fs.writeFileString(path.join(root, file), text)
-})
-
-const editFile = Effect.fn("VendorAlchemyTest.editFile")(function* ({
-  root,
-  file,
-  edit
-}: {
-  readonly root: string
-  readonly file: string
-  readonly edit: (text: string) => string
-}) {
-  const fs = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
-  const text = yield* fs.readFileString(path.join(root, file))
-  const next = edit(text)
-  if (next === text) return yield* Effect.die(new Error(`${file}: the edit changed nothing`))
-  yield* fs.writeFileString(path.join(root, file), next)
-})
-
-const fixture = Effect.fn("VendorAlchemyTest.fixture")(function* (catalogExtra: R.ReadonlyRecord<string, string> = {}) {
-  const fs = yield* FileSystem.FileSystem
-  const root = yield* fs.makeTempDirectoryScoped()
-  yield* writeFile({
-    root,
-    file: "package.json",
-    text: writeJson({
-      name: "vendor-fixture",
-      private: true,
-      workspaces: ["packages/*"],
-      catalog: {
-        alchemy: "2.0.0-beta.1",
-        "@alchemy.run/aws": "2.0.0-beta.1",
-        "@distilled.cloud/vercel": "1.0.0-rc.1",
-        effect: "4.2.2",
-        ...catalogExtra
-      },
-      overrides: { "left-pad": "1.3.0" },
-      patchedDependencies: { "@alchemy.run/aws@2.0.0-beta.1": "patches/@alchemy.run%2Faws@2.0.0-beta.1.patch" }
-    })
-  })
-  yield* writeFile({
-    root,
-    file: "packages/infra/package.json",
-    text: writeJson({
-      name: "@fixture/infra",
-      version: "0.0.0",
-      dependencies: { alchemy: "catalog:", "@distilled.cloud/vercel": "catalog:", effect: "catalog:" }
-    })
-  })
-  yield* writeFile({
-    root,
-    file: "packages/runners/package.json",
-    text: writeJson({
-      name: "@fixture/runners",
-      version: "0.0.0",
-      devDependencies: { "@alchemy.run/aws": "2.0.0-beta.1" }
-    })
-  })
-  yield* writeFile({ root, file: "patches/@alchemy.run%2Faws@2.0.0-beta.1.patch", text: "diff --git a/x b/x\n" })
-  yield* writeFile({
-    root,
-    file: "bun.lock",
-    text: lockText([
-      ["alchemy", "alchemy@2.0.0-beta.1", "sha512-registry"],
-      ["@alchemy.run/aws", "@alchemy.run/aws@2.0.0-beta.1", "sha512-registry"]
-    ])
-  })
-  yield* git(root, ["init", "-q", "-b", "main"])
-  yield* git(root, ["config", "user.email", "vendor@example.test"])
-  yield* git(root, ["config", "user.name", "Vendor Test"])
-  yield* git(root, ["config", "commit.gpgsign", "false"])
-  yield* committed(root, "fixture")
-  return root
-})
-
-const repinIn = Effect.fn("VendorAlchemyTest.repinIn")(function* ({
-  root,
-  target,
-  behaviour,
-  upstream
-}: {
-  readonly root: string
-  readonly target: string
-  readonly behaviour: InstallBehaviour
-  readonly upstream: Upstream
-}) {
-  const runs = yield* Ref.make<ReadonlyArray<VendorRun>>([])
-  const exit = yield* alchemyRepin({ root, target, install: O.none() }).pipe(
-    Effect.provide([fakeUpstream(upstream), fakeRuns({ runs, behaviour }), RefusingProxy.layer]),
-    Effect.exit
-  )
-  return { exit, runs: yield* Ref.get(runs) }
-})
-
-const pinnedFixture = Effect.fn("VendorAlchemyTest.pinnedFixture")(function* () {
-  const served = yield* upstreamBuilds()
-  const root = yield* fixture()
-  const { exit } = yield* repinIn({ root, target: "main", behaviour: "installs", upstream: { served, tampered: [] } })
-  expect(Exit.isSuccess(exit)).toBe(true)
-  yield* committed(root, "pin")
-  return root
-})
-
-const problemsIn = Effect.fn("VendorAlchemyTest.problemsIn")(function* (root: string) {
-  const pin = yield* readPin(root)
-  const state = yield* pinState({ root, pin })
-  return problems(state)
-})
-
-const failureMessage = <A>(exit: Exit.Exit<A, DomainError>): string =>
-  Exit.match(exit, {
-    onSuccess: () => "succeeded",
-    onFailure: (cause) =>
-      O.match(Cause.findErrorOption(cause), { onNone: () => "died", onSome: (error) => error.message })
-  })
-
-const status = (root: string) => git(root, ["status", "--porcelain", "--untracked-files=all"])
-
-const awsFile = "alchemy.run-aws-2222222.tgz"
-const alchemyFile = "alchemy-2222222.tgz"
+const keptNamed = (pin: Pin, name: string): PinnedPackage =>
+  O.getOrThrow(A.findFirst(pin.packages, (kept) => kept.package === name))
 
 layer(Layer.mergeAll(NodeTestLayer, TestConsole.layer), { timeout: "60 seconds" })("vendor alchemy", (it) => {
   describe("repin", () => {
@@ -447,14 +116,16 @@ layer(Layer.mergeAll(NodeTestLayer, TestConsole.layer), { timeout: "60 seconds" 
           "@distilled.cloud/vercel",
           "alchemy"
         ])
-        const [aws, vercel, alchemy] = pin.packages
-        expect(aws?.sha256).toBe(aws?.registrySha256)
-        expect(aws?.addressesRewritten).toBe(0)
-        expect(vercel?.commit).toBe(DISTILLED)
-        expect(vercel?.linksLeftOut).toEqual(["bin/vercel"])
-        expect(vercel?.sha256).not.toBe(vercel?.registrySha256)
-        expect(alchemy?.addressesRewritten).toBe(1)
-        expect(alchemy?.file).toBe(alchemyFile)
+        const aws = keptNamed(pin, "@alchemy.run/aws")
+        const vercel = keptNamed(pin, "@distilled.cloud/vercel")
+        const alchemy = keptNamed(pin, "alchemy")
+        expect(aws.sha256).toBe(aws.registrySha256)
+        expect(aws.addressesRewritten).toBe(0)
+        expect(vercel.commit).toBe(DISTILLED)
+        expect(vercel.linksLeftOut).toEqual(["bin/vercel"])
+        expect(vercel.sha256).not.toBe(vercel.registrySha256)
+        expect(alchemy.addressesRewritten).toBe(1)
+        expect(alchemy.file).toBe(alchemyFile)
         const keptAlchemy = yield* fs.readFile(path.join(root, "vendor/alchemy", alchemyFile))
         const archive = yield* readArchive(keptAlchemy)
         expect(archive.manifestRaw).toContain(
@@ -472,19 +143,19 @@ layer(Layer.mergeAll(NodeTestLayer, TestConsole.layer), { timeout: "60 seconds" 
         expect(keptVercel.manifestRaw).toContain(`'<version>-${commit7}'`)
         const rootText = yield* fs.readFileString(path.join(root, "package.json"))
         const rootManifest = O.getOrThrow(readJsonObject(rootText))
-        expect(rootManifest["overrides"]).toEqual({
+        expect(rootManifest.overrides).toEqual({
           "left-pad": "1.3.0",
           "@alchemy.run/aws": `file:vendor/alchemy/${awsFile}`,
           "@distilled.cloud/vercel": "file:vendor/alchemy/distilled.cloud-vercel-2222222.tgz",
           alchemy: `file:vendor/alchemy/${alchemyFile}`
         })
-        expect(rootManifest["catalog"]).toEqual({
+        expect(rootManifest.catalog).toEqual({
           alchemy: "2.0.0-beta.2-2222222",
           "@alchemy.run/aws": "2.0.0-beta.2-2222222",
           "@distilled.cloud/vercel": "1.0.0-rc.2-2222222",
           effect: "4.2.2"
         })
-        expect(rootManifest["patchedDependencies"]).toEqual({
+        expect(rootManifest.patchedDependencies).toEqual({
           [lockKey({ name: "@alchemy.run/aws", file: awsFile })]: "patches/@alchemy.run%2Faws@2.0.0-beta.1.patch"
         })
         const runners = yield* fs.readFileString(path.join(root, "packages/runners/package.json"))
@@ -1218,12 +889,12 @@ layer(Layer.mergeAll(NodeTestLayer, TestConsole.layer), { timeout: "60 seconds" 
           expect(failureMessage(exit)).toBe("succeeded")
           expect(wrong).toEqual([])
           expect(A.map(runs, (run) => run.args)).toEqual([["install", "--frozen-lockfile", "--ignore-scripts"]])
-          const [run] = runs
-          expect(run?.cwd).not.toBe(root)
-          expect(Str.startsWith(work)(run?.cwd ?? "")).toBe(true)
-          expect(run?.env?.["HTTPS_PROXY"]).toBe("http://127.0.0.1:4873")
-          expect(run?.env?.["NO_PROXY"]).toBe("")
-          expect(Str.startsWith(work)(run?.env?.["BUN_INSTALL_CACHE_DIR"] ?? "")).toBe(true)
+          const run = O.getOrThrow(A.head(runs))
+          const env = O.getOrThrow(O.fromNullishOr(run.env))
+          expect(run.cwd).not.toBe(root)
+          expect(Str.startsWith(work)(run.cwd)).toBe(true)
+          expect(env).toMatchObject({ HTTPS_PROXY: "http://127.0.0.1:4873", NO_PROXY: "" })
+          expect(R.get(env, "BUN_INSTALL_CACHE_DIR").pipe(O.exists(Str.startsWith(work)))).toBe(true)
         })
     )
 

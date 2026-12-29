@@ -629,19 +629,19 @@ export const wireRoot =
     const commit7 = shortCommit(pin.commit)
     const overrides = R.fromEntries([
       ...A.filter(
-        R.toEntries(asRecord(root["overrides"])),
+        R.toEntries(asRecord(root.overrides)),
         ([name, spec]) => !HashMap.has(kept, name) && !isVendorOverride(spec)
       ),
       ...expectedOverrides(pin)
     ])
-    const catalog = R.map(asRecord(root["catalog"]), (spec, name) =>
+    const catalog = R.map(asRecord(root.catalog), (spec, name) =>
       O.match(HashMap.get(kept, name), {
         onNone: () => spec,
         onSome: ({ version }) => siblingSpec({ version, commit7 })
       })
     )
     const patched = R.fromEntries(
-      A.map(R.toEntries(asRecord(root["patchedDependencies"])), ([key, patch]) => [
+      A.map(R.toEntries(asRecord(root.patchedDependencies)), ([key, patch]) => [
         O.match(
           O.flatMap(keyPackage(key), (name) => HashMap.get(kept, name)),
           {

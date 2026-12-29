@@ -165,7 +165,7 @@ export class AlchemyUpstream extends Context.Service<AlchemyUpstream, AlchemyUps
           Effect.flatMap((response) =>
             Effect.map(response.arrayBuffer, (body): Answer => ({
               status: response.status,
-              location: O.fromNullishOr(response.headers["location"]),
+              location: O.fromNullishOr(response.headers.location),
               body: new Uint8Array(body)
             }))
           ),
