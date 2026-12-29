@@ -256,6 +256,7 @@ describe("@beep/law-practice-server ReviewFiles", () => {
               "\r\n"
             )
             yield* fs.writeFileString(file, original)
+            const before = yield* fs.readFile(file)
             const queue = yield* queueIn(directory)
             const input = RecordVerdictInput.make({ itemId: "kg-answer:2", batchId: "A", verdict: "wrong" })
             const refusal = { _tag: "VerdictBatchLockedError", batchId: "A", lockedAt: DateTime.makeUnsafe(600) }
@@ -268,8 +269,8 @@ describe("@beep/law-practice-server ReviewFiles", () => {
               _tag: "VerdictBatchEmptyError",
               batchId: "empty"
             })
-            const unchanged = yield* fs.readFile(file)
-            expect(unchanged).toEqual(new TextEncoder().encode(original))
+            const after = yield* fs.readFile(file)
+            expect(A.fromIterable(after)).toStrictEqual(A.fromIterable(before))
           })
         )
     )
