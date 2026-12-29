@@ -124,9 +124,6 @@
       "path": "packages/foundation/modeling/package-json"
     },
     {
-      "path": "packages/foundation/modeling/public-site"
-    },
-    {
       "path": "packages/foundation/modeling/schema"
     },
     {

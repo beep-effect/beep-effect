@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import { A } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
@@ -14,7 +14,7 @@ import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import type { NextConfig } from "next";
 
-const $I = $RepoConfigsId.create("next/security/index");
+const $I = $OipWebId.create("next/security/index");
 
 const defaultHeaderSource = "/(.*)";
 const isFalse = (value: unknown): value is false => Eq.equals(false)(value);
@@ -23,7 +23,7 @@ const isFalse = (value: unknown): value is false => Eq.equals(false)(value);
  * **Example** (Make secure header instance)
  *
  * ```ts
- * import { SecureHeader } from "@beep/repo-configs/next/security"
+ * import { SecureHeader } from "@/next/security"
  * const header = SecureHeader.make({
  *   key: "X-Content-Type-Options",
  *   value: "nosniff"
@@ -83,7 +83,7 @@ const emptySecureHeaders: Array<SecureHeader> = [];
  * **Example** (Log default secure headers)
  *
  * ```ts
- * import { DEFAULT_BEEP_SECURE_HEADERS } from "@beep/repo-configs/next/security"
+ * import { DEFAULT_BEEP_SECURE_HEADERS } from "@/next/security"
  * const headers = DEFAULT_BEEP_SECURE_HEADERS
  * console.log(headers)
  * ```
@@ -93,29 +93,7 @@ const emptySecureHeaders: Array<SecureHeader> = [];
  */
 export const DEFAULT_BEEP_SECURE_HEADERS: ReadonlyArray<SecureHeader> = defaultBeepSecureHeaders;
 
-/**
- * **Details**
- *
- * `source` is the Next.js route source receiving the headers; `additionalHeaders` are appended after
- * the shared defaults.
- *
- * **Example** (Add one header to the shared defaults)
- *
- * ```ts
- * import { DEFAULT_BEEP_SECURE_HEADERS, SecureHeader, SecureHeadersConfigValue } from "@beep/repo-configs/next/security"
- *
- * const config = SecureHeadersConfigValue.make({
- *   additionalHeaders: [SecureHeader.make({ key: "X-Robots-Tag", value: "noindex" })]
- * })
- *
- * console.log(config.source) // => "/(.*)"
- * console.log(config.headers.length === DEFAULT_BEEP_SECURE_HEADERS.length) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class SecureHeadersConfigValue extends S.Opaque<SecureHeadersConfigValue, { readonly brand: unique symbol }>()(
+class SecureHeadersConfigValue extends S.Opaque<SecureHeadersConfigValue, { readonly brand: unique symbol }>()(
   S.Struct({
     source: S.String.pipe(
       S.withConstructorDefault(Effect.succeed(defaultHeaderSource)),
@@ -156,7 +134,7 @@ export class SecureHeadersConfigValue extends S.Opaque<SecureHeadersConfigValue,
  *
  * ```ts
  * import { strictEqual } from "node:assert/strict"
- * import { SecureHeadersConfig } from "@beep/repo-configs/next/security"
+ * import { SecureHeadersConfig } from "@/next/security"
  * import * as S from "effect/Schema"
  *
  * const decode = S.decodeUnknownSync(SecureHeadersConfig)
@@ -179,24 +157,7 @@ export const SecureHeadersConfig = S.Union([S.Literal(false), SecureHeadersConfi
   })
 );
 
-/**
- * **Example** (Type secure headers config)
- *
- * ```ts
- * import type { SecureHeadersConfig } from "@beep/repo-configs/next/security"
- * import { SecureHeader, SecureHeadersConfigValue } from "@beep/repo-configs/next/security"
- *
- * const disabled: SecureHeadersConfig = false
- * const replaced: SecureHeadersConfig = SecureHeadersConfigValue.make({
- *   headers: [SecureHeader.make({ key: "X-Frame-Options", value: "DENY" })]
- * })
- * console.log(disabled, replaced)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type SecureHeadersConfig = typeof SecureHeadersConfig.Type;
+type SecureHeadersConfig = typeof SecureHeadersConfig.Type;
 
 const replaceHeaderByKey = (headers: ReadonlyArray<SecureHeader>, header: SecureHeader): ReadonlyArray<SecureHeader> =>
   pipe(
@@ -223,7 +184,7 @@ type SecureHeadersConfigObjectInput = {
  * **Example** (Disable or set source)
  *
  * ```ts
- * import type { SecureHeadersConfigInput } from "@beep/repo-configs/next/security"
+ * import type { SecureHeadersConfigInput } from "@/next/security"
  * const disabled: SecureHeadersConfigInput = false
  * const withSource: SecureHeadersConfigInput = { source: "/api/:path*" }
  * console.log(disabled, withSource)
@@ -261,7 +222,7 @@ const headerSource = (config: SecureHeadersConfigInput | undefined): string =>
  * **Example** (Build secure header list)
  *
  * ```ts
- * import { makeSecureHeaders, SecureHeader } from "@beep/repo-configs/next/security"
+ * import { makeSecureHeaders, SecureHeader } from "@/next/security"
  *
  * const headers = makeSecureHeaders({
  *   headers: [SecureHeader.make({ key: "X-Frame-Options", value: "DENY" })],
@@ -298,7 +259,7 @@ export const makeSecureHeaders = (config?: SecureHeadersConfigInput): ReadonlyAr
  * **Example** (Wrap Next.js config)
  *
  * ```ts
- * import { withSecureHeaders } from "@beep/repo-configs/next/security"
+ * import { withSecureHeaders } from "@/next/security"
  * const config = withSecureHeaders()({ reactStrictMode: true })
  * console.log(config)
  * ```

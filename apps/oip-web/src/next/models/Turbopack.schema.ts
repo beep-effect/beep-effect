@@ -4,30 +4,18 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as S from "effect/Schema";
 
-const $I = $RepoConfigsId.create("next/models/Turbopack.schema");
+const $I = $OipWebId.create("next/models/Turbopack.schema");
 
-/**
- * **Example** (Make JSON value object)
- *
- * ```ts
- * import { JSONValue } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const value = JSONValue.make({ enabled: true })
- * console.log(value)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export type JSONValue = string | number | boolean | Array<JSONValue> | { [key: string]: JSONValue };
+type JSONValue = string | number | boolean | Array<JSONValue> | { [key: string]: JSONValue };
 /**
  * **Example** (Make JSON value schema)
  *
  * ```ts
- * import { JSONValue } from "@beep/repo-configs/next/models/Turbopack.schema"
+ * import { JSONValue } from "@/next/models/Turbopack.schema"
  * const value = JSONValue.make({ enabled: true })
  * console.log(value)
  * ```
@@ -43,53 +31,15 @@ export const JSONValue: S.Codec<JSONValue, JSONValue> = S.suspend(() =>
   })
 );
 
-/**
- * **Example** (Make loader options flag)
- *
- * ```ts
- * import { TurbopackLoaderOptions } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const options = TurbopackLoaderOptions.make({ flag: true })
- * console.log(options)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const TurbopackLoaderOptions = S.Record(S.String, JSONValue).pipe(
+const TurbopackLoaderOptions = S.Record(S.String, JSONValue).pipe(
   $I.annoteSchema("TurbopackLoaderOptions", {
     description: "Record of Turbopack loader options.",
   })
 );
 
-/**
- * **Example** (Annotate loader options type)
- *
- * ```ts
- * import type { TurbopackLoaderOptions } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const options: TurbopackLoaderOptions = { flag: true }
- * console.log(options)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type TurbopackLoaderOptions = typeof TurbopackLoaderOptions.Type;
+type TurbopackLoaderOptions = typeof TurbopackLoaderOptions.Type;
 
-/**
- * **Example** (Load SVGs as React components)
- *
- * ```ts
- * import { TurbopackLoaderItemConfig } from "@beep/repo-configs/next"
- *
- * const svgr = TurbopackLoaderItemConfig.make({ loader: "@svgr/webpack", options: { icon: true } })
- *
- * console.log(svgr.loader) // => "@svgr/webpack"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class TurbopackLoaderItemConfig extends S.Opaque<TurbopackLoaderItemConfig, { readonly brand: unique symbol }>()(
+class TurbopackLoaderItemConfig extends S.Opaque<TurbopackLoaderItemConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     loader: S.String,
     options: S.optionalKey(TurbopackLoaderOptions),
@@ -100,51 +50,15 @@ export class TurbopackLoaderItemConfig extends S.Opaque<TurbopackLoaderItemConfi
   )
 ) {}
 
-/**
- * **Example** (Make sass-loader item)
- *
- * ```ts
- * import { TurbopackLoaderItem } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const loader = TurbopackLoaderItem.make({ loader: "sass-loader" })
- * console.log(loader)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const TurbopackLoaderItem = S.Union([S.String, TurbopackLoaderItemConfig]).pipe(
+const TurbopackLoaderItem = S.Union([S.String, TurbopackLoaderItemConfig]).pipe(
   $I.annoteSchema("TurbopackLoaderItem", {
     description: "Loader entry accepted by a Turbopack rule.",
   })
 );
 
-/**
- * **Example** (Assign string loader item)
- *
- * ```ts
- * import type { TurbopackLoaderItem } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const loader: TurbopackLoaderItem = "sass-loader"
- * console.log(loader)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type TurbopackLoaderItem = typeof TurbopackLoaderItem.Type;
+type TurbopackLoaderItem = typeof TurbopackLoaderItem.Type;
 
-/**
- * **Example** (Access browser enum condition)
- *
- * ```ts
- * import { TurbopackLoaderBuiltinCondition } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const condition = TurbopackLoaderBuiltinCondition.Enum.browser
- * console.log(condition)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const TurbopackLoaderBuiltinCondition = LiteralKit([
+const TurbopackLoaderBuiltinCondition = LiteralKit([
   "browser",
   "foreign",
   "development",
@@ -157,33 +71,9 @@ export const TurbopackLoaderBuiltinCondition = LiteralKit([
   })
 );
 
-/**
- * **Example** (Satisfy browser condition string)
- *
- * ```ts
- * import type { TurbopackLoaderBuiltinCondition } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const condition = "browser" satisfies TurbopackLoaderBuiltinCondition
- * console.log(condition)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type TurbopackLoaderBuiltinCondition = typeof TurbopackLoaderBuiltinCondition.Type;
+type TurbopackLoaderBuiltinCondition = typeof TurbopackLoaderBuiltinCondition.Type;
 
-/**
- * **Example** (Make all browser condition)
- *
- * ```ts
- * import { TurbopackRuleCondition } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const condition = TurbopackRuleCondition.make({ all: ["browser"] })
- * console.log(condition)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export type TurbopackRuleCondition =
+type TurbopackRuleCondition =
   | { readonly all: Array<TurbopackRuleCondition> }
   | { readonly any: Array<TurbopackRuleCondition> }
   | { readonly not: TurbopackRuleCondition }
@@ -195,12 +85,6 @@ export type TurbopackRuleCondition =
       readonly contentType?: string | RegExp;
     };
 
-/**
- * Turbopack rule condition requiring all nested conditions to match.
- *
- * @category models
- * @since 0.0.0
- */
 class TurbopackRuleAllCondition extends S.Opaque<TurbopackRuleAllCondition, { readonly brand: unique symbol }>()(
   S.Struct({
     all: S.suspend(() => TurbopackRuleCondition).pipe(S.Array, S.mutable),
@@ -211,12 +95,6 @@ class TurbopackRuleAllCondition extends S.Opaque<TurbopackRuleAllCondition, { re
   )
 ) {}
 
-/**
- * Turbopack rule condition requiring any nested condition to match.
- *
- * @category models
- * @since 0.0.0
- */
 class TurbopackRuleAnyCondition extends S.Opaque<TurbopackRuleAnyCondition, { readonly brand: unique symbol }>()(
   S.Struct({
     any: S.suspend(() => TurbopackRuleCondition).pipe(S.Array, S.mutable),
@@ -227,12 +105,6 @@ class TurbopackRuleAnyCondition extends S.Opaque<TurbopackRuleAnyCondition, { re
   )
 ) {}
 
-/**
- * Turbopack rule condition negating a nested condition.
- *
- * @category models
- * @since 0.0.0
- */
 class TurbopackRuleNotCondition extends S.Opaque<TurbopackRuleNotCondition, { readonly brand: unique symbol }>()(
   S.Struct({
     not: S.suspend(() => TurbopackRuleCondition),
@@ -243,12 +115,6 @@ class TurbopackRuleNotCondition extends S.Opaque<TurbopackRuleNotCondition, { re
   )
 ) {}
 
-/**
- * Turbopack rule condition matching file path, content, query, or content type.
- *
- * @category models
- * @since 0.0.0
- */
 class TurbopackRuleMatcherCondition extends S.Opaque<
   TurbopackRuleMatcherCondition,
   { readonly brand: unique symbol }
@@ -269,7 +135,7 @@ class TurbopackRuleMatcherCondition extends S.Opaque<
  * **Example** (Make recursive rule condition)
  *
  * ```ts
- * import { TurbopackRuleCondition } from "@beep/repo-configs/next/models/Turbopack.schema"
+ * import { TurbopackRuleCondition } from "@/next/models/Turbopack.schema"
  * const condition = TurbopackRuleCondition.make({ all: ["browser"] })
  * console.log(condition)
  * ```
@@ -291,19 +157,7 @@ export const TurbopackRuleCondition: S.Codec<TurbopackRuleCondition, TurbopackRu
   })
 );
 
-/**
- * **Example** (Access ecmascript module enum)
- *
- * ```ts
- * import { TurbopackModuleType } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const type = TurbopackModuleType.Enum.ecmascript
- * console.log(type)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const TurbopackModuleType = LiteralKit([
+const TurbopackModuleType = LiteralKit([
   "asset",
   "ecmascript",
   "typescript",
@@ -321,33 +175,9 @@ export const TurbopackModuleType = LiteralKit([
   })
 );
 
-/**
- * **Example** (Satisfy text module type)
- *
- * ```ts
- * import type { TurbopackModuleType } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const type = "text" satisfies TurbopackModuleType
- * console.log(type)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type TurbopackModuleType = typeof TurbopackModuleType.Type;
+type TurbopackModuleType = typeof TurbopackModuleType.Type;
 
-/**
- * **Example** (Make text type rule)
- *
- * ```ts
- * import { TurbopackRuleConfigItem } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const rule = TurbopackRuleConfigItem.make({ type: "text" })
- * console.log(rule)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class TurbopackRuleConfigItem extends S.Opaque<TurbopackRuleConfigItem, { readonly brand: unique symbol }>()(
+class TurbopackRuleConfigItem extends S.Opaque<TurbopackRuleConfigItem, { readonly brand: unique symbol }>()(
   S.Struct({
     loaders: S.optionalKey(
       TurbopackLoaderItem.pipe(S.Array, S.mutable, S.annotateKey({ description: "Loaders to apply." }))
@@ -366,19 +196,7 @@ export class TurbopackRuleConfigItem extends S.Opaque<TurbopackRuleConfigItem, {
   )
 ) {}
 
-/**
- * **Example** (Make sass-loader collection)
- *
- * ```ts
- * import { TurbopackRuleConfigCollection } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const collection = TurbopackRuleConfigCollection.make([{ loader: "sass-loader" }])
- * console.log(collection)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const TurbopackRuleConfigCollection = S.Union([
+const TurbopackRuleConfigCollection = S.Union([
   TurbopackRuleConfigItem,
   S.Union([TurbopackLoaderItem, TurbopackRuleConfigItem]).pipe(S.Array, S.mutable),
 ]).pipe(
@@ -387,35 +205,9 @@ export const TurbopackRuleConfigCollection = S.Union([
   })
 );
 
-/**
- * **Example** (Annotate string loader collection)
- *
- * ```ts
- * import type { TurbopackRuleConfigCollection } from "@beep/repo-configs/next/models/Turbopack.schema"
- * const collection: TurbopackRuleConfigCollection = ["sass-loader"]
- * console.log(collection)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type TurbopackRuleConfigCollection = typeof TurbopackRuleConfigCollection.Type;
+type TurbopackRuleConfigCollection = typeof TurbopackRuleConfigCollection.Type;
 
-/**
- * **Example** (Silence a known warning from a vendored package)
- *
- * ```ts
- * import { TurbopackIgnoredIssue } from "@beep/repo-configs/next"
- *
- * const ignored = TurbopackIgnoredIssue.make({ path: /node_modules\/pdfjs-dist/, title: "Module not found" })
- *
- * console.log(ignored.path instanceof RegExp) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class TurbopackIgnoredIssue extends S.Opaque<TurbopackIgnoredIssue, { readonly brand: unique symbol }>()(
+class TurbopackIgnoredIssue extends S.Opaque<TurbopackIgnoredIssue, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.Union([S.String, S.RegExp]),
     title: S.optionalKey(S.Union([S.String, S.RegExp])),
@@ -431,7 +223,7 @@ export class TurbopackIgnoredIssue extends S.Opaque<TurbopackIgnoredIssue, { rea
  * **Example** (Make options with root)
  *
  * ```ts
- * import { TurbopackOptions } from "@beep/repo-configs/next/models/Turbopack.schema"
+ * import { TurbopackOptions } from "@/next/models/Turbopack.schema"
  * const options = TurbopackOptions.make({ root: process.cwd() })
  * console.log(options)
  * ```

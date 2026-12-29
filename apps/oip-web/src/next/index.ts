@@ -11,7 +11,7 @@
  * **Example** (Import NextConfig schema)
  *
  * ```ts
- * import { NextConfig } from "@beep/repo-configs/next"
+ * import { NextConfig } from "@/next"
  * const schema = NextConfig
  * console.log(schema)
  * ```
@@ -26,7 +26,7 @@ export * from "./models/index.ts";
  * **Example** (Define Next.js config)
  *
  * ```ts
- * import { defineNextConfig } from "@beep/repo-configs/next"
+ * import { defineNextConfig } from "@/next"
  * const config = defineNextConfig({ reactStrictMode: true })
  * console.log(config)
  * ```
@@ -41,7 +41,7 @@ export * from "./NextConfig.model.ts";
  * **Example** (Define Beep Next config)
  *
  * ```ts
- * import { defineBeepNextConfig } from "@beep/repo-configs/next"
+ * import { defineBeepNextConfig } from "@/next"
  * const config = defineBeepNextConfig({
  *   repoRoot: "/repo",
  *   allowedDevOrigins: ["oip-web.beep.localhost"]
@@ -59,7 +59,7 @@ export * from "./SharedNextConfig.model.ts";
  * **Example** (Apply secure headers helper)
  *
  * ```ts
- * import { withSecureHeaders } from "@beep/repo-configs/next"
+ * import { withSecureHeaders } from "@/next"
  * const config = withSecureHeaders()({ reactStrictMode: true })
  * console.log(config)
  * ```

@@ -4,32 +4,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as S from "effect/Schema";
 
-const $I = $RepoConfigsId.create("next/models/ConfigPrimitives.schema");
+const $I = $OipWebId.create("next/models/ConfigPrimitives.schema");
 
 const StringArray = S.String.pipe(S.Array, S.mutable);
 const RegExpArray = S.RegExp.pipe(S.Array, S.mutable);
-const StringOrStringArray = S.Union([S.String, StringArray]);
 
-/**
- * **Example** (Make domain locale entry)
- *
- * ```ts
- * import { DomainLocale } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- * const locale = DomainLocale.make({
- *   defaultLocale: "en",
- *   domain: "example.com"
- * })
- * console.log(locale)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class DomainLocale extends S.Opaque<DomainLocale, { readonly brand: unique symbol }>()(
+class DomainLocale extends S.Opaque<DomainLocale, { readonly brand: unique symbol }>()(
   S.Struct({
     defaultLocale: S.NonEmptyString.annotateKey({
       description: "Default locale served for the configured domain.",
@@ -50,7 +34,7 @@ export class DomainLocale extends S.Opaque<DomainLocale, { readonly brand: uniqu
  * **Example** (Make i18n configuration)
  *
  * ```ts
- * import { I18NConfig } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
+ * import { I18NConfig } from "@/next/models/ConfigPrimitives.schema"
  * const i18n = I18NConfig.make({
  *   defaultLocale: "en",
  *   locales: ["en", "es"]
@@ -89,7 +73,7 @@ export class I18NConfig extends S.Opaque<I18NConfig, { readonly brand: unique sy
  * **Example** (Make TypeScript config path)
  *
  * ```ts
- * import { TypeScriptConfig } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
+ * import { TypeScriptConfig } from "@/next/models/ConfigPrimitives.schema"
  * const config = TypeScriptConfig.make({ tsconfigPath: "tsconfig.next.json" })
  * console.log(config)
  * ```
@@ -115,109 +99,6 @@ export class TypeScriptConfig extends S.Opaque<TypeScriptConfig, { readonly bran
   )
 ) {}
 
-/**
- * **Example** (Make query with slug)
- *
- * ```ts
- * import { NextParsedUrlQuery } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- * const query = NextParsedUrlQuery.make({ slug: "hello" })
- * console.log(query)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const NextParsedUrlQuery = S.Record(S.String, StringOrStringArray).pipe(
-  $I.annoteSchema("NextParsedUrlQuery", {
-    description: "Route export path map entry query parameters.",
-  })
-);
-
-/**
- * **Example** (Type query parameters object)
- *
- * ```ts
- * import type { NextParsedUrlQuery } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- * const query: NextParsedUrlQuery = { slug: "hello" }
- * console.log(query)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type NextParsedUrlQuery = typeof NextParsedUrlQuery.Type;
-
-/**
- * **Example** (Export a dynamic patent page as a static path)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { ExportPathMapEntry } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- *
- * const entry = S.decodeUnknownSync(ExportPathMapEntry)({ page: "/patents/[id]", query: { id: "US11234567B2" } })
- *
- * console.log(entry.page) // => "/patents/[id]"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ExportPathMapEntry extends S.Opaque<ExportPathMapEntry, { readonly brand: unique symbol }>()(
-  S.Struct({
-    page: S.String.annotateKey({ description: "Page route that should render this export path." }),
-    query: S.optionalKey(NextParsedUrlQuery.annotateKey({ description: "Query parameters for the exported path." })),
-  }).pipe(
-    $I.annoteSchema("ExportPathMapEntry", {
-      description: "Public export path map entry returned by next.config.js exportPathMap.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Make export path map)
- *
- * ```ts
- * import { ExportPathMap } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- * const paths = ExportPathMap.make({
- *   "/": { page: "/" }
- * })
- * console.log(paths)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const ExportPathMap = S.Record(S.String, ExportPathMapEntry).pipe(
-  $I.annoteSchema("ExportPathMap", {
-    description: "Public export path map returned by next.config.js exportPathMap.",
-  })
-);
-
-/**
- * **Example** (Type export path map)
- *
- * ```ts
- * import type { ExportPathMap } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- * import { ExportPathMapEntry } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- *
- * const paths: ExportPathMap = {
- *   "/": ExportPathMapEntry.make({ page: "/" }),
- *   "/about": ExportPathMapEntry.make({ page: "/about", query: { ref: "nav" } })
- * }
- * console.log(paths["/about"]?.page) // /about
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type ExportPathMap = typeof ExportPathMap.Type;
-
-/**
- * Log full fetch request URLs.
- *
- * @category models
- * @since 0.0.0
- */
 class FetchLoggingConfig extends S.Opaque<FetchLoggingConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     fullUrl: S.optionalKey(S.Boolean.annotateKey({ description: "Log full fetch request URLs." })),
@@ -233,27 +114,7 @@ class FetchLoggingConfig extends S.Opaque<FetchLoggingConfig, { readonly brand: 
   )
 ) {}
 
-/**
- * Incoming request logging ignore rules: regular expressions matching requests that should not be
- * logged.
- *
- * **Example** (Skip health checks in the request log)
- *
- * ```ts
- * import { IncomingRequestLoggingConfig } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- *
- * const logging = IncomingRequestLoggingConfig.make({ ignore: [/^\/api\/health/, /^\/_next\/static/] })
- *
- * console.log(logging.ignore?.some((pattern) => pattern.test("/api/health/live"))) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class IncomingRequestLoggingConfig extends S.Opaque<
-  IncomingRequestLoggingConfig,
-  { readonly brand: unique symbol }
->()(
+class IncomingRequestLoggingConfig extends S.Opaque<IncomingRequestLoggingConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     ignore: S.optionalKey(
       RegExpArray.annotateKey({
@@ -271,7 +132,7 @@ export class IncomingRequestLoggingConfig extends S.Opaque<
  * **Example** (Make fetch logging config)
  *
  * ```ts
- * import { LoggingConfig } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
+ * import { LoggingConfig } from "@/next/models/ConfigPrimitives.schema"
  * const logging = LoggingConfig.make({ fetches: { fullUrl: true } })
  * console.log(logging)
  * ```
@@ -302,19 +163,7 @@ export class LoggingConfig extends S.Opaque<LoggingConfig, { readonly brand: uni
   )
 ) {}
 
-/**
- * **Example** (Select nesting feature enum)
- *
- * ```ts
- * import { LightningCssFeature } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- * const feature = LightningCssFeature.Enum.nesting
- * console.log(feature)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const LightningCssFeature = LiteralKit([
+const LightningCssFeature = LiteralKit([
   "nesting",
   "not-selector-list",
   "dir-selector",
@@ -345,25 +194,13 @@ export const LightningCssFeature = LiteralKit([
   })
 );
 
-/**
- * **Example** (Satisfy nesting feature type)
- *
- * ```ts
- * import type { LightningCssFeature } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
- * const feature = "nesting" satisfies LightningCssFeature
- * console.log(feature)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type LightningCssFeature = typeof LightningCssFeature.Type;
+type LightningCssFeature = typeof LightningCssFeature.Type;
 
 /**
  * **Example** (Make features include nesting)
  *
  * ```ts
- * import { LightningCssFeatures } from "@beep/repo-configs/next/models/ConfigPrimitives.schema"
+ * import { LightningCssFeatures } from "@/next/models/ConfigPrimitives.schema"
  * const features = LightningCssFeatures.make({ include: ["nesting"] })
  * console.log(features)
  * ```
