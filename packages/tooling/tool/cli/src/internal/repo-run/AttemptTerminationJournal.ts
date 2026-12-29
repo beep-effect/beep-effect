@@ -64,7 +64,7 @@ const acquireAttemptJournalLock = Effect.fnUntraced(function* (journalPath: stri
  * **Example** (Recognize an interruption)
  *
  * ```ts
- * import { YeetAttemptTerminationReason } from "@beep/repo-cli/test/Yeet"
+ * import { YeetAttemptTerminationReason } from "@beep/repo-cli/test/RepoRun"
  *
  * console.log(YeetAttemptTerminationReason.is.interrupted("interrupted")) // true
  * ```
@@ -99,7 +99,7 @@ export const YeetAttemptTerminationReason = LiteralKit([
  * **Example** (Name a terminal reason)
  *
  * ```ts
- * import type { YeetAttemptTerminationReason } from "@beep/repo-cli/test/Yeet"
+ * import type { YeetAttemptTerminationReason } from "@beep/repo-cli/test/RepoRun"
  *
  * const reason: YeetAttemptTerminationReason = "interrupted"
  * console.log(reason) // "interrupted"
@@ -115,7 +115,7 @@ export type YeetAttemptTerminationReason = typeof YeetAttemptTerminationReason.T
  * **Example** (Reference a compaction receipt)
  *
  * ```ts
- * import { YeetAttemptJournalCompacted } from "@beep/repo-cli/test/Yeet"
+ * import { YeetAttemptJournalCompacted } from "@beep/repo-cli/test/RepoRun"
  *
  * console.log(typeof YeetAttemptJournalCompacted) // "function"
  * ```
@@ -765,7 +765,7 @@ export const appendSchedulerAttemptTerminated = Effect.fn("AttemptTerminationJou
  *
  * **Example** (Reference the locked finalizer writer)
  * ```ts
- * import { appendProofJobAttemptTerminated } from "@beep/repo-cli/test/Yeet"
+ * import { appendProofJobAttemptTerminated } from "@beep/repo-cli/test/RepoRun"
  * console.log(typeof appendProofJobAttemptTerminated) // "function"
  * ```
  *

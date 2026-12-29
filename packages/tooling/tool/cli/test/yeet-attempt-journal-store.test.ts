@@ -48,6 +48,7 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 import { NodeCommandTestLayer } from "./support/CommandTest.ts";
 import { git } from "./support/YeetHeadMove.ts";
@@ -317,6 +318,7 @@ describe("attempt journal store", () => {
           deepStrictEqual(classMixOf(restored), [["terminated", 3]]);
 
           // Duplicate import: retiring the restored lane appends only the new attempt's rows.
+          yield* TestClock.adjust("1 second");
           const again = yield* remove(fixture.clone, true);
           assertSome(
             again.attemptJournals,

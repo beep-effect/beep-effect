@@ -9,7 +9,6 @@ import {
   packageVerifyStepSpecsForTesting,
   QualityTaskStep,
   readPackageWorkspaceForTesting,
-  recordPackageVerifyInboxForTesting,
   renderPackageVerifyReportForTesting,
   runPackageVerify,
   runPackageVerifyAtRootForTesting,
@@ -17,7 +16,6 @@ import {
   runPackageVerifyStepPlanForTesting,
   selectPackageVerifyTargetForTesting,
 } from "@beep/repo-cli/test/Quality";
-import { loadYeetInboxView } from "@beep/repo-cli/test/Yeet";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import { it } from "@beep/test-runner";
 import { A, Str } from "@beep/utils";
@@ -368,14 +366,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
           const auditRan = yield* fs.exists(path.join(tmpDir, "audit-ran"));
           const examplesRan = yield* fs.exists(path.join(tmpDir, "examples-ran"));
           expect([auditRan, examplesRan]).toEqual([false, false]);
-          yield* recordPackageVerifyInboxForTesting(report);
-          const inbox = yield* loadYeetInboxView(tmpDir);
-          expect(inbox.entries).toHaveLength(1);
-          const failure = inbox.entries[0]?.row;
-          expect(failure?.kind).toBe("local-shard-failed");
-          if (failure?.kind === "local-shard-failed") {
-            expect(failure.capsule.command).toBe("bun run beep:lint");
-          }
           expect(A.join(renderPackageVerifyReportForTesting(report), "\n")).toContain("skip audit");
           const cliFailure = yield* Effect.acquireUseRelease(
             Effect.sync(() => vi.spyOn(process, "cwd").mockReturnValue(tmpDir)),
@@ -383,6 +373,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             (cwdSpy) => Effect.sync(() => cwdSpy.mockRestore())
           );
           expect(cliFailure.exitCode).toBe(1);
+          const wroteInbox = yield* fs.exists(path.join(tmpDir, ".beep", "inbox", "failures.ndjson"));
+          expect(wroteInbox).toBe(false);
           const auditRanAfterCli = yield* fs.exists(path.join(tmpDir, "audit-ran"));
           const examplesRanAfterCli = yield* fs.exists(path.join(tmpDir, "examples-ran"));
           expect([auditRanAfterCli, examplesRanAfterCli]).toEqual([false, false]);
@@ -727,171 +719,5 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       expect(rendered).toContain("-------- check (failed) --------");
       expect(Str.endsWith("type error\n")(rendered)).toBe(true);
     });
-
-    it.effect("writes package failures to the shared inbox and clears them on success", () =>
-      Effect.flatMap(temporaryDirectory, (tmpDir) =>
-        Effect.gen(function* () {
-          const result = (ok: boolean) =>
-            PackageVerifyStepResult.make({
-              step: "check",
-              script: "beep:check",
-              skipped: false,
-              ok,
-              durationMillis: 20,
-              exitCode: O.some(ok ? 0 : 1),
-              output: ok ? "" : "type error",
-            });
-          const report = (ok: boolean) =>
-            PackageVerifyReport.make({
-              headSha: "abc123",
-              packageName: "@beep/demo",
-              packageDir: `${tmpDir}/packages/demo`,
-              quick: true,
-              repoRoot: tmpDir,
-              results: [result(ok)],
-            });
-
-          yield* recordPackageVerifyInboxForTesting(report(false));
-          const failed = yield* loadYeetInboxView(tmpDir);
-          expect(failed.entries).toHaveLength(1);
-          expect(failed.entries[0]?.row.kind).toBe("local-shard-failed");
-          expect(failed.entries[0]?.row.severity).toBe("P0");
-          expect(failed.entries[0]?.ack.acked).toBe(false);
-
-          yield* recordPackageVerifyInboxForTesting(report(true));
-          const repaired = yield* loadYeetInboxView(tmpDir);
-          expect(repaired.entries[0]?.ack.acked).toBe(true);
-
-          const withoutExit = (step: "lint" | "check", ok: boolean) =>
-            PackageVerifyStepResult.make({
-              step,
-              script: `beep:${step}`,
-              skipped: false,
-              ok,
-              durationMillis: 1,
-              exitCode: O.none(),
-              output: "",
-            });
-          yield* recordPackageVerifyInboxForTesting(
-            PackageVerifyReport.make({
-              headSha: "abc123",
-              packageName: "@beep/no-exit",
-              packageDir: `${tmpDir}/packages/no-exit`,
-              quick: true,
-              repoRoot: tmpDir,
-              results: [withoutExit("lint", true), withoutExit("check", false)],
-            })
-          );
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("clears quick lint and check poison after a successful full audit", () =>
-      Effect.flatMap(temporaryDirectory, (tmpDir) =>
-        Effect.gen(function* () {
-          const step = (name: "lint" | "check" | "audit", ok: boolean) =>
-            PackageVerifyStepResult.make({
-              step: name,
-              script: name === "audit" ? "audit" : `beep:${name}`,
-              skipped: false,
-              ok,
-              durationMillis: 20,
-              exitCode: O.some(ok ? 0 : 1),
-              output: ok ? "" : `${name} failed`,
-            });
-          const report = (quick: boolean, results: ReadonlyArray<PackageVerifyStepResult>) =>
-            PackageVerifyReport.make({
-              headSha: "abc123",
-              packageName: "@beep/demo",
-              packageDir: `${tmpDir}/packages/demo`,
-              quick,
-              repoRoot: tmpDir,
-              results,
-            });
-
-          yield* recordPackageVerifyInboxForTesting(report(true, [step("lint", false), step("check", false)]));
-          yield* recordPackageVerifyInboxForTesting(report(false, [step("lint", true)]));
-          const preflightOnly = yield* loadYeetInboxView(tmpDir);
-          expect(A.map(preflightOnly.entries, (entry) => entry.ack.acked)).toEqual([false, false]);
-          yield* recordPackageVerifyInboxForTesting(report(false, [step("lint", true), step("audit", false)]));
-          const failedAudit = yield* loadYeetInboxView(tmpDir);
-          expect(A.map(failedAudit.entries, (entry) => entry.ack.acked)).toEqual([false, false, false]);
-          yield* recordPackageVerifyInboxForTesting(report(false, [step("lint", true), step("audit", true)]));
-
-          const repaired = yield* loadYeetInboxView(tmpDir);
-          expect(repaired.entries).toHaveLength(3);
-          assertTrue(A.every(repaired.entries, (entry) => entry.ack.acked));
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("records the selected root audit command in a genuine failure capsule", () =>
-      Effect.flatMap(temporaryDirectory, (tmpDir) =>
-        Effect.gen(function* () {
-          yield* recordPackageVerifyInboxForTesting(
-            PackageVerifyReport.make({
-              headSha: "abc123",
-              packageName: "@beep/demo",
-              packageDir: `${tmpDir}/packages/demo`,
-              quick: false,
-              repoRoot: tmpDir,
-              results: [
-                PackageVerifyStepResult.make({
-                  step: "audit",
-                  script: "audit",
-                  skipped: false,
-                  ok: false,
-                  durationMillis: 20,
-                  exitCode: O.some(1),
-                  output: "build failed",
-                }),
-              ],
-            })
-          );
-
-          const inbox = yield* loadYeetInboxView(tmpDir);
-          const row = inbox.entries[0]?.row;
-          expect(row?.kind).toBe("local-shard-failed");
-          if (row?.kind === "local-shard-failed") {
-            expect(row.severity).toBe("P0");
-            expect(row.capsule.command).toBe("bun run audit --filter=@beep/demo");
-          }
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("records the Turbo closure build in a quick check failure capsule", () =>
-      Effect.flatMap(temporaryDirectory, (tmpDir) =>
-        Effect.gen(function* () {
-          yield* recordPackageVerifyInboxForTesting(
-            PackageVerifyReport.make({
-              headSha: "abc123",
-              packageName: "@beep/demo",
-              packageDir: `${tmpDir}/packages/demo`,
-              quick: true,
-              repoRoot: tmpDir,
-              results: [
-                PackageVerifyStepResult.make({
-                  step: "check",
-                  script: "beep:check",
-                  skipped: false,
-                  ok: false,
-                  durationMillis: 20,
-                  exitCode: O.some(2),
-                  output: "type error",
-                }),
-              ],
-            })
-          );
-
-          const inbox = yield* loadYeetInboxView(tmpDir);
-          const row = inbox.entries[0]?.row;
-          expect(row?.kind).toBe("local-shard-failed");
-          if (row?.kind === "local-shard-failed") {
-            expect(row.capsule.command).toBe("bun x turbo run build --filter=@beep/demo^... && bun run beep:check");
-          }
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
   });
 });

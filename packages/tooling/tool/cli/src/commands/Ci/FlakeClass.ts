@@ -58,7 +58,7 @@ const $I = $RepoCliId.create("internal/github/FlakeClass");
  * **Example** (List the fingerprinted flake classes)
  *
  * ```ts import.meta.vitest name="List the fingerprinted flake classes"
- * import { YeetMonitorFlakeClass } from "@beep/repo-cli/test/Yeet"
+ * import { YeetMonitorFlakeClass } from "@beep/repo-cli/test/SharedInternals"
  *
  * console.log(YeetMonitorFlakeClass.literals)
  * ```
@@ -117,7 +117,7 @@ const stripGithubLogPrefix: (line: string) => string = flow(
  * **Example** (Normalize one decorated line)
  *
  * ```ts import.meta.vitest name="Normalize one decorated line"
- * import { stripYeetMonitorLogDecoration } from "@beep/repo-cli/test/Yeet"
+ * import { stripYeetMonitorLogDecoration } from "@beep/repo-cli/test/SharedInternals"
  *
  * console.log(stripYeetMonitorLogDecoration("2026-08-04T12:00:00.1234567Z ##[error]boom"))
  * ```
@@ -203,7 +203,7 @@ const flakeClassIn = (normalized: string): O.Option<YeetMonitorFlakeClass> => {
  * **Example** (Recognize a timed-out suite)
  *
  * ```ts import.meta.vitest name="Recognize a timed-out suite"
- * import { detectYeetMonitorFlakeClass } from "@beep/repo-cli/test/Yeet"
+ * import { detectYeetMonitorFlakeClass } from "@beep/repo-cli/test/SharedInternals"
  *
  * console.log(detectYeetMonitorFlakeClass("Test timed out in 5000ms"))
  * ```
@@ -290,7 +290,7 @@ const isJobLogStepStart = (line: string): boolean =>
  * **Example** (Isolate the failing step)
  *
  * ```ts import.meta.vitest name="Isolate the failing step"
- * import { isolateYeetMonitorJobLogFailure } from "@beep/repo-cli/test/Yeet"
+ * import { isolateYeetMonitorJobLogFailure } from "@beep/repo-cli/test/SharedInternals"
  *
  * const log = [
  *   "2026-10-01T12:00:00.1Z ##[group]Run bun install",

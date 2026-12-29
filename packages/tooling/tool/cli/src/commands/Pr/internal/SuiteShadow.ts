@@ -45,7 +45,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import type { GithubWorkflowRunRecord } from "../../../internal/github/GithubRest.ts";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/SuiteShadow");
+const $I = $RepoCliId.create("commands/Pr/internal/SuiteShadow");
 
 /**
  * **Details**

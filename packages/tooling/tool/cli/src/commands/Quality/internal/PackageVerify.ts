@@ -30,10 +30,8 @@ import * as S from "effect/Schema";
 import { collectDirtyWorktreeFiles } from "../../../internal/repo-run/ChangedFiles.ts";
 import { adaptGitKitError } from "../../../internal/repo-run/GitExec.ts";
 import { requirePinnedCompiler } from "../../Gate/Toolchain.identity.ts";
-import { recordYeetLocalShardOutcome, YeetLocalShardOutcome } from "../../Yeet/internal/LocalShardPoison.ts";
 import { QualityScriptCommandError, qualityGitErrorAdapter } from "../Quality.errors.ts";
 import type { FsUtils } from "@beep/repo-utils";
-import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
@@ -726,69 +724,6 @@ export const runPackageVerify = Effect.fn("PackageVerify.runPackageVerify")(func
   return yield* runPackageVerifyAtRoot(repoRoot, { packageName, quick });
 });
 
-/**
- * Project package verification results into the checkout's local-shard inbox.
- *
- * **Details**
- *
- * A failed step records its P0 package inbox shard. A passing full-mode
- * preflight is early feedback, not proof, so it is not recorded; lint and check
- * poison left by an earlier quick run is cleared only after the full audit passes.
- *
- * **Example** (Build a package poison update)
- *
- * ```ts
- * import { PackageVerifyReport, recordPackageVerifyInboxForTesting } from "@beep/repo-cli/test/Quality"
- * import * as Effect from "effect/Effect";
- * const update = recordPackageVerifyInboxForTesting(PackageVerifyReport.make({
- *   headSha: "abc123", packageDir: "/repo/packages/demo", packageName: "@beep/demo",
- *   quick: true, repoRoot: "/repo", results: []
- * }))
- * console.log(Effect.isEffect(update)) // true
- * ```
- *
- * @category testing
- * @since 0.0.0
- */
-export const recordPackageVerifyInboxForTesting = Effect.fn("PackageVerify.recordInbox")(function* (
-  report: PackageVerifyReport
-) {
-  const workspace = PackageVerifyWorkspace.make({
-    name: report.packageName,
-    dir: report.packageDir,
-    scripts: R.empty<string>(),
-  });
-  const recordStep = (result: PackageVerifyStepResult, shardStep: PackageVerifyStepName = result.step) =>
-    recordYeetLocalShardOutcome(
-      report.repoRoot,
-      YeetLocalShardOutcome.make({
-        command: pipe(
-          packageVerifyStepPlan(report.repoRoot, workspace, PackageVerifyStepSpec.make(result)),
-          A.map(({ command, args }) => commandText(command, args)),
-          A.join(" && ")
-        ),
-        exitCode: O.getOrElse(result.exitCode, () => (result.ok ? 0 : 1)),
-        headSha: report.headSha,
-        shard: `package:${report.packageName}:${shardStep}`,
-      })
-    );
-  yield* Effect.forEach(
-    A.filter(report.results, (result) => !result.skipped && (report.quick || result.step !== "lint" || !result.ok)),
-    (result) => recordStep(result),
-    { concurrency: 1, discard: true }
-  );
-  const fullAudit = pipe(
-    report.results,
-    A.findFirst((result) => result.step === "audit" && !result.skipped && result.ok)
-  );
-  if (!report.quick && O.isSome(fullAudit)) {
-    yield* Effect.forEach(["lint", "check"] as const, (step) => recordStep(fullAudit.value, step), {
-      concurrency: 1,
-      discard: true,
-    });
-  }
-});
-
 const fmtSecs = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
 
 /**
@@ -878,7 +813,6 @@ export const runPackageVerifyCli = Effect.fn("PackageVerify.runPackageVerifyCli"
   | Path.Path
   | SecureRandom.SecureRandom
   | ChildProcessSpawner.ChildProcessSpawner
-  | Digest.Digest
   | Git
 > {
   const names = A.dedupe(A.map(packageArgs, Str.trim));
@@ -887,9 +821,6 @@ export const runPackageVerifyCli = Effect.fn("PackageVerify.runPackageVerifyCli"
     targets,
     Effect.fnUntraced(function* (packageName) {
       const report = yield* runPackageVerify({ packageName, quick });
-      yield* recordPackageVerifyInboxForTesting(report).pipe(
-        Effect.catch((error) => Console.error(`[pkg-verify] failed to update the checkout inbox: ${error.message}`))
-      );
       yield* Effect.forEach(renderPackageVerifyReportForTesting(report), (line) => Console.log(line), {
         concurrency: 1,
         discard: true,

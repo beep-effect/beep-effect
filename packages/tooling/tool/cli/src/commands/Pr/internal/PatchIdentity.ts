@@ -13,7 +13,7 @@ import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Stream from "effect/Stream";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/PatchIdentity");
+const $I = $RepoCliId.create("commands/Pr/internal/PatchIdentity");
 
 // The lane's patch for one file, verbatim: the per-file header block (blob
 // ids, `---`/`+++` names) is dropped and hunk headers lose their line numbers,
@@ -200,7 +200,7 @@ export const finalCheckPatchIdentityDigest = <E, R>(
  * **Example** (Read one path's patch identity)
  *
  * ```ts
- * import { runGitFoldedStdout } from "@beep/repo-cli/test/Yeet"
+ * import { runGitFoldedStdout } from "@beep/repo-cli/test/RepoRun"
  * import { finalCheckPatchIdentityDigest, PATCH_IDENTITY_DIFF_FLAGS } from "@beep/repo-cli/commands/Pr/internal/PatchIdentity"
  *
  * const digest = runGitFoldedStdout(

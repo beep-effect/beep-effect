@@ -23,10 +23,10 @@ import {
   YeetAttemptTerminationReason,
 } from "../../../internal/repo-run/AttemptTerminationJournal.ts";
 import { attemptInputFactFields } from "../../../internal/repo-run/QualityScheduler.schemas.ts";
+import { PrProvenanceHarness } from "../../../internal/state/WorkstationState.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { runArtifactPathForContext } from "./ArtifactPaths.ts";
 import { FinalCheckReceipt } from "./FinalCheck.schemas.ts";
-import { PrProvenanceHarness } from "./Provenance.ts";
 import { TurboForceReceipt } from "./TurboForce.ts";
 import { YeetVerdict } from "./Verdict.ts";
 import type * as Digest from "effect/crypto/Digest";

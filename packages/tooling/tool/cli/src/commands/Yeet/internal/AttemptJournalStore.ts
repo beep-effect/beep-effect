@@ -3,18 +3,8 @@
  *
  * **Details**
  *
- * A checkout's attempt journals live in its git-ignored
- * `.beep/yeet/runs/<runId>/attempts.ndjson`. Removing the checkout deletes
- * them, and an archive retirement does not keep `.beep/yeet` as material, so
- * the attempt statistics lost every retired lane. Before the worktree
- * removal service deletes a checkout, and before residue-reap deletes a
- * directory that holds checkouts, {@link AttemptJournalStore} files each
- * readable journal under
- * `<yeet state>/attempts/<host__owner__name>/runs/<runId>/attempts.ndjson`:
- * the checkout's own run layout, so the fleet journal reader takes the store
- * the way it takes a live checkout. The yeet state root is `BEEP_YEET_STATE_ROOT`,
- * else `$XDG_STATE_HOME/beep/yeet`, else `$HOME/.local/state/beep/yeet` (the
- * PR session registry's root), outside every root residue-reap cleans.
+ * Worktree removal files readable attempt journals in the workstation store
+ * for the fleet census. An archive also retains the checkout's original files.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -29,7 +19,7 @@ import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { constant, flow } from "effect/Function";
+import { constant, flow, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
@@ -38,8 +28,15 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { resolveWorkstationStateDir } from "../../../internal/state/WorkstationState.ts";
-import { fleetRepositoryKey, readCheckoutFleetRepository } from "../../Worktree/internal/FleetRoots.ts";
+import {
+  checkoutRepositoryFromRemoteUrl,
+  resolveWorkstationStateDir,
+} from "../../../internal/state/WorkstationState.ts";
+import {
+  fleetRepositoryKey,
+  optionalWhenAbsent,
+  readCloneOriginUrlStrict,
+} from "../../Worktree/internal/FleetRoots.ts";
 import {
   AttemptJournalExport,
   AttemptJournalExported,
@@ -51,7 +48,7 @@ import {
 } from "./AttemptJournalStore.schemas.ts";
 import { DEFAULT_YEET_PACKET_DIR } from "./Planner.schemas.ts";
 import type * as PlatformError from "effect/PlatformError";
-import type { CheckoutRepositoryKey } from "../../../internal/state/WorkstationState.ts";
+import type { CheckoutRepository, CheckoutRepositoryKey } from "../../../internal/state/WorkstationState.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/AttemptJournalStore");
 
@@ -250,10 +247,82 @@ const assertOutsideCheckout = Effect.fnUntraced(function* (checkout: string, run
   }
 });
 
-// The partition comes from the checkout's own git metadata: a linked worktree's
-// `.git` file names its clone, so no caller can file a lane under another
-// repository. Metadata that exists but cannot be read fails rather than passing
-// for "no repository".
+const GIT_METADATA_NAME = ".git";
+const GIT_WORKTREES_DIRECTORY_NAME = "worktrees";
+const GITDIR_PREFIX = "gitdir:";
+
+const gitDirOfGitFile = (path: Path.Path, checkout: string, content: string): O.Option<string> =>
+  pipe(
+    A.findFirst(A.map(Str.split(content, "\n"), Str.trim), Str.startsWith(GITDIR_PREFIX)),
+    O.map(flow(Str.slice(Str.length(GITDIR_PREFIX)), Str.trim)),
+    O.filter(Str.isNonEmpty),
+    O.map((target) => path.resolve(checkout, target))
+  );
+
+const cloneOfGitDir = (path: Path.Path, gitDir: string): O.Option<string> => {
+  const worktrees = path.dirname(gitDir);
+  const metadata = path.dirname(worktrees);
+  return O.liftPredicate(
+    path.dirname(metadata),
+    () =>
+      Str.Equivalence(path.basename(worktrees), GIT_WORKTREES_DIRECTORY_NAME) &&
+      Str.Equivalence(path.basename(metadata), GIT_METADATA_NAME)
+  );
+};
+
+const resolveCheckoutClone = Effect.fnUntraced(function* (checkout: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const gitPath = path.join(checkout, GIT_METADATA_NAME);
+  const gitStat = yield* optionalWhenAbsent(fs.stat(gitPath));
+  const kind = O.map(gitStat, (info) => info.type);
+  if (O.contains(kind, "Directory")) {
+    return O.some(checkout);
+  }
+  const content = O.contains(kind, "File") ? yield* optionalWhenAbsent(fs.readFileString(gitPath)) : O.none<string>();
+  return pipe(
+    content,
+    O.flatMap((text) => gitDirOfGitFile(path, checkout, text)),
+    O.flatMap((gitDir) => cloneOfGitDir(path, gitDir))
+  );
+});
+
+/**
+ * Resolve the clone that owns a checkout from its git metadata, without spawning git.
+ *
+ * **Details**
+ *
+ * A `.git` directory makes the checkout its own clone; a `.git` file names the
+ * clone's `.git/worktrees/<name>`, so a linked worktree resolves to the clone it
+ * was added from even after it is renamed. `O.none()` when `.git` is missing,
+ * unreadable, or names any other layout.
+ *
+ * **Example** (Build the read)
+ *
+ * ```ts
+ * import { readCheckoutClone } from "@beep/repo-cli/test/Yeet"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(readCheckoutClone("/p/beep-effect-worktrees/lane"))) // true
+ * ```
+ *
+ * @param checkout - A clone or linked worktree root.
+ * @returns The owning clone's root, when the git metadata names one.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const readCheckoutClone = Effect.fn("FleetRoots.readCheckoutClone")((checkout: string) =>
+  resolveCheckoutClone(checkout).pipe(Effect.orElseSucceed(O.none))
+);
+
+const readCheckoutFleetRepository = Effect.fn("FleetRoots.readCheckoutRepository")(function* (
+  checkout: string
+): Effect.fn.Return<O.Option<CheckoutRepository>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const clone = yield* resolveCheckoutClone(checkout);
+  const url = yield* readCloneOriginUrlStrict(O.getOrElse(clone, () => checkout));
+  return O.flatMap(url, checkoutRepositoryFromRemoteUrl);
+});
+
 const locateAttemptJournalStore = Effect.fnUntraced(function* (checkout: string) {
   const repository = yield* readCheckoutFleetRepository(checkout).pipe(
     Effect.mapError(storeError(`Could not read the git metadata of ${checkout}.`, checkout))

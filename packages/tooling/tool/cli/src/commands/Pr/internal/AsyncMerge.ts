@@ -34,7 +34,7 @@ import type {
   GithubAsyncMergeRequest,
 } from "../../../internal/github/GithubRest.ts";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/AsyncMerge");
+const $I = $RepoCliId.create("commands/Pr/internal/AsyncMerge");
 
 /**
  * The name a log line or hold gives the endpoint every Yeet merge calls.

@@ -33,7 +33,7 @@ import type { RunFoldedStdoutOptions } from "@beep/repo-cli-kit/process/StepExec
 import type * as DateTime from "effect/DateTime";
 import type { YeetBaseMerge, YeetHeadMove, YeetHeadMoveChange, YeetHeadMoveRequest } from "./HeadMove.schemas.ts";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/HeadMove");
+const $I = $RepoCliId.create("commands/Pr/internal/HeadMove");
 const GithubCommitter = S.String.check(
   S.isPattern(/^(?:noreply@github\.com|\d+\+[^@]+@users\.noreply\.github\.com)$/)
 ).pipe($I.annoteSchema("GithubCommitter", { description: "GitHub web-flow or cascade committer mailbox." }));

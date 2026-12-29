@@ -31,7 +31,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { adaptGitKitError } from "../../../internal/repo-run/index.ts";
-import { RepositorySegment } from "../../../internal/state/WorkstationState.ts";
+import { PrProvenanceHarness, RepositorySegment } from "../../../internal/state/WorkstationState.ts";
 import { yeetGitOutputErrorAdapter } from "./GitErrorAdapter.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -139,38 +139,6 @@ export const PrNumber = S.Int.check(S.isGreaterThan(0)).pipe(
  */
 export type PrNumber = typeof PrNumber.Type;
 
-/**
- * **Example** (Inspect supported harnesses)
- *
- * ```ts
- * import { PrProvenanceHarness } from "@beep/repo-cli/test/Yeet"
- *
- * console.log(PrProvenanceHarness.literals) // ["claude-code", "codex", "cursor", "grok", "junie", "unknown"]
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const PrProvenanceHarness = LiteralKit(["claude-code", "codex", "cursor", "grok", "junie", "unknown"]).pipe(
-  $I.annoteSchema("PrProvenanceHarness", { description: "Harness owning a recorded agent session." })
-);
-/**
- * Harness identifier decoded by {@link PrProvenanceHarness}.
- *
- * **Example** (Type a Codex harness)
- *
- * ```ts
- * import type { PrProvenanceHarness } from "@beep/repo-cli/test/Yeet"
- *
- * const harness: PrProvenanceHarness = "codex"
- * console.log(harness) // "codex"
- * ```
- *
- * @see {@link PrProvenanceHarness} for the supported runtime values.
- * @category type-level
- * @since 0.0.0
- */
-export type PrProvenanceHarness = typeof PrProvenanceHarness.Type;
 /**
  * Harness entrypoint recorded to distinguish desktop, CLI, and nested agent launches.
  *
@@ -1316,6 +1284,7 @@ export class ProvenanceDetectionEnvironment extends S.Opaque<
 >()(
   S.Struct({
     home: S.OptionFromNullOr(S.String),
+    claudeRoot: S.OptionFromNullOr(S.String),
     claudeId: S.OptionFromNullOr(S.String),
     claudePid: S.OptionFromNullOr(S.Int),
     configuredEntrypoint: S.OptionFromNullOr(S.String),
@@ -1364,7 +1333,10 @@ const readDetectionEnvironment = Effect.fn("PrProvenance.readDetectionEnvironmen
       ],
       { concurrency: 8 }
     );
+  const path = yield* Path.Path;
+  const configured = yield* optionalConfigString("CLAUDE_CONFIG_DIR");
   return ProvenanceDetectionEnvironment.make({
+    claudeRoot: O.orElse(O.filter(configured, Str.isNonEmpty), () => O.map(home, (root) => path.join(root, ".claude"))),
     home,
     claudeId,
     claudePid,
@@ -1412,7 +1384,7 @@ const readTranscript = Effect.fn("PrProvenance.readTranscript")(function* (trans
 const findClaudeTranscript = Effect.fn("PrProvenance.findClaudeTranscript")(function* (home: string, id: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = path.join(home, ".claude", "projects");
+  const root = path.join(home, "projects");
   const names = yield* fs.readDirectory(root, { recursive: true });
   return pipe(
     names,
@@ -1530,7 +1502,7 @@ const readCodexEvidence = Effect.fn("PrProvenance.readCodexEvidence")(function* 
 const readClaudeTranscriptEvidence = Effect.fn("PrProvenance.readClaudeTranscriptEvidence")(function* (
   environment: ProvenanceDetectionEnvironment
 ) {
-  const coordinates = O.all({ home: environment.home, claudeId: environment.claudeId });
+  const coordinates = O.all({ home: environment.claudeRoot, claudeId: environment.claudeId });
   if (O.isNone(coordinates)) return O.none<{ readonly cwd: O.Option<string>; readonly model: O.Option<string> }>();
   const transcriptPath = yield* O.match(environment.companionTranscript, {
     onNone: () =>
@@ -1546,14 +1518,14 @@ const readClaudeIndexEvidence = Effect.fn("PrProvenance.readClaudeIndexEvidence"
   environment: ProvenanceDetectionEnvironment
 ) {
   const coordinates = O.all({
-    home: environment.home,
+    home: environment.claudeRoot,
     claudeId: environment.claudeId,
     claudePid: environment.claudePid,
   });
   if (O.isNone(coordinates)) return O.none<ClaudeSessionIndex>();
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const indexPath = path.join(coordinates.value.home, ".claude", "sessions", `${coordinates.value.claudePid}.json`);
+  const indexPath = path.join(coordinates.value.home, "sessions", `${coordinates.value.claudePid}.json`);
   return yield* fs
     .readFileString(indexPath)
     .pipe(
