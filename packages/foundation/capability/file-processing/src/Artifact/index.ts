@@ -7,11 +7,9 @@
 
 /**
  * @category constructors
- * @since 0.0.0
  */
 export * from "./Artifact.constructors.ts"
 /**
  * @category models
- * @since 0.0.0
  */
 export * from "./Artifact.schema.ts"

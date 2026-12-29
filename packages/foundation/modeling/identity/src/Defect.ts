@@ -36,7 +36,6 @@
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const defect = (error: Error & { readonly _tag: string }): never => {
   throw error

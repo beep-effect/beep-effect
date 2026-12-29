@@ -118,7 +118,6 @@ const isSafePrefixInternal = (prefix: string): boolean =>
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const SafePnLocal = S.declare<string>(
   (value): value is string => P.isString(value) && isSafeLocalInternal(value),
@@ -147,7 +146,6 @@ export const SafePnLocal = S.declare<string>(
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export type SafePnLocal = typeof SafePnLocal.Type
 
@@ -166,7 +164,6 @@ const isSafePnLocal = S.is(SafePnLocal)
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const SafePnPrefix = S.declare<string>(
   (value): value is string => P.isString(value) && isSafePrefixInternal(value),
@@ -195,7 +192,6 @@ export const SafePnPrefix = S.declare<string>(
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export type SafePnPrefix = typeof SafePnPrefix.Type
 
@@ -212,6 +208,5 @@ export type SafePnPrefix = typeof SafePnPrefix.Type
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isSafeLocal = (local: string): boolean => isSafePnLocal(local)

@@ -625,7 +625,6 @@ const iriChecks = S.makeFilterGroup(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const IRI = S.String.pipe(
   S.check(iriChecks),
@@ -646,6 +645,5 @@ export const IRI = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type IRI = typeof IRI.Type

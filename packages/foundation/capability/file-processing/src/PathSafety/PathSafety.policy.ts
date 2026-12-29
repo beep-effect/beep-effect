@@ -50,7 +50,6 @@ const segmentsOf: (normalized: string) => ReadonlyArray<string> = flow(Str.split
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isPathWithinRoot: {
   (root: string, candidate: string): boolean
@@ -96,7 +95,6 @@ export const isPathWithinRoot: {
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const validateResolvedPath = (options: {
   readonly root: string

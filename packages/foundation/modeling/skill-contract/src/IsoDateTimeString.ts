@@ -38,7 +38,6 @@ const parseBasedDaysThrough28SoGenerationDoesNotRejectionSampleArbitraryStrings 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const IsoDateTimeString = S.Trim.check(
   S.isNonEmpty({ message: "String must not be empty" }),
@@ -59,6 +58,5 @@ export const IsoDateTimeString = S.Trim.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type IsoDateTimeString = typeof IsoDateTimeString.Type

@@ -38,7 +38,6 @@ const owner = PackageName.make("@beep/observability")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TelemetryRefusalTag = LiteralKit([
   "attribute-not-allowed",
@@ -65,7 +64,6 @@ export const TelemetryRefusalTag = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type TelemetryRefusalTag = typeof TelemetryRefusalTag.Type
 
@@ -82,7 +80,6 @@ export type TelemetryRefusalTag = typeof TelemetryRefusalTag.Type
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SchemaFailureTagKey = AttributeKeyName.make("beep.schema_failure_tag")
 
@@ -105,7 +102,6 @@ export const SchemaFailureTagKey = AttributeKeyName.make("beep.schema_failure_ta
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TelemetryDurationBucket = LiteralKit([
   "10ms",
@@ -126,7 +122,6 @@ export const TelemetryDurationBucket = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type TelemetryDurationBucket = typeof TelemetryDurationBucket.Type
 
@@ -143,7 +138,6 @@ export type TelemetryDurationBucket = typeof TelemetryDurationBucket.Type
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DurationBucketKey = AttributeKeyName.make("beep.duration_bucket")
 
@@ -166,7 +160,6 @@ export const DurationBucketKey = AttributeKeyName.make("beep.duration_bucket")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const TelemetryRefused = MetricInstrument.make({
   name: MetricName.make("beep.telemetry.refused"),
@@ -193,7 +186,6 @@ export const TelemetryRefused = MetricInstrument.make({
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const ObservabilityInstruments = InstrumentDeclarations.make({
   attributes: [

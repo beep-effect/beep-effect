@@ -49,7 +49,6 @@ const spanIdentity = (span: SpanInstrument): string => `${span.owner} ${span.nam
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const mergeDeclarations: {
   (
@@ -107,7 +106,6 @@ export const mergeDeclarations: {
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const allowedAttributes: {
   (signal: SignalKind, tier: TelemetryTier): (catalog: InstrumentCatalog) => HashSet.HashSet<AttributeKeyName>
@@ -136,7 +134,6 @@ export const allowedAttributes: {
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const tierCeiling: (context: EmitterContext) => TelemetryTier = EmitterContext.match({
   Workstation: () => TelemetryTier.Enum["dev-verbose"],
@@ -162,7 +159,6 @@ export const tierCeiling: (context: EmitterContext) => TelemetryTier = EmitterCo
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const effectiveTier: {
   (requested: TelemetryTier): (context: EmitterContext) => TelemetryTier

@@ -55,7 +55,6 @@ const $I = $IdentityId.create("Term")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TermIri = IRI.pipe(
   S.brand("TermIri"),
@@ -64,7 +63,6 @@ export const TermIri = IRI.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type TermIri = typeof TermIri.Type
 
@@ -89,7 +87,6 @@ export type TermIri = typeof TermIri.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CodeId = S.String.check(
   S.isPattern(
@@ -105,7 +102,6 @@ export const CodeId = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CodeId = typeof CodeId.Type
 
@@ -128,7 +124,6 @@ export type CodeId = typeof CodeId.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CodePackage = S.String.check(
   S.isPattern(
@@ -146,7 +141,6 @@ export const CodePackage = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CodePackage = typeof CodePackage.Type
 
@@ -172,7 +166,6 @@ export type CodePackage = typeof CodePackage.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CodeIdMove extends S.Opaque<CodeIdMove, { readonly brand: unique symbol }>()(
   S.Struct({ from: CodeId, to: CodeId })
@@ -205,7 +198,6 @@ export class CodeIdMove extends S.Opaque<CodeIdMove, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CodePackageMove extends S.Opaque<CodePackageMove, { readonly brand: unique symbol }>()(
   S.Struct({ from: CodePackage, to: CodePackage }).pipe(
@@ -234,7 +226,6 @@ export class CodePackageMove extends S.Opaque<CodePackageMove, { readonly brand:
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CodeMove = S.Union([CodeIdMove, CodePackageMove]).pipe(
   $I.annoteSchema("CodeMove", {
@@ -244,7 +235,6 @@ export const CodeMove = S.Union([CodeIdMove, CodePackageMove]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CodeMove = typeof CodeMove.Type
 
@@ -264,11 +254,7 @@ export type CodeMove = typeof CodeMove.Type
  * moveCode(CodeId.make("@beep/test-runner-ui/Vitest/TestHang"), move) // => "@beep/test-runner-ui/Vitest/TestHang"
  * ```
  *
- * @param code - The code identity to move.
- * @param move - The rename to apply.
- * @returns The moved code identity, or `code` when the move does not reach it.
  * @category combinators
- * @since 0.0.0
  */
 export const moveCode: {
   (move: CodeMove): (code: CodeId) => CodeId
@@ -298,7 +284,6 @@ export const moveCode: {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ReleaseVersion = S.String.check(
   S.isPattern(
@@ -316,7 +301,6 @@ export const ReleaseVersion = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ReleaseVersion = typeof ReleaseVersion.Type
 
@@ -343,7 +327,6 @@ const isTermLocal: (local: string) => boolean = flow(Str.split("/"), A.every(isS
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TermLocal = S.String.check(
   S.makeFilter(
@@ -358,7 +341,6 @@ export const TermLocal = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type TermLocal = typeof TermLocal.Type
 
@@ -384,7 +366,6 @@ export type TermLocal = typeof TermLocal.Type
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isNamespaceShapedIri = (iri: string): boolean => Str.endsWith("/")(iri) || Str.endsWith("#")(iri)
 
@@ -407,7 +388,6 @@ export const isNamespaceShapedIri = (iri: string): boolean => Str.endsWith("/")(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const NamespaceIri = IRI.check(
   S.makeFilter(
@@ -425,7 +405,6 @@ export const NamespaceIri = IRI.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type NamespaceIri = typeof NamespaceIri.Type
 
@@ -442,7 +421,6 @@ export type NamespaceIri = typeof NamespaceIri.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Namespace extends S.Opaque<Namespace, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -453,14 +431,12 @@ export class Namespace extends S.Opaque<Namespace, { readonly brand: unique symb
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace Namespace {
   /**
    * Encoded namespace row.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof Namespace.Encoded
 }
@@ -479,7 +455,6 @@ export declare namespace Namespace {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Term extends S.Opaque<Term, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -506,7 +481,6 @@ export class Term extends S.Opaque<Term, { readonly brand: unique symbol }>()(
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly of = (namespace: Namespace, local: TermLocal): Term =>
     Term.make({ iri: TermIri.make(`${namespace.iri}${local}`), namespace: namespace.prefix, local })
@@ -514,14 +488,12 @@ export class Term extends S.Opaque<Term, { readonly brand: unique symbol }>()(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace Term {
   /**
    * Encoded term row.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof Term.Encoded
 }
@@ -548,7 +520,6 @@ export declare namespace Term {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TermBinding extends S.Opaque<TermBinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -564,14 +535,12 @@ export class TermBinding extends S.Opaque<TermBinding, { readonly brand: unique 
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace TermBinding {
   /**
    * Encoded binding row.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof TermBinding.Encoded
 }
@@ -594,7 +563,6 @@ export declare namespace TermBinding {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Deprecation extends S.Opaque<Deprecation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -606,14 +574,12 @@ export class Deprecation extends S.Opaque<Deprecation, { readonly brand: unique 
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace Deprecation {
   /**
    * Encoded deprecation row; an absent `replacement` key means no successor.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof Deprecation.Encoded
 }
@@ -671,7 +637,6 @@ const strictlyAscending = <Row>(key: (row: Row) => string, name: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TermSnapshot extends S.Opaque<TermSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -721,7 +686,6 @@ export class TermSnapshot extends S.Opaque<TermSnapshot, { readonly brand: uniqu
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromRows = (rows: {
     readonly release: ReleaseVersion
@@ -752,7 +716,6 @@ export class TermSnapshot extends S.Opaque<TermSnapshot, { readonly brand: uniqu
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly empty: TermSnapshot = TermSnapshot.make({
     version: "term-snapshot/v1",
@@ -776,21 +739,18 @@ export class TermSnapshot extends S.Opaque<TermSnapshot, { readonly brand: uniqu
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   static readonly isPublished = (snapshot: TermSnapshot): boolean => snapshot.release !== TermSnapshot.empty.release
 }
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace TermSnapshot {
   /**
    * Encoded snapshot, the shape of the committed `term-snapshot.json`.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof TermSnapshot.Encoded
 }
@@ -837,7 +797,6 @@ const canonicalRows = <Row>(rows: Iterable<Row>, key: (row: Row) => string): Rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SnapshotViolation = S.TaggedUnion({
   TermRemoved: { term: TermIri },
@@ -858,7 +817,6 @@ export const SnapshotViolation = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SnapshotViolation = typeof SnapshotViolation.Type
 
@@ -875,7 +833,6 @@ export type SnapshotViolation = typeof SnapshotViolation.Type
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const snapshotViolationMessage: (violation: SnapshotViolation) => string = SnapshotViolation.match({
   TermRemoved: ({ term }) => `${term} is removed without a deprecation.`,
@@ -1100,7 +1057,6 @@ const releaseViolations = (previous: TermSnapshot, next: TermSnapshot): Readonly
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const termSetViolations: {
   (next: TermSnapshot): (previous: TermSnapshot) => ReadonlyArray<SnapshotViolation>
@@ -1157,7 +1113,6 @@ export const termSetViolations: {
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const snapshotViolations: {
   (next: TermSnapshot): (previous: TermSnapshot) => ReadonlyArray<SnapshotViolation>
@@ -1186,7 +1141,6 @@ export const snapshotViolations: {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RegistryProjection = S.Literals(["@beep/test-runner"]).pipe(
   $I.annoteSchema("RegistryProjection", { description: "A package a registry shard projects its rows into." })
@@ -1194,7 +1148,6 @@ export const RegistryProjection = S.Literals(["@beep/test-runner"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RegistryProjection = typeof RegistryProjection.Type
 
@@ -1215,7 +1168,6 @@ export type RegistryProjection = typeof RegistryProjection.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardBinding extends S.Opaque<ShardBinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1227,14 +1179,12 @@ export class ShardBinding extends S.Opaque<ShardBinding, { readonly brand: uniqu
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace ShardBinding {
   /**
    * Encoded shard binding row.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof ShardBinding.Encoded
 }
@@ -1267,7 +1217,6 @@ const ShardReplacement = S.Union([TermLocal, S.Literal("")])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardDeprecation extends S.Opaque<ShardDeprecation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1281,14 +1230,12 @@ export class ShardDeprecation extends S.Opaque<ShardDeprecation, { readonly bran
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace ShardDeprecation {
   /**
    * Encoded shard deprecation row; an absent `replacement` key means no successor.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof ShardDeprecation.Encoded
 }
@@ -1354,7 +1301,6 @@ const shardIriIssues = (shard: typeof RegistryShardFields.Type): ReadonlyArray<s
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistryShard extends S.Opaque<RegistryShard, { readonly brand: unique symbol }>()(
   RegistryShardFields.check(
@@ -1371,14 +1317,12 @@ export class RegistryShard extends S.Opaque<RegistryShard, { readonly brand: uni
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RegistryShard {
   /**
    * Encoded shard, the shape of a `registry/namespaces/<prefix>.json` file.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RegistryShard.Encoded
 }
@@ -1409,7 +1353,6 @@ export declare namespace RegistryShard {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RegistryConflict = S.TaggedUnion({
   DuplicatePrefix: { prefix: SafePnPrefix, iris: S.Array(IRI) },
@@ -1426,7 +1369,6 @@ export const RegistryConflict = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RegistryConflict = typeof RegistryConflict.Type
 
@@ -1445,7 +1387,6 @@ const Conflict = RegistryConflict.cases
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const registryConflictMessage: (conflict: RegistryConflict) => string = RegistryConflict.match({
   DuplicatePrefix: ({ prefix, iris }) => `Prefix "${prefix}" is declared more than once (${A.join(iris, ", ")}).`,
@@ -1640,7 +1581,6 @@ const sinceValues = (table: RegistryRows): ReadonlyArray<ReleaseVersion> =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: unique symbol }>()(
   RegistryTableFields.check(
@@ -1677,7 +1617,6 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromShards = (
     shards: Iterable<RegistryShard>
@@ -1753,7 +1692,6 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
    * ```
    *
    * @category projections
-   * @since 0.0.0
    */
   static readonly releaseAfter: {
     (previous: TermSnapshot): (table: RegistryTable) => ReleaseVersion
@@ -1791,7 +1729,6 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
    * ```
    *
    * @category projections
-   * @since 0.0.0
    */
   static readonly snapshot: {
     (previous: TermSnapshot): (table: RegistryTable) => TermSnapshot
@@ -1832,7 +1769,6 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
    * ```
    *
    * @category projections
-   * @since 0.0.0
    */
   static readonly snapshotKeeping: {
     (committed: TermSnapshot): (table: RegistryTable) => TermSnapshot
@@ -1881,7 +1817,6 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
    * ```
    *
    * @category combinators
-   * @since 0.0.0
    */
   static readonly rebind: {
     (move: CodeMove): (table: RegistryTable) => Result.Result<RegistryTable, A.NonEmptyReadonlyArray<RegistryConflict>>
@@ -1907,14 +1842,12 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RegistryTable {
   /**
    * Encoded registry table.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RegistryTable.Encoded
 }
