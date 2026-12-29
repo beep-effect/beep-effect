@@ -624,6 +624,9 @@
       ],
       "@beep/test-runner/internal/volume": [
         "./packages/tooling/test-kit/test-runner/src/internal/volume.ts"
+      ],
+      "@beep/repo-cli/commands/Vendor": [
+        "./packages/tooling/tool/cli/src/commands/Vendor/index.ts"
       ]
     }
   }

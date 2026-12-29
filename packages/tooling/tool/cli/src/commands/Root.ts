@@ -30,6 +30,7 @@ import { runnersCommand } from "./Runners/index.ts"
 import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts"
 import { skillsCommand } from "./Skills/index.ts"
 import { tsconfigSyncCommand } from "./TsconfigSync/index.ts"
+import { vendorCommand } from "./Vendor/index.ts"
 import { versionSyncCommand } from "./VersionSync/index.ts"
 import { worktreeCommand } from "./Worktree/index.ts"
 
@@ -86,6 +87,7 @@ export const rootCommand = Command.make("beep-cli").pipe(
     effectIdiomsCommand,
     skillsCommand,
     tsconfigSyncCommand,
+    vendorCommand,
     versionSyncCommand,
     worktreeCommand as Command.Command<"worktree", {}, {}, never, never>
   ])

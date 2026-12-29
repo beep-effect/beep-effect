@@ -198,6 +198,10 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     ["fs-utils"]
   )(() => import("../../commands/TsconfigSync/index.ts").then((module) => module.tsconfigSyncCommand)),
   groupRoute(
+    { name: "vendor", description: "Upstream packages kept as archives pinned to one commit" },
+    []
+  )(() => import("../../commands/Vendor/index.ts").then((module) => module.vendorCommand)),
+  groupRoute(
     {
       name: "version-sync",
       description: "Compare and rewrite the Bun, Node, Turbo, Effect and tsrs versions written in more than one place"

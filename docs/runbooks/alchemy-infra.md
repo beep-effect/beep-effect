@@ -783,6 +783,31 @@ that ships it. Current, in `patches/`: the `@alchemy.run/aws` patch keeps the
 permissions boundary on a role until `DeleteRole` and adds a boundary property
 for Lambda function roles.
 
+### Vendored builds of one upstream commit
+
+Features that reach Alchemy main before an npm release come from one
+upstream commit, kept as archives under `vendor/alchemy/`. Its
+`sources.json` records the commit, the Distilled commit it pins, and
+each package with its license, build address and both SHA-256 digests;
+its README names the pin. Root `overrides` resolve every pinned package
+to its kept file, and the catalog and workspace ranges name
+`<version>-<commit7>`.
+
+```sh
+bun run beep vendor alchemy check             # archives, overrides, workspaces, bun.lock and README agree with sources.json
+bun run beep vendor alchemy check --install   # also a frozen install of a copy with the build registry refused
+bun run beep vendor alchemy repin main        # or <commit>, pr:<n>, pr:<n>:<commit>; add --install for the proof
+```
+
+A repin starts from a clean tree. It takes the packages the manifests
+already ask for and verifies every download against the digest in its
+address. It writes the archives, the wiring, the `bun.lock` hashes and
+the README, then runs the check. On any failure it puts every file back.
+The repin commits nothing. The pull request carries the commit's
+qualification: `check --install`, the infra and patch tests, and the
+model proofs. A repin affects every model. The tool's choices are in
+`packages/tooling/tool/cli/decisions/2026-12-29-vendor-alchemy-*.md`.
+
 ## Adding an infra package
 
 ```sh

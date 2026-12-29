@@ -94,6 +94,7 @@ const isolatedSuites = [
   "test/schema-topology.test.ts",
   "test/skills-command.test.ts",
   "test/tsconfig-sync.test.ts",
+  "test/vendor-alchemy.test.ts",
   "test/version-sync.test.ts",
   "test/worktree-command.test.ts",
   "test/worktree-remove-fence.test.ts",
