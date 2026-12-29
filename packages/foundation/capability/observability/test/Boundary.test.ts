@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 
@@ -76,7 +77,7 @@ describe("Boundary", () => {
           "./catalog": "./src/catalog/index.ts",
           "./server": "./src/server/index.ts",
         });
-        expect(Object.hasOwn(packageJson.exports, ".")).toBe(false);
+        expect(R.has(packageJson.exports, ".")).toBe(false);
         expect(packageJson.exports).not.toHaveProperty("./*");
       }),
     { timeout: 60_000 }
