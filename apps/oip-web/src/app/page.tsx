@@ -20,7 +20,7 @@ import { A, O, Str } from "@beep/utils"
 import { ContactSubmissionStatus } from "@/contact"
 import { getOipSiteContent, makeJsonLdGraph, oipTwitterHandle } from "@/content"
 
-import { OipHomePage } from "../components/OipHomePage"
+import { OipHomePage } from "../components/OipHomePage.screen"
 
 const decodeContactSubmissionStatusOption = S.decodeUnknownOption(ContactSubmissionStatus)
 

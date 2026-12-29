@@ -18,7 +18,7 @@ import Image from "next/image"
 
 import { $OipWebId } from "@beep/identity"
 
-const $I = $OipWebId.create("components/HeroVideo")
+const $I = $OipWebId.create("components/HeroVideo.component")
 
 type SaveDataNavigator = Navigator & {
   readonly connection?: {
@@ -41,7 +41,7 @@ const DOMHtmlVideoElement = S.declare(isHTMLVideoElement).pipe(
  * **Example** (Describe one rotating hero clip)
  *
  * ```ts
- * import { HeroClipMedia } from "@/components/HeroVideo"
+ * import { HeroClipMedia } from "@/components/HeroVideo.component"
  *
  * const clip = HeroClipMedia.make({
  *   poster: "/hero/patent-drafting.webp",
@@ -179,7 +179,7 @@ const heroVideoAutoplayAtom = Atom.family((key: string) =>
  * **Example** (Logging rotation interval constant)
  *
  * ```ts
- * import { HERO_ROTATE_MS } from "@/components/HeroVideo"
+ * import { HERO_ROTATE_MS } from "@/components/HeroVideo.component"
  *
  * console.log(HERO_ROTATE_MS)
  * // 7000
@@ -220,21 +220,16 @@ const heroRotationDriverAtom = Atom.family((key: string) =>
   })
 )
 
-function HeroClipLayer({
-  active,
-  index,
-  layered,
-  mp4,
-  poster,
-  webm
-}: {
+type HeroVideoClipLayerProps = {
   readonly active: boolean
   readonly index: number
   readonly layered: boolean
   readonly mp4: string
   readonly poster: string
   readonly webm?: string | undefined
-}) {
+}
+
+function HeroVideoClipLayer({ active, index, layered, mp4, poster, webm }: HeroVideoClipLayerProps) {
   const key = heroClipKey(poster, mp4, webm)
   const playing = useAtomValue(heroVideoPlayingAtom(key))
   const setPlaying = useAtomSet(heroVideoPlayingAtom(key))
@@ -291,6 +286,8 @@ function HeroClipLayer({
   )
 }
 
+type HeroVideoProps = { readonly clips: ReadonlyArray<S.Struct.Type<typeof HeroClipMedia.fields>> }
+
 /**
  * Decorative hero media. An optimized poster paints immediately for LCP, then a
  * muted, looping background video is fetched after first paint and crossfades in.
@@ -306,7 +303,7 @@ function HeroClipLayer({
  * **Example** (Rendering HeroVideo with clip)
  *
  * ```tsx
- * import { HeroVideo } from "@/components/HeroVideo"
+ * import { HeroVideo } from "@/components/HeroVideo.component"
  *
  * const hero = (
  *   <HeroVideo
@@ -321,7 +318,7 @@ function HeroClipLayer({
  * @category components
  * @since 0.0.0
  */
-export function HeroVideo({ clips }: { readonly clips: ReadonlyArray<S.Struct.Type<typeof HeroClipMedia.fields>> }) {
+export function HeroVideo({ clips }: HeroVideoProps) {
   const rotationKey = rotationSetKey(clips)
   const rotationIndex = useAtomValue(heroRotationIndexAtom(rotationKey))
   useAtomMount(heroRotationDriverAtom(rotationKey))
@@ -336,7 +333,7 @@ export function HeroVideo({ clips }: { readonly clips: ReadonlyArray<S.Struct.Ty
   return (
     <>
       {A.map(clips, (clip, index) => (
-        <HeroClipLayer
+        <HeroVideoClipLayer
           key={heroClipKey(clip.poster, clip.mp4, clip.webm)}
           active={index === activeIndex}
           index={index}

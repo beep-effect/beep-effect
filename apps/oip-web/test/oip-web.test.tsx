@@ -34,9 +34,9 @@ import oipManifest from "@/app/manifest"
 import Home, { generateMetadata } from "@/app/page"
 import oipRobots from "@/app/robots"
 import oipSitemap from "@/app/sitemap"
-import { BackToTop } from "@/components/BackToTop"
+import { BackToTop } from "@/components/BackToTop.component"
 import { ContactForm } from "@/components/ContactForm.component"
-import { HERO_ROTATE_MS, HeroVideo } from "@/components/HeroVideo"
+import { HERO_ROTATE_MS, HeroClipMedia, HeroVideo } from "@/components/HeroVideo.component"
 import { oipRedirects } from "@/config/OipRedirects"
 import {
   ContactSubmission,
@@ -63,7 +63,6 @@ import {
 import * as Content from "@/content"
 import { OipAtomProvider } from "@/runtime/OipAtomProvider"
 
-import { HeroClipMedia } from "../src/components/HeroVideo.tsx"
 import { makeMediaQueryList } from "./MediaQueryList.fixture"
 
 const UnknownJson = S.fromJsonString(S.Unknown)

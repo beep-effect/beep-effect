@@ -67,7 +67,7 @@ const scrollToTopAtom = Atom.writable(thunkUndefined, () => {
  * **Example** (Rendering BackToTop button)
  *
  * ```tsx
- * import { BackToTop } from "@/components/BackToTop"
+ * import { BackToTop } from "@/components/BackToTop.component"
  *
  * const control = <BackToTop />
  * console.log(control.type)

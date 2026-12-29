@@ -1,7 +1,7 @@
 {
   "kind": "health",
   "finding_counts": {
-    "apps/oip-web/src/components/HeroVideo.tsx": {
+    "apps/oip-web/src/components/HeroVideo.component.tsx": {
       "complexity_moderate": {
         "count": 1
       }
