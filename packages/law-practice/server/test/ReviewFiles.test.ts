@@ -173,6 +173,108 @@ describe("@beep/law-practice-server ReviewFiles", () => {
       )
     )
 
+    it.effect("keeps duplicate judgments and distinguishes revision order from the closing item at every prefix", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          const directory = yield* temporaryDirectory
+          const file = (yield* Path.Path).join(directory, "verdicts.jsonl")
+          const first = item("kg-answer:1", "First")
+          const second = item("kg-answer:2", "Second")
+          const candidates = [first, second]
+          const high = '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":9,"recordedAt":100}'
+          const tied =
+            '{"itemId":"kg-answer:2","batchId":"A","verdict":"partly","note":"café","revision":4,"recordedAt":300}'
+          const lines = [high, high, ...tiedVerdicts, tied]
+          const expected = [candidates, [second], [second], [second], [second], candidates, candidates]
+          expect(expected).toHaveLength(A.length(lines) + 1)
+          yield* Effect.forEach(
+            expected,
+            (open, count) =>
+              oneRun(
+                Effect.gen(function* () {
+                  const prefix = A.take(lines, count)
+                  const bytes = A.join(
+                    A.map(prefix, (line) => `${line}\r\n \t\n`),
+                    ""
+                  )
+                  yield* fs.writeFileString(file, bytes)
+                  const queue = yield* queueIn(directory)
+                  const rows = yield* Effect.forEach(prefix, (line) => decodeVerdict(line), { concurrency: 1 })
+                  const replayed = yield* queue.readLog
+                  expect(replayed).toStrictEqual(rows)
+                  const visible = yield* queue.openItems(candidates)
+                  expect(visible).toStrictEqual(open)
+                  const unchanged = yield* fs.readFileString(file)
+                  expect(unchanged).toBe(bytes)
+                })
+              ),
+            { concurrency: 1, discard: true }
+          )
+          yield* TestClock.setTime(150)
+          const input = RecordVerdictInput.make({ itemId: first.itemId, batchId: "A", verdict: "wrong" })
+          const appended = yield* oneRun(Effect.flatMap(queueIn(directory), (queue) => queue.recordVerdict(input)))
+          expect(appended.revision).toBe(10)
+          yield* TestClock.setTime(500)
+          const lock = yield* oneRun(Effect.flatMap(queueIn(directory), (queue) => queue.lockBatch("A")))
+          expect(lock).toStrictEqual(
+            VerdictRow.make({
+              itemId: second.itemId,
+              batchId: "A",
+              verdict: "partly",
+              note: O.some("café"),
+              recordedAt: DateTime.makeUnsafe(300),
+              revision: 5,
+              lockedAt: O.some(DateTime.makeUnsafe(500))
+            })
+          )
+          const queue = yield* queueIn(directory)
+          const remaining = yield* queue.openItems(candidates)
+          expect(remaining).toStrictEqual(candidates)
+          const initial = yield* Effect.forEach(lines, (line) => decodeVerdict(line), { concurrency: 1 })
+          const history = yield* queue.readLog
+          expect(history).toStrictEqual([...initial, appended, lock])
+        })
+      )
+    )
+
+    it.effect(
+      "returns the first physical lock time after restart and leaves refused writes byte-for-byte unchanged",
+      () =>
+        oneRun(
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem
+            const directory = yield* temporaryDirectory
+            const file = (yield* Path.Path).join(directory, "verdicts.jsonl")
+            const original = A.join(
+              [
+                ...tiedVerdicts,
+                '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":3,"recordedAt":300,"lockedAt":600}',
+                '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":4,"recordedAt":300,"lockedAt":400}',
+                ""
+              ],
+              "\r\n"
+            )
+            yield* fs.writeFileString(file, original)
+            const before = yield* fs.readFile(file)
+            const queue = yield* queueIn(directory)
+            const input = RecordVerdictInput.make({ itemId: "kg-answer:2", batchId: "A", verdict: "wrong" })
+            const refusal = { _tag: "VerdictBatchLockedError", batchId: "A", lockedAt: DateTime.makeUnsafe(600) }
+            const writeError = yield* Effect.flip(queue.recordVerdict(input))
+            expect(writeError).toMatchObject(refusal)
+            const lockError = yield* Effect.flip(queue.lockBatch("A"))
+            expect(lockError).toMatchObject(refusal)
+            const emptyError = yield* Effect.flip(queue.lockBatch("empty"))
+            expect(emptyError).toMatchObject({
+              _tag: "VerdictBatchEmptyError",
+              batchId: "empty"
+            })
+            const after = yield* fs.readFile(file)
+            expect(A.fromIterable(after)).toStrictEqual(A.fromIterable(before))
+          })
+        )
+    )
+
     it.effect("reports filesystem failures through each store and permits recovery", () =>
       oneRun(
         Effect.gen(function* () {
