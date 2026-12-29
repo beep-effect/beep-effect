@@ -99,7 +99,6 @@ export const typedIdentityExportBlock = (packageName: string): string => {
     ` * ${fence}`,
     " *",
     " * @category configuration",
-    " * @since 0.0.0",
     " */",
     `export const ${accessorName}: Identity.IdentityComposer<"@beep/${packageName}"> = ${identityLeafInitializer(packageName)};`
   ])
