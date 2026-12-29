@@ -640,7 +640,6 @@
       {
         "from": "@beep/corpus-restore",
         "allow": [
-          "@beep/cli-kit",
           "@beep/corpus-restore",
           "@beep/file-processing",
           "@beep/identity",
@@ -653,7 +652,6 @@
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/cli-kit",
           "@beep/corpus-restore",
           "@beep/file-processing",
           "@beep/identity",

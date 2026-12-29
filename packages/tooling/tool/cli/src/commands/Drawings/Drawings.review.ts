@@ -21,7 +21,6 @@ import { isWithinRoot } from "@beep/repo-cli-kit/PathContainment";
 import { Sha256Hex } from "@beep/schema";
 import { RenderManifest, sha256Hex } from "@beep/technical-drawing";
 import { A, O } from "@beep/utils";
-import { Walker } from "@beep/walker/Walker";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -603,16 +602,19 @@ const makeService = Effect.fn("DrawingReview.makeService")(function* () {
   });
 
   const findReviewDir = Effect.fn("DrawingReview.findReviewDir")(function* (manifestDir: string) {
-    const ancestors = yield* Walker.ascend(manifestDir).pipe(Effect.provideService(Path.Path, path));
-    const hit = yield* Walker.findRoot(ancestors, (dir) =>
-      fs.stat(path.join(dir, "review")).pipe(Effect.map((info) => info.type === "Directory"))
-    );
-    return O.map(hit, (dir) => path.join(dir, "review"));
+    let dir = manifestDir;
+    while (true) {
+      const review = path.join(dir, "review");
+      const info = yield* Effect.option(fs.stat(review));
+      if (O.isSome(info) && info.value.type === "Directory") return O.some(review);
+      const parent = path.dirname(dir);
+      if (parent === dir) return O.none<string>();
+      dir = parent;
+    }
   });
 
   const guard = Effect.fn("DrawingReview.guard")(function* (manifestPath: string, reviewDir: O.Option<string>) {
     const resolved = path.resolve(manifestPath);
-    // Same wording as the approval service, which reads the manifest next.
     const manifest = yield* readJson(RenderManifest, resolved, "render manifest").pipe(
       Effect.mapError((error) => DrawingsCommandError.new(error, `Invalid render manifest "${resolved}".`))
     );
