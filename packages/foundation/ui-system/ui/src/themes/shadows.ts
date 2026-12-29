@@ -18,7 +18,6 @@ import type { ThemeOptions } from "./types.ts"
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const shadows: ThemeOptions["shadows"] = [
   "none",

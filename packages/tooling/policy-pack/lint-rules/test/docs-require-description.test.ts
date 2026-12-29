@@ -27,6 +27,34 @@ const callee = (method: string, computed = false): Node => ({
 })
 const option = (key: Node, value: Node): Node => ({ computed: false, key, type: "Property", value })
 
+const createVisitor = (id: "require-description" | "declaration-tags", reports: Array<unknown>, sourceCode: Node) => {
+  const create = docsRule(id).create
+  if (P.isUndefined(create)) {
+    throw new Error("Expected a documentation rule visitor")
+  }
+  return create({
+    cwd: "/repo",
+    filename: "/repo/packages/tooling/library/example/src/Port.ts",
+    report: (finding: unknown) => {
+      reports.push(finding)
+    },
+    sourceCode
+  } as never) as unknown as Record<string, Hook>
+}
+
+it("keeps module metadata separate from declaration tags", () => {
+  const reports: Array<unknown> = []
+  const visitor = createVisitor("declaration-tags", reports, {
+    getFirstToken: () => ({ range: [40, 46] }),
+    getAllComments: () => [
+      { type: "Block", range: [0, 38], value: "* @packageDocumentation\n * @since 1.0.0\n " },
+      { type: "Block", range: [50, 96], value: "* @category models\n * @since 0.0.0\n " }
+    ]
+  })
+  visitor.Program?.()
+  expect(reports).toEqual([expect.objectContaining({ message: expect.stringContaining("@since") })])
+})
+
 const run = (call: Node): ReadonlyArray<unknown> => {
   const reports: Array<unknown> = []
   const program: Node = { type: "Program" }
@@ -39,18 +67,9 @@ const run = (call: Node): ReadonlyArray<unknown> => {
   const companion: Node = { id: identifier("Port"), parent: typeExport, type: "TSTypeAliasDeclaration" }
   typeExport.declaration = companion
   const tagsOnly = { range: [0, 24], type: "Block", value: "*\n * @category models\n " }
-  const create = docsRule("require-description").create
-  if (P.isUndefined(create)) {
-    throw new Error("Expected require-description to expose create")
-  }
-  const visitor = create({
-    cwd: "/repo",
-    filename: "/repo/packages/tooling/library/example/src/Port.ts",
-    report: (finding: unknown) => {
-      reports.push(finding)
-    },
-    sourceCode: { getCommentsBefore: (node: Node) => (node === typeExport ? [tagsOnly] : []) }
-  } as never) as unknown as Record<string, Hook>
+  const visitor = createVisitor("require-description", reports, {
+    getCommentsBefore: (node: Node) => (node === typeExport ? [tagsOnly] : [])
+  })
   visitor.CallExpression?.(call)
   visitor[declarationSelector]?.(companion)
   visitor["Program:exit"]?.()

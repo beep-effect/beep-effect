@@ -31,6 +31,14 @@ fences in an API block. Use [leaf imports](effect-imports.md), real values
 and explicit outcomes. Avoid assertions of type, `any`, declarations without
 implementations and empty generators. Fix an example that fails to compile.
 
+In `@beep/ui`, use only `@category`, `@see`, `@deprecated` and `@default` on
+declarations. Explain parameters, results and failure cases in prose and
+examples. A leading `@packageDocumentation` block may retain module metadata.
+Before removing visibility tags, enforce the package boundary and compare
+emitted declarations. Keep verified release history in release records.
+
+The following order applies to packages still awaiting migration.
+
 Use the following tag order. Omit tags that add nothing beyond the signature.
 End with a canonical `@category` and `@since 0.0.0`.
 

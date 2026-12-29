@@ -26,7 +26,6 @@ import { typography } from "./typography.ts"
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const themeOptions: ThemeOptions = {
   cssVariables: {
@@ -52,7 +51,6 @@ export const themeOptions: ThemeOptions = {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const createAppTheme = (overrides: ThemeOptions = {}): Theme => createTheme(themeOptions, overrides)
 
@@ -68,6 +66,5 @@ export const createAppTheme = (overrides: ThemeOptions = {}): Theme => createThe
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const theme = createAppTheme()

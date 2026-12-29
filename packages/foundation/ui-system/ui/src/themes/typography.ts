@@ -98,7 +98,6 @@ const h4Styles = {
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const typography: ThemeOptions["typography"] = {
   fontFamily:

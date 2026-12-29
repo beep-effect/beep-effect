@@ -15,7 +15,6 @@ const $I = $UiId.create("themes/theme-provider")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ThemeMode = LiteralKit(["light", "dark", "system"]).pipe(
   $I.annoteSchema("ThemeMode", {
@@ -35,7 +34,6 @@ export const ThemeMode = LiteralKit(["light", "dark", "system"]).pipe(
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export type ThemeMode = typeof ThemeMode.Type
 
@@ -49,7 +47,6 @@ export type ThemeMode = typeof ThemeMode.Type
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ResolvedThemeMode = ThemeMode.pick(["light", "dark"]).pipe(
   $I.annoteSchema("ResolvedThemeMode", {
@@ -69,7 +66,6 @@ export const ResolvedThemeMode = ThemeMode.pick(["light", "dark"]).pipe(
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export type ResolvedThemeMode = typeof ResolvedThemeMode.Type
 
@@ -85,7 +81,6 @@ export type ResolvedThemeMode = typeof ResolvedThemeMode.Type
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const resolveThemeMode: {
   (systemMode: ThemeMode | null | undefined): (mode: ThemeMode | null | undefined) => ResolvedThemeMode

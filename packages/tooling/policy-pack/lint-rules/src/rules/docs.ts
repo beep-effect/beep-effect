@@ -308,6 +308,28 @@ const checkInlineTags = (context: Context, comment: ESTree.Comment): void => {
       reportComment(context, comment, `Invalid JSDoc inline tag name '${tag}'.`)
   }
 }
+const declarationTagNames = HashSet.fromIterable(["category", "see", "deprecated", "default"])
+const declarationTags = (context: Context): Visitor => ({
+  Program() {
+    const first = context.sourceCode.getFirstToken(context.sourceCode.ast)
+    for (const comment of A.filter(context.sourceCode.getAllComments(), isDoc)) {
+      const block = parsed(comment)
+      if (O.isNone(block)) continue
+      const header =
+        (first === null || comment.range[1] <= first.range[0]) &&
+        A.isReadonlyArrayNonEmpty(tagsNamed(block.value, "packageDocumentation"))
+      for (const { tag } of block.value.tags) {
+        if (header && (tag === "packageDocumentation" || tag === "since")) continue
+        if (!HashSet.has(declarationTagNames, tag))
+          reportComment(
+            context,
+            comment,
+            `Move @${tag} into prose or a package boundary. Allowed declaration tags are @category, @see, @deprecated and @default.`
+          )
+      }
+    }
+  }
+})
 const checkTagNames: CommentCheck = (context, comment, block) => {
   checkInlineTags(context, comment)
   for (const tag of block.tags) {
@@ -555,6 +577,7 @@ const ruleVisitors: Readonly<Record<Exclude<DocsRuleId, "tsdoc-syntax">, (contex
   "informative-docs": (context) => commentVisitor(context, checkInformativeDocs),
   "no-blank-block-descriptions": (context) => commentVisitor(context, checkBlankDescription),
   "check-tag-names": (context) => commentVisitor(context, checkTagNames),
+  "declaration-tags": declarationTags,
   "check-param-names": (context) => commentVisitor(context, checkParamNames),
   "match-description": (context) => commentVisitor(context, checkMatchDescription),
   "require-param": (context) => commentVisitor(context, checkRequireParam),

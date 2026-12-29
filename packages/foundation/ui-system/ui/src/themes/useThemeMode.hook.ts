@@ -24,7 +24,6 @@ interface ThemeModeControls {
  * ```
  *
  * @category hooks
- * @since 0.0.0
  */
 export function useThemeMode(): ThemeModeControls {
   const { mode, setMode, systemMode } = useColorScheme()
