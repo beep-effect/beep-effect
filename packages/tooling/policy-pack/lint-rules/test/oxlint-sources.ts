@@ -42,6 +42,9 @@ const verdictCommand = lines(domainImport, 'export class Command extends D.Comma
 const verdictEvent = lines(domainImport, 'export class Event extends D.Event("VerdictRecorded", {}) {}')
 const batchFile = "packages/review/domain/src/Batch/Batch.aggregate.ts"
 const batchAggregate = lines(domainImport, 'export class Batch extends D.Aggregate("Batch", {}) {}')
+const decisionFile = "packages/review/domain/src/Batch/Accept.decision.ts"
+const decision = lines(domainImport, "export class Accept extends D.Decision(Record.Command, {}) {}")
+const failure = 'class Failure extends D.Rejection("Failure", {}) {}'
 const decide = "export const decide = () => []"
 
 export const OXLINT_SOURCES: {
@@ -132,6 +135,13 @@ export const OXLINT_SOURCES: {
     valid: [
       { filename: batchFile, source: batchAggregate, count: 0 },
       {
+        filename: decisionFile,
+        source: lines(domainImport, failure, "export class Accept extends D.Decision(Record.Command, {}) {}"),
+        count: 0
+      },
+      { filename: batchFile, source: "export {}", count: 0 },
+      { filename: decisionFile, source: lines(decision, "class Other extends Local.Query() {}"), count: 0 },
+      {
         filename: "packages/review/domain/src/Batch/Batch.decision.ts",
         source: lines(domainImport, 'export class Batch extends D.Decision("Batch", {}) {}'),
         count: 0
@@ -209,6 +219,28 @@ export const OXLINT_SOURCES: {
       }
     ],
     invalid: [
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, 'class Other extends D.Aggregate("Other", {}) {}'),
+        count: 1
+      },
+      { filename: batchFile, source: lines(batchAggregate, 'class Totals extends D.View("Totals", {}) {}'), count: 1 },
+      {
+        filename: batchFile,
+        source: lines(
+          batchAggregate,
+          'import * as C from "effect/Context"',
+          'class Store extends C.Service<Store, {}>()("Store") {}'
+        ),
+        count: 1
+      },
+      { filename: decisionFile, source: lines(domainImport, failure), count: 1 },
+      {
+        filename: decisionFile,
+        source: lines(decision, "class Other extends D.Decision(Lock.Command, {}) {}"),
+        count: 1
+      },
+      { filename: decisionFile, source: lines(decision, 'class Totals extends D.Query("Totals", {}) {}'), count: 1 },
       {
         filename: eventFile,
         source: lines(verdictEvent, "export const evolve = apply", "class Save extends D.Command(tag, {}) {}"),
