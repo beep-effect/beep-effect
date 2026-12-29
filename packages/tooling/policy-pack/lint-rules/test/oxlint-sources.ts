@@ -40,13 +40,135 @@ const eventFile = "packages/review/domain/src/Batch/events/VerdictRecorded.event
 const domainImport = 'import * as D from "@alchemy.run/domain"'
 const verdictCommand = lines(domainImport, 'export class Command extends D.Command("RecordVerdict", {}) {}')
 const verdictEvent = lines(domainImport, 'export class Event extends D.Event("VerdictRecorded", {}) {}')
+const batchFile = "packages/review/domain/src/Batch/Batch.aggregate.ts"
+const batchAggregate = lines(domainImport, 'export class Batch extends D.Aggregate("Batch", {}) {}')
+const decisionFile = "packages/review/domain/src/Batch/Accept.decision.ts"
+const decision = lines(domainImport, "export class Accept extends D.Decision(Record.Command, {}) {}")
+const failure = 'class Failure extends D.Rejection("Failure", {}) {}'
 const decide = "export const decide = () => []"
 
 export const OXLINT_SOURCES: {
   readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources
 } = {
+  "model-role-imports": {
+    valid: [
+      { filename: batchFile, source: 'import * as LockBatch from "./lock-batch.command.ts"', count: 0 },
+      {
+        filename: batchFile,
+        source: lines(
+          'import * as RecordVerdict from "./RecordVerdict.command.ts"',
+          'import { decide, Event } from "./RecordVerdict.command.ts"',
+          'import { evolve } from "./Recorded.event.ts"',
+          "export const value = RecordVerdict.Command"
+        ),
+        count: 0
+      },
+      {
+        filename: "packages/review/domain/test/Batch.ts",
+        source: lines(
+          'import type * as Recorded from "./Recorded.event"',
+          'import { Command } from "./Recorded.event"',
+          'import { Event } from "./Recorded.event.test.ts"'
+        ),
+        count: 0
+      },
+      ...A.map(
+        [
+          "host/test/Batch.ts",
+          "domain/src/Batch.spec.ts",
+          "domain/src/Batch.test.ts",
+          "domain/test/Batch.d.ts",
+          "domain/src/Batch.d.mts",
+          "other/src/Batch.ts"
+        ],
+        (path) => ({
+          filename: `packages/review/${path}`,
+          source: 'import { Command } from "./Lock.command.ts"',
+          count: 0
+        })
+      )
+    ],
+    invalid: [
+      { filename: batchFile, source: 'import * as Verdict from "./RecordVerdict.command.ts"', count: 1 },
+      {
+        filename: "packages/review/domain/test/Batch.test.ts",
+        source: 'import type * as Recorded from "@beep/review-domain/Batch/VerdictRecorded.event"',
+        count: 1
+      },
+      { filename: batchFile, source: 'import { Command as Lock, decide } from "./Lock.command.ts"', count: 1 },
+      {
+        filename: "packages/review/contract/src/Batch.ts",
+        source: 'import type { Event } from "./Recorded.event.js"',
+        count: 1
+      },
+      {
+        filename: "packages/review/host/src/Batch.ts",
+        source: 'import { type Command } from "@beep/review-domain/Batch/Lock.command"',
+        count: 1
+      },
+      {
+        filename: "packages/review/web/src/Batch.tsx",
+        source: 'import { "Event" as Recorded } from "./Recorded.event.mts"',
+        count: 1
+      },
+      {
+        filename: "packages/review/local/src/Batch.cts",
+        source: 'import { Command } from "./Lock.command.cjs"',
+        count: 1
+      },
+      {
+        filename: "packages/review/domain/test/Batch.test.ts",
+        source: lines(
+          'import { Command, decide as run } from "./Lock.command.ts"',
+          'import { Event, evolve } from "./Recorded.event.ts"'
+        ),
+        count: 4
+      },
+      {
+        filename: "packages/review/domain/test/helpers.ts",
+        source: 'import { evolve } from "./Recorded.event.ts"',
+        count: 1
+      }
+    ]
+  },
   "model-role-exports": {
     valid: [
+      { filename: batchFile, source: batchAggregate, count: 0 },
+      {
+        filename: decisionFile,
+        source: lines(domainImport, failure, "export class Accept extends D.Decision(Record.Command, {}) {}"),
+        count: 0
+      },
+      { filename: batchFile, source: "export {}", count: 0 },
+      { filename: decisionFile, source: lines(decision, "class Other extends Local.Query() {}"), count: 0 },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.decision.ts",
+        source: lines(domainImport, 'export class Batch extends D.Decision("Batch", {}) {}'),
+        count: 0
+      },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.view.ts",
+        source: lines(verdictEvent, 'class Batch extends D.View("Batch", {}) {}'),
+        count: 0
+      },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.stream.ts",
+        source: lines(verdictEvent, 'class Batch extends D.Stream("Batch", {}) {}'),
+        count: 0
+      },
+      { filename: "packages/review/domain/src/Batch/Batch.test.ts", source: verdictCommand, count: 0 },
+      { filename: "packages/review/domain/src/Batch/Batch.spec.tsx", source: verdictEvent, count: 0 },
+      { filename: "packages/review/domain/src/Batch/Batch.d.mts", source: batchAggregate, count: 0 },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.ts",
+        source: 'class Local extends Other.Command("Other", {}) {}',
+        count: 0
+      },
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, 'class Failure extends D.Rejection("Failure", {}) {}'),
+        count: 0
+      },
       {
         filename: commandFile,
         source: lines(
@@ -97,6 +219,68 @@ export const OXLINT_SOURCES: {
       }
     ],
     invalid: [
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, 'class Other extends D.Aggregate("Other", {}) {}'),
+        count: 1
+      },
+      { filename: batchFile, source: lines(batchAggregate, 'class Totals extends D.View("Totals", {}) {}'), count: 1 },
+      {
+        filename: batchFile,
+        source: lines(
+          batchAggregate,
+          'import * as C from "effect/Context"',
+          'class Store extends C.Service<Store, {}>()("Store") {}'
+        ),
+        count: 1
+      },
+      { filename: decisionFile, source: lines(domainImport, failure), count: 1 },
+      {
+        filename: decisionFile,
+        source: lines(decision, "class Other extends D.Decision(Lock.Command, {}) {}"),
+        count: 1
+      },
+      { filename: decisionFile, source: lines(decision, 'class Totals extends D.Query("Totals", {}) {}'), count: 1 },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "export const evolve = apply", "class Save extends D.Command(tag, {}) {}"),
+        count: 1
+      },
+      {
+        filename: batchFile,
+        source: lines(domainImport, "export default class extends D.Event(tag, {}) {}"),
+        count: 1
+      },
+      {
+        filename: "packages/review/domain/src/Batch/RecordVerdict.rules.ts",
+        source: lines(verdictCommand, decide),
+        count: 1
+      },
+      { filename: "packages/review/domain/src/Batch/Batch.ts", source: batchAggregate, count: 1 },
+      { filename: "packages/review/contract/src/Batch.aggregate.ts", source: batchAggregate, count: 1 },
+      { filename: "packages/review/contract/src/Batch.payload.cts", source: verdictCommand, count: 1 },
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, 'class Recorded extends D.Event("Recorded", {}) {}'),
+        count: 1
+      },
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, 'class Choice extends D.Decision("Choice", {}) {}'),
+        count: 1
+      },
+      { filename: "packages/review/domain/src/Batch/Batch.view.ts", source: verdictEvent, count: 1 },
+      { filename: "packages/review/domain/src/Batch/Batch.stream.ts", source: verdictEvent, count: 1 },
+      {
+        filename: "packages/review/domain/src/Batch/Batch.rules.mts",
+        source: lines('import {Command as Make} from "@alchemy.run/domain"', "class Cmd extends Make(tag, {}) {}"),
+        count: 1
+      },
+      {
+        filename: commandFile,
+        source: lines(verdictCommand, decide, 'class Batch extends D.Aggregate("Batch", {}) {}'),
+        count: 1
+      },
       { filename: eventFile, source: lines(verdictEvent, "export const [first, ...remaining] = handlers"), count: 1 },
       { filename: commandFile, source: lines(verdictCommand, "export default function decide() {}"), count: 1 },
       {
@@ -173,6 +357,21 @@ export const OXLINT_SOURCES: {
   },
   "model-file-folder": {
     invalid: [
+      { filename: "packages/review/host/src/internal/index.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/host/src/internal/Line.schema.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/web/src/Item/internal/identity.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/host/src/Item/bin.main.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/Queue.gateway.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/.aggregate.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/host/src/RecordVerdict.command.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/contract/src/events/VerdictRecorded.event.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/web/src/Queue.screen.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/web/src/Question.value.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/local/src/Queue.adapter.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/Queue.unknown.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/Queue.other.aggregate.ts", source: "export {}", count: 1 },
+      { filename: "packages/shared/domain/src/identity/Shared/NewId.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/Queue.task.ts", source: "export {}", count: 1 },
       { filename: "packages/review/domain/src/Batch/RecordVerdict.command.ts", source: "export {}", count: 1 },
       {
         filename: "packages/review/domain/src/Batch/events/nested/VerdictRecorded.event.mts",
@@ -188,9 +387,15 @@ export const OXLINT_SOURCES: {
       { filename: "packages/matters/contract/src/values/Matter.id.ts", source: "export {}", count: 0 },
       { filename: "packages/intake/domain/src/values/Deadline.value.ts", source: "export {}", count: 0 },
       { filename: "packages/review/domain/src/Batch/index.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/web/src/internal/identity.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/domain/src/Item/internal/applyEvent.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/host/src/bin.main.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/web/src/Queue.screen.tsx", source: "export {}", count: 0 },
+      { filename: "packages/review/web/src/values/Question.value.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/host/src/Queue.adapter.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/local/src/Queue.browser.ts", source: "export {}", count: 0 },
       { filename: "packages/review/domain/src/Batch/Batch.aggregate.ts", source: "export {}", count: 0 },
-      { filename: "packages/review/domain/test/RecordVerdict.command.ts", source: "export {}", count: 0 },
-      { filename: "packages/review/host/src/RecordVerdict.command.ts", source: "export {}", count: 0 }
+      { filename: "packages/review/domain/test/RecordVerdict.command.ts", source: "export {}", count: 0 }
     ]
   },
   "no-js-extension-imports": {

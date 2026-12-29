@@ -60,8 +60,6 @@ const TsconfigReferences = S.Struct({
 const PackageScripts = S.Struct({
   scripts: S.Record(S.String, S.String)
 })
-// A package tsconfig or its check overlay: `references` is optional because a
-// package with no workspace dependencies never gains the key.
 const TsconfigOptionalReferences = S.Struct({
   references: S.Struct({ path: S.String }).pipe(S.Array, S.optionalKey),
   compilerOptions: S.Record(S.String, S.Unknown)
@@ -210,7 +208,6 @@ const NoEmitTurboConfig = {
   extends: ["//"],
   tasks: { build: { outputs: [] }, check: { dependsOn: ["^build"] } }
 }
-// Bundler apps keep `check` off their own `next build` / `vite build`.
 const BundlerTurboConfig = {
   $schema: "https://v2-11-8.turborepo.dev/schema.json",
   extends: ["//"],
@@ -491,7 +488,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       )
       expect(identityPackages).toContain(`"${packageName}"`)
       expect(identityPackages).toContain(`export const $${composerName}Id`)
-      // The registered export is an independent pure leaf over the package's own slug.
       expect(
         CreatePackageIdentityRegistration.registeredIdentityExportSlugs(identityPackages),
         "registry export slugs"
@@ -528,7 +524,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       (ctx) =>
         Effect.gen(function* () {
           const path = yield* Path.Path
-          // The OIP app is read from wherever @beep/oip-web lives; a checkout without it skips.
           const inventory = yield* currentCheckoutInventory
           skipWhenCheckoutPruned(ctx, inventory, [workspaceSubject(OIP_WEB)])
           const oipDirectory = yield* Effect.fromOption(HashMap.get(inventory.workspaces, OIP_WEB))
@@ -648,9 +643,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "packages/foundation/modeling/identity"
             ])
 
-            // The post-scaffold sync leaves the check overlay carrying exactly
-            // the canonical references (quality-lane audit D3), with no module
-            // overrides of its own.
             const packageDir = path.join(rootDir, "packages", "example-domain")
             const readJsoncFile12 = yield* readJsoncFile(path.join(packageDir, "tsconfig.json"))
             const canonicalTsconfig = yield* decodeTsconfigOptionalReferences(readJsoncFile12)
@@ -991,9 +983,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "../../vitest.aliases.generated.json"
             )
 
-            // The service app depends on @beep/identity, so the post-scaffold
-            // sync gives tsconfig.json one reference and the check overlay must
-            // carry the same one (quality-lane audit D3).
             const canonicalTsconfig = yield* decodeTsconfigOptionalReferences(appTsconfig)
             const readJsoncFile33 = yield* readJsoncFile(path.join(packageDir, "tsconfig.check.json"))
             const checkOverlay = yield* decodeTsconfigOptionalReferences(readJsoncFile33)
@@ -1004,8 +993,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(checkOverlay.compilerOptions).not.toHaveProperty("module")
             expect(checkOverlay.compilerOptions).not.toHaveProperty("moduleResolution")
 
-            // The service build is the noEmit check, so the scaffold declares
-            // empty build outputs or Turbo warns on every root build.
             const readJsonFile34 = yield* readJsonFile(path.join(packageDir, "turbo.json"))
             expect(readJsonFile34).toEqual(NoEmitTurboConfig)
           })
@@ -1263,6 +1250,53 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       CreatePackageTestTimeoutMs
     )
+    it.effect(
+      "derives each context package directory and manifest from its slice-layer name",
+      () =>
+        withBootstrappedRootConfig(PackageParentRootConfig, ({ path, rootDir }) =>
+          Effect.gen(function* () {
+            yield* bootstrapIdentityWorkspace(rootDir)
+            for (const layer of ["contract", "domain", "host", "local", "web"]) {
+              const name = `case-review-${layer}`
+              yield* runCreatePackageCommand([name, "--family", "context", "--description", "Case review"])
+              const manifest = yield* readJsonFile(path.join(rootDir, "packages", "case-review", layer, "package.json"))
+              expect(manifest).toMatchObject({
+                name: `@beep/${name}`,
+                beep: { family: "context", context: "case-review", layer },
+                scripts: ExpectedGeneratedQualityScripts
+              })
+            }
+          })
+        ),
+      CreatePackageTestTimeoutMs
+    )
+
+    it.effect(
+      "rejects conflicting slice flags and missing ownership before creating files",
+      () =>
+        withBootstrappedRootConfig(PackageParentRootConfig, ({ fs, path, rootDir }) =>
+          Effect.gen(function* () {
+            yield* bootstrapIdentityWorkspace(rootDir)
+            for (const args of [
+              ["review-server", "--family", "context"],
+              ["law-practice-domain", "--parent-dir", "packages/law-practice", "--dir-name", "domain"],
+              ["drivers-host", "--family", "context"],
+              ["review-domain", "--family", "context", "--kind", "tool"],
+              ["review-domain", "--family", "context", "--dir-name", "host"],
+              ["review-domain", "--family", "context", "--parent-dir", "packages/other"],
+              ["review-domain", "--parent-dir", "packages/review", "--dir-name", "domain"]
+            ]) {
+              const result = yield* runCreatePackageCommand(args).pipe(
+                Effect.match({ onFailure: toFailureMessage, onSuccess: () => "success" })
+              )
+              expect(result).toContain("--family context")
+            }
+            const created = yield* fs.exists(path.join(rootDir, "packages", "review"))
+            expect(created).toBe(false)
+          })
+        ),
+      CreatePackageTestTimeoutMs
+    )
 
     it.effect(
       "creates canonical driver packages with flat family metadata",
@@ -1448,7 +1482,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(boundaries).toContain(`"packages/foundation/modeling/fresh-lib/src/**"`)
             expect(boundaries).toContain(`"apps/fresh-svc/src/**"`)
 
-            // Lint and Test Unit partition proofs: each new package lands in exactly one shard.
             for (const [laneId, partitions] of [
               ["lint", ["lint-a", "lint-b"]],
               [
@@ -1497,8 +1530,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               }
             }
 
-            // The library entry point starts as an empty, documented barrel: no
-            // placeholder export to drift from the manifest version.
             const argument = Str.split("\n")
             const readFileString3 = yield* fs.readFileString(path.join(libraryDir, "src", "index.ts"))
             const libraryIndex = argument(readFileString3)
@@ -1506,7 +1537,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(libraryIndex).toContain(" * Package entry point for `@beep/fresh-lib`.")
             expect(A.some(libraryIndex, Str.startsWith(" * @packageDocumentation"))).toBe(true)
 
-            // Every scaffolded export carries a titled example.
             for (const filePath of [
               path.join(serviceDir, "src", "Api.ts"),
               path.join(serviceDir, "src", "runtime", "Layer.ts")
@@ -1520,7 +1550,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               expect(A.some(lines, Str.startsWith(" * @packageDocumentation"))).toBe(true)
             }
 
-            // Dependency hygiene: declared dependencies are used and referenced types are declared.
             const readJsonFile60 = yield* readJsonFile(path.join(libraryDir, "package.json"))
             const libraryManifest = yield* decodeGeneratedPackageManifest(readJsonFile60)
             expect(libraryManifest.devDependencies?.["bun-types"]).toBe("catalog:")

@@ -47,11 +47,13 @@ it.layer(Layer.mergeAll(NodeCommandTestLayer, TestConsole.layer))("Fallow comman
       yield* writeProjectFile("report.js", 'console.log(await Bun.file("report.json").text())')
       yield* writeJson("packages/intake/host/package.json", {
         name: finding.from_zone,
+        beep: { family: "context", context: "intake", layer: "host" },
         version: "0.0.0",
         devDependencies: { [finding.to_zone]: "workspace:*" }
       })
       yield* writeJson("packages/review/contract/package.json", {
         name: finding.to_zone,
+        beep: { family: "context", context: "review", layer: "contract" },
         version: "0.0.0"
       })
       yield* run(["boundaries", "--write"])
@@ -63,6 +65,98 @@ it.layer(Layer.mergeAll(NodeCommandTestLayer, TestConsole.layer))("Fallow comman
       const errors = yield* TestConsole.errorLines
       expect(errors).toContain(
         "- doctrine:declare-source-dependency: packages/intake/host/src/Submit.ts:7:3 imports @beep/review-contract. Declare it as a source dependency of @beep/intake-host or move the import to a test."
+      )
+    })
+  )
+  it.effect(
+    "reports foreign implementation dependencies in manifests and through source re-exports",
+    Effect.fnUntraced(function* () {
+      yield* temporaryWorkingDirectory
+      yield* writeProjectFile("bun.lock", "")
+      yield* writeJson("package.json", {
+        name: "root",
+        private: true,
+        workspaces: ["packages/*/*"],
+        scripts: { fallow: "bun report.js" }
+      })
+      yield* writeProjectFile("report.js", 'console.log(await Bun.file("report.json").text())')
+      for (const context of ["intake", "review"]) {
+        yield* writeJson(`packages/${context}/domain/package.json`, {
+          name: `@beep/${context}-domain`,
+          version: "0.0.0",
+          beep: { family: "context", context, layer: "domain" },
+          devDependencies: context === "intake" ? { "@beep/review-domain": "workspace:*" } : {}
+        })
+      }
+      yield* run(["boundaries", "--write"])
+      yield* report({
+        ...finding,
+        from_zone: "@beep/intake-domain",
+        from_path: "packages/intake/domain/src/Submit.ts",
+        to_zone: "@beep/review-domain",
+        to_path: "packages/review/domain/src/Batch.ts",
+        import_specifier: "@beep/review-domain/Batch",
+        via_path: "packages/review/domain/src/index.ts"
+      })
+      const exit = yield* Effect.exit(run(["boundaries", "--check"]))
+      expectReportedExit(exit)
+      const errors = yield* TestConsole.errorLines
+      expect(errors).toContain(
+        "- doctrine:domain-deny-implementation: @beep/intake-domain (domain) declares @beep/review-domain (domain)"
+      )
+      expect(errors).toContain(
+        "- doctrine:domain-deny-implementation: packages/intake/domain/src/Submit.ts:7:3 imports @beep/review-domain/Batch (@beep/intake-domain/domain -> @beep/review-domain/domain)"
+      )
+    })
+  )
+  it.effect(
+    "checks family order for peer and optional dependencies while allowing test tooling",
+    Effect.fnUntraced(function* () {
+      yield* temporaryWorkingDirectory
+      yield* writeProjectFile("bun.lock", "")
+      yield* writeJson("package.json", {
+        name: "root",
+        private: true,
+        workspaces: ["packages/*/*"],
+        scripts: { fallow: "bun report.js" }
+      })
+      yield* writeProjectFile("report.js", 'console.log(await Bun.file("report.json").text())')
+      yield* writeJson("packages/tooling/tests/package.json", { name: "@beep/tests", version: "0.0.0" })
+      yield* writeJson("packages/shared/domain/package.json", { name: "@beep/shared-domain", version: "0.0.0" })
+      yield* writeJson("packages/foundation/core/package.json", {
+        name: "@beep/core",
+        version: "0.0.0",
+        peerDependencies: { "@beep/io": "workspace:*" },
+        devDependencies: { "@beep/tests": "workspace:*" }
+      })
+      yield* writeJson("packages/drivers/io/package.json", {
+        name: "@beep/io",
+        version: "0.0.0",
+        optionalDependencies: { "@beep/shared-domain": "workspace:*" }
+      })
+      yield* run(["boundaries", "--write"])
+      yield* report({
+        ...finding,
+        from_zone: "@beep/core",
+        from_path: "packages/foundation/core/src/Rule.ts",
+        to_zone: "@beep/tests",
+        to_path: "packages/tooling/tests/src/index.ts",
+        import_specifier: "@beep/tests"
+      })
+      const exit = yield* Effect.exit(run(["boundaries", "--check"]))
+      expectReportedExit(exit)
+      const errors = yield* TestConsole.errorLines
+      expect(errors).toContain(
+        "- doctrine:foundation-only-foundation: @beep/core (foundation) declares @beep/io (drivers)"
+      )
+      expect(errors).toContain(
+        "- doctrine:drivers-only-foundation-and-drivers: @beep/io (drivers) declares @beep/shared-domain (domain)"
+      )
+      expect(errors).not.toContain(
+        "- doctrine:foundation-only-foundation: @beep/core (foundation) declares @beep/tests (other)"
+      )
+      expect(errors).toContain(
+        "- doctrine:foundation-only-foundation: packages/foundation/core/src/Rule.ts:7:3 imports @beep/tests (@beep/core/foundation -> @beep/tests/other)"
       )
     })
   )

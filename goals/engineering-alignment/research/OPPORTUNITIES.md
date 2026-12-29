@@ -41,3 +41,10 @@ before it writes. Two `@beep/infra-github` tests expected a ruleset `PUT` on
 every deploy, so they failed although no guard changed. The type check
 passed; only the consumer test suites found it. A repin is qualified by the
 consumers' tests, not by their type checks alone.
+## 2026-12-29 · Missing declarations in a reused checkout
+
+Running the lint rules package build after switching branches reported TS6305
+for identity declarations and secondary type errors. Building prerequisites
+with `bunx turbo run build --filter='@beep/lint-rules^...'` restored the
+declarations. Include this step in the focused rule test recipe so a missing
+build output is distinguishable from a rule regression.

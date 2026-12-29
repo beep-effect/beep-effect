@@ -53,9 +53,6 @@
   "@beep/shared-domain": [
     "./packages/shared/domain/src/index.ts"
   ],
-  "@beep/shared-domain/*": [
-    "./packages/shared/domain/src/*"
-  ],
   "@beep/ui/postcss.config": [
     "./packages/foundation/ui-system/ui/postcss.config.mjs"
   ],
@@ -66,7 +63,7 @@
     "./packages/foundation/ui-system/ui/src/themes/index.ts"
   ],
   "@beep/shared-domain/entity/EntityId": [
-    "./packages/shared/domain/src/entity/EntityId.ts"
+    "./packages/shared/domain/src/values/EntityIdValue.id.ts"
   ],
   "@beep/shared-domain/identity/Epistemic": [
     "./packages/shared/domain/src/identity/Epistemic/index.ts"
@@ -718,6 +715,33 @@
   ],
   "@beep/test-runner/internal/volume": [
     "./packages/tooling/test-kit/test-runner/src/internal/volume.ts"
+  ],
+  "@beep/shared-domain/identity/Epistemic/CandidateClaimId": [
+    "./packages/shared/domain/src/values/CandidateClaimId.id.ts"
+  ],
+  "@beep/shared-domain/identity/Epistemic/index": [
+    "./packages/shared/domain/src/identity/Epistemic/index.ts"
+  ],
+  "@beep/shared-domain/identity/LawPractice/MatterId": [
+    "./packages/shared/domain/src/values/MatterId.id.ts"
+  ],
+  "@beep/shared-domain/identity/LawPractice/index": [
+    "./packages/shared/domain/src/identity/LawPractice/index.ts"
+  ],
+  "@beep/shared-domain/identity/Shared/UserId": [
+    "./packages/shared/domain/src/values/UserId.id.ts"
+  ],
+  "@beep/shared-domain/identity/Shared/index": [
+    "./packages/shared/domain/src/identity/Shared/index.ts"
+  ],
+  "@beep/shared-domain/index": [
+    "./packages/shared/domain/src/index.ts"
+  ],
+  "@beep/shared-domain/values/ClaimLifecycle/ClaimLifecycle.model": [
+    "./packages/shared/domain/src/values/ClaimLifecycle/ClaimLifecycle.model.ts"
+  ],
+  "@beep/shared-domain/values/ClaimLifecycle/index": [
+    "./packages/shared/domain/src/values/ClaimLifecycle/index.ts"
   ],
   "@beep/repo-cli/commands/Vendor": [
     "./packages/tooling/tool/cli/src/commands/Vendor/index.ts"

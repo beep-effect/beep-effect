@@ -50,6 +50,7 @@ const pluginEntry = NodeURL.fileURLToPath(new URL("../src/rules/index.ts", impor
 export const OXLINT_RULES = [
   "model-file-folder",
   "model-role-exports",
+  "model-role-imports",
   "no-opaque-instance-fields",
   "no-inline-schema-compile",
   "no-js-extension-imports",
