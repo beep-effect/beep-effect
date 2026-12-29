@@ -204,12 +204,6 @@
         ]
       },
       {
-        "name": "@beep/lockfiles",
-        "patterns": [
-          "packages/foundation/modeling/lockfiles/src/**"
-        ]
-      },
-      {
         "name": "@beep/m365",
         "patterns": [
           "packages/drivers/m365/src/**"
@@ -1096,29 +1090,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/lockfiles",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/lockfiles",
-          "@beep/npm-spec",
-          "@beep/schema",
-          "@beep/utils",
-          "@beep/yaml"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/lockfiles",
-          "@beep/npm-spec",
-          "@beep/schema",
-          "@beep/utils",
-          "@beep/yaml"
         ]
       },
       {

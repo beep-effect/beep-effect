@@ -440,12 +440,11 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     id: "unit-c",
     lane: "test-unit",
     weightSeconds: 237,
-    startFirst: ["@beep/glob", "@beep/technical-drawing", "@beep/lockfiles"],
+    startFirst: ["@beep/glob", "@beep/technical-drawing"],
     packages: [
       "@beep/alchemy-vercel",
       "@beep/glob",
       "@beep/libpff",
-      "@beep/lockfiles",
       "@beep/memfs",
       "@beep/repo-configs",
       "@beep/runtime-env",

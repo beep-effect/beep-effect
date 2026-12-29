@@ -32,7 +32,6 @@
     "@beep/law-practice-use-cases",
     "@beep/libpff",
     "@beep/lint-rules",
-    "@beep/lockfiles",
     "@beep/m365",
     "@beep/m365-mcp",
     "@beep/markdown",

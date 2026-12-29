@@ -7,8 +7,21 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
-import captures from "./fixtures/digests.json" with { type: "json" };
-import { corpus, fixture, unsuffixedCaptures } from "./support/fixtures.ts";
+import captures from "./lockfile-captures/digests.json" with { type: "json" };
+
+const corpus = import.meta.glob<string>("./lockfile-captures/**/*.fixture", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const unsuffixedCaptures = R.keys(
+  import.meta.glob<string>("./lockfile-captures/**/{bun.lock,package-lock.json,pnpm-lock.yaml,yarn.lock}", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  })
+);
+const capturePath = (logicalPath: string) => `./lockfile-captures/${logicalPath}.fixture`;
 
 const WebCryptoSha256 = Layer.mergeAll(Digest.layerWebCrypto, SecureRandom.layerWebCrypto);
 
@@ -19,8 +32,9 @@ describe("historical lockfile documents", () => {
         assert.strictEqual(captures.length, 38);
         assert.deepStrictEqual(unsuffixedCaptures, []);
         for (const { logicalPath, sha256 } of captures) {
-          assert.isTrue(R.has(corpus, logicalPath), logicalPath);
-          const utf8Sha256 = yield* JsoncFingerprint.hashText(fixture(logicalPath));
+          const path = capturePath(logicalPath);
+          assert.isTrue(R.has(corpus, path), logicalPath);
+          const utf8Sha256 = yield* JsoncFingerprint.hashText(corpus[path] ?? "");
           assert.strictEqual(utf8Sha256, sha256, logicalPath);
         }
       })
@@ -30,7 +44,7 @@ describe("historical lockfile documents", () => {
       Effect.sync(() => {
         assert.deepStrictEqual(
           A.sort(
-            A.map(captures, ({ logicalPath }) => logicalPath),
+            A.map(captures, ({ logicalPath }) => capturePath(logicalPath)),
             Str.Order
           ),
           A.sort(R.keys(corpus), Str.Order)

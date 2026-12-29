@@ -181,7 +181,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/law-practice-use-cases": 11.9,
   "@beep/libpff": 5.1,
   "@beep/lint-rules": 44.7,
-  "@beep/lockfiles": 12.1,
   "@beep/m365": 3.1,
   "@beep/m365-mcp": 3.8,
   "@beep/markdown": 124.8,

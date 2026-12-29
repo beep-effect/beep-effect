@@ -736,25 +736,6 @@
         "bun-types": "catalog:",
       },
     },
-    "packages/foundation/modeling/lockfiles": {
-      "name": "@beep/lockfiles",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
-        "@beep/npm-spec": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "@beep/yaml": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
     "packages/foundation/modeling/markdown": {
       "name": "@beep/markdown",
       "version": "0.0.0",
@@ -1960,8 +1941,6 @@
     "@beep/libpff": ["@beep/libpff@workspace:packages/drivers/libpff"],
 
     "@beep/lint-rules": ["@beep/lint-rules@workspace:packages/tooling/policy-pack/lint-rules"],
-
-    "@beep/lockfiles": ["@beep/lockfiles@workspace:packages/foundation/modeling/lockfiles"],
 
     "@beep/m365": ["@beep/m365@workspace:packages/drivers/m365"],
 

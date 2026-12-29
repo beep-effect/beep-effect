@@ -522,11 +522,6 @@
   "@beep/package-json/internal/*": [
     "./packages/foundation/modeling/package-json/src/internal/*"
   ],
-  "@beep/lockfiles": ["./packages/foundation/modeling/lockfiles/src/index.ts"],
-  "@beep/lockfiles/*": ["./packages/foundation/modeling/lockfiles/src/*"],
-  "@beep/lockfiles/internal/*": [
-    "./packages/foundation/modeling/lockfiles/src/internal/*"
-  ],
   "@beep/xdg": ["./packages/foundation/capability/xdg/src/index.ts"],
   "@beep/xdg/*": ["./packages/foundation/capability/xdg/src/*"],
   "@beep/cli-kit": ["./packages/foundation/capability/cli-kit/src/index.ts"],

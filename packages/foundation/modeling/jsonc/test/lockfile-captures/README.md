@@ -1,42 +1,14 @@
-# Lockfile fixtures
+# Historical lockfile captures
 
-One directory per fixture, grouped by format: `<format>/<name>/<lockfile>.fixture`.
-Unless an entry below says otherwise, each file is a package manager's own
-output, committed verbatim. Do not reformat or hand-edit a real fixture: the
-byte shape is part of what the parser is tested against.
+These 38 documents exercise text fingerprinting. Each keeps its original bytes
+and a `.fixture` suffix so package managers ignore it. The inventory in
+`digests.json` records each original filename and SHA-256 digest.
 
-## Inert historical documents
+Some records contain vulnerable versions. Never install a fixture tree or
+execute its package scripts. Keep the suffix and original bytes intact.
 
-These files are parser input, not dependencies installed by this repository.
-They retain historical vulnerable versions because the tests assert the exact
-manager-produced package graph, integrity hashes, importer edges and version
-framing. Updating package versions inside a captured lockfile would falsify that
-provenance and weaken the parser regression oracle.
-
-The `.fixture` suffix prevents package managers and dependency-manifest discovery
-from treating these documents as active installation lockfiles. Tests retain the
-logical original filename and load the suffixed document through `../fixtures.ts`.
-The SHA-256 inventory in `digests.json` records all 38 original documents; the
-fixture-storage regression enumerates the corpus and checks those bytes. The
-migration changes filenames only, preserving content, including known vulnerable
-package records. This is representation of test data, not a security upgrade.
-Do not remove the suffix, install a fixture tree, or execute its package scripts.
-
-All original filenames used in the provenance tables below are logical filenames.
-After a deliberately authorized regeneration, copy the manager's original output
-to its `.fixture` path and update the provenance, digest inventory and any pinned
-assertions together. Keep capture installations outside this repository. Restoring
-an old capture means reverting the capture and digest changes together.
-
-Two naming rules matter here, and `okf/modules/lockfiles.md` explains both:
-
-- A directory named `unsupported-*` holds input the parser must reject. The
-  version-gate guard in `Lockfile.test.ts` skips exactly that prefix.
-- A pnpm directory named `env-configonly-*` was captured from a workspace with
-  no root `package.json`. The version-gate guard parses exactly those with
-  `configOnly`, the assertion their real caller would make.
-- The `v*` names are fixture **sets**, not lockfile versions. `npm/v1` and
-  `npm/v2` are both `lockfileVersion: 3`.
+The provenance tables use logical filenames. The `v*` names identify sets of
+fixtures. Both npm/v1 and npm/v2 have lockfileVersion 3.
 
 Where the producing tool, command or date was never recorded, this file says
 so. It does not guess.
@@ -45,7 +17,7 @@ so. It does not guess.
 
 These are real pnpm output, captured on 2026-09-27 on darwin-arm64. Each file
 is the full two-document YAML stream pnpm wrote: the env preamble first, then
-the lockfile. The version-gate guard in `Lockfile.test.ts` parses all of them.
+the lockfile.
 
 The input project for all three was a `package.json` declaring
 `devEngines.packageManager` (with `onFail: "download"`) and one dependency,

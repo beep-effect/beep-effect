@@ -1193,23 +1193,6 @@ export const $RepoTsconfigId: Identity.IdentityComposer<"@beep/repo-tsconfig"> =
 export const $PackageJsonId: Identity.IdentityComposer<"@beep/package-json"> = /*#__PURE__*/ $I.create("package-json");
 
 /**
- * Identity composer for `@beep/lockfiles`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $LockfilesId } from "@beep/identity/packages"
- *
- * const id = $LockfilesId.make("Lockfiles")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $LockfilesId: Identity.IdentityComposer<"@beep/lockfiles"> = /*#__PURE__*/ $I.create("lockfiles");
-
-/**
  * Identity composer for `@beep/xdg`.
  *
  * **Example** (Make package ID)
