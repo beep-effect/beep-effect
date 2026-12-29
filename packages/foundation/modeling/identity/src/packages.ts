@@ -47,7 +47,6 @@ import * as Identity from "./Id.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $I = Identity.make("beep", { authority: IdentityAuthority, prefix: "beep" }).$BeepId
 
@@ -145,7 +144,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type RegisteredComposers = typeof generatedComposers
 
@@ -165,7 +163,6 @@ const registeredComposers = (): RegisteredComposers => ({ ...generatedComposers 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PURE__*/ $I.create("identity")
 
@@ -181,7 +178,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $SchemaId: Identity.IdentityComposer<"@beep/schema"> = /*#__PURE__*/ $I.create("schema")
 
@@ -197,7 +193,6 @@ export const $SchemaId: Identity.IdentityComposer<"@beep/schema"> = /*#__PURE__*
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $TypesId: Identity.IdentityComposer<"@beep/types"> = /*#__PURE__*/ $I.create("types")
 
@@ -213,7 +208,6 @@ export const $TypesId: Identity.IdentityComposer<"@beep/types"> = /*#__PURE__*/ 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $UtilsId: Identity.IdentityComposer<"@beep/utils"> = /*#__PURE__*/ $I.create("utils")
 
@@ -231,7 +225,6 @@ export const $UtilsId: Identity.IdentityComposer<"@beep/utils"> = /*#__PURE__*/ 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $UiId: Identity.IdentityComposer<"@beep/ui"> = /*#__PURE__*/ $I.create("ui")
 
@@ -249,7 +242,6 @@ export const $UiId: Identity.IdentityComposer<"@beep/ui"> = /*#__PURE__*/ $I.cre
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $RepoCliId: Identity.IdentityComposer<"@beep/repo-cli"> = /*#__PURE__*/ $I.create("repo-cli")
 
@@ -265,7 +257,6 @@ export const $RepoCliId: Identity.IdentityComposer<"@beep/repo-cli"> = /*#__PURE
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $RepoConfigsId: Identity.IdentityComposer<"@beep/repo-configs"> = /*#__PURE__*/ $I.create("repo-configs")
 
@@ -281,7 +272,6 @@ export const $RepoConfigsId: Identity.IdentityComposer<"@beep/repo-configs"> = /
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $RepoUtilsId: Identity.IdentityComposer<"@beep/repo-utils"> = /*#__PURE__*/ $I.create("repo-utils")
 
@@ -299,7 +289,6 @@ export const $RepoUtilsId: Identity.IdentityComposer<"@beep/repo-utils"> = /*#__
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $SharedDomainId: Identity.IdentityComposer<"@beep/shared-domain"> =
   /*#__PURE__*/ $I.create("shared-domain")
@@ -316,7 +305,6 @@ export const $SharedDomainId: Identity.IdentityComposer<"@beep/shared-domain"> =
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $ObservabilityId: Identity.IdentityComposer<"@beep/observability"> =
   /*#__PURE__*/ $I.create("observability")
@@ -333,7 +321,6 @@ export const $ObservabilityId: Identity.IdentityComposer<"@beep/observability"> 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $ChalkId: Identity.IdentityComposer<"@beep/chalk"> = /*#__PURE__*/ $I.create("chalk")
 
@@ -351,7 +338,6 @@ export const $ChalkId: Identity.IdentityComposer<"@beep/chalk"> = /*#__PURE__*/ 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $LawPracticeDomainId: Identity.IdentityComposer<"@beep/law-practice-domain"> =
   /*#__PURE__*/ $I.create("law-practice-domain")
@@ -369,7 +355,6 @@ export const $LawPracticeDomainId: Identity.IdentityComposer<"@beep/law-practice
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $LawPracticeUseCasesId: Identity.IdentityComposer<"@beep/law-practice-use-cases"> =
   /*#__PURE__*/ $I.create("law-practice-use-cases")
@@ -387,7 +372,6 @@ export const $LawPracticeUseCasesId: Identity.IdentityComposer<"@beep/law-practi
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $LawPracticeServerId: Identity.IdentityComposer<"@beep/law-practice-server"> =
   /*#__PURE__*/ $I.create("law-practice-server")
@@ -410,7 +394,6 @@ export const $LawPracticeServerId: Identity.IdentityComposer<"@beep/law-practice
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const RepoPkgs: RegisteredComposers = /*#__PURE__*/ registeredComposers()
 
@@ -426,7 +409,6 @@ export const RepoPkgs: RegisteredComposers = /*#__PURE__*/ registeredComposers()
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $OipWebId: Identity.IdentityComposer<"@beep/oip-web"> = /*#__PURE__*/ $I.create("oip-web")
 
@@ -442,7 +424,6 @@ export const $OipWebId: Identity.IdentityComposer<"@beep/oip-web"> = /*#__PURE__
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $DuckdbId: Identity.IdentityComposer<"@beep/duckdb"> = /*#__PURE__*/ $I.create("duckdb")
 
@@ -459,7 +440,6 @@ export const $DuckdbId: Identity.IdentityComposer<"@beep/duckdb"> = /*#__PURE__*
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $AnthropicId: Identity.IdentityComposer<"@beep/anthropic"> = /*#__PURE__*/ $I.create("anthropic")
 
@@ -476,7 +456,6 @@ export const $AnthropicId: Identity.IdentityComposer<"@beep/anthropic"> = /*#__P
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $SanityId: Identity.IdentityComposer<"@beep/sanity"> = /*#__PURE__*/ $I.create("sanity")
 
@@ -493,7 +472,6 @@ export const $SanityId: Identity.IdentityComposer<"@beep/sanity"> = /*#__PURE__*
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $HubspotId: Identity.IdentityComposer<"@beep/hubspot"> = /*#__PURE__*/ $I.create("hubspot")
 
@@ -510,7 +488,6 @@ export const $HubspotId: Identity.IdentityComposer<"@beep/hubspot"> = /*#__PURE_
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $AiSyncId: Identity.IdentityComposer<"@beep/ai-sync"> = /*#__PURE__*/ $I.create("ai-sync")
 
@@ -527,7 +504,6 @@ export const $AiSyncId: Identity.IdentityComposer<"@beep/ai-sync"> = /*#__PURE__
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $FileProcessingId: Identity.IdentityComposer<"@beep/file-processing"> =
   /*#__PURE__*/ $I.create("file-processing")
@@ -545,7 +521,6 @@ export const $FileProcessingId: Identity.IdentityComposer<"@beep/file-processing
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $LibpffId: Identity.IdentityComposer<"@beep/libpff"> = /*#__PURE__*/ $I.create("libpff")
 
@@ -562,7 +537,6 @@ export const $LibpffId: Identity.IdentityComposer<"@beep/libpff"> = /*#__PURE__*
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $UsptoId: Identity.IdentityComposer<"@beep/uspto"> = /*#__PURE__*/ $I.create("uspto")
 
@@ -579,7 +553,6 @@ export const $UsptoId: Identity.IdentityComposer<"@beep/uspto"> = /*#__PURE__*/ 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $PgliteId: Identity.IdentityComposer<"@beep/pglite"> = /*#__PURE__*/ $I.create("pglite")
 
@@ -596,7 +569,6 @@ export const $PgliteId: Identity.IdentityComposer<"@beep/pglite"> = /*#__PURE__*
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $M365Id: Identity.IdentityComposer<"@beep/m365"> = /*#__PURE__*/ $I.create("m365")
 
@@ -613,7 +585,6 @@ export const $M365Id: Identity.IdentityComposer<"@beep/m365"> = /*#__PURE__*/ $I
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $M365McpId: Identity.IdentityComposer<"@beep/m365-mcp"> = /*#__PURE__*/ $I.create("m365-mcp")
 
@@ -630,7 +601,6 @@ export const $M365McpId: Identity.IdentityComposer<"@beep/m365-mcp"> = /*#__PURE
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $McpKitId: Identity.IdentityComposer<"@beep/mcp-kit"> = /*#__PURE__*/ $I.create("mcp-kit")
 
@@ -647,7 +617,6 @@ export const $McpKitId: Identity.IdentityComposer<"@beep/mcp-kit"> = /*#__PURE__
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $LintRulesId: Identity.IdentityComposer<"@beep/lint-rules"> = /*#__PURE__*/ $I.create("lint-rules")
 
@@ -664,7 +633,6 @@ export const $LintRulesId: Identity.IdentityComposer<"@beep/lint-rules"> = /*#__
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $TsgoShimId: Identity.IdentityComposer<"@beep/tsgo-shim"> = /*#__PURE__*/ $I.create("tsgo-shim")
 
@@ -681,7 +649,6 @@ export const $TsgoShimId: Identity.IdentityComposer<"@beep/tsgo-shim"> = /*#__PU
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $PracticeKgMcpId: Identity.IdentityComposer<"@beep/practice-kg-mcp"> =
   /*#__PURE__*/ $I.create("practice-kg-mcp")
@@ -699,7 +666,6 @@ export const $PracticeKgMcpId: Identity.IdentityComposer<"@beep/practice-kg-mcp"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $SkillContractId: Identity.IdentityComposer<"@beep/skill-contract"> =
   /*#__PURE__*/ $I.create("skill-contract")
@@ -717,7 +683,6 @@ export const $SkillContractId: Identity.IdentityComposer<"@beep/skill-contract">
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $CodegenKitId: Identity.IdentityComposer<"@beep/codegen-kit"> = /*#__PURE__*/ $I.create("codegen-kit")
 
@@ -734,7 +699,6 @@ export const $CodegenKitId: Identity.IdentityComposer<"@beep/codegen-kit"> = /*#
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $TestRunnerId: Identity.IdentityComposer<"@beep/test-runner"> = /*#__PURE__*/ $I.create("test-runner")
 
@@ -751,7 +715,6 @@ export const $TestRunnerId: Identity.IdentityComposer<"@beep/test-runner"> = /*#
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $OcctId: Identity.IdentityComposer<"@beep/occt"> = /*#__PURE__*/ $I.create("occt")
 
@@ -768,7 +731,6 @@ export const $OcctId: Identity.IdentityComposer<"@beep/occt"> = /*#__PURE__*/ $I
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $PdfToolsId: Identity.IdentityComposer<"@beep/pdf-tools"> = /*#__PURE__*/ $I.create("pdf-tools")
 
@@ -785,7 +747,6 @@ export const $PdfToolsId: Identity.IdentityComposer<"@beep/pdf-tools"> = /*#__PU
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $TechnicalDrawingId: Identity.IdentityComposer<"@beep/technical-drawing"> =
   /*#__PURE__*/ $I.create("technical-drawing")
@@ -803,7 +764,6 @@ export const $TechnicalDrawingId: Identity.IdentityComposer<"@beep/technical-dra
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $McpbKitId: Identity.IdentityComposer<"@beep/mcpb-kit"> = /*#__PURE__*/ $I.create("mcpb-kit")
 
@@ -820,7 +780,6 @@ export const $McpbKitId: Identity.IdentityComposer<"@beep/mcpb-kit"> = /*#__PURE
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $JsoncId: Identity.IdentityComposer<"@beep/jsonc"> = /*#__PURE__*/ $I.create("jsonc")
 
@@ -837,7 +796,6 @@ export const $JsoncId: Identity.IdentityComposer<"@beep/jsonc"> = /*#__PURE__*/ 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $JsonlId: Identity.IdentityComposer<"@beep/jsonl"> = /*#__PURE__*/ $I.create("jsonl")
 
@@ -854,7 +812,6 @@ export const $JsonlId: Identity.IdentityComposer<"@beep/jsonl"> = /*#__PURE__*/ 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $GithubCommandsId: Identity.IdentityComposer<"@beep/github-commands"> =
   /*#__PURE__*/ $I.create("github-commands")
@@ -872,7 +829,6 @@ export const $GithubCommandsId: Identity.IdentityComposer<"@beep/github-commands
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $CommandsId: Identity.IdentityComposer<"@beep/commands"> = /*#__PURE__*/ $I.create("commands")
 
@@ -889,7 +845,6 @@ export const $CommandsId: Identity.IdentityComposer<"@beep/commands"> = /*#__PUR
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $GitId: Identity.IdentityComposer<"@beep/git"> = /*#__PURE__*/ $I.create("git")
 
@@ -906,7 +861,6 @@ export const $GitId: Identity.IdentityComposer<"@beep/git"> = /*#__PURE__*/ $I.c
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $GithubId: Identity.IdentityComposer<"@beep/github"> = /*#__PURE__*/ $I.create("github")
 
@@ -923,7 +877,6 @@ export const $GithubId: Identity.IdentityComposer<"@beep/github"> = /*#__PURE__*
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $RuntimeEnvId: Identity.IdentityComposer<"@beep/runtime-env"> = /*#__PURE__*/ $I.create("runtime-env")
 
@@ -940,7 +893,6 @@ export const $RuntimeEnvId: Identity.IdentityComposer<"@beep/runtime-env"> = /*#
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $XdgId: Identity.IdentityComposer<"@beep/xdg"> = /*#__PURE__*/ $I.create("xdg")
 
@@ -957,7 +909,6 @@ export const $XdgId: Identity.IdentityComposer<"@beep/xdg"> = /*#__PURE__*/ $I.c
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $CliKitId: Identity.IdentityComposer<"@beep/cli-kit"> = /*#__PURE__*/ $I.create("cli-kit")
 
@@ -974,7 +925,6 @@ export const $CliKitId: Identity.IdentityComposer<"@beep/cli-kit"> = /*#__PURE__
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $RepoWorkspacesId: Identity.IdentityComposer<"@beep/repo-workspaces"> =
   /*#__PURE__*/ $I.create("repo-workspaces")
@@ -992,7 +942,6 @@ export const $RepoWorkspacesId: Identity.IdentityComposer<"@beep/repo-workspaces
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $GithubActionsId: Identity.IdentityComposer<"@beep/github-actions"> =
   /*#__PURE__*/ $I.create("github-actions")
@@ -1010,7 +959,6 @@ export const $GithubActionsId: Identity.IdentityComposer<"@beep/github-actions">
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $BeepEffectWebId: Identity.IdentityComposer<"@beep/beep-effect-web"> =
   /*#__PURE__*/ $I.create("beep-effect-web")
@@ -1028,7 +976,6 @@ export const $BeepEffectWebId: Identity.IdentityComposer<"@beep/beep-effect-web"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $RepoCliKitId: Identity.IdentityComposer<"@beep/repo-cli-kit"> = /*#__PURE__*/ $I.create("repo-cli-kit")
 
@@ -1045,7 +992,6 @@ export const $RepoCliKitId: Identity.IdentityComposer<"@beep/repo-cli-kit"> = /*
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $SqliteId: Identity.IdentityComposer<"@beep/sqlite"> = /*#__PURE__*/ $I.create("sqlite")
 
@@ -1062,7 +1008,6 @@ export const $SqliteId: Identity.IdentityComposer<"@beep/sqlite"> = /*#__PURE__*
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $InfraTurboCacheId: Identity.IdentityComposer<"@beep/infra-turbo-cache"> =
   /*#__PURE__*/ $I.create("infra-turbo-cache")
@@ -1080,7 +1025,6 @@ export const $InfraTurboCacheId: Identity.IdentityComposer<"@beep/infra-turbo-ca
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $AlchemyGithubRunnersId: Identity.IdentityComposer<"@beep/alchemy-github-runners"> =
   /*#__PURE__*/ $I.create("alchemy-github-runners")
@@ -1098,7 +1042,6 @@ export const $AlchemyGithubRunnersId: Identity.IdentityComposer<"@beep/alchemy-g
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $AlchemyAwsExtrasId: Identity.IdentityComposer<"@beep/alchemy-aws-extras"> =
   /*#__PURE__*/ $I.create("alchemy-aws-extras")
@@ -1116,7 +1059,6 @@ export const $AlchemyAwsExtrasId: Identity.IdentityComposer<"@beep/alchemy-aws-e
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $AlchemyVercelId: Identity.IdentityComposer<"@beep/alchemy-vercel"> =
   /*#__PURE__*/ $I.create("alchemy-vercel")
@@ -1134,7 +1076,6 @@ export const $AlchemyVercelId: Identity.IdentityComposer<"@beep/alchemy-vercel">
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $InfraCostControlsId: Identity.IdentityComposer<"@beep/infra-cost-controls"> =
   /*#__PURE__*/ $I.create("infra-cost-controls")
@@ -1152,7 +1093,6 @@ export const $InfraCostControlsId: Identity.IdentityComposer<"@beep/infra-cost-c
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $InfraGithubId: Identity.IdentityComposer<"@beep/infra-github"> = /*#__PURE__*/ $I.create("infra-github")
 
@@ -1169,7 +1109,6 @@ export const $InfraGithubId: Identity.IdentityComposer<"@beep/infra-github"> = /
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $InfraCiRunnersId: Identity.IdentityComposer<"@beep/infra-ci-runners"> =
   /*#__PURE__*/ $I.create("infra-ci-runners")
@@ -1187,7 +1126,6 @@ export const $InfraCiRunnersId: Identity.IdentityComposer<"@beep/infra-ci-runner
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $GateReportId: Identity.IdentityComposer<"@beep/gate-report"> = /*#__PURE__*/ $I.create("gate-report")
 
@@ -1204,7 +1142,6 @@ export const $GateReportId: Identity.IdentityComposer<"@beep/gate-report"> = /*#
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $RepoGateRecordId: Identity.IdentityComposer<"@beep/repo-gate-record"> =
   /*#__PURE__*/ $I.create("repo-gate-record")
@@ -1222,7 +1159,6 @@ export const $RepoGateRecordId: Identity.IdentityComposer<"@beep/repo-gate-recor
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $RepoGateRunId: Identity.IdentityComposer<"@beep/repo-gate-run"> = /*#__PURE__*/ $I.create("repo-gate-run")
 
@@ -1239,7 +1175,6 @@ export const $RepoGateRunId: Identity.IdentityComposer<"@beep/repo-gate-run"> = 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $RepoGateVitestId: Identity.IdentityComposer<"@beep/repo-gate-vitest"> =
   /*#__PURE__*/ $I.create("repo-gate-vitest")
@@ -1257,7 +1192,6 @@ export const $RepoGateVitestId: Identity.IdentityComposer<"@beep/repo-gate-vites
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $TextId: Identity.IdentityComposer<"@beep/text"> = /*#__PURE__*/ $I.create("text")
 
@@ -1274,7 +1208,6 @@ export const $TextId: Identity.IdentityComposer<"@beep/text"> = /*#__PURE__*/ $I
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $CorpusRestoreId: Identity.IdentityComposer<"@beep/corpus-restore"> =
   /*#__PURE__*/ $I.create("corpus-restore")
@@ -1292,7 +1225,6 @@ export const $CorpusRestoreId: Identity.IdentityComposer<"@beep/corpus-restore">
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $PracticeServiceId: Identity.IdentityComposer<"@beep/practice-service"> =
   /*#__PURE__*/ $I.create("practice-service")

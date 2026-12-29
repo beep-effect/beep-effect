@@ -29,7 +29,6 @@ const $I = $FileProcessingId.create("PathSafety")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const PathSafetyViolationReason = LiteralKit([
   "escapes-root",
@@ -54,7 +53,6 @@ export const PathSafetyViolationReason = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type PathSafetyViolationReason = typeof PathSafetyViolationReason.Type
 
@@ -78,7 +76,6 @@ export type PathSafetyViolationReason = typeof PathSafetyViolationReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PathSafetyError extends S.TaggedError<PathSafetyError, { readonly brand: unique symbol }>(
   $I`PathSafetyError`
@@ -103,7 +100,6 @@ export class PathSafetyError extends S.TaggedError<PathSafetyError, { readonly b
    * Construct an `escapes-root` violation.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly escapesRoot = (options: {
     readonly root: string
@@ -123,7 +119,6 @@ export class PathSafetyError extends S.TaggedError<PathSafetyError, { readonly b
    * Construct a `root-not-resolvable` violation.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly rootNotResolvable = (options: {
     readonly root: string
@@ -143,7 +138,6 @@ export class PathSafetyError extends S.TaggedError<PathSafetyError, { readonly b
    * Construct a `canonical-root-not-absolute` violation.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly canonicalRootNotAbsolute = (options: {
     readonly root: string
@@ -162,7 +156,6 @@ export class PathSafetyError extends S.TaggedError<PathSafetyError, { readonly b
    * Construct a `candidate-not-resolvable` violation.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly candidateNotResolvable = (options: {
     readonly root: string

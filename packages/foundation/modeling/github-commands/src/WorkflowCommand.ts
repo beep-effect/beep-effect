@@ -40,7 +40,6 @@ const $I = $GithubCommandsId.create("WorkflowCommand")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class AnnotationProperties extends S.Opaque<AnnotationProperties, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -77,7 +76,6 @@ export class AnnotationProperties extends S.Opaque<AnnotationProperties, { reado
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace AnnotationProperties {
   /**
@@ -101,7 +99,6 @@ export declare namespace AnnotationProperties {
    * ```
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof AnnotationProperties.Encoded
 }
@@ -177,9 +174,7 @@ const annotationCommand = (name: "notice" | "warning" | "error"): AnnotationComm
  * console.log(WorkflowCommand.error("build failed", { file: "src/main.ts", startLine: 12 })) // ::error file=src/main.ts,line=12::build failed
  * ```
  *
- * @public
  * @category formatting
- * @since 0.0.0
  */
 export class WorkflowCommand {
   private constructor() {}
@@ -190,10 +185,8 @@ export class WorkflowCommand {
    *
    * **Details**
    *
-   * The property type is written out structurally rather than as the module's
-   * `CommandProperties` alias: an internal named type on a `@public` signature
-   * fails the API Extractor gate, and neither an `@internal` tag nor a second
-   * alias helps — only inlining does.
+   * The signature spells out the property type so callers can use it without
+   * importing the module's private `CommandProperties` alias.
    *
    * **Gotchas**
    *
@@ -213,7 +206,6 @@ export class WorkflowCommand {
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly render: {
     (name: string, properties: Readonly<Record<string, string | number | boolean | undefined>>, message: string): string
@@ -251,7 +243,6 @@ export class WorkflowCommand {
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static debug(message: string): string {
     return WorkflowCommand.render("debug", {}, message)
@@ -269,7 +260,6 @@ export class WorkflowCommand {
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly notice: {
     (message: string, properties?: AnnotationProperties.Encoded): string
@@ -288,7 +278,6 @@ export class WorkflowCommand {
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly warning: {
     (message: string, properties?: AnnotationProperties.Encoded): string
@@ -307,7 +296,6 @@ export class WorkflowCommand {
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly error: {
     (message: string, properties?: AnnotationProperties.Encoded): string
@@ -326,7 +314,6 @@ export class WorkflowCommand {
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static group(name: string): string {
     return WorkflowCommand.render("group", {}, name)
@@ -344,7 +331,6 @@ export class WorkflowCommand {
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static endGroup(): string {
     return WorkflowCommand.render("endgroup", {}, "")
@@ -362,7 +348,6 @@ export class WorkflowCommand {
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static addMask(value: string): string {
     return WorkflowCommand.render("add-mask", {}, value)

@@ -195,6 +195,17 @@ const isPctEncodedAt = (input: string, index: number): boolean => {
   return input[index] === "%" && first !== undefined && second !== undefined && isHexDigit(first) && isHexDigit(second)
 }
 
+const componentWidth = (
+  input: string,
+  index: number,
+  codePoint: number,
+  allowCodePoint: CodePointPredicate
+): number | undefined => {
+  if (codePoint === PERCENT) return isPctEncodedAt(input, index) ? 3 : undefined
+  if (isForbiddenBidiFormattingCodePoint(codePoint) || !allowCodePoint(codePoint)) return undefined
+  return codePoint > 0xffff ? 2 : 1
+}
+
 const scanComponent = (
   input: string,
   start: number,
@@ -205,24 +216,9 @@ const scanComponent = (
   while (true) {
     const codePoint = codePointAt(input, index)
     if (codePoint === undefined || stopCodePoint(codePoint)) return index
-    if (codePoint === PERCENT) {
-      if (!isPctEncodedAt(input, index)) {
-        return undefined
-      }
-
-      index += 3
-      continue
-    }
-
-    if (isForbiddenBidiFormattingCodePoint(codePoint)) {
-      return undefined
-    }
-
-    if (!allowCodePoint(codePoint)) {
-      return undefined
-    }
-
-    index += codePoint > 0xffff ? 2 : 1
+    const width = componentWidth(input, index, codePoint, allowCodePoint)
+    if (width === undefined) return undefined
+    index += width
   }
 }
 
@@ -263,41 +259,25 @@ const isValidIPv4Address = (input: string): boolean => {
   return pipe(octets, A.every(isValidIPv4Octet))
 }
 
-const parseIpv6Side = (input: string, allowIpv4Tail: boolean): number | undefined => {
-  if (Str.isEmpty(input)) {
-    return 0
+const ipv6SegmentUnits = (segment: string, allowIpv4: boolean): number | undefined => {
+  if (Str.isEmpty(segment)) return undefined
+  if (findAsciiCharacter(segment, ".") !== undefined) {
+    return allowIpv4 && isValidIPv4Address(segment) ? 2 : undefined
   }
+  return isValidH16(segment) ? 1 : undefined
+}
 
-  const segments = pipe(input, Str.split(":"))
+const parseIpv6Side = (input: string, allowIpv4Tail: boolean): number | undefined => {
+  if (Str.isEmpty(input)) return 0
+  const segments = Str.split(input, ":")
   let count = 0
   let index = 0
-
   for (const segment of segments) {
-    if (Str.isEmpty(segment)) {
-      return undefined
-    }
-
-    const isLast = index === segments.length - 1
-    const hasDot = findAsciiCharacter(segment, ".") !== undefined
-
-    if (hasDot) {
-      if (!allowIpv4Tail || !isLast || !isValidIPv4Address(segment)) {
-        return undefined
-      }
-
-      count += 2
-      index += 1
-      continue
-    }
-
-    if (!isValidH16(segment)) {
-      return undefined
-    }
-
-    count += 1
+    const units = ipv6SegmentUnits(segment, allowIpv4Tail && index === A.length(segments) - 1)
+    if (units === undefined) return undefined
+    count += units
     index += 1
   }
-
   return count
 }
 
@@ -364,27 +344,15 @@ const isValidIRegName = (input: string): boolean =>
 const isValidIUserInfo = (input: string): boolean =>
   scanEntireComponent(input, (codePoint) => isIunreserved(codePoint) || isSubDelim(codePoint) || codePoint === COLON)
 
+const isValidLiteralHostPort = (input: string): boolean => {
+  const close = findAsciiCharacter(input, "]")
+  if (close === undefined || !isValidIpLiteral(slice(input, 1, close))) return false
+  const remainder = slice(input, close + 1)
+  return Str.isEmpty(remainder) || (remainder[0] === ":" && isValidPort(slice(remainder, 1)))
+}
+
 const isValidHostPort = (input: string): boolean => {
-  if (input[0] === "[") {
-    const closeBracketIndex = findAsciiCharacter(input, "]")
-
-    if (closeBracketIndex === undefined) {
-      return false
-    }
-
-    const host = slice(input, 1, closeBracketIndex)
-    const remainder = slice(input, closeBracketIndex + 1)
-
-    if (!isValidIpLiteral(host)) {
-      return false
-    }
-
-    if (Str.isEmpty(remainder)) {
-      return true
-    }
-
-    return remainder[0] === ":" && isValidPort(slice(remainder, 1))
-  }
+  if (input[0] === "[") return isValidLiteralHostPort(input)
 
   if (countAsciiCharacter(input, ":") > 1) {
     return false
@@ -401,7 +369,7 @@ const isValidHostPort = (input: string): boolean => {
   return isValidIPv4Address(host) || isValidIRegName(host)
 }
 
-const parseAuthority = (input: string, start: number): ParseEnd => {
+const authorityEnd = (input: string, start: number): number => {
   let end = start
 
   while (end < Str.length(input)) {
@@ -414,6 +382,11 @@ const parseAuthority = (input: string, start: number): ParseEnd => {
     end += 1
   }
 
+  return end
+}
+
+const parseAuthority = (input: string, start: number): ParseEnd => {
+  const end = authorityEnd(input, start)
   const authority = slice(input, start, end)
   const atCount = countAsciiCharacter(authority, "@")
 
@@ -515,6 +488,9 @@ const parseIHierPart = (input: string, start: number): ParseEnd => {
   return parseIPathRootless(input, start)
 }
 
+const isSchemeContinuation = (codePoint: number): boolean =>
+  isAlpha(codePoint) || isDigit(codePoint) || codePoint === 0x2b || codePoint === 0x2d || codePoint === DOT
+
 const parseScheme = (input: string, start: number): ParseEnd => {
   const first = codePointAt(input, start)
 
@@ -533,10 +509,7 @@ const parseScheme = (input: string, start: number): ParseEnd => {
 
     const codePoint = codePointAt(input, index)
 
-    if (
-      codePoint === undefined ||
-      (!isAlpha(codePoint) && !isDigit(codePoint) && character !== "+" && character !== "-" && character !== ".")
-    ) {
+    if (codePoint === undefined || !isSchemeContinuation(codePoint)) {
       return undefined
     }
 
@@ -625,7 +598,6 @@ const iriChecks = S.makeFilterGroup(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const IRI = S.String.pipe(
   S.check(iriChecks),
@@ -646,6 +618,5 @@ export const IRI = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type IRI = typeof IRI.Type

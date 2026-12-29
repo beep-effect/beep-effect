@@ -27,7 +27,6 @@ const $I = $TextId.create("Selector")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QuoteSelector extends S.Opaque<QuoteSelector, { readonly brand: unique symbol }>()(
   S.TaggedStruct("Quote", {

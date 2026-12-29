@@ -220,7 +220,6 @@ const currentRuntimeProcessLike: RuntimeProcessLike = {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const createSupportsColor = ({
   options = {},
@@ -247,7 +246,6 @@ export const createSupportsColor = ({
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const detectedSupportsColor = {
   stderr: createSupportsColor({ stream: { isTTY: NodeTty.isatty(2) } }),

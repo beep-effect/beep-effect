@@ -37,7 +37,6 @@ const $I = $TextId.create("Occurrence")
  * preimage is not plain JSON. Re-exported from `@beep/jsonc/Mint`.
  *
  * @category errors
- * @since 0.0.0
  */
 export type { PreimageMintError } from "@beep/jsonc/Mint"
 
@@ -74,7 +73,6 @@ export type { PreimageMintError } from "@beep/jsonc/Mint"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Anchored extends S.Opaque<Anchored, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -103,7 +101,6 @@ export class Anchored extends S.Opaque<Anchored, { readonly brand: unique symbol
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const OccurrenceId = ContentHash.pipe(
   S.brand("OccurrenceId"),
@@ -127,7 +124,6 @@ export const OccurrenceId = ContentHash.pipe(
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export type OccurrenceId = typeof OccurrenceId.Type
 
@@ -223,7 +219,6 @@ const OccurrenceSchema = OccurrenceElements.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OccurrencePreimage = definePreimage({
   domainTag: DomainTag.make("occurrence/v1"),
@@ -269,10 +264,7 @@ export const OccurrencePreimage = definePreimage({
  * console.log(typeof idOf)
  * ```
  *
- * @param anchored - The anchors-table row.
- * @returns The occurrence id.
  * @category constructors
- * @since 0.0.0
  */
 export const mintOccurrenceId = Effect.fn("Occurrence.mint")(function* (
   anchored: Anchored

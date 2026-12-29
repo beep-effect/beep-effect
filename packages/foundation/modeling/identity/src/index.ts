@@ -26,7 +26,6 @@
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export * from "./Authority.ts"
 export * from "./Defect.ts"
@@ -43,7 +42,6 @@ export * from "./Defect.ts"
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export * from "./Id.ts"
 /**
@@ -59,7 +57,6 @@ export * from "./Id.ts"
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export * from "./Iri.ts"
 /**
@@ -74,7 +71,6 @@ export * from "./Iri.ts"
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export * from "./PnLocal.ts"
 /**
@@ -89,7 +85,6 @@ export * from "./PnLocal.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export * from "./packages.ts"
 /**
@@ -104,7 +99,6 @@ export * from "./packages.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export * from "./Root.ts"
 /**
@@ -120,7 +114,6 @@ export * from "./Root.ts"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export * from "./Term.ts"
 /**
@@ -137,6 +130,5 @@ export * from "./Term.ts"
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export * from "./Vocab.ts"

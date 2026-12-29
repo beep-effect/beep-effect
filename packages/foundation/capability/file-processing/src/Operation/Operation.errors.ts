@@ -27,7 +27,6 @@ const $I = $FileProcessingId.create("Operation")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const FileProcessingOperationErrorReason = LiteralKit([
   "file-detection-failed",
@@ -55,7 +54,6 @@ export const FileProcessingOperationErrorReason = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type FileProcessingOperationErrorReason = typeof FileProcessingOperationErrorReason.Type
 
@@ -72,7 +70,6 @@ export type FileProcessingOperationErrorReason = typeof FileProcessingOperationE
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class FileProcessingOperationError extends S.TaggedError<
   FileProcessingOperationError,
@@ -96,7 +93,6 @@ export class FileProcessingOperationError extends S.TaggedError<
    * Create an operation error from a reason and sanitized context.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromReason = (
     reason: FileProcessingOperationErrorReason,

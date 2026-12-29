@@ -47,7 +47,6 @@ const isLowSurrogate = N.between({ minimum: 0xdc00, maximum: 0xdfff })
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TextAnchorFields = {
   startChar: S.Natural.annotateKey({
@@ -88,7 +87,6 @@ const hasConsistentTextAnchorWidth = (anchor: {
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const TextAnchorWidthCheck = S.makeFilter(
   hasConsistentTextAnchorWidth,
@@ -119,7 +117,6 @@ export const TextAnchorWidthCheck = S.makeFilter(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const isUtf16Boundary: {
   (sourceText: string, boundary: number): boolean
@@ -152,7 +149,6 @@ const TextAnchorSchema = TextAnchorStruct.mapFields(identity).check(TextAnchorWi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TextAnchor extends S.Class<TextAnchor, { readonly brand: unique symbol }>($I`TextAnchor`)(
   TextAnchorSchema,

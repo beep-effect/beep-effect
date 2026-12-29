@@ -33,7 +33,6 @@ const $I = $ObservabilityId.create("server/DevTools")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DevToolsSpanFilter = Fn({
   input: S.String,
@@ -57,7 +56,6 @@ export const DevToolsSpanFilter = Fn({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DevToolsSpanFilter = typeof DevToolsSpanFilter.Type
 
@@ -76,7 +74,6 @@ export type DevToolsSpanFilter = typeof DevToolsSpanFilter.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LayerFilteredDevToolsOptions extends S.Opaque<
   LayerFilteredDevToolsOptions,
@@ -212,7 +209,6 @@ const makeFilteredDevToolsTracer = Effect.fnUntraced(function* (shouldPublish: D
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const layerFilteredDevToolsTracer = (
   shouldPublish: DevToolsSpanFilter
@@ -244,7 +240,6 @@ export const layerFilteredDevToolsTracer = (
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const layerFilteredDevTools = (options: LayerFilteredDevToolsOptions): Layer.Layer<never> => {
   const socketClientLayer = DevToolsClient.layer.pipe(

@@ -33,7 +33,6 @@ const $I = $FileProcessingId.create("Extraction")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ArchiveExportResult extends S.Opaque<ArchiveExportResult, { readonly brand: unique symbol }>()(
   S.Struct({

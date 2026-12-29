@@ -27,7 +27,6 @@ class SchemaStaticPreservationError extends S.TaggedError<
  * Rebuilt schema with the original schema's additional static members.
  *
  * @category models
- * @since 0.0.0
  */
 export type Preserved<Schema extends S.Top> = Schema["Rebuild"] & Omit<Schema, keyof Schema["Rebuild"] | keyof S.Top>
 
@@ -52,6 +51,8 @@ const SCHEMA_PROTOCOL_KEYS: ReadonlyArray<PropertyKey> = [
  * Reflect preserves symbol keys, accessors and descriptor flags without reading
  * getter values. Effect protocol members remain owned by the rebuilt schema.
  *
+ * If the rebuilt schema rejects a custom static descriptor, the operation throws a tagged invariant defect.
+ *
  * **Example** (Retain a static through the public annotation API)
  *
  * ```ts import.meta.vitest name="Retain a static through the public annotation API"
@@ -64,9 +65,7 @@ const SCHEMA_PROTOCOL_KEYS: ReadonlyArray<PropertyKey> = [
  * Reflect.get(annotated, "empty") // => ""
  * ```
  *
- * @throws A tagged invariant defect when the rebuilt schema rejects a custom static descriptor.
  * @category combinators
- * @since 0.0.0
  */
 export const preserve: {
   <Annotated extends S.Top, Schema extends S.Top>(
