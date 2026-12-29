@@ -6,4 +6,4 @@
  * @since 0.0.0
  */
 
-export * from "./MatterScope.model.ts";
+export * from "./MatterScope.model.ts"

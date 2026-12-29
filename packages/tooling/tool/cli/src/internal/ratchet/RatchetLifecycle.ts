@@ -22,9 +22,10 @@
  * @since 0.0.0
  */
 
-import { A, O, pipe } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+
+import { A, O, pipe } from "@beep/utils"
 /**
  * Enforce a fail-on-growth ratchet: fail on the first present regression,
  * otherwise print the ok line and any tighten-baseline nudge.
@@ -64,26 +65,26 @@ import * as Effect from "effect/Effect";
  */
 export const enforceRatchet = Effect.fn("RatchetLifecycle.enforceRatchet")(function* <E>(input: {
   readonly regressions: ReadonlyArray<{
-    readonly present: boolean;
-    readonly lines: ReadonlyArray<string>;
-    readonly error: E;
-  }>;
-  readonly okLine: string;
-  readonly tighten: O.Option<ReadonlyArray<string>>;
+    readonly present: boolean
+    readonly lines: ReadonlyArray<string>
+    readonly error: E
+  }>
+  readonly okLine: string
+  readonly tighten: O.Option<ReadonlyArray<string>>
 }) {
-  const firstRegression = A.findFirst(input.regressions, (regression) => regression.present);
+  const firstRegression = A.findFirst(input.regressions, (regression) => regression.present)
   if (O.isSome(firstRegression)) {
-    yield* Console.error(A.join(firstRegression.value.lines, "\n"));
-    return yield* Effect.fail(firstRegression.value.error);
+    yield* Console.error(A.join(firstRegression.value.lines, "\n"))
+    return yield* Effect.fail(firstRegression.value.error)
   }
 
-  yield* Console.log(input.okLine);
+  yield* Console.log(input.okLine)
 
   yield* pipe(
     input.tighten,
     O.match({
       onNone: () => Effect.void,
-      onSome: (lines) => Console.log(A.join(lines, "\n")),
+      onSome: (lines) => Console.log(A.join(lines, "\n"))
     })
-  );
-});
+  )
+})

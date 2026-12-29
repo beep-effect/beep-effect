@@ -6,11 +6,13 @@
  * @since 0.0.0
  */
 
-import { $SharedDomainId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
-import { EntityIdValue } from "../../entity/EntityId.ts";
+import * as S from "effect/Schema"
 
-const $I = $SharedDomainId.create("identity/Epistemic");
+import { $SharedDomainId } from "@beep/identity/packages"
+
+import { EntityIdValue } from "../../entity/EntityId.ts"
+
+const $I = $SharedDomainId.create("identity/Epistemic")
 
 /**
  * Candidate claim entity identifier.
@@ -29,9 +31,9 @@ const $I = $SharedDomainId.create("identity/Epistemic");
 export const CandidateClaimId = EntityIdValue.pipe(
   S.brand("EpistemicCandidateClaimId"),
   $I.annoteSchema("EpistemicCandidateClaimId", {
-    description: "Identifier for a candidate claim entity.",
+    description: "Identifier for a candidate claim entity."
   })
-);
+)
 
 /**
  * Runtime type for {@link CandidateClaimId}.
@@ -53,4 +55,4 @@ export const CandidateClaimId = EntityIdValue.pipe(
  * @category entity-ids
  * @since 0.0.0
  */
-export type CandidateClaimId = typeof CandidateClaimId.Type;
+export type CandidateClaimId = typeof CandidateClaimId.Type

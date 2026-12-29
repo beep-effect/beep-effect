@@ -1,20 +1,21 @@
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
 /**
  * Tagged errors for the Ci command suite.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
-import { LiteralKit } from "@beep/schema";
-import { Err } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import { $RepoCliId } from "@beep/identity/packages"
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
+import { LiteralKit } from "@beep/schema"
+import { Err } from "@beep/utils"
 
-const $I = $RepoCliId.create("commands/Ci/Ci.errors");
+const $I = $RepoCliId.create("commands/Ci/Ci.errors")
 
 /**
  * Typed failure for CI helper commands.
@@ -37,10 +38,10 @@ export class CiCommandError extends S.TaggedError<CiCommandError, { readonly bra
   "CiCommandError",
   {
     message: S.String,
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<CiCommandError>("CiCommandError", {
-    description: "Failure raised by CI helper commands.",
+    description: "Failure raised by CI helper commands."
   })
 ) {
   /**
@@ -49,11 +50,11 @@ export class CiCommandError extends S.TaggedError<CiCommandError, { readonly bra
    * @category constructors
    */
   static readonly new: {
-    (cause: unknown, message: string): CiCommandError;
-    (message: string): (cause: unknown) => CiCommandError;
-  } = dual(2, (cause: unknown, message: string): CiCommandError => CiCommandError.make({ cause, message }));
+    (cause: unknown, message: string): CiCommandError
+    (message: string): (cause: unknown) => CiCommandError
+  } = dual(2, (cause: unknown, message: string): CiCommandError => CiCommandError.make({ cause, message }))
 
-  static readonly mapError = Err.mapToError(this.new);
+  static readonly mapError = Err.mapToError(this.new)
 }
 
 /**
@@ -96,12 +97,12 @@ export const CiLanePartitionErrorReason = LiteralKit([
   "unknown-selected-task",
   "unplanned-partition",
   "workspace-read",
-  "turbo-dry-run",
+  "turbo-dry-run"
 ]).pipe(
   $I.annoteSchema("CiLanePartitionErrorReason", {
-    description: "Reason a fail-closed CI lane partition proof could not proceed.",
+    description: "Reason a fail-closed CI lane partition proof could not proceed."
   })
-);
+)
 
 /**
  * Reason a fail-closed CI lane partition proof could not proceed.
@@ -118,7 +119,7 @@ export const CiLanePartitionErrorReason = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type CiLanePartitionErrorReason = typeof CiLanePartitionErrorReason.Type;
+export type CiLanePartitionErrorReason = typeof CiLanePartitionErrorReason.Type
 
 /**
  * Failure raised when a CI lane partition cannot be proved safe to execute.
@@ -152,10 +153,10 @@ export class CiLanePartitionError extends S.TaggedError<CiLanePartitionError, { 
     tablePath: S.String,
     repair: S.String,
     message: S.String,
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<CiLanePartitionError>("CiLanePartitionError", {
-    description: "Fail-closed CI lane partition validation or discovery failure.",
+    description: "Fail-closed CI lane partition validation or discovery failure."
   })
 ) {}
 
@@ -179,4 +180,4 @@ export class CiLanePartitionError extends S.TaggedError<CiLanePartitionError, { 
  * @since 0.0.0
  */
 export const reportCiCommandError = (error: CiCommandError | CiLanePartitionError) =>
-  Console.error(`[ci] ${error.message}`).pipe(Effect.andThen(failWithReportedExit(`[ci] ${error.message}`)));
+  Console.error(`[ci] ${error.message}`).pipe(Effect.andThen(failWithReportedExit(`[ci] ${error.message}`)))

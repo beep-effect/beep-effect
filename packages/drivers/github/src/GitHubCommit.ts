@@ -1,3 +1,7 @@
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
 /**
  * The changed-file record GitHub's diff entries project to.
  *
@@ -9,15 +13,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as O from "@beep/utils/Option";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import { GitHubError } from "./GitHubError.ts";
+import { $GithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import * as O from "@beep/utils/Option"
 
-const $I = $GithubId.create("GitHubCommit");
+import { GitHubError } from "./GitHubError.ts"
+
+const $I = $GithubId.create("GitHubCommit")
 
 /**
  * **Example** (Validate a renamed file status)
@@ -40,15 +42,15 @@ export const FileStatus = LiteralKit([
   "renamed",
   "copied",
   "changed",
-  "unchanged",
-]).pipe($I.annoteSchema("FileStatus", { description: "How a file changed in a commit or a comparison." }));
+  "unchanged"
+]).pipe($I.annoteSchema("FileStatus", { description: "How a file changed in a commit or a comparison." }))
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type FileStatus = typeof FileStatus.Type;
+export type FileStatus = typeof FileStatus.Type
 
 /**
  * **Example** (Inspect the path before a rename)
@@ -85,7 +87,7 @@ export class CommitFile extends S.Opaque<CommitFile, { readonly brand: unique sy
     /** The path before a rename or copy. */
     previousPath: S.optionalKey(S.String).pipe(
       $I.annoteKey("CommitFile.previousPath", { description: "The path before a rename or copy." })
-    ),
+    )
   }).pipe($I.annoteSchema("CommitFile", { description: "One changed file." }))
 ) {}
 
@@ -128,7 +130,7 @@ export class RawFile extends S.Opaque<RawFile, { readonly brand: unique symbol }
     /** GitHub's change status, validated against {@link FileStatus} by the projection. */
     status: S.String.pipe(
       $I.annoteKey("RawFile.status", { description: "GitHub's change status, validated by the projection." })
-    ),
+    )
   }).pipe($I.annoteSchema("RawFile", { description: "The diff-entry fields the CommitFile projection reads." }))
 ) {}
 
@@ -143,7 +145,7 @@ export declare namespace RawFile {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RawFile.Encoded;
+  export type Encoded = typeof RawFile.Encoded
 }
 
 /**
@@ -169,8 +171,8 @@ export declare namespace RawFile {
  * @since 0.0.0
  */
 export const fileOf: {
-  (raw: RawFile.Encoded, operation: string): Effect.Effect<CommitFile, GitHubError>;
-  (operation: string): (raw: RawFile.Encoded) => Effect.Effect<CommitFile, GitHubError>;
+  (raw: RawFile.Encoded, operation: string): Effect.Effect<CommitFile, GitHubError>
+  (operation: string): (raw: RawFile.Encoded) => Effect.Effect<CommitFile, GitHubError>
 } = dual(
   2,
   Effect.fn("GitHubCommit.fileOf")(function* (raw: RawFile.Encoded, operation: string) {
@@ -179,9 +181,9 @@ export const fileOf: {
       status: raw.status,
       additions: raw.additions,
       deletions: raw.deletions,
-      ...O.getSomesStruct({ previousPath: O.fromUndefinedOr(raw.previous_filename) }),
+      ...O.getSomesStruct({ previousPath: O.fromUndefinedOr(raw.previous_filename) })
     }).pipe(
       Effect.mapError((error) => GitHubError.decode(operation, "GitHub returned an unexpected commit file", error))
-    );
+    )
   })
-);
+)

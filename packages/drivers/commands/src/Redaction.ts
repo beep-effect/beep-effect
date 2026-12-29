@@ -6,13 +6,13 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { constant, dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Redacted from "effect/Redacted";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { constant, dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Redacted from "effect/Redacted"
+import * as Str from "effect/String"
 
 /**
  * The placeholder every redaction writes in place of a secret.
@@ -29,7 +29,7 @@ import * as Str from "effect/String";
  * @category constants
  * @since 0.0.0
  */
-export const REDACTED = "***";
+export const REDACTED = "***"
 
 /**
  * Argument tokens whose *following* positional (or `=`-joined value) is a
@@ -63,50 +63,50 @@ export const SECRET_FLAGS: HashSet.HashSet<string> = HashSet.fromIterable([
   "--otp",
   "--password",
   "--registry-token",
-  "--token",
-]);
+  "--token"
+])
 
-const NPM_AUTH_CONFIG_KEY = /:(?:_authtoken|_password)$/i;
+const NPM_AUTH_CONFIG_KEY = /:(?:_authtoken|_password)$/i
 
 const longestFirstNonEmpty = (secrets: ReadonlyArray<Redacted.Redacted<string>>): ReadonlyArray<string> =>
   A.sort(
     A.filter(A.dedupe(A.map(secrets, Redacted.value)), (value) => value.length > 0),
     Order.mapInput(Order.flip(Order.Number), (value: string) => value.length)
-  );
+  )
 
 const replaceLiterally: {
-  (text: string, values: ReadonlyArray<string>): string;
-  (values: ReadonlyArray<string>): (text: string) => string;
+  (text: string, values: ReadonlyArray<string>): string
+  (values: ReadonlyArray<string>): (text: string) => string
 } = dual(2, (text: string, values: ReadonlyArray<string>): string => {
-  let out = text;
+  let out = text
   for (const value of values) {
-    out = A.join(Str.split(value)(out), REDACTED);
+    out = A.join(Str.split(value)(out), REDACTED)
   }
-  return out;
-});
+  return out
+})
 
 const apply: {
-  (text: string, secrets: ReadonlyArray<Redacted.Redacted<string>>): string;
-  (secrets: ReadonlyArray<Redacted.Redacted<string>>): (text: string) => string;
+  (text: string, secrets: ReadonlyArray<Redacted.Redacted<string>>): string
+  (secrets: ReadonlyArray<Redacted.Redacted<string>>): (text: string) => string
 } = dual(2, (text: string, secrets: ReadonlyArray<Redacted.Redacted<string>>): string =>
   secrets.length === 0 ? text : replaceLiterally(text, longestFirstNonEmpty(secrets))
-);
+)
 
 const applyArgs: {
-  (args: ReadonlyArray<string>, secrets: ReadonlyArray<Redacted.Redacted<string>>): ReadonlyArray<string>;
-  (secrets: ReadonlyArray<Redacted.Redacted<string>>): (args: ReadonlyArray<string>) => ReadonlyArray<string>;
+  (args: ReadonlyArray<string>, secrets: ReadonlyArray<Redacted.Redacted<string>>): ReadonlyArray<string>
+  (secrets: ReadonlyArray<Redacted.Redacted<string>>): (args: ReadonlyArray<string>) => ReadonlyArray<string>
 } = dual(2, (args: ReadonlyArray<string>, secrets: ReadonlyArray<Redacted.Redacted<string>>): ReadonlyArray<string> => {
-  if (secrets.length === 0) return args;
-  return A.map(args, replaceLiterally(longestFirstNonEmpty(secrets)));
-});
+  if (secrets.length === 0) return args
+  return A.map(args, replaceLiterally(longestFirstNonEmpty(secrets)))
+})
 
 const isSecretName: {
-  (name: string, extra: HashSet.HashSet<string>): boolean;
-  (extra: HashSet.HashSet<string>): (name: string) => boolean;
+  (name: string, extra: HashSet.HashSet<string>): boolean
+  (extra: HashSet.HashSet<string>): (name: string) => boolean
 } = dual(2, (name: string, extra: HashSet.HashSet<string>): boolean => {
-  const lower = Str.toLowerCase(name);
-  return HashSet.has(SECRET_FLAGS, lower) || HashSet.has(extra, lower) || NPM_AUTH_CONFIG_KEY.test(name);
-});
+  const lower = Str.toLowerCase(name)
+  return HashSet.has(SECRET_FLAGS, lower) || HashSet.has(extra, lower) || NPM_AUTH_CONFIG_KEY.test(name)
+})
 
 const scrubArgAt = (
   args: ReadonlyArray<string>,
@@ -114,43 +114,40 @@ const scrubArgAt = (
   extra: HashSet.HashSet<string>,
   out: Array<string>
 ): number => {
-  const arg = args[index] ?? "";
-  const equals = pipe(arg, Str.indexOf("="), O.getOrElse(constant(-1)));
+  const arg = args[index] ?? ""
+  const equals = pipe(arg, Str.indexOf("="), O.getOrElse(constant(-1)))
   if (equals > 0 && isSecretName(Str.slice(0, equals)(arg), extra)) {
-    out.push(`${Str.slice(0, equals)(arg)}=${REDACTED}`);
-    return index + 1;
+    out.push(`${Str.slice(0, equals)(arg)}=${REDACTED}`)
+    return index + 1
   }
-  out.push(arg);
-  const hasFollowingValue = index + 1 < args.length;
+  out.push(arg)
+  const hasFollowingValue = index + 1 < args.length
   if (isSecretName(arg, extra) && hasFollowingValue) {
-    out.push(REDACTED);
-    return index + 2;
+    out.push(REDACTED)
+    return index + 2
   }
-  return index + 1;
-};
+  return index + 1
+}
 
 const scrubArgs: {
-  (
-    args: ReadonlyArray<string>,
-    options?: { readonly flags?: ReadonlyArray<string> | undefined }
-  ): ReadonlyArray<string>;
+  (args: ReadonlyArray<string>, options?: { readonly flags?: ReadonlyArray<string> | undefined }): ReadonlyArray<string>
   (options?: {
-    readonly flags?: ReadonlyArray<string> | undefined;
-  }): (args: ReadonlyArray<string>) => ReadonlyArray<string>;
+    readonly flags?: ReadonlyArray<string> | undefined
+  }): (args: ReadonlyArray<string>) => ReadonlyArray<string>
 } = dual(
   (args) => A.isArray(args[0]),
   (
     args: ReadonlyArray<string>,
     options?: { readonly flags?: ReadonlyArray<string> | undefined }
   ): ReadonlyArray<string> => {
-    const extra = HashSet.fromIterable(A.map(options?.flags ?? [], Str.toLowerCase));
-    const out: Array<string> = [];
-    for (let index = 0; index < args.length; ) {
-      index = scrubArgAt(args, index, extra, out);
+    const extra = HashSet.fromIterable(A.map(options?.flags ?? [], Str.toLowerCase))
+    const out: Array<string> = []
+    for (let index = 0; index < args.length;) {
+      index = scrubArgAt(args, index, extra, out)
     }
-    return out;
+    return out
   }
-);
+)
 
 /**
  * Secret scrubbing for command arguments and captured output.
@@ -208,7 +205,7 @@ export class Redaction {
    *
    * @since 0.0.0
    */
-  static readonly apply = apply;
+  static readonly apply = apply
 
   /**
    * {@link Redaction.apply} over each entry of an argv array. An entry is
@@ -226,7 +223,7 @@ export class Redaction {
    *
    * @since 0.0.0
    */
-  static readonly applyArgs = applyArgs;
+  static readonly applyArgs = applyArgs
 
   /**
    * Heuristic backstop: redact any argv value that is introduced by a known
@@ -249,7 +246,7 @@ export class Redaction {
    *
    * @since 0.0.0
    */
-  static readonly scrubArgs = scrubArgs;
+  static readonly scrubArgs = scrubArgs
 
   /**
    * Flags treated as secret-bearing by {@link Redaction.scrubArgs}. See {@link SECRET_FLAGS}.
@@ -265,5 +262,5 @@ export class Redaction {
    *
    * @since 0.0.0
    */
-  static readonly SECRET_FLAGS = SECRET_FLAGS;
+  static readonly SECRET_FLAGS = SECRET_FLAGS
 }

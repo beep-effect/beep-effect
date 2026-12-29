@@ -1,4 +1,4 @@
-import type { DependencyBlocks } from "./manifestFields.ts";
+import type { DependencyBlocks } from "./manifestFields.ts"
 
 /**
  * Lists every dependency map a manifest declares, in manifest order.
@@ -18,5 +18,5 @@ export const ALL_DEPENDENCY_FIELDS: ReadonlyArray<keyof DependencyBlocks.Encoded
   "dependencies",
   "devDependencies",
   "peerDependencies",
-  "optionalDependencies",
-];
+  "optionalDependencies"
+]

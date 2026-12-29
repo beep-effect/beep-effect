@@ -5,45 +5,46 @@
  * @since 0.0.0
  */
 
-"use client";
+"use client"
 
-import { thunkUndefined } from "@beep/utils";
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Atom from "effect/reactivity/Atom";
+import { useAtomSet, useAtomValue } from "@effect/atom-react"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Atom from "effect/reactivity/Atom"
 
-const REVEAL_OFFSET_PX = 560;
+import { thunkUndefined } from "@beep/utils"
+
+const REVEAL_OFFSET_PX = 560
 
 const backToTopVisibleAtom = Atom.make((get) => {
-  const current = get.self<boolean>();
+  const current = get.self<boolean>()
   if (O.isSome(current)) {
-    return current.value;
+    return current.value
   }
 
   if (typeof window === "undefined") {
-    return false;
+    return false
   }
 
-  const browserWindow = window;
-  const update = () => get.setSelf(browserWindow.scrollY > REVEAL_OFFSET_PX);
+  const browserWindow = window
+  const update = () => get.setSelf(browserWindow.scrollY > REVEAL_OFFSET_PX)
 
-  browserWindow.addEventListener("scroll", update, { passive: true });
+  browserWindow.addEventListener("scroll", update, { passive: true })
   get.addFinalizer(
     () => P.isFunction(browserWindow.removeEventListener) && browserWindow.removeEventListener("scroll", update)
-  );
+  )
 
-  return browserWindow.scrollY > REVEAL_OFFSET_PX;
-});
+  return browserWindow.scrollY > REVEAL_OFFSET_PX
+})
 
 const scrollToTopAtom = Atom.writable(thunkUndefined, () => {
   if (typeof window === "undefined") {
-    return;
+    return
   }
 
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
-});
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" })
+})
 
 /**
  * Fixed bottom-right button that fades in once the visitor has scrolled past the
@@ -76,13 +77,13 @@ const scrollToTopAtom = Atom.writable(thunkUndefined, () => {
  * @since 0.0.0
  */
 export function BackToTop() {
-  const visible = useAtomValue(backToTopVisibleAtom);
-  const scrollToTop = useAtomSet(scrollToTopAtom);
+  const visible = useAtomValue(backToTopVisibleAtom)
+  const scrollToTop = useAtomSet(scrollToTopAtom)
 
   return (
     <button
       aria-label="Back to top"
-      className={`group fixed bottom-6 right-6 z-40 inline-flex size-11 items-center justify-center rounded-full border border-oip-gold/55 bg-oip-soil-deep text-oip-gold shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:border-oip-gold hover:bg-oip-gold hover:text-oip-soil focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-oip-gold ${
+      className={`group border-oip-gold/55 bg-oip-soil-deep text-oip-gold hover:border-oip-gold hover:bg-oip-gold hover:text-oip-soil focus-visible:ring-oip-gold fixed right-6 bottom-6 z-40 inline-flex size-11 items-center justify-center rounded-full border shadow-lg backdrop-blur-sm transition-all duration-300 ease-out focus-visible:ring-3 focus-visible:outline-none ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
       }`}
       hidden={!visible}
@@ -102,5 +103,5 @@ export function BackToTop() {
         <path d="m18 15-6-6-6 6" />
       </svg>
     </button>
-  );
+  )
 }

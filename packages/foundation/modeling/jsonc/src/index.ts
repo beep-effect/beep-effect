@@ -11,8 +11,8 @@ export {
   JsoncCanonicalizeOptions,
   type JsoncDigest,
   JsoncFingerprint,
-  JsoncTextHashOptions,
-} from "./JsoncFingerprint.ts";
+  JsoncTextHashOptions
+} from "./JsoncFingerprint.ts"
 export {
   DuplicateDomainTag,
   definePreimage,
@@ -22,5 +22,5 @@ export {
   type PreimageGoldenError,
   PreimageGoldenMismatch,
   type PreimageMintError,
-  PreimageRegistry,
-} from "./Mint.ts";
+  PreimageRegistry
+} from "./Mint.ts"

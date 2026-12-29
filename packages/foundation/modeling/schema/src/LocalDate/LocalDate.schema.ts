@@ -11,25 +11,27 @@
  * @since 0.0.0
  */
 
-import { Str } from "@beep/utils";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
-import { dual, flow, pipe } from "effect/Function";
-import * as Hash from "effect/Hash";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as Order_ from "effect/Order";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import { $SchemaId } from "../internal/SchemaId.ts";
-import * as SchemaUtils from "../SchemaUtils/index.ts";
-import { CalendarDay, calendarDayFromParts } from "./LocalDate.calendarDay.ts";
-import type * as Ordering from "effect/Ordering";
-import type * as AST from "effect/SchemaAST";
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Equal from "effect/Equal"
+import { dual, flow, pipe } from "effect/Function"
+import * as Hash from "effect/Hash"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order_ from "effect/Order"
+import type * as Ordering from "effect/Ordering"
+import * as S from "effect/Schema"
+import type * as AST from "effect/SchemaAST"
+import * as SchemaGetter from "effect/SchemaGetter"
 
-const $I = $SchemaId.create("LocalDate");
+import { Str } from "@beep/utils"
+
+import * as SchemaUtils from "../SchemaUtils/index.ts"
+import { $SchemaId } from "../internal/SchemaId.ts"
+import { CalendarDay, calendarDayFromParts } from "./LocalDate.calendarDay.ts"
+
+const $I = $SchemaId.create("LocalDate")
 
 /**
  * Schema class representing a calendar date without time or timezone.
@@ -58,28 +60,28 @@ export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbo
   S.Struct({
     year: S.Int.check(S.makeFilterGroup([S.isGreaterThanOrEqualTo(1), S.isLessThanOrEqualTo(9999)])),
     month: S.Int.check(S.makeFilterGroup([S.isGreaterThanOrEqualTo(1), S.isLessThanOrEqualTo(12)])),
-    day: S.Int.check(S.makeFilterGroup([S.isGreaterThanOrEqualTo(1), S.isLessThanOrEqualTo(31)])),
+    day: S.Int.check(S.makeFilterGroup([S.isGreaterThanOrEqualTo(1), S.isLessThanOrEqualTo(31)]))
   }).check(
     S.makeFilter(
       flow(calendarDayFromParts, O.isSome),
       $I.annote("LocalDateOnTheCalendarCheck", {
         title: "LocalDate On The Calendar",
         description: "A year, month and day that name a day the calendar has, so February 31 is refused.",
-        expected: "a day on the calendar",
+        expected: "a day on the calendar"
       })
     )
   ),
   $I.annote("LocalDate", {
     description: "LocalDate - A S.Class representing a calendar date without time",
     documentation:
-      "Stores year (1-9999), month (1-12), and a day that exists in that month as numbers.\nEncoded as ISO 8601 date string (YYYY-MM-DD).",
+      "Stores year (1-9999), month (1-12), and a day that exists in that month as numbers.\nEncoded as ISO 8601 date string (YYYY-MM-DD)."
   })
 ) {
-  static readonly is = S.is(LocalDate);
+  static readonly is = S.is(LocalDate)
   static readonly decodeEffect: {
-    (input: unknown, options?: AST.ParseOptions): Effect.Effect<LocalDate, S.SchemaError>;
-    (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<LocalDate, S.SchemaError>;
-  } = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(LocalDate));
+    (input: unknown, options?: AST.ParseOptions): Effect.Effect<LocalDate, S.SchemaError>
+    (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<LocalDate, S.SchemaError>
+  } = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(LocalDate))
 
   /**
    * Format as ISO 8601 date string (YYYY-MM-DD)
@@ -88,24 +90,24 @@ export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbo
    * @category utilities
    */
   toISOString(): string {
-    const y = Str.padStart(4, "0")(this.year.toString());
-    const m = Str.padStart(2, "0")(this.month.toString());
-    const d = Str.padStart(2, "0")(this.day.toString());
-    return `${y}-${m}-${d}`;
+    const y = Str.padStart(4, "0")(this.year.toString())
+    const m = Str.padStart(2, "0")(this.month.toString())
+    const d = Str.padStart(2, "0")(this.day.toString())
+    return `${y}-${m}-${d}`
   }
 
   /**
    * Value equality for LocalDate instances.
    */
   [Equal.symbol](that: Equal.Equal): boolean {
-    return localDateEquals(this, that);
+    return localDateEquals(this, that)
   }
 
   /**
    * Stable hash based on the ISO date representation.
    */
   [Hash.symbol](): number {
-    return localDateHash(this);
+    return localDateHash(this)
   }
 
   /**
@@ -114,53 +116,53 @@ export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbo
    * @category utilities
    */
   toDate(): Date {
-    return localDateToDate(this);
+    return localDateToDate(this)
   }
 }
 
 const localDateEquals = (self: LocalDate, that: Equal.Equal): boolean =>
-  LocalDate.is(that) && self.year === that.year && self.month === that.month && self.day === that.day;
+  LocalDate.is(that) && self.year === that.year && self.month === that.month && self.day === that.day
 
-const localDateHash = (self: LocalDate): number => Hash.string(self.toISOString());
+const localDateHash = (self: LocalDate): number => Hash.string(self.toISOString())
 
 const localDateToDateTime = (self: LocalDate): DateTime.Utc =>
   DateTime.makeUnsafe({
     year: self.year,
     month: self.month,
-    day: self.day,
-  });
+    day: self.day
+  })
 
-const localDateToDate = (self: LocalDate): Date => DateTime.toDateUtc(localDateToDateTime(self));
+const localDateToDate = (self: LocalDate): Date => DateTime.toDateUtc(localDateToDateTime(self))
 
-const isLeapYear = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+const isLeapYear = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
 
 const daysInNonFebruaryMonth: (month: number) => number = Match.type<number>().pipe(
   Match.whenOr(4, 6, 9, 11, () => 30),
   Match.orElse(() => 31)
-);
+)
 
 const getDaysInMonth = (year: number, month: number): number =>
-  month === 2 ? (isLeapYear(year) ? 29 : 28) : daysInNonFebruaryMonth(month);
+  month === 2 ? (isLeapYear(year) ? 29 : 28) : daysInNonFebruaryMonth(month)
 
 const calendarDayToParts = (
   day: CalendarDay
 ): { readonly year: number; readonly month: number; readonly day: number } => ({
   year: Number.parseInt(Str.slice(0, 4)(day), 10),
   month: Number.parseInt(Str.slice(5, 7)(day), 10),
-  day: Number.parseInt(Str.slice(8, 10)(day), 10),
-});
+  day: Number.parseInt(Str.slice(8, 10)(day), 10)
+})
 
 const encodeLocalDateFromString = (localDate: {
-  readonly year: number;
-  readonly month: number;
-  readonly day: number;
+  readonly year: number
+  readonly month: number
+  readonly day: number
 }) => {
   // Format as ISO 8601 date string (YYYY-MM-DD)
-  const y = Str.padStart(4, "0")(String(localDate.year));
-  const m = Str.padStart(2, "0")(String(localDate.month));
-  const d = Str.padStart(2, "0")(String(localDate.day));
-  return `${y}-${m}-${d}`;
-};
+  const y = Str.padStart(4, "0")(String(localDate.year))
+  const m = Str.padStart(2, "0")(String(localDate.month))
+  const d = Str.padStart(2, "0")(String(localDate.day))
+  return `${y}-${m}-${d}`
+}
 
 /**
  * Create a `LocalDate` from a JavaScript `Date` using its UTC components.
@@ -181,9 +183,9 @@ export const fromDate: (date: Date) => LocalDate = flow(DateTime.fromDateUnsafe,
   LocalDate.make({
     year: parts.year,
     month: parts.month,
-    day: parts.day,
+    day: parts.day
   })
-);
+)
 
 /**
  * Get today's UTC date as an `Effect` using the Clock service, testable with `TestClock`.
@@ -205,7 +207,7 @@ export const fromDate: (date: Date) => LocalDate = flow(DateTime.fromDateUnsafe,
 export const todayEffect = pipe(
   Effect.clockWith((clock) => clock.currentTimeMillis),
   Effect.map((millis) => DateTime.makeUnsafe(Number(millis)).pipe(DateTime.toDate, fromDate))
-);
+)
 
 /**
  * Chronological `Order` for `LocalDate` values.
@@ -224,23 +226,23 @@ export const todayEffect = pipe(
  * @since 0.0.0
  */
 export const Order: {
-  (that: LocalDate): (self: LocalDate) => Ordering.Ordering;
-  (self: LocalDate, that: LocalDate): Ordering.Ordering;
+  (that: LocalDate): (self: LocalDate) => Ordering.Ordering
+  (self: LocalDate, that: LocalDate): Ordering.Ordering
 } = dual(
   2,
   Order_.make<LocalDate>((a, b) => {
     if (a.year !== b.year) {
-      return a.year < b.year ? -1 : 1;
+      return a.year < b.year ? -1 : 1
     }
     if (a.month !== b.month) {
-      return a.month < b.month ? -1 : 1;
+      return a.month < b.month ? -1 : 1
     }
     if (a.day !== b.day) {
-      return a.day < b.day ? -1 : 1;
+      return a.day < b.day ? -1 : 1
     }
-    return 0;
+    return 0
   })
-);
+)
 
 /**
  * Dual predicate returning `true` when `self` is chronologically before `that`.
@@ -259,9 +261,9 @@ export const Order: {
  * @since 0.0.0
  */
 export const isBefore: {
-  (that: LocalDate): (self: LocalDate) => boolean;
-  (self: LocalDate, that: LocalDate): boolean;
-} = dual(2, (self: LocalDate, that: LocalDate): boolean => Order(self, that) === -1);
+  (that: LocalDate): (self: LocalDate) => boolean
+  (self: LocalDate, that: LocalDate): boolean
+} = dual(2, (self: LocalDate, that: LocalDate): boolean => Order(self, that) === -1)
 
 /**
  * Dual predicate returning `true` when `self` is chronologically after `that`.
@@ -280,9 +282,9 @@ export const isBefore: {
  * @since 0.0.0
  */
 export const isAfter: {
-  (that: LocalDate): (self: LocalDate) => boolean;
-  (self: LocalDate, that: LocalDate): boolean;
-} = dual(2, (self: LocalDate, that: LocalDate): boolean => Order(self, that) === 1);
+  (that: LocalDate): (self: LocalDate) => boolean
+  (self: LocalDate, that: LocalDate): boolean
+} = dual(2, (self: LocalDate, that: LocalDate): boolean => Order(self, that) === 1)
 
 /**
  * Dual predicate returning `true` when two `LocalDate` values represent the same calendar date.
@@ -301,9 +303,9 @@ export const isAfter: {
  * @since 0.0.0
  */
 export const equals: {
-  (that: LocalDate): (self: LocalDate) => boolean;
-  (self: LocalDate, that: LocalDate): boolean;
-} = dual(2, S.toEquivalence(LocalDate));
+  (that: LocalDate): (self: LocalDate) => boolean
+  (self: LocalDate, that: LocalDate): boolean
+} = dual(2, S.toEquivalence(LocalDate))
 
 /**
  * Add days to a `LocalDate`.
@@ -321,13 +323,11 @@ export const equals: {
  * @since 0.0.0
  */
 export const addDays: {
-  (days: number): (self: LocalDate) => LocalDate;
-  (self: LocalDate, days: number): LocalDate;
-} = dual(
-  2,
-  (self: LocalDate, days: number): LocalDate =>
-    pipe(self.toDate(), DateTime.fromDateUnsafe, DateTime.toUtc, DateTime.add({ days }), DateTime.toDate, fromDate)
-);
+  (days: number): (self: LocalDate) => LocalDate
+  (self: LocalDate, days: number): LocalDate
+} = dual(2, (self: LocalDate, days: number): LocalDate =>
+  pipe(self.toDate(), DateTime.fromDateUnsafe, DateTime.toUtc, DateTime.add({ days }), DateTime.toDate, fromDate)
+)
 
 /**
  * Add months to a `LocalDate`.
@@ -345,13 +345,11 @@ export const addDays: {
  * @since 0.0.0
  */
 export const addMonths: {
-  (months: number): (self: LocalDate) => LocalDate;
-  (self: LocalDate, months: number): LocalDate;
-} = dual(
-  2,
-  (self: LocalDate, months: number): LocalDate =>
-    pipe(self.toDate(), DateTime.fromDateUnsafe, DateTime.toUtc, DateTime.add({ months }), DateTime.toDate, fromDate)
-);
+  (months: number): (self: LocalDate) => LocalDate
+  (self: LocalDate, months: number): LocalDate
+} = dual(2, (self: LocalDate, months: number): LocalDate =>
+  pipe(self.toDate(), DateTime.fromDateUnsafe, DateTime.toUtc, DateTime.add({ months }), DateTime.toDate, fromDate)
+)
 
 /**
  * Get the difference in whole days between two `LocalDate` values.
@@ -370,14 +368,14 @@ export const addMonths: {
  * @since 0.0.0
  */
 export const diffInDays: {
-  (that: LocalDate): (self: LocalDate) => number;
-  (self: LocalDate, that: LocalDate): number;
+  (that: LocalDate): (self: LocalDate) => number
+  (self: LocalDate, that: LocalDate): number
 } = dual(2, (self: LocalDate, that: LocalDate): number => {
-  const msPerDay = Duration.days(1).pipe(Duration.toMillis);
-  const dateA = self.toDate();
-  const dateB = that.toDate();
-  return Math.round((dateA.getTime() - dateB.getTime()) / msPerDay);
-});
+  const msPerDay = Duration.days(1).pipe(Duration.toMillis)
+  const dateA = self.toDate()
+  const dateB = that.toDate()
+  return Math.round((dateA.getTime() - dateB.getTime()) / msPerDay)
+})
 
 /**
  * Get the number of days in a given month, accounting for leap years.
@@ -394,9 +392,9 @@ export const diffInDays: {
  * @since 0.0.0
  */
 export const daysInMonth: {
-  (month: number): (year: number) => number;
-  (year: number, month: number): number;
-} = dual(2, (year: number, month: number): number => getDaysInMonth(year, month));
+  (month: number): (year: number) => number
+  (year: number, month: number): number
+} = dual(2, (year: number, month: number): number => getDaysInMonth(year, month))
 
 /**
  * Schema that transforms ISO 8601 date strings (`YYYY-MM-DD`) into `LocalDate` instances.
@@ -430,14 +428,14 @@ export const daysInMonth: {
 export const LocalDateFromString = CalendarDay.pipe(
   S.decodeTo(LocalDate, {
     decode: SchemaGetter.transform(calendarDayToParts),
-    encode: SchemaGetter.transform(encodeLocalDateFromString),
+    encode: SchemaGetter.transform(encodeLocalDateFromString)
   }),
   $I.annoteSchema("LocalDateFromString", {
     description: "LocalDateFromString - Schema that transforms ISO date strings (YYYY-MM-DD) to LocalDate",
     documentation:
-      "This schema can be used directly in API URL params, request bodies, and database columns\nto automatically parse date strings into LocalDate instances.",
+      "This schema can be used directly in API URL params, request bodies, and database columns\nto automatically parse date strings into LocalDate instances."
   })
-);
+)
 
 /**
  * Decoded `LocalDate` type extracted from {@link LocalDateFromString}.
@@ -455,7 +453,7 @@ export const LocalDateFromString = CalendarDay.pipe(
  * @category models
  * @since 0.0.0
  */
-export type LocalDateFromString = typeof LocalDateFromString.Type;
+export type LocalDateFromString = typeof LocalDateFromString.Type
 
 /**
  * Namespace members for {@link LocalDateFromString}.
@@ -481,5 +479,5 @@ export declare namespace LocalDateFromString {
    * @since 0.0.0
    * @category models
    */
-  export type Encoded = typeof LocalDateFromString.Encoded;
+  export type Encoded = typeof LocalDateFromString.Encoded
 }

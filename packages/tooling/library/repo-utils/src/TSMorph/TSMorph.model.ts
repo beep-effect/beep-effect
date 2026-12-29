@@ -1,95 +1,97 @@
+import * as Effect from "effect/Effect"
+import * as F from "effect/Function"
+import * as Match from "effect/Match"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as Tuple from "effect/Tuple"
+import type * as Digest from "effect/crypto/Digest"
+
 /**
  * TSMorph request, result, and branded identifier models.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoUtilsId } from "@beep/identity/packages";
-import { FilePath, LiteralKit, SchemaUtils, Sha256Hex, Sha256HexFromBytes } from "@beep/schema";
-import { Str } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as F from "effect/Function";
-import * as Match from "effect/Match";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import * as Tuple from "effect/Tuple";
-import { TSSyntaxKind } from "../TypeScript/index.ts";
-import type * as Digest from "effect/crypto/Digest";
+import { $RepoUtilsId } from "@beep/identity/packages"
+import { FilePath, LiteralKit, SchemaUtils, Sha256Hex, Sha256HexFromBytes } from "@beep/schema"
+import { Str } from "@beep/utils"
 
-const $I = $RepoUtilsId.create("TSMorph/TSMorph.model");
-const TS_CONFIG_FILE_PATTERN = /(?:^|[\\/])tsconfig(?:\.[^\\/]+)?\.json$/;
-const TYPE_SCRIPT_IMPLEMENTATION_FILE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
-const TYPE_SCRIPT_DECLARATION_FILE_PATTERN = /\.d\.(?:ts|mts|cts)$/;
-const SYMBOL_NAME_SEGMENT_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-const SYMBOL_QUALIFIED_NAME_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*$/;
+import { TSSyntaxKind } from "../TypeScript/index.ts"
+
+const $I = $RepoUtilsId.create("TSMorph/TSMorph.model")
+const TS_CONFIG_FILE_PATTERN = /(?:^|[\\/])tsconfig(?:\.[^\\/]+)?\.json$/
+const TYPE_SCRIPT_IMPLEMENTATION_FILE_PATTERN = /\.(?:ts|tsx|mts|cts)$/
+const TYPE_SCRIPT_DECLARATION_FILE_PATTERN = /\.d\.(?:ts|mts|cts)$/
+const SYMBOL_NAME_SEGMENT_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/
+const SYMBOL_QUALIFIED_NAME_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*$/
 
 const symbolIdSafePathChecks = S.makeFilterGroup(
   [
     S.makeFilter((value: string) => !Str.includes("::")(value), {
       title: "noDoubleColonDelimiter",
       description: 'a path without the "::" template-literal delimiter',
-      message: 'Path must not contain "::"',
+      message: 'Path must not contain "::"'
     }),
     S.makeFilter((value: string) => !Str.includes("#")(value), {
       title: "noHashDelimiter",
       description: 'a path without the "#" template-literal delimiter',
-      message: 'Path must not contain "#"',
-    }),
+      message: 'Path must not contain "#"'
+    })
   ],
   {
     title: "Template Literal Safe Path",
-    description: "A file path string that can be safely embedded into template-literal identities.",
+    description: "A file path string that can be safely embedded into template-literal identities."
   }
-);
+)
 
 const tsConfigFilePathChecks = S.makeFilterGroup(
   [
     S.isPattern(TS_CONFIG_FILE_PATTERN, {
       title: "isTsConfigFilePath",
       description: "a tsconfig file path ending in tsconfig*.json",
-      message: "Path must point to a tsconfig*.json file",
+      message: "Path must point to a tsconfig*.json file"
     }),
-    symbolIdSafePathChecks,
+    symbolIdSafePathChecks
   ],
   {
     title: "TsConfig File Path",
-    description: "A tsconfig file path that is safe to embed in scope identities.",
+    description: "A tsconfig file path that is safe to embed in scope identities."
   }
-);
+)
 
 const typeScriptImplementationFilePathChecks = S.makeFilterGroup(
   [
     S.isPattern(TYPE_SCRIPT_IMPLEMENTATION_FILE_PATTERN, {
       title: "isTypeScriptImplementationFile",
       description: "a TypeScript implementation file ending in .ts, .tsx, .mts, or .cts",
-      message: "Path must point to a TypeScript implementation file",
+      message: "Path must point to a TypeScript implementation file"
     }),
     S.makeFilter((value: string) => !TYPE_SCRIPT_DECLARATION_FILE_PATTERN.test(value), {
       title: "isNotTypeScriptDeclarationFile",
       description: "a TypeScript implementation file path that is not a declaration file",
-      message: "Implementation file path must not be a declaration file",
-    }),
+      message: "Implementation file path must not be a declaration file"
+    })
   ],
   {
     title: "TypeScript Implementation File Path",
-    description: "A TypeScript implementation file path for .ts, .tsx, .mts, or .cts files.",
+    description: "A TypeScript implementation file path for .ts, .tsx, .mts, or .cts files."
   }
-);
+)
 
 const typeScriptDeclarationFilePathChecks = S.makeFilterGroup(
   [
     S.isPattern(TYPE_SCRIPT_DECLARATION_FILE_PATTERN, {
       title: "isTypeScriptDeclarationFile",
       description: "a TypeScript declaration file ending in .d.ts, .d.mts, or .d.cts",
-      message: "Path must point to a TypeScript declaration file",
-    }),
+      message: "Path must point to a TypeScript declaration file"
+    })
   ],
   {
     title: "TypeScript Declaration File Path",
-    description: "A TypeScript declaration file path for .d.ts, .d.mts, or .d.cts files.",
+    description: "A TypeScript declaration file path for .d.ts, .d.mts, or .d.cts files."
   }
-);
+)
 
 const symbolKindOptions = TSSyntaxKind.pick([
   "FunctionDeclaration",
@@ -100,8 +102,8 @@ const symbolKindOptions = TSSyntaxKind.pick([
   "SetAccessor",
   "InterfaceDeclaration",
   "TypeAliasDeclaration",
-  "EnumDeclaration",
-] as const).literals;
+  "EnumDeclaration"
+] as const).literals
 
 /**
  * **Example** (Access schema identifier)
@@ -118,9 +120,9 @@ const symbolKindOptions = TSSyntaxKind.pick([
 export const RepoRootPath = FilePath.pipe(
   S.brand("RepoRootPath"),
   $I.annoteSchema("RepoRootPath", {
-    description: "Absolute or repo-anchored path representing the repository root directory.",
+    description: "Absolute or repo-anchored path representing the repository root directory."
   })
-);
+)
 
 /**
  * **Example** (Use branded path type)
@@ -133,7 +135,7 @@ export const RepoRootPath = FilePath.pipe(
  * @category models
  * @since 0.0.0
  */
-export type RepoRootPath = typeof RepoRootPath.Type;
+export type RepoRootPath = typeof RepoRootPath.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -150,9 +152,9 @@ export type RepoRootPath = typeof RepoRootPath.Type;
 export const WorkspaceDirectoryPath = FilePath.pipe(
   S.brand("WorkspaceDirectoryPath"),
   $I.annoteSchema("WorkspaceDirectoryPath", {
-    description: "Directory path representing a workspace root inside the repository.",
+    description: "Directory path representing a workspace root inside the repository."
   })
-);
+)
 
 /**
  * **Example** (Use branded path type)
@@ -165,7 +167,7 @@ export const WorkspaceDirectoryPath = FilePath.pipe(
  * @category models
  * @since 0.0.0
  */
-export type WorkspaceDirectoryPath = typeof WorkspaceDirectoryPath.Type;
+export type WorkspaceDirectoryPath = typeof WorkspaceDirectoryPath.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -184,9 +186,9 @@ export const TsConfigFilePath = S.make<(typeof FilePath)["Rebuild"]>(FilePath.as
   .pipe(
     S.brand("TsConfigFilePath"),
     $I.annoteSchema("TsConfigFilePath", {
-      description: "A tsconfig*.json file path that is safe to embed in TSMorph scope identities.",
+      description: "A tsconfig*.json file path that is safe to embed in TSMorph scope identities."
     })
-  );
+  )
 
 /**
  * **Example** (Use branded path type)
@@ -199,7 +201,7 @@ export const TsConfigFilePath = S.make<(typeof FilePath)["Rebuild"]>(FilePath.as
  * @category models
  * @since 0.0.0
  */
-export type TsConfigFilePath = typeof TsConfigFilePath.Type;
+export type TsConfigFilePath = typeof TsConfigFilePath.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -218,9 +220,9 @@ export const TypeScriptImplementationFilePath = S.make<(typeof FilePath)["Rebuil
   .pipe(
     S.brand("TypeScriptImplementationFilePath"),
     $I.annoteSchema("TypeScriptImplementationFilePath", {
-      description: "A TypeScript implementation file path for .ts, .tsx, .mts, or .cts files.",
+      description: "A TypeScript implementation file path for .ts, .tsx, .mts, or .cts files."
     })
-  );
+  )
 
 /**
  * **Example** (Use branded path type)
@@ -233,7 +235,7 @@ export const TypeScriptImplementationFilePath = S.make<(typeof FilePath)["Rebuil
  * @category models
  * @since 0.0.0
  */
-export type TypeScriptImplementationFilePath = typeof TypeScriptImplementationFilePath.Type;
+export type TypeScriptImplementationFilePath = typeof TypeScriptImplementationFilePath.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -250,9 +252,9 @@ export type TypeScriptImplementationFilePath = typeof TypeScriptImplementationFi
 export const TypeScriptDeclarationFilePath = FilePath.check(typeScriptDeclarationFilePathChecks).pipe(
   S.brand("TypeScriptDeclarationFilePath"),
   $I.annoteSchema("TypeScriptDeclarationFilePath", {
-    description: "A TypeScript declaration file path for .d.ts, .d.mts, or .d.cts files.",
+    description: "A TypeScript declaration file path for .d.ts, .d.mts, or .d.cts files."
   })
-);
+)
 
 /**
  * **Example** (Use branded path type)
@@ -265,7 +267,7 @@ export const TypeScriptDeclarationFilePath = FilePath.check(typeScriptDeclaratio
  * @category models
  * @since 0.0.0
  */
-export type TypeScriptDeclarationFilePath = typeof TypeScriptDeclarationFilePath.Type;
+export type TypeScriptDeclarationFilePath = typeof TypeScriptDeclarationFilePath.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -281,9 +283,9 @@ export type TypeScriptDeclarationFilePath = typeof TypeScriptDeclarationFilePath
  */
 export const TypeScriptFilePath = S.Union([TypeScriptImplementationFilePath, TypeScriptDeclarationFilePath]).pipe(
   $I.annoteSchema("TypeScriptFilePath", {
-    description: "A TypeScript source file path covering implementation and declaration files.",
+    description: "A TypeScript source file path covering implementation and declaration files."
   })
-);
+)
 
 /**
  * **Example** (Use branded path type)
@@ -296,10 +298,10 @@ export const TypeScriptFilePath = S.Union([TypeScriptImplementationFilePath, Typ
  * @category models
  * @since 0.0.0
  */
-export type TypeScriptFilePath = typeof TypeScriptFilePath.Type;
+export type TypeScriptFilePath = typeof TypeScriptFilePath.Type
 
-const isTsConfigFilePath: (input: string) => input is TsConfigFilePath = S.is(TsConfigFilePath);
-const isTypeScriptFilePath: (input: string) => input is TypeScriptFilePath = S.is(TypeScriptFilePath);
+const isTsConfigFilePath: (input: string) => input is TsConfigFilePath = S.is(TsConfigFilePath)
+const isTypeScriptFilePath: (input: string) => input is TypeScriptFilePath = S.is(TypeScriptFilePath)
 
 /**
  * **Example** (Access schema identifier)
@@ -316,9 +318,9 @@ const isTypeScriptFilePath: (input: string) => input is TypeScriptFilePath = S.i
 export const SymbolFilePath = TypeScriptImplementationFilePath.check(symbolIdSafePathChecks).pipe(
   S.brand("SymbolFilePath"),
   $I.annoteSchema("SymbolFilePath", {
-    description: "A TypeScript implementation file path that is safe to embed in symbol identities.",
+    description: "A TypeScript implementation file path that is safe to embed in symbol identities."
   })
-);
+)
 
 /**
  * **Example** (Use branded path type)
@@ -331,7 +333,7 @@ export const SymbolFilePath = TypeScriptImplementationFilePath.check(symbolIdSaf
  * @category models
  * @since 0.0.0
  */
-export type SymbolFilePath = typeof SymbolFilePath.Type;
+export type SymbolFilePath = typeof SymbolFilePath.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -348,9 +350,9 @@ export type SymbolFilePath = typeof SymbolFilePath.Type;
 export const SymbolNameSegment = S.String.check(S.isPattern(SYMBOL_NAME_SEGMENT_PATTERN)).pipe(
   S.brand("SymbolNameSegment"),
   $I.annoteSchema("SymbolNameSegment", {
-    description: "A single identifier-like segment in a TypeScript symbol path.",
+    description: "A single identifier-like segment in a TypeScript symbol path."
   })
-);
+)
 
 /**
  * **Example** (Use branded segment type)
@@ -363,7 +365,7 @@ export const SymbolNameSegment = S.String.check(S.isPattern(SYMBOL_NAME_SEGMENT_
  * @category models
  * @since 0.0.0
  */
-export type SymbolNameSegment = typeof SymbolNameSegment.Type;
+export type SymbolNameSegment = typeof SymbolNameSegment.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -380,9 +382,9 @@ export type SymbolNameSegment = typeof SymbolNameSegment.Type;
 export const SymbolQualifiedName = S.String.check(S.isPattern(SYMBOL_QUALIFIED_NAME_PATTERN)).pipe(
   S.brand("SymbolQualifiedName"),
   $I.annoteSchema("SymbolQualifiedName", {
-    description: "Dot-delimited symbol path such as UserService.login.",
+    description: "Dot-delimited symbol path such as UserService.login."
   })
-);
+)
 
 /**
  * **Example** (Use branded name type)
@@ -395,7 +397,7 @@ export const SymbolQualifiedName = S.String.check(S.isPattern(SYMBOL_QUALIFIED_N
  * @category models
  * @since 0.0.0
  */
-export type SymbolQualifiedName = typeof SymbolQualifiedName.Type;
+export type SymbolQualifiedName = typeof SymbolQualifiedName.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -411,9 +413,9 @@ export type SymbolQualifiedName = typeof SymbolQualifiedName.Type;
  */
 export const SymbolKind = LiteralKit(symbolKindOptions).pipe(
   $I.annoteSchema("SymbolKind", {
-    description: "Supported TypeScript declaration kinds for normalized symbols.",
+    description: "Supported TypeScript declaration kinds for normalized symbols."
   })
-);
+)
 
 /**
  * **Example** (Use kind union type)
@@ -426,7 +428,7 @@ export const SymbolKind = LiteralKit(symbolKindOptions).pipe(
  * @category models
  * @since 0.0.0
  */
-export type SymbolKind = typeof SymbolKind.Type;
+export type SymbolKind = typeof SymbolKind.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -442,9 +444,9 @@ export type SymbolKind = typeof SymbolKind.Type;
  */
 export const SymbolCategory = LiteralKit(["function", "class", "member", "type"]).pipe(
   $I.annoteSchema("SymbolCategory", {
-    description: "Coarse symbol categories used by the TSMorph models.",
+    description: "Coarse symbol categories used by the TSMorph models."
   })
-);
+)
 
 /**
  * **Example** (Use category union type)
@@ -457,7 +459,7 @@ export const SymbolCategory = LiteralKit(["function", "class", "member", "type"]
  * @category models
  * @since 0.0.0
  */
-export type SymbolCategory = typeof SymbolCategory.Type;
+export type SymbolCategory = typeof SymbolCategory.Type
 
 /**
  * Maps a declaration kind to its coarse symbol category.
@@ -483,8 +485,8 @@ export const symbolCategoryFromKind = SymbolKind.match({
   SetAccessor: F.constant(SymbolCategory.Enum.member),
   InterfaceDeclaration: F.constant(SymbolCategory.Enum.type),
   TypeAliasDeclaration: F.constant(SymbolCategory.Enum.type),
-  EnumDeclaration: F.constant(SymbolCategory.Enum.type),
-});
+  EnumDeclaration: F.constant(SymbolCategory.Enum.type)
+})
 
 /**
  * **Example** (Access schema identifier)
@@ -501,9 +503,9 @@ export const symbolCategoryFromKind = SymbolKind.match({
 export const SourceText = S.NonEmptyString.pipe(
   S.brand("SourceText"),
   $I.annoteSchema("SourceText", {
-    description: "Non-empty source text extracted from a TypeScript file or declaration.",
+    description: "Non-empty source text extracted from a TypeScript file or declaration."
   })
-);
+)
 
 /**
  * **Example** (Use branded text type)
@@ -516,7 +518,7 @@ export const SourceText = S.NonEmptyString.pipe(
  * @category models
  * @since 0.0.0
  */
-export type SourceText = typeof SourceText.Type;
+export type SourceText = typeof SourceText.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -533,9 +535,9 @@ export type SourceText = typeof SourceText.Type;
 export const LineNumber = S.Int.check(S.isGreaterThan(0)).pipe(
   S.brand("LineNumber"),
   $I.annoteSchema("LineNumber", {
-    description: "A positive 1-based line number.",
+    description: "A positive 1-based line number."
   })
-);
+)
 
 /**
  * **Example** (Use branded line type)
@@ -548,7 +550,7 @@ export const LineNumber = S.Int.check(S.isGreaterThan(0)).pipe(
  * @category models
  * @since 0.0.0
  */
-export type LineNumber = typeof LineNumber.Type;
+export type LineNumber = typeof LineNumber.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -565,9 +567,9 @@ export type LineNumber = typeof LineNumber.Type;
 export const ColumnNumber = S.Int.check(S.isGreaterThan(0)).pipe(
   S.brand("ColumnNumber"),
   $I.annoteSchema("ColumnNumber", {
-    description: "A positive 1-based column number.",
+    description: "A positive 1-based column number."
   })
-);
+)
 
 /**
  * **Example** (Use branded column type)
@@ -580,7 +582,7 @@ export const ColumnNumber = S.Int.check(S.isGreaterThan(0)).pipe(
  * @category models
  * @since 0.0.0
  */
-export type ColumnNumber = typeof ColumnNumber.Type;
+export type ColumnNumber = typeof ColumnNumber.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -597,9 +599,9 @@ export type ColumnNumber = typeof ColumnNumber.Type;
 export const ByteOffset = S.Natural.pipe(
   S.brand("ByteOffset"),
   $I.annoteSchema("ByteOffset", {
-    description: "A non-negative byte offset within a source file.",
+    description: "A non-negative byte offset within a source file."
   })
-);
+)
 
 /**
  * **Example** (Use branded offset type)
@@ -612,7 +614,7 @@ export const ByteOffset = S.Natural.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ByteOffset = typeof ByteOffset.Type;
+export type ByteOffset = typeof ByteOffset.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -629,9 +631,9 @@ export type ByteOffset = typeof ByteOffset.Type;
 export const ByteLength = S.Natural.pipe(
   S.brand("ByteLength"),
   $I.annoteSchema("ByteLength", {
-    description: "A non-negative byte length for a source span.",
+    description: "A non-negative byte length for a source span."
   })
-);
+)
 
 /**
  * **Example** (Use branded length type)
@@ -644,7 +646,7 @@ export const ByteLength = S.Natural.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ByteLength = typeof ByteLength.Type;
+export type ByteLength = typeof ByteLength.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -661,9 +663,9 @@ export type ByteLength = typeof ByteLength.Type;
 export const ContentHash = Sha256Hex.pipe(
   S.brand("ContentHash"),
   $I.annoteSchema("ContentHash", {
-    description: "Canonical SHA-256 digest for source text or symbol content.",
+    description: "Canonical SHA-256 digest for source text or symbol content."
   })
-);
+)
 
 /**
  * **Example** (Use branded hash type)
@@ -676,7 +678,7 @@ export const ContentHash = Sha256Hex.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ContentHash = typeof ContentHash.Type;
+export type ContentHash = typeof ContentHash.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -692,9 +694,9 @@ export type ContentHash = typeof ContentHash.Type;
  */
 export const TsMorphScopeMode = LiteralKit(["syntax", "semantic"]).pipe(
   $I.annoteSchema("TsMorphScopeMode", {
-    description: "Supported ts-morph project scope modes.",
+    description: "Supported ts-morph project scope modes."
   })
-);
+)
 
 /**
  * **Example** (Use scope mode type)
@@ -707,7 +709,7 @@ export const TsMorphScopeMode = LiteralKit(["syntax", "semantic"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type TsMorphScopeMode = typeof TsMorphScopeMode.Type;
+export type TsMorphScopeMode = typeof TsMorphScopeMode.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -723,9 +725,9 @@ export type TsMorphScopeMode = typeof TsMorphScopeMode.Type;
  */
 export const TsMorphReferencePolicy = LiteralKit(["workspaceOnly", "followReferences"]).pipe(
   $I.annoteSchema("TsMorphReferencePolicy", {
-    description: "Reference traversal policies for ts-morph scope resolution.",
+    description: "Reference traversal policies for ts-morph scope resolution."
   })
-);
+)
 
 /**
  * **Example** (Use reference policy type)
@@ -738,15 +740,15 @@ export const TsMorphReferencePolicy = LiteralKit(["workspaceOnly", "followRefere
  * @category models
  * @since 0.0.0
  */
-export type TsMorphReferencePolicy = typeof TsMorphReferencePolicy.Type;
+export type TsMorphReferencePolicy = typeof TsMorphReferencePolicy.Type
 
 const resolvedProjectIdentity = S.TemplateLiteral([
   TsConfigFilePath,
   "::",
   TsMorphScopeMode,
   "#",
-  TsMorphReferencePolicy,
-]);
+  TsMorphReferencePolicy
+])
 
 /**
  * Structural identity parts for a resolved ts-morph project scope or cache
@@ -767,24 +769,24 @@ export class ProjectIdentityParts extends S.Opaque<ProjectIdentityParts, { reado
   S.Struct({
     tsConfigPath: TsConfigFilePath,
     mode: TsMorphScopeMode,
-    referencePolicy: TsMorphReferencePolicy,
+    referencePolicy: TsMorphReferencePolicy
   }).pipe(
     $I.annoteSchema("ProjectIdentityParts", {
-      description: "Structural identity parts for a resolved ts-morph project scope or cache key.",
+      description: "Structural identity parts for a resolved ts-morph project scope or cache key."
     })
   )
 ) {}
 
 const renderProjectIdentity = (parts: ProjectIdentityParts): string =>
-  `${parts.tsConfigPath}::${parts.mode}#${parts.referencePolicy}`;
+  `${parts.tsConfigPath}::${parts.mode}#${parts.referencePolicy}`
 
 const withProjectIdentityStatics = <Schema extends S.ConstraintDecoder<string, never>>(self: Schema) => {
-  const decode = S.decodeUnknownResult(self);
+  const decode = S.decodeUnknownResult(self)
 
   return {
-    fromParts: (parts: ProjectIdentityParts): Schema["Type"] => Result.getOrThrow(decode(renderProjectIdentity(parts))),
-  };
-};
+    fromParts: (parts: ProjectIdentityParts): Schema["Type"] => Result.getOrThrow(decode(renderProjectIdentity(parts)))
+  }
+}
 
 /**
  * **Example** (Access schema identifier)
@@ -801,10 +803,10 @@ const withProjectIdentityStatics = <Schema extends S.ConstraintDecoder<string, n
 export const ProjectScopeId = resolvedProjectIdentity.pipe(
   S.brand("ProjectScopeId"),
   $I.annoteSchema("ProjectScopeId", {
-    description: "Stable resolved ts-morph scope identity string: tsconfig::mode#referencePolicy.",
+    description: "Stable resolved ts-morph scope identity string: tsconfig::mode#referencePolicy."
   }),
   SchemaUtils.withStatics(withProjectIdentityStatics)
-);
+)
 
 /**
  * **Example** (Use branded scope id)
@@ -817,7 +819,7 @@ export const ProjectScopeId = resolvedProjectIdentity.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ProjectScopeId = typeof ProjectScopeId.Type;
+export type ProjectScopeId = typeof ProjectScopeId.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -836,12 +838,12 @@ export const ProjectScopeIdParts = S.TemplateLiteralParser([
   "::",
   TsMorphScopeMode,
   "#",
-  TsMorphReferencePolicy,
+  TsMorphReferencePolicy
 ]).pipe(
   $I.annoteSchema("ProjectScopeIdParts", {
-    description: "Parsed project scope identity tuple for tsconfig path, scope mode, and reference policy.",
+    description: "Parsed project scope identity tuple for tsconfig path, scope mode, and reference policy."
   })
-);
+)
 
 /**
  * **Example** (Access schema identifier)
@@ -858,10 +860,10 @@ export const ProjectScopeIdParts = S.TemplateLiteralParser([
 export const ProjectCacheKey = resolvedProjectIdentity.pipe(
   S.brand("ProjectCacheKey"),
   $I.annoteSchema("ProjectCacheKey", {
-    description: "Cache-key string for a memoized ts-morph project instance.",
+    description: "Cache-key string for a memoized ts-morph project instance."
   }),
   SchemaUtils.withStatics(withProjectIdentityStatics)
-);
+)
 
 /**
  * **Example** (Use branded cache key)
@@ -874,10 +876,10 @@ export const ProjectCacheKey = resolvedProjectIdentity.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ProjectCacheKey = typeof ProjectCacheKey.Type;
+export type ProjectCacheKey = typeof ProjectCacheKey.Type
 
 /** @internal */
-const symbolIdentity = S.TemplateLiteral([SymbolFilePath, "::", SymbolQualifiedName, "#", SymbolKind]);
+const symbolIdentity = S.TemplateLiteral([SymbolFilePath, "::", SymbolQualifiedName, "#", SymbolKind])
 
 /**
  * **Example** (Access schema identifier)
@@ -894,20 +896,20 @@ const symbolIdentity = S.TemplateLiteral([SymbolFilePath, "::", SymbolQualifiedN
 export const SymbolId = symbolIdentity.pipe(
   S.brand("SymbolId"),
   $I.annoteSchema("SymbolId", {
-    description: "Stable TypeScript symbol identity string: file::qualifiedName#kind",
+    description: "Stable TypeScript symbol identity string: file::qualifiedName#kind"
   }),
   SchemaUtils.withStatics((self) => {
-    const decode = S.decodeUnknownResult(self);
+    const decode = S.decodeUnknownResult(self)
 
     return {
       fromParts: (parts: {
-        readonly filePath: SymbolFilePath;
-        readonly qualifiedName: SymbolQualifiedName;
-        readonly kind: SymbolKind;
-      }) => Result.getOrThrow(decode(`${parts.filePath}::${parts.qualifiedName}#${parts.kind}`)),
-    };
+        readonly filePath: SymbolFilePath
+        readonly qualifiedName: SymbolQualifiedName
+        readonly kind: SymbolKind
+      }) => Result.getOrThrow(decode(`${parts.filePath}::${parts.qualifiedName}#${parts.kind}`))
+    }
   })
-);
+)
 
 /**
  * **Example** (Use branded symbol id)
@@ -920,7 +922,7 @@ export const SymbolId = symbolIdentity.pipe(
  * @category models
  * @since 0.0.0
  */
-export type SymbolId = typeof SymbolId.Type;
+export type SymbolId = typeof SymbolId.Type
 
 /**
  * Structural identity parts for a stable `SymbolId`: file path, qualified
@@ -941,10 +943,10 @@ export class SymbolIdentityParts extends S.Opaque<SymbolIdentityParts, { readonl
   S.Struct({
     filePath: SymbolFilePath,
     qualifiedName: SymbolQualifiedName,
-    kind: SymbolKind,
+    kind: SymbolKind
   }).pipe(
     $I.annoteSchema("SymbolIdentityParts", {
-      description: "Structural identity parts for a stable symbol identity.",
+      description: "Structural identity parts for a stable symbol identity."
     })
   )
 ) {}
@@ -964,14 +966,14 @@ export class SymbolIdentityParts extends S.Opaque<SymbolIdentityParts, { readonl
 export const TypeScriptImplementationFilePathToSymbolFilePath = TypeScriptImplementationFilePath.pipe(
   S.decodeTo(SymbolFilePath, {
     decode: SchemaGetter.passthrough({ strict: false }),
-    encode: SchemaGetter.passthrough({ strict: false }),
+    encode: SchemaGetter.passthrough({ strict: false })
   }),
   $I.annoteSchema("TypeScriptImplementationFilePathToSymbolFilePath", {
-    description: "Schema transformation from a TypeScript implementation file path to a symbol-id-safe file path.",
+    description: "Schema transformation from a TypeScript implementation file path to a symbol-id-safe file path."
   })
-);
+)
 
-const decodeSha256HexFromBytesEffect = S.decodeUnknownEffect(Sha256HexFromBytes);
+const decodeSha256HexFromBytesEffect = S.decodeUnknownEffect(Sha256HexFromBytes)
 
 /**
  * **Example** (Access schema identifier)
@@ -995,14 +997,14 @@ export const ContentHashFromBytes = S.Uint8Array.pipe(
     ),
     encode: SchemaGetter.forbidden(
       () => "Encoding ContentHash back to original bytes is not supported by ContentHashFromBytes."
-    ),
+    )
   }),
   $I.annoteSchema("ContentHashFromBytes", {
-    description: "Effectful one-way schema transformation from source bytes to a canonical content hash.",
+    description: "Effectful one-way schema transformation from source bytes to a canonical content hash."
   })
-);
+)
 
-const textEncoder = new TextEncoder();
+const textEncoder = new TextEncoder()
 
 /**
  * **Example** (Access schema identifier)
@@ -1023,12 +1025,12 @@ export const ContentHashFromSourceText = SourceText.pipe(
     ),
     encode: SchemaGetter.forbidden(
       () => "Encoding ContentHash back to original source text is not supported by ContentHashFromSourceText."
-    ),
+    )
   }),
   $I.annoteSchema("ContentHashFromSourceText", {
-    description: "Effectful one-way schema transformation from source text to a canonical content hash.",
+    description: "Effectful one-way schema transformation from source text to a canonical content hash."
   })
-);
+)
 
 /**
  * **Example** (Access schema identifier)
@@ -1045,59 +1047,59 @@ export const ContentHashFromSourceText = SourceText.pipe(
 export class Symbol extends S.Opaque<Symbol, { readonly brand: unique symbol }>()(
   S.Struct({
     id: SymbolId.annotateKey({
-      description: "Stable symbol identity string.",
+      description: "Stable symbol identity string."
     }),
     filePath: SymbolFilePath.annotateKey({
-      description: "Repo-relative path to the TypeScript implementation source file.",
+      description: "Repo-relative path to the TypeScript implementation source file."
     }),
     name: SymbolNameSegment.annotateKey({
-      description: "Leaf symbol name segment.",
+      description: "Leaf symbol name segment."
     }),
     qualifiedName: SymbolQualifiedName.annotateKey({
-      description: "Dot-delimited symbol path including parent ownership.",
+      description: "Dot-delimited symbol path including parent ownership."
     }),
     kind: SymbolKind.annotateKey({
-      description: "Exact TypeScript declaration syntax kind.",
+      description: "Exact TypeScript declaration syntax kind."
     }),
     category: SymbolCategory.annotateKey({
-      description: "Derived coarse category for search and presentation.",
+      description: "Derived coarse category for search and presentation."
     }),
     signature: S.NonEmptyString.annotateKey({
-      description: "Source signature text for the declaration.",
+      description: "Source signature text for the declaration."
     }),
     docstring: S.OptionFromNullOr(S.NonEmptyString).annotateKey({
-      description: "Optional documentation block extracted from the symbol.",
+      description: "Optional documentation block extracted from the symbol."
     }),
     summary: S.OptionFromNullOr(S.NonEmptyString).annotateKey({
-      description: "Optional one-line summary for quick retrieval results.",
+      description: "Optional one-line summary for quick retrieval results."
     }),
     decorators: S.Array(S.NonEmptyString).annotateKey({
-      description: "Decorator names or decorator expressions applied to the symbol.",
+      description: "Decorator names or decorator expressions applied to the symbol."
     }),
     keywords: S.Array(S.NonEmptyString).annotateKey({
-      description: "Search keywords derived from the symbol.",
+      description: "Search keywords derived from the symbol."
     }),
     parentId: S.OptionFromNullOr(SymbolId).annotateKey({
-      description: "Optional parent symbol id for owned members.",
+      description: "Optional parent symbol id for owned members."
     }),
     startLine: LineNumber.annotateKey({
-      description: "1-based line number where the symbol starts.",
+      description: "1-based line number where the symbol starts."
     }),
     endLine: LineNumber.annotateKey({
-      description: "1-based line number where the symbol ends.",
+      description: "1-based line number where the symbol ends."
     }),
     byteOffset: ByteOffset.annotateKey({
-      description: "Byte offset of the symbol start within the source file.",
+      description: "Byte offset of the symbol start within the source file."
     }),
     byteLength: ByteLength.annotateKey({
-      description: "Byte length of the full symbol source.",
+      description: "Byte length of the full symbol source."
     }),
     contentHash: ContentHash.annotateKey({
-      description: "SHA-256 digest of the symbol source content.",
-    }),
+      description: "SHA-256 digest of the symbol source content."
+    })
   }).pipe(
     $I.annoteSchema("Symbol", {
-      description: "TS-native symbol record with strict identity, kind, and source-location metadata.",
+      description: "TS-native symbol record with strict identity, kind, and source-location metadata."
     })
   )
 ) {}
@@ -1130,7 +1132,7 @@ export declare namespace Symbol {
    * @category models
    * @since 0.0.0
    */
-  export type Type = Symbol;
+  export type Type = Symbol
   /**
    * Encoded representation of a `Symbol` value.
    *
@@ -1144,7 +1146,7 @@ export declare namespace Symbol {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof Symbol.Encoded;
+  export type Encoded = typeof Symbol.Encoded
 }
 
 /**
@@ -1177,14 +1179,14 @@ export class SymbolInit extends S.Opaque<SymbolInit, { readonly brand: unique sy
     byteLength: Symbol.fields.byteLength,
     contentHash: Symbol.fields.contentHash,
     id: S.optionalKey(SymbolId).annotateKey({
-      description: "Optional precomputed stable symbol id.",
+      description: "Optional precomputed stable symbol id."
     }),
     category: S.optionalKey(SymbolCategory).annotateKey({
-      description: "Optional precomputed coarse symbol category.",
-    }),
+      description: "Optional precomputed coarse symbol category."
+    })
   }).pipe(
     $I.annoteSchema("SymbolInit", {
-      description: "Input shape for constructing a normalized Symbol.",
+      description: "Input shape for constructing a normalized Symbol."
     })
   )
 ) {}
@@ -1209,7 +1211,7 @@ export class SymbolInit extends S.Opaque<SymbolInit, { readonly brand: unique sy
  * @category utilities
  * @since 0.0.0
  */
-export const makeSymbolId = (parts: SymbolIdentityParts): SymbolId => SymbolId.fromParts(parts);
+export const makeSymbolId = (parts: SymbolIdentityParts): SymbolId => SymbolId.fromParts(parts)
 
 /**
  * Builds a stable `ProjectScopeId` from validated scope identity parts.
@@ -1236,7 +1238,7 @@ export const makeSymbolId = (parts: SymbolIdentityParts): SymbolId => SymbolId.f
  * @category utilities
  * @since 0.0.0
  */
-export const makeProjectScopeId = (parts: ProjectIdentityParts): ProjectScopeId => ProjectScopeId.fromParts(parts);
+export const makeProjectScopeId = (parts: ProjectIdentityParts): ProjectScopeId => ProjectScopeId.fromParts(parts)
 
 /**
  * Builds a stable `ProjectCacheKey` from validated scope identity parts.
@@ -1263,7 +1265,7 @@ export const makeProjectScopeId = (parts: ProjectIdentityParts): ProjectScopeId 
  * @category utilities
  * @since 0.0.0
  */
-export const makeProjectCacheKey = (parts: ProjectIdentityParts): ProjectCacheKey => ProjectCacheKey.fromParts(parts);
+export const makeProjectCacheKey = (parts: ProjectIdentityParts): ProjectCacheKey => ProjectCacheKey.fromParts(parts)
 
 /**
  * Normalizes symbol input by deriving missing identity and category fields.
@@ -1330,26 +1332,26 @@ export const makeSymbol = (input: SymbolInit): Symbol =>
         SymbolIdentityParts.make({
           filePath: input.filePath,
           qualifiedName: input.qualifiedName,
-          kind: input.kind,
+          kind: input.kind
         })
       ),
-    category: input.category ?? symbolCategoryFromKind(input.kind),
-  });
+    category: input.category ?? symbolCategoryFromKind(input.kind)
+  })
 
 class TsMorphScopeEntrypointTsConfig extends S.Opaque<
   TsMorphScopeEntrypointTsConfig,
   { readonly brand: unique symbol }
 >()(
   S.TaggedStruct("tsconfig", {
-    tsConfigPath: TsConfigFilePath,
+    tsConfigPath: TsConfigFilePath
   }).pipe(
     $I.annoteSchema("TsMorphScopeEntrypointTsConfig", {
-      description: "Scope entrypoint that directly targets a tsconfig file.",
+      description: "Scope entrypoint that directly targets a tsconfig file."
     })
   )
 ) {
   static readonly new = (tsConfigPath: string) =>
-    TsMorphScopeEntrypointTsConfig.make({ tsConfigPath: TsConfigFilePath.make(tsConfigPath) });
+    TsMorphScopeEntrypointTsConfig.make({ tsConfigPath: TsConfigFilePath.make(tsConfigPath) })
 }
 
 /**
@@ -1375,14 +1377,14 @@ export class TsMorphScopeEntrypointFile extends S.Opaque<
   { readonly brand: unique symbol }
 >()(
   S.TaggedStruct("file", {
-    filePath: TypeScriptFilePath,
+    filePath: TypeScriptFilePath
   }).pipe(
     $I.annoteSchema("TsMorphScopeEntrypointFile", {
-      description: "Scope entrypoint that resolves an owning tsconfig from a TypeScript file path.",
+      description: "Scope entrypoint that resolves an owning tsconfig from a TypeScript file path."
     })
   )
 ) {
-  static readonly new = (filePath: TypeScriptFilePath) => TsMorphScopeEntrypointFile.make({ filePath });
+  static readonly new = (filePath: TypeScriptFilePath) => TsMorphScopeEntrypointFile.make({ filePath })
 }
 
 /**
@@ -1401,7 +1403,7 @@ export class TsMorphScopeEntrypointFile extends S.Opaque<
  */
 export const TsMorphScopeEntrypoint = S.Union([TsMorphScopeEntrypointTsConfig, TsMorphScopeEntrypointFile]).pipe(
   $I.annoteSchema("TsMorphScopeEntrypointBase", {
-    description: "Tagged union describing how a ts-morph scope should be resolved.",
+    description: "Tagged union describing how a ts-morph scope should be resolved."
   }),
   S.toTaggedUnion("_tag"),
   SchemaUtils.withStatics(() => {
@@ -1409,13 +1411,13 @@ export const TsMorphScopeEntrypoint = S.Union([TsMorphScopeEntrypointTsConfig, T
       Match.when(isTsConfigFilePath, TsMorphScopeEntrypointTsConfig.new),
       Match.when(isTypeScriptFilePath, TsMorphScopeEntrypointFile.new),
       Match.orElseAbsurd
-    );
+    )
 
     return {
-      make,
-    };
+      make
+    }
   })
-);
+)
 
 /**
  * Decoded ts-morph scope entrypoint union.
@@ -1430,7 +1432,7 @@ export const TsMorphScopeEntrypoint = S.Union([TsMorphScopeEntrypointTsConfig, T
  * @category models
  * @since 0.0.0
  */
-export type TsMorphScopeEntrypoint = typeof TsMorphScopeEntrypoint.Type;
+export type TsMorphScopeEntrypoint = typeof TsMorphScopeEntrypoint.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -1452,10 +1454,10 @@ export class TsMorphProjectScopeRequest extends S.Opaque<
     entrypoint: TsMorphScopeEntrypoint,
     repoRootPath: S.OptionFromNullOr(RepoRootPath),
     mode: TsMorphScopeMode,
-    referencePolicy: TsMorphReferencePolicy,
+    referencePolicy: TsMorphReferencePolicy
   }).pipe(
     $I.annoteSchema("TsMorphProjectScopeRequest", {
-      description: "Request to resolve a ts-morph project scope from a file or tsconfig entrypoint.",
+      description: "Request to resolve a ts-morph project scope from a file or tsconfig entrypoint."
     })
   )
 ) {}
@@ -1488,11 +1490,11 @@ export class TsMorphProjectInspectionRequest extends S.Opaque<
     loadTsconfigFiles: S.Boolean.pipe(
       S.withConstructorDefault(Effect.succeed(true)),
       S.withDecodingDefaultKey(Effect.succeed(true))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("TsMorphProjectInspectionRequest", {
       description:
-        "Request to inspect a resolved ts-morph project with optional source file loading without persisting edits.",
+        "Request to inspect a resolved ts-morph project with optional source file loading without persisting edits."
     })
   )
 ) {
@@ -1520,11 +1522,11 @@ export class TsMorphProjectInspectionRequest extends S.Opaque<
       referencePolicy: "workspaceOnly",
       filePaths: [],
       sourceFileGlobs: files,
-      loadTsconfigFiles: false,
-    });
+      loadTsconfigFiles: false
+    })
 }
 
-const decodePackageProjectInspectionRequest = S.decodeUnknownEffect(TsMorphProjectInspectionRequest);
+const decodePackageProjectInspectionRequest = S.decodeUnknownEffect(TsMorphProjectInspectionRequest)
 
 /**
  * **Example** (Access schema identifier)
@@ -1546,10 +1548,10 @@ export class TsMorphProjectScope extends S.Opaque<TsMorphProjectScope, { readonl
     workspaceDirectoryPath: WorkspaceDirectoryPath,
     tsConfigPath: TsConfigFilePath,
     mode: TsMorphScopeMode,
-    referencePolicy: TsMorphReferencePolicy,
+    referencePolicy: TsMorphReferencePolicy
   }).pipe(
     $I.annoteSchema("TsMorphProjectScope", {
-      description: "Resolved ts-morph project scope with stable identity and workspace boundaries.",
+      description: "Resolved ts-morph project scope with stable identity and workspace boundaries."
     })
   )
 ) {}
@@ -1569,10 +1571,10 @@ export class TsMorphProjectScope extends S.Opaque<TsMorphProjectScope, { readonl
 export class TsMorphFileOutlineRequest extends S.Opaque<TsMorphFileOutlineRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     scopeId: ProjectScopeId,
-    filePath: TypeScriptFilePath,
+    filePath: TypeScriptFilePath
   }).pipe(
     $I.annoteSchema("TsMorphFileOutlineRequest", {
-      description: "Request to extract top-level outline symbols from a TypeScript file within a resolved scope.",
+      description: "Request to extract top-level outline symbols from a TypeScript file within a resolved scope."
     })
   )
 ) {}
@@ -1593,10 +1595,10 @@ export class TsMorphFileOutline extends S.Opaque<TsMorphFileOutline, { readonly 
   S.Struct({
     scopeId: ProjectScopeId,
     filePath: TypeScriptFilePath,
-    symbols: S.Array(Symbol),
+    symbols: S.Array(Symbol)
   }).pipe(
     $I.annoteSchema("TsMorphFileOutline", {
-      description: "Normalized file outline for a TypeScript source file.",
+      description: "Normalized file outline for a TypeScript source file."
     })
   )
 ) {}
@@ -1615,10 +1617,10 @@ export class TsMorphFileOutline extends S.Opaque<TsMorphFileOutline, { readonly 
  */
 export class TsMorphSourceTextRequest extends S.Opaque<TsMorphSourceTextRequest, { readonly brand: unique symbol }>()(
   S.Struct({
-    filePath: TypeScriptFilePath,
+    filePath: TypeScriptFilePath
   }).pipe(
     $I.annoteSchema("TsMorphSourceTextRequest", {
-      description: "Request to read normalized source text for a TypeScript file.",
+      description: "Request to read normalized source text for a TypeScript file."
     })
   )
 ) {}
@@ -1639,10 +1641,10 @@ export class TsMorphSourceTextResult extends S.Opaque<TsMorphSourceTextResult, {
   S.Struct({
     filePath: TypeScriptFilePath,
     sourceText: SourceText,
-    contentHash: ContentHash,
+    contentHash: ContentHash
   }).pipe(
     $I.annoteSchema("TsMorphSourceTextResult", {
-      description: "Source text payload and content hash for a TypeScript file.",
+      description: "Source text payload and content hash for a TypeScript file."
     })
   )
 ) {}
@@ -1665,10 +1667,10 @@ export class TsMorphSymbolLookupRequest extends S.Opaque<
 >()(
   S.Struct({
     scopeId: ProjectScopeId,
-    symbolId: SymbolId,
+    symbolId: SymbolId
   }).pipe(
     $I.annoteSchema("TsMorphSymbolLookupRequest", {
-      description: "Request to load a normalized symbol by its stable symbol id within a resolved scope.",
+      description: "Request to load a normalized symbol by its stable symbol id within a resolved scope."
     })
   )
 ) {}
@@ -1688,10 +1690,10 @@ export class TsMorphSymbolLookupRequest extends S.Opaque<
 export class TsMorphSymbolLookupResult extends S.Opaque<TsMorphSymbolLookupResult, { readonly brand: unique symbol }>()(
   S.Struct({
     scopeId: ProjectScopeId,
-    symbol: Symbol,
+    symbol: Symbol
   }).pipe(
     $I.annoteSchema("TsMorphSymbolLookupResult", {
-      description: "Resolved normalized symbol payload for a symbol lookup request.",
+      description: "Resolved normalized symbol payload for a symbol lookup request."
     })
   )
 ) {}
@@ -1711,9 +1713,9 @@ export class TsMorphSymbolLookupResult extends S.Opaque<TsMorphSymbolLookupResul
 export const TsMorphSearchLimit = S.Int.check(S.isGreaterThan(0)).pipe(
   S.brand("TsMorphSearchLimit"),
   $I.annoteSchema("TsMorphSearchLimit", {
-    description: "Positive result limit for ts-morph-backed search operations.",
+    description: "Positive result limit for ts-morph-backed search operations."
   })
-);
+)
 
 /**
  * **Example** (Use branded limit type)
@@ -1726,7 +1728,7 @@ export const TsMorphSearchLimit = S.Int.check(S.isGreaterThan(0)).pipe(
  * @category models
  * @since 0.0.0
  */
-export type TsMorphSearchLimit = typeof TsMorphSearchLimit.Type;
+export type TsMorphSearchLimit = typeof TsMorphSearchLimit.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -1746,23 +1748,23 @@ export class TsMorphSymbolSearchRequest extends S.Opaque<
 >()(
   S.Struct({
     scopeId: ProjectScopeId.annotateKey({
-      description: "Resolved ts-morph project scope to search.",
+      description: "Resolved ts-morph project scope to search."
     }),
     query: S.NonEmptyString.annotateKey({
-      description: "Non-empty search query matched against symbol metadata.",
+      description: "Non-empty search query matched against symbol metadata."
     }),
     categories: S.Array(SymbolCategory).annotateKey({
-      description: "Symbol categories included in the search.",
+      description: "Symbol categories included in the search."
     }),
     kinds: S.Array(SymbolKind).annotateKey({
-      description: "TypeScript symbol kinds included in the search.",
+      description: "TypeScript symbol kinds included in the search."
     }),
     limit: TsMorphSearchLimit.annotateKey({
-      description: "Maximum number of matching symbols to return.",
-    }),
+      description: "Maximum number of matching symbols to return."
+    })
   }).pipe(
     $I.annoteSchema("TsMorphSymbolSearchRequest", {
-      description: "Request to search normalized symbols within a resolved ts-morph scope.",
+      description: "Request to search normalized symbols within a resolved ts-morph scope."
     })
   )
 ) {}
@@ -1782,23 +1784,23 @@ export class TsMorphSymbolSearchRequest extends S.Opaque<
 export class TsMorphSymbolSearchResult extends S.Opaque<TsMorphSymbolSearchResult, { readonly brand: unique symbol }>()(
   S.Struct({
     scopeId: ProjectScopeId.annotateKey({
-      description: "Resolved ts-morph project scope searched.",
+      description: "Resolved ts-morph project scope searched."
     }),
     query: S.NonEmptyString.annotateKey({
-      description: "Search query used to produce the result.",
+      description: "Search query used to produce the result."
     }),
     limit: TsMorphSearchLimit.annotateKey({
-      description: "Maximum number of symbols requested.",
+      description: "Maximum number of symbols requested."
     }),
     symbols: S.Array(Symbol).annotateKey({
-      description: "Matching normalized symbols in rank order.",
+      description: "Matching normalized symbols in rank order."
     }),
     total: S.Natural.annotateKey({
-      description: "Total number of matching symbols before limit truncation.",
-    }),
+      description: "Total number of matching symbols before limit truncation."
+    })
   }).pipe(
     $I.annoteSchema("TsMorphSymbolSearchResult", {
-      description: "Normalized symbol search results for a query within a resolved scope.",
+      description: "Normalized symbol search results for a query within a resolved scope."
     })
   )
 ) {}
@@ -1821,10 +1823,10 @@ export class TsMorphSymbolSourceRequest extends S.Opaque<
 >()(
   S.Struct({
     scopeId: ProjectScopeId,
-    symbolId: SymbolId,
+    symbolId: SymbolId
   }).pipe(
     $I.annoteSchema("TsMorphSymbolSourceRequest", {
-      description: "Request to read source text for a normalized symbol by its stable id.",
+      description: "Request to read source text for a normalized symbol by its stable id."
     })
   )
 ) {}
@@ -1846,10 +1848,10 @@ export class TsMorphSymbolSourceResult extends S.Opaque<TsMorphSymbolSourceResul
     scopeId: ProjectScopeId,
     symbol: Symbol,
     sourceText: SourceText,
-    contentHash: ContentHash,
+    contentHash: ContentHash
   }).pipe(
     $I.annoteSchema("TsMorphSymbolSourceResult", {
-      description: "Normalized symbol payload together with extracted source text.",
+      description: "Normalized symbol payload together with extracted source text."
     })
   )
 ) {}
@@ -1868,9 +1870,9 @@ export class TsMorphSymbolSourceResult extends S.Opaque<TsMorphSymbolSourceResul
  */
 export const TsMorphDiagnosticCategory = LiteralKit(["error", "warning", "suggestion", "message"]).pipe(
   $I.annoteSchema("TsMorphDiagnosticCategory", {
-    description: "Supported normalized diagnostic categories.",
+    description: "Supported normalized diagnostic categories."
   })
-);
+)
 
 /**
  * **Example** (Use category union type)
@@ -1883,7 +1885,7 @@ export const TsMorphDiagnosticCategory = LiteralKit(["error", "warning", "sugges
  * @category models
  * @since 0.0.0
  */
-export type TsMorphDiagnosticCategory = typeof TsMorphDiagnosticCategory.Type;
+export type TsMorphDiagnosticCategory = typeof TsMorphDiagnosticCategory.Type
 
 class TsMorphDiagnosticBase extends S.Class<TsMorphDiagnosticBase, { readonly brand: unique symbol }>(
   $I`TsMorphDiagnosticBase`
@@ -1895,19 +1897,19 @@ class TsMorphDiagnosticBase extends S.Class<TsMorphDiagnosticBase, { readonly br
     startLine: LineNumber,
     startColumn: ColumnNumber,
     endLine: LineNumber,
-    endColumn: ColumnNumber,
+    endColumn: ColumnNumber
   },
   $I.annote("TsMorphDiagnosticBase", {
-    description: "Shared fields for normalized TypeScript diagnostics within a resolved scope.",
+    description: "Shared fields for normalized TypeScript diagnostics within a resolved scope."
   })
 ) {}
 
 class TsMorphDiagnosticError extends TsMorphDiagnosticBase.extend<TsMorphDiagnosticError>($I`TsMorphDiagnosticError`)(
   {
-    category: S.tag("error"),
+    category: S.tag("error")
   },
   $I.annote("TsMorphDiagnosticError", {
-    description: "Normalized TypeScript error diagnostic.",
+    description: "Normalized TypeScript error diagnostic."
   })
 ) {}
 
@@ -1915,10 +1917,10 @@ class TsMorphDiagnosticWarning extends TsMorphDiagnosticBase.extend<TsMorphDiagn
   $I`TsMorphDiagnosticWarning`
 )(
   {
-    category: S.tag("warning"),
+    category: S.tag("warning")
   },
   $I.annote("TsMorphDiagnosticWarning", {
-    description: "Normalized TypeScript warning diagnostic.",
+    description: "Normalized TypeScript warning diagnostic."
   })
 ) {}
 
@@ -1926,10 +1928,10 @@ class TsMorphDiagnosticSuggestion extends TsMorphDiagnosticBase.extend<TsMorphDi
   $I`TsMorphDiagnosticSuggestion`
 )(
   {
-    category: S.tag("suggestion"),
+    category: S.tag("suggestion")
   },
   $I.annote("TsMorphDiagnosticSuggestion", {
-    description: "Normalized TypeScript suggestion diagnostic.",
+    description: "Normalized TypeScript suggestion diagnostic."
   })
 ) {}
 
@@ -1937,10 +1939,10 @@ class TsMorphDiagnosticMessage extends TsMorphDiagnosticBase.extend<TsMorphDiagn
   $I`TsMorphDiagnosticMessage`
 )(
   {
-    category: S.tag("message"),
+    category: S.tag("message")
   },
   $I.annote("TsMorphDiagnosticMessage", {
-    description: "Normalized TypeScript message diagnostic.",
+    description: "Normalized TypeScript message diagnostic."
   })
 ) {}
 
@@ -1962,14 +1964,14 @@ export const TsMorphDiagnostic = TsMorphDiagnosticCategory.mapMembers(
     () => TsMorphDiagnosticError,
     () => TsMorphDiagnosticWarning,
     () => TsMorphDiagnosticSuggestion,
-    () => TsMorphDiagnosticMessage,
+    () => TsMorphDiagnosticMessage
   ])
 ).pipe(
   $I.annoteSchema("TsMorphDiagnostic", {
-    description: "Tagged union of normalized TypeScript diagnostics keyed by category.",
+    description: "Tagged union of normalized TypeScript diagnostics keyed by category."
   }),
   S.toTaggedUnion("category")
-);
+)
 
 /**
  * **Example** (Use diagnostic union type)
@@ -1982,7 +1984,7 @@ export const TsMorphDiagnostic = TsMorphDiagnosticCategory.mapMembers(
  * @category models
  * @since 0.0.0
  */
-export type TsMorphDiagnostic = typeof TsMorphDiagnostic.Type;
+export type TsMorphDiagnostic = typeof TsMorphDiagnostic.Type
 
 /**
  * **Example** (Access schema identifier)
@@ -1999,10 +2001,10 @@ export type TsMorphDiagnostic = typeof TsMorphDiagnostic.Type;
 export class TsMorphDiagnosticsRequest extends S.Opaque<TsMorphDiagnosticsRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     scopeId: ProjectScopeId,
-    filePath: TypeScriptFilePath,
+    filePath: TypeScriptFilePath
   }).pipe(
     $I.annoteSchema("TsMorphDiagnosticsRequest", {
-      description: "Request to compute normalized diagnostics for a TypeScript file within a resolved scope.",
+      description: "Request to compute normalized diagnostics for a TypeScript file within a resolved scope."
     })
   )
 ) {}
@@ -2023,10 +2025,10 @@ export class TsMorphDiagnosticsResult extends S.Opaque<TsMorphDiagnosticsResult,
   S.Struct({
     scopeId: ProjectScopeId,
     filePath: TypeScriptFilePath,
-    diagnostics: S.Array(TsMorphDiagnostic),
+    diagnostics: S.Array(TsMorphDiagnostic)
   }).pipe(
     $I.annoteSchema("TsMorphDiagnosticsResult", {
-      description: "Normalized diagnostics payload for a TypeScript file within a resolved scope.",
+      description: "Normalized diagnostics payload for a TypeScript file within a resolved scope."
     })
   )
 ) {}

@@ -5,13 +5,15 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import type * as Effect from "effect/Effect";
-import type { DoctestAnalysisError, DoctestRewriteError } from "./Doctest.errors.ts";
-import type { DoctestCliConfig, DoctestReport, MarkPlan } from "./Doctest.schemas.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
 
-const $I = $RepoCliId.create("commands/Docgen/Doctest.service");
+import { $RepoCliId } from "@beep/identity/packages"
+
+import type { DoctestAnalysisError, DoctestRewriteError } from "./Doctest.errors.ts"
+import type { DoctestCliConfig, DoctestReport, MarkPlan } from "./Doctest.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Docgen/Doctest.service")
 
 /**
  * Contract for analyzing doctest fences and validating assertions already marked for runtime execution.
@@ -20,8 +22,8 @@ const $I = $RepoCliId.create("commands/Docgen/Doctest.service");
  * @since 0.0.0
  */
 export interface DoctestFenceAnalyzerShape {
-  readonly analyze: (config: DoctestCliConfig) => Effect.Effect<DoctestReport, DoctestAnalysisError>;
-  readonly validateMarkedAssertions: (report: DoctestReport) => Effect.Effect<void, DoctestAnalysisError>;
+  readonly analyze: (config: DoctestCliConfig) => Effect.Effect<DoctestReport, DoctestAnalysisError>
+  readonly validateMarkedAssertions: (report: DoctestReport) => Effect.Effect<void, DoctestAnalysisError>
 }
 
 /**
@@ -53,8 +55,8 @@ export class DoctestFenceAnalyzer extends Context.Service<DoctestFenceAnalyzer, 
  * @since 0.0.0
  */
 export interface DoctestFenceRewriterShape {
-  readonly preview: (plans: ReadonlyArray<MarkPlan>) => Effect.Effect<ReadonlyArray<string>, DoctestRewriteError>;
-  readonly write: (plans: ReadonlyArray<MarkPlan>) => Effect.Effect<ReadonlyArray<string>, DoctestRewriteError>;
+  readonly preview: (plans: ReadonlyArray<MarkPlan>) => Effect.Effect<ReadonlyArray<string>, DoctestRewriteError>
+  readonly write: (plans: ReadonlyArray<MarkPlan>) => Effect.Effect<ReadonlyArray<string>, DoctestRewriteError>
 }
 
 /**

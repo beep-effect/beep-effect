@@ -12,12 +12,14 @@
  * @since 0.0.0
  */
 
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("RunnerPool.models");
+import { LiteralKit } from "@beep/schema"
+
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("RunnerPool.models")
 
 /**
  * Where a runner registers: an organization or a single repository.
@@ -35,7 +37,7 @@ const $I = $AlchemyGithubRunnersId.create("RunnerPool.models");
  */
 export const RunnerType = LiteralKit(["Org", "Repo"]).pipe(
   $I.annoteSchema("RunnerType", { description: "Where a runner registers: an organization or a repository." })
-);
+)
 
 /**
  * Runtime type for {@link RunnerType}.
@@ -43,7 +45,7 @@ export const RunnerType = LiteralKit(["Org", "Repo"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type RunnerType = typeof RunnerType.Type;
+export type RunnerType = typeof RunnerType.Type
 
 /**
  * EC2 capacity a pool launches.
@@ -61,7 +63,7 @@ export type RunnerType = typeof RunnerType.Type;
  */
 export const CapacityType = LiteralKit(["spot", "on-demand"]).pipe(
   $I.annoteSchema("CapacityType", { description: "EC2 capacity a pool launches." })
-);
+)
 
 /**
  * Runtime type for {@link CapacityType}.
@@ -69,7 +71,7 @@ export const CapacityType = LiteralKit(["spot", "on-demand"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type CapacityType = typeof CapacityType.Type;
+export type CapacityType = typeof CapacityType.Type
 
 /**
  * `CreateFleet` allocation strategy, Spot and on-demand values together.
@@ -97,8 +99,8 @@ export const AllocationStrategy = LiteralKit([
   "capacity-optimized",
   "capacity-optimized-prioritized",
   "price-capacity-optimized",
-  "prioritized",
-]).pipe($I.annoteSchema("AllocationStrategy", { description: "CreateFleet allocation strategy." }));
+  "prioritized"
+]).pipe($I.annoteSchema("AllocationStrategy", { description: "CreateFleet allocation strategy." }))
 
 /**
  * Runtime type for {@link AllocationStrategy}.
@@ -106,7 +108,7 @@ export const AllocationStrategy = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type AllocationStrategy = typeof AllocationStrategy.Type;
+export type AllocationStrategy = typeof AllocationStrategy.Type
 
 /**
  * How a job's labels must relate to a pool's labels for the pool to take it.
@@ -131,7 +133,7 @@ export type AllocationStrategy = typeof AllocationStrategy.Type;
  */
 export const LabelMatchMode = LiteralKit(["bidirectional", "all", "any"]).pipe(
   $I.annoteSchema("LabelMatchMode", { description: "How job labels must relate to pool labels." })
-);
+)
 
 /**
  * Runtime type for {@link LabelMatchMode}.
@@ -139,7 +141,7 @@ export const LabelMatchMode = LiteralKit(["bidirectional", "all", "any"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type LabelMatchMode = typeof LabelMatchMode.Type;
+export type LabelMatchMode = typeof LabelMatchMode.Type
 
 /**
  * Order in which scale-down considers an owner's runners for removal.
@@ -157,7 +159,7 @@ export type LabelMatchMode = typeof LabelMatchMode.Type;
  */
 export const EvictionStrategy = LiteralKit(["oldest_first", "newest_first"]).pipe(
   $I.annoteSchema("EvictionStrategy", { description: "Order scale-down considers runners for removal." })
-);
+)
 
 /**
  * Runtime type for {@link EvictionStrategy}.
@@ -165,7 +167,7 @@ export const EvictionStrategy = LiteralKit(["oldest_first", "newest_first"]).pip
  * @category type-level
  * @since 0.0.0
  */
-export type EvictionStrategy = typeof EvictionStrategy.Type;
+export type EvictionStrategy = typeof EvictionStrategy.Type
 
 /**
  * Runner CPU architecture; selects the `actions/runner` release asset.
@@ -183,7 +185,7 @@ export type EvictionStrategy = typeof EvictionStrategy.Type;
  */
 export const RunnerArchitecture = LiteralKit(["x64", "arm64"]).pipe(
   $I.annoteSchema("RunnerArchitecture", { description: "Runner CPU architecture." })
-);
+)
 
 /**
  * Runtime type for {@link RunnerArchitecture}.
@@ -191,7 +193,7 @@ export const RunnerArchitecture = LiteralKit(["x64", "arm64"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type RunnerArchitecture = typeof RunnerArchitecture.Type;
+export type RunnerArchitecture = typeof RunnerArchitecture.Type
 
 /**
  * Re-check policy for jobs scale-up could not serve right away.
@@ -220,10 +222,10 @@ export class JobRetryPolicy extends S.Opaque<JobRetryPolicy, { readonly brand: u
   S.Struct({
     maxAttempts: S.Int.check(S.isGreaterThanOrEqualTo(1)),
     delaySeconds: S.Int.check(S.isBetween({ minimum: 0, maximum: 900 })),
-    delayBackoff: S.Finite.check(S.isGreaterThanOrEqualTo(1)),
+    delayBackoff: S.Finite.check(S.isGreaterThanOrEqualTo(1))
   }).pipe(
     $I.annoteSchema("JobRetryPolicy", {
-      description: "Re-check policy for jobs scale-up could not serve right away.",
+      description: "Re-check policy for jobs scale-up could not serve right away."
     })
   )
 ) {}
@@ -264,10 +266,10 @@ export class RunnerPool extends S.Opaque<RunnerPool, { readonly brand: unique sy
     // No "-": with dash-free pool names, `<prefix>-<pool>` is unique per (prefix, pool), so no two pools derive one name.
     name: S.String.check(S.isPattern(/^[a-z][a-z0-9]{0,23}$/u)).annotateKey({
       description:
-        "Pool name (lower-case letters and digits): resource ids, queue names and the ghr:environment suffix.",
+        "Pool name (lower-case letters and digits): resource ids, queue names and the ghr:environment suffix."
     }),
     instanceTypes: S.NonEmptyArray(S.String).annotateKey({
-      description: "Interchangeable instance types; every type is crossed with every subnet.",
+      description: "Interchangeable instance types; every type is crossed with every subnet."
     }),
     capacityType: CapacityType.pipe(
       S.withConstructorDefault(Effect.succeed<CapacityType>("spot")),
@@ -283,7 +285,7 @@ export class RunnerPool extends S.Opaque<RunnerPool, { readonly brand: unique sy
       S.withDecodingDefaultKey(Effect.succeed<ReadonlyArray<string>>([]))
     ),
     maximumCount: S.Int.check(S.isGreaterThanOrEqualTo(-1)).annotateKey({
-      description: "VM cap per owner; -1 for no cap.",
+      description: "VM cap per owner; -1 for no cap."
     }),
     labels: S.NonEmptyArray(S.String).annotateKey({ description: "Labels the runner registers with." }),
     labelMatch: LabelMatchMode.pipe(
@@ -307,7 +309,7 @@ export class RunnerPool extends S.Opaque<RunnerPool, { readonly brand: unique sy
     bootTimeMinutes: S.Int.pipe(
       S.withConstructorDefault(Effect.succeed(5)),
       S.annotateKey({
-        description: "Minutes after launch before an unregistered instance counts as an orphan.",
+        description: "Minutes after launch before an unregistered instance counts as an orphan."
       }),
       S.withDecodingDefaultKey(Effect.succeed(5))
     ),
@@ -332,14 +334,14 @@ export class RunnerPool extends S.Opaque<RunnerPool, { readonly brand: unique sy
       S.withConstructorDefault(Effect.succeed(false)),
       S.annotateKey({
         description:
-          "Ask GitHub whether the job is still queued before launching. The live fleet disables it: its jobs API answered not-queued for queued jobs, and scale-up then consumes the message with no retry.",
+          "Ask GitHub whether the job is still queued before launching. The live fleet disables it: its jobs API answered not-queued for queued jobs, and scale-up then consumes the message with no retry."
       }),
       S.withDecodingDefaultKey(Effect.succeed(false))
     ),
-    jobRetry: S.OptionFromOptionalKey(JobRetryPolicy).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    jobRetry: S.OptionFromOptionalKey(JobRetryPolicy).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("RunnerPool", {
-      description: "One pool of identical ephemeral runners.",
+      description: "One pool of identical ephemeral runners."
     })
   )
 ) {}

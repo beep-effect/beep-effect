@@ -12,15 +12,16 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { A } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import type * as AST from "effect/SchemaAST";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+import type * as AST from "effect/SchemaAST"
 
-const $I = $RepoCliId.create("commands/Drawings/Drawings.inventory.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { A } from "@beep/utils"
+
+const $I = $RepoCliId.create("commands/Drawings/Drawings.inventory.schemas")
 
 /**
  * **Example** (Make sequence number)
@@ -40,14 +41,14 @@ export const SequenceNumber = S.Int.check(
     $I.annote("SequenceNumberMinimumCheck", {
       title: "Sequence Number Minimum",
       description: "Witness event sequence numbers are non-negative integers.",
-      message: "Expected a non-negative sequence number",
+      message: "Expected a non-negative sequence number"
     })
   )
 ).pipe(
   $I.annoteSchema("SequenceNumber", {
-    description: "Monotonically increasing witness event sequence number.",
+    description: "Monotonically increasing witness event sequence number."
   })
-);
+)
 
 /**
  * **Example** (Type sequence number value)
@@ -62,7 +63,7 @@ export const SequenceNumber = S.Int.check(
  * @category models
  * @since 0.0.0
  */
-export type SequenceNumber = typeof SequenceNumber.Type;
+export type SequenceNumber = typeof SequenceNumber.Type
 
 /**
  * **Example** (Make first round number)
@@ -82,14 +83,14 @@ export const RoundNumber = S.Int.check(
     $I.annote("RoundNumberMinimumCheck", {
       title: "Round Number Minimum",
       description: "QA round numbers are one-based positive integers.",
-      message: "Expected a positive round number",
+      message: "Expected a positive round number"
     })
   )
 ).pipe(
   $I.annoteSchema("RoundNumber", {
-    description: "One-based QA round number.",
+    description: "One-based QA round number."
   })
-);
+)
 
 /**
  * **Example** (Type annotated round number)
@@ -104,7 +105,7 @@ export const RoundNumber = S.Int.check(
  * @category models
  * @since 0.0.0
  */
-export type RoundNumber = typeof RoundNumber.Type;
+export type RoundNumber = typeof RoundNumber.Type
 
 /**
  * **Details**
@@ -126,9 +127,9 @@ export type RoundNumber = typeof RoundNumber.Type;
  */
 export const QaSeverity = LiteralKit(["P0", "P1", "P2"]).pipe(
   $I.annoteSchema("QaSeverity", {
-    description: "Severity domain of a vision-judge finding.",
+    description: "Severity domain of a vision-judge finding."
   })
-);
+)
 
 /**
  * **Example** (Type a severity value)
@@ -143,7 +144,7 @@ export const QaSeverity = LiteralKit(["P0", "P1", "P2"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type QaSeverity = typeof QaSeverity.Type;
+export type QaSeverity = typeof QaSeverity.Type
 
 /**
  * **Details**
@@ -184,12 +185,12 @@ export const QaLens = LiteralKit([
   "sheet-compliance",
   "transition-timing",
   "view-agreement",
-  "visual-hierarchy",
+  "visual-hierarchy"
 ]).pipe(
   $I.annoteSchema("QaLens", {
-    description: "Static and motion review lenses a vision-judge finding can be attributed to.",
+    description: "Static and motion review lenses a vision-judge finding can be attributed to."
   })
-);
+)
 
 /**
  * **Example** (Type a lens value)
@@ -204,7 +205,7 @@ export const QaLens = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type QaLens = typeof QaLens.Type;
+export type QaLens = typeof QaLens.Type
 
 /**
  * Repository-relative path of the drawing judge prompt.
@@ -220,7 +221,7 @@ export type QaLens = typeof QaLens.Type;
  * @category constants
  * @since 0.0.0
  */
-export const DRAWING_JUDGE_PROMPT_TEMPLATE = "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md";
+export const DRAWING_JUDGE_PROMPT_TEMPLATE = "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md"
 
 /**
  * Lenses of the design-figure drawing rubric, the ones the prompt at
@@ -243,8 +244,8 @@ export const DrawingQaLens = QaLens.pick([
   "orientation",
   "shading-legibility",
   "sheet-compliance",
-  "view-agreement",
-]);
+  "view-agreement"
+])
 
 /**
  * **Example** (Count evidence kind options)
@@ -260,9 +261,9 @@ export const DrawingQaLens = QaLens.pick([
  */
 export const QaEvidenceKind = LiteralKit(["clip", "frame", "screenshot", "sheet", "strip"]).pipe(
   $I.annoteSchema("QaEvidenceKind", {
-    description: "Artifact kinds a vision-judge finding can cite as evidence.",
+    description: "Artifact kinds a vision-judge finding can cite as evidence."
   })
-);
+)
 
 /**
  * **Example** (Type an evidence kind)
@@ -277,7 +278,7 @@ export const QaEvidenceKind = LiteralKit(["clip", "frame", "screenshot", "sheet"
  * @category type-level
  * @since 0.0.0
  */
-export type QaEvidenceKind = typeof QaEvidenceKind.Type;
+export type QaEvidenceKind = typeof QaEvidenceKind.Type
 
 /**
  * **Example** (Validate zero-padded ordinal)
@@ -299,14 +300,14 @@ export const QaFindingOrdinal = S.String.check(
     $I.annote("QaFindingOrdinalPatternCheck", {
       title: "Qa Finding Ordinal Pattern",
       description: "Finding ordinals are zero-padded two-digit numbers.",
-      message: "Expected a zero-padded two-digit finding ordinal",
+      message: "Expected a zero-padded two-digit finding ordinal"
     })
   )
 ).pipe(
   $I.annoteSchema("QaFindingOrdinal", {
-    description: "Zero-padded two-digit ordinal inside a finding identifier.",
+    description: "Zero-padded two-digit ordinal inside a finding identifier."
   })
-);
+)
 
 /**
  * **Example** (Validate finding id format)
@@ -325,9 +326,9 @@ export const QaFindingOrdinal = S.String.check(
 export const QaFindingId = S.TemplateLiteral(["R", RoundNumber, "-", QaFindingOrdinal]).pipe(
   S.brand("QaFindingId"),
   $I.annoteSchema("QaFindingId", {
-    description: "Branded R<round>-<nn> identifier of one vision-judge finding.",
+    description: "Branded R<round>-<nn> identifier of one vision-judge finding."
   })
-);
+)
 
 /**
  * **Example** (Make branded finding id)
@@ -343,7 +344,7 @@ export const QaFindingId = S.TemplateLiteral(["R", RoundNumber, "-", QaFindingOr
  * @category type-level
  * @since 0.0.0
  */
-export type QaFindingId = typeof QaFindingId.Type;
+export type QaFindingId = typeof QaFindingId.Type
 
 /**
  * **Details**
@@ -371,28 +372,28 @@ export class QaEvidenceRef extends S.Opaque<QaEvidenceRef, { readonly brand: uni
   S.Struct({
     eventIds: S.Array(SequenceNumber).pipe(
       $I.annoteKey("QaEvidenceRef.eventIds", {
-        description: "Witness sequence numbers this artifact corresponds to; may be empty.",
+        description: "Witness sequence numbers this artifact corresponds to; may be empty."
       })
     ),
     frameRange: S.OptionFromOptionalKey(S.Tuple([S.Int, S.Int])).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       $I.annoteKey("QaEvidenceRef.frameRange", {
-        description: "Inclusive first/last frame indexes inside a strip or sheet, when relevant.",
+        description: "Inclusive first/last frame indexes inside a strip or sheet, when relevant."
       })
     ),
     kind: QaEvidenceKind.pipe(
       $I.annoteKey("QaEvidenceRef.kind", {
-        description: "Artifact kind being cited.",
+        description: "Artifact kind being cited."
       })
     ),
     path: S.String.pipe(
       $I.annoteKey("QaEvidenceRef.path", {
-        description: "Round-relative path of the cited artifact.",
+        description: "Round-relative path of the cited artifact."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("QaEvidenceRef", {
-      description: "One artifact a vision-judge finding points at, with correlated witness events.",
+      description: "One artifact a vision-judge finding points at, with correlated witness events."
     })
   )
 ) {}
@@ -414,17 +415,17 @@ export class QaJudgeRef extends S.Opaque<QaJudgeRef, { readonly brand: unique sy
   S.Struct({
     effort: S.String.pipe(
       $I.annoteKey("QaJudgeRef.effort", {
-        description: "Reasoning effort the judge ran at.",
+        description: "Reasoning effort the judge ran at."
       })
     ),
     model: S.String.pipe(
       $I.annoteKey("QaJudgeRef.model", {
-        description: "Model identifier that judged the round.",
+        description: "Model identifier that judged the round."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("QaJudgeRef", {
-      description: "The judge run that produced a QA inventory.",
+      description: "The judge run that produced a QA inventory."
     })
   )
 ) {}
@@ -458,48 +459,48 @@ export class QaFinding extends S.Opaque<QaFinding, { readonly brand: unique symb
   S.Struct({
     evidence: S.NonEmptyArray(QaEvidenceRef).pipe(
       $I.annoteKey("QaFinding.evidence", {
-        description: "Artifacts backing the finding; a finding without evidence is not a finding.",
+        description: "Artifacts backing the finding; a finding without evidence is not a finding."
       })
     ),
     fix: S.String.pipe(
       $I.annoteKey("QaFinding.fix", {
-        description: "Concrete change suggestion.",
+        description: "Concrete change suggestion."
       })
     ),
     id: QaFindingId.pipe(
       $I.annoteKey("QaFinding.id", {
-        description: "Round-scoped finding identifier.",
+        description: "Round-scoped finding identifier."
       })
     ),
     lens: QaLens.pipe(
       $I.annoteKey("QaFinding.lens", {
-        description: "Review lens the finding was seen through.",
+        description: "Review lens the finding was seen through."
       })
     ),
     repro: S.String.pipe(
       $I.annoteKey("QaFinding.repro", {
-        description: "Gesture and timing needed to reproduce the defect.",
+        description: "Gesture and timing needed to reproduce the defect."
       })
     ),
     resolvedInRound: S.OptionFromOptionalKey(RoundNumber).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       $I.annoteKey("QaFinding.resolvedInRound", {
-        description: "Round that closed the finding, when a later round confirmed the fix.",
+        description: "Round that closed the finding, when a later round confirmed the fix."
       })
     ),
     severity: QaSeverity.pipe(
       $I.annoteKey("QaFinding.severity", {
-        description: "Finding severity.",
+        description: "Finding severity."
       })
     ),
     title: S.String.pipe(
       $I.annoteKey("QaFinding.title", {
-        description: "One-line summary of the defect.",
+        description: "One-line summary of the defect."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("QaFinding", {
-      description: "One vision-judge finding with its evidence, reproduction, and fix.",
+      description: "One vision-judge finding with its evidence, reproduction, and fix."
     })
   )
 ) {}
@@ -525,8 +526,8 @@ export const isRequiredSeverity = (severity: QaSeverity): boolean =>
   QaSeverity.match(severity, {
     P0: () => true,
     P1: () => true,
-    P2: () => false,
-  });
+    P2: () => false
+  })
 
 /**
  * Counts the findings that must be fixed before a drawing review can close.
@@ -545,19 +546,19 @@ export const isRequiredSeverity = (severity: QaSeverity): boolean =>
  * @since 0.0.0
  */
 export const requiredFindingCount = (findings: ReadonlyArray<{ readonly severity: QaSeverity }>): number =>
-  A.length(A.filter(findings, (finding) => isRequiredSeverity(finding.severity)));
+  A.length(A.filter(findings, (finding) => isRequiredSeverity(finding.severity)))
 
 const RequiredCountCoherenceCheck = S.makeFilter(
   (inventory: {
-    readonly findings: ReadonlyArray<{ readonly severity: QaSeverity }>;
-    readonly requiredCount: number;
+    readonly findings: ReadonlyArray<{ readonly severity: QaSeverity }>
+    readonly requiredCount: number
   }) => inventory.requiredCount === requiredFindingCount(inventory.findings),
   $I.annote("RequiredCountCoherenceCheck", {
     title: "Required Count Coherence",
     description: "requiredCount must equal the number of P0 and P1 findings.",
-    message: "requiredCount disagrees with the P0/P1 findings in the inventory",
+    message: "requiredCount disagrees with the P0/P1 findings in the inventory"
   })
-);
+)
 
 /**
  * **Example** (Construct empty inventory)
@@ -583,12 +584,12 @@ export class QaInventory extends S.Opaque<QaInventory, { readonly brand: unique 
   S.Struct({
     findings: S.Array(QaFinding).pipe(
       $I.annoteKey("QaInventory.findings", {
-        description: "Findings the judge produced, ordered by severity.",
+        description: "Findings the judge produced, ordered by severity."
       })
     ),
     judge: QaJudgeRef.pipe(
       $I.annoteKey("QaInventory.judge", {
-        description: "Judge run that produced the inventory.",
+        description: "Judge run that produced the inventory."
       })
     ),
     requiredCount: S.Int.check(
@@ -597,34 +598,34 @@ export class QaInventory extends S.Opaque<QaInventory, { readonly brand: unique 
         $I.annote("QaInventoryRequiredCountMinimumCheck", {
           title: "Qa Inventory Required Count Minimum",
           description: "Required counts are zero or greater.",
-          message: "Expected a non-negative required count",
+          message: "Expected a non-negative required count"
         })
       )
     ).pipe(
       $I.annoteKey("QaInventory.requiredCount", {
-        description: "Number of P0 and P1 findings; checked against the findings array.",
+        description: "Number of P0 and P1 findings; checked against the findings array."
       })
     ),
     round: RoundNumber.pipe(
       $I.annoteKey("QaInventory.round", {
-        description: "QA round the inventory judges.",
+        description: "QA round the inventory judges."
       })
     ),
     schemaVersion: S.tag("qa-inventory/v1").pipe(
       $I.annoteKey("QaInventory.schemaVersion", {
-        description: "Inventory schema version discriminator.",
+        description: "Inventory schema version discriminator."
       })
     ),
     sessionRef: S.String.pipe(
       $I.annoteKey("QaInventory.sessionRef", {
-        description: "Round-relative path of the capture session manifest.",
+        description: "Round-relative path of the capture session manifest."
       })
-    ),
+    )
   })
     .check(RequiredCountCoherenceCheck)
     .pipe(
       $I.annoteSchema("QaInventory", {
-        description: "Schema-validated vision-judge inventory for one QA round.",
+        description: "Schema-validated vision-judge inventory for one QA round."
       })
     )
 ) {}
@@ -644,9 +645,9 @@ export class QaInventory extends S.Opaque<QaInventory, { readonly brand: unique 
  * @since 0.0.0
  */
 export const decodeQaInventory: {
-  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<QaInventory, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<QaInventory, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(QaInventory));
+  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<QaInventory, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<QaInventory, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(QaInventory))
 
 /**
  * **Example** (Count evidence classes)
@@ -662,9 +663,9 @@ export const decodeQaInventory: {
  */
 export const JudgeEvidenceKind = LiteralKit(["frame", "screenshot", "sheet"]).pipe(
   $I.annoteSchema("JudgeEvidenceKind", {
-    description: "Evidence classes a judge bundle can list.",
+    description: "Evidence classes a judge bundle can list."
   })
-);
+)
 
 /**
  * **Example** (Type an evidence class)
@@ -679,4 +680,4 @@ export const JudgeEvidenceKind = LiteralKit(["frame", "screenshot", "sheet"]).pi
  * @category type-level
  * @since 0.0.0
  */
-export type JudgeEvidenceKind = typeof JudgeEvidenceKind.Type;
+export type JudgeEvidenceKind = typeof JudgeEvidenceKind.Type

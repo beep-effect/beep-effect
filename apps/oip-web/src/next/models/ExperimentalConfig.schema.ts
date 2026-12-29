@@ -1,118 +1,121 @@
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import type { ExperimentalConfig as ExperimentalConfigFromNext } from "next/dist/server/config-shared.js"
+
 /**
  * Schema for the public Next.js experimental configuration surface.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { isFunctionValue } from "../internal.ts";
-import { LightningCssFeatures } from "./ConfigPrimitives.schema.ts";
-import { SizeLimit } from "./Shared.schema.ts";
-import { SubresourceIntegrityAlgorithm } from "./SubresourceIntegrityPlugin.schema.ts";
-import type { ExperimentalConfig as ExperimentalConfigFromNext } from "next/dist/server/config-shared.js";
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $OipWebId.create("next/models/ExperimentalConfig.schema");
+import { isFunctionValue } from "../internal.ts"
+import { LightningCssFeatures } from "./ConfigPrimitives.schema.ts"
+import { SizeLimit } from "./Shared.schema.ts"
+import { SubresourceIntegrityAlgorithm } from "./SubresourceIntegrityPlugin.schema.ts"
 
-const StringArray = S.String.pipe(S.Array, S.mutable);
-const UnknownRecord = S.Record(S.String, S.Unknown);
-const BooleanOrStrict = S.Union([S.Boolean, S.Literal("strict")]);
+const $I = $OipWebId.create("next/models/ExperimentalConfig.schema")
+
+const StringArray = S.String.pipe(S.Array, S.mutable)
+const UnknownRecord = S.Record(S.String, S.Unknown)
+const BooleanOrStrict = S.Union([S.Boolean, S.Literal("strict")])
 const ProxyPrefetchMode = LiteralKit(["strict", "flexible"]).pipe(
   $I.annoteSchema("ProxyPrefetchMode", {
-    description: "Allowed Next.js proxy prefetch modes.",
+    description: "Allowed Next.js proxy prefetch modes."
   })
-);
+)
 const WebVitalsMetric = LiteralKit(["CLS", "FCP", "INP", "LCP", "TTFB"]).pipe(
   $I.annoteSchema("WebVitalsMetric", {
-    description: "Web Vitals metric identifiers accepted by Next.js experimental config.",
+    description: "Web Vitals metric identifiers accepted by Next.js experimental config."
   })
-);
+)
 const TurbopackRuntimeStrategy = LiteralKit(["workerThreads", "childProcesses"]).pipe(
   $I.annoteSchema("TurbopackRuntimeStrategy", {
-    description: "Runtime strategies accepted by Next.js Turbopack configuration.",
+    description: "Runtime strategies accepted by Next.js Turbopack configuration."
   })
-);
+)
 const TurbopackModuleIds = LiteralKit(["named", "deterministic"]).pipe(
   $I.annoteSchema("TurbopackModuleIds", {
-    description: "Turbopack module id strategies accepted by Next.js experimental config.",
+    description: "Turbopack module id strategies accepted by Next.js experimental config."
   })
-);
+)
 const MdxType = LiteralKit(["gfm", "commonmark"]).pipe(
   $I.annoteSchema("MdxType", {
-    description: "MDX parser modes accepted by Next.js experimental config.",
+    description: "MDX parser modes accepted by Next.js experimental config."
   })
-);
+)
 const BrowserDebugLevel = LiteralKit(["error", "warn", "verbose"]).pipe(
   $I.annoteSchema("BrowserDebugLevel", {
-    description: "Browser debug log levels accepted by Next.js experimental config.",
+    description: "Browser debug log levels accepted by Next.js experimental config."
   })
-);
+)
 const ReportSystemEnvInlining = LiteralKit(["error", "warn"]).pipe(
   $I.annoteSchema("ReportSystemEnvInlining", {
-    description: "System environment inlining report levels accepted by Next.js experimental config.",
+    description: "System environment inlining report levels accepted by Next.js experimental config."
   })
-);
+)
 const SwcEnvMode = LiteralKit(["usage", "entry"]).pipe(
   $I.annoteSchema("SwcEnvMode", {
-    description: "SWC environment transform modes accepted by Next.js experimental config.",
+    description: "SWC environment transform modes accepted by Next.js experimental config."
   })
-);
+)
 
 const typedUnknown = <A>(name: string, description: string) =>
   S.declare<A>((value: unknown): value is A => P.isUnknown(value), {
     expected: "Unknown",
-    description,
+    description
   }).pipe(
     $I.annoteSchema(name, {
-      description,
+      description
     })
-  );
+  )
 
 const UrlImports = typedUnknown<NonNullable<ExperimentalConfigFromNext["urlImports"]>>(
   "UrlImports",
   "Webpack buildHttp value accepted by Next.js urlImports."
-);
+)
 
 const OnBeforeDeferredEntries = S.declare<NonNullable<ExperimentalConfigFromNext["onBeforeDeferredEntries"]>>(
   isFunctionValue,
   {
     expected: "Function",
-    description: "Async function called before processing deferred entries.",
+    description: "Async function called before processing deferred entries."
   }
 ).pipe(
   $I.annoteSchema("OnBeforeDeferredEntries", {
-    description: "Async function called before processing deferred entries.",
+    description: "Async function called before processing deferred entries."
   })
-);
+)
 
 class CacheLifeProfile extends S.Opaque<CacheLifeProfile, { readonly brand: unique symbol }>()(
   S.Struct({
     stale: S.optionalKey(S.Finite),
     revalidate: S.optionalKey(S.Finite),
-    expire: S.optionalKey(S.Finite),
+    expire: S.optionalKey(S.Finite)
   }).pipe(
     $I.annoteSchema("CacheLifeProfile", {
-      description: "Cache life timing profile for a named cache strategy.",
+      description: "Cache life timing profile for a named cache strategy."
     })
   )
 ) {}
 
-const CacheLife = S.Record(S.String, CacheLifeProfile);
+const CacheLife = S.Record(S.String, CacheLifeProfile)
 
 class PrefetchInliningOptions extends S.Opaque<PrefetchInliningOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     maxSize: S.optionalKey(S.Finite),
-    maxBundleSize: S.optionalKey(S.Finite),
+    maxBundleSize: S.optionalKey(S.Finite)
   }).pipe(
     $I.annoteSchema("PrefetchInliningOptions", {
-      description: "Prefetch inlining size limits.",
+      description: "Prefetch inlining size limits."
     })
   )
 ) {}
 
-const PrefetchInlining = S.Union([S.Boolean, PrefetchInliningOptions]);
+const PrefetchInlining = S.Union([S.Boolean, PrefetchInliningOptions])
 
 class StaleTimes extends S.Opaque<StaleTimes, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -123,14 +126,14 @@ class StaleTimes extends S.Opaque<StaleTimes, { readonly brand: unique symbol }>
           30,
           $I.annote("StaleTimesStaticMinimum", {
             title: "Static stale time minimum",
-            description: "The static stale time must be at least 30 seconds.",
+            description: "The static stale time must be at least 30 seconds."
           })
         )
       )
-    ),
+    )
   }).pipe(
     $I.annoteSchema("StaleTimes", {
-      description: "Stale time settings for dynamic and static routes.",
+      description: "Stale time settings for dynamic and static routes."
     })
   )
 ) {}
@@ -145,20 +148,20 @@ class SwcEnvOptions extends S.Opaque<SwcEnvOptions, { readonly brand: unique sym
     shippedProposals: S.optionalKey(S.Boolean),
     forceAllTransforms: S.optionalKey(S.Boolean),
     debug: S.optionalKey(S.Boolean),
-    loose: S.optionalKey(S.Boolean),
+    loose: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("SwcEnvOptions", {
-      description: "SWC environment transform options.",
+      description: "SWC environment transform options."
     })
   )
 ) {}
 
 class SriConfig extends S.Opaque<SriConfig, { readonly brand: unique symbol }>()(
   S.Struct({
-    algorithm: S.optionalKey(SubresourceIntegrityAlgorithm),
+    algorithm: S.optionalKey(SubresourceIntegrityAlgorithm)
   }).pipe(
     $I.annoteSchema("SriConfig", {
-      description: "Subresource integrity configuration.",
+      description: "Subresource integrity configuration."
     })
   )
 ) {}
@@ -170,10 +173,10 @@ class MdxRsConfig extends S.Opaque<MdxRsConfig, { readonly brand: unique symbol 
     jsxRuntime: S.optionalKey(S.String),
     jsxImportSource: S.optionalKey(S.String),
     providerImportSource: S.optionalKey(S.String),
-    mdxType: S.optionalKey(MdxType),
+    mdxType: S.optionalKey(MdxType)
   }).pipe(
     $I.annoteSchema("MdxRsConfig", {
-      description: "Rust MDX compiler configuration.",
+      description: "Rust MDX compiler configuration."
     })
   )
 ) {}
@@ -181,20 +184,20 @@ class MdxRsConfig extends S.Opaque<MdxRsConfig, { readonly brand: unique symbol 
 class ServerActions extends S.Opaque<ServerActions, { readonly brand: unique symbol }>()(
   S.Struct({
     bodySizeLimit: S.optionalKey(SizeLimit),
-    allowedOrigins: S.optionalKey(StringArray),
+    allowedOrigins: S.optionalKey(StringArray)
   }).pipe(
     $I.annoteSchema("ServerActions", {
-      description: "Server Actions configuration.",
+      description: "Server Actions configuration."
     })
   )
 ) {}
 
 class SlowModuleDetection extends S.Opaque<SlowModuleDetection, { readonly brand: unique symbol }>()(
   S.Struct({
-    buildTimeThresholdMs: S.Int.annotateKey({ description: "Build time threshold in milliseconds." }),
+    buildTimeThresholdMs: S.Int.annotateKey({ description: "Build time threshold in milliseconds." })
   }).pipe(
     $I.annoteSchema("SlowModuleDetection", {
-      description: "Slow module detection configuration.",
+      description: "Slow module detection configuration."
     })
   )
 ) {}
@@ -207,17 +210,17 @@ class BrowserDebugInfoInTerminalOptions extends S.Opaque<
     level: S.optionalKey(BrowserDebugLevel),
     depthLimit: S.optionalKey(S.Finite),
     edgeLimit: S.optionalKey(S.Finite),
-    showSourceLocation: S.optionalKey(S.Boolean),
+    showSourceLocation: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("BrowserDebugInfoInTerminalOptions", {
-      description: "Browser debug output controls for terminal rendering.",
+      description: "Browser debug output controls for terminal rendering."
     })
   )
 ) {}
 
-const BrowserDebugInfoInTerminal = S.Union([S.Boolean, BrowserDebugLevel, BrowserDebugInfoInTerminalOptions]);
+const BrowserDebugInfoInTerminal = S.Union([S.Boolean, BrowserDebugLevel, BrowserDebugInfoInTerminalOptions])
 
-const SwcPlugins = S.Tuple([S.String, UnknownRecord]).pipe(S.mutable, S.Array, S.mutable);
+const SwcPlugins = S.Tuple([S.String, UnknownRecord]).pipe(S.mutable, S.Array, S.mutable)
 
 /**
  * **Example** (Creating ExperimentalConfig with options)
@@ -286,7 +289,7 @@ export class ExperimentalConfig extends S.Opaque<ExperimentalConfig, { readonly 
           0,
           $I.annote("ProxyTimeoutMinimum", {
             title: "Proxy timeout minimum",
-            description: "Proxy timeout must be greater than or equal to zero.",
+            description: "Proxy timeout must be greater than or equal to zero."
           })
         )
       )
@@ -313,7 +316,7 @@ export class ExperimentalConfig extends S.Opaque<ExperimentalConfig, { readonly 
     webVitalsAttribution: S.optionalKey(WebVitalsMetric.pipe(S.Array, S.mutable)),
     useTypeScriptCli: S.optionalKey(
       S.Boolean.annotateKey({
-        description: "Run TypeScript checks through the compiler CLI instead of the classic JS API.",
+        description: "Run TypeScript checks through the compiler CLI instead of the classic JS API."
       })
     ),
     optimizePackageImports: S.optionalKey(StringArray),
@@ -382,7 +385,7 @@ export class ExperimentalConfig extends S.Opaque<ExperimentalConfig, { readonly 
           0,
           $I.annote("UseCacheTimeoutPositive", {
             title: "Use cache timeout positive",
-            description: "useCacheTimeout must be greater than zero.",
+            description: "useCacheTimeout must be greater than zero."
           })
         )
       )
@@ -401,10 +404,10 @@ export class ExperimentalConfig extends S.Opaque<ExperimentalConfig, { readonly 
     supportsImmutableAssets: S.optionalKey(S.Boolean),
     deferredEntries: S.optionalKey(StringArray),
     onBeforeDeferredEntries: S.optionalKey(OnBeforeDeferredEntries),
-    reportSystemEnvInlining: S.optionalKey(ReportSystemEnvInlining),
+    reportSystemEnvInlining: S.optionalKey(ReportSystemEnvInlining)
   }).pipe(
     $I.annoteSchema("ExperimentalConfig", {
-      description: "Public experimental configuration accepted by Next.js.",
+      description: "Public experimental configuration accepted by Next.js."
     })
   )
 ) {}

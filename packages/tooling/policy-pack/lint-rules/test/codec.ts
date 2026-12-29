@@ -1,15 +1,15 @@
-import * as Effect from "effect/Effect";
-import { dual, flow } from "effect/Function";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as Effect from "effect/Effect"
+import { dual, flow } from "effect/Function"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
 /** Encode an arbitrary config object to a JSON string (for the throwaway lint config file). */
 export const encodeConfig: (input: unknown) => string = flow(
   S.encodeUnknownResult(S.fromJsonString(S.Unknown)),
   Result.getOrThrow
-);
+)
 
 /**
  * Reports malformed subprocess JSON without converting it into an empty lint report.
@@ -29,7 +29,7 @@ export class JsonReportError extends S.TaggedError<JsonReportError, { readonly b
   "JsonReportError",
   {
     stdout: S.String,
-    cause: S.Defect({ includeStack: true }),
+    cause: S.Defect({ includeStack: true })
   }
 ) {}
 
@@ -54,16 +54,16 @@ export class JsonReportError extends S.TaggedError<JsonReportError, { readonly b
 export const jsonReportParser: {
   <Report extends S.Top>(
     report: Report
-  ): (stdout: string) => Effect.Effect<Report["Type"], JsonReportError, Report["DecodingServices"]>;
+  ): (stdout: string) => Effect.Effect<Report["Type"], JsonReportError, Report["DecodingServices"]>
   <Report extends S.Top>(
     stdout: string,
     report: Report
-  ): Effect.Effect<Report["Type"], JsonReportError, Report["DecodingServices"]>;
+  ): Effect.Effect<Report["Type"], JsonReportError, Report["DecodingServices"]>
 } = dual(2, <Report extends S.Top>(stdout: string, report: Report) =>
   S.decodeEffect(S.fromJsonString(report))(stdout).pipe(
     Effect.mapError((cause) => JsonReportError.make({ stdout: Str.takeLeft(stdout, 4096), cause }))
   )
-);
+)
 
 /**
  * Retains the diagnostics of an abnormal native linter termination.
@@ -91,11 +91,11 @@ export class LinterProcessError extends S.TaggedError<LinterProcessError, { read
     stderr: S.String,
     signal: S.Option(S.Union([S.String, S.Int])),
     timedOut: S.Boolean,
-    outputTruncated: S.Boolean,
+    outputTruncated: S.Boolean
   }
 ) {}
 
-const isLintExit = S.is(S.Literals([0, 1]));
+const isLintExit = S.is(S.Literals([0, 1]))
 
 /**
  * Accept normal lint outcomes (zero or one) and preserve abnormal process diagnostics.
@@ -114,7 +114,7 @@ const isLintExit = S.is(S.Literals([0, 1]));
  * @since 0.0.0
  */
 export const validateLinterProcess = (result: Bun.SyncSubprocess<"pipe", "pipe">) => {
-  const signal = O.map(O.fromNullishOr(result.signalCode), String);
+  const signal = O.map(O.fromNullishOr(result.signalCode), String)
   return isLintExit(result.exitCode) &&
     O.isNone(signal) &&
     result.exitedDueToTimeout !== true &&
@@ -127,7 +127,7 @@ export const validateLinterProcess = (result: Bun.SyncSubprocess<"pipe", "pipe">
           stderr: Str.takeLeft(result.stderr.toString(), 4096),
           signal,
           timedOut: result.exitedDueToTimeout === true,
-          outputTruncated: result.exitedDueToMaxBuffer === true,
+          outputTruncated: result.exitedDueToMaxBuffer === true
         })
-      );
-};
+      )
+}

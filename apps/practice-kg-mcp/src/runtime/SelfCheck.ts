@@ -6,22 +6,24 @@
  * @since 0.0.0
  */
 
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as S from "effect/Schema"
+
+import type { PracticeKgHostError } from "@beep/law-practice-server/PracticeKgHost"
 import {
-  makePracticeKgSelfCheckRefusal,
   PracticeKgSelfCheckRefusal,
   PracticeKgSelfCheckReport,
-  runPracticeKgSelfCheck,
-} from "@beep/law-practice-server/PracticeKgHost";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as S from "effect/Schema";
-import { SelfCheckFailure } from "../PracticeKgMcp.errors.ts";
-import { PRACTICE_KG_EXTENSION_VERSION } from "../Version.ts";
-import type { PracticeKgHostError } from "@beep/law-practice-server/PracticeKgHost";
+  makePracticeKgSelfCheckRefusal,
+  runPracticeKgSelfCheck
+} from "@beep/law-practice-server/PracticeKgHost"
 
-const encodeReport = S.encodeEffect(S.fromJsonString(PracticeKgSelfCheckReport));
-const encodeRefusal = S.encodeEffect(S.fromJsonString(PracticeKgSelfCheckRefusal));
+import { SelfCheckFailure } from "../PracticeKgMcp.errors.ts"
+import { PRACTICE_KG_EXTENSION_VERSION } from "../Version.ts"
+
+const encodeReport = S.encodeEffect(S.fromJsonString(PracticeKgSelfCheckReport))
+const encodeRefusal = S.encodeEffect(S.fromJsonString(PracticeKgSelfCheckRefusal))
 
 const refuse = (error: PracticeKgHostError) =>
   error.pipe(
@@ -30,7 +32,7 @@ const refuse = (error: PracticeKgHostError) =>
     Effect.orDie,
     Effect.flatMap(Console.log),
     Effect.andThen(SelfCheckFailure.make({ cause: error, message: error.message }))
-  );
+  )
 
 /**
  * Run the shared bundle self-check, reporting this extension's version.
@@ -57,8 +59,8 @@ export const runPracticeKgMcpSelfCheck = Effect.fn("PracticeKgSelfCheck.runMcp")
   bundleDir: string,
   corpusRoot?: string | undefined
 ) {
-  return yield* runPracticeKgSelfCheck({ extensionVersion: PRACTICE_KG_EXTENSION_VERSION, bundleDir, corpusRoot });
-});
+  return yield* runPracticeKgSelfCheck({ extensionVersion: PRACTICE_KG_EXTENSION_VERSION, bundleDir, corpusRoot })
+})
 
 /**
  * Print a self-check outcome as exactly one JSON line on stdout.
@@ -90,4 +92,4 @@ export const printPracticeKgSelfCheck = <R>(
     Effect.flatMap(flow(encodeReport, Effect.orDie)),
     Effect.matchEffect({ onFailure: refuse, onSuccess: Console.log }),
     Effect.withSpan("PracticeKgSelfCheck.print")
-  );
+  )

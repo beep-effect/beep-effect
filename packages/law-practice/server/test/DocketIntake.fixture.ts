@@ -1,73 +1,75 @@
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Ref from "effect/Ref"
+
 /**
  * Shared scaffolding of the docket intake journal and undo proofs: an
  * in-memory file system that looks like Linux to the file store, and an
  * in-memory mailbox and calendar behind the `M365` service. Every id,
  * category and timestamp is synthetic.
  */
-import { DocketFileStoreOptions, makeDocketFileStoreLayer } from "@beep/law-practice-server/DocketIntake";
-import { GraphEvent, GraphMessage, M365Error } from "@beep/m365";
-import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Ref from "effect/Ref";
-import { makeM365Stub } from "./ServerAdapters.fixture.ts";
+import { DocketFileStoreOptions, makeDocketFileStoreLayer } from "@beep/law-practice-server/DocketIntake"
+import { GraphEvent, GraphMessage, M365Error } from "@beep/m365"
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
-export const DIRECTORY = "/fixture/state/docket-intake";
-export const MAILBOX = "docket@fixture.invalid";
+import { makeM365Stub } from "./ServerAdapters.fixture.ts"
 
-const PID_THE_STORE_NAMES_TEMP_FILES_AFTER = "4242";
+export const DIRECTORY = "/fixture/state/docket-intake"
+export const MAILBOX = "docket@fixture.invalid"
+
+const PID_THE_STORE_NAMES_TEMP_FILES_AFTER = "4242"
 
 // fallow-ignore-next-line code-duplication -- test-only Linux-shaped memory file system; the app test support has the same layer and neither may import the other's test files. Owner: @beep/law-practice-server. Exit: import it from @beep/test-runner once it ships a memory FileSystem layer.
 const LinuxFileSystemLayer = Layer.effect(
   FileSystem.FileSystem,
   Effect.gen(function* () {
-    const memory = yield* MemoryFileSystem.make;
-    yield* memory.makeDirectory("/proc", { recursive: true });
-    yield* memory.symlink(PID_THE_STORE_NAMES_TEMP_FILES_AFTER, "/proc/self");
-    return memory;
+    const memory = yield* MemoryFileSystem.make
+    yield* memory.makeDirectory("/proc", { recursive: true })
+    yield* memory.symlink(PID_THE_STORE_NAMES_TEMP_FILES_AFTER, "/proc/self")
+    return memory
   }).pipe(Effect.orDie)
-);
+)
 
-const LinuxMemoryFilesAndPosixPathsLayer = Layer.merge(LinuxFileSystemLayer, Path.layer);
+const LinuxMemoryFilesAndPosixPathsLayer = Layer.merge(LinuxFileSystemLayer, Path.layer)
 
 /** The file store of the fixture directory over the in-memory file system. */
 export const StoreLayer = makeDocketFileStoreLayer(DocketFileStoreOptions.make({ directory: DIRECTORY })).pipe(
   Layer.provideMerge(LinuxMemoryFilesAndPosixPathsLayer)
-);
+)
 
 type FakeGraphShape = {
-  readonly calls: Ref.Ref<ReadonlyArray<string>>;
-  readonly events: Ref.Ref<HashMap.HashMap<string, GraphEvent>>;
-  readonly failingFromNowOnByVerb: Ref.Ref<HashMap.HashMap<string, M365Error>>;
-  readonly messages: Ref.Ref<HashMap.HashMap<string, GraphMessage>>;
-  readonly staleCategoryWritesLeft: Ref.Ref<number>;
-};
+  readonly calls: Ref.Ref<ReadonlyArray<string>>
+  readonly events: Ref.Ref<HashMap.HashMap<string, GraphEvent>>
+  readonly failingFromNowOnByVerb: Ref.Ref<HashMap.HashMap<string, M365Error>>
+  readonly messages: Ref.Ref<HashMap.HashMap<string, GraphMessage>>
+  readonly staleCategoryWritesLeft: Ref.Ref<number>
+}
 
 export class FakeGraph extends Context.Service<FakeGraph, FakeGraphShape>()(
   "@beep/law-practice-server/test/DocketIntake.fixture/FakeGraph"
 ) {}
 
-const notFound = M365Error.fromReason("response status", { status: 404 });
-export const throttled = M365Error.fromReason("throttled", { status: 429 });
-const preconditionFailed = M365Error.fromReason("response status", { status: 412 });
+const notFound = M365Error.fromReason("response status", { status: 404 })
+export const throttled = M365Error.fromReason("throttled", { status: 429 })
+const preconditionFailed = M365Error.fromReason("response status", { status: 412 })
 
-type Categorised = { readonly categories: ReadonlyArray<string>; readonly id: string; readonly changeKey?: string };
+type Categorised = { readonly categories: ReadonlyArray<string>; readonly id: string; readonly changeKey?: string }
 
 export const event = (input: Categorised) =>
-  GraphEvent.make({ categories: O.some(input.categories), changeKey: O.some(input.changeKey ?? "ck-1"), id: input.id });
+  GraphEvent.make({ categories: O.some(input.categories), changeKey: O.some(input.changeKey ?? "ck-1"), id: input.id })
 
 export const mailMessage = (input: Categorised & { readonly changeKey?: string }) =>
   GraphMessage.make({
     categories: O.some(input.categories),
     changeKey: O.some(input.changeKey ?? "ck-1"),
-    id: input.id,
-  });
+    id: input.id
+  })
 
 const FakeGraphStateLayer = Layer.effect(
   FakeGraph,
@@ -77,66 +79,66 @@ const FakeGraphStateLayer = Layer.effect(
       events: yield* Ref.make(HashMap.empty<string, GraphEvent>()),
       failingFromNowOnByVerb: yield* Ref.make(HashMap.empty<string, M365Error>()),
       messages: yield* Ref.make(HashMap.empty<string, GraphMessage>()),
-      staleCategoryWritesLeft: yield* Ref.make(0),
-    });
+      staleCategoryWritesLeft: yield* Ref.make(0)
+    })
   })
-);
+)
 
 /** An `M365` service over the fake mailbox and calendar; the fake is exposed for assertions. */
 export const FakeGraphLayer = Layer.unwrap(
   Effect.gen(function* () {
-    const fake = yield* FakeGraph;
+    const fake = yield* FakeGraph
     const call = Effect.fnUntraced(function* (verb: string, id: string) {
-      yield* Ref.update(fake.calls, A.append(`${verb} ${id}`));
-      const got = yield* Ref.get(fake.failingFromNowOnByVerb);
-      const failure = HashMap.get(got, verb);
+      yield* Ref.update(fake.calls, A.append(`${verb} ${id}`))
+      const got = yield* Ref.get(fake.failingFromNowOnByVerb)
+      const failure = HashMap.get(got, verb)
       if (O.isSome(failure)) {
-        return yield* failure.value;
+        return yield* failure.value
       }
-    });
-    const found = <A>(item: O.Option<A>) => Effect.fromOption(item).pipe(Effect.mapError(() => notFound));
+    })
+    const found = <A>(item: O.Option<A>) => Effect.fromOption(item).pipe(Effect.mapError(() => notFound))
 
     return makeM365Stub({
       deleteEvent: Effect.fnUntraced(function* (request) {
-        yield* call("deleteEvent", request.eventId);
-        const got1 = yield* Ref.get(fake.events);
-        const current = yield* found(HashMap.get(got1, request.eventId));
-        const expected = request.changeKey;
+        yield* call("deleteEvent", request.eventId)
+        const got1 = yield* Ref.get(fake.events)
+        const current = yield* found(HashMap.get(got1, request.eventId))
+        const expected = request.changeKey
         if (O.isSome(expected) && !O.exists(current.changeKey, (key) => key === expected.value)) {
-          return yield* preconditionFailed;
+          return yield* preconditionFailed
         }
-        yield* Ref.update(fake.events, HashMap.remove(request.eventId));
+        yield* Ref.update(fake.events, HashMap.remove(request.eventId))
       }),
       getEvent: Effect.fnUntraced(function* (request) {
-        yield* call("getEvent", request.eventId);
-        const got2 = yield* Ref.get(fake.events);
-        return yield* found(HashMap.get(got2, request.eventId));
+        yield* call("getEvent", request.eventId)
+        const got2 = yield* Ref.get(fake.events)
+        return yield* found(HashMap.get(got2, request.eventId))
       }),
       getMessage: Effect.fnUntraced(function* (request) {
-        yield* call("getMessage", request.messageId);
-        const got3 = yield* Ref.get(fake.messages);
-        return yield* found(HashMap.get(got3, request.messageId));
+        yield* call("getMessage", request.messageId)
+        const got3 = yield* Ref.get(fake.messages)
+        return yield* found(HashMap.get(got3, request.messageId))
       }),
       updateMessageCategories: Effect.fnUntraced(function* (request) {
-        yield* call("updateMessageCategories", request.messageId);
-        const got4 = yield* Ref.get(fake.messages);
-        const current = yield* found(HashMap.get(got4, request.messageId));
-        const stale = yield* Ref.getAndUpdate(fake.staleCategoryWritesLeft, (count) => count - 1);
+        yield* call("updateMessageCategories", request.messageId)
+        const got4 = yield* Ref.get(fake.messages)
+        const current = yield* found(HashMap.get(got4, request.messageId))
+        const stale = yield* Ref.getAndUpdate(fake.staleCategoryWritesLeft, (count) => count - 1)
         if (stale > 0) {
           const changedBySomeoneElseInBetween = mailMessage({
             categories: O.getOrElse(current.categories, A.empty),
             changeKey: "ck-2",
-            id: request.messageId,
-          });
-          yield* Ref.update(fake.messages, HashMap.set(request.messageId, changedBySomeoneElseInBetween));
-          return yield* preconditionFailed;
+            id: request.messageId
+          })
+          yield* Ref.update(fake.messages, HashMap.set(request.messageId, changedBySomeoneElseInBetween))
+          return yield* preconditionFailed
         }
         yield* Ref.update(
           fake.messages,
           HashMap.set(request.messageId, mailMessage({ categories: request.categories, id: request.messageId }))
-        );
-        return GraphMessage.make({ id: request.messageId });
-      }),
-    });
+        )
+        return GraphMessage.make({ id: request.messageId })
+      })
+    })
   })
-).pipe(Layer.provideMerge(FakeGraphStateLayer));
+).pipe(Layer.provideMerge(FakeGraphStateLayer))

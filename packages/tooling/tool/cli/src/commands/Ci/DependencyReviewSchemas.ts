@@ -1,3 +1,6 @@
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 /**
  * Schemas for the manifest-aware dependency review: the GitHub dependency-graph
  * compare response, the declared fixture-path policy, the review thresholds and
@@ -6,12 +9,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $RepoCliId.create("commands/Ci/DependencyReviewSchemas");
+const $I = $RepoCliId.create("commands/Ci/DependencyReviewSchemas")
 
 /**
  * Whether a compare row adds or removes a dependency at the head revision.
@@ -29,7 +30,7 @@ const $I = $RepoCliId.create("commands/Ci/DependencyReviewSchemas");
  */
 export const DependencyChangeType = LiteralKit(["added", "removed"]).pipe(
   $I.annoteSchema("DependencyChangeType", { description: "Dependency-graph compare change type." })
-);
+)
 
 /**
  * Change type carried by one compare row.
@@ -37,7 +38,7 @@ export const DependencyChangeType = LiteralKit(["added", "removed"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type DependencyChangeType = typeof DependencyChangeType.Type;
+export type DependencyChangeType = typeof DependencyChangeType.Type
 
 /**
  * Dependency scope GitHub assigns to a compare row.
@@ -60,7 +61,7 @@ export type DependencyChangeType = typeof DependencyChangeType.Type;
  */
 export const DependencyScope = LiteralKit(["unknown", "runtime", "development"]).pipe(
   $I.annoteSchema("DependencyScope", { description: "Dependency-graph compare dependency scope." })
-);
+)
 
 /**
  * Scope carried by one compare row.
@@ -68,7 +69,7 @@ export const DependencyScope = LiteralKit(["unknown", "runtime", "development"])
  * @category models
  * @since 0.0.0
  */
-export type DependencyScope = typeof DependencyScope.Type;
+export type DependencyScope = typeof DependencyScope.Type
 
 /**
  * **Example** (Recognize a high advisory)
@@ -84,13 +85,13 @@ export type DependencyScope = typeof DependencyScope.Type;
  */
 export const AdvisorySeverity = LiteralKit(["critical", "high", "moderate", "low"]).pipe(
   $I.annoteSchema("AdvisorySeverity", { description: "GitHub advisory severity, most severe first." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type AdvisorySeverity = typeof AdvisorySeverity.Type;
+export type AdvisorySeverity = typeof AdvisorySeverity.Type
 
 /**
  * **Details**
@@ -120,7 +121,7 @@ export class DependencyVulnerability extends S.Opaque<DependencyVulnerability, {
     severity: AdvisorySeverity.pipe(S.withDecodingDefaultKey(Effect.succeed<AdvisorySeverity>("low"))),
     advisory_ghsa_id: S.String,
     advisory_summary: S.String,
-    advisory_url: S.String,
+    advisory_url: S.String
   }).pipe($I.annoteSchema("DependencyVulnerability", { description: "One advisory attached to a compare row." }))
 ) {}
 
@@ -170,7 +171,7 @@ export class DependencyChange extends S.Opaque<DependencyChange, { readonly bran
     scope: S.optionalKey(DependencyScope),
     vulnerabilities: S.Array(DependencyVulnerability).pipe(
       S.withDecodingDefaultKey(Effect.succeed<ReadonlyArray<typeof DependencyVulnerability.Encoded>>([]))
-    ),
+    )
   }).pipe($I.annoteSchema("DependencyChange", { description: "One dependency-graph compare row." }))
 ) {}
 
@@ -199,13 +200,13 @@ export class DependencyChange extends S.Opaque<DependencyChange, { readonly bran
 export const DependencyGraphComparePage = DependencyChange.pipe(
   S.Array,
   $I.annoteSchema("DependencyGraphComparePage", { description: "One page of dependency-graph compare rows." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DependencyGraphComparePage = typeof DependencyGraphComparePage.Type;
+export type DependencyGraphComparePage = typeof DependencyGraphComparePage.Type
 
 /**
  * Several compare pages, one array of rows per page, as recorded fixtures store
@@ -226,15 +227,15 @@ export type DependencyGraphComparePage = typeof DependencyGraphComparePage.Type;
 export const DependencyGraphComparePages = DependencyGraphComparePage.pipe(
   S.Array,
   $I.annoteSchema("DependencyGraphComparePages", {
-    description: "Paginated dependency-graph compare rows, one array per page.",
+    description: "Paginated dependency-graph compare rows, one array per page."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DependencyGraphComparePages = typeof DependencyGraphComparePages.Type;
+export type DependencyGraphComparePages = typeof DependencyGraphComparePages.Type
 
 /**
  * A repository-relative manifest path pattern made of literal segments and
@@ -261,13 +262,13 @@ export type DependencyGraphComparePages = typeof DependencyGraphComparePages.Typ
  */
 export const FixturePathPattern = S.String.check(
   S.isPattern(/^(?:\*\*|[A-Za-z0-9._-]+)(?:\/(?:\*\*|[A-Za-z0-9._-]+))*$/u, {
-    message: "a fixture path pattern is '/'-separated literal segments or '**'",
+    message: "a fixture path pattern is '/'-separated literal segments or '**'"
   })
 ).pipe(
   $I.annoteSchema("FixturePathPattern", {
-    description: "Manifest path pattern of literal segments and '**' wildcards.",
+    description: "Manifest path pattern of literal segments and '**' wildcards."
   })
-);
+)
 
 /**
  * **Example** (Declare a fixture root)
@@ -285,7 +286,7 @@ export const FixturePathPattern = S.String.check(
 export class FixturePathRule extends S.Opaque<FixturePathRule, { readonly brand: unique symbol }>()(
   S.Struct({
     pattern: FixturePathPattern,
-    reason: S.NonEmptyString,
+    reason: S.NonEmptyString
   }).pipe($I.annoteSchema("FixturePathRule", { description: "One declared synthetic-fixture manifest root." }))
 ) {}
 
@@ -308,10 +309,10 @@ export class FixturePathRule extends S.Opaque<FixturePathRule, { readonly brand:
  */
 export class FixturePathPolicy extends S.Opaque<FixturePathPolicy, { readonly brand: unique symbol }>()(
   S.Struct({
-    rules: S.NonEmptyArray(FixturePathRule),
+    rules: S.NonEmptyArray(FixturePathRule)
   }).pipe(
     $I.annoteSchema("FixturePathPolicy", {
-      description: "Declared manifest roots excluded from dependency review as synthetic fixtures.",
+      description: "Declared manifest roots excluded from dependency review as synthetic fixtures."
     })
   )
 ) {}
@@ -342,10 +343,10 @@ export const dependencyReviewFixturePolicy = FixturePathPolicy.make({
   rules: [
     FixturePathRule.make({
       pattern: "**/test/**/fixtures/**",
-      reason: "Test fixture trees hold captured or synthetic manifests that tests read as data; nothing installs them.",
-    }),
-  ],
-});
+      reason: "Test fixture trees hold captured or synthetic manifests that tests read as data; nothing installs them."
+    })
+  ]
+})
 
 /**
  * **Example** (Recognize a denied license)
@@ -361,13 +362,13 @@ export const dependencyReviewFixturePolicy = FixturePathPolicy.make({
  */
 export const DeniedLicense = LiteralKit(["AGPL-3.0", "GPL-3.0"]).pipe(
   $I.annoteSchema("DeniedLicense", { description: "SPDX license whose addition fails dependency review." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DeniedLicense = typeof DeniedLicense.Type;
+export type DeniedLicense = typeof DeniedLicense.Type
 
 /**
  * Severity, scope and license thresholds a reviewed row is held to.
@@ -395,10 +396,10 @@ export class DependencyReviewThresholds extends S.Opaque<
   S.Struct({
     failOnSeverity: AdvisorySeverity,
     failOnScopes: S.NonEmptyArray(DependencyScope),
-    denyLicenses: S.NonEmptyArray(DeniedLicense),
+    denyLicenses: S.NonEmptyArray(DeniedLicense)
   }).pipe(
     $I.annoteSchema("DependencyReviewThresholds", {
-      description: "Severity, scope and license thresholds for dependency review.",
+      description: "Severity, scope and license thresholds for dependency review."
     })
   )
 ) {}
@@ -422,8 +423,8 @@ export class DependencyReviewThresholds extends S.Opaque<
 export const dependencyReviewThresholds = DependencyReviewThresholds.make({
   failOnSeverity: "high",
   failOnScopes: ["runtime"],
-  denyLicenses: ["AGPL-3.0", "GPL-3.0"],
-});
+  denyLicenses: ["AGPL-3.0", "GPL-3.0"]
+})
 
 /**
  * **Example** (Pair the repository policy with the repository thresholds)
@@ -448,10 +449,10 @@ export const dependencyReviewThresholds = DependencyReviewThresholds.make({
 export class DependencyReviewSettings extends S.Opaque<DependencyReviewSettings, { readonly brand: unique symbol }>()(
   S.Struct({
     policy: FixturePathPolicy,
-    thresholds: DependencyReviewThresholds,
+    thresholds: DependencyReviewThresholds
   }).pipe(
     $I.annoteSchema("DependencyReviewSettings", {
-      description: "Fixture policy and thresholds for one dependency review.",
+      description: "Fixture policy and thresholds for one dependency review."
     })
   )
 ) {}
@@ -473,8 +474,8 @@ export class DependencyReviewSettings extends S.Opaque<DependencyReviewSettings,
  */
 export const dependencyReviewSettings = DependencyReviewSettings.make({
   policy: dependencyReviewFixturePolicy,
-  thresholds: dependencyReviewThresholds,
-});
+  thresholds: dependencyReviewThresholds
+})
 
 /**
  * **Example** (Reject an abbreviated SHA)
@@ -491,7 +492,7 @@ export const dependencyReviewSettings = DependencyReviewSettings.make({
  */
 export const CommitSha = S.String.check(
   S.isPattern(/^[0-9a-f]{40}$/u, { message: "expected a full 40-character lowercase commit SHA" })
-).pipe($I.annoteSchema("CommitSha", { description: "Full 40-character lowercase commit SHA." }));
+).pipe($I.annoteSchema("CommitSha", { description: "Full 40-character lowercase commit SHA." }))
 
 /**
  * **Example** (Build a request)
@@ -512,7 +513,7 @@ export const CommitSha = S.String.check(
 export class DependencyReviewRequest extends S.Opaque<DependencyReviewRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     base: CommitSha,
-    head: CommitSha,
+    head: CommitSha
   }).pipe($I.annoteSchema("DependencyReviewRequest", { description: "Pull request base and head commits." }))
 ) {}
 
@@ -520,8 +521,8 @@ const findingTarget = {
   manifest: S.String,
   ecosystem: S.String,
   name: S.String,
-  version: S.String,
-};
+  version: S.String
+}
 
 /**
  * **Details**
@@ -553,14 +554,14 @@ const findingTarget = {
 export const DependencyReviewFinding = S.TaggedUnion({
   vulnerability: { ...findingTarget, advisories: S.NonEmptyArray(DependencyVulnerability) },
   "denied-license": { ...findingTarget, license: S.String },
-  "unresolved-license": { ...findingTarget, license: S.String },
-}).pipe($I.annoteSchema("DependencyReviewFinding", { description: "One reason a dependency review fails." }));
+  "unresolved-license": { ...findingTarget, license: S.String }
+}).pipe($I.annoteSchema("DependencyReviewFinding", { description: "One reason a dependency review fails." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DependencyReviewFinding = typeof DependencyReviewFinding.Type;
+export type DependencyReviewFinding = typeof DependencyReviewFinding.Type
 
 /**
  * Why a review could not reach a pass or fail decision.
@@ -582,12 +583,12 @@ export const DependencyReviewUnknownReason = LiteralKit([
   "rate-limited",
   "request-failed",
   "malformed-response",
-  "page-limit-exceeded",
+  "page-limit-exceeded"
 ]).pipe(
   $I.annoteSchema("DependencyReviewUnknownReason", {
-    description: "Why a dependency review could not decide pass or fail.",
+    description: "Why a dependency review could not decide pass or fail."
   })
-);
+)
 
 /**
  * One unknown-verdict reason.
@@ -595,7 +596,7 @@ export const DependencyReviewUnknownReason = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type DependencyReviewUnknownReason = typeof DependencyReviewUnknownReason.Type;
+export type DependencyReviewUnknownReason = typeof DependencyReviewUnknownReason.Type
 
 /**
  * A GitHub read the review depends on failed, so its state is unknown.
@@ -619,10 +620,10 @@ export class DependencyReviewUnavailableError extends S.TaggedError<
   "DependencyReviewUnavailableError",
   {
     reason: DependencyReviewUnknownReason,
-    detail: S.String,
+    detail: S.String
   },
   $I.annoteError<DependencyReviewUnavailableError>("DependencyReviewUnavailableError", {
-    description: "A GitHub read needed by dependency review failed; the review state is unknown.",
+    description: "A GitHub read needed by dependency review failed; the review state is unknown."
   })
 ) {}
 
@@ -653,10 +654,10 @@ export class DependencyReviewCounts extends S.Opaque<DependencyReviewCounts, { r
     excludedRows: S.Int,
     excludedManifests: S.Array(S.String),
     reviewedRows: S.Int,
-    unlicensedRows: S.Int,
+    unlicensedRows: S.Int
   }).pipe(
     $I.annoteSchema("DependencyReviewCounts", {
-      description: "Compare rows seen, excluded as fixtures, reviewed, and added without a license.",
+      description: "Compare rows seen, excluded as fixtures, reviewed, and added without a license."
     })
   )
 ) {}
@@ -684,11 +685,11 @@ export class DependencyReviewCounts extends S.Opaque<DependencyReviewCounts, { r
 export const DependencyReviewVerdict = S.TaggedUnion({
   pass: { counts: DependencyReviewCounts },
   fail: { counts: DependencyReviewCounts, findings: S.NonEmptyArray(DependencyReviewFinding) },
-  unknown: { reason: DependencyReviewUnknownReason, detail: S.String },
-}).pipe($I.annoteSchema("DependencyReviewVerdict", { description: "Outcome of one dependency review." }));
+  unknown: { reason: DependencyReviewUnknownReason, detail: S.String }
+}).pipe($I.annoteSchema("DependencyReviewVerdict", { description: "Outcome of one dependency review." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DependencyReviewVerdict = typeof DependencyReviewVerdict.Type;
+export type DependencyReviewVerdict = typeof DependencyReviewVerdict.Type

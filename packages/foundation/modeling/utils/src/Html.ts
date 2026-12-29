@@ -4,8 +4,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { flow } from "effect/Function";
-import * as Str from "effect/String";
+import { flow } from "effect/Function"
+import * as Str from "effect/String"
 
 /**
  * Escapes the HTML-sensitive characters in `text`.
@@ -33,4 +33,4 @@ export const escapeHtml = flow(
   Str.replaceAll(">", "&gt;"),
   Str.replaceAll('"', "&quot;"),
   Str.replaceAll("'", "&#39;")
-);
+)

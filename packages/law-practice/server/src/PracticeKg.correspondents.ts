@@ -7,9 +7,24 @@
  * @since 0.0.0
  */
 
-import { DuckDb } from "@beep/duckdb";
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { DuckDb } from "@beep/duckdb"
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
+import type { PracticeKgCorrespondentLookupRequest } from "@beep/law-practice-use-cases/server"
 import {
   PracticeKgContactLinkSource,
   PracticeKgCorrespondentAddressError,
@@ -19,33 +34,20 @@ import {
   PracticeKgCorrespondentLink,
   PracticeKgCorrespondentLookupResult,
   PracticeKgMatterLookupError,
-  resolvePracticeKgCorrespondent,
-} from "@beep/law-practice-use-cases/server";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { sqlStringLiteral } from "./internal/Sql.ts";
-import { PracticeKgContact } from "./PracticeKg.contacts.ts";
-import { PracticeKgProjectionError } from "./PracticeKg.errors.ts";
-import { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts";
-import { GraphTextSourceSpec } from "./PracticeKg.fts.ts";
-import { PracticeKgBundle } from "./PracticeKg.host.ts";
-import { practiceKgClientFilter, practiceKgFamilyKeyFilter } from "./PracticeKg.wall.ts";
-import type { PracticeKgCorrespondentLookupRequest } from "@beep/law-practice-use-cases/server";
-import type { PracticeKgReadScope } from "./PracticeKg.wall.ts";
+  resolvePracticeKgCorrespondent
+} from "@beep/law-practice-use-cases/server"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.correspondents");
+import { PracticeKgContact } from "./PracticeKg.contacts.ts"
+import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
+import { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts"
+import { GraphTextSourceSpec } from "./PracticeKg.fts.ts"
+import { PracticeKgBundle } from "./PracticeKg.host.ts"
+import type { PracticeKgReadScope } from "./PracticeKg.wall.ts"
+import { practiceKgClientFilter, practiceKgFamilyKeyFilter } from "./PracticeKg.wall.ts"
+import { sqlStringLiteral } from "./internal/Sql.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.correspondents")
 
 /**
  * **Example** (Decode a participant role)
@@ -62,7 +64,7 @@ const $I = $LawPracticeServerId.create("PracticeKg.correspondents");
  */
 export const PracticeKgEmailParticipantRole = LiteralKit(["from", "to", "cc"]).pipe(
   $I.annoteSchema("PracticeKgEmailParticipantRole", { description: "Email header an address appeared in." })
-);
+)
 
 /**
  * **Example** (Type a participant role)
@@ -77,7 +79,7 @@ export const PracticeKgEmailParticipantRole = LiteralKit(["from", "to", "cc"]).p
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgEmailParticipantRole = typeof PracticeKgEmailParticipantRole.Type;
+export type PracticeKgEmailParticipantRole = typeof PracticeKgEmailParticipantRole.Type
 
 /**
  * One address in one header of one email document.
@@ -101,7 +103,7 @@ export class PracticeKgEmailParticipant extends S.Opaque<
   S.Struct({
     address: S.NonEmptyString,
     name: S.NullOr(S.String),
-    role: PracticeKgEmailParticipantRole,
+    role: PracticeKgEmailParticipantRole
   }).pipe(
     $I.annoteSchema("PracticeKgEmailParticipant", { description: "Lower-cased address, header name, and header role." })
   )
@@ -134,15 +136,15 @@ export class PracticeKgEmailMessage extends S.Opaque<PracticeKgEmailMessage, { r
     createdAt: S.NullOr(S.String),
     digest: S.NonEmptyString,
     messageId: S.optionalKey(S.NonEmptyString),
-    participants: S.Array(PracticeKgEmailParticipant),
+    participants: S.Array(PracticeKgEmailParticipant)
   }).pipe(
     $I.annoteSchema("PracticeKgEmailMessage", {
-      description: "Digest, creation time, participants, and, when known, the Message-ID of one email.",
+      description: "Digest, creation time, participants, and, when known, the Message-ID of one email."
     })
   )
 ) {}
 
-const messageIdBracketsPattern = /^<|>$/gu;
+const messageIdBracketsPattern = /^<|>$/gu
 
 /**
  * Normalises an RFC 5322 `Message-ID` so copies of one message compare equal.
@@ -167,14 +169,14 @@ const messageIdBracketsPattern = /^<|>$/gu;
  * @since 0.0.0
  */
 export const normalizePracticeKgMessageId = (raw: string): O.Option<string> =>
-  pipe(Str.trim(raw), Str.replace(messageIdBracketsPattern, ""), Str.trim, O.liftPredicate(Str.isNonEmpty));
+  pipe(Str.trim(raw), Str.replace(messageIdBracketsPattern, ""), Str.trim, O.liftPredicate(Str.isNonEmpty))
 
 const messageIdElseCopyDigestIdentity = (message: PracticeKgEmailMessage): string =>
   pipe(
     O.fromUndefinedOr(message.messageId),
     O.flatMap(normalizePracticeKgMessageId),
     O.match({ onNone: () => message.digest, onSome: (messageId) => `mail:${messageId}` })
-  );
+  )
 
 /**
  * One row of the bundle's `matter_correspondents` table.
@@ -222,10 +224,10 @@ export class PracticeKgCorrespondentRow extends S.Opaque<
     lastAt: S.NullOr(S.String),
     messageCount: S.Finite,
     roleAddress: S.Boolean,
-    toCount: S.Finite,
+    toCount: S.Finite
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentRow", {
-      description: "Message counts for one address on one matter, as persisted in matter_correspondents.",
+      description: "Message counts for one address on one matter, as persisted in matter_correspondents."
     })
   )
 ) {}
@@ -260,10 +262,10 @@ export class PracticeKgContactClientLinkRow extends S.Opaque<
     contactId: S.NonEmptyString,
     evidence: S.String,
     familyKey: S.NullOr(S.String),
-    source: PracticeKgContactLinkSource,
+    source: PracticeKgContactLinkSource
   }).pipe(
     $I.annoteSchema("PracticeKgContactClientLinkRow", {
-      description: "Contact link to a client and optional matter, as persisted in contact_client_links.",
+      description: "Contact link to a client and optional matter, as persisted in contact_client_links."
     })
   )
 ) {}
@@ -300,10 +302,10 @@ export class PracticeKgContactAddressRow extends S.Opaque<
     displayName: S.String,
     isPracticeAddress: S.Boolean,
     organization: S.NullOr(S.String),
-    roleAddress: S.Boolean,
+    roleAddress: S.Boolean
   }).pipe(
     $I.annoteSchema("PracticeKgContactAddressRow", {
-      description: "Contact that owns an email address, as persisted in contact_addresses.",
+      description: "Contact that owns an email address, as persisted in contact_addresses."
     })
   )
 ) {}
@@ -330,10 +332,10 @@ export class PracticeKgCorrespondentTables extends S.Opaque<
   S.Struct({
     addresses: S.Array(PracticeKgContactAddressRow),
     correspondents: S.Array(PracticeKgCorrespondentRow),
-    links: S.Array(PracticeKgContactClientLinkRow),
+    links: S.Array(PracticeKgContactClientLinkRow)
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentTables", {
-      description: "Rows for matter_correspondents, contact_client_links, and contact_addresses.",
+      description: "Rows for matter_correspondents, contact_client_links, and contact_addresses."
     })
   )
 ) {}
@@ -364,10 +366,10 @@ export class PracticeKgCorrespondentTablesInput extends S.Opaque<
     attributions: S.Array(PracticeKgDocumentAttribution),
     contacts: S.Array(PracticeKgContact),
     messages: S.Array(PracticeKgEmailMessage),
-    practiceDomains: S.Array(S.String),
+    practiceDomains: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentTablesInput", {
-      description: "Document attributions, email headers, contacts, and the practice's own mail domains.",
+      description: "Document attributions, email headers, contacts, and the practice's own mail domains."
     })
   )
 ) {}
@@ -390,17 +392,17 @@ export class PracticeKgEmailMessagesInput extends S.Opaque<
   { readonly brand: unique symbol }
 >()(
   S.Struct({
-    sourceSpecs: S.Array(GraphTextSourceSpec),
+    sourceSpecs: S.Array(GraphTextSourceSpec)
   }).pipe(
     $I.annoteSchema("PracticeKgEmailMessagesInput", {
-      description: "Extraction sources whose metadata holds the email headers.",
+      description: "Extraction sources whose metadata holds the email headers."
     })
   )
 ) {}
 
-const normalizeAddress = (address: string): string => Str.toLowerCase(Str.trim(address));
+const normalizeAddress = (address: string): string => Str.toLowerCase(Str.trim(address))
 
-const domainOf = (address: string): string => pipe(Str.split(address, "@"), A.lastNonEmpty);
+const domainOf = (address: string): string => pipe(Str.split(address, "@"), A.lastNonEmpty)
 
 /**
  * Whether an address is on one of the practice's own domains (or a subdomain).
@@ -422,59 +424,59 @@ const domainOf = (address: string): string => pipe(Str.split(address, "@"), A.la
 export const isPracticeKgPracticeAddress =
   (practiceDomains: ReadonlyArray<string>) =>
   (address: string): boolean => {
-    const domain = domainOf(normalizeAddress(address));
+    const domain = domainOf(normalizeAddress(address))
     return A.some(practiceDomains, (configured) => {
-      const practice = Str.replace(/^@/u, "")(normalizeAddress(configured));
-      return domain === practice || Str.endsWith(`.${practice}`)(domain);
-    });
-  };
+      const practice = Str.replace(/^@/u, "")(normalizeAddress(configured))
+      return domain === practice || Str.endsWith(`.${practice}`)(domain)
+    })
+  }
 
-const namedAddressPattern = /^([^<>]*)<([^<>\s]+@[^<>\s]+)>$/u;
-const bareAddressPattern = /^[^\s,<>";]+@[^\s,<>"';]+$/u;
-const surroundingQuotesPattern = /^['"\s]+|['"\s]+$/gu;
-const singleQuotesWrappingBareAddressPattern = /^'|'$/gu;
-const maxAddressHeaderLength = 16_384;
+const namedAddressPattern = /^([^<>]*)<([^<>\s]+@[^<>\s]+)>$/u
+const bareAddressPattern = /^[^\s,<>";]+@[^\s,<>"';]+$/u
+const surroundingQuotesPattern = /^['"\s]+|['"\s]+$/gu
+const singleQuotesWrappingBareAddressPattern = /^'|'$/gu
+const maxAddressHeaderLength = 16_384
 
 const cleanName = (raw: string | null | undefined): string | null =>
-  pipe(O.fromNullishOr(raw), O.map(Str.replace(surroundingQuotesPattern, "")), O.filter(Str.isNonEmpty), O.getOrNull);
+  pipe(O.fromNullishOr(raw), O.map(Str.replace(surroundingQuotesPattern, "")), O.filter(Str.isNonEmpty), O.getOrNull)
 
 const addressEntries = (header: string): ReadonlyArray<string> => {
-  const entries: Array<string> = [];
-  let start = 0;
-  let quoted = false;
+  const entries: Array<string> = []
+  let start = 0
+  let quoted = false
   for (let index = 0; index < Str.length(header); index += 1) {
-    const character = header[index];
-    if (character === '"') quoted = !quoted;
+    const character = header[index]
+    if (character === '"') quoted = !quoted
     if (character === "," && !quoted) {
-      entries.push(Str.trim(Str.slice(start, index)(header)));
-      start = index + 1;
+      entries.push(Str.trim(Str.slice(start, index)(header)))
+      start = index + 1
     }
   }
-  entries.push(Str.trim(Str.slice(start)(header)));
-  return entries;
-};
+  entries.push(Str.trim(Str.slice(start)(header)))
+  return entries
+}
 
 const participantsOf = (
   header: string,
   role: PracticeKgEmailParticipantRole
 ): ReadonlyArray<PracticeKgEmailParticipant> => {
-  if (Str.length(header) > maxAddressHeaderLength) return [];
+  if (Str.length(header) > maxAddressHeaderLength) return []
   return A.getSomes(
     A.map(addressEntries(header), (entry) => {
-      const named = Str.match(namedAddressPattern)(entry);
+      const named = Str.match(namedAddressPattern)(entry)
       const address = O.match(named, {
         onNone: () => Str.replace(singleQuotesWrappingBareAddressPattern, "")(entry),
-        onSome: (match) => match[2] ?? "",
-      });
-      if (!O.isSome(named) && !bareAddressPattern.test(address)) return O.none<PracticeKgEmailParticipant>();
+        onSome: (match) => match[2] ?? ""
+      })
+      if (!O.isSome(named) && !bareAddressPattern.test(address)) return O.none<PracticeKgEmailParticipant>()
       return PracticeKgEmailParticipant.makeOption({
         address: normalizeAddress(address),
         name: O.match(named, { onNone: () => null, onSome: (match) => cleanName(match[1]) }),
-        role,
-      });
+        role
+      })
     })
-  );
-};
+  )
+}
 
 /**
  * Reads the participants named by one address header value.
@@ -503,9 +505,9 @@ const participantsOf = (
 export const parsePracticeKgHeaderParticipants =
   (role: PracticeKgEmailParticipantRole) =>
   (header: string): ReadonlyArray<PracticeKgEmailParticipant> =>
-    participantsOf(header, role);
+    participantsOf(header, role)
 
-const TikaValue = S.Union([S.String, S.Array(S.String)]);
+const TikaValue = S.Union([S.String, S.Array(S.String)])
 
 class TikaEmailFields extends S.Opaque<TikaEmailFields, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -513,46 +515,46 @@ class TikaEmailFields extends S.Opaque<TikaEmailFields, { readonly brand: unique
     "Message-Cc": S.optionalKey(TikaValue),
     "Message-From": S.optionalKey(TikaValue),
     "Message-To": S.optionalKey(TikaValue),
-    "Message:From-Email": S.optionalKey(TikaValue),
+    "Message:From-Email": S.optionalKey(TikaValue)
   }).pipe($I.annoteSchema("TikaEmailFields"))
 ) {}
 
-const TikaRecord = S.Record(S.String, S.Unknown);
-type TikaRecord = typeof TikaRecord.Type;
+const TikaRecord = S.Record(S.String, S.Unknown)
+type TikaRecord = typeof TikaRecord.Type
 
-const isTikaRecordList = S.is(S.NonEmptyArray(TikaRecord));
-const isTikaValue = S.is(TikaValue);
+const isTikaRecordList = S.is(S.NonEmptyArray(TikaRecord))
+const isTikaValue = S.is(TikaValue)
 
 const decodeTikaSingleOrRecursiveRecords = S.decodeUnknownEffect(
   S.fromJsonString(S.Union([S.NonEmptyArray(TikaRecord), TikaRecord]))
-);
-const decodeTikaEmailFields = S.decodeUnknownEffect(TikaEmailFields);
+)
+const decodeTikaEmailFields = S.decodeUnknownEffect(TikaEmailFields)
 
-const asList = (value: typeof TikaValue.Type): ReadonlyArray<string> => (P.isString(value) ? [value] : value);
+const asList = (value: typeof TikaValue.Type): ReadonlyArray<string> => (P.isString(value) ? [value] : value)
 
 const joined = (value: typeof TikaValue.Type | undefined): string =>
-  pipe(O.fromNullishOr(value), O.map(asList), O.getOrElse(A.empty<string>), A.join(", "));
+  pipe(O.fromNullishOr(value), O.map(asList), O.getOrElse(A.empty<string>), A.join(", "))
 
 const firstValue = (value: typeof TikaValue.Type | undefined): string | null =>
-  pipe(O.fromNullishOr(value), O.flatMap(flow(asList, A.head)), O.map(Str.trim), O.filter(Str.isNonEmpty), O.getOrNull);
+  pipe(O.fromNullishOr(value), O.flatMap(flow(asList, A.head)), O.map(Str.trim), O.filter(Str.isNonEmpty), O.getOrNull)
 
 const nameOnlyMessageFromWithFromEmailAddress = (fields: TikaEmailFields): ReadonlyArray<PracticeKgEmailParticipant> =>
   A.map(participantsOf(joined(fields["Message:From-Email"]), "from"), (participant) =>
     PracticeKgEmailParticipant.make({ ...participant, name: cleanName(firstValue(fields["Message-From"])) })
-  );
+  )
 
 const senderOf = (fields: TikaEmailFields): ReadonlyArray<PracticeKgEmailParticipant> => {
-  const nameAndAddressFromMessageFrom = participantsOf(joined(fields["Message-From"]), "from");
+  const nameAndAddressFromMessageFrom = participantsOf(joined(fields["Message-From"]), "from")
   return A.isReadonlyArrayNonEmpty(nameAndAddressFromMessageFrom)
     ? nameAndAddressFromMessageFrom
-    : nameOnlyMessageFromWithFromEmailAddress(fields);
-};
+    : nameOnlyMessageFromWithFromEmailAddress(fields)
+}
 
-const lowerCasedMessageIdRawHeaderKey = "message:raw-header:message-id";
+const lowerCasedMessageIdRawHeaderKey = "message:raw-header:message-id"
 const isRfc5322CaseInsensitiveMessageIdKey = (tikaKeyAsSpelledByMessage: string) =>
-  Str.toLowerCase(tikaKeyAsSpelledByMessage) === lowerCasedMessageIdRawHeaderKey;
+  Str.toLowerCase(tikaKeyAsSpelledByMessage) === lowerCasedMessageIdRawHeaderKey
 const firstValueHoldingAnIdSkippingEmptyEntries = (value: typeof TikaValue.Type): O.Option<string> =>
-  A.head(A.getSomes(A.map(asList(value), normalizePracticeKgMessageId)));
+  A.head(A.getSomes(A.map(asList(value), normalizePracticeKgMessageId)))
 
 const messageIdOf = (record: TikaRecord): O.Option<string> =>
   pipe(
@@ -561,7 +563,7 @@ const messageIdOf = (record: TikaRecord): O.Option<string> =>
     O.map(([, value]) => value),
     O.filter(isTikaValue),
     O.flatMap(firstValueHoldingAnIdSkippingEmptyEntries)
-  );
+  )
 
 const messageFrom = (digest: string, fields: TikaEmailFields, messageId: O.Option<string>): PracticeKgEmailMessage =>
   PracticeKgEmailMessage.make({
@@ -571,19 +573,19 @@ const messageFrom = (digest: string, fields: TikaEmailFields, messageId: O.Optio
     participants: [
       ...senderOf(fields),
       ...participantsOf(joined(fields["Message-To"]), "to"),
-      ...participantsOf(joined(fields["Message-Cc"]), "cc"),
-    ],
-  });
+      ...participantsOf(joined(fields["Message-Cc"]), "cc")
+    ]
+  })
 
 class EmailSourceRow extends S.Opaque<EmailSourceRow, { readonly brand: unique symbol }>()(
   S.Struct({
     digest: S.NonEmptyString,
     metadataDir: S.String,
-    operationId: S.NonEmptyString,
+    operationId: S.NonEmptyString
   }).pipe($I.annoteSchema("EmailSourceRow"))
 ) {}
 
-const decodeEmailSourceRows = S.decodeUnknownEffect(S.Array(EmailSourceRow));
+const decodeEmailSourceRows = S.decodeUnknownEffect(S.Array(EmailSourceRow))
 
 const emailsByExtensionWithManifestHeaderOperationSql = (
   sources: ReadonlyArray<{ readonly metadataDir: string; readonly sourcesPath: string }>
@@ -604,15 +606,15 @@ FROM documents d
 JOIN sources s ON d.digest = s.digest OR d.digest = 'sha256:' || s.digest
 WHERE lower(d.effective_name) LIKE '%.eml' OR lower(d.effective_name) LIKE '%.msg'
 QUALIFY ROW_NUMBER() OVER (PARTITION BY d.digest ORDER BY s.ordinal, s.operationId) = 1
-ORDER BY d.digest`;
+ORDER BY d.digest`
 
 const recursiveListHeadIsContainer = (decoded: TikaRecord | A.NonEmptyReadonlyArray<TikaRecord>): TikaRecord =>
-  isTikaRecordList(decoded) ? A.headNonEmpty(decoded) : decoded;
+  isTikaRecordList(decoded) ? A.headNonEmpty(decoded) : decoded
 
 const readMessage = Effect.fn("PracticeKg.readEmailMessage")(function* (source: EmailSourceRow) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const metadataPath = path.join(source.metadataDir, `${source.operationId}.json`);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const metadataPath = path.join(source.metadataDir, `${source.operationId}.json`)
   return yield* fs.readFileString(metadataPath).pipe(
     Effect.flatMap(decodeTikaSingleOrRecursiveRecords),
     Effect.map(recursiveListHeadIsContainer),
@@ -622,8 +624,8 @@ const readMessage = Effect.fn("PracticeKg.readEmailMessage")(function* (source: 
       )
     ),
     Effect.option
-  );
-});
+  )
+})
 
 /**
  * Read the headers of every email document in a built bundle from its
@@ -666,37 +668,37 @@ export const readPracticeKgEmailMessages = Effect.fn("PracticeKg.readEmailMessag
   PracticeKgProjectionError,
   DuckDb | FileSystem.FileSystem | Path.Path
 > {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   if (!A.isReadonlyArrayNonEmpty(input.sourceSpecs)) {
-    return A.empty<PracticeKgEmailMessage>();
+    return A.empty<PracticeKgEmailMessage>()
   }
   const sources = A.map(input.sourceSpecs, ({ sourcesPath }) => ({
     metadataDir: path.join(path.dirname(sourcesPath), "metadata"),
-    sourcesPath,
-  }));
+    sourcesPath
+  }))
   const emailSources = yield* Effect.gen(function* () {
-    const db = yield* DuckDb;
+    const db = yield* DuckDb
     return yield* db
       .query(emailsByExtensionWithManifestHeaderOperationSql(sources))
-      .pipe(Effect.flatMap(decodeEmailSourceRows));
-  }).pipe(PracticeKgProjectionError.mapError("Failed listing email documents."));
-  const read = yield* Effect.forEach(emailSources, readMessage, { concurrency: 1 });
-  const missing = A.length(read) - A.length(A.getSomes(read));
+      .pipe(Effect.flatMap(decodeEmailSourceRows))
+  }).pipe(PracticeKgProjectionError.mapError("Failed listing email documents."))
+  const read = yield* Effect.forEach(emailSources, readMessage, { concurrency: 1 })
+  const missing = A.length(read) - A.length(A.getSomes(read))
   if (missing > 0) {
-    yield* Effect.logWarning(`${missing} email document(s) had no readable header metadata and were skipped.`);
+    yield* Effect.logWarning(`${missing} email document(s) had no readable header metadata and were skipped.`)
   }
-  return A.getSomes(read);
-});
+  return A.getSomes(read)
+})
 
 type Tally = {
-  readonly cc: HashSet.HashSet<string>;
-  readonly firstAt: O.Option<string>;
-  readonly from: HashSet.HashSet<string>;
-  readonly headerName: O.Option<string>;
-  readonly lastAt: O.Option<string>;
-  readonly messages: HashSet.HashSet<string>;
-  readonly to: HashSet.HashSet<string>;
-};
+  readonly cc: HashSet.HashSet<string>
+  readonly firstAt: O.Option<string>
+  readonly from: HashSet.HashSet<string>
+  readonly headerName: O.Option<string>
+  readonly lastAt: O.Option<string>
+  readonly messages: HashSet.HashSet<string>
+  readonly to: HashSet.HashSet<string>
+}
 
 const emptyTally: Tally = {
   cc: HashSet.empty(),
@@ -705,50 +707,50 @@ const emptyTally: Tally = {
   headerName: O.none(),
   lastAt: O.none(),
   messages: HashSet.empty(),
-  to: HashSet.empty(),
-};
+  to: HashSet.empty()
+}
 
 const extremeOf =
   (pick: (values: readonly [string, ...Array<string>]) => string) =>
   (current: O.Option<string>, next: string | null): O.Option<string> =>
     pipe(A.getSomes([current, O.fromNullishOr(next)]), (values) =>
       A.isReadonlyArrayNonEmpty(values) ? O.some(pick(values)) : O.none()
-    );
+    )
 
-const earliest = extremeOf((values) => A.min(values, Order.String));
-const latest = extremeOf((values) => A.max(values, Order.String));
+const earliest = extremeOf((values) => A.min(values, Order.String))
+const latest = extremeOf((values) => A.max(values, Order.String))
 
 const tallied = (tally: Tally, message: PracticeKgEmailMessage, participant: PracticeKgEmailParticipant): Tally => ({
   ...tally,
   ...PracticeKgEmailParticipantRole.match(participant.role, {
     cc: () => ({ cc: HashSet.add(tally.cc, messageIdElseCopyDigestIdentity(message)) }),
     from: () => ({ from: HashSet.add(tally.from, messageIdElseCopyDigestIdentity(message)) }),
-    to: () => ({ to: HashSet.add(tally.to, messageIdElseCopyDigestIdentity(message)) }),
+    to: () => ({ to: HashSet.add(tally.to, messageIdElseCopyDigestIdentity(message)) })
   }),
   firstAt: earliest(tally.firstAt, message.createdAt),
   headerName: O.orElse(tally.headerName, () => O.fromNullishOr(participant.name)),
   lastAt: latest(tally.lastAt, message.createdAt),
-  messages: HashSet.add(tally.messages, messageIdElseCopyDigestIdentity(message)),
-});
+  messages: HashSet.add(tally.messages, messageIdElseCopyDigestIdentity(message))
+})
 
-const tallyKey = (familyKey: string, address: string): string => `${familyKey}\u0000${address}`;
+const tallyKey = (familyKey: string, address: string): string => `${familyKey}\u0000${address}`
 
-type AddressContact = { readonly contact: PracticeKgContact; readonly role: boolean };
+type AddressContact = { readonly contact: PracticeKgContact; readonly role: boolean }
 
 const contactsByAddress = (
   contacts: ReadonlyArray<PracticeKgContact>
 ): MutableHashMap.MutableHashMap<string, ReadonlyArray<AddressContact>> => {
-  const index = MutableHashMap.empty<string, ReadonlyArray<AddressContact>>();
+  const index = MutableHashMap.empty<string, ReadonlyArray<AddressContact>>()
   const sorted = A.sort(
     contacts,
     Order.mapInput(Order.String, (contact: PracticeKgContact) => contact.contactId)
-  );
+  )
   A.forEach(sorted, (contact) =>
     A.forEach(contact.emails, (email) => {
-      const caseFoldedAddress = normalizeAddress(email.address);
-      const owners = pipe(MutableHashMap.get(index, caseFoldedAddress), O.getOrElse(A.empty<AddressContact>));
-      const isSame = (owner: AddressContact) => owner.contact.contactId === contact.contactId;
-      const roleMailboxIfEitherListingSays = email.role || A.some(owners, (owner) => isSame(owner) && owner.role);
+      const caseFoldedAddress = normalizeAddress(email.address)
+      const owners = pipe(MutableHashMap.get(index, caseFoldedAddress), O.getOrElse(A.empty<AddressContact>))
+      const isSame = (owner: AddressContact) => owner.contact.contactId === contact.contactId
+      const roleMailboxIfEitherListingSays = email.role || A.some(owners, (owner) => isSame(owner) && owner.role)
       MutableHashMap.set(
         index,
         caseFoldedAddress,
@@ -756,14 +758,14 @@ const contactsByAddress = (
           A.filter(owners, (owner) => !isSame(owner)),
           {
             contact,
-            role: roleMailboxIfEitherListingSays,
+            role: roleMailboxIfEitherListingSays
           }
         )
-      );
+      )
     })
-  );
-  return index;
-};
+  )
+  return index
+}
 
 const tallyMessages = (
   input: PracticeKgCorrespondentTablesInput
@@ -779,37 +781,37 @@ const tallyMessages = (
           O.map(O.fromNullishOr(attribution.familyKey), (familyKey) => [attribution.digest, familyKey] as const)
       )
     )
-  );
+  )
   const tallies = MutableHashMap.empty<
     string,
     { readonly address: string; readonly familyKey: string; readonly tally: Tally }
-  >();
+  >()
   const messages = A.sort(
     input.messages,
     Order.mapInput(Order.String, (message: PracticeKgEmailMessage) => message.digest)
-  );
+  )
   A.forEach(messages, (message) =>
     O.map(MutableHashMap.get(familyOf, message.digest), (familyKey) =>
       A.forEach(message.participants, (participant) => {
-        const key = tallyKey(familyKey, participant.address);
+        const key = tallyKey(familyKey, participant.address)
         const current = pipe(
           MutableHashMap.get(tallies, key),
           O.map((entry) => entry.tally),
           O.getOrElse(() => emptyTally)
-        );
+        )
         MutableHashMap.set(tallies, key, {
           address: participant.address,
           familyKey,
-          tally: tallied(current, message, participant),
-        });
+          tally: tallied(current, message, participant)
+        })
       })
     )
-  );
-  return tallies;
-};
+  )
+  return tallies
+}
 
 const soleContactOf = (contacts: ReadonlyArray<AddressContact>): O.Option<AddressContact> =>
-  A.length(contacts) === 1 ? A.head(contacts) : O.none();
+  A.length(contacts) === 1 ? A.head(contacts) : O.none()
 
 /**
  * Derive the correspondent tables from attributed email documents and contacts.
@@ -849,13 +851,13 @@ const soleContactOf = (contacts: ReadonlyArray<AddressContact>): O.Option<Addres
 export const buildPracticeKgCorrespondentTables = (
   input: PracticeKgCorrespondentTablesInput
 ): PracticeKgCorrespondentTables => {
-  const isPractice = isPracticeKgPracticeAddress(input.practiceDomains);
-  const byAddress = contactsByAddress(input.contacts);
-  const talliedMessages = tallyMessages(input);
-  const values = MutableHashMap.values(talliedMessages);
-  const tallies = A.fromIterable(values);
+  const isPractice = isPracticeKgPracticeAddress(input.practiceDomains)
+  const byAddress = contactsByAddress(input.contacts)
+  const talliedMessages = tallyMessages(input)
+  const values = MutableHashMap.values(talliedMessages)
+  const tallies = A.fromIterable(values)
   const correspondents = A.map(tallies, ({ address, familyKey, tally }) => {
-    const contact = pipe(MutableHashMap.get(byAddress, address), O.flatMap(soleContactOf));
+    const contact = pipe(MutableHashMap.get(byAddress, address), O.flatMap(soleContactOf))
     return PracticeKgCorrespondentRow.make({
       address,
       ccCount: HashSet.size(tally.cc),
@@ -873,12 +875,12 @@ export const buildPracticeKgCorrespondentTables = (
       lastAt: O.getOrNull(tally.lastAt),
       messageCount: HashSet.size(tally.messages),
       roleAddress: O.exists(contact, ({ role }) => role),
-      toCount: HashSet.size(tally.to),
-    });
-  });
+      toCount: HashSet.size(tally.to)
+    })
+  })
   const links = A.flatMap(input.contacts, (contact) =>
     A.map(contact.links, (link) => PracticeKgContactClientLinkRow.make({ ...link, contactId: contact.contactId }))
-  );
+  )
   const addresses = A.flatMap(A.fromIterable(byAddress), ([address, owners]) =>
     A.map(owners, ({ contact, role }) =>
       PracticeKgContactAddressRow.make({
@@ -887,10 +889,10 @@ export const buildPracticeKgCorrespondentTables = (
         displayName: contact.displayName,
         isPracticeAddress: isPractice(address),
         organization: contact.organization,
-        roleAddress: role,
+        roleAddress: role
       })
     )
-  );
+  )
   return PracticeKgCorrespondentTables.make({
     addresses: A.sort(
       addresses,
@@ -907,9 +909,9 @@ export const buildPracticeKgCorrespondentTables = (
         (row: PracticeKgContactClientLinkRow) =>
           `${row.contactId}\u0000${row.clientNumber}\u0000${row.familyKey ?? ""}\u0000${row.source}\u0000${row.evidence}`
       )
-    ),
-  });
-};
+    )
+  })
+}
 
 const createCorrespondentTables = [
   `CREATE TABLE matter_correspondents (
@@ -943,13 +945,13 @@ const createCorrespondentTables = [
   role_address BOOLEAN NOT NULL,
   is_practice_address BOOLEAN NOT NULL,
   PRIMARY KEY (address, contact_id)
-)`,
-];
+)`
+]
 
 const insertCorrespondent =
-  "INSERT INTO matter_correspondents VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)";
-const insertLink = "INSERT INTO contact_client_links VALUES ($1, $2, $3, $4, $5)";
-const insertAddress = "INSERT INTO contact_addresses VALUES ($1, $2, $3, $4, $5, $6)";
+  "INSERT INTO matter_correspondents VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)"
+const insertLink = "INSERT INTO contact_client_links VALUES ($1, $2, $3, $4, $5)"
+const insertAddress = "INSERT INTO contact_addresses VALUES ($1, $2, $3, $4, $5, $6)"
 
 /**
  * Write the three correspondent tables into a bundle DuckDB.
@@ -981,11 +983,11 @@ export const writePracticeKgCorrespondentTables = Effect.fn("PracticeKg.writeCor
   tables: PracticeKgCorrespondentTables
 ) {
   return yield* Effect.gen(function* () {
-    const db = yield* DuckDb;
+    const db = yield* DuckDb
     yield* Effect.forEach(createCorrespondentTables, (statement) => db.run(statement), {
       concurrency: 1,
-      discard: true,
-    });
+      discard: true
+    })
     yield* Effect.forEach(
       tables.correspondents,
       (row) =>
@@ -1002,15 +1004,15 @@ export const writePracticeKgCorrespondentTables = Effect.fn("PracticeKg.writeCor
           row.ccCount,
           row.firstAt,
           row.lastAt,
-          row.epistemicStatus,
+          row.epistemicStatus
         ]),
       { concurrency: 1, discard: true }
-    );
+    )
     yield* Effect.forEach(
       tables.links,
       (row) => db.run(insertLink, [row.contactId, row.clientNumber, row.familyKey, row.source, row.evidence]),
       { concurrency: 1, discard: true }
-    );
+    )
     yield* Effect.forEach(
       tables.addresses,
       (row) =>
@@ -1020,15 +1022,15 @@ export const writePracticeKgCorrespondentTables = Effect.fn("PracticeKg.writeCor
           row.displayName,
           row.organization,
           row.roleAddress,
-          row.isPracticeAddress,
+          row.isPracticeAddress
         ]),
       { concurrency: 1, discard: true }
-    );
-  }).pipe(PracticeKgProjectionError.mapError("Failed writing correspondent tables."));
-});
+    )
+  }).pipe(PracticeKgProjectionError.mapError("Failed writing correspondent tables."))
+})
 
 const grantedLink = (scope: PracticeKgReadScope, alias: string): string =>
-  `(${practiceKgFamilyKeyFilter(scope, `${alias}.family_key`)} OR (${alias}.family_key IS NULL AND ${practiceKgClientFilter(scope, `${alias}.client_number`)}))`;
+  `(${practiceKgFamilyKeyFilter(scope, `${alias}.family_key`)} OR (${alias}.family_key IS NULL AND ${practiceKgClientFilter(scope, `${alias}.client_number`)}))`
 
 const contactsSql = (scope: PracticeKgReadScope): string => `
 SELECT contact_id AS "contactId", display_name AS "displayName", organization, role_address AS "roleAddress"
@@ -1039,13 +1041,13 @@ WHERE address = $1 AND (
     SELECT 1 FROM matter_correspondents c WHERE c.address = $1 AND ${practiceKgFamilyKeyFilter(scope, "c.family_key")}
   )
 )
-ORDER BY contact_id`;
+ORDER BY contact_id`
 
 const linksSql = (scope: PracticeKgReadScope): string => `
 SELECT l.contact_id AS "contactId", l.client_number AS "clientNumber", l.family_key AS "familyKey", l.source, l.evidence
 FROM contact_client_links l
 WHERE l.contact_id IN (SELECT contact_id FROM contact_addresses WHERE address = $1) AND ${grantedLink(scope, "l")}
-ORDER BY l.contact_id, l.family_key NULLS LAST, l.client_number, l.source, l.evidence`;
+ORDER BY l.contact_id, l.family_key NULLS LAST, l.client_number, l.source, l.evidence`
 
 const candidatesSql = (scope: PracticeKgReadScope): string => `
 SELECT c.family_key AS "familyKey", m.client, m.client_name AS "clientName",
@@ -1054,24 +1056,24 @@ SELECT c.family_key AS "familyKey", m.client, m.client_name AS "clientName",
   c.first_at AS "firstAt", c.last_at AS "lastAt"
 FROM matter_correspondents c LEFT JOIN matters m USING (family_key)
 WHERE c.address = $1 AND ${practiceKgFamilyKeyFilter(scope, "c.family_key")}
-ORDER BY c.message_count DESC, c.last_at DESC NULLS LAST, c.family_key`;
+ORDER BY c.message_count DESC, c.last_at DESC NULLS LAST, c.family_key`
 
 const practiceAddressSql = `
 SELECT EXISTS (SELECT 1 FROM matter_correspondents WHERE address = $1 AND is_practice_address)
-  OR EXISTS (SELECT 1 FROM contact_addresses WHERE address = $1 AND is_practice_address) AS "practiceAddress"`;
+  OR EXISTS (SELECT 1 FROM contact_addresses WHERE address = $1 AND is_practice_address) AS "practiceAddress"`
 
 const bundleMatterFamilyKeysLinkedToAddressContactsSql = (scope: PracticeKgReadScope): string => `
 SELECT DISTINCT m.family_key AS "familyKey"
 FROM contact_client_links l JOIN matters m ON m.family_key = l.family_key
 WHERE l.contact_id IN (SELECT contact_id FROM contact_addresses WHERE address = $1)
   AND ${practiceKgFamilyKeyFilter(scope, "m.family_key")}
-ORDER BY 1`;
+ORDER BY 1`
 
-const decodeFamilyKeys = S.decodeUnknownEffect(S.Array(S.Struct({ familyKey: S.NonEmptyString })));
-const decodeContacts = S.decodeUnknownEffect(S.Array(PracticeKgCorrespondentContact));
-const decodeLinks = S.decodeUnknownEffect(S.Array(PracticeKgCorrespondentLink));
-const decodeCandidates = S.decodeUnknownEffect(S.Array(PracticeKgCorrespondentCandidate));
-const decodePracticeAddress = S.decodeUnknownEffect(S.NonEmptyArray(S.Struct({ practiceAddress: S.Boolean })));
+const decodeFamilyKeys = S.decodeUnknownEffect(S.Array(S.Struct({ familyKey: S.NonEmptyString })))
+const decodeContacts = S.decodeUnknownEffect(S.Array(PracticeKgCorrespondentContact))
+const decodeLinks = S.decodeUnknownEffect(S.Array(PracticeKgCorrespondentLink))
+const decodeCandidates = S.decodeUnknownEffect(S.Array(PracticeKgCorrespondentCandidate))
+const decodePracticeAddress = S.decodeUnknownEffect(S.NonEmptyArray(S.Struct({ practiceAddress: S.Boolean })))
 
 /**
  * Read the one email address a correspondent lookup input holds.
@@ -1102,7 +1104,7 @@ const decodePracticeAddress = S.decodeUnknownEffect(S.NonEmptyArray(S.Struct({ p
 export const parsePracticeKgCorrespondentAddress = (
   input: string
 ): Effect.Effect<string, PracticeKgCorrespondentAddressError> => {
-  const addresses = A.dedupe(A.map(participantsOf(input, "to"), (participant) => participant.address));
+  const addresses = A.dedupe(A.map(participantsOf(input, "to"), (participant) => participant.address))
   return pipe(
     A.head(addresses),
     O.filter(() => A.length(addresses) === 1),
@@ -1110,11 +1112,11 @@ export const parsePracticeKgCorrespondentAddress = (
     Effect.mapError(() =>
       PracticeKgCorrespondentAddressError.make({
         addressCount: A.length(addresses),
-        message: `Expected one email address; the input holds ${A.length(addresses)}.`,
+        message: `Expected one email address; the input holds ${A.length(addresses)}.`
       })
     )
-  );
-};
+  )
+}
 
 /**
  * Resolve one email address to the matters it corresponds about, against the
@@ -1158,36 +1160,36 @@ export const lookupPracticeKgCorrespondents = Effect.fn("PracticeKg.lookupCorres
   PracticeKgCorrespondentAddressError | PracticeKgMatterLookupError,
   DuckDb | PracticeKgBundle
 > {
-  const db = yield* DuckDb;
-  const bundle = yield* PracticeKgBundle;
-  const address = yield* parsePracticeKgCorrespondentAddress(request.address);
+  const db = yield* DuckDb
+  const bundle = yield* PracticeKgBundle
+  const address = yield* parsePracticeKgCorrespondentAddress(request.address)
   const read = <Row>(statement: string, decode: (rows: unknown) => Effect.Effect<Row, S.SchemaError>) =>
     db.query(statement, [address]).pipe(
       Effect.flatMap(decode),
       Effect.mapError((cause) =>
         PracticeKgMatterLookupError.make({
           cause,
-          message: "Practice KG correspondent lookup could not read the correspondent tables.",
+          message: "Practice KG correspondent lookup could not read the correspondent tables."
         })
       )
-    );
-  const argument = yield* read(candidatesSql(scope), decodeCandidates);
-  const argument1 = yield* read(contactsSql(scope), decodeContacts);
-  const argument2 = yield* read(linksSql(scope), decodeLinks);
-  const read1 = yield* read(bundleMatterFamilyKeysLinkedToAddressContactsSql(scope), decodeFamilyKeys);
-  const argument3 = A.map(read1, (row) => row.familyKey);
-  const read2 = yield* read(practiceAddressSql, decodePracticeAddress);
+    )
+  const argument = yield* read(candidatesSql(scope), decodeCandidates)
+  const argument1 = yield* read(contactsSql(scope), decodeContacts)
+  const argument2 = yield* read(linksSql(scope), decodeLinks)
+  const read1 = yield* read(bundleMatterFamilyKeysLinkedToAddressContactsSql(scope), decodeFamilyKeys)
+  const argument3 = A.map(read1, (row) => row.familyKey)
+  const read2 = yield* read(practiceAddressSql, decodePracticeAddress)
   const evidence = PracticeKgCorrespondentEvidence.make({
     candidates: argument,
     contacts: argument1,
     links: argument2,
     matterFamilyKeys: argument3,
-    practiceAddress: A.headNonEmpty(read2).practiceAddress,
-  });
+    practiceAddress: A.headNonEmpty(read2).practiceAddress
+  })
   return PracticeKgCorrespondentLookupResult.make({
     ...evidence,
     ...resolvePracticeKgCorrespondent(evidence),
     address,
-    bundleVersion: bundle.manifest.bundleVersion,
-  });
-});
+    bundleVersion: bundle.manifest.bundleVersion
+  })
+})

@@ -1,24 +1,25 @@
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import { dual, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Tracer from "effect/Tracer"
+
 /**
  * Shape-only stderr logging for the stdio host.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { PracticeKgToolkit } from "@beep/law-practice-server";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import { dual, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import * as Tracer from "effect/Tracer";
+import { PracticeKgToolkit } from "@beep/law-practice-server"
 
-const PracticeKgToolSpanPrefixes = ["mcp.tool.call.", "PracticeKgTools."] as const;
-type PracticeKgToolId = keyof typeof PracticeKgToolkit.tools;
-const isPracticeKgToolId = S.is(S.Literals(R.keys(PracticeKgToolkit.tools)));
+const PracticeKgToolSpanPrefixes = ["mcp.tool.call.", "PracticeKgTools."] as const
+type PracticeKgToolId = keyof typeof PracticeKgToolkit.tools
+const isPracticeKgToolId = S.is(S.Literals(R.keys(PracticeKgToolkit.tools)))
 
 const toolIdOfSpan = (span: Tracer.AnySpan): O.Option<PracticeKgToolId> =>
   pipe(
@@ -29,7 +30,7 @@ const toolIdOfSpan = (span: Tracer.AnySpan): O.Option<PracticeKgToolId> =>
       )
     ),
     O.filter(isPracticeKgToolId)
-  );
+  )
 
 /**
  * Renders one shape-only stderr line: the level, the tool the log came from
@@ -50,13 +51,13 @@ const toolIdOfSpan = (span: Tracer.AnySpan): O.Option<PracticeKgToolId> =>
  * @since 0.0.0
  */
 export const shapeOnlyLogLine: {
-  (tool: O.Option<PracticeKgToolId>): (level: string) => string;
-  (level: string, tool: O.Option<PracticeKgToolId>): string;
+  (tool: O.Option<PracticeKgToolId>): (level: string) => string
+  (level: string, tool: O.Option<PracticeKgToolId>): string
 } = dual(
   2,
   (level: string, tool: O.Option<PracticeKgToolId>): string =>
     `practice-kg-mcp level=${level} tool=${O.getOrElse(tool, () => "none")} refused=log-record-dropped`
-);
+)
 
 const shapeOnlyStderrLogger: Logger.Logger<unknown, void> = Logger.withConsoleError(
   Logger.make((options) =>
@@ -65,7 +66,7 @@ const shapeOnlyStderrLogger: Logger.Logger<unknown, void> = Logger.withConsoleEr
       O.flatMap(Context.getOption(options.fiber.context, Tracer.ParentSpan), toolIdOfSpan)
     )
   )
-);
+)
 
 /**
  * Process-wide stderr pin: replaces every logger with one that writes
@@ -87,4 +88,4 @@ const shapeOnlyStderrLogger: Logger.Logger<unknown, void> = Logger.withConsoleEr
 export const layerShapeOnlyStderr: Layer.Layer<never> = Layer.mergeAll(
   Logger.layer([shapeOnlyStderrLogger], { mergeWithExisting: false }),
   Layer.succeed(Logger.LogToStderr, true)
-);
+)

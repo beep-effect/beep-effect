@@ -5,26 +5,27 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Order from "effect/Order";
-import * as Result from "effect/Result";
-import { isStricterTier, stricterTier, TelemetryTier } from "./Catalog.literals.ts";
-import { catalogConflicts, EmitterContext, Instrument, InstrumentCatalog, instrumentSignal } from "./Catalog.models.ts";
-import type { CatalogConflict } from "./Catalog.errors.ts";
-import type { SignalKind } from "./Catalog.literals.ts";
-import type { AttributeKey, InstrumentDeclarations, SpanInstrument } from "./Catalog.models.ts";
-import type { AttributeKeyName } from "./Catalog.names.ts";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as Result from "effect/Result"
 
-const AttributeKeyOrder: Order.Order<AttributeKey> = Order.mapInput(Order.String, (attribute) => attribute.key);
+import type { CatalogConflict } from "./Catalog.errors.ts"
+import type { SignalKind } from "./Catalog.literals.ts"
+import { TelemetryTier, isStricterTier, stricterTier } from "./Catalog.literals.ts"
+import type { AttributeKey, InstrumentDeclarations, SpanInstrument } from "./Catalog.models.ts"
+import { EmitterContext, Instrument, InstrumentCatalog, catalogConflicts, instrumentSignal } from "./Catalog.models.ts"
+import type { AttributeKeyName } from "./Catalog.names.ts"
+
+const AttributeKeyOrder: Order.Order<AttributeKey> = Order.mapInput(Order.String, (attribute) => attribute.key)
 
 const InstrumentOrder: Order.Order<Instrument> = Order.combine(
   Order.mapInput(Order.String, instrumentSignal),
   Order.mapInput(Order.String, (instrument: Instrument) => instrument.name)
-);
+)
 
-const spanIdentity = (span: SpanInstrument): string => `${span.owner} ${span.name}`;
+const spanIdentity = (span: SpanInstrument): string => `${span.owner} ${span.name}`
 
 /**
  * Merges every package's declarations and the harvested span section into one
@@ -55,37 +56,37 @@ export const mergeDeclarations: {
     harvestedSpans: Iterable<SpanInstrument>
   ): (
     declarations: Iterable<InstrumentDeclarations>
-  ) => Result.Result<InstrumentCatalog, A.NonEmptyReadonlyArray<CatalogConflict>>;
+  ) => Result.Result<InstrumentCatalog, A.NonEmptyReadonlyArray<CatalogConflict>>
   (
     declarations: Iterable<InstrumentDeclarations>,
     harvestedSpans: Iterable<SpanInstrument>
-  ): Result.Result<InstrumentCatalog, A.NonEmptyReadonlyArray<CatalogConflict>>;
+  ): Result.Result<InstrumentCatalog, A.NonEmptyReadonlyArray<CatalogConflict>>
 } = dual(
   2,
   (
     declarations: Iterable<InstrumentDeclarations>,
     harvestedSpans: Iterable<SpanInstrument>
   ): Result.Result<InstrumentCatalog, A.NonEmptyReadonlyArray<CatalogConflict>> => {
-    const files = A.fromIterable(declarations);
+    const files = A.fromIterable(declarations)
     const attributes = A.sort(
       A.flatMap(files, (file) => file.attributes),
       AttributeKeyOrder
-    );
-    const declared = A.flatMap(files, (file) => file.instruments);
+    )
+    const declared = A.flatMap(files, (file) => file.instruments)
     const declaredSpans = HashSet.fromIterable(
       A.map(A.filter(declared, Instrument.guards.SpanInstrument), spanIdentity)
-    );
+    )
     const harvested = A.filter(
       A.fromIterable(harvestedSpans),
       (span) => !HashSet.has(declaredSpans, spanIdentity(span))
-    );
-    const instruments = A.sort(A.appendAll(declared, harvested), InstrumentOrder);
-    const conflicts = catalogConflicts({ attributes, instruments });
+    )
+    const instruments = A.sort(A.appendAll(declared, harvested), InstrumentOrder)
+    const conflicts = catalogConflicts({ attributes, instruments })
     return A.isReadonlyArrayNonEmpty(conflicts)
       ? Result.fail(conflicts)
-      : Result.succeed(InstrumentCatalog.make({ attributes, instruments }));
+      : Result.succeed(InstrumentCatalog.make({ attributes, instruments }))
   }
-);
+)
 
 /**
  * Closed set of attribute keys a signal may carry at a tier.
@@ -109,21 +110,19 @@ export const mergeDeclarations: {
  * @since 0.0.0
  */
 export const allowedAttributes: {
-  (signal: SignalKind, tier: TelemetryTier): (catalog: InstrumentCatalog) => HashSet.HashSet<AttributeKeyName>;
-  (catalog: InstrumentCatalog, signal: SignalKind, tier: TelemetryTier): HashSet.HashSet<AttributeKeyName>;
-} = dual(
-  3,
-  (catalog: InstrumentCatalog, signal: SignalKind, tier: TelemetryTier): HashSet.HashSet<AttributeKeyName> =>
-    HashSet.fromIterable(
-      A.map(
-        A.filter(
-          catalog.attributes,
-          (attribute) => A.contains(attribute.signals, signal) && !isStricterTier(tier, attribute.minTier)
-        ),
-        (attribute) => attribute.key
-      )
+  (signal: SignalKind, tier: TelemetryTier): (catalog: InstrumentCatalog) => HashSet.HashSet<AttributeKeyName>
+  (catalog: InstrumentCatalog, signal: SignalKind, tier: TelemetryTier): HashSet.HashSet<AttributeKeyName>
+} = dual(3, (catalog: InstrumentCatalog, signal: SignalKind, tier: TelemetryTier): HashSet.HashSet<AttributeKeyName> =>
+  HashSet.fromIterable(
+    A.map(
+      A.filter(
+        catalog.attributes,
+        (attribute) => A.contains(attribute.signals, signal) && !isStricterTier(tier, attribute.minTier)
+      ),
+      (attribute) => attribute.key
     )
-);
+  )
+)
 
 /**
  * Loosest tier a record from this emitter context may carry.
@@ -146,8 +145,8 @@ export const tierCeiling: (context: EmitterContext) => TelemetryTier = EmitterCo
   CiRunner: () => TelemetryTier.Enum.standard,
   CloudVm: () => TelemetryTier.Enum.standard,
   Serverless: () => TelemetryTier.Enum.standard,
-  Browser: () => TelemetryTier.Enum["shape-only"],
-});
+  Browser: () => TelemetryTier.Enum["shape-only"]
+})
 
 /**
  * Tier a record is actually emitted at: the stricter of the requested tier
@@ -166,9 +165,8 @@ export const tierCeiling: (context: EmitterContext) => TelemetryTier = EmitterCo
  * @since 0.0.0
  */
 export const effectiveTier: {
-  (requested: TelemetryTier): (context: EmitterContext) => TelemetryTier;
-  (context: EmitterContext, requested: TelemetryTier): TelemetryTier;
-} = dual(
-  2,
-  (context: EmitterContext, requested: TelemetryTier): TelemetryTier => stricterTier(tierCeiling(context), requested)
-);
+  (requested: TelemetryTier): (context: EmitterContext) => TelemetryTier
+  (context: EmitterContext, requested: TelemetryTier): TelemetryTier
+} = dual(2, (context: EmitterContext, requested: TelemetryTier): TelemetryTier =>
+  stricterTier(tierCeiling(context), requested)
+)

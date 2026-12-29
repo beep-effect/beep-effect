@@ -10,55 +10,58 @@
  * @since 0.0.0
  */
 
-import * as NodeURL from "node:url";
-import { $RepoCliId } from "@beep/identity/packages";
-import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json";
-import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
-import { printLines } from "@beep/repo-cli-kit/cli/Printer";
-import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
-import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
-import { scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
-import { runToExit } from "@beep/repo-cli-kit/process/StepExec";
-import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
-import { DomainError, encodePackageJsonCanonicalPrettyEffect, findRepoRoot } from "@beep/repo-utils";
-import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
-import { LiteralKit } from "@beep/schema";
-import { A, Str, Text, thunkFalse } from "@beep/utils";
-import * as O from "@beep/utils/Option";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Match from "effect/Match";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { syncTsconfigAtRoot } from "../TsconfigSync/index.ts";
-import { TsconfigSyncRunOptionsSync } from "../TsconfigSync/TsconfigSync.schemas.ts";
-import { createFileGenerationPlanService, FileGenerationPlanInput, PlannedFile } from "./FileGenerationPlanService.ts";
-import { CreatePackageIdentityRegistration } from "./internal/IdentityRegistration.ts";
-import * as RetiredNameRegistry from "./internal/RetiredNameRegistry.ts";
-import { createTemplateService, TemplateRenderRequest, TemplateSpec } from "./TemplateService.ts";
-import type { PackageKind as PackageScriptsKind } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
+import * as NodeURL from "node:url"
 
-const $I = $RepoCliId.create("commands/CreatePackage/CreatePackage.command");
+import * as Console from "effect/Console"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Match from "effect/Match"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { manifestParser } from "@beep/repo-cli-kit/ManifestRead"
+import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json"
+import { JsoncModification, applyJsoncModification } from "@beep/repo-cli-kit/cli/Jsonc"
+import { printLines } from "@beep/repo-cli-kit/cli/Printer"
+import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages"
+import type { PackageKind as PackageScriptsKind } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
+import { scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
+import { runToExit } from "@beep/repo-cli-kit/process/StepExec"
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
+import { DomainError, encodePackageJsonCanonicalPrettyEffect, findRepoRoot } from "@beep/repo-utils"
+import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns"
+import { LiteralKit } from "@beep/schema"
+import { A, Str, Text, thunkFalse } from "@beep/utils"
+import * as O from "@beep/utils/Option"
+
+import { TsconfigSyncRunOptionsSync } from "../TsconfigSync/TsconfigSync.schemas.ts"
+import { syncTsconfigAtRoot } from "../TsconfigSync/index.ts"
+import { FileGenerationPlanInput, PlannedFile, createFileGenerationPlanService } from "./FileGenerationPlanService.ts"
+import { TemplateRenderRequest, TemplateSpec, createTemplateService } from "./TemplateService.ts"
+import { CreatePackageIdentityRegistration } from "./internal/IdentityRegistration.ts"
+import * as RetiredNameRegistry from "./internal/RetiredNameRegistry.ts"
+
+const $I = $RepoCliId.create("commands/CreatePackage/CreatePackage.command")
 const {
   ensureIdentityPackageRegistration,
   identityPackageRegistrationNeeded,
   resolveIdentityPackagesFilePath,
-  toIdentityAccessorName,
-} = CreatePackageIdentityRegistration;
+  toIdentityAccessorName
+} = CreatePackageIdentityRegistration
 
 const templateDirCandidates = (baseDir: string, path: Path.Path): ReadonlyArray<string> => {
-  const join = (...on: A.NonEmptyArray<string>) => path.join(baseDir, ...on);
-  return A.make(join("..", "..", "..", "src", "commands", "CreatePackage", "templates"), join("templates"));
-};
+  const join = (...on: A.NonEmptyArray<string>) => path.join(baseDir, ...on)
+  return A.make(join("..", "..", "..", "src", "commands", "CreatePackage", "templates"), join("templates"))
+}
 
 /**
  * Resolve create-package template directory for both src and dist runtimes.
@@ -86,86 +89,86 @@ const templateDirCandidates = (baseDir: string, path: Path.Path): ReadonlyArray<
 export const resolveCreatePackageTemplateDir = Effect.fn(function* (
   baseDir: string = NodeURL.fileURLToPath(new URL(".", import.meta.url))
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const candidates = templateDirCandidates(baseDir, path);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const candidates = templateDirCandidates(baseDir, path)
 
   for (const candidate of candidates) {
-    const exists = yield* fs.exists(candidate).pipe(Effect.orElseSucceed(thunkFalse));
+    const exists = yield* fs.exists(candidate).pipe(Effect.orElseSucceed(thunkFalse))
     if (exists) {
-      return candidate;
+      return candidate
     }
   }
 
   return yield* DomainError.make({
     message: `Unable to resolve create-package templates. Checked:\n${Text.joinLines(
       A.map(candidates, (candidate) => `  - ${candidate}`)
-    )}`,
-  });
-});
+    )}`
+  })
+})
 
-const VALID_TYPES = ["library", "tool", "app"] as const;
-const VALID_APP_KINDS = ["nextjs", "vite", "service", "runtime-proof"] as const;
-const VALID_FAMILIES = ["drivers", "ecosystem", "foundation", "tooling"] as const;
-const VALID_FOUNDATION_KINDS = ["primitive", "modeling", "capability", "ui-system"] as const;
-const VALID_TOOLING_KINDS = ["library", "tool", "policy-pack", "test-kit", "infra"] as const;
-const PACKAGE_NAME_PATTERN = /^[a-z_][a-z0-9._-]*$/;
-const PARENT_DIR_PATTERN = /^(?!.*\/\/)(?!.*\/$)(?!.*(?:^|\/)\.{1,2}(?:\/|$))[a-z0-9][a-z0-9/_-]*$/;
+const VALID_TYPES = ["library", "tool", "app"] as const
+const VALID_APP_KINDS = ["nextjs", "vite", "service", "runtime-proof"] as const
+const VALID_FAMILIES = ["drivers", "ecosystem", "foundation", "tooling"] as const
+const VALID_FOUNDATION_KINDS = ["primitive", "modeling", "capability", "ui-system"] as const
+const VALID_TOOLING_KINDS = ["library", "tool", "policy-pack", "test-kit", "infra"] as const
+const PACKAGE_NAME_PATTERN = /^[a-z_][a-z0-9._-]*$/
+const PARENT_DIR_PATTERN = /^(?!.*\/\/)(?!.*\/$)(?!.*(?:^|\/)\.{1,2}(?:\/|$))[a-z0-9][a-z0-9/_-]*$/
 const TypeScriptPluginsConfig = S.Struct({
   compilerOptions: S.Struct({
-    plugins: S.Array(S.Record(S.String, S.Unknown)),
-  }),
+    plugins: S.Array(S.Record(S.String, S.Unknown))
+  })
 }).pipe(
   $I.annoteSchema("TypeScriptPluginsConfig", {
-    description: "TypeScript configuration boundary containing the canonical compiler plugin array.",
+    description: "TypeScript configuration boundary containing the canonical compiler plugin array."
   })
-);
-type TypeScriptPluginsConfig = typeof TypeScriptPluginsConfig.Type;
-type TypeScriptPluginConfig = TypeScriptPluginsConfig["compilerOptions"]["plugins"][number];
-const EFFECT_LANGUAGE_SERVICE_PLUGIN_NAME = "@effect/language-service";
+)
+type TypeScriptPluginsConfig = typeof TypeScriptPluginsConfig.Type
+type TypeScriptPluginConfig = TypeScriptPluginsConfig["compilerOptions"]["plugins"][number]
+const EFFECT_LANGUAGE_SERVICE_PLUGIN_NAME = "@effect/language-service"
 const EMPTY_LANGUAGE_SERVICE_PLUGIN_PROFILES = {
   effectLanguageServicePlugins: "[]",
-  nextjsLanguageServicePlugins: "[]",
-} as const;
+  nextjsLanguageServicePlugins: "[]"
+} as const
 
-const renderTemplateJson = flow(formatJsonValue, Str.trim, Str.replaceAll("\n", "\n    "));
+const renderTemplateJson = flow(formatJsonValue, Str.trim, Str.replaceAll("\n", "\n    "))
 
 const isUnknownRecord = (value: unknown): value is R.ReadonlyRecord<string, unknown> =>
-  P.isObject(value) && !A.isArray(value);
+  P.isObject(value) && !A.isArray(value)
 
 const isEffectLanguageServicePlugin = (plugin: TypeScriptPluginConfig): boolean =>
-  P.isString(plugin.name) && Str.equivalence(plugin.name, EFFECT_LANGUAGE_SERVICE_PLUGIN_NAME);
+  P.isString(plugin.name) && Str.equivalence(plugin.name, EFFECT_LANGUAGE_SERVICE_PLUGIN_NAME)
 
 const readLanguageServicePluginProfiles = Effect.fn("CreatePackage.readLanguageServicePluginProfiles")(function* (
   repoRoot: string
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const filePath = path.join(repoRoot, "tsconfig.base.json");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const filePath = path.join(repoRoot, "tsconfig.base.json")
   const content = yield* fs
     .readFileString(filePath)
-    .pipe(Effect.mapError(DomainError.newCause(`Failed to read "${filePath}"`)));
+    .pipe(Effect.mapError(DomainError.newCause(`Failed to read "${filePath}"`)))
   const config = yield* decodeJsoncText(TypeScriptPluginsConfig)(content).pipe(
     Effect.mapError(DomainError.newCauseMessage(`Failed to decode canonical TypeScript plugins in "${filePath}"`))
-  );
-  const effectLanguageServicePlugins = A.filter(config.compilerOptions.plugins, isEffectLanguageServicePlugin);
+  )
+  const effectLanguageServicePlugins = A.filter(config.compilerOptions.plugins, isEffectLanguageServicePlugin)
 
   if (!A.isReadonlyArrayNonEmpty(effectLanguageServicePlugins)) {
     return yield* DomainError.newMessage(
       `Canonical TypeScript plugins in "${filePath}" omit ${EFFECT_LANGUAGE_SERVICE_PLUGIN_NAME}`
-    );
+    )
   }
   if (A.length(effectLanguageServicePlugins) > 1) {
     return yield* DomainError.newMessage(
       `Canonical TypeScript plugins in "${filePath}" contain duplicate ${EFFECT_LANGUAGE_SERVICE_PLUGIN_NAME} entries`
-    );
+    )
   }
 
-  const effectLanguageServicePlugin = effectLanguageServicePlugins[0];
+  const effectLanguageServicePlugin = effectLanguageServicePlugins[0]
   if (!isUnknownRecord(effectLanguageServicePlugin.diagnosticSeverity)) {
     return yield* DomainError.newMessage(
       `Canonical ${EFFECT_LANGUAGE_SERVICE_PLUGIN_NAME} plugin in "${filePath}" must define diagnosticSeverity`
-    );
+    )
   }
 
   const ecosystemEffectLanguageServicePlugin = {
@@ -173,69 +176,69 @@ const readLanguageServicePluginProfiles = Effect.fn("CreatePackage.readLanguageS
     diagnosticSeverity: {
       ...effectLanguageServicePlugin.diagnosticSeverity,
       missedPipeableOpportunity: "off",
-      missingPipeableSignature: "off",
-    },
-  };
+      missingPipeableSignature: "off"
+    }
+  }
   const ecosystemPlugins = A.map(config.compilerOptions.plugins, (plugin) =>
     isEffectLanguageServicePlugin(plugin) ? ecosystemEffectLanguageServicePlugin : plugin
-  );
+  )
 
   return {
     effectLanguageServicePlugins: renderTemplateJson(ecosystemPlugins),
-    nextjsLanguageServicePlugins: renderTemplateJson(A.append(config.compilerOptions.plugins, { name: "next" })),
-  } as const;
-});
+    nextjsLanguageServicePlugins: renderTemplateJson(A.append(config.compilerOptions.plugins, { name: "next" }))
+  } as const
+})
 
 const PackageType = LiteralKit(VALID_TYPES).pipe(
   $I.annoteSchema("PackageType", {
-    description: "Supported package scaffold type.",
+    description: "Supported package scaffold type."
   })
-);
-type PackageType = typeof PackageType.Type;
-const isPackageType = S.is(PackageType);
-const packageTypeEquivalence = S.toEquivalence(PackageType);
+)
+type PackageType = typeof PackageType.Type
+const isPackageType = S.is(PackageType)
+const packageTypeEquivalence = S.toEquivalence(PackageType)
 
 const AppKind = LiteralKit(VALID_APP_KINDS).pipe(
   $I.annoteSchema("AppKind", {
-    description: "Supported app scaffold kinds.",
+    description: "Supported app scaffold kinds."
   })
-);
-const decodeUnknownAppKind = S.decodeUnknownEffect(AppKind);
-type AppKind = typeof AppKind.Type;
-const isAppKind = S.is(AppKind);
+)
+const decodeUnknownAppKind = S.decodeUnknownEffect(AppKind)
+type AppKind = typeof AppKind.Type
+const isAppKind = S.is(AppKind)
 const decodeAppKindEffect = (input: unknown) =>
   decodeUnknownAppKind(input).pipe(
     Effect.mapError(
       DomainError.newCause(`Invalid app kind "${input}". Must be one of: ${A.join(VALID_APP_KINDS, ", ")}`)
     )
-  );
-const appKindEquivalence = S.toEquivalence(AppKind);
+  )
+const appKindEquivalence = S.toEquivalence(AppKind)
 
 const PackageFamily = LiteralKit(VALID_FAMILIES).pipe(
   $I.annoteSchema("PackageFamily", {
-    description: "Supported canonical package family scaffold targets.",
+    description: "Supported canonical package family scaffold targets."
   })
-);
-const decodeUnknownPackageFamily = S.decodeUnknownEffect(PackageFamily);
-type PackageFamily = typeof PackageFamily.Type;
-const isPackageFamily = S.is(PackageFamily);
+)
+const decodeUnknownPackageFamily = S.decodeUnknownEffect(PackageFamily)
+type PackageFamily = typeof PackageFamily.Type
+const isPackageFamily = S.is(PackageFamily)
 const decodePackageFamilyEffect = (input: unknown) =>
   decodeUnknownPackageFamily(input).pipe(
     Effect.mapError(
       DomainError.newCause(`Invalid package family "${input}". Must be one of: ${A.join(VALID_FAMILIES, ", ")}`)
     )
-  );
-const packageFamilyEquivalence = S.toEquivalence(PackageFamily);
+  )
+const packageFamilyEquivalence = S.toEquivalence(PackageFamily)
 
 const FoundationKind = LiteralKit(VALID_FOUNDATION_KINDS).pipe(
   $I.annoteSchema("FoundationKind", {
-    description: "Supported foundation package kinds.",
+    description: "Supported foundation package kinds."
   })
-);
-const decodeUnknownFoundationKind = S.decodeUnknownEffect(FoundationKind);
+)
+const decodeUnknownFoundationKind = S.decodeUnknownEffect(FoundationKind)
 
-type FoundationKind = typeof FoundationKind.Type;
-const isFoundationKind = S.is(FoundationKind);
+type FoundationKind = typeof FoundationKind.Type
+const isFoundationKind = S.is(FoundationKind)
 const decodeFoundationKindEffect = (input: unknown) =>
   decodeUnknownFoundationKind(input).pipe(
     Effect.mapError(
@@ -243,33 +246,33 @@ const decodeFoundationKindEffect = (input: unknown) =>
         `Invalid foundation kind "${input}". Must be one of: ${A.join(VALID_FOUNDATION_KINDS, ", ")}`
       )
     )
-  );
+  )
 
 const ToolingKind = LiteralKit(VALID_TOOLING_KINDS).pipe(
   $I.annoteSchema("ToolingKind", {
-    description: "Supported tooling package kinds.",
+    description: "Supported tooling package kinds."
   })
-);
-const decodeUnknownToolingKind = S.decodeUnknownEffect(ToolingKind);
-type ToolingKind = typeof ToolingKind.Type;
-const isToolingKind = S.is(ToolingKind);
+)
+const decodeUnknownToolingKind = S.decodeUnknownEffect(ToolingKind)
+type ToolingKind = typeof ToolingKind.Type
+const isToolingKind = S.is(ToolingKind)
 const decodeToolingKindEffect = (input: unknown) =>
   decodeUnknownToolingKind(input).pipe(
     Effect.mapError(
       DomainError.newCause(`Invalid tooling kind "${input}". Must be one of: ${A.join(VALID_TOOLING_KINDS, ", ")}`)
     )
-  );
+  )
 
-const PackageKind = S.Union([FoundationKind, ToolingKind]);
-type PackageKind = typeof PackageKind.Type;
+const PackageKind = S.Union([FoundationKind, ToolingKind])
+type PackageKind = typeof PackageKind.Type
 
 class BeepPackageMetadata extends S.Opaque<BeepPackageMetadata, { readonly brand: unique symbol }>()(
   S.Struct({
     family: PackageFamily,
-    kind: S.optionalKey(PackageKind),
+    kind: S.optionalKey(PackageKind)
   }).pipe(
     $I.annoteSchema("BeepPackageMetadata", {
-      description: "Metadata for a Beep package, including its family and optional kind.",
+      description: "Metadata for a Beep package, including its family and optional kind."
     })
   )
 ) {}
@@ -277,69 +280,69 @@ class BeepPackageMetadata extends S.Opaque<BeepPackageMetadata, { readonly brand
 const ParentDir = S.String.check(S.isPattern(PARENT_DIR_PATTERN)).pipe(
   S.brand("ParentDir"),
   $I.annoteSchema("ParentDir", {
-    description: "Validated repo-relative parent directory for package scaffolding.",
+    description: "Validated repo-relative parent directory for package scaffolding."
   })
-);
+)
 
 const PackageName = S.String.check(S.isPattern(PACKAGE_NAME_PATTERN)).pipe(
   S.brand("PackageName"),
   $I.annoteSchema("PackageName", {
-    description: "Package name segment used for @beep scoped package creation.",
+    description: "Package name segment used for @beep scoped package creation."
   })
-);
+)
 
-const PACKAGE_TEST_FILE = "test/index.test.ts";
-const PACKAGE_TEST_PLACEHOLDER_FILE = "test/.gitkeep";
+const PACKAGE_TEST_FILE = "test/index.test.ts"
+const PACKAGE_TEST_PLACEHOLDER_FILE = "test/.gitkeep"
 
 const PACKAGE_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = [
   TemplateSpec.make({
     templateName: "tsconfig.json.hbs",
-    outputPath: "tsconfig.json",
+    outputPath: "tsconfig.json"
   }),
   TemplateSpec.make({
     templateName: "tsconfig.test.json.hbs",
-    outputPath: "tsconfig.test.json",
+    outputPath: "tsconfig.test.json"
   }),
   TemplateSpec.make({
     templateName: "tsconfig.check.json.hbs",
-    outputPath: "tsconfig.check.json",
+    outputPath: "tsconfig.check.json"
   }),
   TemplateSpec.make({
     templateName: "src-index.ts.hbs",
-    outputPath: "src/index.ts",
+    outputPath: "src/index.ts"
   }),
   TemplateSpec.make({ templateName: "LICENSE.hbs", outputPath: "LICENSE" }),
   TemplateSpec.make({ templateName: "README.md.hbs", outputPath: "README.md" }),
   TemplateSpec.make({
     templateName: "vitest.config.ts.hbs",
-    outputPath: "vitest.config.ts",
+    outputPath: "vitest.config.ts"
   }),
   TemplateSpec.make({
     templateName: "docs-index.md.hbs",
-    outputPath: "docs/index.md",
-  }),
-];
+    outputPath: "docs/index.md"
+  })
+]
 
-type TemplateSpecPair = readonly [templateName: string, outputPath: string];
+type TemplateSpecPair = readonly [templateName: string, outputPath: string]
 
 const templateSpecsFrom = (pairs: ReadonlyArray<TemplateSpecPair>): ReadonlyArray<TemplateSpec> =>
-  A.map(pairs, ([templateName, outputPath]) => TemplateSpec.make({ templateName, outputPath }));
+  A.map(pairs, ([templateName, outputPath]) => TemplateSpec.make({ templateName, outputPath }))
 
 const REAL_APP_DOC_TEMPLATE_PAIRS: ReadonlyArray<TemplateSpecPair> = [
   ["LICENSE.hbs", "LICENSE"],
-  ["app-real-README.md.hbs", "README.md"],
-];
+  ["app-real-README.md.hbs", "README.md"]
+]
 
-const CHECK_TSCONFIG_TEMPLATE_PAIR: TemplateSpecPair = ["tsconfig.check.json.hbs", "tsconfig.check.json"];
+const CHECK_TSCONFIG_TEMPLATE_PAIR: TemplateSpecPair = ["tsconfig.check.json.hbs", "tsconfig.check.json"]
 
-const NOEMIT_TURBO_TEMPLATE_PAIR: TemplateSpecPair = ["app-noemit-turbo.json.hbs", "turbo.json"];
+const NOEMIT_TURBO_TEMPLATE_PAIR: TemplateSpecPair = ["app-noemit-turbo.json.hbs", "turbo.json"]
 const NOEMIT_TURBO_TEMPLATE_SPEC = TemplateSpec.make({
   templateName: NOEMIT_TURBO_TEMPLATE_PAIR[0],
-  outputPath: NOEMIT_TURBO_TEMPLATE_PAIR[1],
-});
-const NOEMIT_TURBO_FILE = NOEMIT_TURBO_TEMPLATE_PAIR[1];
+  outputPath: NOEMIT_TURBO_TEMPLATE_PAIR[1]
+})
+const NOEMIT_TURBO_FILE = NOEMIT_TURBO_TEMPLATE_PAIR[1]
 
-const BUNDLER_TURBO_TEMPLATE_PAIR: TemplateSpecPair = ["app-bundler-turbo.json.hbs", "turbo.json"];
+const BUNDLER_TURBO_TEMPLATE_PAIR: TemplateSpecPair = ["app-bundler-turbo.json.hbs", "turbo.json"]
 
 const NEXTJS_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
   ["app-next-tsconfig.json.hbs", "tsconfig.json"],
@@ -352,8 +355,8 @@ const NEXTJS_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom
   ["app-next-src-app-page.tsx.hbs", "src/app/page.tsx"],
   ...REAL_APP_DOC_TEMPLATE_PAIRS,
   ["app-next-vitest.config.ts.hbs", "vitest.config.ts"],
-  ["app-next-test-app.test.tsx.hbs", "test/app.test.tsx"],
-]);
+  ["app-next-test-app.test.tsx.hbs", "test/app.test.tsx"]
+])
 
 const VITE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
   ["app-vite-tsconfig.json.hbs", "tsconfig.json"],
@@ -366,8 +369,8 @@ const VITE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
   ["app-vite-vite.config.ts.hbs", "vite.config.ts"],
   ["app-vite-vitest.config.ts.hbs", "vitest.config.ts"],
   ["app-vite-test-App.test.tsx.hbs", "test/App.test.tsx"],
-  ...REAL_APP_DOC_TEMPLATE_PAIRS,
-]);
+  ...REAL_APP_DOC_TEMPLATE_PAIRS
+])
 
 const SERVICE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
   ["app-service-tsconfig.json.hbs", "tsconfig.json"],
@@ -378,25 +381,25 @@ const SERVICE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFro
   ["app-service-test-health.test.ts.hbs", "test/health.test.ts"],
   ["app-service-vitest.config.ts.hbs", "vitest.config.ts"],
   NOEMIT_TURBO_TEMPLATE_PAIR,
-  ...REAL_APP_DOC_TEMPLATE_PAIRS,
-]);
+  ...REAL_APP_DOC_TEMPLATE_PAIRS
+])
 
 const PACKAGE_TEST_TEMPLATE_SPEC = TemplateSpec.make({
   templateName: "test-index.test.ts.hbs",
-  outputPath: PACKAGE_TEST_FILE,
-});
+  outputPath: PACKAGE_TEST_FILE
+})
 
 const appTemplateSpecsFor = (kind: AppKind): ReadonlyArray<TemplateSpec> => {
-  if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_TEMPLATE_SPECS;
-  if (appKindEquivalence(kind, "vite")) return VITE_APP_TEMPLATE_SPECS;
-  if (appKindEquivalence(kind, "service")) return SERVICE_APP_TEMPLATE_SPECS;
-  return A.append(PACKAGE_TEMPLATE_SPECS, NOEMIT_TURBO_TEMPLATE_SPEC);
-};
+  if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_TEMPLATE_SPECS
+  if (appKindEquivalence(kind, "vite")) return VITE_APP_TEMPLATE_SPECS
+  if (appKindEquivalence(kind, "service")) return SERVICE_APP_TEMPLATE_SPECS
+  return A.append(PACKAGE_TEMPLATE_SPECS, NOEMIT_TURBO_TEMPLATE_SPEC)
+}
 
 const templateSpecsFor: (appKind: O.Option<AppKind>) => ReadonlyArray<TemplateSpec> = O.match({
   onNone: () => A.append(PACKAGE_TEMPLATE_SPECS, PACKAGE_TEST_TEMPLATE_SPEC),
-  onSome: appTemplateSpecsFor,
-});
+  onSome: appTemplateSpecsFor
+})
 
 const PACKAGE_FILES = [
   "package.json",
@@ -408,8 +411,8 @@ const PACKAGE_FILES = [
   "LICENSE",
   "README.md",
   "vitest.config.ts",
-  "docs/index.md",
-] as const;
+  "docs/index.md"
+] as const
 
 const NEXTJS_APP_FILES = [
   "package.json",
@@ -424,8 +427,8 @@ const NEXTJS_APP_FILES = [
   "test/app.test.tsx",
   "LICENSE",
   "README.md",
-  "vitest.config.ts",
-] as const;
+  "vitest.config.ts"
+] as const
 
 const VITE_APP_FILES = [
   "package.json",
@@ -440,8 +443,8 @@ const VITE_APP_FILES = [
   "vite.config.ts",
   "vitest.config.ts",
   "LICENSE",
-  "README.md",
-] as const;
+  "README.md"
+] as const
 
 const SERVICE_APP_FILES = [
   "package.json",
@@ -454,25 +457,25 @@ const SERVICE_APP_FILES = [
   "vitest.config.ts",
   "turbo.json",
   "LICENSE",
-  "README.md",
-] as const;
+  "README.md"
+] as const
 
 const appFilesFor = (kind: AppKind): ReadonlyArray<string> => {
-  if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_FILES;
-  if (appKindEquivalence(kind, "vite")) return VITE_APP_FILES;
-  if (appKindEquivalence(kind, "service")) return SERVICE_APP_FILES;
-  return A.append(PACKAGE_FILES, NOEMIT_TURBO_FILE);
-};
+  if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_FILES
+  if (appKindEquivalence(kind, "vite")) return VITE_APP_FILES
+  if (appKindEquivalence(kind, "service")) return SERVICE_APP_FILES
+  return A.append(PACKAGE_FILES, NOEMIT_TURBO_FILE)
+}
 
 const filesFor: (appKind: O.Option<AppKind>) => ReadonlyArray<string> = O.match({
   onNone: () => A.map(PACKAGE_FILES, (file) => (file === PACKAGE_TEST_PLACEHOLDER_FILE ? PACKAGE_TEST_FILE : file)),
-  onSome: appFilesFor,
-});
+  onSome: appFilesFor
+})
 
-const PACKAGE_DIRECTORIES = ["src", "test", "docs"] as const;
-const NEXTJS_APP_DIRECTORIES = ["src", "src/app", "test"] as const;
-const VITE_APP_DIRECTORIES = ["src", "src/styles", "test"] as const;
-const SERVICE_APP_DIRECTORIES = ["src", "src/runtime", "test"] as const;
+const PACKAGE_DIRECTORIES = ["src", "test", "docs"] as const
+const NEXTJS_APP_DIRECTORIES = ["src", "src/app", "test"] as const
+const VITE_APP_DIRECTORIES = ["src", "src/styles", "test"] as const
+const SERVICE_APP_DIRECTORIES = ["src", "src/runtime", "test"] as const
 
 const directoriesFor = (appKind: O.Option<AppKind>): ReadonlyArray<string> =>
   pipe(
@@ -480,27 +483,27 @@ const directoriesFor = (appKind: O.Option<AppKind>): ReadonlyArray<string> =>
     O.match({
       onNone: () => PACKAGE_DIRECTORIES,
       onSome: (kind) => {
-        if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_DIRECTORIES;
-        if (appKindEquivalence(kind, "vite")) return VITE_APP_DIRECTORIES;
-        if (appKindEquivalence(kind, "service")) return SERVICE_APP_DIRECTORIES;
-        return PACKAGE_DIRECTORIES;
-      },
+        if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_DIRECTORIES
+        if (appKindEquivalence(kind, "vite")) return VITE_APP_DIRECTORIES
+        if (appKindEquivalence(kind, "service")) return SERVICE_APP_DIRECTORIES
+        return PACKAGE_DIRECTORIES
+      }
     })
-  );
+  )
 
 const gitkeepFilesFor = (appKind: O.Option<AppKind>): ReadonlyArray<PlannedFile> =>
   O.isSome(appKind) && appKindEquivalence(appKind.value, "runtime-proof")
     ? [PlannedFile.make({ relativePath: PACKAGE_TEST_PLACEHOLDER_FILE, content: "" })]
-    : A.empty<PlannedFile>();
+    : A.empty<PlannedFile>()
 
 const appKindIs = (appKind: O.Option<AppKind>, kind: AppKind): boolean =>
-  O.isSome(appKind) && appKindEquivalence(appKind.value, kind);
+  O.isSome(appKind) && appKindEquivalence(appKind.value, kind)
 
 const isRealAppKind = (appKind: O.Option<AppKind>): boolean =>
-  O.isSome(appKind) && !appKindEquivalence(appKind.value, "runtime-proof");
+  O.isSome(appKind) && !appKindEquivalence(appKind.value, "runtime-proof")
 
-const templateService = createTemplateService();
-const fileGenerationPlanService = createFileGenerationPlanService();
+const templateService = createTemplateService()
+const fileGenerationPlanService = createFileGenerationPlanService()
 
 /**
  * **Example** (Run the create-package command)
@@ -541,60 +544,60 @@ export class TemplateContext extends S.Opaque<TemplateContext, { readonly brand:
     rootDirRelative: S.String,
     identityAccessor: S.String,
     effectLanguageServicePlugins: S.String,
-    nextjsLanguageServicePlugins: S.String,
+    nextjsLanguageServicePlugins: S.String
   }).pipe(
     $I.annoteSchema("TemplateContext", {
-      description: "Variables passed into every template during package scaffolding.",
+      description: "Variables passed into every template during package scaffolding."
     })
   )
 ) {}
 
-const toRootRelative = (packagePath: string): string => Str.repeat("../", A.length(Str.split(packagePath, "/")));
+const toRootRelative = (packagePath: string): string => Str.repeat("../", A.length(Str.split(packagePath, "/")))
 
 const readRootPackageJsonDocument = Effect.fn(function* (repoRoot: string) {
-  const path = yield* Path.Path;
-  const fs = yield* FileSystem.FileSystem;
-  const filePath = path.join(repoRoot, "package.json");
+  const path = yield* Path.Path
+  const fs = yield* FileSystem.FileSystem
+  const filePath = path.join(repoRoot, "package.json")
   const content = yield* fs
     .readFileString(filePath)
-    .pipe(Effect.mapError(DomainError.newCause(`Failed to read "${filePath}"`)));
+    .pipe(Effect.mapError(DomainError.newCause(`Failed to read "${filePath}"`)))
   const packageJson = yield* manifestParser(["workspaces", "catalog"])(content).pipe(
     Effect.mapError(DomainError.newCause(`Failed to read or decode package.json at "${filePath}"`))
-  );
+  )
 
   return {
     filePath,
     content,
-    packageJson,
-  } as const;
-});
+    packageJson
+  } as const
+})
 
-const pathSegments: (value: string) => ReadonlyArray<string> = flow(Str.split("/"), A.filter(Str.isNonEmpty));
+const pathSegments: (value: string) => ReadonlyArray<string> = flow(Str.split("/"), A.filter(Str.isNonEmpty))
 
 const matchesWorkspacePattern: {
-  (pattern: string, targetPath: string): boolean;
-  (targetPath: string): (pattern: string) => boolean;
+  (pattern: string, targetPath: string): boolean
+  (targetPath: string): (pattern: string) => boolean
 } = dual(2, (pattern: string, targetPath: string): boolean => {
-  const patternSegments = pathSegments(pattern);
-  const targetSegments = pathSegments(targetPath);
+  const patternSegments = pathSegments(pattern)
+  const targetSegments = pathSegments(targetPath)
 
   if (A.length(patternSegments) !== A.length(targetSegments)) {
-    return false;
+    return false
   }
 
   return A.every(
     A.zip(patternSegments, targetSegments),
     ([patternSegment, targetSegment]) =>
       Str.equivalence(patternSegment, "*") || Str.equivalence(patternSegment, targetSegment)
-  );
-});
+  )
+})
 
 const isPathCoveredByWorkspacePatterns = (patterns: ReadonlyArray<string>, targetPath: string): boolean =>
-  A.some(patterns, matchesWorkspacePattern(targetPath));
+  A.some(patterns, matchesWorkspacePattern(targetPath))
 
 const appendWorkspaceEntry = (content: string, currentWorkspaces: unknown, packagePath: string): string => {
   if (P.isUndefined(currentWorkspaces)) {
-    return applyJsoncModification(JsoncModification.make({ content, path: ["workspaces"], value: [packagePath] }));
+    return applyJsoncModification(JsoncModification.make({ content, path: ["workspaces"], value: [packagePath] }))
   }
 
   if (A.isArray(currentWorkspaces) && A.every(currentWorkspaces, P.isString)) {
@@ -603,9 +606,9 @@ const appendWorkspaceEntry = (content: string, currentWorkspaces: unknown, packa
         content,
         path: ["workspaces", A.length(currentWorkspaces)],
         value: packagePath,
-        isArrayInsertion: true,
+        isArrayInsertion: true
       })
-    );
+    )
   }
 
   if (
@@ -619,99 +622,99 @@ const appendWorkspaceEntry = (content: string, currentWorkspaces: unknown, packa
         content,
         path: ["workspaces", "packages", A.length(currentWorkspaces.packages)],
         value: packagePath,
-        isArrayInsertion: true,
+        isArrayInsertion: true
       })
-    );
+    )
   }
 
   return P.isObject(currentWorkspaces)
     ? applyJsoncModification(
         JsoncModification.make({ content, path: ["workspaces", "packages"], value: [packagePath] })
       )
-    : applyJsoncModification(JsoncModification.make({ content, path: ["workspaces"], value: [packagePath] }));
-};
+    : applyJsoncModification(JsoncModification.make({ content, path: ["workspaces"], value: [packagePath] }))
+}
 
 const ensureRootWorkspaceEntry = Effect.fn(function* (repoRoot: string, packagePath: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const { content, filePath, packageJson } = yield* readRootPackageJsonDocument(repoRoot);
-  const workspacePatterns = WorkspacePatterns.fromManifest(packageJson);
+  const fs = yield* FileSystem.FileSystem
+  const { content, filePath, packageJson } = yield* readRootPackageJsonDocument(repoRoot)
+  const workspacePatterns = WorkspacePatterns.fromManifest(packageJson)
 
   if (isPathCoveredByWorkspacePatterns(workspacePatterns, packagePath)) {
-    return false;
+    return false
   }
 
-  const currentWorkspaces: unknown = packageJson.workspaces;
+  const currentWorkspaces: unknown = packageJson.workspaces
 
-  const nextContent = appendWorkspaceEntry(content, currentWorkspaces, packagePath);
+  const nextContent = appendWorkspaceEntry(content, currentWorkspaces, packagePath)
 
   if (Str.equivalence(nextContent, content)) {
-    return false;
+    return false
   }
 
   yield* fs
     .writeFileString(filePath, nextContent)
-    .pipe(Effect.mapError(DomainError.newCause(`Failed to write "${filePath}"`)));
-  return true;
-});
+    .pipe(Effect.mapError(DomainError.newCause(`Failed to write "${filePath}"`)))
+  return true
+})
 
 const rootWorkspaceEntryNeeded = Effect.fn(function* (repoRoot: string, packagePath: string) {
-  const { packageJson } = yield* readRootPackageJsonDocument(repoRoot);
-  return !isPathCoveredByWorkspacePatterns(WorkspacePatterns.fromManifest(packageJson), packagePath);
-});
+  const { packageJson } = yield* readRootPackageJsonDocument(repoRoot)
+  return !isPathCoveredByWorkspacePatterns(WorkspacePatterns.fromManifest(packageJson), packagePath)
+})
 
 const toRootDirRelative = (rootRelative: string): string =>
-  Str.endsWith("/")(rootRelative) ? Str.slice(0, Str.length(rootRelative) - 1)(rootRelative) : rootRelative;
+  Str.endsWith("/")(rootRelative) ? Str.slice(0, Str.length(rootRelative) - 1)(rootRelative) : rootRelative
 
 const ensureRetiredNameAllowed = Effect.fn(function* (repoRoot: string, name: string, reuseRetiredName: boolean) {
   const retiredNames = yield* readRetiredPackageNames(repoRoot).pipe(
     Effect.mapError(DomainError.newCause(`Failed to read the retired-packages registry at "${RETIRED_REGISTRY_PATH}"`))
-  );
-  const scopedName = `@beep/${name}`;
-  const retired = HashSet.has(retiredNames, scopedName);
+  )
+  const scopedName = `@beep/${name}`
+  const retired = HashSet.has(retiredNames, scopedName)
 
   if (retired && !reuseRetiredName) {
     return yield* DomainError.make({
-      message: `"${scopedName}" is a retired package name (${RETIRED_REGISTRY_PATH}). Retired names are reserved against accidental reuse; pass --reuse-retired-name only after confirming the recreation is intentional (see the registry rationale).`,
-    });
+      message: `"${scopedName}" is a retired package name (${RETIRED_REGISTRY_PATH}). Retired names are reserved against accidental reuse; pass --reuse-retired-name only after confirming the recreation is intentional (see the registry rationale).`
+    })
   }
 
-  return retired && reuseRetiredName;
-});
+  return retired && reuseRetiredName
+})
 
 const formatGeneratedPackage = Effect.fn("CreatePackage.formatGeneratedPackage")(function* (
   repoRoot: string,
   outputDir: string
 ) {
-  const args = ["oxfmt", "--write", outputDir];
+  const args = ["oxfmt", "--write", outputDir]
   const exitCode = yield* runToExit({
     command: "bunx",
     args,
     cwd: repoRoot,
-    stdio: "ignore",
-  }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn bunx ${A.join(args, " ")}.`)));
+    stdio: "ignore"
+  }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn bunx ${A.join(args, " ")}.`)))
 
   yield* Console.log(
     `[create-package] oxfmt format pass over ${outputDir} exited ${exitCode}; if nonzero, run "bun run beep:lint:fix" in the package.`
-  );
-  return exitCode === 0;
-});
+  )
+  return exitCode === 0
+})
 
 const refreshBunLockfile = Effect.fn("CreatePackage.refreshBunLockfile")(function* (repoRoot: string) {
-  const args = ["install", "--lockfile-only"] as const;
-  yield* Console.log(`[create-package] Refreshing bun.lock: bun ${A.join(args, " ")}`);
+  const args = ["install", "--lockfile-only"] as const
+  yield* Console.log(`[create-package] Refreshing bun.lock: bun ${A.join(args, " ")}`)
   const exitCode = yield* runToExit({
     command: "bun",
     args,
     cwd: repoRoot,
-    stdio: "inherit",
-  }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn bun ${A.join(args, " ")}.`)));
+    stdio: "inherit"
+  }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn bun ${A.join(args, " ")}.`)))
 
   if (exitCode !== 0) {
     return yield* DomainError.make({
-      message: `bun ${A.join(args, " ")} failed with exit code ${exitCode}. Fix package metadata and rerun the command.`,
-    });
+      message: `bun ${A.join(args, " ")} failed with exit code ${exitCode}. Fix package metadata and rerun the command.`
+    })
   }
-});
+})
 
 /**
  * CLI command that scaffolds a new package with templates, a Schema-validated
@@ -790,7 +793,7 @@ export const createPackageCommand = Command.make(
     skipLockfile: Flag.Boolean("skip-lockfile").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Skip the default bun.lock refresh after package creation")
-    ),
+    )
   },
   // fallow-ignore-next-line complexity -- legacy scaffold handler keeps flag validation and file planning in one transaction (cognitive 92). Owner: @beep/repo-cli. Exit: remove when create-package moves to the operation-plan executor.
   Effect.fn(function* (config) {
@@ -805,57 +808,57 @@ export const createPackageCommand = Command.make(
       dirName: dirNameOverride,
       description,
       dryRun,
-      skipLockfile,
-    } = config;
+      skipLockfile
+    } = config
 
     if (!isPackageType(type)) {
       return yield* DomainError.make({
-        message: `Invalid package type "${type}". Must be one of: ${A.join(VALID_TYPES, ", ")}`,
-      });
+        message: `Invalid package type "${type}". Must be one of: ${A.join(VALID_TYPES, ", ")}`
+      })
     }
-    const packageType = type;
+    const packageType = type
 
     if (!packageTypeEquivalence(packageType, "app") && Str.isNonEmpty(appKindOption)) {
       return yield* DomainError.make({
-        message: `--app-kind is only valid with --type app.`,
-      });
+        message: `--app-kind is only valid with --type app.`
+      })
     }
 
     if (packageTypeEquivalence(packageType, "app") && Str.isEmpty(appKindOption)) {
       return yield* DomainError.make({
-        message: `--type app requires --app-kind nextjs, vite, service, or runtime-proof. Use --app-kind runtime-proof for package-like proof harnesses.`,
-      });
+        message: `--type app requires --app-kind nextjs, vite, service, or runtime-proof. Use --app-kind runtime-proof for package-like proof harnesses.`
+      })
     }
 
     if (Str.isNonEmpty(appKindOption) && P.not(isAppKind)(appKindOption)) {
       return yield* DomainError.make({
-        message: `Invalid app kind "${appKindOption}". Must be one of: ${A.join(VALID_APP_KINDS, ", ")}`,
-      });
+        message: `Invalid app kind "${appKindOption}". Must be one of: ${A.join(VALID_APP_KINDS, ", ")}`
+      })
     }
 
     const appKind: O.Option<AppKind> = Str.isNonEmpty(appKindOption)
       ? yield* Effect.asSome(decodeAppKindEffect(appKindOption))
-      : O.none();
+      : O.none()
 
     if (Str.isNonEmpty(familyOption) && P.not(isPackageFamily)(familyOption)) {
       return yield* DomainError.make({
-        message: `Invalid package family "${familyOption}". Must be one of: ${A.join(VALID_FAMILIES, ", ")}`,
-      });
+        message: `Invalid package family "${familyOption}". Must be one of: ${A.join(VALID_FAMILIES, ", ")}`
+      })
     }
     const requestedPackageFamily = Str.isNonEmpty(familyOption)
       ? yield* Effect.asSome(decodePackageFamilyEffect(familyOption))
-      : O.none();
+      : O.none()
 
     if (packageTypeEquivalence(packageType, "app") && O.isSome(requestedPackageFamily)) {
       return yield* DomainError.make({
-        message: `--family is only valid for package scaffolds; --type app uses --app-kind and defaults to apps/.`,
-      });
+        message: `--family is only valid for package scaffolds; --type app uses --app-kind and defaults to apps/.`
+      })
     }
 
     if (O.isNone(requestedPackageFamily) && Str.isNonEmpty(kindOption)) {
       return yield* DomainError.make({
-        message: `Package kind "${kindOption}" requires --family foundation or --family tooling.`,
-      });
+        message: `Package kind "${kindOption}" requires --family foundation or --family tooling.`
+      })
     }
 
     if (
@@ -864,34 +867,34 @@ export const createPackageCommand = Command.make(
       !isFoundationKind(kindOption)
     ) {
       return yield* DomainError.make({
-        message: `Invalid foundation kind "${kindOption}". Must be one of: ${A.join(VALID_FOUNDATION_KINDS, ", ")}`,
-      });
+        message: `Invalid foundation kind "${kindOption}". Must be one of: ${A.join(VALID_FOUNDATION_KINDS, ", ")}`
+      })
     }
     const foundationKind =
       O.isSome(requestedPackageFamily) && packageFamilyEquivalence(requestedPackageFamily.value, "foundation")
         ? yield* Effect.asSome(decodeFoundationKindEffect(kindOption))
-        : O.none<FoundationKind>();
+        : O.none<FoundationKind>()
     if (
       O.isSome(requestedPackageFamily) &&
       packageFamilyEquivalence(requestedPackageFamily.value, "tooling") &&
       !isToolingKind(kindOption)
     ) {
       return yield* DomainError.make({
-        message: `Invalid tooling kind "${kindOption}". Must be one of: ${A.join(VALID_TOOLING_KINDS, ", ")}`,
-      });
+        message: `Invalid tooling kind "${kindOption}". Must be one of: ${A.join(VALID_TOOLING_KINDS, ", ")}`
+      })
     }
     const explicitToolingKind =
       O.isSome(requestedPackageFamily) && packageFamilyEquivalence(requestedPackageFamily.value, "tooling")
         ? yield* Effect.asSome(decodeToolingKindEffect(kindOption))
-        : O.none<ToolingKind>();
+        : O.none<ToolingKind>()
     if (
       O.isSome(requestedPackageFamily) &&
       packageFamilyEquivalence(requestedPackageFamily.value, "drivers") &&
       Str.isNonEmpty(kindOption)
     ) {
       return yield* DomainError.make({
-        message: `Drivers packages are a flat family and do not accept --kind.`,
-      });
+        message: `Drivers packages are a flat family and do not accept --kind.`
+      })
     }
     if (
       O.isSome(requestedPackageFamily) &&
@@ -899,8 +902,8 @@ export const createPackageCommand = Command.make(
       Str.isNonEmpty(kindOption)
     ) {
       return yield* DomainError.make({
-        message: `Ecosystem packages are a flat family and do not accept --kind.`,
-      });
+        message: `Ecosystem packages are a flat family and do not accept --kind.`
+      })
     }
     const inferableToolingPackageType = pipe(
       packageType,
@@ -908,47 +911,47 @@ export const createPackageCommand = Command.make(
         (type) =>
           O.isNone(requestedPackageFamily) && Str.isEmpty(parentDirOverride) && !packageTypeEquivalence(type, "app")
       )
-    );
+    )
     const inferredToolingKind = pipe(
       [
         pipe(inferableToolingPackageType, O.filter(PackageType.is.tool), O.as("tool" as const)),
-        pipe(inferableToolingPackageType, O.as("library" as const)),
+        pipe(inferableToolingPackageType, O.as("library" as const))
       ] satisfies ReadonlyArray<O.Option<ToolingKind>>,
       O.firstSomeOf
-    );
+    )
     const toolingKind = pipe(
       [explicitToolingKind, inferredToolingKind] satisfies ReadonlyArray<O.Option<ToolingKind>>,
       O.firstSomeOf
-    );
+    )
     const packageFamily = pipe(
       [requestedPackageFamily, pipe(inferredToolingKind, O.as("tooling" as const))] satisfies ReadonlyArray<
         O.Option<PackageFamily>
       >,
       O.firstSomeOf
-    );
+    )
     const packageKind: O.Option<PackageKind> = pipe(
       [foundationKind, toolingKind] satisfies ReadonlyArray<O.Option<PackageKind>>,
       O.firstSomeOf
-    );
+    )
 
     if (!S.is(PackageName)(name)) {
       return yield* DomainError.make({
-        message: `Invalid package name "${name}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`,
-      });
+        message: `Invalid package name "${name}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`
+      })
     }
 
-    const dirName = Str.isNonEmpty(dirNameOverride) ? dirNameOverride : name;
+    const dirName = Str.isNonEmpty(dirNameOverride) ? dirNameOverride : name
     if (Str.isNonEmpty(dirNameOverride) && !S.is(PackageName)(dirName)) {
       return yield* DomainError.make({
-        message: `Invalid dir name "${dirName}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`,
-      });
+        message: `Invalid dir name "${dirName}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`
+      })
     }
 
     if (O.isSome(requestedPackageFamily) && Str.isNonEmpty(parentDirOverride)) {
-      const kindHint = O.isSome(packageKind) ? ` --kind ${packageKind.value}` : "";
+      const kindHint = O.isSome(packageKind) ? ` --kind ${packageKind.value}` : ""
       return yield* DomainError.make({
-        message: `${requestedPackageFamily.value} package paths are derived from --family ${requestedPackageFamily.value}${kindHint}; omit --parent-dir.`,
-      });
+        message: `${requestedPackageFamily.value} package paths are derived from --family ${requestedPackageFamily.value}${kindHint}; omit --parent-dir.`
+      })
     }
 
     const defaultParentDir = pipe(
@@ -963,58 +966,58 @@ export const createPackageCommand = Command.make(
         ),
         pipe(requestedPackageFamily, O.filter(PackageFamily.is.drivers), O.as("packages/drivers")),
         pipe(requestedPackageFamily, O.filter(PackageFamily.is.ecosystem), O.as("packages/ecosystem")),
-        pipe(packageType, O.liftPredicate(PackageType.is.app), O.as("apps")),
+        pipe(packageType, O.liftPredicate(PackageType.is.app), O.as("apps"))
       ] satisfies ReadonlyArray<O.Option<string>>,
       O.firstSomeOf,
       O.getOrElse(() => "packages/tooling/library")
-    );
-    const parentDir = Str.isNonEmpty(parentDirOverride) ? parentDirOverride : defaultParentDir;
+    )
+    const parentDir = Str.isNonEmpty(parentDirOverride) ? parentDirOverride : defaultParentDir
     if (!S.is(ParentDir)(parentDir)) {
       return yield* DomainError.make({
-        message: `Invalid parent dir "${parentDir}". Use a repo-relative path like "packages/tooling/library", "apps", or "packages/shared".`,
-      });
+        message: `Invalid parent dir "${parentDir}". Use a repo-relative path like "packages/tooling/library", "apps", or "packages/shared".`
+      })
     }
-    const packagePath = `${parentDir}/${dirName}`;
+    const packagePath = `${parentDir}/${dirName}`
 
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
 
-    const repoRoot = yield* findRepoRoot();
-    const identityPackagesFilePath = yield* resolveIdentityPackagesFilePath(repoRoot);
+    const repoRoot = yield* findRepoRoot()
+    const identityPackagesFilePath = yield* resolveIdentityPackagesFilePath(repoRoot)
 
-    const retiredNameReused = yield* ensureRetiredNameAllowed(repoRoot, name, reuseRetiredName);
+    const retiredNameReused = yield* ensureRetiredNameAllowed(repoRoot, name, reuseRetiredName)
 
-    const outputDir = path.join(repoRoot, packagePath);
+    const outputDir = path.join(repoRoot, packagePath)
 
     if (!dryRun) {
-      const alreadyExists = yield* fs.exists(outputDir).pipe(Effect.orElseSucceed(thunkFalse));
+      const alreadyExists = yield* fs.exists(outputDir).pipe(Effect.orElseSucceed(thunkFalse))
       if (alreadyExists) {
         return yield* DomainError.newMessage(
           `Directory already exists: ${outputDir}\nRemove it first or choose a different package name.`
-        );
+        )
       }
     }
 
     if (dryRun) {
-      const workspaceEntryNeeded = yield* rootWorkspaceEntryNeeded(repoRoot, packagePath);
+      const workspaceEntryNeeded = yield* rootWorkspaceEntryNeeded(repoRoot, packagePath)
       const identityLine = yield* Effect.map(
         identityPackageRegistrationNeeded(repoRoot, identityPackagesFilePath, name),
         (missing) =>
           missing ? `Register "${name}" and export ${toIdentityAccessorName(name)}` : "SKIP (already registered)"
-      );
+      )
 
-      yield* Console.log(`[dry-run] Would create package @beep/${name} (type: ${type})`);
+      yield* Console.log(`[dry-run] Would create package @beep/${name} (type: ${type})`)
       if (O.isSome(appKind)) {
-        yield* Console.log(`[dry-run] App kind: ${appKind.value}`);
+        yield* Console.log(`[dry-run] App kind: ${appKind.value}`)
       }
       if (O.isSome(packageFamily)) {
-        yield* Console.log(`[dry-run] Family: ${packageFamily.value}`);
+        yield* Console.log(`[dry-run] Family: ${packageFamily.value}`)
       }
       if (O.isSome(packageKind)) {
-        yield* Console.log(`[dry-run] Kind: ${packageKind.value}`);
+        yield* Console.log(`[dry-run] Kind: ${packageKind.value}`)
       }
       if (dirName !== name) {
-        yield* Console.log(`[dry-run] Directory name: ${dirName} (overridden from package name "${name}")`);
+        yield* Console.log(`[dry-run] Directory name: ${dirName} (overridden from package name "${name}")`)
       }
 
       yield* printLines([
@@ -1026,20 +1029,20 @@ export const createPackageCommand = Command.make(
         `  - package.json workspaces: ${workspaceEntryNeeded ? `Add "${packagePath}"` : "SKIP (already covered by an existing workspace entry)"}`,
         `  - ${identityPackagesFilePath}: ${identityLine}`,
         `[dry-run] Derived repo configs: shared sync runs after scaffolding to update tsconfig references, aliases and syncpack`,
-        `[dry-run] Lockfile: ${skipLockfile ? "SKIP (--skip-lockfile)" : "bun install --lockfile-only"}`,
-      ]);
+        `[dry-run] Lockfile: ${skipLockfile ? "SKIP (--skip-lockfile)" : "bun install --lockfile-only"}`
+      ])
 
-      return;
+      return
     }
 
-    const currentYear = `${DateTime.getPartUtc(DateTime.nowUnsafe(), "year")}`;
-    const rootRelative = toRootRelative(packagePath);
-    const portlessLabel = `${name}.beep`;
-    const isEcosystem = O.exists(packageFamily, PackageFamily.is.ecosystem);
+    const currentYear = `${DateTime.getPartUtc(DateTime.nowUnsafe(), "year")}`
+    const rootRelative = toRootRelative(packagePath)
+    const portlessLabel = `${name}.beep`
+    const isEcosystem = O.exists(packageFamily, PackageFamily.is.ecosystem)
     const languageServicePluginProfiles =
       isEcosystem || appKindIs(appKind, "nextjs")
         ? yield* readLanguageServicePluginProfiles(repoRoot)
-        : EMPTY_LANGUAGE_SERVICE_PLUGIN_PROFILES;
+        : EMPTY_LANGUAGE_SERVICE_PLUGIN_PROFILES
     const ctx = TemplateContext.make({
       name,
       scopedName: `@beep/${name}`,
@@ -1061,38 +1064,38 @@ export const createPackageCommand = Command.make(
       isEcosystem,
       rootDirRelative: toRootDirRelative(rootRelative),
       identityAccessor: toIdentityAccessorName(name),
-      ...languageServicePluginProfiles,
-    });
+      ...languageServicePluginProfiles
+    })
 
-    const templateDir = yield* resolveCreatePackageTemplateDir();
+    const templateDir = yield* resolveCreatePackageTemplateDir()
     const templateFiles = yield* templateService.renderTemplates(
       TemplateRenderRequest.make({
         templateDir,
         templates: templateSpecsFor(appKind),
-        context: { ...ctx },
+        context: { ...ctx }
       })
-    );
+    )
 
     const packageMetadata = O.isSome(packageFamily)
       ? O.some<BeepPackageMetadata>(
           BeepPackageMetadata.make({
             family: packageFamily.value,
-            ...(O.isSome(packageKind) ? { kind: packageKind.value } : {}),
+            ...(O.isSome(packageKind) ? { kind: packageKind.value } : {})
           })
         )
-      : O.none<BeepPackageMetadata>();
+      : O.none<BeepPackageMetadata>()
     const ecosystemMetadata = pipe(
       packageMetadata,
       O.filter((metadata) => packageFamilyEquivalence(metadata.family, "ecosystem"))
-    );
-    let ecosystemEffectPeerVersion = O.none<string>();
+    )
+    let ecosystemEffectPeerVersion = O.none<string>()
     if (O.isSome(ecosystemMetadata)) {
-      const { packageJson: rootPackageJson } = yield* readRootPackageJsonDocument(repoRoot);
-      ecosystemEffectPeerVersion = pipe(O.fromUndefinedOr(rootPackageJson.catalog), O.flatMap(R.get("effect")));
+      const { packageJson: rootPackageJson } = yield* readRootPackageJsonDocument(repoRoot)
+      ecosystemEffectPeerVersion = pipe(O.fromUndefinedOr(rootPackageJson.catalog), O.flatMap(R.get("effect")))
       if (O.isNone(ecosystemEffectPeerVersion)) {
         return yield* DomainError.make({
-          message: `Root package.json catalog must define an exact effect version before creating an ecosystem package.`,
-        });
+          message: `Root package.json catalog must define an exact effect version before creating an ecosystem package.`
+        })
       }
     }
     const packageJson = yield* generatePackageJson(
@@ -1104,7 +1107,7 @@ export const createPackageCommand = Command.make(
       appKind,
       portlessLabel,
       ecosystemEffectPeerVersion
-    );
+    )
 
     const plan = fileGenerationPlanService.createPlan(
       FileGenerationPlanInput.make({
@@ -1115,46 +1118,46 @@ export const createPackageCommand = Command.make(
             A.of(
               PlannedFile.make({
                 relativePath: "package.json",
-                content: packageJson,
+                content: packageJson
               })
             ),
             A.map(templateFiles, (file) =>
               PlannedFile.make({
                 relativePath: file.outputPath,
-                content: file.content,
+                content: file.content
               })
             ),
             gitkeepFilesFor(appKind)
           ),
           A.flatten
-        ),
+        )
       })
-    );
+    )
 
-    yield* fileGenerationPlanService.executePlan(plan);
-    yield* formatGeneratedPackage(repoRoot, outputDir);
+    yield* fileGenerationPlanService.executePlan(plan)
+    yield* formatGeneratedPackage(repoRoot, outputDir)
 
-    const workspaceUpdated = yield* ensureRootWorkspaceEntry(repoRoot, packagePath);
-    const identityUpdated = yield* ensureIdentityPackageRegistration(identityPackagesFilePath, name);
+    const workspaceUpdated = yield* ensureRootWorkspaceEntry(repoRoot, packagePath)
+    const identityUpdated = yield* ensureIdentityPackageRegistration(identityPackagesFilePath, name)
     const syncResult = yield* syncTsconfigAtRoot(
       repoRoot,
       TsconfigSyncRunOptionsSync.make({
-        mode: "sync",
+        mode: "sync"
       })
-    );
+    )
     const retiredNameCleared = retiredNameReused
       ? yield* RetiredNameRegistry.removeRetiredPackageName(repoRoot, `@beep/${name}`)
-      : false;
-    const lockfileRefreshed = !skipLockfile;
+      : false
+    const lockfileRefreshed = !skipLockfile
     if (lockfileRefreshed) {
-      yield* refreshBunLockfile(repoRoot);
+      yield* refreshBunLockfile(repoRoot)
     }
 
     yield* printLines([
       `Created package @beep/${name} at ${outputDir}`,
       `Files created:`,
-      ...A.map(filesFor(appKind), (file) => `  - ${file}`),
-    ]);
+      ...A.map(filesFor(appKind), (file) => `  - ${file}`)
+    ])
     if (
       workspaceUpdated ||
       identityUpdated ||
@@ -1163,30 +1166,30 @@ export const createPackageCommand = Command.make(
       lockfileRefreshed ||
       skipLockfile
     ) {
-      yield* Console.log(`\nRepo registration and config sync:`);
+      yield* Console.log(`\nRepo registration and config sync:`)
       if (workspaceUpdated) {
-        yield* Console.log(`  - package.json: added workspace "${packagePath}"`);
+        yield* Console.log(`  - package.json: added workspace "${packagePath}"`)
       }
       if (retiredNameCleared) {
-        yield* Console.log(`  - ${RETIRED_REGISTRY_PATH}: removed the retired entry for "@beep/${name}"`);
+        yield* Console.log(`  - ${RETIRED_REGISTRY_PATH}: removed the retired entry for "@beep/${name}"`)
       }
       if (identityUpdated) {
-        yield* Console.log(`  - ${identityPackagesFilePath}: registered "${name}" as ${toIdentityAccessorName(name)}`);
+        yield* Console.log(`  - ${identityPackagesFilePath}: registered "${name}" as ${toIdentityAccessorName(name)}`)
       }
       if (lockfileRefreshed) {
-        yield* Console.log(`  - bun.lock: refreshed via "bun install --lockfile-only"`);
+        yield* Console.log(`  - bun.lock: refreshed via "bun install --lockfile-only"`)
       }
       if (skipLockfile) {
-        yield* Console.log(`  - bun.lock: SKIP (--skip-lockfile)`);
+        yield* Console.log(`  - bun.lock: SKIP (--skip-lockfile)`)
       }
       yield* printLines(
         A.map(
           syncResult.changes,
           (change) => `  - ${path.relative(repoRoot, change.filePath)} [${change.section}] ${change.summary}`
         )
-      );
+      )
     }
-    const packageNextSteps = ['Run "bun install" to link the new package', "Start building in src/index.ts"];
+    const packageNextSteps = ['Run "bun install" to link the new package', "Start building in src/index.ts"]
     const nextSteps = pipe(
       appKind,
       O.match({
@@ -1196,35 +1199,35 @@ export const createPackageCommand = Command.make(
             Match.when("nextjs", () => [
               'Run "bun install" to link the new app',
               'Run "bun run dev" from the app workspace',
-              "Start building in src/app/page.tsx",
+              "Start building in src/app/page.tsx"
             ]),
             Match.when("vite", () => [
               'Run "bun install" to link the new app',
               'Run "bun run dev" from the app workspace',
-              "Start building in src/App.tsx",
+              "Start building in src/App.tsx"
             ]),
             Match.when("service", () => [
               'Run "bun install" to link the new app',
               'Run "bun run dev" from the app workspace',
-              `Probe http://${portlessLabel}.localhost:1355/health and start building in src/Api.ts`,
+              `Probe http://${portlessLabel}.localhost:1355/health and start building in src/Api.ts`
             ]),
             Match.orElse(() => packageNextSteps)
-          ),
+          )
       })
-    );
+    )
 
-    yield* printLines([`\nNext steps:`, ...A.map(nextSteps, (step, index) => `  ${index + 1}. ${step}`)]);
+    yield* printLines([`\nNext steps:`, ...A.map(nextSteps, (step, index) => `  ${index + 1}. ${step}`)])
   })
-).pipe(Command.withDescription("Create a new package or app workspace following Effect v4 conventions"));
+).pipe(Command.withDescription("Create a new package or app workspace following Effect v4 conventions"))
 
 const generateEcosystemPackageJson = Effect.fn("CreatePackage.generateEcosystemPackageJson")(function* <
   const BaseManifest extends object,
-  const Scripts extends object,
+  const Scripts extends object
 >(baseManifest: BaseManifest, scripts: Scripts, metadata: BeepPackageMetadata, effectPeerVersion: O.Option<string>) {
   if (O.isNone(effectPeerVersion)) {
     return yield* DomainError.make({
-      message: `Root package.json catalog must define an exact effect version before creating an ecosystem package.`,
-    });
+      message: `Root package.json catalog must define an exact effect version before creating an ecosystem package.`
+    })
   }
 
   const pkg = {
@@ -1233,7 +1236,7 @@ const generateEcosystemPackageJson = Effect.fn("CreatePackage.generateEcosystemP
     sideEffects: false,
     exports: {
       "./package.json": "./package.json",
-      ".": "./src/index.ts",
+      ".": "./src/index.ts"
     },
     files: ["dist/**/*.js", "dist/**/*.js.map", "dist/**/*.d.ts", "dist/**/*.d.ts.map"],
     publishConfig: {
@@ -1241,24 +1244,24 @@ const generateEcosystemPackageJson = Effect.fn("CreatePackage.generateEcosystemP
       provenance: true,
       exports: {
         "./package.json": "./package.json",
-        ".": "./dist/index.js",
-      },
+        ".": "./dist/index.js"
+      }
     },
     scripts,
     peerDependencies: {
-      effect: effectPeerVersion.value,
+      effect: effectPeerVersion.value
     },
     devDependencies: {
       "@types/node": "catalog:",
       "@effect/vitest": "catalog:",
       "bun-types": "catalog:",
-      effect: "catalog:",
-    },
-  };
+      effect: "catalog:"
+    }
+  }
 
-  const json = yield* encodePackageJsonCanonicalPrettyEffect(pkg);
-  return `${json}\n`;
-});
+  const json = yield* encodePackageJsonCanonicalPrettyEffect(pkg)
+  return `${json}\n`
+})
 
 const baseManifestFor = (name: string, description: string, packagePath: string) => ({
   name: `@beep/${name}`,
@@ -1271,28 +1274,28 @@ const baseManifestFor = (name: string, description: string, packagePath: string)
   repository: {
     type: "git",
     url: "git@github.com:beep-effect/beep-effect.git",
-    directory: packagePath,
-  },
-});
+    directory: packagePath
+  }
+})
 
-type BaseManifest = ReturnType<typeof baseManifestFor>;
+type BaseManifest = ReturnType<typeof baseManifestFor>
 
 type AppManifestContext = {
-  readonly baseManifest: BaseManifest;
-  readonly portlessLabel: string;
-};
+  readonly baseManifest: BaseManifest
+  readonly portlessLabel: string
+}
 
-const portlessDev = (portlessLabel: string, command: string): string => `portless ${portlessLabel} ${command}`;
+const portlessDev = (portlessLabel: string, command: string): string => `portless ${portlessLabel} ${command}`
 
 const portlessViteDev = (portlessLabel: string, defaultPort: string): string =>
-  portlessDev(portlessLabel, `sh -c 'vite --host 127.0.0.1 --port "\${PORT:-${defaultPort}}" --strictPort'`);
+  portlessDev(portlessLabel, `sh -c 'vite --host 127.0.0.1 --port "\${PORT:-${defaultPort}}" --strictPort'`)
 
 const appBaseScripts = (dev: string, build: string) => ({
   ...scaffoldPackageScripts("app", []),
   dev,
   "beep:build": build,
-  coverage: "bunx vitest run --coverage",
-});
+  coverage: "bunx vitest run --coverage"
+})
 
 const REACT_APP_DEV_DEPENDENCIES = {
   "@testing-library/dom": "catalog:",
@@ -1301,44 +1304,44 @@ const REACT_APP_DEV_DEPENDENCIES = {
   "@types/react": "catalog:",
   "@types/react-dom": "catalog:",
   jsdom: "catalog:",
-  typescript: "catalog:",
-};
+  typescript: "catalog:"
+}
 
 const VITE_APP_DEV_DEPENDENCIES = {
   ...REACT_APP_DEV_DEPENDENCIES,
   "@vitejs/plugin-react": "catalog:",
-  vite: "catalog:",
-};
+  vite: "catalog:"
+}
 
 // One app kind's package.json manifest builder. Named so the four builders
 // share a single declared type: without it their differing object-literal
 // return types form a union that `appManifestBuilderFor` cannot widen under
 // `exactOptionalPropertyTypes`.
-type AppManifestBuilder = (ctx: AppManifestContext) => unknown;
+type AppManifestBuilder = (ctx: AppManifestContext) => unknown
 
 const nextjsAppManifest: AppManifestBuilder = ({ baseManifest, portlessLabel }: AppManifestContext) => ({
   ...baseManifest,
   scripts: {
     ...appBaseScripts(portlessDev(portlessLabel, "next dev --turbopack"), "next build --turbopack"),
-    start: "next start",
+    start: "next start"
   },
   dependencies: {
     next: "catalog:",
     react: "catalog:",
-    "react-dom": "catalog:",
+    "react-dom": "catalog:"
   },
-  devDependencies: REACT_APP_DEV_DEPENDENCIES,
-});
+  devDependencies: REACT_APP_DEV_DEPENDENCIES
+})
 
 const viteAppManifest: AppManifestBuilder = ({ baseManifest, portlessLabel }: AppManifestContext) => ({
   ...baseManifest,
   scripts: appBaseScripts(portlessViteDev(portlessLabel, "5173"), "vite build"),
   dependencies: {
     react: "catalog:",
-    "react-dom": "catalog:",
+    "react-dom": "catalog:"
   },
-  devDependencies: VITE_APP_DEV_DEPENDENCIES,
-});
+  devDependencies: VITE_APP_DEV_DEPENDENCIES
+})
 
 const serviceAppManifest: AppManifestBuilder = ({ baseManifest, portlessLabel }: AppManifestContext) => ({
   ...baseManifest,
@@ -1346,14 +1349,14 @@ const serviceAppManifest: AppManifestBuilder = ({ baseManifest, portlessLabel }:
   dependencies: {
     "@beep/identity": "workspace:^",
     "@effect/platform-bun": "catalog:",
-    effect: "catalog:",
+    effect: "catalog:"
   },
   devDependencies: {
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
-    typescript: "catalog:",
-  },
-});
+    typescript: "catalog:"
+  }
+})
 
 const appManifestBuilderFor = (kind: AppKind): O.Option<AppManifestBuilder> =>
   Match.value(kind).pipe(
@@ -1365,24 +1368,24 @@ const appManifestBuilderFor = (kind: AppKind): O.Option<AppManifestBuilder> =>
     // while keeping the direct helper reference.
     Match.when("runtime-proof", O.none<AppManifestBuilder>),
     Match.exhaustive
-  );
+  )
 
 const encodeManifestJson = (manifest: unknown): Effect.Effect<string, DomainError | S.SchemaError> =>
-  Effect.map(encodePackageJsonCanonicalPrettyEffect(manifest), (json) => `${json}\n`);
+  Effect.map(encodePackageJsonCanonicalPrettyEffect(manifest), (json) => `${json}\n`)
 
 const packageScripts = (kind: PackageScriptsKind) => {
-  const scripts = scaffoldPackageScripts(kind, ["lint:fix", "test:integration"]);
+  const scripts = scaffoldPackageScripts(kind, ["lint:fix", "test:integration"])
   return {
     ...scripts,
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
-    coverage: "bunx vitest run --coverage --exclude=test/integration/**",
-  };
-};
+    coverage: "bunx vitest run --coverage --exclude=test/integration/**"
+  }
+}
 
 const packageDependencies = (type: PackageType): Readonly<Record<string, string>> => ({
   effect: "catalog:",
-  ...(packageTypeEquivalence(type, "tool") ? { "@effect/platform-node": "catalog:" } : {}),
-});
+  ...(packageTypeEquivalence(type, "tool") ? { "@effect/platform-node": "catalog:" } : {})
+})
 
 const generatePackageJson: (
   name: string,
@@ -1404,21 +1407,21 @@ const generatePackageJson: (
     portlessLabel,
     ecosystemEffectPeerVersion
   ) {
-    const baseManifest = baseManifestFor(name, description, packagePath);
+    const baseManifest = baseManifestFor(name, description, packagePath)
 
     const appManifest = pipe(
       appKind,
       O.flatMap(appManifestBuilderFor),
       O.map((build) => build({ baseManifest, portlessLabel }))
-    );
+    )
     if (O.isSome(appManifest)) {
-      return yield* encodeManifestJson(appManifest.value);
+      return yield* encodeManifestJson(appManifest.value)
     }
 
     const ecosystemMetadata = pipe(
       packageMetadata,
       O.filter((metadata) => packageFamilyEquivalence(metadata.family, "ecosystem"))
-    );
+    )
     const kind = Match.value(type).pipe(
       Match.when(
         () => O.isSome(ecosystemMetadata),
@@ -1430,22 +1433,22 @@ const generatePackageJson: (
       ),
       Match.when("tool", (): PackageScriptsKind => "tool"),
       Match.orElse((): PackageScriptsKind => "library")
-    );
-    const scripts = packageScripts(kind);
+    )
+    const scripts = packageScripts(kind)
     if (O.isSome(ecosystemMetadata)) {
       return yield* generateEcosystemPackageJson(
         baseManifest,
         scripts,
         ecosystemMetadata.value,
         ecosystemEffectPeerVersion
-      );
+      )
     }
 
     return yield* encodeManifestJson({
       ...baseManifest,
       ...(O.isSome(packageMetadata)
         ? {
-            beep: packageMetadata.value,
+            beep: packageMetadata.value
           }
         : {}),
       sideEffects: [],
@@ -1453,7 +1456,7 @@ const generatePackageJson: (
         "./package.json": "./package.json",
         ".": "./src/index.ts",
         "./*": "./src/*.ts",
-        "./internal/*": null,
+        "./internal/*": null
       },
       files: ["src/**/*.ts", "dist/**/*.js", "dist/**/*.js.map", "dist/**/*.d.ts", "dist/**/*.d.ts.map"],
       publishConfig: {
@@ -1463,16 +1466,16 @@ const generatePackageJson: (
           "./package.json": "./package.json",
           ".": "./dist/index.js",
           "./*": "./dist/*.js",
-          "./internal/*": null,
-        },
+          "./internal/*": null
+        }
       },
       scripts,
       dependencies: packageDependencies(type),
       devDependencies: {
         "@types/node": "catalog:",
         "@effect/vitest": "catalog:",
-        "bun-types": "catalog:",
-      },
-    });
+        "bun-types": "catalog:"
+      }
+    })
   }
-);
+)

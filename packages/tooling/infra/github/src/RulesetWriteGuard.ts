@@ -1,3 +1,9 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 /**
  * The last-moment check on ruleset 10240248: the stack builds the body it
  * writes from a capture of the live ruleset (it carries the live
@@ -12,19 +18,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as GitHub from "@alchemy.run/github";
-import { $InfraGithubId } from "@beep/identity/packages";
-import * as Repos from "@distilled.cloud/github/repos";
-import * as ProviderModule from "alchemy/Provider";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { decodeLiveRuleset, diffFields, FieldDiff, liveFields } from "./RulesetGuard.ts";
-import type { LiveRuleset } from "./RulesetGuard.ts";
+import * as GitHub from "@alchemy.run/github"
+import * as Repos from "@distilled.cloud/github/repos"
+import * as ProviderModule from "alchemy/Provider"
 
-const $I = $InfraGithubId.create("RulesetWriteGuard");
+import { $InfraGithubId } from "@beep/identity/packages"
+
+import type { LiveRuleset } from "./RulesetGuard.ts"
+import { FieldDiff, decodeLiveRuleset, diffFields, liveFields } from "./RulesetGuard.ts"
+
+const $I = $InfraGithubId.create("RulesetWriteGuard")
 
 /**
  * Raised inside the ruleset provider's update path when the live ruleset no
@@ -49,7 +52,7 @@ export class RulesetChangedSinceCapture extends S.TaggedError<
   "RulesetChangedSinceCapture",
   { rulesetId: S.Int, diffs: S.Array(FieldDiff) },
   $I.annote("RulesetChangedSinceCapture", {
-    description: "The live ruleset changed after the capture the plan was built from; its PUT was not sent.",
+    description: "The live ruleset changed after the capture the plan was built from; its PUT was not sent."
   })
 ) {}
 
@@ -103,7 +106,7 @@ export class RulesetTargetIsNotTheCapture extends S.TaggedError<
   { rulesetName: S.String, capturedId: S.Int, targetId: S.Option(S.Int) },
   $I.annote("RulesetTargetIsNotTheCapture", {
     description:
-      "The ruleset write would create a ruleset or target another id than the capture; its request was not sent.",
+      "The ruleset write would create a ruleset or target another id than the capture; its request was not sent."
   })
 ) {}
 
@@ -135,10 +138,10 @@ export const compareCaptures = Effect.fn("InfraGithub.compareCaptures")(function
   capture: LiveRuleset,
   live: LiveRuleset
 ) {
-  return yield* diffFields(liveFields(capture), liveFields(live));
-});
+  return yield* diffFields(liveFields(capture), liveFields(live))
+})
 
-const RulesetProvider = ProviderModule.Provider<GitHub.Ruleset>("GitHub.Ruleset");
+const RulesetProvider = ProviderModule.Provider<GitHub.Ruleset>("GitHub.Ruleset")
 
 const verifyUnchanged = Effect.fn("InfraGithub.verifyRulesetUnchanged")(function* (
   capture: LiveRuleset,
@@ -148,15 +151,15 @@ const verifyUnchanged = Effect.fn("InfraGithub.verifyRulesetUnchanged")(function
 ) {
   const rulesetId = yield* Effect.fromOption(O.fromNullishOr(capture.id)).pipe(
     Effect.mapError(() => CaptureWithoutId.make({ rulesetName: capture.name }))
-  );
+  )
   if (!O.contains(targetId, rulesetId)) {
-    return yield* RulesetTargetIsNotTheCapture.make({ rulesetName: capture.name, capturedId: rulesetId, targetId });
+    return yield* RulesetTargetIsNotTheCapture.make({ rulesetName: capture.name, capturedId: rulesetId, targetId })
   }
-  const read = yield* Repos.getRepoRuleset({ owner, repo: repository, ruleset_id: rulesetId });
-  const live = yield* decodeLiveRuleset(read);
-  const diffs = yield* compareCaptures(capture, live);
-  if (A.isReadonlyArrayNonEmpty(diffs)) return yield* RulesetChangedSinceCapture.make({ rulesetId, diffs });
-});
+  const read = yield* Repos.getRepoRuleset({ owner, repo: repository, ruleset_id: rulesetId })
+  const live = yield* decodeLiveRuleset(read)
+  const diffs = yield* compareCaptures(capture, live)
+  if (A.isReadonlyArrayNonEmpty(diffs)) return yield* RulesetChangedSinceCapture.make({ rulesetId, diffs })
+})
 
 /**
  * The shipped `GitHub.Ruleset` provider with the write guard in its update
@@ -198,7 +201,7 @@ export const guardedRulesetProvider = (capture: LiveRuleset) =>
   ProviderModule.effect(
     GitHub.Ruleset,
     Effect.gen(function* () {
-      const base = yield* RulesetProvider;
+      const base = yield* RulesetProvider
       return {
         ...base,
         reconcile: Effect.fn("InfraGithub.guardedRulesetReconcile")(function* (
@@ -210,10 +213,10 @@ export const guardedRulesetProvider = (capture: LiveRuleset) =>
               input.news.owner,
               input.news.repository,
               O.map(O.fromNullishOr(input.output), (output) => output.rulesetId)
-            );
+            )
           }
-          return yield* base.reconcile(input);
-        }),
-      };
+          return yield* base.reconcile(input)
+        })
+      }
     })
-  ).pipe(Layer.provide(GitHub.RulesetProvider()));
+  ).pipe(Layer.provide(GitHub.RulesetProvider()))

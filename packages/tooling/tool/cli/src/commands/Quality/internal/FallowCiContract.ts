@@ -5,30 +5,31 @@
  * @since 0.0.0
  */
 
-import { A } from "@beep/utils";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown));
-const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown));
+import { A } from "@beep/utils"
+
+const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown))
+const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown))
 
 const csvValues = (value: string): ReadonlyArray<string> =>
-  pipe(Str.split(value, ","), A.map(Str.trim), A.filter(Str.isNonEmpty));
+  pipe(Str.split(value, ","), A.map(Str.trim), A.filter(Str.isNonEmpty))
 
 const unknownRecordProperty = (value: unknown, key: string): O.Option<unknown> =>
   pipe(
     decodeUnknownRecordOption(value),
     O.flatMap((record) => O.fromUndefinedOr(record[key]))
-  );
+  )
 
 const unknownStringProperty = (value: unknown, key: string): O.Option<string> =>
-  pipe(unknownRecordProperty(value, key), O.filter(P.isString));
+  pipe(unknownRecordProperty(value, key), O.filter(P.isString))
 
 const unknownArrayProperty = (value: unknown, key: string): O.Option<ReadonlyArray<unknown>> =>
-  pipe(unknownRecordProperty(value, key), O.flatMap(decodeUnknownArrayOption));
+  pipe(unknownRecordProperty(value, key), O.flatMap(decodeUnknownArrayOption))
 
 const nonCommentLines = (text: string): ReadonlyArray<string> =>
   pipe(
@@ -36,31 +37,31 @@ const nonCommentLines = (text: string): ReadonlyArray<string> =>
     A.map(Str.trim),
     A.filter(Str.isNonEmpty),
     A.filter((line) => !Str.startsWith("#")(line))
-  );
+  )
 
 const stepStringValues = (steps: ReadonlyArray<unknown>, key: string): ReadonlyArray<string> =>
   pipe(
     steps,
     A.flatMap((step) => O.toArray(unknownStringProperty(step, key)))
-  );
+  )
 
 const uploadWithString = (step: unknown, key: string): O.Option<string> =>
   pipe(
     unknownRecordProperty(step, "with"),
     O.flatMap((withRecord) => unknownStringProperty(withRecord, key))
-  );
+  )
 
 const uploadWithStringEquals = (step: unknown, key: string, expected: string): boolean =>
   pipe(
     uploadWithString(step, key),
     O.exists((actual) => Str.Equivalence(actual, expected))
-  );
+  )
 
 const missingDiagnostic = (condition: boolean, diagnostic: string): ReadonlyArray<string> =>
-  condition ? A.empty() : A.of(diagnostic);
+  condition ? A.empty() : A.of(diagnostic)
 
 const presentDiagnostic = (condition: boolean, diagnostic: string): ReadonlyArray<string> =>
-  condition ? A.of(diagnostic) : A.empty();
+  condition ? A.of(diagnostic) : A.empty()
 
 const laneEnvelopeDiagnostics = (
   lanes: ReadonlyArray<string>,
@@ -71,14 +72,13 @@ const laneEnvelopeDiagnostics = (
 ): ReadonlyArray<string> =>
   A.flatMap(lanes, (lane) =>
     missingDiagnostic(hasLaneEnvelopeTemplate || Str.includes(expectedPath(lane))(jobRunBody), message(lane))
-  );
+  )
 
 const laneNameDiagnostics = (
   lanes: ReadonlyArray<string>,
   jobRunBody: string,
   message: (lane: string) => string
-): ReadonlyArray<string> =>
-  A.flatMap(lanes, (lane) => missingDiagnostic(Str.includes(lane)(jobRunBody), message(lane)));
+): ReadonlyArray<string> => A.flatMap(lanes, (lane) => missingDiagnostic(Str.includes(lane)(jobRunBody), message(lane)))
 
 const fallowCiRequiredTextDiagnostics = (
   jobRunBody: string,
@@ -112,8 +112,8 @@ const fallowCiRequiredTextDiagnostics = (
   ...missingDiagnostic(
     delegated || !advisory || Str.includes("--advisory")(jobRunBody),
     "missing advisory Fallow invocation"
-  ),
-];
+  )
+]
 
 const fallowCiUploadDiagnostics = (
   requireUpload: boolean,
@@ -134,8 +134,8 @@ const fallowCiUploadDiagnostics = (
     requireUpload &&
       !A.some(uploadArtifactSteps, (step) => uploadWithStringEquals(step, "if-no-files-found", ifNoFilesFound)),
     `missing if-no-files-found: ${ifNoFilesFound}`
-  ),
-];
+  )
+]
 
 const fallowCiLaneDiagnostics = (
   lanes: ReadonlyArray<string>,
@@ -146,8 +146,8 @@ const fallowCiLaneDiagnostics = (
   hasLaneEnvelopeTemplate: boolean,
   delegated: boolean
 ): ReadonlyArray<string> => {
-  const expectedLaneLoop = `for lane in ${A.join(lanes, " ")}; do`;
-  const expectedBlockingLaneLoop = `for lane in ${A.join(blockingLanes, " ")}; do`;
+  const expectedLaneLoop = `for lane in ${A.join(lanes, " ")}; do`
+  const expectedBlockingLaneLoop = `for lane in ${A.join(blockingLanes, " ")}; do`
 
   return [
     ...missingDiagnostic(
@@ -176,9 +176,9 @@ const fallowCiLaneDiagnostics = (
       (lane) => `missing CI envelope path for promoted blocking lane ${lane}: ${expectOutDir}/${lane}.check.json`
     ),
     ...laneNameDiagnostics(lanes, jobRunBody, (lane) => `missing CI advisory lane name ${lane}`),
-    ...laneNameDiagnostics(blockingLanes, jobRunBody, (lane) => `missing promoted blocking CI lane name ${lane}`),
-  ];
-};
+    ...laneNameDiagnostics(blockingLanes, jobRunBody, (lane) => `missing promoted blocking CI lane name ${lane}`)
+  ]
+}
 
 /**
  * Fallow CI workflow contract options.
@@ -203,13 +203,13 @@ const fallowCiLaneDiagnostics = (
  * @since 0.0.0
  */
 type FallowCiContractDiagnosticOptions = {
-  readonly expectLanes: string;
-  readonly expectBlockingLanes: string;
-  readonly expectOutDir: string;
-  readonly requireUpload: boolean;
-  readonly ifNoFilesFound: string;
-  readonly advisory: boolean;
-};
+  readonly expectLanes: string
+  readonly expectBlockingLanes: string
+  readonly expectOutDir: string
+  readonly requireUpload: boolean
+  readonly ifNoFilesFound: string
+  readonly advisory: boolean
+}
 
 /**
  * Return Fallow CI upload diagnostics for contract tests.
@@ -232,15 +232,15 @@ export const fallowCiUploadDiagnosticsForTesting: {
     uploadArtifactSteps: ReadonlyArray<unknown>,
     expectOutDir: string,
     ifNoFilesFound: string
-  ): (requireUpload: boolean) => ReadonlyArray<string>;
+  ): (requireUpload: boolean) => ReadonlyArray<string>
   (
     requireUpload: boolean,
     jobUsesValues: ReadonlyArray<string>,
     uploadArtifactSteps: ReadonlyArray<unknown>,
     expectOutDir: string,
     ifNoFilesFound: string
-  ): ReadonlyArray<string>;
-} = dual(5, fallowCiUploadDiagnostics);
+  ): ReadonlyArray<string>
+} = dual(5, fallowCiUploadDiagnostics)
 
 /**
  * Validate the parsed Fallow CI workflow contract.
@@ -267,34 +267,34 @@ export const fallowCiUploadDiagnosticsForTesting: {
  * @since 0.0.0
  */
 export const fallowCiContractDiagnostics: {
-  (workflow: unknown, options: FallowCiContractDiagnosticOptions): ReadonlyArray<string>;
-  (options: FallowCiContractDiagnosticOptions): (workflow: unknown) => ReadonlyArray<string>;
+  (workflow: unknown, options: FallowCiContractDiagnosticOptions): ReadonlyArray<string>
+  (options: FallowCiContractDiagnosticOptions): (workflow: unknown) => ReadonlyArray<string>
 } = dual(2, (workflow: unknown, options: FallowCiContractDiagnosticOptions): ReadonlyArray<string> => {
   const fallowJob = pipe(
     unknownRecordProperty(workflow, "jobs"),
     O.flatMap((jobs) => unknownRecordProperty(jobs, "fallow-advisory"))
-  );
+  )
   const fallowSteps = pipe(
     fallowJob,
     O.flatMap((job) => unknownArrayProperty(job, "steps")),
     O.getOrElse(A.empty<unknown>)
-  );
-  const jobRunText = A.join(stepStringValues(fallowSteps, "run"), "\n");
-  const jobRunLines = nonCommentLines(jobRunText);
-  const jobRunBody = A.join(jobRunLines, "\n");
-  const jobUsesValues = stepStringValues(fallowSteps, "uses");
+  )
+  const jobRunText = A.join(stepStringValues(fallowSteps, "run"), "\n")
+  const jobRunLines = nonCommentLines(jobRunText)
+  const jobRunBody = A.join(jobRunLines, "\n")
+  const jobUsesValues = stepStringValues(fallowSteps, "uses")
   const uploadArtifactSteps = A.filter(fallowSteps, (step) => {
-    const uses = unknownStringProperty(step, "uses");
-    return O.isSome(uses) && Str.includes("actions/upload-artifact")(uses.value);
-  });
-  const lanes = csvValues(options.expectLanes);
-  const blockingLanes = csvValues(options.expectBlockingLanes);
+    const uses = unknownStringProperty(step, "uses")
+    return O.isSome(uses) && Str.includes("actions/upload-artifact")(uses.value)
+  })
+  const lanes = csvValues(options.expectLanes)
+  const blockingLanes = csvValues(options.expectBlockingLanes)
   const hasLaneEnvelopeTemplate =
     (Str.includes(`${options.expectOutDir}/\${lane}.advisory.json`)(jobRunBody) &&
       Str.includes(`${options.expectOutDir}/\${lane}.check.json`)(jobRunBody)) ||
     (Str.includes(`${options.expectOutDir}/$lane.advisory.json`)(jobRunBody) &&
-      Str.includes(`${options.expectOutDir}/$lane.check.json`)(jobRunBody));
-  const delegatesLaneExecution = Str.includes("bun run beep ci lane fallow")(jobRunBody);
+      Str.includes(`${options.expectOutDir}/$lane.check.json`)(jobRunBody))
+  const delegatesLaneExecution = Str.includes("bun run beep ci lane fallow")(jobRunBody)
 
   return [
     ...missingDiagnostic(O.isSome(fallowJob), "missing fallow-advisory workflow job id"),
@@ -314,6 +314,6 @@ export const fallowCiContractDiagnostics: {
       uploadArtifactSteps,
       options.expectOutDir,
       options.ifNoFilesFound
-    ),
-  ];
-});
+    )
+  ]
+})

@@ -1,3 +1,9 @@
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 /**
  * The cause-folding table: diagnostic codes whose items are one cascade with
  * one cause, folded to a single console line with the count, the cause and
@@ -6,17 +12,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { FoldLine } from "./ConsoleDocument.ts";
-import { Item } from "./Item.ts";
-import { Text } from "./Scalars.ts";
+import { $GateReportId } from "@beep/identity/packages"
 
-const $I = $GateReportId.create("CauseFold");
+import { FoldLine } from "./ConsoleDocument.ts"
+import { Item } from "./Item.ts"
+import { Text } from "./Scalars.ts"
+
+const $I = $GateReportId.create("CauseFold")
 
 /**
  * One row of the folding table: a diagnostic code and the cause it stands for.
@@ -35,10 +37,10 @@ const $I = $GateReportId.create("CauseFold");
 export class CauseFoldRule extends S.Opaque<CauseFoldRule, { readonly brand: unique symbol }>()(
   S.Struct({
     code: Text,
-    cause: S.String,
+    cause: S.String
   }).pipe(
     $I.annoteSchema("CauseFoldRule", {
-      description: "A diagnostic code whose items are one cascade, and the cause it stands for.",
+      description: "A diagnostic code whose items are one cascade, and the cause it stands for."
     })
   )
 ) {}
@@ -60,15 +62,15 @@ export class CauseFoldRule extends S.Opaque<CauseFoldRule, { readonly brand: uni
  */
 export const FoldFixes = S.Record(S.String, Text).pipe(
   $I.annoteSchema("FoldFixes", {
-    description: "The fix command a fold line names, by diagnostic code.",
+    description: "The fix command a fold line names, by diagnostic code."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type FoldFixes = typeof FoldFixes.Type;
+export type FoldFixes = typeof FoldFixes.Type
 
 /**
  * The default folding table, TS6305 first.
@@ -94,9 +96,9 @@ export type FoldFixes = typeof FoldFixes.Type;
 export const defaultCauseFolds: A.NonEmptyReadonlyArray<CauseFoldRule> = [
   CauseFoldRule.make({
     code: "TS6305",
-    cause: "upstream declarations are not built",
-  }),
-];
+    cause: "upstream declarations are not built"
+  })
+]
 
 /**
  * **Example** (Build an empty result)
@@ -113,10 +115,10 @@ export const defaultCauseFolds: A.NonEmptyReadonlyArray<CauseFoldRule> = [
 export class FoldResult extends S.Opaque<FoldResult, { readonly brand: unique symbol }>()(
   S.Struct({
     folds: S.Array(FoldLine),
-    rest: S.Array(Item),
+    rest: S.Array(Item)
   }).pipe(
     $I.annoteSchema("FoldResult", {
-      description: "Fold lines in table order and the items no rule folded.",
+      description: "Fold lines in table order and the items no rule folded."
     })
   )
 ) {}
@@ -139,10 +141,10 @@ export class FoldInput extends S.Opaque<FoldInput, { readonly brand: unique symb
   S.Struct({
     items: S.Array(Item),
     rules: S.Array(CauseFoldRule),
-    fixes: FoldFixes,
+    fixes: FoldFixes
   }).pipe(
     $I.annoteSchema("FoldInput", {
-      description: "The items, folding rules and fix commands cause folding reads.",
+      description: "The items, folding rules and fix commands cause folding reads."
     })
   )
 ) {}
@@ -168,17 +170,17 @@ export class FoldInput extends S.Opaque<FoldInput, { readonly brand: unique symb
  * @since 0.0.0
  */
 export const foldCauses = (input: FoldInput): FoldResult => {
-  const ruled = (item: Item) => O.exists(item.code, (code) => A.some(input.rules, (rule) => rule.code === code));
+  const ruled = (item: Item) => O.exists(item.code, (code) => A.some(input.rules, (rule) => rule.code === code))
   const folds = pipe(
     A.dedupeWith(input.rules, (left, right) => left.code === right.code),
     A.map((rule) => ({
       rule,
-      count: A.filter(input.items, (item) => O.exists(item.code, (code) => code === rule.code)).length,
+      count: A.filter(input.items, (item) => O.exists(item.code, (code) => code === rule.code)).length
     })),
     A.filter((entry) => entry.count > 0),
     A.map(({ rule, count }) =>
       FoldLine.make({ code: rule.code, count, cause: rule.cause, fix: R.get(input.fixes, rule.code) })
     )
-  );
-  return FoldResult.make({ folds, rest: A.filter(input.items, (item) => !ruled(item)) });
-};
+  )
+  return FoldResult.make({ folds, rest: A.filter(input.items, (item) => !ruled(item)) })
+}

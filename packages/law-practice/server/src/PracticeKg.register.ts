@@ -6,20 +6,22 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { SchemaUtils } from "@beep/schema";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { readJsonlLines } from "./internal/Jsonl.ts";
-import type * as FileSystem from "effect/FileSystem";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $LawPracticeServerId.create("PracticeKg.register");
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { SchemaUtils } from "@beep/schema"
+import * as O from "@beep/utils/Option"
+
+import { readJsonlLines } from "./internal/Jsonl.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.register")
 
 /**
  * **Details**
@@ -58,10 +60,10 @@ export class PracticeKgDocketRegisterRow extends S.Opaque<
       S.withConstructorDefault(Effect.succeed(null)),
       S.withDecodingDefaultTypeKey(Effect.succeed(null))
     ),
-    docket: S.NonEmptyString,
+    docket: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PracticeKgDocketRegisterRow", {
-      description: "Client number, docket code, and client name from one row of the attorney's docket register.",
+      description: "Client number, docket code, and client name from one row of the attorney's docket register."
     })
   )
 ) {}
@@ -104,14 +106,14 @@ export class PracticeKgDocketRegisterError extends S.TaggedError<
     cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
     lineNumber: S.optionalKey(S.Finite),
     message: S.NonEmptyString,
-    path: S.String,
+    path: S.String
   },
   $I.annoteError<PracticeKgDocketRegisterError>("PracticeKgDocketRegisterError", {
-    description: "Failure while reading or decoding the attorney's docket register JSONL file.",
+    description: "Failure while reading or decoding the attorney's docket register JSONL file."
   })
 ) {}
 
-const decodeRegisterLine = S.decodeUnknownEffect(S.fromJsonString(PracticeKgDocketRegisterRow));
+const decodeRegisterLine = S.decodeUnknownEffect(S.fromJsonString(PracticeKgDocketRegisterRow))
 
 /**
  * Read the docket register JSONL file.
@@ -148,7 +150,7 @@ export const readPracticeKgDocketRegister = Effect.fn("PracticeKg.readDocketRegi
       PracticeKgDocketRegisterError.make({
         cause,
         message: `Failed reading docket register "${path}".`,
-        path,
+        path
       }),
     (content, lineNumber) =>
       decodeRegisterLine(content).pipe(
@@ -157,12 +159,12 @@ export const readPracticeKgDocketRegister = Effect.fn("PracticeKg.readDocketRegi
             cause,
             lineNumber,
             message: `Docket register "${path}" line ${lineNumber} is not a valid register row.`,
-            path,
+            path
           })
         )
       )
-  );
-});
+  )
+})
 
 const addTo = (
   map: MutableHashMap.MutableHashMap<string, HashSet.HashSet<string>>,
@@ -179,16 +181,16 @@ const addTo = (
       ),
       value
     )
-  );
-};
+  )
+}
 
 const soleMember = (values: HashSet.HashSet<string>): O.Option<string> =>
-  pipe(A.fromIterable(values), (members) => (A.length(members) === 1 ? A.head(members) : O.none()));
+  pipe(A.fromIterable(values), (members) => (A.length(members) === 1 ? A.head(members) : O.none()))
 
 const soleValueLookup =
   (map: MutableHashMap.MutableHashMap<string, HashSet.HashSet<string>>) =>
   (key: string): O.Option<string> =>
-    pipe(MutableHashMap.get(map, key), O.flatMap(soleMember));
+    pipe(MutableHashMap.get(map, key), O.flatMap(soleMember))
 
 /**
  * Index the register by docket: which single client it lists for a docket.
@@ -220,11 +222,11 @@ const soleValueLookup =
 export const practiceKgRegisterDocketClients = (
   rows: ReadonlyArray<PracticeKgDocketRegisterRow>
 ): ((docket: string) => O.Option<string>) => {
-  const clients = MutableHashMap.empty<string, HashSet.HashSet<string>>();
-  A.forEach(rows, (row) => addTo(clients, Str.toUpperCase(Str.trim(row.docket)), Str.trim(row.client)));
-  const lookup = soleValueLookup(clients);
-  return (docket) => lookup(Str.toUpperCase(Str.trim(docket)));
-};
+  const clients = MutableHashMap.empty<string, HashSet.HashSet<string>>()
+  A.forEach(rows, (row) => addTo(clients, Str.toUpperCase(Str.trim(row.docket)), Str.trim(row.client)))
+  const lookup = soleValueLookup(clients)
+  return (docket) => lookup(Str.toUpperCase(Str.trim(docket)))
+}
 
 /**
  * Index the register by client number: the one name it gives that client.
@@ -256,7 +258,7 @@ export const practiceKgRegisterDocketClients = (
 export const practiceKgRegisterClientNames = (
   rows: ReadonlyArray<PracticeKgDocketRegisterRow>
 ): ((client: string) => O.Option<string>) => {
-  const names = MutableHashMap.empty<string, HashSet.HashSet<string>>();
+  const names = MutableHashMap.empty<string, HashSet.HashSet<string>>()
   const named = A.getSomes(
     A.map(rows, (row) =>
       pipe(
@@ -266,7 +268,7 @@ export const practiceKgRegisterClientNames = (
         O.map((name) => [Str.trim(row.client), name] as const)
       )
     )
-  );
-  A.forEach(named, ([client, name]) => addTo(names, client, name));
-  return soleValueLookup(names);
-};
+  )
+  A.forEach(named, ([client, name]) => addTo(names, client, name))
+  return soleValueLookup(names)
+}

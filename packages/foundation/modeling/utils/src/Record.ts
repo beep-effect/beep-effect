@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { dual } from "effect/Function";
+import { dual } from "effect/Function"
 
 /**
  * **Example** (Import Record helpers)
@@ -21,7 +21,7 @@ import { dual } from "effect/Function";
  * @category utilities
  * @since 0.0.0
  */
-export * from "effect/Record";
+export * from "effect/Record"
 
 /**
  * Writes `value` as an own, enumerable data property of a mutable record.
@@ -53,12 +53,12 @@ export * from "effect/Record";
  * @since 0.0.0
  */
 export const setOwnProperty: {
-  (key: string, value: unknown): (target: Record<string, unknown>) => void;
-  (target: Record<string, unknown>, key: string, value: unknown): void;
+  (key: string, value: unknown): (target: Record<string, unknown>) => void
+  (target: Record<string, unknown>, key: string, value: unknown): void
 } = dual(3, (target: Record<string, unknown>, key: string, value: unknown): void => {
   if (key !== "__proto__") {
-    target[key] = value;
-    return;
+    target[key] = value
+    return
   }
-  Object.defineProperty(target, key, { configurable: true, enumerable: true, value, writable: true });
-});
+  Object.defineProperty(target, key, { configurable: true, enumerable: true, value, writable: true })
+})

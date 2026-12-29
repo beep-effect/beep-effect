@@ -7,16 +7,18 @@
  * @since 0.0.0
  */
 
-import { Line } from "@beep/jsonl/Line";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import * as Str from "effect/String";
-import { emptyWhenNotFound } from "./WorkstationState.ts";
-import type * as O from "effect/Option";
-import type * as PlatformError from "effect/PlatformError";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import type * as O from "effect/Option"
+import * as Path from "effect/Path"
+import type * as PlatformError from "effect/PlatformError"
+import * as Str from "effect/String"
+
+import { Line } from "@beep/jsonl/Line"
+
+import { emptyWhenNotFound } from "./WorkstationState.ts"
 
 /**
  * Rows that decoded from a JSON Lines file, and how many non-empty lines did not.
@@ -34,8 +36,8 @@ import type * as PlatformError from "effect/PlatformError";
  * @since 0.0.0
  */
 export interface JsonLinesRead<Row> {
-  readonly corruptLineCount: number;
-  readonly rows: ReadonlyArray<Row>;
+  readonly corruptLineCount: number
+  readonly rows: ReadonlyArray<Row>
 }
 
 /**
@@ -60,10 +62,10 @@ export interface JsonLinesRead<Row> {
 export const partitionJsonLines =
   <Row>(decodeOption: (line: string) => O.Option<Row>) =>
   (content: string): JsonLinesRead<Row> => {
-    const lines = A.filter(A.map(Line.records(content), Str.trim), Str.isNonEmpty);
-    const rows = A.getSomes(A.map(lines, decodeOption));
-    return { rows, corruptLineCount: A.length(lines) - A.length(rows) };
-  };
+    const lines = A.filter(A.map(Line.records(content), Str.trim), Str.isNonEmpty)
+    const rows = A.getSomes(A.map(lines, decodeOption))
+    return { rows, corruptLineCount: A.length(lines) - A.length(rows) }
+  }
 
 /**
  * What a JSON Lines store needs to know about its rows and its files.
@@ -82,19 +84,19 @@ export const partitionJsonLines =
  */
 export interface JsonLinesStoreOptions<Row, Partition, E> {
   /** Decodes one stored line, or none when it is corrupt. */
-  readonly decodeOption: (line: string) => O.Option<Row>;
+  readonly decodeOption: (line: string) => O.Option<Row>
   /** The directory the partition files live in. */
-  readonly directory: string;
+  readonly directory: string
   /** Encodes one row as a single JSON line. */
-  readonly encode: (row: Row) => Effect.Effect<string, E>;
+  readonly encode: (row: Row) => Effect.Effect<string, E>
   /** The file name for a partition. */
-  readonly fileName: (partition: Partition) => string;
+  readonly fileName: (partition: Partition) => string
   /** The store's label in the corrupt-line warning, e.g. `[effect-idioms] ... advice line(s)`. */
-  readonly label: { readonly scope: string; readonly noun: string };
+  readonly label: { readonly scope: string; readonly noun: string }
   /** Maps a filesystem failure other than a missing file to the store's error. */
-  readonly onPlatformError: (error: PlatformError.PlatformError) => E;
+  readonly onPlatformError: (error: PlatformError.PlatformError) => E
   /** The partition a row belongs to. */
-  readonly partitionOf: (row: Row) => Partition;
+  readonly partitionOf: (row: Row) => Partition
 }
 
 /**
@@ -113,8 +115,8 @@ export interface JsonLinesStoreOptions<Row, Partition, E> {
  * @since 0.0.0
  */
 export interface JsonLinesStore<Row, Partition, E> {
-  readonly append: (row: Row) => Effect.Effect<void, E>;
-  readonly list: (partition: Partition) => Effect.Effect<ReadonlyArray<Row>, E>;
+  readonly append: (row: Row) => Effect.Effect<void, E>
+  readonly list: (partition: Partition) => Effect.Effect<ReadonlyArray<Row>, E>
 }
 
 /**
@@ -142,10 +144,10 @@ export interface JsonLinesStore<Row, Partition, E> {
 export const makeJsonLinesStore = Effect.fn("JsonLinesStore.make")(function* <Row, Partition, E>(
   options: JsonLinesStoreOptions<Row, Partition, E>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const fileFor = (partition: Partition): string => path.join(options.directory, options.fileName(partition));
-  const read = partitionJsonLines(options.decodeOption);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const fileFor = (partition: Partition): string => path.join(options.directory, options.fileName(partition))
+  const read = partitionJsonLines(options.decodeOption)
   const store: JsonLinesStore<Row, Partition, E> = {
     append: (row) =>
       options.encode(row).pipe(
@@ -154,7 +156,7 @@ export const makeJsonLinesStore = Effect.fn("JsonLinesStore.make")(function* <Ro
             Effect.andThen(
               fs.writeFileString(fileFor(options.partitionOf(row)), Line.frame([encoded]), {
                 flag: "a",
-                mode: 0o600,
+                mode: 0o600
               })
             ),
             Effect.mapError(options.onPlatformError)
@@ -173,7 +175,7 @@ export const makeJsonLinesStore = Effect.fn("JsonLinesStore.make")(function* <Ro
         ),
         Effect.map((result) => result.rows),
         emptyWhenNotFound(options.onPlatformError)
-      ),
-  };
-  return store;
-});
+      )
+  }
+  return store
+})

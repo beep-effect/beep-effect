@@ -5,19 +5,20 @@
  * @since 0.0.0
  */
 
-import { $RepoUtilsId } from "@beep/identity/packages";
-import { A, Str } from "@beep/utils";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
 
-const $I = $RepoUtilsId.create("schemas/TsconfigAliasTargets");
-const EXPORT_CONDITION_PRIORITY = ["types", "import", "default", "require", "node", "bun", "browser"] as const;
-const rootAliasTargetPattern = /^\.\/(?!.*\*).+/u;
-const wildcardAliasTargetPattern = /^\.\/.*\*.*$/u;
-const wildcardFileStemPattern = /(?:^|\/)\*\.tsx?$/u;
+import { $RepoUtilsId } from "@beep/identity/packages"
+import { A, Str } from "@beep/utils"
+
+const $I = $RepoUtilsId.create("schemas/TsconfigAliasTargets")
+const EXPORT_CONDITION_PRIORITY = ["types", "import", "default", "require", "node", "bun", "browser"] as const
+const rootAliasTargetPattern = /^\.\/(?!.*\*).+/u
+const wildcardAliasTargetPattern = /^\.\/.*\*.*$/u
+const wildcardFileStemPattern = /(?:^|\/)\*\.tsx?$/u
 
 /**
  * Root alias target emitted into tsconfig path mappings.
@@ -36,9 +37,9 @@ const wildcardFileStemPattern = /(?:^|\/)\*\.tsx?$/u;
  */
 export const RootAliasTarget = S.String.check(S.isPattern(rootAliasTargetPattern)).pipe(
   $I.annoteSchema("RootAliasTarget", {
-    description: "A repo-relative alias target beginning with ./ and containing no wildcard segment.",
+    description: "A repo-relative alias target beginning with ./ and containing no wildcard segment."
   })
-);
+)
 
 /**
  * **Example** (Accept RootAliasTarget type)
@@ -52,7 +53,7 @@ export const RootAliasTarget = S.String.check(S.isPattern(rootAliasTargetPattern
  * @category models
  * @since 0.0.0
  */
-export type RootAliasTarget = typeof RootAliasTarget.Type;
+export type RootAliasTarget = typeof RootAliasTarget.Type
 
 /**
  * Wildcard alias target emitted into tsconfig path mappings.
@@ -71,9 +72,9 @@ export type RootAliasTarget = typeof RootAliasTarget.Type;
  */
 export const WildcardAliasTarget = S.String.check(S.isPattern(wildcardAliasTargetPattern)).pipe(
   $I.annoteSchema("WildcardAliasTarget", {
-    description: "A repo-relative alias target beginning with ./ and containing a wildcard segment.",
+    description: "A repo-relative alias target beginning with ./ and containing a wildcard segment."
   })
-);
+)
 
 /**
  * **Example** (Accept WildcardAliasTarget type)
@@ -87,7 +88,7 @@ export const WildcardAliasTarget = S.String.check(S.isPattern(wildcardAliasTarge
  * @category models
  * @since 0.0.0
  */
-export type WildcardAliasTarget = typeof WildcardAliasTarget.Type;
+export type WildcardAliasTarget = typeof WildcardAliasTarget.Type
 
 /**
  * **Example** (Make canonical alias targets)
@@ -107,32 +108,32 @@ export type WildcardAliasTarget = typeof WildcardAliasTarget.Type;
 export class CanonicalAliasTargets extends S.Opaque<CanonicalAliasTargets, { readonly brand: unique symbol }>()(
   S.Struct({
     rootAliasTarget: RootAliasTarget.annotateKey({
-      description: "Concrete root import target for the package alias.",
+      description: "Concrete root import target for the package alias."
     }),
     wildcardAliasTarget: WildcardAliasTarget.annotateKey({
-      description: "Wildcard import target for package subpath aliases.",
-    }),
+      description: "Wildcard import target for package subpath aliases."
+    })
   }).pipe(
     $I.annoteSchema("CanonicalAliasTargets", {
-      description: "Canonical root and wildcard alias targets derived for a package root export.",
+      description: "Canonical root and wildcard alias targets derived for a package root export."
     })
   )
 ) {}
 
-const isRelativeDotPath = (value: unknown): value is string => P.isString(value) && Str.startsWith("./")(value);
+const isRelativeDotPath = (value: unknown): value is string => P.isString(value) && Str.startsWith("./")(value)
 
 const isReadonlyUnknownRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  P.isObject(value) && !A.isArray(value);
+  P.isObject(value) && !A.isArray(value)
 
-const isSubpathExportKey = (key: string): boolean => key === "." || Str.startsWith("./")(key);
+const isSubpathExportKey = (key: string): boolean => key === "." || Str.startsWith("./")(key)
 
 const firstRelativeDotPath = (value: unknown): O.Option<string> => {
   if (isRelativeDotPath(value)) {
-    return O.some(value);
+    return O.some(value)
   }
 
   if (A.isArray(value)) {
-    return pipe(value, A.map(firstRelativeDotPath), O.firstSomeOf);
+    return pipe(value, A.map(firstRelativeDotPath), O.firstSomeOf)
   }
 
   if (isReadonlyUnknownRecord(value)) {
@@ -140,16 +141,16 @@ const firstRelativeDotPath = (value: unknown): O.Option<string> => {
       EXPORT_CONDITION_PRIORITY,
       A.map((key) => pipe(value, R.get(key), O.flatMap(firstRelativeDotPath))),
       O.firstSomeOf
-    );
+    )
 
     return pipe(
       prioritizedCandidate,
       O.orElse(() => pipe(value, R.values, A.map(firstRelativeDotPath), O.firstSomeOf))
-    );
+    )
   }
 
-  return O.none();
-};
+  return O.none()
+}
 
 /**
  * Resolve the canonical root export target from a package `exports` field.
@@ -181,15 +182,15 @@ const firstRelativeDotPath = (value: unknown): O.Option<string> => {
 export const resolveRootExportTarget = (exportsField: unknown): O.Option<string> => {
   if (isReadonlyUnknownRecord(exportsField)) {
     if (P.hasProperty(exportsField, ".")) {
-      return firstRelativeDotPath(exportsField["."]);
+      return firstRelativeDotPath(exportsField["."])
     }
     if (A.some(R.keys(exportsField), isSubpathExportKey)) {
-      return O.none();
+      return O.none()
     }
   }
 
-  return firstRelativeDotPath(exportsField);
-};
+  return firstRelativeDotPath(exportsField)
+}
 
 /**
  * Resolve a specific subpath export target from a package `exports` field.
@@ -210,15 +211,15 @@ export const resolveRootExportTarget = (exportsField: unknown): O.Option<string>
  * @since 0.0.0
  */
 export const resolveSubpathExportTarget: {
-  (exportsField: unknown, subpath: string): O.Option<string>;
-  (subpath: string): (exportsField: unknown) => O.Option<string>;
+  (exportsField: unknown, subpath: string): O.Option<string>
+  (subpath: string): (exportsField: unknown) => O.Option<string>
 } = dual(2, (exportsField: unknown, subpath: string): O.Option<string> => {
   if (isReadonlyUnknownRecord(exportsField)) {
-    return pipe(exportsField, R.get(subpath), O.flatMap(firstRelativeDotPath));
+    return pipe(exportsField, R.get(subpath), O.flatMap(firstRelativeDotPath))
   }
 
-  return O.none();
-});
+  return O.none()
+})
 
 /**
  * Resolve the wildcard export target from a package `exports` field.
@@ -238,7 +239,7 @@ export const resolveSubpathExportTarget: {
  * @since 0.0.0
  */
 export const resolveWildcardExportTarget = (exportsField: unknown): O.Option<string> =>
-  resolveSubpathExportTarget(exportsField, "./*");
+  resolveSubpathExportTarget(exportsField, "./*")
 
 /**
  * Build root and wildcard alias targets for a package export target.
@@ -262,22 +263,22 @@ export const resolveWildcardExportTarget = (exportsField: unknown): O.Option<str
  * @since 0.0.0
  */
 export const buildCanonicalAliasTargets: {
-  (packagePath: string, rootExportTarget: string): CanonicalAliasTargets;
-  (rootExportTarget: string): (packagePath: string) => CanonicalAliasTargets;
+  (packagePath: string, rootExportTarget: string): CanonicalAliasTargets
+  (rootExportTarget: string): (packagePath: string) => CanonicalAliasTargets
 } = dual(2, (packagePath: string, rootExportTarget: string): CanonicalAliasTargets => {
-  const normalizedRootExportTarget = Str.replace(/^\.\//, "")(rootExportTarget);
-  const rootAliasTarget = `./${packagePath}/${normalizedRootExportTarget}`;
+  const normalizedRootExportTarget = Str.replace(/^\.\//, "")(rootExportTarget)
+  const rootAliasTarget = `./${packagePath}/${normalizedRootExportTarget}`
   const lastSlash = pipe(
     rootAliasTarget,
     Str.lastIndexOf("/"),
     O.getOrElse(() => -1)
-  );
+  )
 
   return CanonicalAliasTargets.make({
     rootAliasTarget,
-    wildcardAliasTarget: lastSlash < 0 ? `./${packagePath}/*` : `${pipe(rootAliasTarget, Str.slice(0, lastSlash))}/*`,
-  });
-});
+    wildcardAliasTarget: lastSlash < 0 ? `./${packagePath}/*` : `${pipe(rootAliasTarget, Str.slice(0, lastSlash))}/*`
+  })
+})
 
 /**
  * Derive a tsconfig wildcard alias target from a package wildcard export target.
@@ -305,16 +306,16 @@ export const buildCanonicalAliasTargets: {
  * @since 0.0.0
  */
 export const deriveWildcardAliasTargetFromExport: {
-  (packagePath: string, wildcardExportTarget: string): WildcardAliasTarget;
-  (wildcardExportTarget: string): (packagePath: string) => WildcardAliasTarget;
+  (packagePath: string, wildcardExportTarget: string): WildcardAliasTarget
+  (wildcardExportTarget: string): (packagePath: string) => WildcardAliasTarget
 } = dual(2, (packagePath: string, wildcardExportTarget: string): WildcardAliasTarget => {
-  const normalizedWildcardExportTarget = Str.replace(/^\.\//, "")(wildcardExportTarget);
+  const normalizedWildcardExportTarget = Str.replace(/^\.\//, "")(wildcardExportTarget)
   const aliasWildcardTarget = wildcardFileStemPattern.test(normalizedWildcardExportTarget)
     ? Str.replace(/\.tsx?$/u, "")(normalizedWildcardExportTarget)
-    : normalizedWildcardExportTarget;
+    : normalizedWildcardExportTarget
 
-  return `./${packagePath}/${aliasWildcardTarget}`;
-});
+  return `./${packagePath}/${aliasWildcardTarget}`
+})
 
 /**
  * Whether a wildcard export target uses its `*` as a file stem.
@@ -342,4 +343,4 @@ export const deriveWildcardAliasTargetFromExport: {
  * @since 0.0.0
  */
 export const isFileStemWildcardExportTarget = (exportTarget: string): boolean =>
-  wildcardFileStemPattern.test(Str.replace(/^\.\//, "")(exportTarget));
+  wildcardFileStemPattern.test(Str.replace(/^\.\//, "")(exportTarget))

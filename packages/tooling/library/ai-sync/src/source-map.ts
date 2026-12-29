@@ -5,11 +5,11 @@
  * @since 0.0.0
  */
 
-import { AiSyncSourceId, AiSyncSourceMetadata, AiSyncSourceUrl, AiSyncVersionPin } from "./models.ts";
+import { AiSyncSourceId, AiSyncSourceMetadata, AiSyncSourceUrl, AiSyncVersionPin } from "./models.ts"
 
-const makeSourceId = (value: string) => AiSyncSourceId.make(value);
-const makeSourceUrl = (value: string) => AiSyncSourceUrl.make(value);
-const someVersionPin = (value: string) => AiSyncVersionPin.makeOption(value);
+const makeSourceId = (value: string) => AiSyncSourceId.make(value)
+const makeSourceUrl = (value: string) => AiSyncSourceUrl.make(value)
+const someVersionPin = (value: string) => AiSyncVersionPin.makeOption(value)
 
 /**
  * Tier-1 sources fetched by the generator and strict drift checker.
@@ -33,7 +33,7 @@ export const TIER_ONE_SOURCES = [
     url: makeSourceUrl("https://raw.githubusercontent.com/openai/codex/rust-v0.133.0/codex-rs/core/config.schema.json"),
     versionPin: someVersionPin("rust-v0.133.0"),
     isOfficial: true,
-    driftMechanism: "version_and_hash",
+    driftMechanism: "version_and_hash"
   }),
   AiSyncSourceMetadata.make({
     id: makeSourceId("codex-hooks"),
@@ -45,7 +45,7 @@ export const TIER_ONE_SOURCES = [
     ),
     versionPin: someVersionPin("rust-v0.133.0"),
     isOfficial: true,
-    driftMechanism: "version_and_hash",
+    driftMechanism: "version_and_hash"
   }),
   AiSyncSourceMetadata.make({
     id: makeSourceId("mcp-schema"),
@@ -57,7 +57,7 @@ export const TIER_ONE_SOURCES = [
     ),
     versionPin: someVersionPin("2025-11-25"),
     isOfficial: true,
-    driftMechanism: "version_and_hash",
+    driftMechanism: "version_and_hash"
   }),
   AiSyncSourceMetadata.make({
     id: makeSourceId("acp-schema"),
@@ -69,7 +69,7 @@ export const TIER_ONE_SOURCES = [
     ),
     versionPin: someVersionPin("v0.13.3"),
     isOfficial: true,
-    driftMechanism: "version_and_hash",
+    driftMechanism: "version_and_hash"
   }),
   AiSyncSourceMetadata.make({
     id: makeSourceId("claude-code-settings"),
@@ -78,7 +78,7 @@ export const TIER_ONE_SOURCES = [
     tier: "tier_1",
     url: makeSourceUrl("https://json.schemastore.org/claude-code-settings.json"),
     isOfficial: false,
-    driftMechanism: "hash",
+    driftMechanism: "hash"
   }),
   AiSyncSourceMetadata.make({
     id: makeSourceId("claude-code-plugin-manifest"),
@@ -87,7 +87,7 @@ export const TIER_ONE_SOURCES = [
     tier: "tier_1",
     url: makeSourceUrl("https://json.schemastore.org/claude-code-plugin-manifest.json"),
     isOfficial: false,
-    driftMechanism: "hash",
+    driftMechanism: "hash"
   }),
   AiSyncSourceMetadata.make({
     id: makeSourceId("claude-code-marketplace"),
@@ -96,7 +96,7 @@ export const TIER_ONE_SOURCES = [
     tier: "tier_1",
     url: makeSourceUrl("https://json.schemastore.org/claude-code-marketplace.json"),
     isOfficial: false,
-    driftMechanism: "hash",
+    driftMechanism: "hash"
   }),
   AiSyncSourceMetadata.make({
     id: makeSourceId("rulesync-config"),
@@ -105,7 +105,7 @@ export const TIER_ONE_SOURCES = [
     tier: "tier_1",
     url: makeSourceUrl("https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json"),
     isOfficial: false,
-    driftMechanism: "hash",
+    driftMechanism: "hash"
   }),
   AiSyncSourceMetadata.make({
     id: makeSourceId("rulesync-mcp"),
@@ -114,6 +114,6 @@ export const TIER_ONE_SOURCES = [
     tier: "tier_1",
     url: makeSourceUrl("https://github.com/dyoshikawa/rulesync/releases/latest/download/mcp-schema.json"),
     isOfficial: false,
-    driftMechanism: "hash",
-  }),
-] as const;
+    driftMechanism: "hash"
+  })
+] as const

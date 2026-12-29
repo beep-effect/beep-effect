@@ -1,3 +1,9 @@
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
 /**
  * The pure classifiers of a report: which total an item counts toward, the
  * run outcome with its extended precedence, the run shape, and the verdict
@@ -6,23 +12,19 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
-import { Totals } from "./GateReport.ts";
-import { ItemKey } from "./ItemKey.ts";
-import { FailureKind, ItemOutcome, RunReason, UnitKind } from "./Vocabulary.ts";
-import type { GateReport } from "./GateReport.ts";
-import type { Item } from "./Item.ts";
-import type { PolicyRenderState } from "./Policy.ts";
-import type { DurationMs } from "./Scalars.ts";
-import type { RunOutcome, RunShape } from "./Vocabulary.ts";
+import { $GateReportId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $GateReportId.create("Classify");
+import type { GateReport } from "./GateReport.ts"
+import { Totals } from "./GateReport.ts"
+import type { Item } from "./Item.ts"
+import { ItemKey } from "./ItemKey.ts"
+import type { PolicyRenderState } from "./Policy.ts"
+import type { DurationMs } from "./Scalars.ts"
+import type { RunOutcome, RunShape } from "./Vocabulary.ts"
+import { FailureKind, ItemOutcome, RunReason, UnitKind } from "./Vocabulary.ts"
+
+const $I = $GateReportId.create("Classify")
 
 /**
  * **Example** (Read the buckets)
@@ -45,20 +47,20 @@ export const TallyBucket = LiteralKit([
   "loadFailed",
   "hookFailed",
   "unhandled",
-  "errored",
+  "errored"
 ]).pipe(
   $I.annoteSchema("TallyBucket", {
-    description: "The total an item counts toward in a report's totals.",
+    description: "The total an item counts toward in a report's totals."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TallyBucket = typeof TallyBucket.Type;
+export type TallyBucket = typeof TallyBucket.Type
 
-const plainFailure = (item: Item): TallyBucket => (ItemKey.guards.FaultKey(item.key) ? "errored" : "failed");
+const plainFailure = (item: Item): TallyBucket => (ItemKey.guards.FaultKey(item.key) ? "errored" : "failed")
 
 const failedBucket = (item: Item): TallyBucket =>
   pipe(
@@ -69,11 +71,11 @@ const failedBucket = (item: Item): TallyBucket =>
         timeout: (): TallyBucket => "timedOut",
         load: (): TallyBucket => "loadFailed",
         hook: (): TallyBucket => "hookFailed",
-        unhandled: (): TallyBucket => "unhandled",
+        unhandled: (): TallyBucket => "unhandled"
       })
     ),
     O.getOrElse(() => plainFailure(item))
-  );
+  )
 
 /**
  * The total an item counts toward.
@@ -112,8 +114,8 @@ export const itemBucket = (item: Item): TallyBucket =>
     passed: (): TallyBucket => "passed",
     warned: (): TallyBucket => "warned",
     skipped: (): TallyBucket => "skipped",
-    failed: () => failedBucket(item),
-  });
+    failed: () => failedBucket(item)
+  })
 
 const zeroTally: Readonly<Record<TallyBucket, number>> = {
   passed: 0,
@@ -124,8 +126,8 @@ const zeroTally: Readonly<Record<TallyBucket, number>> = {
   loadFailed: 0,
   hookFailed: 0,
   unhandled: 0,
-  errored: 0,
-};
+  errored: 0
+}
 
 /**
  * Count items into their totals.
@@ -143,16 +145,16 @@ const zeroTally: Readonly<Record<TallyBucket, number>> = {
  * @since 0.0.0
  */
 export const tally = (input: {
-  readonly items: ReadonlyArray<Item>;
-  readonly collected: number;
-  readonly durationMs: DurationMs;
+  readonly items: ReadonlyArray<Item>
+  readonly collected: number
+  readonly durationMs: DurationMs
 }): Totals => {
   const counts = A.reduce(input.items, zeroTally, (acc, item) => {
-    const bucket = itemBucket(item);
-    return { ...acc, [bucket]: acc[bucket] + 1 };
-  });
-  return Totals.make({ ...counts, collected: input.collected, durationMs: input.durationMs });
-};
+    const bucket = itemBucket(item)
+    return { ...acc, [bucket]: acc[bucket] + 1 }
+  })
+  return Totals.make({ ...counts, collected: input.collected, durationMs: input.durationMs })
+}
 
 /**
  * Every failure total summed: failed, timed out, load, hook, unhandled and
@@ -171,18 +173,18 @@ export const tally = (input: {
  * @since 0.0.0
  */
 export const failureCount = (totals: Totals): number =>
-  totals.failed + totals.timedOut + totals.loadFailed + totals.hookFailed + totals.unhandled + totals.errored;
+  totals.failed + totals.timedOut + totals.loadFailed + totals.hookFailed + totals.unhandled + totals.errored
 
 const hasBreaches = (policy: O.Option<PolicyRenderState>): boolean =>
-  O.exists(policy, (state) => A.isReadonlyArrayNonEmpty(state.breaches));
+  O.exists(policy, (state) => A.isReadonlyArrayNonEmpty(state.breaches))
 
 const settledOutcome = (input: ClassifyOutcomeInput): RunOutcome =>
-  hasBreaches(input.policy) ? "policy-violation" : input.totals.warned > 0 ? "warnings-only" : "all-pass";
+  hasBreaches(input.policy) ? "policy-violation" : input.totals.warned > 0 ? "warnings-only" : "all-pass"
 
 const passedOutcome = (input: ClassifyOutcomeInput): RunOutcome =>
-  failureCount(input.totals) > 0 ? "some-fail" : settledOutcome(input);
+  failureCount(input.totals) > 0 ? "some-fail" : settledOutcome(input)
 
-type ClassifyOutcomeInput = Pick<GateReport, "reason" | "totals" | "policy">;
+type ClassifyOutcomeInput = Pick<GateReport, "reason" | "totals" | "policy">
 
 /**
  * Classify a run's outcome with the extended precedence.
@@ -213,8 +215,8 @@ export const classifyOutcome = (input: ClassifyOutcomeInput): RunOutcome =>
     cancelled: (): RunOutcome => "interrupted",
     errored: (): RunOutcome => "some-fail",
     failed: (): RunOutcome => "some-fail",
-    passed: () => passedOutcome(input),
-  });
+    passed: () => passedOutcome(input)
+  })
 
 const leafUnitIds = (report: GateReport): HashSet.HashSet<string> => {
   const declared = HashSet.fromIterable(
@@ -223,21 +225,21 @@ const leafUnitIds = (report: GateReport): HashSet.HashSet<string> => {
       A.filter((unit) => !UnitKind.is.package(unit.kind)),
       A.map((unit) => unit.id)
     )
-  );
+  )
   return HashSet.size(declared) > 0
     ? declared
-    : HashSet.fromIterable(A.map(itemsOutsideFaults(report), (item) => item.unit));
-};
+    : HashSet.fromIterable(A.map(itemsOutsideFaults(report), (item) => item.unit))
+}
 
 const itemsOutsideFaults = (report: GateReport): ReadonlyArray<Item> =>
-  A.filter(report.items, (item) => !ItemKey.guards.FaultKey(item.key));
+  A.filter(report.items, (item) => !ItemKey.guards.FaultKey(item.key))
 
-const soleUnitShape = (report: GateReport): RunShape => (itemsOutsideFaults(report).length === 1 ? "item" : "unit");
+const soleUnitShape = (report: GateReport): RunShape => (itemsOutsideFaults(report).length === 1 ? "item" : "unit")
 
 const unitShape = (report: GateReport): RunShape => {
-  const leaves = HashSet.size(leafUnitIds(report));
-  return leaves === 1 ? soleUnitShape(report) : "package";
-};
+  const leaves = HashSet.size(leafUnitIds(report))
+  return leaves === 1 ? soleUnitShape(report) : "package"
+}
 
 /**
  * Classify how much a run covered.
@@ -268,7 +270,7 @@ const unitShape = (report: GateReport): RunShape => {
  * @since 0.0.0
  */
 export const classifyShape = (report: GateReport): RunShape =>
-  A.filter(report.units, (unit) => UnitKind.is.package(unit.kind)).length > 1 ? "workspace" : unitShape(report);
+  A.filter(report.units, (unit) => UnitKind.is.package(unit.kind)).length > 1 ? "workspace" : unitShape(report)
 
 /**
  * The verdict word: the run reason in capitals.
@@ -284,4 +286,4 @@ export const classifyShape = (report: GateReport): RunShape =>
  * @category domain-logic
  * @since 0.0.0
  */
-export const verdictWord = (reason: RunReason): string => Str.toUpperCase(reason);
+export const verdictWord = (reason: RunReason): string => Str.toUpperCase(reason)

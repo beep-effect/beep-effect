@@ -1,6 +1,6 @@
-const GITHUB_SUGGESTION_COMMIT = /^Update [^\n]+\n\nCo-authored-by: [^\n]*\[bot\]/u;
+const GITHUB_SUGGESTION_COMMIT = /^Update [^\n]+\n\nCo-authored-by: [^\n]*\[bot\]/u
 const SUBTREE_SQUASH_MARKER =
-  /^[ \t]*\*?[ \t]*Squashed '[^'\n]+' (?:content from commit [0-9a-f]{7,40}|changes from [0-9a-f]{7,40}\.\.[0-9a-f]{7,40})[ \t\r]*$/mu;
+  /^[ \t]*\*?[ \t]*Squashed '[^'\n]+' (?:content from commit [0-9a-f]{7,40}|changes from [0-9a-f]{7,40}\.\.[0-9a-f]{7,40})[ \t\r]*$/mu
 
 /**
  * Repo commitlint configuration.
@@ -46,10 +46,10 @@ export default {
     (message: string) =>
       /^Squashed '[^']+' (?:content from commit [0-9a-f]+|changes from [0-9a-f]+\.\.[0-9a-f]+)(?:\n|$)/u.test(message),
     (message: string) => SUBTREE_SQUASH_MARKER.test(message),
-    (message: string) => GITHUB_SUGGESTION_COMMIT.test(message),
+    (message: string) => GITHUB_SUGGESTION_COMMIT.test(message)
   ],
   rules: {
     "body-max-line-length": [2, "always", 100],
-    "footer-max-line-length": [2, "always", 150],
-  },
-};
+    "footer-max-line-length": [2, "always", 150]
+  }
+}

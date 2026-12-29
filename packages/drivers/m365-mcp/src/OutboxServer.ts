@@ -10,31 +10,33 @@
  * @since 0.0.0
  */
 
-import { $M365McpId } from "@beep/identity/packages";
-import { M365 } from "@beep/m365";
-import { M365AppOnlyConfigInput } from "@beep/m365/M365.config";
-import { sanitizedToolkit } from "@beep/mcp-kit";
-import * as McpServer from "effect/ai/McpServer";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
-import { m365McpProtocols } from "./internal/McpProtocols.ts";
-import { OutboxAttachmentPolicy, OutboxAttachmentSource } from "./OutboxAttachmentSource.ts";
-import { OutboxAuditIds, OutboxAuditLog } from "./OutboxAuditLog.ts";
-import { OutboxBasisReader } from "./OutboxBasisReader.ts";
-import { makeOutboxToolkitHandlers, OutboxHandlerSettings } from "./OutboxHandlers.ts";
-import { OutboxToolkit } from "./OutboxTools.ts";
-import type { M365Error } from "@beep/m365";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
-import type { Stdio } from "effect/Stdio";
-import type { OutboxAttachmentError } from "./OutboxAttachmentSource.ts";
-import type { OutboxAuditError } from "./OutboxAuditLog.ts";
-import type { OutboxConfig } from "./OutboxConfig.ts";
+import type * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import type * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import type { Stdio } from "effect/Stdio"
+import * as McpServer from "effect/ai/McpServer"
+import type * as Digest from "effect/crypto/Digest"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
 
-const $I = $M365McpId.create("OutboxServer");
+import { $M365McpId } from "@beep/identity/packages"
+import type { M365Error } from "@beep/m365"
+import { M365 } from "@beep/m365"
+import { M365AppOnlyConfigInput } from "@beep/m365/M365.config"
+import { sanitizedToolkit } from "@beep/mcp-kit"
+
+import type { OutboxAttachmentError } from "./OutboxAttachmentSource.ts"
+import { OutboxAttachmentPolicy, OutboxAttachmentSource } from "./OutboxAttachmentSource.ts"
+import type { OutboxAuditError } from "./OutboxAuditLog.ts"
+import { OutboxAuditIds, OutboxAuditLog } from "./OutboxAuditLog.ts"
+import { OutboxBasisReader } from "./OutboxBasisReader.ts"
+import type { OutboxConfig } from "./OutboxConfig.ts"
+import { OutboxHandlerSettings, makeOutboxToolkitHandlers } from "./OutboxHandlers.ts"
+import { OutboxToolkit } from "./OutboxTools.ts"
+import { m365McpProtocols } from "./internal/McpProtocols.ts"
+
+const $I = $M365McpId.create("OutboxServer")
 
 /**
  * Configuration for the Microsoft 365 MCP server.
@@ -55,14 +57,14 @@ const $I = $M365McpId.create("OutboxServer");
 export class M365McpServerConfig extends S.Opaque<M365McpServerConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.NonEmptyString.annotateKey({
-      description: "Human-readable MCP server name advertised during stdio initialization.",
+      description: "Human-readable MCP server name advertised during stdio initialization."
     }),
     version: S.NonEmptyString.annotateKey({
-      description: "Protocol-facing version advertised to MCP clients.",
-    }),
+      description: "Protocol-facing version advertised to MCP clients."
+    })
   }).pipe(
     $I.annoteSchema("M365McpServerConfig", {
-      description: "Configuration for the MCP server identity advertised to clients.",
+      description: "Configuration for the MCP server identity advertised to clients."
     })
   )
 ) {}
@@ -83,7 +85,7 @@ export class M365McpServerConfig extends S.Opaque<M365McpServerConfig, { readonl
  * @since 0.0.0
  */
 export const M365_OUTBOX_MCP_INSTRUCTIONS =
-  "Microsoft 365 outbox for one configured mailbox: prepare a mail draft with attachments from local paths, prepare a reply, reply-all or forward draft from a message in the mailbox, read, correct or delete a draft, and create or update calendar events. A draft can be pinned to the calendar events and messages it was written from (basis on create_draft); get_draft reports whether they changed, and m365_outbox_check_drafts rechecks every open draft and marks a stale one with an Outlook category. Call check_drafts before preparing or reviewing outbox drafts. Automated sending is disabled: m365_outbox_send_draft checks the draft but refuses even a matching expectation with version-unbound, without calling Graph's send action. A person can review and send the draft in Outlook. Clients may open with an initialize handshake or call tools directly; both work.";
+  "Microsoft 365 outbox for one configured mailbox: prepare a mail draft with attachments from local paths, prepare a reply, reply-all or forward draft from a message in the mailbox, read, correct or delete a draft, and create or update calendar events. A draft can be pinned to the calendar events and messages it was written from (basis on create_draft); get_draft reports whether they changed, and m365_outbox_check_drafts rechecks every open draft and marks a stale one with an Outlook category. Call check_drafts before preparing or reviewing outbox drafts. Automated sending is disabled: m365_outbox_send_draft checks the draft but refuses even a matching expectation with version-unbound, without calling Graph's send action. A person can review and send the draft in Outlook. Clients may open with an initialize handshake or call tools directly; both work."
 
 /**
  * Services the outbox handlers need: the driver, the attachment source, the
@@ -101,7 +103,7 @@ export const M365_OUTBOX_MCP_INSTRUCTIONS =
  * @category services
  * @since 0.0.0
  */
-export type OutboxServices = M365 | OutboxAttachmentSource | OutboxAuditLog | OutboxBasisReader;
+export type OutboxServices = M365 | OutboxAttachmentSource | OutboxAuditLog | OutboxBasisReader
 
 /**
  * Registrations only: the sanitized outbox toolkit and its handlers for one
@@ -124,7 +126,7 @@ export type OutboxServices = M365 | OutboxAttachmentSource | OutboxAuditLog | Ou
 export const makeOutboxRegistrations = (
   settings: OutboxHandlerSettings
 ): Layer.Layer<never, never, OutboxServices | Digest.Digest> =>
-  sanitizedToolkit(OutboxToolkit).pipe(Layer.provide(makeOutboxToolkitHandlers(settings)), Layer.orDie);
+  sanitizedToolkit(OutboxToolkit).pipe(Layer.provide(makeOutboxToolkitHandlers(settings)), Layer.orDie)
 
 /**
  * Builds the outbox stdio MCP server layer.
@@ -158,11 +160,11 @@ export const makeOutboxRegistrations = (
 export const makeOutboxServerLayer: {
   (
     settings: OutboxHandlerSettings
-  ): (config: M365McpServerConfig) => Layer.Layer<never, never, OutboxServices | Digest.Digest | Stdio>;
+  ): (config: M365McpServerConfig) => Layer.Layer<never, never, OutboxServices | Digest.Digest | Stdio>
   (
     config: M365McpServerConfig,
     settings: OutboxHandlerSettings
-  ): Layer.Layer<never, never, OutboxServices | Digest.Digest | Stdio>;
+  ): Layer.Layer<never, never, OutboxServices | Digest.Digest | Stdio>
 } = dual(
   2,
   (
@@ -175,12 +177,12 @@ export const makeOutboxServerLayer: {
           name: config.name,
           version: config.version,
           instructions: M365_OUTBOX_MCP_INSTRUCTIONS,
-          protocols: m365McpProtocols,
+          protocols: m365McpProtocols
         })
       ),
       Layer.orDie
     )
-);
+)
 
 /**
  * The handler settings a resolved outbox configuration implies.
@@ -201,8 +203,8 @@ export const outboxHandlerSettings = (config: OutboxConfig): OutboxHandlerSettin
   OutboxHandlerSettings.make({
     mailbox: config.mailbox,
     maxAttachments: config.attachments.maxAttachments,
-    maxMessageAttachmentBytes: config.attachments.maxMessageAttachmentBytes,
-  });
+    maxMessageAttachmentBytes: config.attachments.maxMessageAttachmentBytes
+  })
 
 /**
  * Builds the live services of the outbox from its configuration: the app-only
@@ -239,4 +241,4 @@ export const makeOutboxLiveServices = (
     ),
     OutboxAttachmentSource.layer(OutboxAttachmentPolicy.make(config.attachments)),
     OutboxAuditLog.layer(config.auditDirectory).pipe(Layer.provide(OutboxAuditIds.layer))
-  );
+  )

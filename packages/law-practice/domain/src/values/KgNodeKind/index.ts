@@ -6,4 +6,4 @@
  * @since 0.0.0
  */
 
-export * from "./KgNodeKind.model.ts";
+export * from "./KgNodeKind.model.ts"

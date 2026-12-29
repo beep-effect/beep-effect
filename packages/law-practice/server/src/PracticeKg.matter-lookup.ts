@@ -6,35 +6,37 @@
  * @since 0.0.0
  */
 
-import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { PracticeKgMatterLookup, PracticeKgMatterLookupError } from "@beep/law-practice-use-cases/server";
-import { SchemaUtils } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constFalse } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { PracticeKgBundle, PracticeKgBundleContext } from "./PracticeKg.host.ts";
-import { lookupPracticeKgMatters } from "./PracticeKg.matters.ts";
-import { PracticeKgBundleManifest, PracticeKgSchemaVersions } from "./PracticeKg.schemas.ts";
-import { PracticeKgReadScope } from "./PracticeKg.wall.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constFalse } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.matter-lookup");
+import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { PracticeKgMatterLookup, PracticeKgMatterLookupError } from "@beep/law-practice-use-cases/server"
+import { SchemaUtils } from "@beep/schema"
+
+import { PracticeKgBundle, PracticeKgBundleContext } from "./PracticeKg.host.ts"
+import { lookupPracticeKgMatters } from "./PracticeKg.matters.ts"
+import { PracticeKgBundleManifest, PracticeKgSchemaVersions } from "./PracticeKg.schemas.ts"
+import { PracticeKgReadScope } from "./PracticeKg.wall.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.matter-lookup")
 
 class MentionRow extends S.Opaque<MentionRow, { readonly brand: unique symbol }>()(
   S.Struct({
-    familyKey: S.NonEmptyString.annotateKey({ description: "Family key of a matter whose documents cite the number." }),
+    familyKey: S.NonEmptyString.annotateKey({ description: "Family key of a matter whose documents cite the number." })
   }).pipe($I.annoteSchema("MentionRow", { description: "One matter whose docket documents mention a USPTO number." }))
 ) {}
 
-const decodeMentionRows = S.decodeUnknownEffect(S.Array(MentionRow));
+const decodeMentionRows = S.decodeUnknownEffect(S.Array(MentionRow))
 
-const bundleBuildApplicationTokenPattern = "\\b([0-9]{2}/[0-9]{3},?[0-9]{3})\\b";
-const bundleBuildPatentTokenPattern = "\\b(?:US[ -]?)?([0-9]{1,2},[0-9]{3},[0-9]{3}|[0-9]{7,8})(?:\\s?[ABU][0-9])?\\b";
+const bundleBuildApplicationTokenPattern = "\\b([0-9]{2}/[0-9]{3},?[0-9]{3})\\b"
+const bundleBuildPatentTokenPattern = "\\b(?:US[ -]?)?([0-9]{1,2},[0-9]{3},[0-9]{3}|[0-9]{7,8})(?:\\s?[ABU][0-9])?\\b"
 
 const mentionsSql = `
 WITH wanted AS (
@@ -66,13 +68,13 @@ SELECT DISTINCT m.family_key AS "familyKey"
 FROM tokens t
 JOIN matters m ON m.family_key = t.family_key
 WHERE regexp_replace(t.token, '[^0-9]', '', 'g') IN (SELECT number FROM wanted)
-ORDER BY 1`;
+ORDER BY 1`
 
 const mentionsFailed = (cause: unknown) =>
   PracticeKgMatterLookupError.make({
     cause,
-    message: "Practice KG matter lookup could not read the documents that mention a number.",
-  });
+    message: "Practice KG matter lookup could not read the documents that mention a number."
+  })
 
 /**
  * Matter-lookup layer over an injected bundle DuckDB connection and manifest.
@@ -107,8 +109,8 @@ const mentionsFailed = (cause: unknown) =>
 export const PracticeKgMatterLookupLive = Layer.effect(
   PracticeKgMatterLookup,
   Effect.gen(function* () {
-    const db = yield* DuckDb;
-    const dependencies = yield* Effect.context<DuckDb | PracticeKgBundle>();
+    const db = yield* DuckDb
+    const dependencies = yield* Effect.context<DuckDb | PracticeKgBundle>()
     return PracticeKgMatterLookup.of({
       lookup: Effect.fn("PracticeKgMatterLookup.lookup")((request) =>
         lookupPracticeKgMatters(request, PracticeKgReadScope.cases.Unwalled.make({})).pipe(Effect.provide(dependencies))
@@ -116,13 +118,13 @@ export const PracticeKgMatterLookupLive = Layer.effect(
       mentions: Effect.fn("PracticeKgMatterLookup.mentions")(function* (request) {
         const rows = yield* db
           .query(mentionsSql, [request.reference])
-          .pipe(Effect.flatMap(decodeMentionRows), Effect.mapError(mentionsFailed));
-        yield* Effect.annotateCurrentSpan({ docket_mentioning_family_count: A.length(rows) });
-        return A.map(rows, (row) => row.familyKey);
-      }),
-    });
+          .pipe(Effect.flatMap(decodeMentionRows), Effect.mapError(mentionsFailed))
+        yield* Effect.annotateCurrentSpan({ docket_mentioning_family_count: A.length(rows) })
+        return A.map(rows, (row) => row.familyKey)
+      })
+    })
   })
-);
+)
 
 /**
  * **Example** (Make a bundle error)
@@ -142,10 +144,10 @@ export class DocketKgBundleError extends S.TaggedError<DocketKgBundleError, { re
   "DocketKgBundleError",
   {
     cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
-    message: S.NonEmptyString.annotateKey({ description: "What is wrong with the bundle, naming the path." }),
+    message: S.NonEmptyString.annotateKey({ description: "What is wrong with the bundle, naming the path." })
   },
   $I.annoteError<DocketKgBundleError>("DocketKgBundleError", {
-    description: "The practice knowledge-graph bundle could not be opened for the docket intake.",
+    description: "The practice knowledge-graph bundle could not be opened for the docket intake."
   })
 ) {}
 
@@ -164,25 +166,25 @@ export class DocketKgBundleError extends S.TaggedError<DocketKgBundleError, { re
 export class DocketKgBundleOptions extends S.Opaque<DocketKgBundleOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     bundleDir: S.NonEmptyString.annotateKey({
-      description: "Directory holding `bundle.manifest.json` and `practice.duckdb`.",
-    }),
+      description: "Directory holding `bundle.manifest.json` and `practice.duckdb`."
+    })
   }).pipe($I.annoteSchema("DocketKgBundleOptions", { description: "Where the practice knowledge-graph bundle is." }))
 ) {}
 
 class BundleFormatProbe extends S.Opaque<BundleFormatProbe, { readonly brand: unique symbol }>()(
   S.Struct({
-    schemaVersion: S.Record(S.String, S.String).annotateKey({ description: "Store format per store." }),
+    schemaVersion: S.Record(S.String, S.String).annotateKey({ description: "Store format per store." })
   }).pipe($I.annoteSchema("BundleFormatProbe", { description: "The store formats a bundle manifest declares." }))
 ) {}
 
-const decodeFormatProbe = S.decodeUnknownEffect(S.fromJsonString(BundleFormatProbe));
-const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(PracticeKgBundleManifest));
+const decodeFormatProbe = S.decodeUnknownEffect(S.fromJsonString(BundleFormatProbe))
+const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(PracticeKgBundleManifest))
 
-const MANIFEST_FILE = "bundle.manifest.json";
-const DATABASE_FILE = "practice.duckdb";
-const SUPPORTED_DUCKDB_FORMAT: string = PracticeKgSchemaVersions.make({}).duckdb;
+const MANIFEST_FILE = "bundle.manifest.json"
+const DATABASE_FILE = "practice.duckdb"
+const SUPPORTED_DUCKDB_FORMAT: string = PracticeKgSchemaVersions.make({}).duckdb
 
-const bundleError = (message: string) => (cause: unknown) => DocketKgBundleError.make({ cause, message });
+const bundleError = (message: string) => (cause: unknown) => DocketKgBundleError.make({ cause, message })
 
 /**
  * A practice knowledge-graph bundle checked and ready to open read-only.
@@ -202,7 +204,7 @@ const bundleError = (message: string) => (cause: unknown) => DocketKgBundleError
 export class DocketKgBundle extends S.Opaque<DocketKgBundle, { readonly brand: unique symbol }>()(
   S.Struct({
     context: PracticeKgBundleContext.annotateKey({ description: "The bundle directory and its manifest." }),
-    databasePath: S.NonEmptyString.annotateKey({ description: "Path of the bundle's `practice.duckdb`." }),
+    databasePath: S.NonEmptyString.annotateKey({ description: "Path of the bundle's `practice.duckdb`." })
   }).pipe(
     $I.annoteSchema("DocketKgBundle", { description: "A practice knowledge-graph bundle checked and ready to open." })
   )
@@ -235,40 +237,40 @@ export class DocketKgBundle extends S.Opaque<DocketKgBundle, { readonly brand: u
 export const openDocketKgBundle = Effect.fn("DocketMatterLookup.openBundle")(function* (
   options: DocketKgBundleOptions
 ): Effect.fn.Return<DocketKgBundle, DocketKgBundleError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const { bundleDir } = options;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const { bundleDir } = options
   const isDirectory = yield* fs.stat(bundleDir).pipe(
     Effect.map((info) => info.type === "Directory"),
     Effect.orElseSucceed(constFalse)
-  );
+  )
   if (!isDirectory) {
-    return yield* DocketKgBundleError.make({ message: `Practice KG bundle directory "${bundleDir}" does not exist.` });
+    return yield* DocketKgBundleError.make({ message: `Practice KG bundle directory "${bundleDir}" does not exist.` })
   }
-  const manifestPath = path.join(bundleDir, MANIFEST_FILE);
+  const manifestPath = path.join(bundleDir, MANIFEST_FILE)
   const manifestText = yield* fs
     .readFileString(manifestPath)
-    .pipe(Effect.mapError(bundleError(`Practice KG bundle manifest "${manifestPath}" cannot be read.`)));
+    .pipe(Effect.mapError(bundleError(`Practice KG bundle manifest "${manifestPath}" cannot be read.`)))
   const probe = yield* decodeFormatProbe(manifestText).pipe(
     Effect.mapError(bundleError(`Practice KG bundle manifest "${manifestPath}" is not a bundle manifest.`))
-  );
-  const format = O.getOrElse(O.fromUndefinedOr(probe.schemaVersion.duckdb), () => "none");
+  )
+  const format = O.getOrElse(O.fromUndefinedOr(probe.schemaVersion.duckdb), () => "none")
   if (format !== SUPPORTED_DUCKDB_FORMAT) {
     return yield* DocketKgBundleError.make({
-      message: `Practice KG bundle at "${bundleDir}" uses DuckDB store format ${format}; the docket intake reads format ${SUPPORTED_DUCKDB_FORMAT}. Install a rebuilt bundle.`,
-    });
+      message: `Practice KG bundle at "${bundleDir}" uses DuckDB store format ${format}; the docket intake reads format ${SUPPORTED_DUCKDB_FORMAT}. Install a rebuilt bundle.`
+    })
   }
   const manifest = yield* decodeManifest(manifestText).pipe(
     Effect.mapError(bundleError(`Practice KG bundle manifest "${manifestPath}" is invalid.`))
-  );
-  const databasePath = path.join(bundleDir, DATABASE_FILE);
-  const hasDatabase = yield* fs.exists(databasePath).pipe(Effect.orElseSucceed(constFalse));
+  )
+  const databasePath = path.join(bundleDir, DATABASE_FILE)
+  const hasDatabase = yield* fs.exists(databasePath).pipe(Effect.orElseSucceed(constFalse))
   if (!hasDatabase) {
-    return yield* DocketKgBundleError.make({ message: `Practice KG bundle database "${databasePath}" is missing.` });
+    return yield* DocketKgBundleError.make({ message: `Practice KG bundle database "${databasePath}" is missing.` })
   }
-  yield* Effect.annotateCurrentSpan({ practice_kg_bundle_version: manifest.bundleVersion });
-  return DocketKgBundle.make({ context: PracticeKgBundleContext.make({ bundleDir, manifest }), databasePath });
-});
+  yield* Effect.annotateCurrentSpan({ practice_kg_bundle_version: manifest.bundleVersion })
+  return DocketKgBundle.make({ context: PracticeKgBundleContext.make({ bundleDir, manifest }), databasePath })
+})
 
 /**
  * The live matter lookup over a practice knowledge-graph bundle directory.
@@ -305,7 +307,7 @@ export const makePracticeKgMatterLookupLayer = (
             DuckDb.makeNodeLayer(
               DuckDbConnectionOptions.make({
                 databaseOptions: { access_mode: "READ_ONLY" },
-                databasePath: bundle.databasePath,
+                databasePath: bundle.databasePath
               })
             ),
             Layer.succeed(PracticeKgBundle, PracticeKgBundle.of(PracticeKgBundleContext.make(bundle.context)))
@@ -313,4 +315,4 @@ export const makePracticeKgMatterLookupLayer = (
         )
       )
     )
-  );
+  )

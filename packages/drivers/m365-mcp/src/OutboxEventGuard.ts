@@ -14,15 +14,16 @@
  * @since 0.0.0
  */
 
-import { $M365McpId } from "@beep/identity/packages";
-import { GraphEvent } from "@beep/m365";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $M365McpId.create("OutboxEventGuard");
+import { $M365McpId } from "@beep/identity/packages"
+import { GraphEvent } from "@beep/m365"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $M365McpId.create("OutboxEventGuard")
 
 /**
  * **Details**
@@ -45,7 +46,7 @@ const $I = $M365McpId.create("OutboxEventGuard");
  */
 export const OutboxEventUpdateRefusalReason = LiteralKit(["not-created-here", "has-attendees"]).pipe(
   $I.annoteSchema("OutboxEventUpdateRefusalReason", { description: "Why the outbox refuses to update an event." })
-);
+)
 
 /**
  * **Example** (Type a refusal reason)
@@ -60,7 +61,7 @@ export const OutboxEventUpdateRefusalReason = LiteralKit(["not-created-here", "h
  * @category models
  * @since 0.0.0
  */
-export type OutboxEventUpdateRefusalReason = typeof OutboxEventUpdateRefusalReason.Type;
+export type OutboxEventUpdateRefusalReason = typeof OutboxEventUpdateRefusalReason.Type
 
 /**
  * **Example** (Construct a refusal)
@@ -79,10 +80,10 @@ export type OutboxEventUpdateRefusalReason = typeof OutboxEventUpdateRefusalReas
 export class OutboxEventUpdateRefusal extends S.Opaque<OutboxEventUpdateRefusal, { readonly brand: unique symbol }>()(
   S.Struct({
     attendeeCount: S.Natural.annotateKey({ description: "How many attendees the stored event has." }),
-    reason: OutboxEventUpdateRefusalReason.annotateKey({ description: "The first rule the update breaks." }),
+    reason: OutboxEventUpdateRefusalReason.annotateKey({ description: "The first rule the update breaks." })
   }).pipe(
     $I.annoteSchema("OutboxEventUpdateRefusal", {
-      description: "Refusal of the event update guard, naming the rule the update breaks.",
+      description: "Refusal of the event update guard, naming the rule the update breaks."
     })
   )
 ) {}
@@ -108,9 +109,9 @@ export class OutboxEventUpdateRefusal extends S.Opaque<OutboxEventUpdateRefusal,
 export class OutboxEventUpdateCheck extends S.Opaque<OutboxEventUpdateCheck, { readonly brand: unique symbol }>()(
   S.Struct({
     createdHere: S.Boolean.annotateKey({
-      description: "Whether the audit log holds an event-created record for this event id.",
+      description: "Whether the audit log holds an event-created record for this event id."
     }),
-    event: GraphEvent.annotateKey({ description: "The event as Graph stores it, read before the update." }),
+    event: GraphEvent.annotateKey({ description: "The event as Graph stores it, read before the update." })
   }).pipe($I.annoteSchema("OutboxEventUpdateCheck", { description: "Input of the event update guard." }))
 ) {}
 
@@ -140,7 +141,7 @@ export const storedAttendeeCount = (event: GraphEvent): number =>
     event.attendees,
     O.map(A.length),
     O.getOrElse(() => 0)
-  );
+  )
 
 /**
  * Decide whether an event may be updated.
@@ -175,14 +176,14 @@ export const storedAttendeeCount = (event: GraphEvent): number =>
  * @since 0.0.0
  */
 export const checkEventUpdate = (check: OutboxEventUpdateCheck): O.Option<OutboxEventUpdateRefusal> => {
-  const attendeeCount = storedAttendeeCount(GraphEvent.make(check.event));
+  const attendeeCount = storedAttendeeCount(GraphEvent.make(check.event))
   const broken: ReadonlyArray<readonly [OutboxEventUpdateRefusalReason, boolean]> = [
     ["not-created-here", !check.createdHere],
-    ["has-attendees", attendeeCount > 0],
-  ];
+    ["has-attendees", attendeeCount > 0]
+  ]
 
   return pipe(
     A.findFirst(broken, ([, isBroken]) => isBroken),
     O.map(([reason]) => OutboxEventUpdateRefusal.make({ attendeeCount, reason }))
-  );
-};
+  )
+}

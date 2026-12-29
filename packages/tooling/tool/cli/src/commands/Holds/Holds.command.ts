@@ -5,28 +5,30 @@
  * @since 0.0.0
  */
 
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { printLines } from "@beep/repo-cli-kit/cli/Printer";
-import * as A from "effect/Array";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import { checkHolds } from "./Holds.lint.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Command from "effect/cli/Command"
+
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { printLines } from "@beep/repo-cli-kit/cli/Printer"
+
+import { checkHolds } from "./Holds.lint.ts"
 
 const holdsLintCommand = Command.make(
   "lint",
   {},
   Effect.fn(function* () {
-    const { holds, undecided } = yield* checkHolds(process.cwd());
+    const { holds, undecided } = yield* checkHolds(process.cwd())
     if (A.isReadonlyArrayEmpty(undecided)) {
-      return yield* printLines([`[holds] ok: ${A.length(holds)} holds, each with a decision file`]);
+      return yield* printLines([`[holds] ok: ${A.length(holds)} holds, each with a decision file`])
     }
     yield* printLines([
       ...A.map(undecided, (hold) => `[holds] ${hold} has no decision file`),
-      "Add decisions/<YYYY-MM-DD>-<slug>.md that lists the name under governs. Say why it is held and what ends it.",
-    ]);
-    return yield* failWithReportedExit("beep holds lint: failed.");
+      "Add decisions/<YYYY-MM-DD>-<slug>.md that lists the name under governs. Say why it is held and what ends it."
+    ])
+    return yield* failWithReportedExit("beep holds lint: failed.")
   })
-).pipe(Command.withDescription("Refuse a held package, override, patch or accepted advisory without a decision file"));
+).pipe(Command.withDescription("Refuse a held package, override, patch or accepted advisory without a decision file"))
 
 /**
  * `beep holds` command group.
@@ -47,4 +49,4 @@ export const holdsCommand = Command.make("holds", {}, () =>
 ).pipe(
   Command.withDescription("Package versions held back or forced, each with a decision file"),
   Command.withSubcommands([holdsLintCommand])
-);
+)

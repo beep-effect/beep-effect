@@ -12,24 +12,25 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { MessageQueue } from "./MessageQueue.service.ts";
-import { WebhookRejected } from "./RunnerFleet.errors.ts";
-import { ActionRequestMessage } from "./RunnerMessages.models.ts";
-import { constantTimeEqual, hmacSha256Hex } from "./WebCrypto.ts";
-import { WebhookResponse, WorkflowJobEvent } from "./WorkflowJob.models.ts";
-import type { LabelMatchMode } from "./RunnerPool.models.ts";
-import type { PoolMatcher, WebhookRuntimeConfig } from "./RunnerRuntime.models.ts";
-import type { WebhookRequest } from "./WorkflowJob.models.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const decodeWorkflowJobEvent = S.decodeUnknownEffect(S.fromJsonString(WorkflowJobEvent));
-const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage));
+import { MessageQueue } from "./MessageQueue.service.ts"
+import { WebhookRejected } from "./RunnerFleet.errors.ts"
+import { ActionRequestMessage } from "./RunnerMessages.models.ts"
+import type { LabelMatchMode } from "./RunnerPool.models.ts"
+import type { PoolMatcher, WebhookRuntimeConfig } from "./RunnerRuntime.models.ts"
+import { constantTimeEqual, hmacSha256Hex } from "./WebCrypto.ts"
+import type { WebhookRequest } from "./WorkflowJob.models.ts"
+import { WebhookResponse, WorkflowJobEvent } from "./WorkflowJob.models.ts"
+
+const decodeWorkflowJobEvent = S.decodeUnknownEffect(S.fromJsonString(WorkflowJobEvent))
+const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage))
 
 /**
  * The webhook secret a fleet stores when it has no real App credentials. It
@@ -47,7 +48,7 @@ const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage
  * @category constants
  * @since 0.0.0
  */
-export const placeholderWebhookSecret = "unset";
+export const placeholderWebhookSecret = "unset"
 
 /**
  * Verifies GitHub's `x-hub-signature-256` header over the raw body.
@@ -75,20 +76,20 @@ export const placeholderWebhookSecret = "unset";
  * @since 0.0.0
  */
 export const verifySignature = Effect.fn("Webhook.verifySignature")(function* (input: {
-  readonly secret: Redacted.Redacted<string>;
-  readonly body: string;
-  readonly signature: O.Option<string>;
+  readonly secret: Redacted.Redacted<string>
+  readonly body: string
+  readonly signature: O.Option<string>
 }) {
-  const rejected = WebhookRejected.make({ statusCode: 401, message: "Unable to verify signature!" });
+  const rejected = WebhookRejected.make({ statusCode: 401, message: "Unable to verify signature!" })
   if (Redacted.value(input.secret) === placeholderWebhookSecret) {
-    return yield* rejected;
+    return yield* rejected
   }
-  const signature = yield* Effect.fromOption(input.signature).pipe(Effect.mapError(() => rejected));
-  const expected = `sha256=${yield* hmacSha256Hex(Redacted.value(input.secret), input.body)}`;
+  const signature = yield* Effect.fromOption(input.signature).pipe(Effect.mapError(() => rejected))
+  const expected = `sha256=${yield* hmacSha256Hex(Redacted.value(input.secret), input.body)}`
   if (!constantTimeEqual(expected, signature)) {
-    return yield* rejected;
+    return yield* rejected
   }
-});
+})
 
 /**
  * Whether a pool may take a job with these labels (case-insensitive).
@@ -114,21 +115,21 @@ export const verifySignature = Effect.fn("Webhook.verifySignature")(function* (i
  * @since 0.0.0
  */
 export const canRunJob = (input: {
-  readonly jobLabels: ReadonlyArray<string>;
-  readonly poolLabels: ReadonlyArray<string>;
-  readonly mode: LabelMatchMode;
+  readonly jobLabels: ReadonlyArray<string>
+  readonly poolLabels: ReadonlyArray<string>
+  readonly mode: LabelMatchMode
 }): boolean => {
-  const job = A.map(input.jobLabels, Str.toLowerCase);
-  const pool = A.map(input.poolLabels, Str.toLowerCase);
-  const inPool = (label: string) => A.contains(pool, label);
+  const job = A.map(input.jobLabels, Str.toLowerCase)
+  const pool = A.map(input.poolLabels, Str.toLowerCase)
+  const inPool = (label: string) => A.contains(pool, label)
   if (input.mode === "bidirectional") {
-    return A.every(job, inPool) && A.every(pool, (label) => A.contains(job, label));
+    return A.every(job, inPool) && A.every(pool, (label) => A.contains(job, label))
   }
-  const matched = input.mode === "all" ? A.every(job, inPool) : A.some(job, inPool);
-  return A.isReadonlyArrayEmpty(job) ? !matched : matched;
-};
+  const matched = input.mode === "all" ? A.every(job, inPool) : A.some(job, inPool)
+  return A.isReadonlyArrayEmpty(job) ? !matched : matched
+}
 
-const isStrict = (matcher: PoolMatcher) => matcher.labelMatch !== "any";
+const isStrict = (matcher: PoolMatcher) => matcher.labelMatch !== "any"
 
 /**
  * The pool a job goes to: strict pools (bidirectional or all) are tried
@@ -151,10 +152,10 @@ const isStrict = (matcher: PoolMatcher) => matcher.labelMatch !== "any";
  */
 export const selectPool = ({
   pools,
-  jobLabels,
+  jobLabels
 }: {
-  readonly pools: ReadonlyArray<PoolMatcher>;
-  readonly jobLabels: ReadonlyArray<string>;
+  readonly pools: ReadonlyArray<PoolMatcher>
+  readonly jobLabels: ReadonlyArray<string>
 }): O.Option<PoolMatcher> =>
   pipe(
     A.appendAll(
@@ -162,11 +163,11 @@ export const selectPool = ({
       A.filter(pools, (pool) => !isStrict(pool))
     ),
     A.findFirst((pool) => canRunJob({ jobLabels, poolLabels: pool.labels, mode: pool.labelMatch }))
-  );
+  )
 
-const header = (request: WebhookRequest, name: string) => O.fromUndefinedOr(request.headers[name]);
+const header = (request: WebhookRequest, name: string) => O.fromUndefinedOr(request.headers[name])
 
-const respond = (statusCode: number, body: string) => WebhookResponse.make({ statusCode, body });
+const respond = (statusCode: number, body: string) => WebhookResponse.make({ statusCode, body })
 
 /**
  * Handles one webhook delivery end to end.
@@ -193,44 +194,44 @@ const respond = (statusCode: number, body: string) => WebhookResponse.make({ sta
  * @since 0.0.0
  */
 export const handleWebhook = Effect.fn("Webhook.handle")(function* (input: {
-  readonly config: WebhookRuntimeConfig;
-  readonly secret: Redacted.Redacted<string>;
-  readonly request: WebhookRequest;
+  readonly config: WebhookRuntimeConfig
+  readonly secret: Redacted.Redacted<string>
+  readonly request: WebhookRequest
 }) {
-  const { config, request } = input;
+  const { config, request } = input
   const outcome = yield* Effect.gen(function* () {
     yield* verifySignature({
       secret: input.secret,
       body: request.body,
-      signature: header(request, "x-hub-signature-256"),
-    });
-    const eventType = O.getOrElse(header(request, "x-github-event"), () => "");
+      signature: header(request, "x-hub-signature-256")
+    })
+    const eventType = O.getOrElse(header(request, "x-github-event"), () => "")
     if (eventType !== "workflow_job") {
-      return respond(202, `Unsupported event type: ${eventType}`);
+      return respond(202, `Unsupported event type: ${eventType}`)
     }
     const event = yield* decodeWorkflowJobEvent(request.body).pipe(
       Effect.mapError(() => WebhookRejected.make({ statusCode: 400, message: "Malformed workflow_job payload" }))
-    );
-    const repository = event.repository.full_name;
+    )
+    const repository = event.repository.full_name
     // Fail closed: an empty allow list admits no repository (upstream admits every one).
     if (!A.contains(config.repositoryAllowList, repository)) {
       return yield* WebhookRejected.make({
         statusCode: 403,
-        message: `Received event from unauthorized repository ${repository}`,
-      });
+        message: `Received event from unauthorized repository ${repository}`
+      })
     }
     if (event.action !== "queued") {
-      return respond(201, "Workflow job not queued, not dispatching to queue.");
+      return respond(201, "Workflow job not queued, not dispatching to queue.")
     }
-    const labels = event.workflow_job.labels;
-    const pool = selectPool({ pools: config.pools, jobLabels: labels });
+    const labels = event.workflow_job.labels
+    const pool = selectPool({ pools: config.pools, jobLabels: labels })
     if (O.isNone(pool)) {
       return respond(
         202,
         `Received event contains runner labels '${A.join(labels, ",")}' from '${repository}' that are not accepted.`
-      );
+      )
     }
-    const queue = yield* MessageQueue;
+    const queue = yield* MessageQueue
     const body = yield* encodeActionRequest(
       ActionRequestMessage.make({
         id: event.workflow_job.id,
@@ -243,13 +244,13 @@ export const handleWebhook = Effect.fn("Webhook.handle")(function* (input: {
         ),
         queueId: pool.value.queueUrl,
         repoOwnerType: event.repository.owner.type,
-        labels,
+        labels
       })
-    ).pipe(Effect.orDie);
-    yield* queue.send({ queueUrl: pool.value.queueUrl, body, delaySeconds: O.none() });
-    return respond(201, `Successfully queued job for ${repository} to the queue(s) ${pool.value.queueUrl}`);
+    ).pipe(Effect.orDie)
+    yield* queue.send({ queueUrl: pool.value.queueUrl, body, delaySeconds: O.none() })
+    return respond(201, `Successfully queued job for ${repository} to the queue(s) ${pool.value.queueUrl}`)
   }).pipe(
     Effect.catchTag("WebhookRejected", (rejected) => Effect.succeed(respond(rejected.statusCode, rejected.message)))
-  );
-  return outcome;
-});
+  )
+  return outcome
+})

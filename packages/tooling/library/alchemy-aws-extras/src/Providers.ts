@@ -6,21 +6,23 @@
  * @since 0.0.0
  */
 
-import { AwsAuth } from "@alchemy.run/aws/AuthProvider";
-import * as AwsCredentials from "@alchemy.run/aws/Credentials";
-import * as AwsEndpoint from "@alchemy.run/aws/Endpoint";
-import { providedOrDefault } from "@alchemy.run/aws/Environment";
-import * as AwsRegion from "@alchemy.run/aws/Region";
-import { CredentialsStoreLive } from "alchemy/Auth/Credentials";
-import * as Provider from "alchemy/Provider";
-import * as Layer from "effect/Layer";
-import { ComputeOptimizerEnrollment, ComputeOptimizerEnrollmentProvider } from "./ComputeOptimizerEnrollment.ts";
-import { CostAllocationTag, CostAllocationTagProvider } from "./CostAllocationTag.ts";
+import * as Layer from "effect/Layer"
+
+import { AwsAuth } from "@alchemy.run/aws/AuthProvider"
+import * as AwsCredentials from "@alchemy.run/aws/Credentials"
+import * as AwsEndpoint from "@alchemy.run/aws/Endpoint"
+import { providedOrDefault } from "@alchemy.run/aws/Environment"
+import * as AwsRegion from "@alchemy.run/aws/Region"
+import { CredentialsStoreLive } from "alchemy/Auth/Credentials"
+import * as Provider from "alchemy/Provider"
+
+import { ComputeOptimizerEnrollment, ComputeOptimizerEnrollmentProvider } from "./ComputeOptimizerEnrollment.ts"
+import { CostAllocationTag, CostAllocationTagProvider } from "./CostAllocationTag.ts"
 import {
   CostOptimizationHubEnrollment,
-  CostOptimizationHubEnrollmentProvider,
-} from "./CostOptimizationHubEnrollment.ts";
-import { RunnerLaunchTemplate, RunnerLaunchTemplateProvider } from "./RunnerLaunchTemplate.ts";
+  CostOptimizationHubEnrollmentProvider
+} from "./CostOptimizationHubEnrollment.ts"
+import { RunnerLaunchTemplate, RunnerLaunchTemplateProvider } from "./RunnerLaunchTemplate.ts"
 
 /**
  * Provider collection service for this package.
@@ -67,7 +69,7 @@ export const providers = Layer.effect(
     CostAllocationTag,
     ComputeOptimizerEnrollment,
     CostOptimizationHubEnrollment,
-    RunnerLaunchTemplate,
+    RunnerLaunchTemplate
   ])
 ).pipe(
   Layer.provide(
@@ -85,4 +87,4 @@ export const providers = Layer.effect(
   Layer.provideMerge(AwsAuth),
   Layer.provideMerge(CredentialsStoreLive),
   Layer.orDie
-);
+)

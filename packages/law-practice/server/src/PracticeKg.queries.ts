@@ -5,16 +5,16 @@
  * @since 0.0.0
  */
 
-import { practiceKgFamilyKeyFilter, practiceKgMailFolderFilter } from "./PracticeKg.wall.ts";
-import type { PracticeKgReadScope } from "./PracticeKg.wall.ts";
+import type { PracticeKgReadScope } from "./PracticeKg.wall.ts"
+import { practiceKgFamilyKeyFilter, practiceKgMailFolderFilter } from "./PracticeKg.wall.ts"
 
-const nodeFamilyKey = (alias: string): string => `${alias}.client || '.' || ${alias}.docket_family`;
+const nodeFamilyKey = (alias: string): string => `${alias}.client || '.' || ${alias}.docket_family`
 
 const grantedNode = (scope: PracticeKgReadScope, alias: string): string =>
-  practiceKgFamilyKeyFilter(scope, nodeFamilyKey(alias));
+  practiceKgFamilyKeyFilter(scope, nodeFamilyKey(alias))
 
 const grantedDocument = (scope: PracticeKgReadScope, alias: string): string =>
-  `${alias}.client IS NOT NULL AND ${practiceKgFamilyKeyFilter(scope, `${alias}.family_key`)}`;
+  `${alias}.client IS NOT NULL AND ${practiceKgFamilyKeyFilter(scope, `${alias}.family_key`)}`
 
 /**
  * Named query catalog kept separate from handler orchestration.
@@ -215,5 +215,5 @@ LEFT JOIN LATERAL (
 ) m ON TRUE
 WHERE ($2 IS NULL OR d.docket_family = $2)
 ORDER BY s.score DESC, d.digest, d.document_key
-LIMIT $3`,
-} as const;
+LIMIT $3`
+} as const

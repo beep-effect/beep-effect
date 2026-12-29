@@ -5,20 +5,22 @@
  * @since 0.0.0
  */
 
-import { DuckDb } from "@beep/duckdb";
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { sqlStringLiteral } from "./internal/Sql.ts";
-import { PracticeKgProjectionError } from "./PracticeKg.errors.ts";
-import { practiceKgDocumentKey } from "./PracticeKg.families.ts";
-import type { DuckDbShape } from "@beep/duckdb";
-import type { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts";
-import type { PracticeKgCatalogRow, PracticeKgEnrichmentRow } from "./PracticeKg.rows.ts";
-import type { PracticeKgEmailHeaderRow } from "./PracticeKg.schemas.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.fts");
+import type { DuckDbShape } from "@beep/duckdb"
+import { DuckDb } from "@beep/duckdb"
+import { $LawPracticeServerId } from "@beep/identity/packages"
+
+import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
+import type { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts"
+import { practiceKgDocumentKey } from "./PracticeKg.families.ts"
+import type { PracticeKgCatalogRow, PracticeKgEnrichmentRow } from "./PracticeKg.rows.ts"
+import type { PracticeKgEmailHeaderRow } from "./PracticeKg.schemas.ts"
+import { sqlStringLiteral } from "./internal/Sql.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.fts")
 
 /**
  * One extraction source feeding the bundle's `document_text` table: a
@@ -43,10 +45,10 @@ const $I = $LawPracticeServerId.create("PracticeKg.fts");
 export class GraphTextSourceSpec extends S.Opaque<GraphTextSourceSpec, { readonly brand: unique symbol }>()(
   S.Struct({
     sourcesPath: S.String,
-    textGlob: S.String,
+    textGlob: S.String
   }).pipe(
     $I.annoteSchema("GraphTextSourceSpec", {
-      description: "Extraction manifest path and text glob pair joined into document_text.",
+      description: "Extraction manifest path and text glob pair joined into document_text."
     })
   )
 ) {}
@@ -54,11 +56,11 @@ export class GraphTextSourceSpec extends S.Opaque<GraphTextSourceSpec, { readonl
 class GraphDuckCountsRow extends S.Opaque<GraphDuckCountsRow, { readonly brand: unique symbol }>()(
   S.Struct({
     documents: S.Finite,
-    emails: S.Finite,
+    emails: S.Finite
   }).pipe($I.annoteSchema("GraphDuckCountsRow"))
 ) {}
 
-const decodeDuckCountsRows = S.decodeUnknownEffect(S.NonEmptyArray(GraphDuckCountsRow));
+const decodeDuckCountsRows = S.decodeUnknownEffect(S.NonEmptyArray(GraphDuckCountsRow))
 
 const createDocumentsTable = `
 CREATE TABLE documents (
@@ -77,10 +79,10 @@ CREATE TABLE documents (
   run_label VARCHAR NOT NULL,
   provenance_ref VARCHAR NOT NULL,
   source_origin_chain VARCHAR NOT NULL
-)`;
+)`
 
 const insertDocument = `
-INSERT INTO documents VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`;
+INSERT INTO documents VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`
 
 const createDocumentKeysTable = `
 CREATE TABLE document_keys (
@@ -88,10 +90,10 @@ CREATE TABLE document_keys (
   document_key VARCHAR NOT NULL,
   client VARCHAR,
   family_key VARCHAR
-)`;
+)`
 
 const insertDocumentKey = `
-INSERT INTO document_keys VALUES ($1, $2, $3, $4)`;
+INSERT INTO document_keys VALUES ($1, $2, $3, $4)`
 
 const keyDocumentsSql = `
 CREATE TABLE keyed_documents (
@@ -125,7 +127,7 @@ ORDER BY k.document_key;
 
 DROP TABLE document_keys;
 DROP TABLE documents;
-ALTER TABLE keyed_documents RENAME TO documents;`;
+ALTER TABLE keyed_documents RENAME TO documents;`
 
 const createEmptyDocumentTextTable = `
 CREATE TABLE document_text (
@@ -135,7 +137,7 @@ CREATE TABLE document_text (
   text_bytes BIGINT NOT NULL,
   truncated BOOLEAN NOT NULL,
   source_relative_path VARCHAR NOT NULL
-)`;
+)`
 
 const createEmailTable = `
 CREATE TABLE email_messages (
@@ -151,10 +153,10 @@ CREATE TABLE email_messages (
   delivery_iso VARCHAR,
   message_rel_path VARCHAR NOT NULL,
   PRIMARY KEY (archive_digest, folder_path, message_ord)
-)`;
+)`
 
 const insertEmail = `
-INSERT INTO email_messages VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`;
+INSERT INTO email_messages VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
 
 const createEnrichmentTable = `
 CREATE TABLE enrichment (
@@ -167,10 +169,10 @@ CREATE TABLE enrichment (
   first_inventor_name VARCHAR,
   docket_families VARCHAR[] NOT NULL,
   parent_application_numbers VARCHAR[] NOT NULL
-)`;
+)`
 
 const insertEnrichment = `
-INSERT INTO enrichment VALUES ($1, $2, $3, $4, $5, $6, $7, string_split($8, ' | '), string_split($9, ' | '))`;
+INSERT INTO enrichment VALUES ($1, $2, $3, $4, $5, $6, $7, string_split($8, ' | '), string_split($9, ' | '))`
 
 const createFtsTables = `
 CREATE TEMP TABLE fts_tokens AS
@@ -215,7 +217,7 @@ FROM fts_postings
 GROUP BY term
 ORDER BY term;
 
-DROP TABLE fts_tokens;`;
+DROP TABLE fts_tokens;`
 
 const insertRows = <Row>(
   db: DuckDbShape,
@@ -223,7 +225,7 @@ const insertRows = <Row>(
   rows: ReadonlyArray<Row>,
   parameters: (row: Row) => ReadonlyArray<string | number | boolean | null>
 ) =>
-  Effect.forEach(rows, (row) => db.run(statement, A.fromIterable(parameters(row))), { concurrency: 1, discard: true });
+  Effect.forEach(rows, (row) => db.run(statement, A.fromIterable(parameters(row))), { concurrency: 1, discard: true })
 
 const buildDocumentTextSql = (sourceSpecs: ReadonlyArray<GraphTextSourceSpec>, maxTextBytes: number): string => {
   const sourceUnion = A.join(
@@ -240,7 +242,7 @@ JOIN read_text(${sqlStringLiteral(textGlob)}) t
   ON regexp_extract(t.filename, '(operation:[^/\\\\]+)\\.txt$', 1) = s.operationId`
     ),
     "\nUNION ALL\n"
-  );
+  )
   return `
 CREATE TABLE document_text AS
 WITH candidates AS (
@@ -268,8 +270,8 @@ SELECT
   relativePath AS source_relative_path
 FROM ranked
 WHERE position = 1
-ORDER BY digest`;
-};
+ORDER BY digest`
+}
 
 /**
  * Stage the deterministic DuckDB half of a practice knowledge-graph bundle.
@@ -318,8 +320,8 @@ export const buildDuckDb = Effect.fn("PracticeKg.buildDuckDb")(function* (
   maxTextBytes: number
 ) {
   return yield* Effect.gen(function* () {
-    const db = yield* DuckDb;
-    yield* db.run(createDocumentsTable);
+    const db = yield* DuckDb
+    yield* db.run(createDocumentsTable)
     yield* insertRows(
       db,
       insertDocument,
@@ -339,13 +341,13 @@ export const buildDuckDb = Effect.fn("PracticeKg.buildDuckDb")(function* (
         row.mtimeIso,
         row.runLabel,
         row.digest,
-        row.sourceOriginChain,
+        row.sourceOriginChain
       ]
-    );
+    )
     yield* db.run(
       A.length(sourceSpecs) === 0 ? createEmptyDocumentTextTable : buildDocumentTextSql(sourceSpecs, maxTextBytes)
-    );
-    yield* db.run(createEmailTable);
+    )
+    yield* db.run(createEmailTable)
     yield* insertRows(db, insertEmail, emailRows, (row) => [
       row.archiveDigest,
       row.folderPath,
@@ -357,9 +359,9 @@ export const buildDuckDb = Effect.fn("PracticeKg.buildDuckDb")(function* (
       row.recipients,
       row.submitIso ?? null,
       row.deliveryIso ?? null,
-      row.messageRelPath,
-    ]);
-    yield* db.run(createEnrichmentTable);
+      row.messageRelPath
+    ])
+    yield* db.run(createEnrichmentTable)
     yield* insertRows(db, insertEnrichment, enrichmentRows, (row) => [
       row.candidate,
       row.status,
@@ -369,10 +371,10 @@ export const buildDuckDb = Effect.fn("PracticeKg.buildDuckDb")(function* (
       row.firstApplicantName,
       row.firstInventorName,
       row.docketFamilies,
-      row.parentApplicationNumbers,
-    ]);
-  }).pipe(PracticeKgProjectionError.mapError("Failed building graph DuckDB tables."));
-});
+      row.parentApplicationNumbers
+    ])
+  }).pipe(PracticeKgProjectionError.mapError("Failed building graph DuckDB tables."))
+})
 
 /**
  * Key the staged DuckDB documents by their attribution and build the search
@@ -412,8 +414,8 @@ export const indexDuckDbDocuments = Effect.fn("PracticeKg.indexDuckDbDocuments")
   attributions: ReadonlyArray<PracticeKgDocumentAttribution>
 ) {
   return yield* Effect.gen(function* () {
-    const db = yield* DuckDb;
-    yield* db.run(createDocumentKeysTable);
+    const db = yield* DuckDb
+    yield* db.run(createDocumentKeysTable)
     yield* insertRows(
       db,
       insertDocumentKey,
@@ -422,11 +424,11 @@ export const indexDuckDbDocuments = Effect.fn("PracticeKg.indexDuckDbDocuments")
         ordinal,
         practiceKgDocumentKey(attribution),
         attribution.client,
-        attribution.familyKey,
+        attribution.familyKey
       ]
-    );
-    yield* db.run(keyDocumentsSql);
-    yield* db.run(createFtsTables);
+    )
+    yield* db.run(keyDocumentsSql)
+    yield* db.run(createFtsTables)
     const countRows = yield* db
       .query(`
         SELECT
@@ -436,7 +438,7 @@ export const indexDuckDbDocuments = Effect.fn("PracticeKg.indexDuckDbDocuments")
       .pipe(
         Effect.flatMap(decodeDuckCountsRows),
         PracticeKgProjectionError.mapError("Graph DuckDB counts failed schema validation.")
-      );
-    return A.headNonEmpty(countRows);
-  }).pipe(PracticeKgProjectionError.mapError("Failed indexing graph DuckDB documents."));
-});
+      )
+    return A.headNonEmpty(countRows)
+  }).pipe(PracticeKgProjectionError.mapError("Failed indexing graph DuckDB documents."))
+})

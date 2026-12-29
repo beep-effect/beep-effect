@@ -1,3 +1,13 @@
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as G from "effect/Graph"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+
 /**
  * Graph algorithms for dependency analysis in monorepo workspaces.
  *
@@ -9,17 +19,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { A } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as G from "effect/Graph";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import { CyclicDependencyError } from "./errors/index.ts";
+import { A } from "@beep/utils"
+
+import { CyclicDependencyError } from "./errors/index.ts"
 
 /**
  * Convert a `HashMap<string, HashSet<string>>` adjacency list into an
@@ -33,39 +35,39 @@ import { CyclicDependencyError } from "./errors/index.ts";
 const fromAdjacencyList = (
   adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>
 ): {
-  graph: G.DirectedGraph<string, void>;
-  nameToIndex: MutableHashMap.MutableHashMap<string, G.NodeIndex>;
-  indexToName: MutableHashMap.MutableHashMap<G.NodeIndex, string>;
+  graph: G.DirectedGraph<string, void>
+  nameToIndex: MutableHashMap.MutableHashMap<string, G.NodeIndex>
+  indexToName: MutableHashMap.MutableHashMap<G.NodeIndex, string>
 } => {
-  const nameToIndex = MutableHashMap.empty<string, G.NodeIndex>();
-  const indexToName = MutableHashMap.empty<G.NodeIndex, string>();
+  const nameToIndex = MutableHashMap.empty<string, G.NodeIndex>()
+  const indexToName = MutableHashMap.empty<G.NodeIndex, string>()
 
   const graph = G.directed<string, void>((mutable) => {
-    const allNames = MutableHashSet.empty<string>();
+    const allNames = MutableHashSet.empty<string>()
     for (const [name, deps] of adjacencyList) {
-      MutableHashSet.add(allNames, name);
+      MutableHashSet.add(allNames, name)
       for (const dep of deps) {
-        MutableHashSet.add(allNames, dep);
+        MutableHashSet.add(allNames, dep)
       }
     }
 
     for (const name of allNames) {
-      const idx = G.addNode(mutable, name);
-      MutableHashMap.set(nameToIndex, name, idx);
-      MutableHashMap.set(indexToName, idx, name);
+      const idx = G.addNode(mutable, name)
+      MutableHashMap.set(nameToIndex, name, idx)
+      MutableHashMap.set(indexToName, idx, name)
     }
 
     for (const [name, deps] of adjacencyList) {
-      const sourceIdx = O.getOrThrow(MutableHashMap.get(nameToIndex, name));
+      const sourceIdx = O.getOrThrow(MutableHashMap.get(nameToIndex, name))
       for (const dep of deps) {
-        const targetIdx = O.getOrThrow(MutableHashMap.get(nameToIndex, dep));
-        G.addEdge(mutable, sourceIdx, targetIdx, undefined);
+        const targetIdx = O.getOrThrow(MutableHashMap.get(nameToIndex, dep))
+        G.addEdge(mutable, sourceIdx, targetIdx, undefined)
       }
     }
-  });
+  })
 
-  return { graph, nameToIndex, indexToName };
-};
+  return { graph, nameToIndex, indexToName }
+}
 
 /**
  * Compute a topological ordering (dependency-first build order) of packages
@@ -98,22 +100,22 @@ export const topologicalSort: (
   adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>
 ) => Effect.Effect<ReadonlyArray<string>, CyclicDependencyError> = Effect.fn(function* (adjacencyList) {
   if (HashMap.size(adjacencyList) === 0) {
-    return A.empty<string>();
+    return A.empty<string>()
   }
 
-  const { graph } = fromAdjacencyList(adjacencyList);
+  const { graph } = fromAdjacencyList(adjacencyList)
 
   if (!G.isAcyclic(graph)) {
-    const cycles = yield* detectCycles(adjacencyList);
+    const cycles = yield* detectCycles(adjacencyList)
     return yield* CyclicDependencyError.make({
       message: `Cyclic dependencies detected: ${pipe(cycles, A.map(A.join(" -> ")), A.join("; "))}`,
-      cycles,
-    });
+      cycles
+    })
   }
 
-  const dependentsFirst = G.topo(graph);
-  return pipe(A.fromIterable(G.values(dependentsFirst)), A.reverse);
-});
+  const dependentsFirst = G.topo(graph)
+  return pipe(A.fromIterable(G.values(dependentsFirst)), A.reverse)
+})
 
 const cyclePathFromComponent = (
   graph: G.DirectedGraph<string, void>,
@@ -124,9 +126,9 @@ const cyclePathFromComponent = (
     A.get(scc, 0),
     O.flatMap((first) => {
       if (A.length(scc) > 1) {
-        const memberSet = MutableHashSet.fromIterable(scc);
-        const path = buildCyclePath(graph, first, memberSet, indexToName);
-        return O.liftPredicate(path, A.isReadonlyArrayNonEmpty);
+        const memberSet = MutableHashSet.fromIterable(scc)
+        const path = buildCyclePath(graph, first, memberSet, indexToName)
+        return O.liftPredicate(path, A.isReadonlyArrayNonEmpty)
       }
 
       return pipe(
@@ -135,9 +137,9 @@ const cyclePathFromComponent = (
           P.isNotUndefined(G.findEdge(graph, (_data, source, target) => source === first && target === first))
         ),
         O.map((name): ReadonlyArray<string> => [name, name])
-      );
+      )
     })
-  );
+  )
 
 /**
  * Detect all cycles in a directed dependency graph.
@@ -171,26 +173,26 @@ const cyclePathFromComponent = (
 export const detectCycles: (
   adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>
 ) => Effect.Effect<ReadonlyArray<ReadonlyArray<string>>> = Effect.fnUntraced(function* (adjacencyList) {
-  yield* Effect.void;
+  yield* Effect.void
 
   if (HashMap.size(adjacencyList) === 0) {
-    return A.empty<ReadonlyArray<string>>();
+    return A.empty<ReadonlyArray<string>>()
   }
 
-  const { graph, indexToName } = fromAdjacencyList(adjacencyList);
+  const { graph, indexToName } = fromAdjacencyList(adjacencyList)
 
   if (G.isAcyclic(graph)) {
-    return A.empty<ReadonlyArray<string>>();
+    return A.empty<ReadonlyArray<string>>()
   }
 
-  const sccs = G.stronglyConnectedComponents(graph);
+  const sccs = G.stronglyConnectedComponents(graph)
 
   return pipe(
     sccs,
     A.map((scc) => cyclePathFromComponent(graph, scc, indexToName)),
     A.getSomes
-  );
-});
+  )
+})
 
 /**
  * Build an explicit cycle path through an SCC by DFS, returning a path of
@@ -209,40 +211,40 @@ const buildCyclePath = (
   memberSet: MutableHashSet.MutableHashSet<G.NodeIndex>,
   indexToName: MutableHashMap.MutableHashMap<G.NodeIndex, string>
 ): ReadonlyArray<string> => {
-  type StackItem = { readonly node: G.NodeIndex; readonly path: ReadonlyArray<G.NodeIndex> };
+  type StackItem = { readonly node: G.NodeIndex; readonly path: ReadonlyArray<G.NodeIndex> }
 
-  let stack: Array<StackItem> = A.of({ node: startIdx, path: A.of(startIdx) });
-  const visited = MutableHashSet.empty<G.NodeIndex>();
+  let stack: Array<StackItem> = A.of({ node: startIdx, path: A.of(startIdx) })
+  const visited = MutableHashSet.empty<G.NodeIndex>()
 
   while (A.isArrayNonEmpty(stack)) {
-    const [current, remaining] = A.unprepend(stack);
-    stack = remaining;
+    const [current, remaining] = A.unprepend(stack)
+    stack = remaining
 
-    const neighbors = G.successors(graph, current.node);
+    const neighbors = G.successors(graph, current.node)
     for (const neighbor of neighbors) {
-      if (!MutableHashSet.has(memberSet, neighbor)) continue;
+      if (!MutableHashSet.has(memberSet, neighbor)) continue
 
       if (neighbor === startIdx && A.length(current.path) > 1) {
         const pathNames = pipe(
           current.path,
           A.map((idx) => MutableHashMap.get(indexToName, idx)),
           A.getSomes
-        );
-        return A.append(pathNames, O.getOrThrow(MutableHashMap.get(indexToName, startIdx)));
+        )
+        return A.append(pathNames, O.getOrThrow(MutableHashMap.get(indexToName, startIdx)))
       }
 
       if (!MutableHashSet.has(visited, neighbor)) {
-        MutableHashSet.add(visited, neighbor);
+        MutableHashSet.add(visited, neighbor)
         stack = A.prepend(stack, {
           node: neighbor,
-          path: A.append(current.path, neighbor),
-        });
+          path: A.append(current.path, neighbor)
+        })
       }
     }
   }
 
-  return A.empty<string>();
-};
+  return A.empty<string>()
+}
 
 /**
  * Compute the transitive closure of dependencies for a single package.
@@ -277,41 +279,38 @@ const buildCyclePath = (
 export const computeTransitiveClosure: {
   (
     pkg: string
-  ): (adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>) => Effect.Effect<HashSet.HashSet<string>>;
-  (
-    adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>,
-    pkg: string
-  ): Effect.Effect<HashSet.HashSet<string>>;
+  ): (adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>) => Effect.Effect<HashSet.HashSet<string>>
+  (adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>, pkg: string): Effect.Effect<HashSet.HashSet<string>>
 } = dual(
   2,
   Effect.fnUntraced(function* (adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>, pkg: string) {
-    yield* Effect.void;
+    yield* Effect.void
 
     if (HashMap.size(adjacencyList) === 0) {
-      return HashSet.empty<string>();
+      return HashSet.empty<string>()
     }
 
-    const { graph, nameToIndex, indexToName } = fromAdjacencyList(adjacencyList);
+    const { graph, nameToIndex, indexToName } = fromAdjacencyList(adjacencyList)
 
     return pipe(
       MutableHashMap.get(nameToIndex, pkg),
       O.match({
         onNone: HashSet.empty<string>,
         onSome: (startIdx) => {
-          const walker = G.bfs(graph, { start: [startIdx] });
-          let result = HashSet.empty<string>();
+          const walker = G.bfs(graph, { start: [startIdx] })
+          let result = HashSet.empty<string>()
 
           for (const [idx, _value] of walker) {
-            if (idx === startIdx) continue;
-            const nameOpt = MutableHashMap.get(indexToName, idx);
+            if (idx === startIdx) continue
+            const nameOpt = MutableHashMap.get(indexToName, idx)
             if (O.isSome(nameOpt)) {
-              result = HashSet.add(result, nameOpt.value);
+              result = HashSet.add(result, nameOpt.value)
             }
           }
 
-          return result;
-        },
+          return result
+        }
       })
-    );
+    )
   })
-);
+)

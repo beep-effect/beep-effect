@@ -1,13 +1,15 @@
-import * as NodeURL from "node:url";
-import { NodeServices } from "@effect/platform-node";
-import { expect, it, vi } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
-import { build } from "vite";
+import * as NodeURL from "node:url"
+
+import { NodeServices } from "@effect/platform-node"
+import { expect, it, vi } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
+
+import { build } from "vite"
 
 // Native process contract under test: unlike the Bun shim, Node's spawnSync supports a timeout.
 interface NativeProcessBoundary {
@@ -15,18 +17,18 @@ interface NativeProcessBoundary {
     command: string,
     args: ReadonlyArray<string>,
     options: {
-      readonly cwd: string;
-      readonly encoding: "utf8";
-      readonly timeout: number;
-      readonly stdio: readonly ["ignore", "pipe", "pipe"];
+      readonly cwd: string
+      readonly encoding: "utf8"
+      readonly timeout: number
+      readonly stdio: readonly ["ignore", "pipe", "pipe"]
     }
   ) => {
-    readonly error?: Error;
-    readonly signal: NodeJS.Signals | null;
-    readonly status: number | null;
-    readonly stdout: string;
-    readonly stderr: string;
-  };
+    readonly error?: Error
+    readonly signal: NodeJS.Signals | null
+    readonly status: number | null
+    readonly stdout: string
+    readonly stderr: string
+  }
 }
 
 // Exercise the complete setup in a disposable Node process. Only Vitest's assertion-registration
@@ -68,7 +70,7 @@ const initialLimit = process.getMaxListeners();
   assert.equal(process.getMaxListeners(), initialLimit);
   assert.equal(process.listenerCount("exit") - initialListeners, 1);
 })().catch((error) => { console.error(error); process.exitCode = 1; });
-`;
+`
 
 it.layer(NodeServices.layer)("Bun shim exit cleanup", (it) => {
   for (const mode of ["retained", "reinstall"]) {
@@ -78,53 +80,53 @@ it.layer(NodeServices.layer)("Bun shim exit cleanup", (it) => {
         Effect.gen(function* () {
           const NodeChildProcess = yield* Effect.promise(() =>
             vi.importActual<NativeProcessBoundary>("node:child_process")
-          );
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const root = NodeURL.fileURLToPath(new URL("../../../../../", import.meta.url));
-          const fixture = yield* fs.makeTempDirectoryScoped({ prefix: "vitest-exit-cleanup-" });
-          const equalityStub = path.join(fixture, "equality.ts");
-          const bundle = path.join(fixture, "setup.cjs");
-          const runner = path.join(fixture, "probe.cjs");
-          yield* fs.writeFileString(equalityStub, "export const addEqualityTesters = () => {};\n");
-          yield* fs.writeFileString(runner, probe);
+          )
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const root = NodeURL.fileURLToPath(new URL("../../../../../", import.meta.url))
+          const fixture = yield* fs.makeTempDirectoryScoped({ prefix: "vitest-exit-cleanup-" })
+          const equalityStub = path.join(fixture, "equality.ts")
+          const bundle = path.join(fixture, "setup.cjs")
+          const runner = path.join(fixture, "probe.cjs")
+          yield* fs.writeFileString(equalityStub, "export const addEqualityTesters = () => {};\n")
+          yield* fs.writeFileString(runner, probe)
           yield* Effect.promise(() =>
             build({
               build: {
                 emptyOutDir: false,
                 outDir: fixture,
                 rolldownOptions: { output: { entryFileNames: path.basename(bundle), format: "cjs" } },
-                ssr: path.join(root, "vitest.setup.ts"),
+                ssr: path.join(root, "vitest.setup.ts")
               },
               configFile: false,
               envDir: false,
               logLevel: "silent",
               resolve: { alias: { "@effect/vitest": equalityStub } },
               root,
-              ssr: { noExternal: true },
+              ssr: { noExternal: true }
             })
-          );
+          )
           const child = yield* Effect.sync(() =>
             NodeChildProcess.spawnSync(process.execPath, ["--trace-warnings", runner, bundle, mode], {
               cwd: root,
               encoding: "utf8",
               timeout: 20_000,
-              stdio: ["ignore", "pipe", "pipe"],
+              stdio: ["ignore", "pipe", "pipe"]
             })
-          );
-          const output = child.stdout + child.stderr;
-          const locks = A.map(A.filter(Str.split(output, "\n"), Str.startsWith("retained=")), Str.slice(9));
-          expect(locks).toHaveLength(12);
+          )
+          const output = child.stdout + child.stderr
+          const locks = A.map(A.filter(Str.split(output, "\n"), Str.startsWith("retained=")), Str.slice(9))
+          expect(locks).toHaveLength(12)
           for (const lock of locks) {
-            const exists1 = yield* fs.exists(lock);
-            expect(exists1, lock).toBe(false);
+            const exists1 = yield* fs.exists(lock)
+            expect(exists1, lock).toBe(false)
           }
-          expect(child.error).toBeUndefined();
-          expect(child.signal).toBeNull();
-          expect(child.status, output).toBe(0);
-          expect(output).toContain("listener-delta=1");
-          expect(output).not.toContain("MaxListenersExceededWarning");
+          expect(child.error).toBeUndefined()
+          expect(child.signal).toBeNull()
+          expect(child.status, output).toBe(0)
+          expect(output).toContain("listener-delta=1")
+          expect(output).not.toContain("MaxListenersExceededWarning")
         })
-    );
+    )
   }
-});
+})

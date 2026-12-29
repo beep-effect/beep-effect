@@ -24,24 +24,26 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { PACKAGE_CHECK_GATE_COMMAND, PACKAGE_CHECK_GATE_SCRIPT } from "@beep/repo-cli-kit/package-scripts/CheckGate";
-import { normalizePath } from "@beep/schema";
-import { A, O, pipe, R, Str, thunkFalse } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
-import * as Glob from "effect/Glob";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as Path from "effect/Path";
-import * as PathFilter from "effect/PathFilter";
-import * as S from "effect/Schema";
-import { Tsconfig } from "../../commands/Gate/Tsconfig.ts";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as Glob from "effect/Glob"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as Path from "effect/Path"
+import * as PathFilter from "effect/PathFilter"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("internal/quality/TestTypecheckCoverage");
+import { $RepoCliId } from "@beep/identity/packages"
+import { PACKAGE_CHECK_GATE_COMMAND, PACKAGE_CHECK_GATE_SCRIPT } from "@beep/repo-cli-kit/package-scripts/CheckGate"
+import { normalizePath } from "@beep/schema"
+import { A, O, R, Str, pipe, thunkFalse } from "@beep/utils"
 
-const wildcardPattern = /[*?]/u;
-const recursiveGlobSegment = "**";
+import { Tsconfig } from "../../commands/Gate/Tsconfig.ts"
+
+const $I = $RepoCliId.create("internal/quality/TestTypecheckCoverage")
+
+const wildcardPattern = /[*?]/u
+const recursiveGlobSegment = "**"
 // `bun run [flags] <script>`. Flags between `run` and the script name are
 // skipped so delegation is still followed through `--silent`, `--if-present`,
 // `--filter=<pkg>`, `--bun`, and friends. `--cwd`/`--config`/`--env-file` take
@@ -49,12 +51,12 @@ const recursiveGlobSegment = "**";
 // generic single-token flag alternative can mistake the value for the script.
 // (`bun run-script` is not used anywhere in this repo, so it is not accepted.)
 const scriptReferencePattern =
-  /\bbun\s+run\s+(?:(?:--(?:cwd|config|env-file)\s+\S+|--?[\w-]+(?:=\S+)?)\s+)*([\w:.-]+)/gu;
-const projectFlagPattern = /(?:^|\s)(?:-p|--project|-b|--build)(?:=|\s+)([^\s]+)/gu;
-const typescriptProgramPattern = /^\s*(?:(?:env\s+)?(?:[^\s=]+=[^\s]+\s+)*)(?:bunx\s+)?(?:tsgo|tsrs|tsc)\b/u;
-const commandSeparatorPattern = /&&|\|\||;|\|/u;
-const defaultProjectFileName = "tsconfig.json";
-const checkScriptName = "check";
+  /\bbun\s+run\s+(?:(?:--(?:cwd|config|env-file)\s+\S+|--?[\w-]+(?:=\S+)?)\s+)*([\w:.-]+)/gu
+const projectFlagPattern = /(?:^|\s)(?:-p|--project|-b|--build)(?:=|\s+)([^\s]+)/gu
+const typescriptProgramPattern = /^\s*(?:(?:env\s+)?(?:[^\s=]+=[^\s]+\s+)*)(?:bunx\s+)?(?:tsgo|tsrs|tsc)\b/u
+const commandSeparatorPattern = /&&|\|\||;|\|/u
+const defaultProjectFileName = "tsconfig.json"
+const checkScriptName = "check"
 
 /**
  * What one package's `check` script proves about a set of its test sources.
@@ -88,16 +90,16 @@ export class TestTypecheckCoverage extends S.Class<TestTypecheckCoverage, { read
   {
     packageDir: S.String,
     projectConfigs: S.Array(S.String),
-    uncoveredSources: S.Array(S.String),
+    uncoveredSources: S.Array(S.String)
   },
   $I.annote("TestTypecheckCoverage", {
-    description: "Which of a package's test sources its own check script leaves untypechecked.",
+    description: "Which of a package's test sources its own check script leaves untypechecked."
   })
 ) {
   /** Whether every judged test source is typechecked by the package's `check` script. */
   // fallow-ignore-next-line unused-class-member -- TestTypecheckCoverage.covered: Quality/internal/TestTsgoPrograms.ts reads the instance getter.
   get covered(): boolean {
-    return A.isReadonlyArrayEmpty(this.uncoveredSources);
+    return A.isReadonlyArrayEmpty(this.uncoveredSources)
   }
 }
 
@@ -124,13 +126,11 @@ export class TestTypecheckCoverage extends S.Class<TestTypecheckCoverage, { read
  * @since 0.0.0
  */
 export const pathExists: {
-  (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<boolean>;
-  (filePath: string): (fs: FileSystem.FileSystem) => Effect.Effect<boolean>;
-} = dual(
-  2,
-  (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<boolean> =>
-    fs.exists(filePath).pipe(Effect.orElseSucceed(thunkFalse))
-);
+  (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<boolean>
+  (filePath: string): (fs: FileSystem.FileSystem) => Effect.Effect<boolean>
+} = dual(2, (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<boolean> =>
+  fs.exists(filePath).pipe(Effect.orElseSucceed(thunkFalse))
+)
 
 /**
  * The file's text, or `None` when it is missing or unreadable.
@@ -155,13 +155,11 @@ export const pathExists: {
  * @since 0.0.0
  */
 export const readOptionalText: {
-  (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<O.Option<string>>;
-  (filePath: string): (fs: FileSystem.FileSystem) => Effect.Effect<O.Option<string>>;
-} = dual(
-  2,
-  (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<O.Option<string>> =>
-    fs.readFileString(filePath).pipe(Effect.asSome, Effect.orElseSucceed(O.none<string>))
-);
+  (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<O.Option<string>>
+  (filePath: string): (fs: FileSystem.FileSystem) => Effect.Effect<O.Option<string>>
+} = dual(2, (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<O.Option<string>> =>
+  fs.readFileString(filePath).pipe(Effect.asSome, Effect.orElseSucceed(O.none<string>))
+)
 
 /**
  * `File`, `Directory`, or `None` when the path is missing or unreadable.
@@ -186,13 +184,11 @@ export const readOptionalText: {
  * @since 0.0.0
  */
 export const pathTypeOf: {
-  (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<O.Option<FileSystem.File.Type>>;
-  (currentPath: string): (fs: FileSystem.FileSystem) => Effect.Effect<O.Option<FileSystem.File.Type>>;
-} = dual(
-  2,
-  (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<O.Option<FileSystem.File.Type>> =>
-    fs.stat(currentPath).pipe(Effect.option, Effect.map(O.map((info) => info.type)))
-);
+  (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<O.Option<FileSystem.File.Type>>
+  (currentPath: string): (fs: FileSystem.FileSystem) => Effect.Effect<O.Option<FileSystem.File.Type>>
+} = dual(2, (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<O.Option<FileSystem.File.Type>> =>
+  fs.stat(currentPath).pipe(Effect.option, Effect.map(O.map((info) => info.type)))
+)
 
 /**
  * `true` when the path is a directory; missing paths read as `false`.
@@ -217,15 +213,11 @@ export const pathTypeOf: {
  * @since 0.0.0
  */
 export const isDirectoryPath: {
-  (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<boolean>;
-  (currentPath: string): (fs: FileSystem.FileSystem) => Effect.Effect<boolean>;
-} = dual(
-  2,
-  (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<boolean> =>
-    pathTypeOf(fs, currentPath).pipe(
-      Effect.map(O.match({ onNone: thunkFalse, onSome: (type) => type === "Directory" }))
-    )
-);
+  (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<boolean>
+  (currentPath: string): (fs: FileSystem.FileSystem) => Effect.Effect<boolean>
+} = dual(2, (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<boolean> =>
+  pathTypeOf(fs, currentPath).pipe(Effect.map(O.match({ onNone: thunkFalse, onSome: (type) => type === "Directory" })))
+)
 
 // Build outputs, vendored dependencies, coverage and Turbo caches never hold
 // workspace-owned sources, so no workspace walk descends into them.
@@ -235,8 +227,8 @@ const workspacePrunedDirectoryNames: ReadonlyArray<string> = [
   "dist-test",
   "coverage",
   "tmp",
-  ".turbo",
-];
+  ".turbo"
+]
 
 /**
  * Path segment that marks a fixture tree a workspace lint never judges.
@@ -257,7 +249,7 @@ const workspacePrunedDirectoryNames: ReadonlyArray<string> = [
  * @category constants
  * @since 0.0.0
  */
-export const testFixtureSegment = "/test/fixtures/";
+export const testFixtureSegment = "/test/fixtures/"
 
 /**
  * Absolute, sorted paths of the files a glob selects under a workspace search root.
@@ -286,13 +278,13 @@ export const expandWorkspaceFiles = Effect.fn("TestTypecheckCoverage.expandWorks
   searchRoot: string,
   pattern: string
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
-  const path = yield* Path.Path;
-  const fs = yield* FileSystem.FileSystem;
-  const excluded = A.map(workspacePrunedDirectoryNames, (dir) => `!**/${dir}/**`);
+  const path = yield* Path.Path
+  const fs = yield* FileSystem.FileSystem
+  const excluded = A.map(workspacePrunedDirectoryNames, (dir) => `!**/${dir}/**`)
   const matches = yield* fs
     .glob(PathFilter.select([pattern, ...excluded], { dot: true }), { root: searchRoot })
-    .pipe(Effect.orDie);
-  const files = A.map(matches, (relative) => normalizePath(path.resolve(searchRoot, relative)));
+    .pipe(Effect.orDie)
+  const files = A.map(matches, (relative) => normalizePath(path.resolve(searchRoot, relative)))
   return yield* Effect.filter(
     files,
     (file) =>
@@ -301,15 +293,15 @@ export const expandWorkspaceFiles = Effect.fn("TestTypecheckCoverage.expandWorks
         Effect.orElseSucceed(() => false)
       ),
     { concurrency: 8 }
-  );
-});
+  )
+})
 
 const capturedGroups = (pattern: RegExp, text: string): ReadonlyArray<string> =>
   pipe(
     A.fromIterable(Str.matchAll(pattern)(text)),
     A.map((match) => pipe(A.get(match, 1), O.filter(Str.isNonEmpty))),
     A.getSomes
-  );
+  )
 
 // Translate a resolved tsconfig glob into a whole-path matcher.
 //
@@ -327,14 +319,14 @@ const capturedGroups = (pattern: RegExp, text: string): ReadonlyArray<string> =>
 //   test/*/*.ts        exactly one directory down
 //   test/**            NOTHING — a trailing `**` matches no files at all
 //
-const tsconfigLiteralGlobSyntax = /[\\[\]{}]/gu;
+const tsconfigLiteralGlobSyntax = /[\\[\]{}]/gu
 const tsconfigGlobMatcher = (glob: string): ((filePath: string) => boolean) => {
   if (Str.endsWith(`/${recursiveGlobSegment}`)(glob) || glob === recursiveGlobSegment) {
-    return thunkFalse;
+    return thunkFalse
   }
-  const compiled = Glob.make(Str.replace(tsconfigLiteralGlobSyntax, "\\$&")(glob), { dot: true });
-  return (filePath: string) => Glob.match(compiled, filePath);
-};
+  const compiled = Glob.make(Str.replace(tsconfigLiteralGlobSyntax, "\\$&")(glob), { dot: true })
+  return (filePath: string) => Glob.match(compiled, filePath)
+}
 
 // Build a matcher for one resolved `include`/`exclude` entry. A wildcard-free
 // entry naming a directory covers that whole subtree (verified above); any other
@@ -342,60 +334,60 @@ const tsconfigGlobMatcher = (glob: string): ((filePath: string) => boolean) => {
 const makeGlobMatcher = Effect.fn("TestTypecheckCoverage.makeGlobMatcher")(function* (
   entry: string
 ): Effect.fn.Return<(filePath: string) => boolean, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
 
   if (wildcardPattern.test(entry)) {
-    return tsconfigGlobMatcher(entry);
+    return tsconfigGlobMatcher(entry)
   }
 
-  const directory = yield* isDirectoryPath(fs, entry);
+  const directory = yield* isDirectoryPath(fs, entry)
 
   return directory
     ? (filePath: string) => Str.startsWith(`${entry}/`)(filePath)
-    : (filePath: string) => filePath === entry;
-});
+    : (filePath: string) => filePath === entry
+})
 
 const makeGlobMatchers = Effect.fn("TestTypecheckCoverage.makeGlobMatchers")(function* (
   entries: ReadonlyArray<string>
 ): Effect.fn.Return<ReadonlyArray<(filePath: string) => boolean>, never, FileSystem.FileSystem> {
-  return yield* Effect.forEach(entries, makeGlobMatcher, { concurrency: 1 });
-});
+  return yield* Effect.forEach(entries, makeGlobMatcher, { concurrency: 1 })
+})
 
 // The check gate runs `bun run beep:check` itself, so its command reads as that
 // delegation when the script graph is flattened.
 const delegatedCommand = (command: string): string =>
-  command === PACKAGE_CHECK_GATE_COMMAND ? `bun run ${PACKAGE_CHECK_GATE_SCRIPT}` : command;
+  command === PACKAGE_CHECK_GATE_COMMAND ? `bun run ${PACKAGE_CHECK_GATE_SCRIPT}` : command
 
 // Flatten a package script with every script it transitively invokes through
 // `bun run`. `check` almost always delegates (check -> beep:check ->
 // beep:check:tests), so coverage can only be judged on the flattened text;
 // self-referential script graphs terminate on the visited set.
 const flattenScriptCommand = (input: {
-  readonly scripts: Readonly<Record<string, string>>;
-  readonly entry: string;
+  readonly scripts: Readonly<Record<string, string>>
+  readonly entry: string
 }): string => {
-  const visited = MutableHashSet.empty<string>();
+  const visited = MutableHashSet.empty<string>()
 
   const collect = (name: string): ReadonlyArray<string> => {
     if (MutableHashSet.has(visited, name)) {
-      return A.empty<string>();
+      return A.empty<string>()
     }
-    MutableHashSet.add(visited, name);
+    MutableHashSet.add(visited, name)
 
     return pipe(
       R.get(input.scripts, name),
       O.match({
         onNone: A.empty<string>,
         onSome: (script) => {
-          const command = delegatedCommand(script);
-          return A.appendAll(A.of(command), pipe(capturedGroups(scriptReferencePattern, command), A.flatMap(collect)));
-        },
+          const command = delegatedCommand(script)
+          return A.appendAll(A.of(command), pipe(capturedGroups(scriptReferencePattern, command), A.flatMap(collect)))
+        }
       })
-    );
-  };
+    )
+  }
 
-  return A.join(collect(input.entry), " && ");
-};
+  return A.join(collect(input.entry), " && ")
+}
 
 // TypeScript project configs a flattened command would compile. Only segments
 // that actually invoke tsc/tsgo count, so unrelated tooling flags never
@@ -411,10 +403,10 @@ const referencedProjectConfigs = (command: string): ReadonlyArray<string> =>
       )
     ),
     A.dedupe
-  );
+  )
 
 // One config's resolved `extends` chain, as the loader returns it.
-type ResolvedTsconfig = Effect.Success<ReturnType<typeof Tsconfig.resolve>>;
+type ResolvedTsconfig = Effect.Success<ReturnType<typeof Tsconfig.resolve>>
 
 // Resolve one config's whole `extends` chain. Tolerant by design: an unreadable, malformed or cyclic config,
 // or one whose `extends` does not resolve, yields `None` and is skipped, so the gate never fails on it.
@@ -422,7 +414,7 @@ type ResolvedTsconfig = Effect.Success<ReturnType<typeof Tsconfig.resolve>>;
 const resolveTsconfig = (
   configPath: string
 ): Effect.Effect<O.Option<ResolvedTsconfig>, never, FileSystem.FileSystem | Path.Path> =>
-  Tsconfig.resolve(configPath).pipe(Effect.option);
+  Tsconfig.resolve(configPath).pipe(Effect.option)
 
 // A resolved `include` or `exclude` as absolute globs. The loader re-roots inherited entries against the
 // top config's directory and substitutes `${configDir}`, so one resolve against that directory is exact.
@@ -434,7 +426,7 @@ const absoluteGlobs = (
   O.map(
     O.fromUndefinedOr(entries),
     A.map((glob) => normalizePath(path.resolve(configDirectory, glob)))
-  );
+  )
 
 // Narrow a set of test sources to those one resolved project does NOT select.
 //
@@ -448,25 +440,25 @@ const rejectSourcesSelectedByConfig = Effect.fn("TestTypecheckCoverage.rejectSou
   resolvedConfig: string,
   sources: ReadonlyArray<string>
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
-  const path = yield* Path.Path;
-  const configDirectory = normalizePath(path.dirname(resolvedConfig));
-  const includes = absoluteGlobs(path, configDirectory, config.include);
-  const excludes = absoluteGlobs(path, configDirectory, config.exclude);
+  const path = yield* Path.Path
+  const configDirectory = normalizePath(path.dirname(resolvedConfig))
+  const includes = absoluteGlobs(path, configDirectory, config.include)
+  const excludes = absoluteGlobs(path, configDirectory, config.exclude)
   const includeMatchers = yield* O.match(includes, {
     onNone: () => Effect.succeed(A.of((filePath: string) => Str.startsWith(`${configDirectory}/`)(filePath))),
-    onSome: makeGlobMatchers,
-  });
+    onSome: makeGlobMatchers
+  })
   const excludeMatchers = yield* O.match(excludes, {
     onNone: () => Effect.succeed(A.empty<(filePath: string) => boolean>()),
-    onSome: makeGlobMatchers,
-  });
+    onSome: makeGlobMatchers
+  })
 
   return A.filter(
     sources,
     (source) =>
       !(A.some(includeMatchers, (matches) => matches(source)) && !A.some(excludeMatchers, (matches) => matches(source)))
-  );
-});
+  )
+})
 
 // Project references that stay inside the package: `tsgo -b tsconfig.json`
 // builds those, so they can carry the test include. References to sibling
@@ -476,15 +468,15 @@ const packageLocalReferenceConfigs = Effect.fn("TestTypecheckCoverage.packageLoc
   resolvedConfig: string,
   packageDir: string
 ): Effect.fn.Return<ReadonlyArray<string>, never, Path.Path> {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
 
   return pipe(
     config.references ?? A.empty(),
     A.map((reference) => normalizePath(path.resolve(path.dirname(resolvedConfig), reference.path))),
     A.filter((referenced) => Str.startsWith(`${packageDir}/`)(referenced)),
     A.map((referenced) => (Str.endsWith(".json")(referenced) ? referenced : path.join(referenced, "tsconfig.json")))
-  );
-});
+  )
+})
 
 /**
  * Test sources left with no typechecking project after running every given
@@ -522,52 +514,52 @@ export const uncoveredTestSources = Effect.fn("TestTypecheckCoverage.uncoveredTe
   configPaths: ReadonlyArray<string>,
   testSources: ReadonlyArray<string>
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const visited = MutableHashSet.empty<string>();
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const visited = MutableHashSet.empty<string>()
 
   const visit = Effect.fn("TestTypecheckCoverage.uncoveredTestSources.visit")(function* (
     candidate: string,
     remaining: ReadonlyArray<string>
   ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
     if (A.isReadonlyArrayEmpty(remaining)) {
-      return remaining;
+      return remaining
     }
 
-    const resolved = normalizePath(path.resolve(candidate));
+    const resolved = normalizePath(path.resolve(candidate))
 
     if (MutableHashSet.has(visited, resolved) || !(yield* pathExists(fs, resolved))) {
-      return remaining;
+      return remaining
     }
-    MutableHashSet.add(visited, resolved);
+    MutableHashSet.add(visited, resolved)
 
-    const config = yield* resolveTsconfig(resolved);
+    const config = yield* resolveTsconfig(resolved)
 
     if (O.isNone(config)) {
-      return remaining;
+      return remaining
     }
 
-    let next = yield* rejectSourcesSelectedByConfig(config.value, resolved, remaining);
+    let next = yield* rejectSourcesSelectedByConfig(config.value, resolved, remaining)
 
     for (const reference of yield* packageLocalReferenceConfigs(config.value, resolved, packageDir)) {
-      next = yield* visit(reference, next);
+      next = yield* visit(reference, next)
     }
 
-    return next;
-  });
+    return next
+  })
 
-  let remaining = testSources;
+  let remaining = testSources
 
   for (const configPath of configPaths) {
-    remaining = yield* visit(configPath, remaining);
+    remaining = yield* visit(configPath, remaining)
 
     if (A.isReadonlyArrayEmpty(remaining)) {
-      return remaining;
+      return remaining
     }
   }
 
-  return remaining;
-});
+  return remaining
+})
 
 /**
  * Judge which of a package's test sources its own `check` script typechecks.
@@ -606,18 +598,18 @@ export const checkScriptTestTypecheckCoverage = Effect.fn("TestTypecheckCoverage
     scripts: Readonly<Record<string, string>>,
     testSources: ReadonlyArray<string>
   ): Effect.fn.Return<TestTypecheckCoverage, never, FileSystem.FileSystem | Path.Path> {
-    const path = yield* Path.Path;
-    const normalizedPackageDir = normalizePath(path.resolve(packageDir));
+    const path = yield* Path.Path
+    const normalizedPackageDir = normalizePath(path.resolve(packageDir))
     const projectConfigs = pipe(
       referencedProjectConfigs(flattenScriptCommand({ scripts, entry: checkScriptName })),
       A.map((config) => normalizePath(path.resolve(normalizedPackageDir, config)))
-    );
-    const normalizedSources = A.map(testSources, (source) => normalizePath(path.resolve(source)));
+    )
+    const normalizedSources = A.map(testSources, (source) => normalizePath(path.resolve(source)))
 
     return TestTypecheckCoverage.make({
       packageDir: normalizedPackageDir,
       projectConfigs,
-      uncoveredSources: yield* uncoveredTestSources(normalizedPackageDir, projectConfigs, normalizedSources),
-    });
+      uncoveredSources: yield* uncoveredTestSources(normalizedPackageDir, projectConfigs, normalizedSources)
+    })
   }
-);
+)

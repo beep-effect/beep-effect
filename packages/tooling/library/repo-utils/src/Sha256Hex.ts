@@ -5,9 +5,9 @@
  * @since 0.0.0
  */
 
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
+import * as Effect from "effect/Effect"
+import * as Digest from "effect/crypto/Digest"
+import * as Hex from "effect/encoding/Hex"
 
 /**
  * Hash UTF-8 text with SHA-256 and return the digest as lowercase hex.
@@ -27,7 +27,7 @@ import * as Hex from "effect/encoding/Hex";
 export const sha256Hex = Effect.fn("RepoUtils.sha256Hex")(function* (
   text: string
 ): Effect.fn.Return<string, never, Digest.Digest> {
-  const crypto = yield* Digest.Digest;
-  const digest1 = yield* crypto.digest(Digest.sha256, new TextEncoder().encode(text));
-  return Hex.encode(digest1);
-});
+  const crypto = yield* Digest.Digest
+  const digest1 = yield* crypto.digest(Digest.sha256, new TextEncoder().encode(text))
+  return Hex.encode(digest1)
+})

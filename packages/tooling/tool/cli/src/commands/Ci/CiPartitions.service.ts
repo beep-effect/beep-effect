@@ -13,29 +13,31 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CiCommandError } from "./Ci.errors.ts";
-import { CiLanePartitionId } from "./CiLanePartitions.ts";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import type { GitHubClient } from "@beep/github/GitHubClient"
+import type { Repo } from "@beep/github/Repo"
+import { $RepoCliId } from "@beep/identity/packages"
+
+import { CiCommandError } from "./Ci.errors.ts"
+import { CiLanePartitionId } from "./CiLanePartitions.ts"
 import {
   CiPartitionFileTiming,
   CiPartitionPackageTiming,
   CiPartitionRunTimings,
-  ParsedHostedTestUnitLog,
-} from "./CiPartitions.schemas.ts";
-import { GITHUB_JOB_LOG_MAX_CHARS, GithubJobLogError, readGithubJobLog } from "./JobLog.ts";
-import { ghApiJson } from "./WorkflowJobs.ts";
-import type { GitHubClient } from "@beep/github/GitHubClient";
-import type { Repo } from "@beep/github/Repo";
+  ParsedHostedTestUnitLog
+} from "./CiPartitions.schemas.ts"
+import { GITHUB_JOB_LOG_MAX_CHARS, GithubJobLogError, readGithubJobLog } from "./JobLog.ts"
+import { ghApiJson } from "./WorkflowJobs.ts"
 
-const $I = $RepoCliId.create("commands/Ci/CiPartitions.service");
+const $I = $RepoCliId.create("commands/Ci/CiPartitions.service")
 
 /**
  * Contract of a Test Unit timing source.
@@ -45,7 +47,7 @@ const $I = $RepoCliId.create("commands/Ci/CiPartitions.service");
  */
 export interface CiPartitionTimingSourceShape {
   /** Collect every Test Unit shard's per-file and per-package measurements for one run. */
-  readonly collect: (runId: number) => Effect.Effect<CiPartitionRunTimings, CiCommandError>;
+  readonly collect: (runId: number) => Effect.Effect<CiPartitionRunTimings, CiCommandError>
 }
 
 /**
@@ -67,15 +69,15 @@ export class CiPartitionTimingSource extends Context.Service<CiPartitionTimingSo
   $I`CiPartitionTimingSource`
 ) {}
 
-const decorationPattern = /\u001b\[[0-9;]*m|\^\[\[[0-9;]*m/gu;
-const timestampPrefixPattern = /^(?:[^\t\n]*\t[^\t\n]*\t)?\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/u;
-const fileLinePattern = /^\s*[✓×✗❯]\s+(?:(?!test\/)\S+\s+)?(test\/\S+\.test\.tsx?)\s+\([^)]*\)\s*(\d+)ms\s*$/u;
-const durationPattern = /^\s*Duration\s+([\d.]+)s\b/u;
-const reportPattern = /JSON report written to \S*?\/((?:packages|apps|tools|infra)\/\S+?)\/coverage\//u;
-const jobNamePattern = /^Test Unit \((.+)\)$/u;
+const decorationPattern = /\u001b\[[0-9;]*m|\^\[\[[0-9;]*m/gu
+const timestampPrefixPattern = /^(?:[^\t\n]*\t[^\t\n]*\t)?\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/u
+const fileLinePattern = /^\s*[✓×✗❯]\s+(?:(?!test\/)\S+\s+)?(test\/\S+\.test\.tsx?)\s+\([^)]*\)\s*(\d+)ms\s*$/u
+const durationPattern = /^\s*Duration\s+([\d.]+)s\b/u
+const reportPattern = /JSON report written to \S*?\/((?:packages|apps|tools|infra)\/\S+?)\/coverage\//u
+const jobNamePattern = /^Test Unit \((.+)\)$/u
 
 const logLineContent = (line: string): string =>
-  pipe(line, Str.replace(timestampPrefixPattern, ""), Str.replaceAll(decorationPattern, ""));
+  pipe(line, Str.replace(timestampPrefixPattern, ""), Str.replaceAll(decorationPattern, ""))
 
 const fileTimings = (partitionId: CiLanePartitionId, lines: ReadonlyArray<string>) =>
   A.getSomes(
@@ -87,7 +89,7 @@ const fileTimings = (partitionId: CiLanePartitionId, lines: ReadonlyArray<string
         )
       )
     )
-  );
+  )
 
 const packageTimings = (partitionId: CiLanePartitionId, lines: ReadonlyArray<string>) =>
   A.getSomes(
@@ -105,7 +107,7 @@ const packageTimings = (partitionId: CiLanePartitionId, lines: ReadonlyArray<str
         )
       )
     )
-  );
+  )
 
 /**
  * Parse one hosted `Test Unit (<partition>)` job log into file and package timings.
@@ -137,15 +139,15 @@ const packageTimings = (partitionId: CiLanePartitionId, lines: ReadonlyArray<str
  * @since 0.0.0
  */
 export const parseHostedTestUnitLog: {
-  (partitionId: CiLanePartitionId, text: string): ParsedHostedTestUnitLog;
-  (text: string): (partitionId: CiLanePartitionId) => ParsedHostedTestUnitLog;
+  (partitionId: CiLanePartitionId, text: string): ParsedHostedTestUnitLog
+  (text: string): (partitionId: CiLanePartitionId) => ParsedHostedTestUnitLog
 } = dual(2, (partitionId: CiLanePartitionId, text: string): ParsedHostedTestUnitLog => {
-  const lines = A.map(Str.split(/\r?\n/u)(text), logLineContent);
+  const lines = A.map(Str.split(/\r?\n/u)(text), logLineContent)
   return ParsedHostedTestUnitLog.make({
     files: fileTimings(partitionId, lines),
-    packages: packageTimings(partitionId, lines),
-  });
-});
+    packages: packageTimings(partitionId, lines)
+  })
+})
 
 /**
  * Read the partition id a hosted job name carries, when the table knows it.
@@ -170,48 +172,48 @@ export const testUnitJobPartition = (name: string): O.Option<CiLanePartitionId> 
     Str.match(jobNamePattern)(name),
     O.flatMapNullishOr((match) => match[1]),
     O.filter(S.is(CiLanePartitionId))
-  );
+  )
 
-const WorkflowRunHead = S.Struct({ head_sha: S.String });
-const WorkflowJob = S.Struct({ id: S.Finite, name: S.String, conclusion: S.NullOr(S.String) });
-const WorkflowJobsPage = S.Struct({ total_count: S.Finite, jobs: S.Array(WorkflowJob) });
-const decodeRunHead = S.decodeUnknownEffect(WorkflowRunHead);
-const decodeJobsPage = S.decodeUnknownEffect(WorkflowJobsPage);
-const JOBS_PAGE_SIZE = 100;
+const WorkflowRunHead = S.Struct({ head_sha: S.String })
+const WorkflowJob = S.Struct({ id: S.Finite, name: S.String, conclusion: S.NullOr(S.String) })
+const WorkflowJobsPage = S.Struct({ total_count: S.Finite, jobs: S.Array(WorkflowJob) })
+const decodeRunHead = S.decodeUnknownEffect(WorkflowRunHead)
+const decodeJobsPage = S.decodeUnknownEffect(WorkflowJobsPage)
+const JOBS_PAGE_SIZE = 100
 
 const collectJobs = Effect.fn("CiPartitionTimingSource.collectJobs")(function* (runId: number) {
-  let page = 1;
-  let jobs = A.empty<typeof WorkflowJob.Type>();
+  let page = 1
+  let jobs = A.empty<typeof WorkflowJob.Type>()
   while (true) {
     const decoded = yield* ghApiJson(
       `repos/{owner}/{repo}/actions/runs/${runId}/jobs?filter=latest&per_page=${JOBS_PAGE_SIZE}&page=${page}`
-    ).pipe(Effect.flatMap(decodeJobsPage), CiCommandError.mapError(`Cannot decode the jobs of run ${runId}.`));
-    jobs = A.appendAll(jobs, decoded.jobs);
-    if (A.length(decoded.jobs) < JOBS_PAGE_SIZE || A.length(jobs) >= decoded.total_count) return jobs;
-    page += 1;
+    ).pipe(Effect.flatMap(decodeJobsPage), CiCommandError.mapError(`Cannot decode the jobs of run ${runId}.`))
+    jobs = A.appendAll(jobs, decoded.jobs)
+    if (A.length(decoded.jobs) < JOBS_PAGE_SIZE || A.length(jobs) >= decoded.total_count) return jobs
+    page += 1
   }
-});
+})
 
 interface TestUnitShardJob {
-  readonly conclusion: string | null;
-  readonly id: number;
-  readonly partitionId: CiLanePartitionId;
+  readonly conclusion: string | null
+  readonly id: number
+  readonly partitionId: CiLanePartitionId
 }
 
 const greenTestUnitShards = Effect.fn("CiPartitionTimingSource.greenShards")(function* (runId: number) {
-  const jobs = yield* collectJobs(runId);
+  const jobs = yield* collectJobs(runId)
   const retired = A.filter(
     jobs,
     ({ conclusion, name }) =>
       conclusion !== "skipped" && O.isSome(Str.match(jobNamePattern)(name)) && O.isNone(testUnitJobPartition(name))
-  );
+  )
   if (A.isReadonlyArrayNonEmpty(retired)) {
     return yield* CiCommandError.make({
       message: `Run ${runId} has another shard layout: ${A.join(
         A.map(retired, ({ name }) => name),
         ", "
-      )}. Rebalance from a run of the current layout.`,
-    });
+      )}. Rebalance from a run of the current layout.`
+    })
   }
   const shards: ReadonlyArray<TestUnitShardJob> = A.getSomes(
     A.map(jobs, (job) =>
@@ -220,23 +222,23 @@ const greenTestUnitShards = Effect.fn("CiPartitionTimingSource.greenShards")(fun
         O.map((partitionId) => ({ partitionId, id: job.id, conclusion: job.conclusion }))
       )
     )
-  );
+  )
   if (A.isReadonlyArrayEmpty(shards)) {
-    return yield* CiCommandError.make({ message: `Run ${runId} has no Test Unit shard jobs.` });
+    return yield* CiCommandError.make({ message: `Run ${runId} has no Test Unit shard jobs.` })
   }
   // A red shard reports partial timings, so every Test Unit shard must be green; other lanes of
   // the run (Heavy, Doctest) do not change what the unit shards measured.
-  const red = A.filter(shards, (shard) => shard.conclusion !== "success");
+  const red = A.filter(shards, (shard) => shard.conclusion !== "success")
   if (A.isReadonlyArrayNonEmpty(red)) {
     return yield* CiCommandError.make({
       message: `Run ${runId} has red Test Unit shards (${A.join(
         A.map(red, (shard) => shard.partitionId),
         ", "
-      )}); rebalance only from green shards.`,
-    });
+      )}); rebalance only from green shards.`
+    })
   }
-  return shards;
-});
+  return shards
+})
 
 const readShardLog = Effect.fn("CiPartitionTimingSource.readShardLog")(function* (shard: TestUnitShardJob) {
   const log = yield* readGithubJobLog(shard.id, GITHUB_JOB_LOG_MAX_CHARS).pipe(
@@ -248,32 +250,32 @@ const readShardLog = Effect.fn("CiPartitionTimingSource.readShardLog")(function*
           : `Cannot read the log of job ${shard.id} (${shard.partitionId}).`
       )
     )
-  );
-  return parseHostedTestUnitLog(shard.partitionId, log);
-});
+  )
+  return parseHostedTestUnitLog(shard.partitionId, log)
+})
 
 const makeCiPartitionTimingSource = Effect.fn("CiPartitionTimingSource.make")(function* () {
-  const context = yield* Effect.context<GitHubClient | Repo>();
+  const context = yield* Effect.context<GitHubClient | Repo>()
   const collect = Effect.fn("CiPartitionTimingSource.collect")(function* (runId: number) {
     const head = yield* ghApiJson(`repos/{owner}/{repo}/actions/runs/${runId}`).pipe(
       Effect.flatMap(decodeRunHead),
       CiCommandError.mapError(`Cannot decode run ${runId}.`)
-    );
-    const shards = yield* greenTestUnitShards(runId);
-    const parsed = yield* Effect.forEach(shards, readShardLog, { concurrency: 4 });
+    )
+    const shards = yield* greenTestUnitShards(runId)
+    const parsed = yield* Effect.forEach(shards, readShardLog, { concurrency: 4 })
     return CiPartitionRunTimings.make({
       runId,
       headSha: head.head_sha,
       files: A.flatMap(parsed, (entry) => entry.files),
-      packages: A.flatMap(parsed, (entry) => entry.packages),
-    });
-  });
+      packages: A.flatMap(parsed, (entry) => entry.packages)
+    })
+  })
   return CiPartitionTimingSource.of({
     collect: Effect.fn("CiPartitionTimingSource.collectProvided")((runId: number) =>
       collect(runId).pipe(Effect.provideContext(context))
-    ),
-  });
-});
+    )
+  })
+})
 
 /**
  * The live timing source: run and job metadata and job logs over the Ci GitHub client.
@@ -297,4 +299,4 @@ const makeCiPartitionTimingSource = Effect.fn("CiPartitionTimingSource.make")(fu
  * @since 0.0.0
  */
 export const CiPartitionTimingSourceLive: Layer.Layer<CiPartitionTimingSource, never, GitHubClient | Repo> =
-  Layer.effect(CiPartitionTimingSource, makeCiPartitionTimingSource());
+  Layer.effect(CiPartitionTimingSource, makeCiPartitionTimingSource())

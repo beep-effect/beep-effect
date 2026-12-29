@@ -37,19 +37,20 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as N from "effect/Number";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { $SchemaId } from "./internal/SchemaId.ts";
-import { alwaysEquivalent } from "./SchemaUtils/toEquivalence.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $SchemaId.create("SafeRemoteHost");
+import { alwaysEquivalent } from "./SchemaUtils/toEquivalence.ts"
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("SafeRemoteHost")
 
 // Options accepted by the SSRF guard predicate and assertions: an optional
 // `allowlist` of hostnames permitted even when they resolve to internal space
@@ -62,7 +63,7 @@ const $I = $SchemaId.create("SafeRemoteHost");
 // packages so this foundation schema stays free of direct `node:dns` I/O. The
 // resolver must surface a `BlockedHostError` (fail-closed) when resolution
 // fails, so the guard never proceeds on a name it could not evaluate.
-type RemoteHostResolver = (hostname: string) => Effect.Effect<ReadonlyArray<string>, BlockedHostError>;
+type RemoteHostResolver = (hostname: string) => Effect.Effect<ReadonlyArray<string>, BlockedHostError>
 
 /**
  * Typed failure raised when a hostname or URL targets internal network space
@@ -96,28 +97,28 @@ export class BlockedHostError extends S.TaggedError<BlockedHostError, { readonly
   "BlockedHostError",
   {
     host: S.String.annotateKey({
-      description: "Normalized hostname that was rejected (lowercased, brackets stripped).",
+      description: "Normalized hostname that was rejected (lowercased, brackets stripped)."
     }),
     url: S.OptionFromOptionalKey(S.String).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Originating URL when the guard was invoked on a full URL.",
+        description: "Originating URL when the guard was invoked on a full URL."
       })
     ),
     message: S.String.annotateKey({
-      description: "Safe diagnostic message explaining why the host was blocked.",
+      description: "Safe diagnostic message explaining why the host was blocked."
     }),
     cause: S.OptionFromOptionalKey(
       S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(alwaysEquivalent))
     ).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Underlying parse failure when the URL could not be decoded.",
+        description: "Underlying parse failure when the URL could not be decoded."
       })
-    ),
+    )
   },
   $I.annoteError<BlockedHostError>("BlockedHostError", {
-    description: "Raised when an outbound request targets internal network space or an unparseable URL.",
+    description: "Raised when an outbound request targets internal network space or an unparseable URL."
   })
 ) {}
 
@@ -128,7 +129,7 @@ export class BlockedHostError extends S.TaggedError<BlockedHostError, { readonly
 // Trailing dots are stripped because WHATWG hostname parsing keeps the FQDN form
 // (`localhost.`) while DNS resolves it to the same host.
 const normalizeHost = (hostname: string): string =>
-  pipe(Str.toLowerCase(hostname), Str.replace(/^\[|\]$/g, ""), Str.replace(/\.+$/, ""));
+  pipe(Str.toLowerCase(hostname), Str.replace(/^\[|\]$/g, ""), Str.replace(/\.+$/, ""))
 
 /**
  * Report whether a normalized host is present in an optional allowlist.
@@ -139,7 +140,7 @@ const isAllowlisted = (host: string, allowlist: ReadonlyArray<string> | undefine
     O.map(A.map(normalizeHost)),
     O.map((entries) => A.contains(entries, host)),
     O.getOrElse(() => false)
-  );
+  )
 
 /**
  * Classify a bare IPv4 dotted-quad host as loopback, link-local, RFC1918
@@ -152,7 +153,7 @@ const isInternalIpv4 = (host: string): boolean =>
   Str.startsWith("169.254.")(host) ||
   Str.startsWith("10.")(host) ||
   Str.startsWith("192.168.")(host) ||
-  isPrivate172(host);
+  isPrivate172(host)
 
 /**
  * Decode the IPv4 embedded in an IPv4-mapped IPv6 host into dotted-decimal form.
@@ -170,12 +171,12 @@ const extractMappedIpv4 = (host: string): O.Option<string> =>
     Str.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)(host),
     O.flatMap((groups) => O.all([A.get(groups, 1), A.get(groups, 2)])),
     O.map(([hi, lo]) => {
-      const high = Number.parseInt(hi, 16);
-      const low = Number.parseInt(lo, 16);
-      return `${(high >> 8) & 0xff}.${high & 0xff}.${(low >> 8) & 0xff}.${low & 0xff}`;
+      const high = Number.parseInt(hi, 16)
+      const low = Number.parseInt(lo, 16)
+      return `${(high >> 8) & 0xff}.${high & 0xff}.${(low >> 8) & 0xff}.${low & 0xff}`
     }),
     O.orElse(() => pipe(Str.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/)(host), O.flatMap(A.get(1))))
-  );
+  )
 
 /**
  * Core blocked-host classifier for the loopback, link-local, RFC1918/ULA
@@ -197,7 +198,7 @@ const isInternalHost = (host: string): boolean =>
   Str.startsWith("fc")(host) ||
   Str.startsWith("fd")(host) ||
   isInternalIpv4(host) ||
-  O.exists(extractMappedIpv4(host), isInternalIpv4);
+  O.exists(extractMappedIpv4(host), isInternalIpv4)
 
 /**
  * RFC1918 `172.16.0.0/12` covers `172.16.` through `172.31.`; check the second
@@ -211,9 +212,9 @@ const parsePrivate172SecondOctet = (host: string): O.Option<number> =>
     O.map((octet) => Number.parseInt(octet, 10)),
     O.filter((octet) => !Number.isNaN(octet)),
     O.filter(N.between({ minimum: 16, maximum: 31 }))
-  );
+  )
 
-const isPrivate172 = (host: string): boolean => O.isSome(parsePrivate172SecondOctet(host));
+const isPrivate172 = (host: string): boolean => O.isSome(parsePrivate172SecondOctet(host))
 
 /**
  * Resolve a hostname through the injected resolver and reject if ANY resolved
@@ -231,30 +232,30 @@ const assertResolvedAddressesAllowed: (
   hostname: string,
   url: O.Option<string>,
   options: {
-    readonly allowlist?: ReadonlyArray<string> | undefined;
-    readonly resolve?: RemoteHostResolver | undefined;
+    readonly allowlist?: ReadonlyArray<string> | undefined
+    readonly resolve?: RemoteHostResolver | undefined
   }
 ) => Effect.Effect<void, BlockedHostError> = Effect.fnUntraced(function* (hostname, url, options) {
-  const host = normalizeHost(hostname);
+  const host = normalizeHost(hostname)
   // No resolver -> literal-host classification only (back-compat). Allowlisted
   // literal hosts are explicitly trusted and skip resolution-based blocking.
   if (options.resolve === undefined || isAllowlisted(host, options.allowlist)) {
-    return;
+    return
   }
-  const addresses = yield* options.resolve(hostname);
+  const addresses = yield* options.resolve(hostname)
   const internal = pipe(
     addresses,
     A.map(normalizeHost),
     A.findFirst((address) => isInternalHost(address))
-  );
+  )
   if (O.isSome(internal)) {
     return yield* BlockedHostError.make({
       host: internal.value,
       url,
-      message: `Refusing to reach ${host}: it resolves to a loopback, link-local, private, or metadata address: ${internal.value}`,
-    });
+      message: `Refusing to reach ${host}: it resolves to a loopback, link-local, private, or metadata address: ${internal.value}`
+    })
   }
-});
+})
 
 /**
  * Report whether a hostname should be blocked as loopback, link-local,
@@ -280,18 +281,18 @@ const assertResolvedAddressesAllowed: (
  * @since 0.0.0
  */
 export const isBlockedRemoteHost: {
-  (options?: { readonly allowlist?: ReadonlyArray<string> | undefined }): (hostname: string) => boolean;
-  (hostname: string, options?: { readonly allowlist?: ReadonlyArray<string> | undefined }): boolean;
+  (options?: { readonly allowlist?: ReadonlyArray<string> | undefined }): (hostname: string) => boolean
+  (hostname: string, options?: { readonly allowlist?: ReadonlyArray<string> | undefined }): boolean
 } = dual(
   (args) => P.isString(args[0]),
   (hostname: string, options: { readonly allowlist?: ReadonlyArray<string> | undefined } = {}): boolean => {
-    const host = normalizeHost(hostname);
+    const host = normalizeHost(hostname)
     if (isAllowlisted(host, options.allowlist)) {
-      return false;
+      return false
     }
-    return isInternalHost(host);
+    return isInternalHost(host)
   }
-);
+)
 
 /**
  * Fail-closed assertion that a hostname does not target internal network space.
@@ -326,35 +327,35 @@ export const isBlockedRemoteHost: {
  */
 export const assertAllowedRemoteHost: {
   (options?: {
-    readonly allowlist?: ReadonlyArray<string> | undefined;
-    readonly resolve?: RemoteHostResolver | undefined;
-  }): (hostname: string) => Effect.Effect<void, BlockedHostError>;
+    readonly allowlist?: ReadonlyArray<string> | undefined
+    readonly resolve?: RemoteHostResolver | undefined
+  }): (hostname: string) => Effect.Effect<void, BlockedHostError>
   (
     hostname: string,
     options?: {
-      readonly allowlist?: ReadonlyArray<string> | undefined;
-      readonly resolve?: RemoteHostResolver | undefined;
+      readonly allowlist?: ReadonlyArray<string> | undefined
+      readonly resolve?: RemoteHostResolver | undefined
     }
-  ): Effect.Effect<void, BlockedHostError>;
+  ): Effect.Effect<void, BlockedHostError>
 } = dual(
   (args) => P.isString(args[0]),
   Effect.fn("SafeRemoteHost.assertAllowedRemoteHost")(function* (
     hostname: string,
     options: {
-      readonly allowlist?: ReadonlyArray<string> | undefined;
-      readonly resolve?: RemoteHostResolver | undefined;
+      readonly allowlist?: ReadonlyArray<string> | undefined
+      readonly resolve?: RemoteHostResolver | undefined
     } = {}
   ) {
-    const host = normalizeHost(hostname);
+    const host = normalizeHost(hostname)
     if (isBlockedRemoteHost(hostname, options)) {
       return yield* BlockedHostError.make({
         host,
-        message: `Refusing to reach a loopback, link-local, private, or metadata host: ${host}`,
-      });
+        message: `Refusing to reach a loopback, link-local, private, or metadata host: ${host}`
+      })
     }
-    yield* assertResolvedAddressesAllowed(hostname, O.none(), options);
+    yield* assertResolvedAddressesAllowed(hostname, O.none(), options)
   })
-);
+)
 
 /**
  * Fail-closed assertion that a full URL does not target internal network space.
@@ -391,23 +392,23 @@ export const assertAllowedRemoteHost: {
  */
 export const assertAllowedRemoteUrl: {
   (options?: {
-    readonly allowlist?: ReadonlyArray<string> | undefined;
-    readonly resolve?: RemoteHostResolver | undefined;
-  }): (url: string) => Effect.Effect<void, BlockedHostError>;
+    readonly allowlist?: ReadonlyArray<string> | undefined
+    readonly resolve?: RemoteHostResolver | undefined
+  }): (url: string) => Effect.Effect<void, BlockedHostError>
   (
     url: string,
     options?: {
-      readonly allowlist?: ReadonlyArray<string> | undefined;
-      readonly resolve?: RemoteHostResolver | undefined;
+      readonly allowlist?: ReadonlyArray<string> | undefined
+      readonly resolve?: RemoteHostResolver | undefined
     }
-  ): Effect.Effect<void, BlockedHostError>;
+  ): Effect.Effect<void, BlockedHostError>
 } = dual(
   (args) => P.isString(args[0]),
   Effect.fn("SafeRemoteHost.assertAllowedRemoteUrl")(function* (
     url: string,
     options: {
-      readonly allowlist?: ReadonlyArray<string> | undefined;
-      readonly resolve?: RemoteHostResolver | undefined;
+      readonly allowlist?: ReadonlyArray<string> | undefined
+      readonly resolve?: RemoteHostResolver | undefined
     } = {}
   ) {
     const parsed = Result.try({
@@ -417,20 +418,20 @@ export const assertAllowedRemoteUrl: {
           host: "",
           url: O.some(url),
           message: `Refusing to load from an unparseable URL: ${url}`,
-          cause: O.some(cause),
-        }),
-    });
+          cause: O.some(cause)
+        })
+    })
 
-    const hostname = yield* Effect.fromResult(parsed);
+    const hostname = yield* Effect.fromResult(parsed)
 
-    const host = normalizeHost(hostname);
+    const host = normalizeHost(hostname)
     if (isBlockedRemoteHost(hostname, options)) {
       return yield* BlockedHostError.make({
         host,
         url: O.some(url),
-        message: `Refusing to load from a loopback, link-local, private, or metadata host: ${host}`,
-      });
+        message: `Refusing to load from a loopback, link-local, private, or metadata host: ${host}`
+      })
     }
-    yield* assertResolvedAddressesAllowed(hostname, O.some(url), options);
+    yield* assertResolvedAddressesAllowed(hostname, O.some(url), options)
   })
-);
+)

@@ -1,3 +1,13 @@
+import { describe, expect } from "@effect/vitest"
+import { assertFalse, assertTrue } from "@effect/vitest/utils"
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as Str from "effect/String"
+
 /**
  * The repo CLI's one CI rule: `RuntimeEnv.ci` is `Some`.
  *
@@ -7,24 +17,15 @@
  * oracles, transcribed from their last bodies, so each divergence is a stated
  * expectation rather than an accident.
  */
-import { isCi, isCiSync } from "@beep/repo-cli-kit/cli/EnvConfig";
-import { CurrentRuntimeEnv, RuntimeEnv } from "@beep/runtime-env/RuntimeEnv";
-import { it } from "@beep/test-runner";
-import { describe, expect } from "@effect/vitest";
-import { assertFalse, assertTrue } from "@effect/vitest/utils";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as Str from "effect/String";
+import { isCi, isCiSync } from "@beep/repo-cli-kit/cli/EnvConfig"
+import { CurrentRuntimeEnv, RuntimeEnv } from "@beep/runtime-env/RuntimeEnv"
+import { it } from "@beep/test-runner"
 
-type Env = Readonly<Record<string, string>>;
+type Env = Readonly<Record<string, string>>
 
-const SIGNALS = ["CI", "GITHUB_ACTIONS", "CONTINUOUS_INTEGRATION"] as const;
+const SIGNALS = ["CI", "GITHUB_ACTIONS", "CONTINUOUS_INTEGRATION"] as const
 
-const exactTrue = (env: Env): boolean => env.CI === "true";
+const exactTrue = (env: Env): boolean => env.CI === "true"
 
 const configBoolean = (env: Env): Effect.Effect<boolean | "decode-failure"> =>
   Config.Boolean("CI").pipe(
@@ -32,18 +33,18 @@ const configBoolean = (env: Env): Effect.Effect<boolean | "decode-failure"> =>
     (config) => config.parse(ConfigProvider.fromUnknown(env)),
     Effect.result,
     Effect.map(Result.match({ onSuccess: (value) => value, onFailure: () => "decode-failure" as const }))
-  );
+  )
 
-const nonEmpty = (env: Env): boolean => Str.isNonEmpty(env.CI ?? "");
+const nonEmpty = (env: Env): boolean => Str.isNonEmpty(env.CI ?? "")
 
 type Row = {
-  readonly name: string;
-  readonly env: Env;
-  readonly ci: boolean;
-  readonly exactTrue: boolean;
-  readonly configBoolean: boolean | "decode-failure";
-  readonly nonEmpty: boolean;
-};
+  readonly name: string
+  readonly env: Env
+  readonly ci: boolean
+  readonly exactTrue: boolean
+  readonly configBoolean: boolean | "decode-failure"
+  readonly nonEmpty: boolean
+}
 
 const rows: ReadonlyArray<Row> = [
   { name: "no CI variable", env: {}, ci: false, exactTrue: false, configBoolean: false, nonEmpty: false },
@@ -54,7 +55,7 @@ const rows: ReadonlyArray<Row> = [
     ci: true,
     exactTrue: true,
     configBoolean: true,
-    nonEmpty: true,
+    nonEmpty: true
   },
   { name: "CI=1", env: { CI: "1" }, ci: true, exactTrue: false, configBoolean: true, nonEmpty: true },
   { name: "CI=yes", env: { CI: "yes" }, ci: true, exactTrue: false, configBoolean: true, nonEmpty: true },
@@ -64,7 +65,7 @@ const rows: ReadonlyArray<Row> = [
     ci: true,
     exactTrue: false,
     configBoolean: false,
-    nonEmpty: false,
+    nonEmpty: false
   },
   {
     name: "GITHUB_ACTIONS alone",
@@ -72,7 +73,7 @@ const rows: ReadonlyArray<Row> = [
     ci: true,
     exactTrue: false,
     configBoolean: false,
-    nonEmpty: false,
+    nonEmpty: false
   },
   {
     name: "GITHUB_ACTIONS with CI=false",
@@ -80,7 +81,7 @@ const rows: ReadonlyArray<Row> = [
     ci: true,
     exactTrue: false,
     configBoolean: false,
-    nonEmpty: true,
+    nonEmpty: true
   },
   { name: "CI=false", env: { CI: "false" }, ci: false, exactTrue: false, configBoolean: false, nonEmpty: true },
   { name: "CI=0", env: { CI: "0" }, ci: false, exactTrue: false, configBoolean: false, nonEmpty: true },
@@ -96,15 +97,15 @@ const rows: ReadonlyArray<Row> = [
     ci: true,
     exactTrue: false,
     configBoolean: "decode-failure",
-    nonEmpty: true,
+    nonEmpty: true
   },
-  { name: "CI=Off", env: { CI: "Off" }, ci: false, exactTrue: false, configBoolean: "decode-failure", nonEmpty: true },
-];
+  { name: "CI=Off", env: { CI: "Off" }, ci: false, exactTrue: false, configBoolean: "decode-failure", nonEmpty: true }
+]
 
 describe("the one CI rule", () => {
   it("isCiSync classifies every truth-table row", () => {
-    expect(A.map(rows, (row) => [row.name, isCiSync(row.env)])).toEqual(A.map(rows, (row) => [row.name, row.ci]));
-  });
+    expect(A.map(rows, (row) => [row.name, isCiSync(row.env)])).toEqual(A.map(rows, (row) => [row.name, row.ci]))
+  })
 
   it.effect("isCi agrees with isCiSync on every row through a provided ConfigProvider", () =>
     Effect.gen(function* () {
@@ -116,10 +117,10 @@ describe("the one CI rule", () => {
             Effect.map((ci) => [row.name, ci] as const)
           ),
         { concurrency: 1 }
-      );
-      expect(verdicts).toEqual(A.map(rows, (row) => [row.name, row.ci] as const));
+      )
+      expect(verdicts).toEqual(A.map(rows, (row) => [row.name, row.ci] as const))
     })
-  );
+  )
 
   it.effect("isCi reads a provided CurrentRuntimeEnv instead of the ambient provider", () =>
     Effect.gen(function* () {
@@ -127,13 +128,13 @@ describe("the one CI rule", () => {
         isCi.pipe(
           Effect.provideService(CurrentRuntimeEnv, RuntimeEnv.fromRecord(snapshot)),
           Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(ambient))
-        );
-      const withSnapshot1 = yield* withSnapshot({ CI: "1" }, {});
-      assertTrue(withSnapshot1);
-      const withSnapshot2 = yield* withSnapshot({}, { CI: "true" });
-      assertFalse(withSnapshot2);
+        )
+      const withSnapshot1 = yield* withSnapshot({ CI: "1" }, {})
+      assertTrue(withSnapshot1)
+      const withSnapshot2 = yield* withSnapshot({}, { CI: "true" })
+      assertFalse(withSnapshot2)
     })
-  );
+  )
 
   it.effect("the retired predicates match their recorded verdicts", () =>
     Effect.gen(function* () {
@@ -142,20 +143,20 @@ describe("the one CI rule", () => {
         (row) =>
           Effect.map(configBoolean(row.env), (boolean) => [row.name, exactTrue(row.env), boolean, nonEmpty(row.env)]),
         { concurrency: 1 }
-      );
+      )
       expect(recorded).toEqual(
         A.map(rows, (row) => [row.name, row.exactTrue, row.configBoolean, row.nonEmpty] as const)
-      );
+      )
     })
-  );
+  )
 
   it("the hosted-runner row agrees under every predicate", () => {
     const hosted = A.findFirst(
       rows,
       (row) => row.name === "hosted GitHub Actions runner (CI=true, GITHUB_ACTIONS=true)"
-    );
-    assertTrue(O.exists(hosted, (row) => row.ci && row.exactTrue && row.configBoolean === true && row.nonEmpty));
-  });
+    )
+    assertTrue(O.exists(hosted, (row) => row.ci && row.exactTrue && row.configBoolean === true && row.nonEmpty))
+  })
 
   it('diverges from the exact `CI === "true"` rule only on the pinned rows', () => {
     expect(
@@ -170,25 +171,25 @@ describe("the one CI rule", () => {
       "GITHUB_ACTIONS alone",
       "GITHUB_ACTIONS with CI=false",
       "CI=TRUE",
-      "CI=banana",
-    ]);
-  });
+      "CI=banana"
+    ])
+  })
 
   it("reads a value changed after startup through the default record", () => {
-    const [ci, githubActions, continuousIntegration] = SIGNALS;
-    const saved = A.map(SIGNALS, (key) => [key, Bun.env[key]] as const);
+    const [ci, githubActions, continuousIntegration] = SIGNALS
+    const saved = A.map(SIGNALS, (key) => [key, Bun.env[key]] as const)
     try {
-      delete Bun.env[ci];
-      delete Bun.env[githubActions];
-      Bun.env[continuousIntegration] = "true";
-      assertTrue(isCiSync());
-      Bun.env[continuousIntegration] = "false";
-      assertFalse(isCiSync());
+      delete Bun.env[ci]
+      delete Bun.env[githubActions]
+      Bun.env[continuousIntegration] = "true"
+      assertTrue(isCiSync())
+      Bun.env[continuousIntegration] = "false"
+      assertFalse(isCiSync())
     } finally {
       for (const [key, value] of saved) {
-        if (value === undefined) delete Bun.env[key];
-        else Bun.env[key] = value;
+        if (value === undefined) delete Bun.env[key]
+        else Bun.env[key] = value
       }
     }
-  });
-});
+  })
+})

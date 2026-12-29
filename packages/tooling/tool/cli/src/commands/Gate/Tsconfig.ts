@@ -1,23 +1,25 @@
-import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { identity } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
-import { resolveExtendsTarget } from "./extendsTarget.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { identity } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
+
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
+
+import { resolveExtendsTarget } from "./extendsTarget.ts"
 
 const choice = <const L extends ReadonlyArray<string>>(values: L) =>
   S.String.pipe(
     S.decodeTo(S.Literals(values), SchemaTransformation.transform({ decode: Str.toLowerCase, encode: identity }))
-  );
-const strings = S.optionalKey(S.Array(S.String));
-const extra = [S.Record(S.String, S.Unknown)] as const;
+  )
+const strings = S.optionalKey(S.Array(S.String))
+const extra = [S.Record(S.String, S.Unknown)] as const
 const Target = choice([
   "es5",
   "es6",
@@ -32,8 +34,8 @@ const Target = choice([
   "es2023",
   "es2024",
   "es2025",
-  "esnext",
-]).annotate({ identifier: "Target" });
+  "esnext"
+]).annotate({ identifier: "Target" })
 const Module = choice([
   "none",
   "commonjs",
@@ -49,14 +51,14 @@ const Module = choice([
   "node18",
   "node20",
   "nodenext",
-  "preserve",
-]).annotate({ identifier: "Module" });
+  "preserve"
+]).annotate({ identifier: "Module" })
 const ModuleResolution = choice(["node10", "node", "classic", "node16", "nodenext", "bundler"]).annotate({
-  identifier: "ModuleResolution",
-});
-const Jsx = choice(["preserve", "react-native", "react-jsx", "react-jsxdev", "react"]).annotate({ identifier: "Jsx" });
-const NewLine = choice(["crlf", "lf"]).annotate({ identifier: "NewLine" });
-const ModuleDetection = choice(["auto", "legacy", "force"]).annotate({ identifier: "ModuleDetection" });
+  identifier: "ModuleResolution"
+})
+const Jsx = choice(["preserve", "react-native", "react-jsx", "react-jsxdev", "react"]).annotate({ identifier: "Jsx" })
+const NewLine = choice(["crlf", "lf"]).annotate({ identifier: "NewLine" })
+const ModuleDetection = choice(["auto", "legacy", "force"]).annotate({ identifier: "ModuleDetection" })
 const Lib = choice([
   "es5",
   "es6",
@@ -164,27 +166,27 @@ const Lib = choice([
   "esnext.temporal",
   "esnext.typedarrays",
   "decorators",
-  "decorators.legacy",
-]).annotate({ identifier: "Lib" });
+  "decorators.legacy"
+]).annotate({ identifier: "Lib" })
 const WatchFile = choice([
   "fixedpollinginterval",
   "prioritypollinginterval",
   "dynamicprioritypolling",
   "fixedchunksizepolling",
   "usefsevents",
-  "usefseventsonparentdirectory",
-]).annotate({ identifier: "WatchFile" });
+  "usefseventsonparentdirectory"
+]).annotate({ identifier: "WatchFile" })
 const WatchDirectory = choice([
   "usefsevents",
   "fixedpollinginterval",
   "dynamicprioritypolling",
-  "fixedchunksizepolling",
-]).annotate({ identifier: "WatchDirectory" });
+  "fixedchunksizepolling"
+]).annotate({ identifier: "WatchDirectory" })
 const FallbackPolling = choice(["fixedinterval", "priorityinterval", "dynamicpriority", "fixedchunksize"]).annotate({
-  identifier: "FallbackPolling",
-});
-const IgnoreDeprecationsVersion = S.Literals(["5.0", "6.0"]);
-const PluginEntry = S.StructWithRest(S.Struct({ name: S.String }), extra);
+  identifier: "FallbackPolling"
+})
+const IgnoreDeprecationsVersion = S.Literals(["5.0", "6.0"])
+const PluginEntry = S.StructWithRest(S.Struct({ name: S.String }), extra)
 const CompilerOptions = S.StructWithRest(
   S.Struct({
     target: S.optionalKey(Target),
@@ -296,10 +298,10 @@ const CompilerOptions = S.StructWithRest(
     moduleSuffixes: strings,
     paths: S.optionalKey(S.Record(S.String, S.Array(S.String))),
     plugins: S.optionalKey(S.Array(PluginEntry)),
-    maxNodeModuleJsDepth: S.optionalKey(S.Finite),
+    maxNodeModuleJsDepth: S.optionalKey(S.Finite)
   }),
   extra
-);
+)
 const WatchOptions = S.StructWithRest(
   S.Struct({
     watchFile: S.optionalKey(WatchFile),
@@ -307,19 +309,19 @@ const WatchOptions = S.StructWithRest(
     fallbackPolling: S.optionalKey(FallbackPolling),
     synchronousWatchDirectory: S.optionalKey(S.Boolean),
     excludeDirectories: strings,
-    excludeFiles: strings,
+    excludeFiles: strings
   }),
   extra
-);
+)
 const TypeAcquisition = S.StructWithRest(
   S.Struct({
     enable: S.optionalKey(S.Boolean),
     include: strings,
     exclude: strings,
-    disableFilenameBasedTypeAcquisition: S.optionalKey(S.Boolean),
+    disableFilenameBasedTypeAcquisition: S.optionalKey(S.Boolean)
   }),
   extra
-);
+)
 
 const document = S.Struct({
   compilerOptions: S.optionalKey(CompilerOptions),
@@ -330,19 +332,19 @@ const document = S.Struct({
   references: S.optionalKey(S.Array(S.StructWithRest(S.Struct({ path: S.String.check(S.isMinLength(1)) }), extra))),
   watchOptions: S.optionalKey(WatchOptions),
   typeAcquisition: S.optionalKey(TypeAcquisition),
-  compileOnSave: S.optionalKey(S.Boolean),
-});
-type Config = typeof document.Type;
-const decode = decodeJsoncText(document);
+  compileOnSave: S.optionalKey(S.Boolean)
+})
+type Config = typeof document.Type
+const decode = decodeJsoncText(document)
 const load = Effect.fn("Tsconfig.load")(function* (file: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const text = yield* fs.readFileString(file);
-  return yield* decode(text);
-});
+  const fs = yield* FileSystem.FileSystem
+  const text = yield* fs.readFileString(file)
+  return yield* decode(text)
+})
 class InvalidBase extends S.TaggedError<InvalidBase, { readonly brand: unique symbol }>()("InvalidBase", {
-  file: S.String,
+  file: S.String
 }) {}
-type Layer = { readonly file: string; readonly config: Config };
+type Layer = { readonly file: string; readonly config: Config }
 const layers = Effect.fnUntraced(function* (
   file: string,
   chain: ReadonlyArray<string>
@@ -351,21 +353,21 @@ const layers = Effect.fnUntraced(function* (
   Effect.Error<ReturnType<typeof load>> | InvalidBase,
   FileSystem.FileSystem | Path.Path
 > {
-  if (chain.length >= 32 || A.contains(chain, file)) return yield* InvalidBase.make({ file });
-  const config = yield* load(file);
-  const bases = P.isString(config.extends) ? [config.extends] : (config.extends ?? []);
+  if (chain.length >= 32 || A.contains(chain, file)) return yield* InvalidBase.make({ file })
+  const config = yield* load(file)
+  const bases = P.isString(config.extends) ? [config.extends] : (config.extends ?? [])
   const parents = yield* Effect.forEach(
     bases,
     Effect.fnUntraced(function* (spec) {
-      if (Str.isEmpty(spec)) return yield* InvalidBase.make({ file });
-      const target = yield* resolveExtendsTarget(spec, file);
-      if (O.isNone(target)) return yield* InvalidBase.make({ file });
-      return yield* layers(target.value, A.append(chain, file));
+      if (Str.isEmpty(spec)) return yield* InvalidBase.make({ file })
+      const target = yield* resolveExtendsTarget(spec, file)
+      if (O.isNone(target)) return yield* InvalidBase.make({ file })
+      return yield* layers(target.value, A.append(chain, file))
     }),
     { concurrency: 1 }
-  );
-  return A.append(A.flatten(parents), { file, config });
-});
+  )
+  return A.append(A.flatten(parents), { file, config })
+})
 const pathKeys = [
   "outFile",
   "outDir",
@@ -376,31 +378,31 @@ const pathKeys = [
   "tsBuildInfoFile",
   "baseUrl",
   "generateCpuProfile",
-  "generateTrace",
-] as const;
-const configDir = /^\$\{configDir\}/i;
+  "generateTrace"
+] as const
+const configDir = /^\$\{configDir\}/i
 const resolveOptions = (
   path: Path.Path,
   base: string,
   own: typeof CompilerOptions.Type,
   substitute: (value: string) => string
 ) => {
-  const options: { -readonly [K in keyof typeof CompilerOptions.Type]: (typeof CompilerOptions.Type)[K] } = { ...own };
-  const absolute = (entry: string) => (configDir.test(entry) ? substitute(entry) : path.resolve(base, entry));
+  const options: { -readonly [K in keyof typeof CompilerOptions.Type]: (typeof CompilerOptions.Type)[K] } = { ...own }
+  const absolute = (entry: string) => (configDir.test(entry) ? substitute(entry) : path.resolve(base, entry))
   for (const key of pathKeys) {
-    const value = own[key];
-    if (value !== undefined) options[key] = absolute(value);
+    const value = own[key]
+    if (value !== undefined) options[key] = absolute(value)
   }
   for (const key of ["typeRoots", "rootDirs"] as const) {
-    const value = own[key];
-    if (value !== undefined) options[key] = A.map(value, absolute);
+    const value = own[key]
+    if (value !== undefined) options[key] = A.map(value, absolute)
   }
-  if (own.paths !== undefined) options.paths = R.map(own.paths, A.map(substitute));
+  if (own.paths !== undefined) options.paths = R.map(own.paths, A.map(substitute))
 
-  return options;
-};
+  return options
+}
 
-type FileLists = Partial<Record<"files" | "include" | "exclude", ReadonlyArray<string>>>;
+type FileLists = Partial<Record<"files" | "include" | "exclude", ReadonlyArray<string>>>
 const mergeFileLists = (
   path: Path.Path,
   lists: FileLists,
@@ -409,42 +411,42 @@ const mergeFileLists = (
   substitute: (entry: string) => string
 ): void => {
   for (const key of ["files", "include", "exclude"] as const) {
-    const own = config[key];
-    const inherited = lists[key];
-    if (own !== undefined) lists[key] = A.map(own, substitute);
+    const own = config[key]
+    const inherited = lists[key]
+    if (own !== undefined) lists[key] = A.map(own, substitute)
     else if (inherited !== undefined && prefix !== "")
       lists[key] = A.map(inherited, (entry) =>
         path.isAbsolute(entry) || /^[a-z]:[\\/]/i.test(entry) || Str.startsWith("\\\\")(entry)
           ? entry
           : `${prefix}/${entry}`
-      );
+      )
   }
-};
+}
 
 const resolve = Effect.fn("Tsconfig.resolve")(function* (configPath: string) {
-  const path = yield* Path.Path;
-  const top = path.resolve(configPath);
-  const directory = path.dirname(top);
-  const configs = yield* layers(top, []);
+  const path = yield* Path.Path
+  const top = path.resolve(configPath)
+  const directory = path.dirname(top)
+  const configs = yield* layers(top, [])
   const substitute = (entry: string) =>
-    configDir.test(entry) ? directory + Str.slice("${configDir}".length)(entry) : entry;
-  let options: typeof CompilerOptions.Type = {};
-  const lists: FileLists = {};
-  let previous = directory;
+    configDir.test(entry) ? directory + Str.slice("${configDir}".length)(entry) : entry
+  let options: typeof CompilerOptions.Type = {}
+  const lists: FileLists = {}
+  let previous = directory
   for (const { file, config } of configs) {
-    const base = path.dirname(file);
-    const prefix = path.relative(base, previous);
-    previous = base;
-    options = { ...options, ...resolveOptions(path, base, config.compilerOptions ?? {}, substitute) };
-    mergeFileLists(path, lists, config, prefix, substitute);
+    const base = path.dirname(file)
+    const prefix = path.relative(base, previous)
+    previous = base
+    options = { ...options, ...resolveOptions(path, base, config.compilerOptions ?? {}, substitute) }
+    mergeFileLists(path, lists, config, prefix, substitute)
   }
   return {
     ...lists,
     compilerOptions: options,
     references: A.lastNonEmpty(configs).config.references,
-    extendedPaths: A.map(configs, ({ file }) => file),
-  };
-});
+    extendedPaths: A.map(configs, ({ file }) => file)
+  }
+})
 
 /**
  * Decode one project or resolve its inherited compiler settings and file lists.
@@ -460,4 +462,4 @@ const resolve = Effect.fn("Tsconfig.resolve")(function* (configPath: string) {
  * @category parsing
  * @since 0.0.0
  */
-export const Tsconfig = { document, load, resolve };
+export const Tsconfig = { document, load, resolve }

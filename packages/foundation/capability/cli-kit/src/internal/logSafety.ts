@@ -1,14 +1,16 @@
-import { $CliKitId } from "@beep/identity/packages";
-import { CurrentRuntimeEnv } from "@beep/runtime-env";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
-import { sanitize } from "../Fmt.ts";
-import type * as Fiber from "effect/Fiber";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import type * as Fiber from "effect/Fiber"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
 
-const $I = $CliKitId.create("internal/logSafety");
+import { $CliKitId } from "@beep/identity/packages"
+import { CurrentRuntimeEnv } from "@beep/runtime-env"
+
+import { sanitize } from "../Fmt.ts"
+
+const $I = $CliKitId.create("internal/logSafety")
 
 /**
  * Marks a log line the kit has already rendered, so the logger does not strip the escapes the kit painted into it.
@@ -32,7 +34,7 @@ const $I = $CliKitId.create("internal/logSafety");
  * @category configuration
  * @since 0.0.0
  */
-export const TrustedLine = Context.Reference<boolean>($I`TrustedLine`, { defaultValue: () => false });
+export const TrustedLine = Context.Reference<boolean>($I`TrustedLine`, { defaultValue: () => false })
 
 /**
  * Whether the logging fiber runs under GitHub Actions: `CurrentRuntimeEnv`, read from the fiber's own context (a
@@ -53,12 +55,12 @@ export const TrustedLine = Context.Reference<boolean>($I`TrustedLine`, { default
  * @since 0.0.0
  */
 export const underActionsIn = (fiber: Fiber.Fiber<unknown, unknown>): boolean => {
-  const runtime = Context.getOption(fiber.context, CurrentRuntimeEnv);
+  const runtime = Context.getOption(fiber.context, CurrentRuntimeEnv)
   return O.contains(
     O.flatMap(runtime, (env) => env.ci),
     "github-actions"
-  );
-};
+  )
+}
 
 /**
  * The string parts of a log message, sanitised: what a custom `render` receives, so it paints over clean input.
@@ -76,10 +78,10 @@ export const underActionsIn = (fiber: Fiber.Fiber<unknown, unknown>): boolean =>
  * @since 0.0.0
  */
 export const sanitizeParts = (message: unknown): unknown => {
-  if (P.isString(message)) return sanitize(message);
-  if (A.isArray(message)) return A.map(message, (part) => (P.isString(part) ? sanitize(part) : part));
-  return message;
-};
+  if (P.isString(message)) return sanitize(message)
+  if (A.isArray(message)) return A.map(message, (part) => (P.isString(part) ? sanitize(part) : part))
+  return message
+}
 
 /**
  * Neutralize the `##[` the runner's legacy parser finds anywhere in a line, inside an NDJSON record, as the JSON escape
@@ -98,4 +100,4 @@ export const sanitizeParts = (message: unknown): unknown => {
  * @category encoding
  * @since 0.0.0
  */
-export const neutralizeJson = (line: string): string => Str.replaceAll("##[", "#\\u0023[")(line);
+export const neutralizeJson = (line: string): string => Str.replaceAll("##[", "#\\u0023[")(line)

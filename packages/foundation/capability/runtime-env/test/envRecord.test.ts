@@ -1,7 +1,8 @@
-import { readEnv } from "@beep/runtime-env/internal/envRecord";
-import { assert, describe, it } from "@effect/vitest";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
+import { assert, describe, it } from "@effect/vitest"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+
+import { readEnv } from "@beep/runtime-env/internal/envRecord"
 
 describe("readEnv", () => {
   it.effect("drops an empty string even when the provider preserves it", () =>
@@ -13,21 +14,21 @@ describe("readEnv", () => {
         )
       ),
       (env) => {
-        assert.deepStrictEqual(env, { TERM: "xterm" });
-        assert.isFalse("FORCE_COLOR" in env);
-        assert.isFalse("CI" in env);
+        assert.deepStrictEqual(env, { TERM: "xterm" })
+        assert.isFalse("FORCE_COLOR" in env)
+        assert.isFalse("CI" in env)
       }
     )
-  );
+  )
 
   it.effect("the control is live: the same provider really does carry the empty strings", () =>
     Effect.map(
       Effect.all(
         [
           Effect.gen(function* () {
-            const provider = yield* ConfigProvider.ConfigProvider;
-            return yield* provider.load(["FORCE_COLOR"]);
-          }),
+            const provider = yield* ConfigProvider.ConfigProvider
+            return yield* provider.load(["FORCE_COLOR"])
+          })
         ],
         { concurrency: 1 }
       ).pipe(
@@ -38,7 +39,7 @@ describe("readEnv", () => {
       ),
       ([node]) => assert.deepStrictEqual(node, ConfigProvider.makeValue(""))
     )
-  );
+  )
 
   it.effect("reads present keys and leaves absent ones out", () =>
     Effect.map(
@@ -47,7 +48,7 @@ describe("readEnv", () => {
       ),
       (env) => assert.deepStrictEqual(env, { A: "1", C: "3" })
     )
-  );
+  )
 
   it.effect("a provider whose reads fail yields an empty record", () =>
     Effect.map(
@@ -59,5 +60,5 @@ describe("readEnv", () => {
       ),
       (env) => assert.deepStrictEqual(env, {})
     )
-  );
-});
+  )
+})

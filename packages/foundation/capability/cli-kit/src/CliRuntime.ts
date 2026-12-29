@@ -1,3 +1,20 @@
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
+import * as MutableRef from "effect/MutableRef"
+import type * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
+import type * as Stdio from "effect/Stdio"
+import type * as Terminal from "effect/Terminal"
+import * as CliError from "effect/cli/CliError"
+
 /**
  * The program boundary: `CliRuntime.main` runs a command with its environment, reports a failure as a document on
  * stderr through the audience's renderer, and exits with the right code.
@@ -5,84 +22,69 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { CommandNeutralizer } from "@beep/github-commands";
-import { $CliKitId } from "@beep/identity/packages";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as CliError from "effect/cli/CliError";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
-import * as MutableRef from "effect/MutableRef";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
-import { Cancelled } from "./Cancelled.ts";
-import { CliColor } from "./CliColor.ts";
-import { CliEnv } from "./CliEnv.ts";
-import { CliExit } from "./CliExit.ts";
-import { CliLog, envBuildLogLayer, platformLogLayer } from "./CliLog.ts";
-import { CliLogger, makeCliLogger } from "./CliLogger.ts";
-import { sanitize } from "./Fmt.ts";
-import { AnyNumber } from "./internal/declared.ts";
-import { ExitRequested } from "./internal/ExitRequested.ts";
+import { CommandNeutralizer } from "@beep/github-commands"
+import { $CliKitId } from "@beep/identity/packages"
+import * as O from "@beep/utils/Option"
+
+import { Cancelled } from "./Cancelled.ts"
+import { CliColor } from "./CliColor.ts"
+import type { CliEnvOptions, CliEnvServices } from "./CliEnv.ts"
+import { CliEnv } from "./CliEnv.ts"
+import { CliExit } from "./CliExit.ts"
+import type { CliLogFileOptions, CliLogOptions } from "./CliLog.ts"
+import { CliLog, envBuildLogLayer, platformLogLayer } from "./CliLog.ts"
+import { CliLogger, makeCliLogger } from "./CliLogger.ts"
+import { sanitize } from "./Fmt.ts"
+import { NotInteractive } from "./NotInteractive.ts"
+import { ExitRequested } from "./internal/ExitRequested.ts"
+import { routeHelpOnUsageError } from "./internal/HelpRouting.ts"
+import { AnyNumber } from "./internal/declared.ts"
+import type { FailureTarget } from "./internal/failureTarget.ts"
 import {
-  currentTarget,
   FailureTargetCell,
+  currentTarget,
   fallbackTarget,
   guardConsumerLines,
   linesOf,
   plainFailureLines,
   readSpans,
-  refreshFailureTarget,
-} from "./internal/failureTarget.ts";
-import { routeHelpOnUsageError } from "./internal/HelpRouting.ts";
-import { isExitCode } from "./internal/isExitCode.ts";
-import { TrustedLine } from "./internal/logSafety.ts";
-import { provideBuilt } from "./internal/provideBuilt.ts";
-import { NotInteractive } from "./NotInteractive.ts";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
-import type * as Stdio from "effect/Stdio";
-import type * as Terminal from "effect/Terminal";
-import type { CliEnvOptions, CliEnvServices } from "./CliEnv.ts";
-import type { CliLogFileOptions, CliLogOptions } from "./CliLog.ts";
-import type { FailureTarget } from "./internal/failureTarget.ts";
+  refreshFailureTarget
+} from "./internal/failureTarget.ts"
+import { isExitCode } from "./internal/isExitCode.ts"
+import { TrustedLine } from "./internal/logSafety.ts"
+import { provideBuilt } from "./internal/provideBuilt.ts"
 
-const $I = $CliKitId.create("CliRuntime");
+const $I = $CliKitId.create("CliRuntime")
 
 const FailureDetailsCause = S.declare<Cause.Cause<unknown>>((value): value is Cause.Cause<unknown> =>
   Cause.isCause(value)
-).pipe($I.annoteSchema("FailureDetailsCause", { description: "The cause the program failed with." }));
+).pipe($I.annoteSchema("FailureDetailsCause", { description: "The cause the program failed with." }))
 const FailureDetailsLines = S.declare<
   (options?: {
-    readonly status?: boolean | undefined;
-    readonly spans?: "app" | "all" | "off" | undefined;
+    readonly status?: boolean | undefined
+    readonly spans?: "app" | "all" | "off" | undefined
   }) => ReadonlyArray<string>
 >(
   (
     value
   ): value is (options?: {
-    readonly status?: boolean | undefined;
-    readonly spans?: "app" | "all" | "off" | undefined;
+    readonly status?: boolean | undefined
+    readonly spans?: "app" | "all" | "off" | undefined
   }) => ReadonlyArray<string> => P.isFunction(value)
 ).pipe(
   $I.annoteSchema("FailureDetailsLines", {
-    description: "Renders the default report lines with status and span overrides.",
+    description: "Renders the default report lines with status and span overrides."
   })
-);
+)
 const ReportFailuresOptionsRender = S.declare<
   (error: unknown, details: FailureDetails.Encoded) => string | ReadonlyArray<string>
 >((value): value is (error: unknown, details: FailureDetails.Encoded) => string | ReadonlyArray<string> =>
   P.isFunction(value)
 ).pipe(
   $I.annoteSchema("ReportFailuresOptionsRender", {
-    description: "A custom renderer for a failure report: a string or lines.",
+    description: "A custom renderer for a failure report: a string or lines."
   })
-);
+)
 
 /** A runtime invariant failure or a non-Error value wrapped for teardown. */
 class CliRuntimeError extends S.TaggedError<CliRuntimeError, { readonly brand: unique symbol }>($I`CliRuntimeError`)(
@@ -90,27 +92,27 @@ class CliRuntimeError extends S.TaggedError<CliRuntimeError, { readonly brand: u
   {
     message: S.String.pipe(
       $I.annoteKey("CliRuntimeError.message", {
-        description: "The runtime invariant or reported failure that needs teardown handling.",
+        description: "The runtime invariant or reported failure that needs teardown handling."
       })
     ),
     cause: S.optionalKey(S.Defect({ includeStack: true })).pipe(
       $I.annoteKey("CliRuntimeError.cause", {
-        description: "The original failure when runtime markers could not be installed in place.",
+        description: "The original failure when runtime markers could not be installed in place."
       })
-    ),
+    )
   },
   $I.annoteError<CliRuntimeError>("CliRuntimeError", {
-    description: "A CLI runtime invariant failed or a non-Error failure was reported.",
+    description: "A CLI runtime invariant failed or a non-Error failure was reported."
   })
 ) {
-  override readonly name = "Error";
+  override readonly name = "Error"
 }
 
-const isShowHelp = (u: unknown): u is CliError.ShowHelp => CliError.isCliError(u) && u._tag === "ShowHelp";
+const isShowHelp = (u: unknown): u is CliError.ShowHelp => CliError.isCliError(u) && u._tag === "ShowHelp"
 
 /** A `UserError` `Command.runWith` already printed: it sets the mark to `false` after rendering. */
 const isRenderedUserError = (u: unknown): u is CliError.UserError =>
-  CliError.isCliError(u) && u._tag === "UserError" && !Runtime.getErrorReported(u);
+  CliError.isCliError(u) && u._tag === "UserError" && !Runtime.getErrorReported(u)
 
 /**
  * What `render` is told about a failure beyond the squashed error.
@@ -211,7 +213,7 @@ export class FailureDetails extends S.Opaque<FailureDetails, { readonly brand: u
      */
     lines: FailureDetailsLines.pipe(
       $I.annoteKey("FailureDetails.lines", { description: "The lines field of FailureDetails." })
-    ),
+    )
   }).pipe($I.annoteSchema("FailureDetails", { description: "Plain FailureDetails data." }))
 ) {}
 /**
@@ -232,7 +234,7 @@ export declare namespace FailureDetails {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof FailureDetails.Encoded;
+  export type Encoded = typeof FailureDetails.Encoded
 }
 
 /**
@@ -309,9 +311,9 @@ export class ReportFailuresOptions extends S.Opaque<ReportFailuresOptions, { rea
      */
     usageExitCode: S.optionalKey(AnyNumber).pipe(
       $I.annoteKey("ReportFailuresOptions.usageExitCode", {
-        description: "The usageExitCode field of ReportFailuresOptions.",
+        description: "The usageExitCode field of ReportFailuresOptions."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("ReportFailuresOptions", { description: "Plain ReportFailuresOptions data." }))
 ) {}
 /**
@@ -333,7 +335,7 @@ export declare namespace ReportFailuresOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof ReportFailuresOptions.Encoded;
+  export type Encoded = typeof ReportFailuresOptions.Encoded
 }
 
 /**
@@ -367,7 +369,7 @@ export interface MainOptions<RP, EP> extends ReportFailuresOptions.Encoded {
    * stdout (upstream Effect-TS/effect#8639); once core has a stderr check, this option reads it and the bin passes
    * nothing.
    */
-  readonly env?: CliEnvOptions.Encoded | undefined;
+  readonly env?: CliEnvOptions.Encoded | undefined
   /**
    * Where the help document goes when it is printed with a usage error:
    * `"stdout"` (the default, core's behaviour) or `"stderr"`, beside the
@@ -391,17 +393,17 @@ export interface MainOptions<RP, EP> extends ReportFailuresOptions.Encoded {
    * `env.formatter` as well. And with `Command.runWith`'s `renderErrors: false`
    * no errors are printed, so nothing marks the help as a usage error's.
    */
-  readonly helpOnUsageError?: "stdout" | "stderr" | undefined;
+  readonly helpOnUsageError?: "stdout" | "stderr" | undefined
   /**
    * The logger, provided outermost. Defaults to `CliLogger.layer()`, or to `CliLog.layer(env.log)` when
    * `env.log` is given. An explicit `logger` wins over both.
    */
-  readonly logger?: Layer.Layer<never> | undefined;
+  readonly logger?: Layer.Layer<never> | undefined
   /**
    * The platform layer, usually `NodeServices.layer` or an app platform built
    * on it. Passed in so this package never imports a platform.
    */
-  readonly platform: Layer.Layer<RP, EP>;
+  readonly platform: Layer.Layer<RP, EP>
 }
 
 /** The last line of defence of a failure report: the error's text, sanitised and neutralized, whatever else broke. */
@@ -409,12 +411,12 @@ const lastResort = (error: unknown): ReadonlyArray<string> => {
   const text = Result.getOrElse(
     Result.try(() => String(error)),
     () => "[unprintable failure]"
-  );
-  return CommandNeutralizer.lines(sanitize(text));
-};
+  )
+  return CommandNeutralizer.lines(sanitize(text))
+}
 
 const toLines = (rendered: string | ReadonlyArray<string>): ReadonlyArray<string> =>
-  P.isString(rendered) ? [rendered] : rendered;
+  P.isString(rendered) ? [rendered] : rendered
 
 /**
  * The error's own exit code when it carries one, otherwise the fallback.
@@ -427,22 +429,22 @@ const toLines = (rendered: string | ReadonlyArray<string>): ReadonlyArray<string
  * chose its code" distinct from "nothing chose".
  */
 const chooseExitCode: {
-  (error: unknown, fallback: number | undefined): number;
-  (fallback: number | undefined): (error: unknown) => number;
+  (error: unknown, fallback: number | undefined): number
+  (fallback: number | undefined): (error: unknown) => number
 } = dual(2, (error: unknown, fallback: number | undefined): number =>
   P.isObjectKeyword(error) && !P.isFunction(error) && Runtime.errorExitCode in error
     ? Runtime.getErrorExitCode(error)
     : (fallback ?? 1)
-);
+)
 
 const renderedExitCode = (error: unknown, usageCode: number): number | undefined => {
-  if (isShowHelp(error)) return error.errors.length > 0 ? usageCode : 0;
-  return isRenderedUserError(error) ? chooseExitCode(error, usageCode) : undefined;
-};
+  if (isShowHelp(error)) return error.errors.length > 0 ? usageCode : 0
+  return isRenderedUserError(error) ? chooseExitCode(error, usageCode) : undefined
+}
 
 /** Build diagnostics over the same environment instance used for the program. */
 const mainLogger = <RP, EP>(options: MainOptions<RP, EP>, env: ReturnType<typeof CliEnv.layer> | undefined) => {
-  const envLog = options.env?.log;
+  const envLog = options.env?.log
   return (
     options.logger ??
     (env === undefined || envLog === undefined
@@ -473,23 +475,23 @@ const mainLogger = <RP, EP>(options: MainOptions<RP, EP>, env: ReturnType<typeof
               : CliLogger.layer(envLog.logger)
           )
         ))
-  );
-};
+  )
+}
 
 /** Validate the public exit-code cell before the runtime hands it to a host. */
 const validateRunExit = Effect.gen(function* () {
-  const exit = yield* CliExit;
-  const code = MutableRef.get(exit.code);
+  const exit = yield* CliExit
+  const code = MutableRef.get(exit.code)
   // CliExit.set validates, but the cell is a public MutableRef a program
   // can write directly; 256 would wrap to exit 0, 1.5 would throw in
   // process.exit.
   if (!isExitCode(code)) {
     return yield* Effect.die(
       CliRuntimeError.make({ message: `CliRuntime.main: CliExit code must be an integer 0..255, received ${code}` })
-    );
+    )
   }
-  if (code !== 0) return yield* ExitRequested.make({ code });
-});
+  if (code !== 0) return yield* ExitRequested.make({ code })
+})
 
 /**
  * Report a CLI program's failures through the program's own logger.
@@ -618,11 +620,11 @@ export abstract class CliRuntime {
       error: unknown,
       details: Pick<FailureDetails.Encoded, "cause" | "isDefect">,
       options?: { readonly status?: boolean | undefined }
-    ): string | ReadonlyArray<string>;
+    ): string | ReadonlyArray<string>
     (
       details: Pick<FailureDetails.Encoded, "cause" | "isDefect">,
       options?: { readonly status?: boolean | undefined }
-    ): (error: unknown) => string | ReadonlyArray<string>;
+    ): (error: unknown) => string | ReadonlyArray<string>
   } = dual(
     // The error is `unknown`, so the dispatch reads the second argument: `details` (it always carries `isDefect`) in
     // the data-first form, the options or nothing in the data-last one.
@@ -634,7 +636,7 @@ export abstract class CliRuntime {
     ): string | ReadonlyArray<string> =>
       // `details.cause` is what a report is told; a hand-built `details` with an empty cause renders the error itself.
       plainFailureLines(details.cause.reasons.length > 0 ? details.cause : Cause.fail(error), options?.status !== false)
-  );
+  )
 
   /**
    * Catch a program's failure, render it through the ambient logger, and re-fail with the exit code and the
@@ -663,31 +665,29 @@ export abstract class CliRuntime {
             // An interrupt is not a failure anyone wants rendered, and the default
             // teardown already maps an interrupt-only cause to 130.
             if (Cause.hasInterruptsOnly(cause))
-              return yield* Effect.failCause(
-                Cause.fromReasons<Error>(A.filter(cause.reasons, Cause.isInterruptReason))
-              );
+              return yield* Effect.failCause(Cause.fromReasons<Error>(A.filter(cause.reasons, Cause.isInterruptReason)))
 
-            const error = Cause.squash(cause);
+            const error = Cause.squash(cause)
 
             // Already marked by CliRuntime.main; there is nothing to render.
-            if (S.is(ExitRequested)(error)) return yield* error;
+            if (S.is(ExitRequested)(error)) return yield* error
 
             // Command.runWith printed help (stdout) and any parse errors (stderr)
             // BEFORE re-failing with ShowHelp. Rendering it again prints a stray
             // "Help requested" line.
-            const alreadyRendered = renderedExitCode(error, options.usageExitCode ?? 64);
-            if (alreadyRendered !== undefined) return yield* Effect.fail(CliRuntime.reported(error, alreadyRendered));
+            const alreadyRendered = renderedExitCode(error, options.usageExitCode ?? 64)
+            if (alreadyRendered !== undefined) return yield* Effect.fail(CliRuntime.reported(error, alreadyRendered))
 
-            const render = options.render;
+            const render = options.render
 
             // The failure's document in the renderer the audience gets: the report itself without a `render`, and
             // `details.defaultLines` with one. If the document cannot be rendered for the audience, the plain path;
             // if that dies too, the message alone, still sanitised and neutralized: the last resort keeps the policy.
             // The target is built from the services in context when there is no cell: if that dies, the plain fallback.
-            const target = yield* currentTarget.pipe(Effect.catchCause(() => Effect.succeed(fallbackTarget)));
+            const target = yield* currentTarget.pipe(Effect.catchCause(() => Effect.succeed(fallbackTarget)))
             const reportLines: {
-              (status: boolean, spans?: "app" | "all" | "off"): ReadonlyArray<string>;
-              (spans?: "app" | "all" | "off"): (status: boolean) => ReadonlyArray<string>;
+              (status: boolean, spans?: "app" | "all" | "off"): ReadonlyArray<string>
+              (spans?: "app" | "all" | "off"): (status: boolean) => ReadonlyArray<string>
             } = dual(
               (args) => P.isBoolean(args[0]),
               (status: boolean, spans?: "app" | "all" | "off"): ReadonlyArray<string> =>
@@ -699,8 +699,8 @@ export abstract class CliRuntime {
                       () => lastResort(error)
                     )
                 )
-            );
-            const defaultLines = reportLines(true);
+            )
+            const defaultLines = reportLines(true)
             // Cause.squash prefers a Fail over a Die, so `error` is a defect exactly when there is no Fail.
             const details: FailureDetails.Encoded = {
               cause,
@@ -711,23 +711,23 @@ export abstract class CliRuntime {
               lines: (options) =>
                 options?.status === false || options?.spans !== undefined
                   ? reportLines(options?.status !== false, options?.spans)
-                  : defaultLines,
-            };
+                  : defaultLines
+            }
             // Without a `render`, written through the logger, so `--log-level` and its routing apply.
             const lines =
               render === undefined
                 ? defaultLines
                 : // A consumer's lines are text the kit did not build: neutralized under Actions, stripped for an agent.
-                  yield* guardConsumerLines(toLines(render(error, details)));
+                  yield* guardConsumerLines(toLines(render(error, details)))
             for (const line of lines) {
               // Rendered by the kit (or by the consumer's own `render`): not sanitised again by the logger.
-              yield* Effect.logError(line).pipe(Effect.provideService(TrustedLine, true));
+              yield* Effect.logError(line).pipe(Effect.provideService(TrustedLine, true))
             }
 
-            return yield* Effect.fail(CliRuntime.reported(error, chooseExitCode(error, options.exitCode)));
+            return yield* Effect.fail(CliRuntime.reported(error, chooseExitCode(error, options.exitCode)))
           })
         )
-      );
+      )
 
   /**
    * Assemble a CLI program in the one order that reports every failure well.
@@ -769,7 +769,7 @@ export abstract class CliRuntime {
   static main<A, E, R, RP, EP>(
     program: Effect.Effect<A, E, R>,
     options: MainOptions<RP, EP> & { readonly env?: undefined }
-  ): Effect.Effect<void, Error, Exclude<Exclude<R, CliExit>, RP>>;
+  ): Effect.Effect<void, Error, Exclude<Exclude<R, CliExit>, RP>>
   static main<A, E, R, RP, EP>(
     program: Effect.Effect<A, E, R>,
     options: MainOptions<RP, EP> & { readonly env: CliEnvOptions.Encoded & { readonly log: CliLogFileOptions.Encoded } }
@@ -778,17 +778,17 @@ export abstract class CliRuntime {
     Error,
     | Exclude<Exclude<R, CliExit | CliEnvServices>, RP>
     | Exclude<Stdio.Stdio | Terminal.Terminal | FileSystem.FileSystem | Path.Path, RP>
-  >;
+  >
   static main<A, E, R, RP, EP>(
     program: Effect.Effect<A, E, R>,
     options: MainOptions<RP, EP> & {
-      readonly env: CliEnvOptions.Encoded & { readonly log?: CliLogOptions.Encoded & { readonly file?: undefined } };
+      readonly env: CliEnvOptions.Encoded & { readonly log?: CliLogOptions.Encoded & { readonly file?: undefined } }
     }
   ): Effect.Effect<
     void,
     Error,
     Exclude<Exclude<R, CliExit | CliEnvServices>, RP> | Exclude<Stdio.Stdio | Terminal.Terminal, RP>
-  >;
+  >
   // A `CliEnvOptions`-typed env may carry `log.file` even when this call site cannot see it, so it keeps
   // `FileSystem | Path` required: dropping them here would let a file sink silently disappear at runtime.
   static main<A, E, R, RP, EP>(
@@ -799,7 +799,7 @@ export abstract class CliRuntime {
     Error,
     | Exclude<Exclude<R, CliExit | CliEnvServices>, RP>
     | Exclude<Stdio.Stdio | Terminal.Terminal | FileSystem.FileSystem | Path.Path, RP>
-  >;
+  >
   static main<A, E, R, RP, EP>(
     program: Effect.Effect<A, E, R>,
     options: MainOptions<RP, EP>
@@ -809,9 +809,9 @@ export abstract class CliRuntime {
     Exclude<Exclude<R, CliExit>, RP> | Exclude<Stdio.Stdio | Terminal.Terminal | FileSystem.FileSystem | Path.Path, RP>
   > {
     // Bound once, so the logger and the program below share one build of it (layers memoize by reference).
-    const env = options.env === undefined ? undefined : CliEnv.layer(options.env);
-    const envLog = options.env?.log;
-    const logger = mainLogger(options, env);
+    const env = options.env === undefined ? undefined : CliEnv.layer(options.env)
+    const envLog = options.env?.log
+    const logger = mainLogger(options, env)
     const inside =
       env === undefined
         ? Layer.empty
@@ -823,14 +823,14 @@ export abstract class CliRuntime {
                 // `env.spans` beats `env.spansEnvVar`, as `log.level` beats `log.envVar`; a bad value warns once,
                 // delivered as `log.envVar`'s is: through a plain `CliLogger` alone, whatever the diagnostics level,
                 // never into the `CliLog` sink.
-                const { spans, invalid } = yield* readSpans(options.env?.spans, options.env?.spansEnvVar);
+                const { spans, invalid } = yield* readSpans(options.env?.spans, options.env?.spansEnvVar)
                 if (invalid !== undefined) {
                   yield* Effect.scopedWith((scope) =>
                     Effect.flatMap(
                       Layer.buildWithScope(Logger.layer([makeCliLogger(envLog?.logger)]), scope),
                       (context) => Effect.provideContext(Effect.logWarning(invalid), context)
                     )
-                  );
+                  )
                 }
                 yield* refreshFailureTarget(
                   undefined,
@@ -838,28 +838,28 @@ export abstract class CliRuntime {
                     displayPath: O.fromUndefinedOr(options.env?.displayPath),
                     stackFrames: O.fromUndefinedOr(options.env?.stackFrames),
                     spans: O.fromUndefinedOr(spans),
-                    appModule: O.fromUndefinedOr(options.env?.appModule),
+                    appModule: O.fromUndefinedOr(options.env?.appModule)
                   })
-                );
+                )
               })
             )
-          ).pipe(Layer.provideMerge(env));
+          ).pipe(Layer.provideMerge(env))
 
     const run = Effect.gen(function* () {
       // Inside the platform provide, so the rerouting sees the platform's own Formatter.
-      yield* options.helpOnUsageError === "stderr" ? routeHelpOnUsageError(program) : program;
-      yield* validateRunExit;
+      yield* options.helpOnUsageError === "stderr" ? routeHelpOnUsageError(program) : program
+      yield* validateRunExit
     }).pipe(
       provideBuilt(CliExit.layer),
       provideBuilt(inside),
       provideBuilt(options.platform),
       CliRuntime.reportFailures(options),
       provideBuilt(logger)
-    );
+    )
     // One cell per run, outside failure reporting, which the environment layer fills from inside it.
     return Effect.suspend(() =>
       Effect.provideService(run, FailureTargetCell, MutableRef.make<FailureTarget.Encoded | undefined>(undefined))
-    );
+    )
   }
 
   /**
@@ -908,8 +908,8 @@ export abstract class CliRuntime {
    * @category constructors
    * @since 0.0.0
    */
-  static reported<E extends Error>(error: E, exitCode?: number): E | Error;
-  static reported(error: unknown, exitCode?: number): Error;
+  static reported<E extends Error>(error: E, exitCode?: number): E | Error
+  static reported(error: unknown, exitCode?: number): Error
   static reported(error: unknown, exitCode = 1): Error {
     const marked = P.isError(error)
       ? error
@@ -917,21 +917,21 @@ export abstract class CliRuntime {
           message: Result.getOrElse(
             Result.try(() => String(error)),
             () => "[unprintable failure]"
-          ),
-        });
+          )
+        })
     const install = (target: Error): Error => {
       // A prototype getter needs an own descriptor rather than assignment.
       for (const [key, value] of [
         [Runtime.errorReported, false],
-        [Runtime.errorExitCode, exitCode],
+        [Runtime.errorExitCode, exitCode]
       ] as const) {
-        Object.defineProperty(target, key, { value, writable: true, configurable: true, enumerable: false });
+        Object.defineProperty(target, key, { value, writable: true, configurable: true, enumerable: false })
       }
-      return target;
-    };
+      return target
+    }
     return Result.getOrElse(
       Result.try(() => install(marked)),
       () => install(CliRuntimeError.make({ message: marked.message, cause: error }))
-    );
+    )
   }
 }

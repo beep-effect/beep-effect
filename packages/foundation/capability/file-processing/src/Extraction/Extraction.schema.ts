@@ -5,11 +5,13 @@
  * @since 0.0.0
  */
 
-import { $FileProcessingId } from "@beep/identity";
-import * as S from "effect/Schema";
-import { ArtifactId, ArtifactReference, OperationId } from "../Artifact/Artifact.schema.ts";
+import * as S from "effect/Schema"
 
-const $I = $FileProcessingId.create("Extraction");
+import { $FileProcessingId } from "@beep/identity"
+
+import { ArtifactId, ArtifactReference, OperationId } from "../Artifact/Artifact.schema.ts"
+
+const $I = $FileProcessingId.create("Extraction")
 
 /**
  * **Example** (Decode archive export result)
@@ -39,10 +41,10 @@ export class ArchiveExportResult extends S.Opaque<ArchiveExportResult, { readonl
     engine: S.String,
     operationId: OperationId,
     sourceArtifactId: ArtifactId,
-    warnings: S.Array(S.String),
+    warnings: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("ArchiveExportResult", {
-      description: "Runtime-neutral child artifact export result for archive-like source files.",
+      description: "Runtime-neutral child artifact export result for archive-like source files."
     })
   )
 ) {}

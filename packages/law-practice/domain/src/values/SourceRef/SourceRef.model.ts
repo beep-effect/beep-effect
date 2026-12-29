@@ -1,3 +1,9 @@
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import { constTrue } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 /**
  * Review source-reference value objects: where in a Box document a review
  * item's evidence lives, with an optional pre-rendered crop of the passage.
@@ -5,19 +11,14 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { QuoteSelector } from "@beep/text/Selector";
-import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
-import { constTrue } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { QuoteSelector } from "@beep/text/Selector"
 
-const $I = $LawPracticeDomainId.create("values/SourceRef/SourceRef.model");
-const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
+const $I = $LawPracticeDomainId.create("values/SourceRef/SourceRef.model")
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
 
-const PAGE_CROP_MAX_DATA_LENGTH = 120_000;
+const PAGE_CROP_MAX_DATA_LENGTH = 120_000
 
 /**
  * **Example** (Decode a Box file id)
@@ -37,16 +38,16 @@ export const BoxFileId = S.String.check(
   S.isPattern(/^[0-9]+$/, { message: "Expected a Box file id (decimal digits)" })
 ).pipe(
   $I.annoteSchema("BoxFileId", {
-    description: "Box file identifier: the decimal digit string Box assigns to a file.",
+    description: "Box file identifier: the decimal digit string Box assigns to a file."
   })
-);
+)
 
 /**
  * @see {@link BoxFileId} for the digit-string check.
  * @category models
  * @since 0.0.0
  */
-export type BoxFileId = typeof BoxFileId.Type;
+export type BoxFileId = typeof BoxFileId.Type
 
 /**
  * **Example** (Read the crop image formats)
@@ -62,29 +63,29 @@ export type BoxFileId = typeof BoxFileId.Type;
  */
 export const PageCropMimeType = LiteralKit(["image/png", "image/jpeg"]).pipe(
   $I.annoteSchema("PageCropMimeType", {
-    description: "Image formats a pre-rendered page crop may carry.",
+    description: "Image formats a pre-rendered page crop may carry."
   })
-);
+)
 
 /**
  * @see {@link PageCropMimeType} for the literal domain.
  * @category models
  * @since 0.0.0
  */
-export type PageCropMimeType = typeof PageCropMimeType.Type;
+export type PageCropMimeType = typeof PageCropMimeType.Type
 
 const PageCropData = S.String.check(
   S.isMinLength(1),
   S.isMaxLength(PAGE_CROP_MAX_DATA_LENGTH, {
-    message: `Expected base64 crop data of at most ${PAGE_CROP_MAX_DATA_LENGTH} characters`,
+    message: `Expected base64 crop data of at most ${PAGE_CROP_MAX_DATA_LENGTH} characters`
   }),
   S.isBase64()
 ).pipe(
   $I.annoteSchema("PageCropData", {
     description:
-      "Base64 image data of at most 120,000 characters, so the desktop Svg wrapper stays under its 131,072-character cap.",
+      "Base64 image data of at most 120,000 characters, so the desktop Svg wrapper stays under its 131,072-character cap."
   })
-);
+)
 
 /**
  * **Details**
@@ -115,23 +116,23 @@ const PageCropData = S.String.check(
 export class PageCrop extends S.Opaque<PageCrop, { readonly brand: unique symbol }>()(
   S.Struct({
     page: PosInt.annotateKey({
-      description: "One-based page number the crop was taken from.",
+      description: "One-based page number the crop was taken from."
     }),
     mimeType: PageCropMimeType.annotateKey({
-      description: "Image format of the crop data.",
+      description: "Image format of the crop data."
     }),
     width: PosInt.annotateKey({
-      description: "Crop width in pixels.",
+      description: "Crop width in pixels."
     }),
     height: PosInt.annotateKey({
-      description: "Crop height in pixels.",
+      description: "Crop height in pixels."
     }),
     data: PageCropData.annotateKey({
-      description: "Base64 image data, at most 120,000 characters.",
-    }),
+      description: "Base64 image data, at most 120,000 characters."
+    })
   }).pipe(
     $I.annoteSchema("PageCrop", {
-      description: "A pre-rendered, size-bounded image of the passage region on one page.",
+      description: "A pre-rendered, size-bounded image of the passage region on one page."
     })
   )
 ) {}
@@ -164,7 +165,7 @@ export declare namespace PageCrop {
    * @category value-objects
    * @since 0.0.0
    */
-  export type Encoded = typeof PageCrop.Encoded;
+  export type Encoded = typeof PageCrop.Encoded
 }
 
 const SourceRefCropPageCheck = S.makeFilter(
@@ -176,9 +177,9 @@ const SourceRefCropPageCheck = S.makeFilter(
   $I.annote("SourceRefCropPageCheck", {
     title: "Source reference crop page",
     description: "When a source reference carries both a page and a crop, the crop must be taken from that page.",
-    message: "Expected the crop page to equal the source reference page",
+    message: "Expected the crop page to equal the source reference page"
   })
-);
+)
 
 /**
  * Where a review item's evidence lives: a Box file, an optional page, the
@@ -215,31 +216,31 @@ const SourceRefCropPageCheck = S.makeFilter(
 export class SourceRef extends S.Opaque<SourceRef, { readonly brand: unique symbol }>()(
   S.Struct({
     boxFileId: BoxFileId.annotateKey({
-      description: "Box file that holds the passage.",
+      description: "Box file that holds the passage."
     }),
     page: PosInt.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "One-based page number of the passage, when known.",
+        description: "One-based page number of the passage, when known."
       })
     ),
     quote: QuoteSelector.annotateKey({
-      description: "W3C quote selector for the passage: its exact text with optional prefix and suffix context.",
+      description: "W3C quote selector for the passage: its exact text with optional prefix and suffix context."
     }),
     crop: PageCrop.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Optional pre-rendered image of the passage region.",
+        description: "Optional pre-rendered image of the passage region."
       })
-    ),
+    )
   })
     .check(SourceRefCropPageCheck)
     .pipe(
       $I.annoteSchema("SourceRef", {
         description:
-          "Where a review item's evidence lives: a Box file, an optional page, the quote, and an optional crop.",
+          "Where a review item's evidence lives: a Box file, an optional page, the quote, and an optional crop."
       })
     )
 ) {}
@@ -272,5 +273,5 @@ export declare namespace SourceRef {
    * @category value-objects
    * @since 0.0.0
    */
-  export type Encoded = typeof SourceRef.Encoded;
+  export type Encoded = typeof SourceRef.Encoded
 }

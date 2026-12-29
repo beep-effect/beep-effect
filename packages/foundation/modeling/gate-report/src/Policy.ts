@@ -1,3 +1,9 @@
+import * as A from "effect/Array"
+import { flow } from "effect/Function"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 /**
  * The policy slot of a report: coverage thresholds, an error budget and a
  * maximum warning count, each recorded as a breach when it is not met.
@@ -5,23 +11,19 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { flow } from "effect/Function";
-import * as Num from "effect/Number";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { optionalSlot } from "./internal/slots.ts";
-import { Count, Text } from "./Scalars.ts";
-import { CoverageMetric } from "./Vocabulary.ts";
+import { $GateReportId } from "@beep/identity/packages"
 
-const $I = $GateReportId.create("Policy");
+import { Count, Text } from "./Scalars.ts"
+import { CoverageMetric } from "./Vocabulary.ts"
+import { optionalSlot } from "./internal/slots.ts"
+
+const $I = $GateReportId.create("Policy")
 
 const Percent = S.Finite.check(S.isBetween({ minimum: 0, maximum: 100 })).pipe(
   $I.annoteSchema("Percent", {
-    description: "A percentage between 0 and 100.",
+    description: "A percentage between 0 and 100."
   })
-);
+)
 
 /**
  * **Details**
@@ -45,18 +47,18 @@ const Percent = S.Finite.check(S.isBetween({ minimum: 0, maximum: 100 })).pipe(
 export const PolicyBreach = S.TaggedUnion({
   CoverageBreach: { metric: CoverageMetric, expected: Percent, actual: Percent, pattern: optionalSlot(Text) },
   ErrorBudgetBreach: { budget: Count, actual: Count },
-  WarningLimitBreach: { maximum: Count, actual: Count },
+  WarningLimitBreach: { maximum: Count, actual: Count }
 }).pipe(
   $I.annoteSchema("PolicyBreach", {
-    description: "One policy the run did not meet: a coverage threshold, an error budget or a warning limit.",
+    description: "One policy the run did not meet: a coverage threshold, an error budget or a warning limit."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PolicyBreach = typeof PolicyBreach.Type;
+export type PolicyBreach = typeof PolicyBreach.Type
 
 /**
  * The policy slot of a report: every breach the run recorded.
@@ -79,10 +81,10 @@ export type PolicyBreach = typeof PolicyBreach.Type;
  */
 export class PolicyRenderState extends S.Opaque<PolicyRenderState, { readonly brand: unique symbol }>()(
   S.Struct({
-    breaches: S.Array(PolicyBreach),
+    breaches: S.Array(PolicyBreach)
   }).pipe(
     $I.annoteSchema("PolicyRenderState", {
-      description: "The policy slot of a report: coverage, error budget and warning limit breaches.",
+      description: "The policy slot of a report: coverage, error budget and warning limit breaches."
     })
   )
 ) {}
@@ -90,9 +92,9 @@ export class PolicyRenderState extends S.Opaque<PolicyRenderState, { readonly br
 const patternSuffix: (pattern: O.Option<string>) => string = flow(
   O.map((glob) => ` (${glob})`),
   O.getOrElse(() => "")
-);
+)
 
-const DIGITS: ReadonlyArray<number> = [1, 2, 3, 4, 5, 6];
+const DIGITS: ReadonlyArray<number> = [1, 2, 3, 4, 5, 6]
 
 const atFirstDistinguishingPrecisionElseAsGiven = (actual: number, expected: number): string =>
   O.getOrElse(
@@ -101,7 +103,7 @@ const atFirstDistinguishingPrecisionElseAsGiven = (actual: number, expected: num
       (digits) => `${Num.round(actual, digits)}% < ${Num.round(expected, digits)}%`
     ),
     () => `${actual}% < ${expected}%`
-  );
+  )
 
 /**
  * The one console line a breach renders as.
@@ -128,5 +130,5 @@ export const breachLine: (breach: PolicyBreach) => string = PolicyBreach.match({
   CoverageBreach: (breach) =>
     `coverage ${breach.metric} ${atFirstDistinguishingPrecisionElseAsGiven(breach.actual, breach.expected)}${patternSuffix(breach.pattern)}`,
   ErrorBudgetBreach: (breach) => `error budget: ${breach.actual} errors > ${breach.budget} allowed`,
-  WarningLimitBreach: (breach) => `warnings: ${breach.actual} > ${breach.maximum} allowed`,
-});
+  WarningLimitBreach: (breach) => `warnings: ${breach.actual} > ${breach.maximum} allowed`
+})

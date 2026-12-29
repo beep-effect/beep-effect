@@ -1,3 +1,5 @@
+import * as Order from "effect/Order"
+
 /**
  * Closed literal domains of the instrumentation catalog.
  *
@@ -10,11 +12,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $ObservabilityId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Order from "effect/Order";
+import { $ObservabilityId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $ObservabilityId.create("catalog/Catalog.literals");
+const $I = $ObservabilityId.create("catalog/Catalog.literals")
 
 /**
  * **Details**
@@ -38,23 +39,23 @@ const $I = $ObservabilityId.create("catalog/Catalog.literals");
  */
 export const TelemetryTier = LiteralKit(["shape-only", "standard", "dev-verbose"]).pipe(
   $I.annoteSchema("TelemetryTier", {
-    description: "Privacy tier of a telemetry record, ordered strictest first.",
+    description: "Privacy tier of a telemetry record, ordered strictest first."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TelemetryTier = typeof TelemetryTier.Type;
+export type TelemetryTier = typeof TelemetryTier.Type
 
 const telemetryTierRank = TelemetryTier.match({
   "shape-only": () => 0,
   standard: () => 1,
-  "dev-verbose": () => 2,
-});
+  "dev-verbose": () => 2
+})
 
-const TelemetryTierOrder: Order.Order<TelemetryTier> = Order.mapInput(Order.Number, telemetryTierRank);
+const TelemetryTierOrder: Order.Order<TelemetryTier> = Order.mapInput(Order.Number, telemetryTierRank)
 
 /**
  * The stricter of two tiers, which is how tier ceilings combine.
@@ -72,9 +73,9 @@ const TelemetryTierOrder: Order.Order<TelemetryTier> = Order.mapInput(Order.Numb
  * @since 0.0.0
  */
 export const stricterTier: {
-  (that: TelemetryTier): (self: TelemetryTier) => TelemetryTier;
-  (self: TelemetryTier, that: TelemetryTier): TelemetryTier;
-} = Order.min(TelemetryTierOrder);
+  (that: TelemetryTier): (self: TelemetryTier) => TelemetryTier
+  (self: TelemetryTier, that: TelemetryTier): TelemetryTier
+} = Order.min(TelemetryTierOrder)
 
 /**
  * Whether `self` is a strictly stricter tier than `that`.
@@ -92,9 +93,9 @@ export const stricterTier: {
  * @since 0.0.0
  */
 export const isStricterTier: {
-  (that: TelemetryTier): (self: TelemetryTier) => boolean;
-  (self: TelemetryTier, that: TelemetryTier): boolean;
-} = Order.isLessThan(TelemetryTierOrder);
+  (that: TelemetryTier): (self: TelemetryTier) => boolean
+  (self: TelemetryTier, that: TelemetryTier): boolean
+} = Order.isLessThan(TelemetryTierOrder)
 
 /**
  * Package family a telemetry owner belongs to.
@@ -117,15 +118,15 @@ export const isStricterTier: {
  */
 export const PackageFamily = LiteralKit(["slice", "foundation", "driver", "tooling", "ecosystem", "app"]).pipe(
   $I.annoteSchema("PackageFamily", {
-    description: "Repository package family, derived from the owning package path.",
+    description: "Repository package family, derived from the owning package path."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PackageFamily = typeof PackageFamily.Type;
+export type PackageFamily = typeof PackageFamily.Type
 
 /**
  * Telemetry signal an instrument or attribute key applies to.
@@ -144,15 +145,15 @@ export type PackageFamily = typeof PackageFamily.Type;
  */
 export const SignalKind = LiteralKit(["span", "metric", "event", "log"]).pipe(
   $I.annoteSchema("SignalKind", {
-    description: "Telemetry signal kind: span, metric, event or log.",
+    description: "Telemetry signal kind: span, metric, event or log."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type SignalKind = typeof SignalKind.Type;
+export type SignalKind = typeof SignalKind.Type
 
 /**
  * **Details**
@@ -173,15 +174,15 @@ export type SignalKind = typeof SignalKind.Type;
  */
 export const CardinalityClass = LiteralKit(["static", "bounded", "unbounded"]).pipe(
   $I.annoteSchema("CardinalityClass", {
-    description: "Cardinality class of an attribute value space; metric labels accept static and bounded only.",
+    description: "Cardinality class of an attribute value space; metric labels accept static and bounded only."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CardinalityClass = typeof CardinalityClass.Type;
+export type CardinalityClass = typeof CardinalityClass.Type
 
 /**
  * **Example** (Read an attribute value type)
@@ -197,15 +198,15 @@ export type CardinalityClass = typeof CardinalityClass.Type;
  */
 export const AttributeValueType = LiteralKit(["string", "boolean", "int", "double", "string-array"]).pipe(
   $I.annoteSchema("AttributeValueType", {
-    description: "OpenTelemetry attribute value type carried by an attribute key.",
+    description: "OpenTelemetry attribute value type carried by an attribute key."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type AttributeValueType = typeof AttributeValueType.Type;
+export type AttributeValueType = typeof AttributeValueType.Type
 
 /**
  * **Example** (Read a metric kind)
@@ -221,15 +222,15 @@ export type AttributeValueType = typeof AttributeValueType.Type;
  */
 export const MetricKind = LiteralKit(["counter", "up-down-counter", "gauge", "histogram", "summary"]).pipe(
   $I.annoteSchema("MetricKind", {
-    description: "Metric instrument kind.",
+    description: "Metric instrument kind."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type MetricKind = typeof MetricKind.Type;
+export type MetricKind = typeof MetricKind.Type
 
 /**
  * **Example** (Read a span kind)
@@ -245,15 +246,15 @@ export type MetricKind = typeof MetricKind.Type;
  */
 export const SpanKind = LiteralKit(["internal", "server", "client", "producer", "consumer"]).pipe(
   $I.annoteSchema("SpanKind", {
-    description: "OpenTelemetry span kind.",
+    description: "OpenTelemetry span kind."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type SpanKind = typeof SpanKind.Type;
+export type SpanKind = typeof SpanKind.Type
 
 /**
  * How an emitter's identity was established.
@@ -276,15 +277,15 @@ export type SpanKind = typeof SpanKind.Type;
  */
 export const IdentitySource = LiteralKit(["vouched", "self-claimed"]).pipe(
   $I.annoteSchema("IdentitySource", {
-    description: "Whether an emitter identity was vouched for by a trusted stamp or self-claimed.",
+    description: "Whether an emitter identity was vouched for by a trusted stamp or self-claimed."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type IdentitySource = typeof IdentitySource.Type;
+export type IdentitySource = typeof IdentitySource.Type
 
 /**
  * Where a span instrument entry came from.
@@ -308,12 +309,12 @@ export type IdentitySource = typeof IdentitySource.Type;
  */
 export const InstrumentOrigin = LiteralKit(["harvested", "declared"]).pipe(
   $I.annoteSchema("InstrumentOrigin", {
-    description: "Whether a span entry was harvested from source literals or declared by hand.",
+    description: "Whether a span entry was harvested from source literals or declared by hand."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type InstrumentOrigin = typeof InstrumentOrigin.Type;
+export type InstrumentOrigin = typeof InstrumentOrigin.Type

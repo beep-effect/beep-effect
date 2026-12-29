@@ -1,28 +1,30 @@
-import { GitHubClient, RecordedCall } from "@beep/github/GitHubClient";
-import { GitHubGraphQLError } from "@beep/github/GraphQL";
-import { Repo } from "@beep/github/Repo";
+import { assert, describe, it } from "@effect/vitest"
+import { assertNone, assertSome } from "@effect/vitest/utils"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as References from "effect/References"
+import * as Str from "effect/String"
+
+import type { GitHubFixtures } from "@beep/github/GitHubClient"
+import { GitHubClient, RecordedCall } from "@beep/github/GitHubClient"
+import { GitHubGraphQLError } from "@beep/github/GraphQL"
+import { Repo } from "@beep/github/Repo"
 import {
-  isOutstanding,
-  outstanding,
   ReviewThread,
   ReviewThreadActor,
   ReviewThreadComment,
   ReviewThreadNode,
   ReviewThreads,
-} from "@beep/github/ReviewThread";
-import { assert, describe, it } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as References from "effect/References";
-import * as Str from "effect/String";
-import { harness, REPO } from "./support/harness.ts";
-import type { GitHubFixtures } from "@beep/github/GitHubClient";
+  isOutstanding,
+  outstanding
+} from "@beep/github/ReviewThread"
+
+import { REPO, harness } from "./support/harness.ts"
 
 const wireComment = (overrides: Record<string, unknown> = {}) => ({
   id: "PRRC_1",
@@ -34,10 +36,10 @@ const wireComment = (overrides: Record<string, unknown> = {}) => ({
   originalLine: 3,
   createdAt: "2026-11-02T00:00:00Z",
   url: "https://github.com/acme/widget/pull/7#discussion_r1001",
-  ...overrides,
-});
+  ...overrides
+})
 
-const closedPage = { hasNextPage: false, endCursor: null };
+const closedPage = { hasNextPage: false, endCursor: null }
 
 const wireThread = (overrides: Record<string, unknown> = {}) => ({
   id: "PRRT_1",
@@ -51,42 +53,42 @@ const wireThread = (overrides: Record<string, unknown> = {}) => ({
   resolvedBy: null,
   comments: { pageInfo: closedPage, nodes: [wireComment()] },
   latest: { nodes: [wireComment()] },
-  ...overrides,
-});
+  ...overrides
+})
 
 const listPage = (
   nodes: ReadonlyArray<unknown>,
   pageInfo: { hasNextPage: boolean; endCursor: string | null } = closedPage,
   author: { login: string } | null = { login: "octocat" }
-) => ({ repository: { pullRequest: { author, reviewThreads: { pageInfo, nodes } } } });
+) => ({ repository: { pullRequest: { author, reviewThreads: { pageInfo, nodes } } } })
 
 const truncatedThread = wireThread({
   id: "PRRT_trunc",
   comments: { pageInfo: { hasNextPage: true, endCursor: "comment-cursor" }, nodes: [wireComment()] },
-  latest: { nodes: [wireComment({ id: "PRRC_newest", databaseId: null, author: null, line: null })] },
-});
+  latest: { nodes: [wireComment({ id: "PRRC_newest", databaseId: null, author: null, line: null })] }
+})
 
 const resolvedThread = wireThread({
   id: "PRRT_resolved",
   isResolved: true,
   resolvedBy: { login: "octocat" },
-  latest: { nodes: [wireComment({ id: "PRRC_bot", author: { __typename: "Bot", login: "greptile-apps" } })] },
-});
+  latest: { nodes: [wireComment({ id: "PRRC_bot", author: { __typename: "Bot", login: "greptile-apps" } })] }
+})
 
-const outdatedThread = wireThread({ id: "PRRT_outdated", isOutdated: true, line: null, startLine: 10 });
+const outdatedThread = wireThread({ id: "PRRT_outdated", isOutdated: true, line: null, startLine: 10 })
 
-let warnings: ReadonlyArray<{ message: unknown; annotations: Record<string, unknown> }> = [];
+let warnings: ReadonlyArray<{ message: unknown; annotations: Record<string, unknown> }> = []
 const warningCollector = Logger.make(({ fiber, logLevel, message }) => {
   if (logLevel === "Warn") {
-    warnings = A.append(warnings, { message, annotations: fiber.getRef(References.CurrentLogAnnotations) });
+    warnings = A.append(warnings, { message, annotations: fiber.getRef(References.CurrentLogAnnotations) })
   }
-});
+})
 
 const fixtureLayer = (fixtures: GitHubFixtures.Encoded) =>
   ReviewThread.layer.pipe(
     Layer.provideMerge(Layer.mergeAll(GitHubClient.layerFixture(fixtures), Repo.layer(REPO))),
     Layer.provideMerge(Logger.layer([warningCollector]))
-  );
+  )
 
 const withFixtures = <A, E>(
   fixtures: GitHubFixtures.Encoded,
@@ -94,13 +96,13 @@ const withFixtures = <A, E>(
 ) =>
   Effect.scopedWith((scope) =>
     Effect.gen(function* () {
-      const context = yield* Layer.buildWithScope(fixtureLayer(fixtures), scope);
-      return yield* Effect.flatMap(ReviewThread, use).pipe(Effect.provideContext(context));
+      const context = yield* Layer.buildWithScope(fixtureLayer(fixtures), scope)
+      return yield* Effect.flatMap(ReviewThread, use).pipe(Effect.provideContext(context))
     })
-  );
+  )
 
 const messageText = (message: unknown): string =>
-  A.isArray(message) ? A.join(A.filter(message, P.isString), " ") : P.isString(message) ? message : "";
+  A.isArray(message) ? A.join(A.filter(message, P.isString), " ") : P.isString(message) ? message : ""
 
 const newestComment = (author: O.Option<ReviewThreadActor>): O.Option<ReviewThreadComment> =>
   ReviewThreadComment.makeOption({
@@ -112,19 +114,19 @@ const newestComment = (author: O.Option<ReviewThreadActor>): O.Option<ReviewThre
     line: O.none(),
     originalLine: O.none(),
     createdAt: "2026-11-02T00:00:00Z",
-    url: "https://example.test",
-  });
+    url: "https://example.test"
+  })
 
-const lastWordFrom = (login: string) => newestComment(ReviewThreadActor.makeOption({ login, isBot: false }));
-const lastWordFromBot = (login: string) => newestComment(ReviewThreadActor.makeOption({ login, isBot: true }));
-const lastWordAnonymous = newestComment(O.none());
+const lastWordFrom = (login: string) => newestComment(ReviewThreadActor.makeOption({ login, isBot: false }))
+const lastWordFromBot = (login: string) => newestComment(ReviewThreadActor.makeOption({ login, isBot: true }))
+const lastWordAnonymous = newestComment(O.none())
 
 const node = (
   overrides: Partial<{
-    isResolved: boolean;
-    isOutdated: boolean;
-    resolvedBy: O.Option<string>;
-    newestComment: O.Option<ReviewThreadComment>;
+    isResolved: boolean
+    isOutdated: boolean
+    resolvedBy: O.Option<string>
+    newestComment: O.Option<ReviewThreadComment>
   }> = {}
 ): ReviewThreadNode =>
   ReviewThreadNode.make({
@@ -140,8 +142,8 @@ const node = (
     comments: [],
     commentsTruncated: false,
     newestComment: O.none(),
-    ...overrides,
-  });
+    ...overrides
+  })
 
 describe("ReviewThread.list pagination", () => {
   it.effect("walks every page and threads the end cursor into the next request", () =>
@@ -153,69 +155,69 @@ describe("ReviewThread.list pagination", () => {
             body: {
               data: listPage([wireThread({ id: "PRRT_1" }), wireThread({ id: "PRRT_2" })], {
                 hasNextPage: true,
-                endCursor: "cursor-1",
-              }),
-            },
+                endCursor: "cursor-1"
+              })
+            }
           },
-          { status: 200, body: { data: listPage([wireThread({ id: "PRRT_3" })]) } },
-        ]);
-        const context = yield* Layer.buildWithScope(ReviewThread.layer.pipe(Layer.provideMerge(base)), scope);
+          { status: 200, body: { data: listPage([wireThread({ id: "PRRT_3" })]) } }
+        ])
+        const context = yield* Layer.buildWithScope(ReviewThread.layer.pipe(Layer.provideMerge(base)), scope)
         const read = yield* Effect.flatMap(ReviewThread, (threads) => threads.list(7)).pipe(
           Effect.provideContext(context)
-        );
+        )
         assert.deepStrictEqual(
           A.map(read.threads, (thread) => thread.id),
           ["PRRT_1", "PRRT_2", "PRRT_3"]
-        );
-        assertSome(read.pullRequestAuthor, "octocat");
-        assert.strictEqual(script.count(), 2);
-        assert.strictEqual(script.calls[0]?.path, "/graphql");
-        assert.isFalse(Str.includes('"after"')(script.calls[0]?.body ?? ""));
-        assert.isTrue(Str.includes('"after":"cursor-1"')(script.calls[1]?.body ?? ""));
-        assert.isTrue(Str.includes('"number":7')(script.calls[1]?.body ?? ""));
+        )
+        assertSome(read.pullRequestAuthor, "octocat")
+        assert.strictEqual(script.count(), 2)
+        assert.strictEqual(script.calls[0]?.path, "/graphql")
+        assert.isFalse(Str.includes('"after"')(script.calls[0]?.body ?? ""))
+        assert.isTrue(Str.includes('"after":"cursor-1"')(script.calls[1]?.body ?? ""))
+        assert.isTrue(Str.includes('"number":7')(script.calls[1]?.body ?? ""))
       })
     )
-  );
+  )
 
   it.effect.each([null, ""])("fails typed when GitHub reports a next page without a cursor (%j)", (endCursor) =>
     Effect.scopedWith((scope) =>
       Effect.gen(function* () {
         const { script, base } = harness([
-          { status: 200, body: { data: listPage([wireThread()], { hasNextPage: true, endCursor }) } },
-        ]);
-        const context = yield* Layer.buildWithScope(ReviewThread.layer.pipe(Layer.provideMerge(base)), scope);
+          { status: 200, body: { data: listPage([wireThread()], { hasNextPage: true, endCursor }) } }
+        ])
+        const context = yield* Layer.buildWithScope(ReviewThread.layer.pipe(Layer.provideMerge(base)), scope)
         const error = yield* Effect.flatMap(ReviewThread, (threads) => threads.list(7)).pipe(
           Effect.provideContext(context),
           Effect.flip
-        );
-        assert.instanceOf(error, GitHubGraphQLError);
-        assert.strictEqual(error.kind, "decode");
-        assert.strictEqual(error.operation, "pullRequestReviewThreads");
-        assert.strictEqual(error.reason, "another page was reported without an end cursor");
-        assert.strictEqual(script.count(), 1);
+        )
+        assert.instanceOf(error, GitHubGraphQLError)
+        assert.strictEqual(error.kind, "decode")
+        assert.strictEqual(error.operation, "pullRequestReviewThreads")
+        assert.strictEqual(error.reason, "another page was reported without an end cursor")
+        assert.strictEqual(script.count(), 1)
       })
     )
-  );
+  )
 
   it.effect("refuses a page that names the cursor it was read from", () =>
     Effect.scopedWith((scope) =>
       Effect.gen(function* () {
-        const looping = { hasNextPage: true, endCursor: "cursor-1" };
+        const looping = { hasNextPage: true, endCursor: "cursor-1" }
         const { script, base } = harness([
           { status: 200, body: { data: listPage([wireThread({ id: "PRRT_1" })], looping) } },
-          { status: 200, body: { data: listPage([wireThread({ id: "PRRT_1" })], looping) } },
-        ]);
-        const context = yield* Layer.buildWithScope(ReviewThread.layer.pipe(Layer.provideMerge(base)), scope);
+          { status: 200, body: { data: listPage([wireThread({ id: "PRRT_1" })], looping) } }
+        ])
+        const context = yield* Layer.buildWithScope(ReviewThread.layer.pipe(Layer.provideMerge(base)), scope)
         const error = yield* Effect.flatMap(ReviewThread, (threads) => threads.list(7)).pipe(
           Effect.provideContext(context),
           Effect.flip
-        );
-        assert.strictEqual(error.kind, "decode");
-        assert.strictEqual(error.reason, "the same end cursor was reported twice");
-        assert.strictEqual(script.count(), 2);
+        )
+        assert.strictEqual(error.kind, "decode")
+        assert.strictEqual(error.reason, "the same end cursor was reported twice")
+        assert.strictEqual(script.count(), 2)
       })
     )
-  );
+  )
 
   it.effect("carries GitHub's GraphQL error list as a typed failure", () =>
     Effect.scopedWith((scope) =>
@@ -225,246 +227,246 @@ describe("ReviewThread.list pagination", () => {
             status: 200,
             body: {
               data: null,
-              errors: [{ message: "Could not resolve to a PullRequest with the number of 7.", type: "NOT_FOUND" }],
-            },
-          },
-        ]);
-        const context = yield* Layer.buildWithScope(ReviewThread.layer.pipe(Layer.provideMerge(base)), scope);
+              errors: [{ message: "Could not resolve to a PullRequest with the number of 7.", type: "NOT_FOUND" }]
+            }
+          }
+        ])
+        const context = yield* Layer.buildWithScope(ReviewThread.layer.pipe(Layer.provideMerge(base)), scope)
         const error = yield* Effect.flatMap(ReviewThread, (threads) => threads.list(7)).pipe(
           Effect.provideContext(context),
           Effect.flip
-        );
-        assert.strictEqual(error._tag, "GitHubGraphQLError");
-        assert.strictEqual(error.kind, "notFound");
-        assert.strictEqual(error.operation, "pullRequestReviewThreads");
-        assert.lengthOf(error.errors, 1);
+        )
+        assert.strictEqual(error._tag, "GitHubGraphQLError")
+        assert.strictEqual(error.kind, "notFound")
+        assert.strictEqual(error.operation, "pullRequestReviewThreads")
+        assert.lengthOf(error.errors, 1)
       })
     )
-  );
-});
+  )
+})
 
-const at = <X>(items: ReadonlyArray<X>, index: number): X => O.getOrThrow(A.get(items, index));
+const at = <X>(items: ReadonlyArray<X>, index: number): X => O.getOrThrow(A.get(items, index))
 
 describe("ReviewThread.list projection", () => {
   it.effect("projects threads, flags truncated comment connections and warns once per page", () =>
     Effect.gen(function* () {
-      const requested: Array<RecordedCall> = [];
-      warnings = [];
+      const requested: Array<RecordedCall> = []
+      warnings = []
       const read = yield* withFixtures(
         {
           graphql: { pullRequestReviewThreads: listPage([truncatedThread, resolvedThread, outdatedThread]) },
-          requested,
+          requested
         },
         (threads) => threads.list(7)
-      );
+      )
 
-      assert.lengthOf(read.threads, 3);
-      assertSome(read.pullRequestAuthor, "octocat");
+      assert.lengthOf(read.threads, 3)
+      assertSome(read.pullRequestAuthor, "octocat")
 
-      const truncated = at(read.threads, 0);
-      const resolved = at(read.threads, 1);
-      const outdated = at(read.threads, 2);
-      assert.strictEqual(truncated.id, "PRRT_trunc");
-      assert.isTrue(truncated.commentsTruncated);
-      assert.lengthOf(truncated.comments, 1);
-      const first = at(truncated.comments, 0);
-      assertSome(first.databaseId, 1001);
-      assertSome(first.author, ReviewThreadActor.make({ login: "reviewer", isBot: false }));
-      const newest = O.getOrThrow(truncated.newestComment);
-      assert.strictEqual(newest.id, "PRRC_newest");
-      assertNone(newest.author);
-      assertNone(newest.databaseId);
-      assertNone(newest.line);
-      assert.strictEqual(newest.url, "https://github.com/acme/widget/pull/7#discussion_r1001");
+      const truncated = at(read.threads, 0)
+      const resolved = at(read.threads, 1)
+      const outdated = at(read.threads, 2)
+      assert.strictEqual(truncated.id, "PRRT_trunc")
+      assert.isTrue(truncated.commentsTruncated)
+      assert.lengthOf(truncated.comments, 1)
+      const first = at(truncated.comments, 0)
+      assertSome(first.databaseId, 1001)
+      assertSome(first.author, ReviewThreadActor.make({ login: "reviewer", isBot: false }))
+      const newest = O.getOrThrow(truncated.newestComment)
+      assert.strictEqual(newest.id, "PRRC_newest")
+      assertNone(newest.author)
+      assertNone(newest.databaseId)
+      assertNone(newest.line)
+      assert.strictEqual(newest.url, "https://github.com/acme/widget/pull/7#discussion_r1001")
 
-      assert.isTrue(resolved.isResolved);
-      assert.isFalse(resolved.commentsTruncated);
-      assertSome(resolved.resolvedBy, "octocat");
+      assert.isTrue(resolved.isResolved)
+      assert.isFalse(resolved.commentsTruncated)
+      assertSome(resolved.resolvedBy, "octocat")
       assertSome(
         O.flatMap(resolved.newestComment, (c) => c.author),
         ReviewThreadActor.make({ login: "greptile-apps", isBot: true })
-      );
+      )
 
-      assert.isTrue(outdated.isOutdated);
-      assertNone(outdated.line);
-      assertSome(outdated.startLine, 10);
-      assert.strictEqual(outdated.diffSide, "RIGHT");
+      assert.isTrue(outdated.isOutdated)
+      assertNone(outdated.line)
+      assertSome(outdated.startLine, 10)
+      assert.strictEqual(outdated.diffSide, "RIGHT")
 
       assert.deepStrictEqual(requested, [
         RecordedCall.make({
           kind: "graphql",
           route: "pullRequestReviewThreads",
-          params: { owner: "acme", name: "widget", number: 7 },
-        }),
-      ]);
+          params: { owner: "acme", name: "widget", number: 7 }
+        })
+      ])
 
-      assert.lengthOf(warnings, 1);
-      const warning = at(warnings, 0);
-      const text = messageText(warning.message);
-      assert.isTrue(Str.includes("PRRT_trunc")(text));
-      assert.isTrue(Str.includes("more than 100 comments")(text));
-      assert.isFalse(Str.includes("PRRT_resolved")(text));
-      assert.deepStrictEqual(warning.annotations.truncatedThreadIds, ["PRRT_trunc"]);
+      assert.lengthOf(warnings, 1)
+      const warning = at(warnings, 0)
+      const text = messageText(warning.message)
+      assert.isTrue(Str.includes("PRRT_trunc")(text))
+      assert.isTrue(Str.includes("more than 100 comments")(text))
+      assert.isFalse(Str.includes("PRRT_resolved")(text))
+      assert.deepStrictEqual(warning.annotations.truncatedThreadIds, ["PRRT_trunc"])
     })
-  );
+  )
 
   it.effect("logs nothing when no thread is truncated", () =>
     Effect.gen(function* () {
-      warnings = [];
+      warnings = []
       const read = yield* withFixtures(
         { graphql: { pullRequestReviewThreads: listPage([wireThread()], closedPage, null) } },
         (threads) => threads.list(7)
-      );
-      assertNone(read.pullRequestAuthor);
-      assert.lengthOf(warnings, 0);
+      )
+      assertNone(read.pullRequestAuthor)
+      assert.lengthOf(warnings, 0)
     })
-  );
-});
+  )
+})
 
 describe("ReviewThread.listByNodeId", () => {
   it.effect("reads threads from a pull request node without a Repo", () =>
     Effect.gen(function* () {
-      const requested: Array<RecordedCall> = [];
+      const requested: Array<RecordedCall> = []
       const fixtures: GitHubFixtures.Encoded = {
         graphql: {
           pullRequestReviewThreadsByNodeId: {
             node: {
               __typename: "PullRequest",
               author: { login: "octocat" },
-              reviewThreads: { pageInfo: closedPage, nodes: [wireThread()] },
-            },
-          },
+              reviewThreads: { pageInfo: closedPage, nodes: [wireThread()] }
+            }
+          }
         },
-        requested,
-      };
+        requested
+      }
       const read = yield* Effect.scopedWith((scope) =>
         Effect.gen(function* () {
-          const layer = ReviewThread.layer.pipe(Layer.provide(GitHubClient.layerFixture(fixtures)));
-          const context = yield* Layer.buildWithScope(layer, scope);
+          const layer = ReviewThread.layer.pipe(Layer.provide(GitHubClient.layerFixture(fixtures)))
+          const context = yield* Layer.buildWithScope(layer, scope)
           return yield* Effect.flatMap(ReviewThread, (threads) => threads.listByNodeId("PR_kwDO")).pipe(
             Effect.provideContext(context)
-          );
+          )
         })
-      );
-      assert.lengthOf(read.threads, 1);
-      assertSome(read.pullRequestAuthor, "octocat");
-      assert.deepStrictEqual(requested[0]?.params, { id: "PR_kwDO" });
+      )
+      assert.lengthOf(read.threads, 1)
+      assertSome(read.pullRequestAuthor, "octocat")
+      assert.deepStrictEqual(requested[0]?.params, { id: "PR_kwDO" })
     })
-  );
+  )
 
   for (const [label, node] of [
     ["a missing node", null],
-    ["a node of another kind", { __typename: "Issue" }],
+    ["a node of another kind", { __typename: "Issue" }]
   ] as const) {
     it.effect(`fails as notFound for ${label}`, () =>
       Effect.gen(function* () {
         const error = yield* withFixtures({ graphql: { pullRequestReviewThreadsByNodeId: { node } } }, (threads) =>
           threads.listByNodeId("I_kwDO")
-        ).pipe(Effect.flip);
-        assert.strictEqual(error.kind, "notFound");
-        assert.strictEqual(error.operation, "pullRequestReviewThreadsByNodeId");
-        assert.isTrue(Str.includes("I_kwDO")(error.reason));
+        ).pipe(Effect.flip)
+        assert.strictEqual(error.kind, "notFound")
+        assert.strictEqual(error.operation, "pullRequestReviewThreadsByNodeId")
+        assert.isTrue(Str.includes("I_kwDO")(error.reason))
       })
-    );
+    )
   }
-});
+})
 
 describe("ReviewThread mutations", () => {
   it.effect("reply returns the new comment and sends the thread id and body", () =>
     Effect.gen(function* () {
-      const requested: Array<RecordedCall> = [];
+      const requested: Array<RecordedCall> = []
       const created = yield* withFixtures(
         {
           graphql: {
             addPullRequestReviewThreadReply: {
-              addPullRequestReviewThreadReply: { comment: wireComment({ id: "PRRC_new", databaseId: 2002 }) },
-            },
+              addPullRequestReviewThreadReply: { comment: wireComment({ id: "PRRC_new", databaseId: 2002 }) }
+            }
           },
-          requested,
+          requested
         },
         (threads) => threads.reply("PRRT_1", "Fixed in abc123.")
-      );
-      assert.strictEqual(created.id, "PRRC_new");
-      assertSome(created.databaseId, 2002);
-      assert.deepStrictEqual(requested[0]?.params, { threadId: "PRRT_1", body: "Fixed in abc123." });
+      )
+      assert.strictEqual(created.id, "PRRC_new")
+      assertSome(created.databaseId, 2002)
+      assert.deepStrictEqual(requested[0]?.params, { threadId: "PRRT_1", body: "Fixed in abc123." })
     })
-  );
+  )
 
   it.effect("reply refuses a blank body before any request", () =>
     Effect.gen(function* () {
-      const requested: Array<RecordedCall> = [];
+      const requested: Array<RecordedCall> = []
       const error = yield* withFixtures({ graphql: {}, requested }, (threads) =>
         threads.reply("  \n\t")("PRRT_1")
-      ).pipe(Effect.flip);
-      assert.strictEqual(error.kind, "rejected");
-      assert.strictEqual(error.operation, "addPullRequestReviewThreadReply");
-      assert.strictEqual(error.reason, "reply body is blank");
-      assert.lengthOf(requested, 0);
+      ).pipe(Effect.flip)
+      assert.strictEqual(error.kind, "rejected")
+      assert.strictEqual(error.operation, "addPullRequestReviewThreadReply")
+      assert.strictEqual(error.reason, "reply body is blank")
+      assert.lengthOf(requested, 0)
     })
-  );
+  )
 
   it.effect("reply fails as decode when GitHub returns no comment", () =>
     Effect.gen(function* () {
       const error = yield* withFixtures(
         { graphql: { addPullRequestReviewThreadReply: { addPullRequestReviewThreadReply: { comment: null } } } },
         (threads) => threads.reply("PRRT_1", "ok")
-      ).pipe(Effect.flip);
-      assert.strictEqual(error.kind, "decode");
-      assert.strictEqual(error.reason, "GitHub returned no comment for the reply");
+      ).pipe(Effect.flip)
+      assert.strictEqual(error.kind, "decode")
+      assert.strictEqual(error.reason, "GitHub returned no comment for the reply")
     })
-  );
+  )
 
   it.effect("resolve and unresolve answer with the thread's new resolution", () =>
     Effect.gen(function* () {
-      const requested: Array<RecordedCall> = [];
+      const requested: Array<RecordedCall> = []
       const [resolved, unresolved] = yield* withFixtures(
         {
           graphql: {
             resolveReviewThread: { result: { thread: { id: "PRRT_1", isResolved: true } } },
-            unresolveReviewThread: { result: { thread: { id: "PRRT_1", isResolved: false } } },
+            unresolveReviewThread: { result: { thread: { id: "PRRT_1", isResolved: false } } }
           },
-          requested,
+          requested
         },
         (threads) => Effect.all([threads.resolve("PRRT_1"), threads.unresolve("PRRT_1")], { concurrency: 1 })
-      );
-      assert.isTrue(resolved);
-      assert.isFalse(unresolved);
+      )
+      assert.isTrue(resolved)
+      assert.isFalse(unresolved)
       assert.deepStrictEqual(
         A.map(requested, (call) => call.route),
         ["resolveReviewThread", "unresolveReviewThread"]
-      );
-      assert.deepStrictEqual(requested[0]?.params, { threadId: "PRRT_1" });
+      )
+      assert.deepStrictEqual(requested[0]?.params, { threadId: "PRRT_1" })
     })
-  );
+  )
 
   it.effect("resolve fails as decode when GitHub returns no thread", () =>
     Effect.gen(function* () {
       const error = yield* withFixtures({ graphql: { resolveReviewThread: { result: { thread: null } } } }, (threads) =>
         threads.resolve("PRRT_1")
-      ).pipe(Effect.flip);
-      assert.strictEqual(error.kind, "decode");
-      assert.strictEqual(error.operation, "resolveReviewThread");
+      ).pipe(Effect.flip)
+      assert.strictEqual(error.kind, "decode")
+      assert.strictEqual(error.operation, "resolveReviewThread")
     })
-  );
+  )
 
   it.effect("a malformed recorded payload is a decode failure, never a defect", () =>
     Effect.gen(function* () {
       const exit = yield* withFixtures({ graphql: { pullRequestReviewThreads: { repository: null } } }, (threads) =>
         threads.list(7)
-      ).pipe(Effect.exit);
-      assert.isTrue(Exit.hasFails(exit));
-      assert.isFalse(Exit.hasDies(exit));
+      ).pipe(Effect.exit)
+      assert.isTrue(Exit.hasFails(exit))
+      assert.isFalse(Exit.hasDies(exit))
     })
-  );
-});
+  )
+})
 
 describe("ReviewThread.outstanding", () => {
-  const author = O.some("octocat");
+  const author = O.some("octocat")
 
   it("counts an unresolved thread, outdated or not", () => {
-    assert.isTrue(isOutstanding(node(), author));
-    assert.isTrue(isOutstanding(node({ isOutdated: true }), O.none()));
-  });
+    assert.isTrue(isOutstanding(node(), author))
+    assert.isTrue(isOutstanding(node({ isOutdated: true }), O.none()))
+  })
 
   it("a thread resolved by a reviewer owes nothing", () => {
     assert.isFalse(
@@ -472,14 +474,14 @@ describe("ReviewThread.outstanding", () => {
         node({ isResolved: true, resolvedBy: O.some("reviewer"), newestComment: lastWordFrom("reviewer") }),
         author
       )
-    );
-  });
+    )
+  })
 
   it("a thread the author resolved with a later human comment by someone else is outstanding", () => {
     assert.isTrue(
       isOutstanding(author)(node({ isResolved: true, resolvedBy: author, newestComment: lastWordFrom("reviewer") }))
-    );
-  });
+    )
+  })
 
   it("a bot acknowledgement after the author resolved is not outstanding", () => {
     assert.isFalse(
@@ -487,16 +489,16 @@ describe("ReviewThread.outstanding", () => {
         node({ isResolved: true, resolvedBy: author, newestComment: lastWordFromBot("greptile-apps") }),
         author
       )
-    );
-  });
+    )
+  })
 
   it("the author's own last word, a deleted author or an unknown pull request author owe nothing", () => {
-    const authorResolved = { isResolved: true, resolvedBy: author };
-    assert.isFalse(isOutstanding(node({ ...authorResolved, newestComment: lastWordFrom("octocat") }), author));
-    assert.isFalse(isOutstanding(node({ ...authorResolved, newestComment: lastWordAnonymous }), author));
-    assert.isFalse(isOutstanding(node({ ...authorResolved, newestComment: O.none() }), author));
-    assert.isFalse(isOutstanding(node({ ...authorResolved, newestComment: lastWordFrom("reviewer") }), O.none()));
-  });
+    const authorResolved = { isResolved: true, resolvedBy: author }
+    assert.isFalse(isOutstanding(node({ ...authorResolved, newestComment: lastWordFrom("octocat") }), author))
+    assert.isFalse(isOutstanding(node({ ...authorResolved, newestComment: lastWordAnonymous }), author))
+    assert.isFalse(isOutstanding(node({ ...authorResolved, newestComment: O.none() }), author))
+    assert.isFalse(isOutstanding(node({ ...authorResolved, newestComment: lastWordFrom("reviewer") }), O.none()))
+  })
 
   it("outstanding tallies the threads that block a merge", () => {
     const read = ReviewThreads.make({
@@ -505,31 +507,31 @@ describe("ReviewThread.outstanding", () => {
         node(),
         node({ isResolved: true, resolvedBy: author, newestComment: lastWordFrom("reviewer") }),
         node({ isResolved: true, resolvedBy: author, newestComment: lastWordFromBot("greptile-apps") }),
-        node({ isResolved: true, resolvedBy: O.some("reviewer") }),
-      ],
-    });
-    assert.strictEqual(outstanding(read), 2);
-    assert.strictEqual(outstanding(ReviewThreads.make({ pullRequestAuthor: O.none(), threads: [] })), 0);
-  });
-});
+        node({ isResolved: true, resolvedBy: O.some("reviewer") })
+      ]
+    })
+    assert.strictEqual(outstanding(read), 2)
+    assert.strictEqual(outstanding(ReviewThreads.make({ pullRequestAuthor: O.none(), threads: [] })), 0)
+  })
+})
 
 describe("ReviewThread test doubles", () => {
   it.layer(ReviewThread.layerTest({ resolve: () => Effect.succeed(true) }), { timeout: "30 seconds" })((it) => {
     it.effect("unstubbed members name themselves and overrides are retained", () =>
       Effect.gen(function* () {
-        const service = yield* ReviewThread;
-        const resolved1 = yield* service.resolve("PRRT_1");
-        assert.isTrue(resolved1);
+        const service = yield* ReviewThread
+        const resolved1 = yield* service.resolve("PRRT_1")
+        assert.isTrue(resolved1)
         for (const [name, call] of [
           ["list", () => service.list(7)],
           ["listByNodeId", () => service.listByNodeId("PR_1")],
           ["reply", () => service.reply("PRRT_1", "x")],
-          ["unresolve", () => service.unresolve("PRRT_1")],
+          ["unresolve", () => service.unresolve("PRRT_1")]
         ] as const) {
-          assert.throws(call, `ReviewThread.makeTest: ${name}() was called but not stubbed`);
+          assert.throws(call, `ReviewThread.makeTest: ${name}() was called but not stubbed`)
         }
-        assert.throws(() => ReviewThread.makeTest().resolve("PRRT_1"), "ReviewThread.makeTest: resolve()");
+        assert.throws(() => ReviewThread.makeTest().resolve("PRRT_1"), "ReviewThread.makeTest: resolve()")
       })
-    );
-  });
-});
+    )
+  })
+})

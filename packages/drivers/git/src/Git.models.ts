@@ -1,3 +1,10 @@
+import * as A from "effect/Array"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * Parsed Git repository models and their pure presentation helpers.
  *
@@ -9,16 +16,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import { $GitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $GitId.create("Git");
+const $I = $GitId.create("Git")
 
 /**
  * **Example** (Represent a tracked blob)
@@ -47,9 +48,9 @@ export class LsTreeEntry extends S.Opaque<LsTreeEntry, { readonly brand: unique 
     /** The entry's path, relative to the tree root. May contain spaces or newlines. */
     path: S.String.pipe(
       $I.annoteKey("LsTreeEntry.path", {
-        description: "The entry's path, relative to the tree root. May contain spaces or newlines.",
+        description: "The entry's path, relative to the tree root. May contain spaces or newlines."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("LsTreeEntry", { description: "One entry of a `git ls-tree` listing." }))
 ) {}
 
@@ -62,8 +63,8 @@ const NameStatusCode = LiteralKit([
   "typeChanged",
   "unmerged",
   "unknown",
-  "broken",
-]).pipe($I.annoteSchema("NameStatusCode", { description: "The decoded change kinds in a name-status listing." }));
+  "broken"
+]).pipe($I.annoteSchema("NameStatusCode", { description: "The decoded change kinds in a name-status listing." }))
 
 /**
  * **Gotchas**
@@ -101,7 +102,7 @@ export class NameStatusEntry extends S.Opaque<NameStatusEntry, { readonly brand:
     status: NameStatusCode.pipe(
       $I.annoteKey("NameStatusEntry.status", {
         description:
-          'The change kind, decoded from git\'s one-letter status code. `T` decodes to `"typeChanged"` and `B` to `"broken"` — this package\'s spelling, not porcelain\'s `"typechange"`.',
+          'The change kind, decoded from git\'s one-letter status code. `T` decodes to `"typeChanged"` and `B` to `"broken"` — this package\'s spelling, not porcelain\'s `"typechange"`.'
       })
     ),
     /** The entry's path — for a rename or copy, the NEW path. */
@@ -111,15 +112,15 @@ export class NameStatusEntry extends S.Opaque<NameStatusEntry, { readonly brand:
     /** The pre-rename/pre-copy path; present only for renamed/copied entries. */
     oldPath: S.optionalKey(S.String).pipe(
       $I.annoteKey("NameStatusEntry.oldPath", {
-        description: "The pre-rename/pre-copy path; present only for renamed/copied entries.",
+        description: "The pre-rename/pre-copy path; present only for renamed/copied entries."
       })
     ),
     /** git's similarity percent for the pair (`R100` → 100); present only for renamed/copied entries. */
     score: S.optionalKey(S.Natural).pipe(
       $I.annoteKey("NameStatusEntry.score", {
-        description: "git's similarity percent for the pair (`R100` → 100); present only for renamed/copied entries.",
+        description: "git's similarity percent for the pair (`R100` → 100); present only for renamed/copied entries."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("NameStatusEntry", { description: "One entry of a `git diff --name-status` listing." }))
 ) {}
 
@@ -146,19 +147,19 @@ export class CommitInfo extends S.Opaque<CommitInfo, { readonly brand: unique sy
     signatureStatus: S.Literals(["G", "B", "U", "X", "Y", "R", "E", "N"]).pipe(
       $I.annoteKey("CommitInfo.signatureStatus", {
         description:
-          "git's `%G?` signature verdict: Good, Bad, Unknown validity, eXpired, expired-key (Y), Revoked, cannot-check (E), None.",
+          "git's `%G?` signature verdict: Good, Bad, Unknown validity, eXpired, expired-key (Y), Revoked, cannot-check (E), None."
       })
     ),
     /** The raw commit message (`%B`), untrimmed — includes git's trailing format newline. */
     message: S.String.pipe(
       $I.annoteKey("CommitInfo.message", {
-        description: "The raw commit message (`%B`), untrimmed — includes git's trailing format newline.",
+        description: "The raw commit message (`%B`), untrimmed — includes git's trailing format newline."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CommitInfo", {
       description:
-        "The metadata of a single commit, read via `git log -1` with NUL-separated `%H` / `%G?` / `%B` placeholders.",
+        "The metadata of a single commit, read via `git log -1` with NUL-separated `%H` / `%G?` / `%B` placeholders."
     })
   )
 ) {}
@@ -235,13 +236,13 @@ export class CommitLogEntry extends S.Opaque<CommitLogEntry, { readonly brand: u
     /** When the change was authored (`%aI`), as a UTC instant. */
     authoredAt: S.DateTimeUtcFromString.pipe(
       $I.annoteKey("CommitLogEntry.authoredAt", {
-        description: "When the change was authored (`%aI`), as a UTC instant.",
+        description: "When the change was authored (`%aI`), as a UTC instant."
       })
     ),
     /** When the commit object was written (`%cI`), as a UTC instant. */
     committedAt: S.DateTimeUtcFromString.pipe(
       $I.annoteKey("CommitLogEntry.committedAt", {
-        description: "When the commit object was written (`%cI`), as a UTC instant.",
+        description: "When the commit object was written (`%cI`), as a UTC instant."
       })
     ),
     /** The author's name (`%an`). */
@@ -253,13 +254,13 @@ export class CommitLogEntry extends S.Opaque<CommitLogEntry, { readonly brand: u
     /** The commit subject (`%s`): the message's first paragraph folded onto one line. */
     subject: S.String.pipe(
       $I.annoteKey("CommitLogEntry.subject", {
-        description: "The commit subject (`%s`): the message's first paragraph folded onto one line.",
+        description: "The commit subject (`%s`): the message's first paragraph folded onto one line."
       })
     ),
     /** The paths this commit touched, root-relative and raw; empty when it touched none. */
     paths: S.Array(S.String).pipe(
       $I.annoteKey("CommitLogEntry.paths", {
-        description: "The paths this commit touched, root-relative and raw; empty when it touched none.",
+        description: "The paths this commit touched, root-relative and raw; empty when it touched none."
       })
     ),
     /** The `--name-status` record of every touched path; present only when the listing was read with `nameStatus: true`. */
@@ -268,7 +269,7 @@ export class CommitLogEntry extends S.Opaque<CommitLogEntry, { readonly brand: u
       S.optionalKey,
       $I.annoteKey("CommitLogEntry.changes", {
         description:
-          "The `--name-status` record of every touched path; present only when the listing was read with `nameStatus: true`.",
+          "The `--name-status` record of every touched path; present only when the listing was read with `nameStatus: true`."
       })
     ),
     /** The raw message body (`%b`), untrimmed; present only when the listing was read with `includeBody: true`. */
@@ -276,19 +277,19 @@ export class CommitLogEntry extends S.Opaque<CommitLogEntry, { readonly brand: u
       S.optionalKey,
       $I.annoteKey("CommitLogEntry.body", {
         description:
-          "The raw message body (`%b`), untrimmed; present only when the listing was read with `includeBody: true`.",
+          "The raw message body (`%b`), untrimmed; present only when the listing was read with `includeBody: true`."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CommitLogEntry", {
-      description: "One commit of a `git log` listing, with the paths that commit touched.",
+      description: "One commit of a `git log` listing, with the paths that commit touched."
     })
   )
 ) {}
 
 const porcelainCode = LiteralKit([" ", "M", "T", "A", "D", "R", "C", "U", "?", "!"]).pipe(
   $I.annoteSchema("PorcelainCode", { description: "One porcelain v1 status axis code." })
-);
+)
 
 /**
  * **Details**
@@ -316,12 +317,12 @@ export class StatusRenderOptions extends S.Opaque<StatusRenderOptions, { readonl
     renames: S.optionalKey(S.Literals(["new", "arrow"])).pipe(
       $I.annoteKey("StatusRenderOptions.renames", {
         description:
-          '`"new"` (the default) renders only the NEW path — the entry\'s current path, the one that exists on disk. `"arrow"` renders git\'s own non-`-z` porcelain form, `<origPath> -> <path>`. Non-rename entries are unaffected either way.',
+          '`"new"` (the default) renders only the NEW path — the entry\'s current path, the one that exists on disk. `"arrow"` renders git\'s own non-`-z` porcelain form, `<origPath> -> <path>`. Non-rename entries are unaffected either way.'
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("StatusRenderOptions", {
-      description: "How a rename/copy status entry's path field renders.",
+      description: "How a rename/copy status entry's path field renders."
     })
   )
 ) {}
@@ -346,7 +347,7 @@ export declare namespace StatusRenderOptions {
    *
    * @since 0.0.0
    */
-  export type Encoded = typeof StatusRenderOptions.Encoded;
+  export type Encoded = typeof StatusRenderOptions.Encoded
 }
 
 /**
@@ -380,7 +381,7 @@ export class StatusEntry extends S.Class<StatusEntry, { readonly brand: unique s
     /** The original path; present only on rename/copy entries. */
     origPath: S.optionalKey(S.String).pipe(
       $I.annoteKey("StatusEntry.origPath", { description: "The original path; present only on rename/copy entries." })
-    ),
+    )
   },
   $I.annote("StatusEntry", { description: "One entry of a `git status --porcelain -z` listing." })
 ) {
@@ -418,8 +419,8 @@ export class StatusEntry extends S.Class<StatusEntry, { readonly brand: unique s
    */
   toLine(options?: StatusRenderOptions.Encoded): string {
     const rendered =
-      options?.renames === "arrow" && this.origPath !== undefined ? `${this.origPath} -> ${this.path}` : this.path;
-    return `${this.x}${this.y} ${rendered}`;
+      options?.renames === "arrow" && this.origPath !== undefined ? `${this.origPath} -> ${this.path}` : this.path
+    return `${this.x}${this.y} ${rendered}`
   }
 
   /**
@@ -447,8 +448,8 @@ export class StatusEntry extends S.Class<StatusEntry, { readonly brand: unique s
    * @since 0.0.0
    */
   static readonly format: {
-    (entries: ReadonlyArray<StatusEntry>, options?: StatusRenderOptions.Encoded): string;
-    (options?: StatusRenderOptions.Encoded): (entries: ReadonlyArray<StatusEntry>) => string;
+    (entries: ReadonlyArray<StatusEntry>, options?: StatusRenderOptions.Encoded): string
+    (options?: StatusRenderOptions.Encoded): (entries: ReadonlyArray<StatusEntry>) => string
   } = dual(
     (args) => A.isArray(args[0]),
     (entries: ReadonlyArray<StatusEntry>, options?: StatusRenderOptions.Encoded): string =>
@@ -457,7 +458,7 @@ export class StatusEntry extends S.Class<StatusEntry, { readonly brand: unique s
         A.map((entry) => entry.toLine(options)),
         A.join("\n")
       )
-  );
+  )
 }
 
 /**
@@ -492,21 +493,21 @@ export class SubmoduleStatusEntry extends S.Opaque<SubmoduleStatusEntry, { reado
     /** The submodule's checked-out (or, uninitialized, gitlink) commit sha. */
     sha: S.String.pipe(
       $I.annoteKey("SubmoduleStatusEntry.sha", {
-        description: "The submodule's checked-out (or, uninitialized, gitlink) commit sha.",
+        description: "The submodule's checked-out (or, uninitialized, gitlink) commit sha."
       })
     ),
     /** The submodule's path relative to the superproject root. */
     path: S.String.pipe(
       $I.annoteKey("SubmoduleStatusEntry.path", {
-        description: "The submodule's path relative to the superproject root.",
+        description: "The submodule's path relative to the superproject root."
       })
     ),
     /** The `git describe` suffix, present only for initialized submodules. */
     describe: S.optionalKey(S.String).pipe(
       $I.annoteKey("SubmoduleStatusEntry.describe", {
-        description: "The `git describe` suffix, present only for initialized submodules.",
+        description: "The `git describe` suffix, present only for initialized submodules."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("SubmoduleStatusEntry", { description: "One line of a `git submodule status` listing." }))
 ) {}
 
@@ -538,7 +539,7 @@ export class LsRemoteEntry extends S.Opaque<LsRemoteEntry, { readonly brand: uni
     /** The full advertised refname, `^{}` peel suffix included. */
     ref: S.String.pipe(
       $I.annoteKey("LsRemoteEntry.ref", { description: "The full advertised refname, `^{}` peel suffix included." })
-    ),
+    )
   }).pipe($I.annoteSchema("LsRemoteEntry", { description: "One ref a remote advertises, from `git ls-remote`." }))
 ) {
   /**
@@ -558,14 +559,14 @@ export class LsRemoteEntry extends S.Opaque<LsRemoteEntry, { readonly brand: uni
    * @since 0.0.0
    */
   static readonly shortName = (ref: string): string => {
-    const base = Str.endsWith("^{}")(ref) ? Str.slice(0, -3)(ref) : ref;
+    const base = Str.endsWith("^{}")(ref) ? Str.slice(0, -3)(ref) : ref
     for (const prefix of ["refs/heads/", "refs/tags/", "refs/remotes/"]) {
       if (Str.startsWith(prefix)(base)) {
-        return Str.slice(prefix.length)(base);
+        return Str.slice(prefix.length)(base)
       }
     }
-    return base;
-  };
+    return base
+  }
 
   /**
    * The entries whose short name is a NEAR MISS for `ref`: not an exact
@@ -596,18 +597,18 @@ export class LsRemoteEntry extends S.Opaque<LsRemoteEntry, { readonly brand: uni
    * @since 0.0.0
    */
   static readonly nearMatches: {
-    (entries: ReadonlyArray<LsRemoteEntry>, ref: string): ReadonlyArray<LsRemoteEntry>;
-    (ref: string): (entries: ReadonlyArray<LsRemoteEntry>) => ReadonlyArray<LsRemoteEntry>;
+    (entries: ReadonlyArray<LsRemoteEntry>, ref: string): ReadonlyArray<LsRemoteEntry>
+    (ref: string): (entries: ReadonlyArray<LsRemoteEntry>) => ReadonlyArray<LsRemoteEntry>
   } = dual(2, (entries: ReadonlyArray<LsRemoteEntry>, ref: string): ReadonlyArray<LsRemoteEntry> => {
-    const separators = ["@", "/", "-", "_"];
+    const separators = ["@", "/", "-", "_"]
     return A.filter(entries, (entry) => {
-      const short = LsRemoteEntry.shortName(entry.ref);
+      const short = LsRemoteEntry.shortName(entry.ref)
       if (short === ref || !Str.endsWith(ref)(short)) {
-        return false;
+        return false
       }
-      return separators.includes(Str.slice(short.length - ref.length - 1, short.length - ref.length)(short));
-    });
-  });
+      return separators.includes(Str.slice(short.length - ref.length - 1, short.length - ref.length)(short))
+    })
+  })
 }
 
 /**
@@ -629,7 +630,7 @@ export class StashEntry extends S.Opaque<StashEntry, { readonly brand: unique sy
     /** The reflog selector (`stash@{0}`) — the index other stash methods take. */
     ref: S.String.pipe(
       $I.annoteKey("StashEntry.ref", {
-        description: "The reflog selector (`stash@{0}`) — the index other stash methods take.",
+        description: "The reflog selector (`stash@{0}`) — the index other stash methods take."
       })
     ),
     /** The stash commit's sha. */
@@ -637,9 +638,9 @@ export class StashEntry extends S.Opaque<StashEntry, { readonly brand: unique sy
     /** The reflog subject: `WIP on <branch>: ...` or `On <branch>: <message>`. */
     message: S.String.pipe(
       $I.annoteKey("StashEntry.message", {
-        description: "The reflog subject: `WIP on <branch>: ...` or `On <branch>: <message>`.",
+        description: "The reflog subject: `WIP on <branch>: ...` or `On <branch>: <message>`."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("StashEntry", { description: "One stash entry, from `git stash list`." }))
 ) {}
 
@@ -662,7 +663,7 @@ export class BranchEntry extends S.Opaque<BranchEntry, { readonly brand: unique 
     /** The short branch name (`main`, or `origin/main` for a remote branch). */
     name: S.String.pipe(
       $I.annoteKey("BranchEntry.name", {
-        description: "The short branch name (`main`, or `origin/main` for a remote branch).",
+        description: "The short branch name (`main`, or `origin/main` for a remote branch)."
       })
     ),
     /** The branch tip's sha. */
@@ -670,9 +671,9 @@ export class BranchEntry extends S.Opaque<BranchEntry, { readonly brand: unique 
     /** Whether this branch is checked out in the current working tree. */
     current: S.Boolean.pipe(
       $I.annoteKey("BranchEntry.current", {
-        description: "Whether this branch is checked out in the current working tree.",
+        description: "Whether this branch is checked out in the current working tree."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("BranchEntry", { description: "One local (or remote-tracking) branch, from `git branch --list`." })
   )
@@ -705,9 +706,9 @@ export class RefEntry extends S.Opaque<RefEntry, { readonly brand: unique symbol
     objectType: S.Literals(["commit", "tag", "tree", "blob"]).pipe(
       $I.annoteKey("RefEntry.objectType", {
         description:
-          "The pointed-at object's type. An annotated tag is `tag` (the tag object itself, not its target commit).",
+          "The pointed-at object's type. An annotated tag is `tag` (the tag object itself, not its target commit)."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("RefEntry", { description: "One ref, from `git for-each-ref`." }))
 ) {}
 
@@ -739,9 +740,9 @@ export class ConfigListEntry extends S.Opaque<ConfigListEntry, { readonly brand:
     value: S.String.pipe(
       $I.annoteKey("ConfigListEntry.value", {
         description:
-          "The raw value. A valueless key (git's boolean-true shorthand, `[section]` + bare `key`) surfaces as the empty string — distinguish it with `configGetAll` if the difference matters.",
+          "The raw value. A valueless key (git's boolean-true shorthand, `[section]` + bare `key`) surfaces as the empty string — distinguish it with `configGetAll` if the difference matters."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("ConfigListEntry", { description: "One configuration entry, from `git config --list`." }))
 ) {}
 
@@ -766,13 +767,13 @@ export class WorktreeEntry extends S.Opaque<WorktreeEntry, { readonly brand: uni
     /** The checked-out commit sha; absent for a bare repository entry. */
     head: S.optionalKey(S.String).pipe(
       $I.annoteKey("WorktreeEntry.head", {
-        description: "The checked-out commit sha; absent for a bare repository entry.",
+        description: "The checked-out commit sha; absent for a bare repository entry."
       })
     ),
     /** The checked-out branch's full refname; absent when detached or bare. */
     branch: S.optionalKey(S.String).pipe(
       $I.annoteKey("WorktreeEntry.branch", {
-        description: "The checked-out branch's full refname; absent when detached or bare.",
+        description: "The checked-out branch's full refname; absent when detached or bare."
       })
     ),
     /** Whether the working tree is in detached-HEAD state. */
@@ -786,7 +787,7 @@ export class WorktreeEntry extends S.Opaque<WorktreeEntry, { readonly brand: uni
     /** Present when the worktree is locked; holds the lock reason (possibly empty). */
     locked: S.optionalKey(S.String).pipe(
       $I.annoteKey("WorktreeEntry.locked", {
-        description: "Present when the worktree is locked; holds the lock reason (possibly empty).",
+        description: "Present when the worktree is locked; holds the lock reason (possibly empty)."
       })
     ),
     /**
@@ -796,9 +797,9 @@ export class WorktreeEntry extends S.Opaque<WorktreeEntry, { readonly brand: uni
      */
     prunable: S.Boolean.pipe(
       $I.annoteKey("WorktreeEntry.prunable", {
-        description: "Whether `git worktree prune` would remove this entry; porcelain's reason text is not kept.",
+        description: "Whether `git worktree prune` would remove this entry; porcelain's reason text is not kept."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("WorktreeEntry", { description: "One working tree, from `git worktree list --porcelain`." }))
 ) {}
 
@@ -827,7 +828,7 @@ export class LsFilesEntry extends S.Opaque<LsFilesEntry, { readonly brand: uniqu
     /** The entry's file mode, e.g. `100644` — `160000` for a gitlink. */
     mode: S.String.pipe(
       $I.annoteKey("LsFilesEntry.mode", {
-        description: "The entry's file mode, e.g. `100644` — `160000` for a gitlink.",
+        description: "The entry's file mode, e.g. `100644` — `160000` for a gitlink."
       })
     ),
     /** The staged object id. */
@@ -835,15 +836,15 @@ export class LsFilesEntry extends S.Opaque<LsFilesEntry, { readonly brand: uniqu
     /** The merge stage: `0` normally; `1`/`2`/`3` during an unresolved merge. */
     stage: S.Finite.pipe(
       $I.annoteKey("LsFilesEntry.stage", {
-        description: "The merge stage: `0` normally; `1`/`2`/`3` during an unresolved merge.",
+        description: "The merge stage: `0` normally; `1`/`2`/`3` during an unresolved merge."
       })
     ),
     /** The entry's path, relative to `cwd`. May contain spaces or newlines. */
     path: S.String.pipe(
       $I.annoteKey("LsFilesEntry.path", {
-        description: "The entry's path, relative to `cwd`. May contain spaces or newlines.",
+        description: "The entry's path, relative to `cwd`. May contain spaces or newlines."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("LsFilesEntry", { description: "One index (staging area) entry, from `git ls-files --stage`." })
   )
@@ -885,41 +886,41 @@ export const MergeTreeResult = S.TaggedUnion({
   clean: {
     tree: S.String.pipe(
       $I.annoteKey("MergeTreeResult.clean.tree", { description: "The object id of the merged top-level tree." })
-    ),
+    )
   },
   conflicted: {
     tree: S.String.pipe(
       $I.annoteKey("MergeTreeResult.conflicted.tree", {
-        description: "The object id of the top-level tree git wrote, conflict markers included.",
+        description: "The object id of the top-level tree git wrote, conflict markers included."
       })
     ),
     paths: S.Array(S.String).pipe(
       $I.annoteKey("MergeTreeResult.conflicted.paths", {
-        description: "Each conflicted path once, root-relative and raw.",
+        description: "Each conflicted path once, root-relative and raw."
       })
     ),
     messages: S.Array(S.String).pipe(
       $I.annoteKey("MergeTreeResult.conflicted.messages", {
-        description: "git's informational messages in order, each without its trailing newline.",
+        description: "git's informational messages in order, each without its trailing newline."
       })
-    ),
-  },
+    )
+  }
 }).pipe(
   $I.annoteSchema("MergeTreeResult", {
-    description: "The clean or conflicted answer of `git merge-tree --write-tree` for two commits.",
+    description: "The clean or conflicted answer of `git merge-tree --write-tree` for two commits."
   })
-);
+)
 
 /**
  * @see {@link MergeTreeResult} for the runtime schema and its case constructors.
  * @category type-level
  * @since 0.0.0
  */
-export type MergeTreeResult = typeof MergeTreeResult.Type;
+export type MergeTreeResult = typeof MergeTreeResult.Type
 
-const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024
 
-const DEFAULT_TIMEOUT = Duration.seconds(30);
+const DEFAULT_TIMEOUT = Duration.seconds(30)
 
 /**
  * The per-run limits a `Git` service instance applies to every spawn: a
@@ -972,17 +973,17 @@ export class GitOptions extends S.Opaque<GitOptions, { readonly brand: unique sy
     maxOutputBytes: S.Finite.check(S.isInt(), S.isGreaterThan(0)).pipe(
       S.withConstructorDefault(Effect.succeed(DEFAULT_MAX_OUTPUT_BYTES)),
       $I.annoteKey("GitOptions.maxOutputBytes", {
-        description: "Per-stream ceiling, in bytes, on collected stdout and stderr. Default 16 MiB.",
+        description: "Per-stream ceiling, in bytes, on collected stdout and stderr. Default 16 MiB."
       })
     ),
     /** Wall-clock ceiling for one spawned run. Default 30 seconds. */
     timeout: S.Duration.pipe(
       S.withConstructorDefault(Effect.succeed(DEFAULT_TIMEOUT)),
       $I.annoteKey("GitOptions.timeout", { description: "Wall-clock ceiling for one spawned run. Default 30 seconds." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("GitOptions", {
-      description: "The per-run output ceiling and timeout a Git service instance applies to every spawn.",
+      description: "The per-run output ceiling and timeout a Git service instance applies to every spawn."
     })
   )
 ) {}

@@ -1,37 +1,39 @@
+import * as A from "effect/Array"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
 /**
  * Ordered Git exit, stderr, spawn-failure and timeout classification.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as PlatformError from "effect/PlatformError";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GitCommandError } from "../Git.errors.ts";
-import { OutputTooLarge, runCollected } from "./run.ts";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GitOptions } from "../Git.models.ts";
-import type { GitInvocation } from "../GitCommand.ts";
-import type { Collected } from "./run.ts";
+import { $GitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $GitId.create("Git");
+import { GitCommandError } from "../Git.errors.ts"
+import type { GitOptions } from "../Git.models.ts"
+import type { GitInvocation } from "../GitCommand.ts"
+import type { Collected } from "./run.ts"
+import { OutputTooLarge, runCollected } from "./run.ts"
+
+const $I = $GitId.create("Git")
 
 const Classified = S.TaggedUnion({
   success: {
-    output: S.String.pipe($I.annoteKey("Classified.success.output", { description: "The completed run's stdout." })),
+    output: S.String.pipe($I.annoteKey("Classified.success.output", { description: "The completed run's stdout." }))
   },
   differs: {
     output: S.String.pipe(
       $I.annoteKey("Classified.differs.output", { description: "The stdout of a silent exit-1 data answer." })
-    ),
+    )
   },
   absent: {},
   refMissing: {},
@@ -43,10 +45,10 @@ const Classified = S.TaggedUnion({
   failure: {
     error: GitCommandError.pipe(
       $I.annoteKey("Classified.failure.error", { description: "The classified command failure." })
-    ),
-  },
-}).pipe($I.annoteSchema("Classified", { description: "The private outcome of classifying a Git run." }));
-type Classified = typeof Classified.Type;
+    )
+  }
+}).pipe($I.annoteSchema("Classified", { description: "The private outcome of classifying a Git run." }))
+type Classified = typeof Classified.Type
 
 /**
  * Which method-specific classification rows apply on top of the shared
@@ -71,9 +73,9 @@ const ClassifyKind = LiteralKit([
   "log",
   "revParse",
   "differs",
-  "generic",
-]).pipe($I.annoteSchema("ClassifyKind", { description: "The method-specific Git classification taxonomy." }));
-type ClassifyKind = typeof ClassifyKind.Type;
+  "generic"
+]).pipe($I.annoteSchema("ClassifyKind", { description: "The method-specific Git classification taxonomy." }))
+type ClassifyKind = typeof ClassifyKind.Type
 
 /** Outcomes available to each classification mode. */
 type ClassifiedFor<K extends ClassifyKind> = Extract<
@@ -88,44 +90,44 @@ type ClassifiedFor<K extends ClassifyKind> = Extract<
       | (K extends "refExists" ? "refMissing" : never)
       | (K extends "differs" ? "differs" : never)
       | (K extends "push" ? "nonFastForward" : never)
-      | (K extends "merge" ? "mergeConflict" | "dirtyWorktree" : never);
+      | (K extends "merge" ? "mergeConflict" | "dirtyWorktree" : never)
   }
->;
+>
 
 /** A classified run with its spawner bound by the execution module. */
 type RunFor = {
-  <K extends ClassifyKind>(invocation: GitInvocation, cwd: string, kind: K): Effect.Effect<ClassifiedFor<K>>;
-  <K extends ClassifyKind>(cwd: string, kind: K): (invocation: GitInvocation) => Effect.Effect<ClassifiedFor<K>>;
-};
+  <K extends ClassifyKind>(invocation: GitInvocation, cwd: string, kind: K): Effect.Effect<ClassifiedFor<K>>
+  <K extends ClassifyKind>(cwd: string, kind: K): (invocation: GitInvocation) => Effect.Effect<ClassifiedFor<K>>
+}
 
-const NOT_A_REPOSITORY = "not a git repository";
-const MERGE_BASE_UNKNOWN_COMMIT = "Not a valid commit name";
+const NOT_A_REPOSITORY = "not a git repository"
+const MERGE_BASE_UNKNOWN_COMMIT = "Not a valid commit name"
 const UNKNOWN_REF_PATTERNS = [
   "unknown revision",
   "bad revision",
   "Not a valid object name",
   MERGE_BASE_UNKNOWN_COMMIT,
   "invalid object name",
-  "couldn't find remote ref",
-];
+  "couldn't find remote ref"
+]
 const ABSENT_AT_REF_PATTERNS = [
   "does not exist in",
   "exists on disk, but not in",
-  "does not exist (neither on disk nor in the index)",
-];
-const PUSH_REJECTED_PATTERNS = ["non-fast-forward", "fetch first", "stale info"];
-const MERGE_CONFLICT_PATTERNS = ["CONFLICT (", "Automatic merge failed", "could not apply"];
-const DIRTY_WORKTREE_PATTERN = "would be overwritten by";
-const UNBORN_HEAD_PATTERN = "does not have any commits yet";
-const REV_PARSE_VERIFY_UNKNOWN_PATTERN = "Needed a single revision";
-const MERGE_UNRESOLVED_PATTERN = "not something we can merge";
+  "does not exist (neither on disk nor in the index)"
+]
+const PUSH_REJECTED_PATTERNS = ["non-fast-forward", "fetch first", "stale info"]
+const MERGE_CONFLICT_PATTERNS = ["CONFLICT (", "Automatic merge failed", "could not apply"]
+const DIRTY_WORKTREE_PATTERN = "would be overwritten by"
+const UNBORN_HEAD_PATTERN = "does not have any commits yet"
+const REV_PARSE_VERIFY_UNKNOWN_PATTERN = "Needed a single revision"
+const MERGE_UNRESOLVED_PATTERN = "not something we can merge"
 
 const matchesAny: {
-  (stderr: string, patterns: ReadonlyArray<string>): boolean;
-  (patterns: ReadonlyArray<string>): (stderr: string) => boolean;
+  (stderr: string, patterns: ReadonlyArray<string>): boolean
+  (patterns: ReadonlyArray<string>): (stderr: string) => boolean
 } = dual(2, (stderr: string, patterns: ReadonlyArray<string>): boolean =>
   A.some(patterns, (pattern) => Str.includes(pattern)(stderr))
-);
+)
 
 const spawnFailure = (outcome: PlatformError.PlatformError, cwd: string, args: ReadonlyArray<string>): Classified => ({
   _tag: "failure",
@@ -137,9 +139,9 @@ const spawnFailure = (outcome: PlatformError.PlatformError, cwd: string, args: R
     detail:
       outcome.reason._tag === "NotFound"
         ? "git is not installed (or the working directory does not exist)"
-        : `spawn failed: ${outcome.reason._tag}: ${outcome.message}`,
-  }),
-});
+        : `spawn failed: ${outcome.reason._tag}: ${outcome.message}`
+  })
+})
 
 const truncatedFailure = (outcome: OutputTooLarge, cwd: string, args: ReadonlyArray<string>): Classified => ({
   _tag: "failure",
@@ -148,9 +150,9 @@ const truncatedFailure = (outcome: OutputTooLarge, cwd: string, args: ReadonlyAr
     args,
     cwd,
     stderr: "",
-    detail: `${outcome.stream} exceeded the ${outcome.limit} byte output limit (maxOutputBytes)`,
-  }),
-});
+    detail: `${outcome.stream} exceeded the ${outcome.limit} byte output limit (maxOutputBytes)`
+  })
+})
 
 const exitFailure = ({ exitCode, stderr }: Collected, cwd: string, args: ReadonlyArray<string>): Classified => ({
   _tag: "failure",
@@ -159,36 +161,36 @@ const exitFailure = ({ exitCode, stderr }: Collected, cwd: string, args: Readonl
     args,
     cwd,
     exitCode,
-    stderr,
-  }),
-});
+    stderr
+  })
+})
 
 const sharedFailureRow = (stderr: string): Classified | undefined => {
-  if (Str.includes(NOT_A_REPOSITORY)(stderr)) return { _tag: "notARepository" };
-  return matchesAny(stderr, UNKNOWN_REF_PATTERNS) ? { _tag: "unknownRef" } : undefined;
-};
+  if (Str.includes(NOT_A_REPOSITORY)(stderr)) return { _tag: "notARepository" }
+  return matchesAny(stderr, UNKNOWN_REF_PATTERNS) ? { _tag: "unknownRef" } : undefined
+}
 
 const classifyMerge = ({ stderr, stdout }: Collected): Classified | undefined => {
-  if (Str.includes(DIRTY_WORKTREE_PATTERN)(stderr)) return { _tag: "dirtyWorktree" };
+  if (Str.includes(DIRTY_WORKTREE_PATTERN)(stderr)) return { _tag: "dirtyWorktree" }
   return matchesAny(stdout, MERGE_CONFLICT_PATTERNS) || matchesAny(stderr, MERGE_CONFLICT_PATTERNS)
     ? { _tag: "mergeConflict" }
-    : undefined;
-};
+    : undefined
+}
 
 const classifyDiffers = ({ exitCode, stderr, stdout }: Collected): Classified | undefined => {
-  if (exitCode !== 1) return undefined;
-  if (stderr === "") return { _tag: "differs", output: stdout };
-  return Str.includes(MERGE_UNRESOLVED_PATTERN)(stderr) ? { _tag: "unknownRef" } : undefined;
-};
+  if (exitCode !== 1) return undefined
+  if (stderr === "") return { _tag: "differs", output: stdout }
+  return Str.includes(MERGE_UNRESOLVED_PATTERN)(stderr) ? { _tag: "unknownRef" } : undefined
+}
 
 const KIND_ROWS: { readonly [K in ClassifyKind]: (outcome: Collected) => Classified | undefined } = {
   show: ({ stderr }) =>
     O.exists(Str.search(stderr, /^fatal: /m), (start) => {
-      const firstFatalDiagnostic = Str.slice(start)(stderr);
+      const firstFatalDiagnostic = Str.slice(start)(stderr)
       return (
         Str.startsWith("fatal: path '")(firstFatalDiagnostic) &&
         matchesAny(firstFatalDiagnostic, ABSENT_AT_REF_PATTERNS)
-      );
+      )
     })
       ? { _tag: "absent" }
       : undefined,
@@ -206,8 +208,8 @@ const KIND_ROWS: { readonly [K in ClassifyKind]: (outcome: Collected) => Classif
       ? { _tag: "unknownRef" }
       : undefined,
   differs: classifyDiffers,
-  generic: () => undefined,
-};
+  generic: () => undefined
+}
 
 const classify: {
   (
@@ -215,12 +217,12 @@ const classify: {
     cwd: string,
     args: ReadonlyArray<string>,
     kind: ClassifyKind
-  ): Classified;
+  ): Classified
   (
     cwd: string,
     args: ReadonlyArray<string>,
     kind: ClassifyKind
-  ): (outcome: Collected | PlatformError.PlatformError | OutputTooLarge) => Classified;
+  ): (outcome: Collected | PlatformError.PlatformError | OutputTooLarge) => Classified
 } = dual(
   4,
   (
@@ -229,14 +231,14 @@ const classify: {
     args: ReadonlyArray<string>,
     kind: ClassifyKind
   ): Classified => {
-    if (outcome instanceof PlatformError.PlatformError) return spawnFailure(outcome, cwd, args);
-    if (S.is(OutputTooLarge)(outcome)) return truncatedFailure(outcome, cwd, args);
-    if (outcome.exitCode === 0) return { _tag: "success", output: outcome.stdout };
-    const specific = KIND_ROWS[kind](outcome);
-    if (kind === "show" && specific?._tag === "absent") return specific;
-    return sharedFailureRow(outcome.stderr) ?? specific ?? exitFailure(outcome, cwd, args);
+    if (outcome instanceof PlatformError.PlatformError) return spawnFailure(outcome, cwd, args)
+    if (S.is(OutputTooLarge)(outcome)) return truncatedFailure(outcome, cwd, args)
+    if (outcome.exitCode === 0) return { _tag: "success", output: outcome.stdout }
+    const specific = KIND_ROWS[kind](outcome)
+    if (kind === "show" && specific?._tag === "absent") return specific
+    return sharedFailureRow(outcome.stderr) ?? specific ?? exitFailure(outcome, cwd, args)
   }
-);
+)
 
 /**
  * Runs an invocation's command in `cwd`, classifies the outcome, and never
@@ -280,13 +282,13 @@ export const runClassified: {
     kind: K,
     env: Record<string, string>,
     options: GitOptions
-  ): Effect.Effect<ClassifiedFor<K>, never, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Effect.Effect<ClassifiedFor<K>, never, ChildProcessSpawner.ChildProcessSpawner>
   <K extends ClassifyKind>(
     cwd: string,
     kind: K,
     env: Record<string, string>,
     options: GitOptions
-  ): (invocation: GitInvocation) => Effect.Effect<ClassifiedFor<K>, never, ChildProcessSpawner.ChildProcessSpawner>;
+  ): (invocation: GitInvocation) => Effect.Effect<ClassifiedFor<K>, never, ChildProcessSpawner.ChildProcessSpawner>
 } = dual(
   5,
   (
@@ -296,8 +298,8 @@ export const runClassified: {
     env: Record<string, string>,
     options: GitOptions
   ): Effect.Effect<Classified, never, ChildProcessSpawner.ChildProcessSpawner> => {
-    const args = invocation.redactedArgs;
-    const command = ChildProcess.setEnv(ChildProcess.setCwd(invocation.command, cwd), env);
+    const args = invocation.redactedArgs
+    const command = ChildProcess.setEnv(ChildProcess.setCwd(invocation.command, cwd), env)
     return runCollected(command, options.maxOutputBytes).pipe(
       Effect.map(classify(cwd, args, kind)),
       Effect.catch((failure) => Effect.succeed(classify(failure, cwd, args, kind))),
@@ -311,13 +313,13 @@ export const runClassified: {
               args,
               cwd,
               stderr: "",
-              detail: `timed out after ${Duration.format(options.timeout)}`,
-            }),
-          }),
+              detail: `timed out after ${Duration.format(options.timeout)}`
+            })
+          })
       })
-    );
+    )
   }
-);
+)
 
 /**
  * Mode-specific classification types used by the service implementation.
@@ -325,4 +327,4 @@ export const runClassified: {
  * @category type-level
  * @since 0.0.0
  */
-export type { ClassifiedFor, ClassifyKind, RunFor };
+export type { ClassifiedFor, ClassifyKind, RunFor }

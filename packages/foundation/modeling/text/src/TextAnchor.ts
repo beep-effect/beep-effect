@@ -1,3 +1,11 @@
+import { dual, identity } from "effect/Function"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import type * as SchemaAST from "effect/SchemaAST"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
+
 /**
  * TextAnchor - the canonical, domain-agnostic "where in the source text" value.
  *
@@ -12,19 +20,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $TextId } from "@beep/identity/packages";
-import { dual, identity } from "effect/Function";
-import * as N from "effect/Number";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
-import type * as SchemaAST from "effect/SchemaAST";
+import { $TextId } from "@beep/identity/packages"
 
-const $I = $TextId.create("TextAnchor");
-const isNonNegativeInt = S.is(S.Natural);
-const isHighSurrogate = N.between({ minimum: 0xd800, maximum: 0xdbff });
-const isLowSurrogate = N.between({ minimum: 0xdc00, maximum: 0xdfff });
+const $I = $TextId.create("TextAnchor")
+const isNonNegativeInt = S.is(S.Natural)
+const isHighSurrogate = N.between({ minimum: 0xd800, maximum: 0xdbff })
+const isLowSurrogate = N.between({ minimum: 0xdc00, maximum: 0xdfff })
 
 /**
  * The field schemas of a {@link TextAnchor}. Exported so consumers can spread
@@ -49,28 +50,28 @@ const isLowSurrogate = N.between({ minimum: 0xdc00, maximum: 0xdfff });
  */
 export const TextAnchorFields = {
   startChar: S.Natural.annotateKey({
-    description: "Inclusive start character offset into the source text.",
+    description: "Inclusive start character offset into the source text."
   }),
   endChar: S.Natural.annotateKey({
-    description: "Exclusive end character offset into the source text.",
+    description: "Exclusive end character offset into the source text."
   }),
   quote: S.NonEmptyString.annotateKey({
-    description: "Exact quoted substring; source.slice(startChar, endChar) should reproduce it.",
-  }),
-};
+    description: "Exact quoted substring; source.slice(startChar, endChar) should reproduce it."
+  })
+}
 
 class TextAnchorStruct extends S.Opaque<TextAnchorStruct, { readonly brand: unique symbol }>()(
   S.Struct(TextAnchorFields).pipe(
     $I.annoteSchema("TextAnchorStruct", {
-      description: "Internal structural base for a half-open UTF-16 text range and its exact quote.",
+      description: "Internal structural base for a half-open UTF-16 text range and its exact quote."
     })
   )
 ) {}
 const hasConsistentTextAnchorWidth = (anchor: {
-  readonly endChar: number;
-  readonly quote: string;
-  readonly startChar: number;
-}): boolean => anchor.startChar < anchor.endChar && anchor.endChar - anchor.startChar === Str.length(anchor.quote);
+  readonly endChar: number
+  readonly quote: string
+  readonly startChar: number
+}): boolean => anchor.startChar < anchor.endChar && anchor.endChar - anchor.startChar === Str.length(anchor.quote)
 
 /**
  * Reusable cross-field check for schemas that flatten {@link TextAnchorFields}.
@@ -93,9 +94,9 @@ export const TextAnchorWidthCheck = S.makeFilter(
   $I.annote("TextAnchorWidthCheck", {
     title: "Text Anchor Width",
     description: "Checks that a non-empty half-open anchor range has the same UTF-16 width as its quote.",
-    message: "Expected endChar - startChar to equal the non-empty quote's UTF-16 code-unit length.",
+    message: "Expected endChar - startChar to equal the non-empty quote's UTF-16 code-unit length."
   })
-);
+)
 
 /**
  * Tests whether an offset falls between complete UTF-16 code points.
@@ -120,16 +121,16 @@ export const TextAnchorWidthCheck = S.makeFilter(
  * @since 0.0.0
  */
 export const isUtf16Boundary: {
-  (sourceText: string, boundary: number): boolean;
-  (boundary: number): (sourceText: string) => boolean;
+  (sourceText: string, boundary: number): boolean
+  (boundary: number): (sourceText: string) => boolean
 } = dual(2, (sourceText: string, boundary: number): boolean => {
   const splitsSurrogatePair =
     O.exists(Str.charCodeAt(sourceText, boundary - 1), isHighSurrogate) &&
-    O.exists(Str.charCodeAt(sourceText, boundary), isLowSurrogate);
-  return isNonNegativeInt(boundary) && N.isLessThanOrEqualTo(boundary, Str.length(sourceText)) && !splitsSurrogatePair;
-});
+    O.exists(Str.charCodeAt(sourceText, boundary), isLowSurrogate)
+  return isNonNegativeInt(boundary) && N.isLessThanOrEqualTo(boundary, Str.length(sourceText)) && !splitsSurrogatePair
+})
 
-const TextAnchorSchema = TextAnchorStruct.mapFields(identity).check(TextAnchorWidthCheck);
+const TextAnchorSchema = TextAnchorStruct.mapFields(identity).check(TextAnchorWidthCheck)
 
 /**
  * A half-open character-offset anchor into a source document.
@@ -159,17 +160,16 @@ export class TextAnchor extends S.Class<TextAnchor, { readonly brand: unique sym
       S.link<TextAnchor>()(
         S.Struct({
           startChar: S.Natural.check(S.isLessThanOrEqualTo(10_000)),
-          quote: S.NonEmptyString.check(S.isMaxLength(256)),
+          quote: S.NonEmptyString.check(S.isMaxLength(256))
         }),
         SchemaTransformation.transform({
           decode: (value) =>
             TextAnchor.make({ ...value, endChar: S.Natural.make(value.startChar + Str.length(value.quote)) }),
-          encode: identity,
+          encode: identity
         })
       ),
-    description:
-      "A non-empty half-open character range [startChar, endChar) whose UTF-16 width equals its exact quote.",
+    description: "A non-empty half-open character range [startChar, endChar) whose UTF-16 width equals its exact quote."
   })
 ) {
-  static readonly decodeEffect = S.decodeEffect(TextAnchor);
+  static readonly decodeEffect = S.decodeEffect(TextAnchor)
 }

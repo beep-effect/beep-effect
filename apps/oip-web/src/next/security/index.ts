@@ -1,23 +1,25 @@
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import type { NextConfig } from "next"
+
 /**
  * Secure header helpers for shared Next.js configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { A } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import type { NextConfig } from "next";
+import { $OipWebId } from "@beep/identity/packages"
+import { A } from "@beep/utils"
 
-const $I = $OipWebId.create("next/security/index");
+const $I = $OipWebId.create("next/security/index")
 
-const defaultHeaderSource = "/(.*)";
-const isFalse = (value: unknown): value is false => Eq.equals(false)(value);
+const defaultHeaderSource = "/(.*)"
+const isFalse = (value: unknown): value is false => Eq.equals(false)(value)
 
 /**
  * **Example** (Make secure header instance)
@@ -37,14 +39,14 @@ const isFalse = (value: unknown): value is false => Eq.equals(false)(value);
 export class SecureHeader extends S.Opaque<SecureHeader, { readonly brand: unique symbol }>()(
   S.Struct({
     key: S.String.annotateKey({
-      description: "HTTP response header name.",
+      description: "HTTP response header name."
     }),
     value: S.String.annotateKey({
-      description: "HTTP response header value.",
-    }),
+      description: "HTTP response header value."
+    })
   }).pipe(
     $I.annoteSchema("SecureHeader", {
-      description: "A secure HTTP response header emitted through Next.js headers().",
+      description: "A secure HTTP response header emitted through Next.js headers()."
     })
   )
 ) {}
@@ -53,29 +55,29 @@ const HeaderList = SecureHeader.pipe(
   S.Array,
   S.mutable,
   $I.annoteSchema("SecureHeaderList", {
-    description: "List of secure HTTP response headers.",
+    description: "List of secure HTTP response headers."
   })
-);
+)
 
 const defaultBeepSecureHeaders: Array<SecureHeader> = [
   SecureHeader.make({
     key: "Referrer-Policy",
-    value: "strict-origin-when-cross-origin",
+    value: "strict-origin-when-cross-origin"
   }),
   SecureHeader.make({
     key: "X-Content-Type-Options",
-    value: "nosniff",
+    value: "nosniff"
   }),
   SecureHeader.make({
     key: "X-Frame-Options",
-    value: "DENY",
+    value: "DENY"
   }),
   SecureHeader.make({
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
-  }),
-];
-const emptySecureHeaders: Array<SecureHeader> = [];
+    value: "camera=(), microphone=(), geolocation=()"
+  })
+]
+const emptySecureHeaders: Array<SecureHeader> = []
 
 /**
  * Default secure headers shared by current Next.js apps in this repo.
@@ -91,35 +93,35 @@ const emptySecureHeaders: Array<SecureHeader> = [];
  * @category configuration
  * @since 0.0.0
  */
-export const DEFAULT_BEEP_SECURE_HEADERS: ReadonlyArray<SecureHeader> = defaultBeepSecureHeaders;
+export const DEFAULT_BEEP_SECURE_HEADERS: ReadonlyArray<SecureHeader> = defaultBeepSecureHeaders
 
 const SecureHeadersConfigValue = S.Struct({
   source: S.String.pipe(
     S.withConstructorDefault(Effect.succeed(defaultHeaderSource)),
     S.annotateKey({
-      description: "Next.js route source receiving the secure headers.",
+      description: "Next.js route source receiving the secure headers."
     }),
     S.withDecodingDefaultTypeKey(Effect.succeed(defaultHeaderSource))
   ),
   headers: HeaderList.pipe(
     S.withConstructorDefault(Effect.succeed(defaultBeepSecureHeaders)),
     S.annotateKey({
-      description: "Replacement secure header list.",
+      description: "Replacement secure header list."
     }),
     S.withDecodingDefaultTypeKey(Effect.succeed(defaultBeepSecureHeaders))
   ),
   additionalHeaders: HeaderList.pipe(
     S.withConstructorDefault(Effect.succeed(emptySecureHeaders)),
     S.annotateKey({
-      description: "Additional secure headers merged with the repo default list.",
+      description: "Additional secure headers merged with the repo default list."
     }),
     S.withDecodingDefaultTypeKey(Effect.succeed(emptySecureHeaders))
-  ),
+  )
 }).pipe(
   $I.annoteSchema("SecureHeadersConfigValue", {
-    description: "Object form of shared secure-header configuration for the repo Next.js preset.",
+    description: "Object form of shared secure-header configuration for the repo Next.js preset."
   })
-);
+)
 
 /**
  * **Details**
@@ -151,30 +153,30 @@ const SecureHeadersConfigValue = S.Struct({
  */
 export const SecureHeadersConfig = S.Union([S.Literal(false), SecureHeadersConfigValue]).pipe(
   $I.annoteSchema("SecureHeadersConfig", {
-    description: "Shared secure-header configuration for the repo Next.js preset.",
+    description: "Shared secure-header configuration for the repo Next.js preset."
   })
-);
+)
 
-type SecureHeadersConfig = typeof SecureHeadersConfig.Type;
+type SecureHeadersConfig = typeof SecureHeadersConfig.Type
 
 const replaceHeaderByKey = (headers: ReadonlyArray<SecureHeader>, header: SecureHeader): ReadonlyArray<SecureHeader> =>
   pipe(
     headers,
     A.filter((existing) => !Eq.equals(existing.key)(header.key)),
     A.append(header)
-  );
+  )
 
 const mergeHeadersByKey = (
   baseHeaders: ReadonlyArray<SecureHeader>,
   additionalHeaders: ReadonlyArray<SecureHeader>
-): ReadonlyArray<SecureHeader> => pipe(additionalHeaders, A.reduce(baseHeaders, replaceHeaderByKey));
+): ReadonlyArray<SecureHeader> => pipe(additionalHeaders, A.reduce(baseHeaders, replaceHeaderByKey))
 
-type SecureHeadersConfigObject = Exclude<SecureHeadersConfig, false>;
+type SecureHeadersConfigObject = Exclude<SecureHeadersConfig, false>
 type SecureHeadersConfigObjectInput = {
-  readonly source?: string | null | undefined;
-  readonly headers?: ReadonlyArray<SecureHeader> | null | undefined;
-  readonly additionalHeaders?: ReadonlyArray<SecureHeader> | null | undefined;
-};
+  readonly source?: string | null | undefined
+  readonly headers?: ReadonlyArray<SecureHeader> | null | undefined
+  readonly additionalHeaders?: ReadonlyArray<SecureHeader> | null | undefined
+}
 
 /**
  * Constructor input accepted by direct secure-header helpers.
@@ -191,28 +193,28 @@ type SecureHeadersConfigObjectInput = {
  * @category models
  * @since 0.0.0
  */
-export type SecureHeadersConfigInput = false | SecureHeadersConfigObjectInput;
+export type SecureHeadersConfigInput = false | SecureHeadersConfigObjectInput
 
-const decodeSecureHeadersConfigValue = S.decodeUnknownOption(SecureHeadersConfigValue);
+const decodeSecureHeadersConfigValue = S.decodeUnknownOption(SecureHeadersConfigValue)
 
 const secureHeadersConfigValueInput = (value: SecureHeadersConfigObjectInput) => ({
   source: value.source ?? defaultHeaderSource,
   headers: value.headers ?? defaultBeepSecureHeaders,
-  additionalHeaders: value.additionalHeaders ?? emptySecureHeaders,
-});
+  additionalHeaders: value.additionalHeaders ?? emptySecureHeaders
+})
 
 const configValue = (config: SecureHeadersConfigInput | undefined): O.Option<SecureHeadersConfigObject> => {
-  if (isFalse(config)) return O.none();
-  if (P.isUndefined(config)) return O.none();
-  return decodeSecureHeadersConfigValue(secureHeadersConfigValueInput(config));
-};
+  if (isFalse(config)) return O.none()
+  if (P.isUndefined(config)) return O.none()
+  return decodeSecureHeadersConfigValue(secureHeadersConfigValueInput(config))
+}
 
 const headerSource = (config: SecureHeadersConfigInput | undefined): string =>
   pipe(
     configValue(config),
     O.flatMap((value) => O.fromNullishOr(value.source)),
     O.getOrElse(() => defaultHeaderSource)
-  );
+  )
 
 /**
  * Build the secure header list for the shared Next.js preset.
@@ -243,7 +245,7 @@ export const makeSecureHeaders = (config?: SecureHeadersConfigInput): ReadonlyAr
     configValue(config),
     O.map((value) => mergeHeadersByKey(value.headers, value.additionalHeaders)),
     O.getOrElse(() => (isFalse(config) ? A.empty<SecureHeader>() : DEFAULT_BEEP_SECURE_HEADERS))
-  );
+  )
 
 /**
  * Add shared secure headers to a Next.js config.
@@ -275,18 +277,18 @@ export const withSecureHeaders =
       A.match({
         onEmpty: () => config,
         onNonEmpty: (secureHeaders) => {
-          const previousHeaders = config.headers;
+          const previousHeaders = config.headers
           return {
             ...config,
             headers: () =>
               Promise.resolve(P.isFunction(previousHeaders) ? previousHeaders() : A.empty()).then((headers) => [
                 {
                   source: headerSource(secureHeadersConfig),
-                  headers: A.fromIterable(secureHeaders),
+                  headers: A.fromIterable(secureHeaders)
                 },
-                ...headers,
-              ]),
-          };
-        },
+                ...headers
+              ])
+          }
+        }
       })
-    );
+    )

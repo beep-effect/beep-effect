@@ -8,12 +8,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as N from "effect/Number";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
 
 /**
  * One weighted item for {@link lptAssign}.
@@ -23,10 +23,10 @@ import * as R from "effect/Record";
  */
 export interface LptItem<A> {
   /** Stable tie-break key; items of equal weight are placed in ascending key order. */
-  readonly key: string;
-  readonly value: A;
+  readonly key: string
+  readonly value: A
   /** Non-negative cost. */
-  readonly weight: number;
+  readonly weight: number
 }
 
 /**
@@ -36,8 +36,8 @@ export interface LptItem<A> {
  * @since 0.0.0
  */
 export interface LptBin<A> {
-  readonly items: ReadonlyArray<A>;
-  readonly load: number;
+  readonly items: ReadonlyArray<A>
+  readonly load: number
 }
 
 /**
@@ -74,8 +74,8 @@ export interface LptBin<A> {
  * @since 0.0.0
  */
 export const lptAssign: {
-  <A>(items: ReadonlyArray<LptItem<A>>, binCount: number): ReadonlyArray<LptBin<A>>;
-  (binCount: number): <A>(items: ReadonlyArray<LptItem<A>>) => ReadonlyArray<LptBin<A>>;
+  <A>(items: ReadonlyArray<LptItem<A>>, binCount: number): ReadonlyArray<LptBin<A>>
+  (binCount: number): <A>(items: ReadonlyArray<LptItem<A>>) => ReadonlyArray<LptBin<A>>
 } = dual(2, <A>(items: ReadonlyArray<LptItem<A>>, binCount: number): ReadonlyArray<LptBin<A>> => {
   const ordered = A.sort(
     items,
@@ -83,15 +83,15 @@ export const lptAssign: {
       Order.mapInput(Order.flip(Order.Number), (item: LptItem<A>) => item.weight),
       Order.mapInput(Order.String, (item: LptItem<A>) => item.key)
     )
-  );
-  const bins = A.makeBy(Math.max(1, binCount), (): { load: number; items: Array<A> } => ({ load: 0, items: [] }));
+  )
+  const bins = A.makeBy(Math.max(1, binCount), (): { load: number; items: Array<A> } => ({ load: 0, items: [] }))
   for (const item of ordered) {
-    const lightest = A.reduce(bins, A.headNonEmpty(bins), (best, bin) => (bin.load < best.load ? bin : best));
-    lightest.load += item.weight;
-    lightest.items.push(item.value);
+    const lightest = A.reduce(bins, A.headNonEmpty(bins), (best, bin) => (bin.load < best.load ? bin : best))
+    lightest.load += item.weight
+    lightest.items.push(item.value)
   }
-  return A.map(bins, (bin) => ({ load: bin.load, items: bin.items }));
-});
+  return A.map(bins, (bin) => ({ load: bin.load, items: bin.items }))
+})
 
 /**
  * One collected test file for {@link divideTestFiles}.
@@ -101,10 +101,10 @@ export const lptAssign: {
  */
 export interface TestFileToDivide<A> {
   /** Package-relative path, the key of its saved timing. */
-  readonly file: string;
+  readonly file: string
   /** Tie-break key, unique among the divided files. */
-  readonly key: string;
-  readonly value: A;
+  readonly key: string
+  readonly value: A
 }
 
 /**
@@ -140,13 +140,13 @@ export interface TestFileToDivide<A> {
  * @since 0.0.0
  */
 export const divideTestFiles = <A>(options: {
-  readonly fileMilliseconds: Readonly<Record<string, number>>;
-  readonly files: ReadonlyArray<TestFileToDivide<A>>;
-  readonly shardCount: number;
+  readonly fileMilliseconds: Readonly<Record<string, number>>
+  readonly files: ReadonlyArray<TestFileToDivide<A>>
+  readonly shardCount: number
 }): ReadonlyArray<LptBin<A>> => {
-  const { fileMilliseconds, files, shardCount } = options;
-  const timed = A.getSomes(A.map(files, ({ file }) => R.get(fileMilliseconds, file)));
-  const averageMilliseconds = A.isReadonlyArrayNonEmpty(timed) ? N.sumAll(timed) / A.length(timed) : 1;
+  const { fileMilliseconds, files, shardCount } = options
+  const timed = A.getSomes(A.map(files, ({ file }) => R.get(fileMilliseconds, file)))
+  const averageMilliseconds = A.isReadonlyArrayNonEmpty(timed) ? N.sumAll(timed) / A.length(timed) : 1
   return lptAssign(
     A.map(files, ({ file, key, value }) => ({
       key,
@@ -154,8 +154,8 @@ export const divideTestFiles = <A>(options: {
       weight: Math.max(
         1,
         O.getOrElse(R.get(fileMilliseconds, file), () => averageMilliseconds)
-      ),
+      )
     })),
     shardCount
-  );
-};
+  )
+}

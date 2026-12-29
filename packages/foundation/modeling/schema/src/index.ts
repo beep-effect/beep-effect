@@ -12,67 +12,67 @@
  * @category specifications
  * @since 0.0.0
  */
-export * as Conformance from "./Conformance/index.ts";
+export * as Conformance from "./Conformance/index.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./Email.ts";
+export * from "./Email.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./FileExtension.ts";
+export * from "./FileExtension.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./FileName.ts";
+export * from "./FileName.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./FilePath/index.ts";
+export * from "./FilePath/index.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./Fn/index.ts";
+export * from "./Fn/index.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./Html.ts";
+export * from "./Html.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./IeeeNumber.ts";
+export * from "./IeeeNumber.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./LiteralKit/index.ts";
+export * from "./LiteralKit/index.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./LocalDate/index.ts";
+export * from "./LocalDate/index.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./MappedLiteralKit/index.ts";
+export * from "./MappedLiteralKit/index.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./Markdown.ts";
+export * from "./Markdown.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./MimeType.ts";
+export * from "./MimeType.ts"
 /**
  * Transport-layer port number schema.
  *
@@ -90,34 +90,34 @@ export * from "./MimeType.ts";
  * @category validation
  * @since 0.0.0
  */
-export * from "./Port.ts";
+export * from "./Port.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./PosixPath.ts";
+export * from "./PosixPath.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./SafeRemoteHost.ts";
+export * from "./SafeRemoteHost.ts"
 /**
  * @since 0.0.0
  * @category utilities
  */
-export * as SchemaUtils from "./SchemaUtils/index.ts";
+export * as SchemaUtils from "./SchemaUtils/index.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./Sha256.ts";
+export * from "./Sha256.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./Slug.ts";
+export * from "./Slug.ts"
 /**
  * @since 0.0.0
  * @category validation
  */
-export * from "./URL.ts";
+export * from "./URL.ts"

@@ -12,32 +12,32 @@
  * @category models
  * @since 0.0.0
  */
-export * from "./Occurrence.ts";
+export * from "./Occurrence.ts"
 /**
  * The quote selector: an exact quote with optional context.
  *
  * @category models
  * @since 0.0.0
  */
-export * from "./Selector.ts";
+export * from "./Selector.ts"
 /**
  * Exact extracted-source identity and digest/version schemas.
  *
  * @category models
  * @since 0.0.0
  */
-export * from "./SourceTextIdentity.ts";
+export * from "./SourceTextIdentity.ts"
 /**
  * TextAnchor: char-offset anchor into a source document plus the quoted span.
  *
  * @category models
  * @since 0.0.0
  */
-export * from "./TextAnchor.ts";
+export * from "./TextAnchor.ts"
 /**
  * Fail-closed verified-anchor construction.
  *
  * @category models
  * @since 0.0.0
  */
-export * from "./VerifiedTextAnchor.ts";
+export * from "./VerifiedTextAnchor.ts"

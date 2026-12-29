@@ -12,9 +12,9 @@
  * @category errors
  * @since 0.0.0
  */
-export { TestContextUnavailable, TestHang } from "./Vitest.errors.ts";
+export { TestContextUnavailable, TestHang } from "./Vitest.errors.ts"
 
-import { InstrumentedVitestRuntime } from "./internal/VitestRuntime.ts";
+import { InstrumentedVitestRuntime } from "./internal/VitestRuntime.ts"
 
 /**
  * Instrumented drop-in replacement for `it` from `@effect/vitest`.
@@ -46,4 +46,4 @@ import { InstrumentedVitestRuntime } from "./internal/VitestRuntime.ts";
  * @category testing
  * @since 0.0.0
  */
-export const it = InstrumentedVitestRuntime.it;
+export const it = InstrumentedVitestRuntime.it

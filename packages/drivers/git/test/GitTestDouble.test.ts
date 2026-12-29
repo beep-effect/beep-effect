@@ -1,32 +1,33 @@
-import { Git, LsTreeEntry, NotStubbedError } from "@beep/git/Git";
-import { assert, describe, it } from "@effect/vitest";
-import { assertExitFailure, assertSome, assertTrue } from "@effect/vitest/utils";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import { constFalse, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import type { GitStubs } from "@beep/git/Git";
+import { assert, describe, it } from "@effect/vitest"
+import { assertExitFailure, assertSome, assertTrue } from "@effect/vitest/utils"
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { constFalse, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
 
-const cwd = "/repo";
+import type { GitStubs } from "@beep/git/Git"
+import { Git, LsTreeEntry, NotStubbedError } from "@beep/git/Git"
+
+const cwd = "/repo"
 
 describe("Git.makeTest", () => {
   it.effect("an overridden method runs the stub", () =>
     Effect.gen(function* () {
       const double = Git.makeTest({
-        revParse: () => Effect.succeed(Str.repeat(40)("a")),
-      });
-      const revParse1 = yield* double.revParse(cwd, "HEAD");
-      assert.strictEqual(revParse1, Str.repeat(40)("a"));
+        revParse: () => Effect.succeed(Str.repeat(40)("a"))
+      })
+      const revParse1 = yield* double.revParse(cwd, "HEAD")
+      assert.strictEqual(revParse1, Str.repeat(40)("a"))
     })
-  );
+  )
 
   it.effect("a stub answers the data-last form too, with cwd as the piped subject", () =>
     Effect.gen(function* () {
-      const statusCalls: Array<string> = [];
+      const statusCalls: Array<string> = []
       const double = Git.makeTest({
         revParse: (stubCwd, ref) => Effect.succeed(`${stubCwd}@${ref}`),
         reset: (stubCwd, options) =>
@@ -37,32 +38,32 @@ describe("Git.makeTest", () => {
             Effect.sync(() => statusCalls.push(`${stubCwd}:${options?.untrackedFiles ?? "-"}`)),
             []
           ),
-        currentBranch: (_stubCwd, options) => Effect.succeedSome(options?.mode ?? "abbrev-ref"),
-      });
-      const pipe2 = yield* pipe(cwd, double.revParse("HEAD"));
-      assert.strictEqual(pipe2, "/repo@HEAD", "a fixed-arity member dispatches on argument count");
-      yield* pipe(cwd, double.reset({ mode: "hard" }));
-      const workingChanges3 = yield* double.workingChanges(cwd);
+        currentBranch: (_stubCwd, options) => Effect.succeedSome(options?.mode ?? "abbrev-ref")
+      })
+      const pipe2 = yield* pipe(cwd, double.revParse("HEAD"))
+      assert.strictEqual(pipe2, "/repo@HEAD", "a fixed-arity member dispatches on argument count")
+      yield* pipe(cwd, double.reset({ mode: "hard" }))
+      const workingChanges3 = yield* double.workingChanges(cwd)
       assert.deepStrictEqual(
         workingChanges3,
         ["/repo"],
         "trailing options dispatch on the string subject, so data-first without options runs instead of returning a function"
-      );
-      const pipe4 = yield* pipe(cwd, double.workingChanges());
-      assert.deepStrictEqual(pipe4, ["/repo"]);
-      yield* double.status(cwd);
-      yield* pipe(cwd, double.status({ untrackedFiles: "all" }));
+      )
+      const pipe4 = yield* pipe(cwd, double.workingChanges())
+      assert.deepStrictEqual(pipe4, ["/repo"])
+      yield* double.status(cwd)
+      yield* pipe(cwd, double.status({ untrackedFiles: "all" }))
       assert.deepStrictEqual(
         statusCalls,
         ["/repo:-", "/repo:all"],
         "status and currentBranch take options and dispatch on the string subject too"
-      );
-      const pipe5 = yield* pipe(cwd, double.currentBranch({ mode: "show-current" }));
-      assertSome(pipe5, "show-current");
-      const currentBranch6 = yield* double.currentBranch(cwd);
-      assertSome(currentBranch6, "abbrev-ref");
+      )
+      const pipe5 = yield* pipe(cwd, double.currentBranch({ mode: "show-current" }))
+      assertSome(pipe5, "show-current")
+      const currentBranch6 = yield* double.currentBranch(cwd)
+      assertSome(currentBranch6, "abbrev-ref")
     })
-  );
+  )
 
   it.effect("(cwd, ...strings, options?) members dispatch on the last required string, with or without options", () =>
     Effect.gen(function* () {
@@ -70,16 +71,16 @@ describe("Git.makeTest", () => {
         checkout: (stubCwd, ref, options) =>
           Effect.sync(() => seen.push(`checkout ${stubCwd} ${ref} ${options?.detach ?? false}`)),
         configSet: (stubCwd, key, value, options) =>
-          Effect.sync(() => seen.push(`configSet ${stubCwd} ${key}=${value} ${options?.file ?? "-"}`)),
-      });
-      const seen: Array<string> = [];
-      yield* double.checkout(cwd, "main");
-      yield* double.checkout(cwd, "main", { detach: true });
-      yield* pipe(cwd, double.checkout("main"));
-      yield* pipe(cwd, double.checkout("main", { detach: true }));
-      yield* double.configSet(cwd, "core.bare", "false");
-      yield* pipe(cwd, double.configSet("core.bare", "false"));
-      yield* pipe(cwd, double.configSet("core.bare", "false", { file: ".gitmodules" }));
+          Effect.sync(() => seen.push(`configSet ${stubCwd} ${key}=${value} ${options?.file ?? "-"}`))
+      })
+      const seen: Array<string> = []
+      yield* double.checkout(cwd, "main")
+      yield* double.checkout(cwd, "main", { detach: true })
+      yield* pipe(cwd, double.checkout("main"))
+      yield* pipe(cwd, double.checkout("main", { detach: true }))
+      yield* double.configSet(cwd, "core.bare", "false")
+      yield* pipe(cwd, double.configSet("core.bare", "false"))
+      yield* pipe(cwd, double.configSet("core.bare", "false", { file: ".gitmodules" }))
       assert.deepStrictEqual(seen, [
         "checkout /repo main false",
         "checkout /repo main true",
@@ -87,40 +88,40 @@ describe("Git.makeTest", () => {
         "checkout /repo main true",
         "configSet /repo core.bare=false -",
         "configSet /repo core.bare=false -",
-        "configSet /repo core.bare=false .gitmodules",
-      ]);
+        "configSet /repo core.bare=false .gitmodules"
+      ])
     })
-  );
+  )
 
   it.effect("an unstubbed dual member dies in its data-last form as well", () =>
     Effect.gen(function* () {
-      const double = Git.makeTest();
-      const fixed = yield* Effect.exit(pipe(cwd, double.show("HEAD", "file.txt")));
-      fixed.pipe(Exit.match({ onSuccess: constFalse, onFailure: Cause.hasDies }), assertTrue);
-      const optional = yield* Effect.exit(pipe(cwd, double.stashPop()));
-      optional.pipe(Exit.match({ onSuccess: constFalse, onFailure: Cause.hasDies }), assertTrue);
+      const double = Git.makeTest()
+      const fixed = yield* Effect.exit(pipe(cwd, double.show("HEAD", "file.txt")))
+      fixed.pipe(Exit.match({ onSuccess: constFalse, onFailure: Cause.hasDies }), assertTrue)
+      const optional = yield* Effect.exit(pipe(cwd, double.stashPop()))
+      optional.pipe(Exit.match({ onSuccess: constFalse, onFailure: Cause.hasDies }), assertTrue)
     })
-  );
+  )
 
   it.effect("an unstubbed method DIES with a defect naming the method", () =>
     Effect.gen(function* () {
-      const double = Git.makeTest({ revParse: () => Effect.succeed("sha") });
-      const exit7 = yield* Effect.exit(double.status(cwd));
+      const double = Git.makeTest({ revParse: () => Effect.succeed("sha") })
+      const exit7 = yield* Effect.exit(double.status(cwd))
       assertExitFailure(
         exit7,
         Cause.die(
           NotStubbedError.make({
             message:
-              "Git.makeTest: status() was called but not stubbed — no honest default exists for a test double; pass a `status` override.",
+              "Git.makeTest: status() was called but not stubbed — no honest default exists for a test double; pass a `status` override."
           })
         )
-      );
+      )
     })
-  );
+  )
 
   it.effect("every method of an unstubbed double is present and dies — none is undefined", () =>
     Effect.gen(function* () {
-      const double = Git.makeTest();
+      const double = Git.makeTest()
       const calls: Record<
         keyof typeof double,
         () => Effect.Effect<unknown, Effect.Error<ReturnType<GitStubs[keyof GitStubs]>>>
@@ -208,54 +209,52 @@ describe("Git.makeTest", () => {
         revListCount: () => double.revListCount(cwd, "main..HEAD"),
         localOnlyCommitCount: () => double.localOnlyCommitCount(cwd),
         updateRef: () => double.updateRef(cwd, "refs/archive/x", { create: "HEAD" }),
-        upstream: () => double.upstream(cwd, "main"),
-      };
+        upstream: () => double.upstream(cwd, "main")
+      }
       for (const method of R.keys(double)) {
-        const fn = double[method];
-        assert.isFunction(fn);
-        const effect = calls[method]();
-        const exit = yield* Effect.exit(effect);
-        assertExitFailure(exit, exit.pipe(Exit.getCause, O.getOrThrow));
+        const fn = double[method]
+        assert.isFunction(fn)
+        const effect = calls[method]()
+        const exit = yield* Effect.exit(effect)
+        assertExitFailure(exit, exit.pipe(Exit.getCause, O.getOrThrow))
         assert.isTrue(
           Cause.hasDies(exit.cause),
           `${method} should die unstubbed: makeTest() fills every slot, so no double stubs every method to satisfy tsc`
-        );
+        )
       }
     })
-  );
-});
+  )
+})
 
 const TestGit = Git.layerTest({
   show: (_cwd: string, _ref: string, path: string) => Effect.succeed(path === "package.json" ? O.some("{}") : O.none()),
   lsTree: () =>
-    Effect.succeed([
-      LsTreeEntry.make({ mode: "100644", type: "blob", oid: Str.repeat(40)("0"), path: "package.json" }),
-    ]),
-});
+    Effect.succeed([LsTreeEntry.make({ mode: "100644", type: "blob", oid: Str.repeat(40)("0"), path: "package.json" })])
+})
 
 describe("Git.layerTest", () => {
   it.layer(TestGit, { timeout: "30 seconds" })((it) => {
     it.effect("provides the Git service with the stubbed methods answering", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const shown = yield* git.show(cwd, "HEAD", "package.json");
-        assertSome(shown, "{}");
-        const entries = yield* git.lsTree(cwd, "HEAD");
+        const git = yield* Git
+        const shown = yield* git.show(cwd, "HEAD", "package.json")
+        assertSome(shown, "{}")
+        const entries = yield* git.lsTree(cwd, "HEAD")
         assert.deepStrictEqual(
           A.map(entries, (entry) => entry.path),
           ["package.json"]
-        );
+        )
       })
-    );
+    )
 
     it.effect("an unstubbed method still dies through the layer", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const exit = yield* Effect.exit(git.checkout(cwd, "main"));
-        assertExitFailure(exit, exit.pipe(Exit.getCause, O.getOrThrow));
-        assertExitFailure(exit, exit.pipe(Exit.getCause, O.getOrThrow));
-        assert.isTrue(Cause.hasDies(exit.cause));
+        const git = yield* Git
+        const exit = yield* Effect.exit(git.checkout(cwd, "main"))
+        assertExitFailure(exit, exit.pipe(Exit.getCause, O.getOrThrow))
+        assertExitFailure(exit, exit.pipe(Exit.getCause, O.getOrThrow))
+        assert.isTrue(Cause.hasDies(exit.cause))
       })
-    );
-  });
-});
+    )
+  })
+})

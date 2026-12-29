@@ -10,14 +10,15 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { A, thunkFalse } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as HashSet from "effect/HashSet";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as HashSet from "effect/HashSet"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliKitId.create("cli/RetiredPackages");
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { A, thunkFalse } from "@beep/utils"
+
+const $I = $RepoCliKitId.create("cli/RetiredPackages")
 
 /**
  * Repo-relative path of the retired-packages registry.
@@ -33,7 +34,7 @@ const $I = $RepoCliKitId.create("cli/RetiredPackages");
  * @category configuration
  * @since 0.0.0
  */
-export const RETIRED_REGISTRY_PATH = "ledgers/retired-packages.json";
+export const RETIRED_REGISTRY_PATH = "ledgers/retired-packages.json"
 
 /**
  * One retired package name plus the rationale recorded at retirement time.
@@ -53,10 +54,10 @@ export const RETIRED_REGISTRY_PATH = "ledgers/retired-packages.json";
 export class RetiredPackageRecord extends S.Opaque<RetiredPackageRecord, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.NonEmptyString,
-    rationale: S.NonEmptyString,
+    rationale: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("RetiredPackageRecord", {
-      description: "One retired workspace package name and its retirement rationale.",
+      description: "One retired workspace package name and its retirement rationale."
     })
   )
 ) {}
@@ -76,15 +77,15 @@ export class RetiredPackageRecord extends S.Opaque<RetiredPackageRecord, { reado
  */
 export class RetiredPackagesRegistry extends S.Opaque<RetiredPackagesRegistry, { readonly brand: unique symbol }>()(
   S.Struct({
-    packages: S.Array(RetiredPackageRecord),
+    packages: S.Array(RetiredPackageRecord)
   }).pipe(
     $I.annoteSchema("RetiredPackagesRegistry", {
-      description: "Registry of retired workspace package names kept for changeset history.",
+      description: "Registry of retired workspace package names kept for changeset history."
     })
   )
 ) {}
 
-const decodeRegistryJson = S.decodeEffect(S.fromJsonString(RetiredPackagesRegistry));
+const decodeRegistryJson = S.decodeEffect(S.fromJsonString(RetiredPackagesRegistry))
 
 /**
  * Read the retired-package name set from the registry; a missing registry file
@@ -104,13 +105,13 @@ const decodeRegistryJson = S.decodeEffect(S.fromJsonString(RetiredPackagesRegist
  * @since 0.0.0
  */
 export const readRetiredPackageNames = Effect.fnUntraced(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const registryPath = `${repoRoot}/${RETIRED_REGISTRY_PATH}`;
-  const exists = yield* fs.exists(registryPath).pipe(Effect.orElseSucceed(thunkFalse));
+  const fs = yield* FileSystem.FileSystem
+  const registryPath = `${repoRoot}/${RETIRED_REGISTRY_PATH}`
+  const exists = yield* fs.exists(registryPath).pipe(Effect.orElseSucceed(thunkFalse))
   if (!exists) {
-    return HashSet.empty<string>();
+    return HashSet.empty<string>()
   }
-  const content = yield* fs.readFileString(registryPath);
-  const registry = yield* decodeRegistryJson(content);
-  return HashSet.fromIterable(A.map(registry.packages, (record) => record.name));
-});
+  const content = yield* fs.readFileString(registryPath)
+  const registry = yield* decodeRegistryJson(content)
+  return HashSet.fromIterable(A.map(registry.packages, (record) => record.name))
+})

@@ -1,22 +1,23 @@
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Tracer from "effect/Tracer"
+import * as DevToolsClient from "effect/devtools/DevToolsClient"
+import type * as DevToolsSchema from "effect/devtools/DevToolsSchema"
+import * as Socket from "effect/socket/Socket"
+
 /**
  * Server-side Effect devtools span publishing layers and filters.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $ObservabilityId } from "@beep/identity/packages";
-import { Fn } from "@beep/schema";
-import * as DevToolsClient from "effect/devtools/DevToolsClient";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Socket from "effect/socket/Socket";
-import * as Tracer from "effect/Tracer";
-import type * as DevToolsSchema from "effect/devtools/DevToolsSchema";
+import { $ObservabilityId } from "@beep/identity/packages"
+import { Fn } from "@beep/schema"
 
-const $I = $ObservabilityId.create("server/DevTools");
+const $I = $ObservabilityId.create("server/DevTools")
 
 /**
  * **Example** (HTTP prefix span filter)
@@ -34,12 +35,12 @@ const $I = $ObservabilityId.create("server/DevTools");
  */
 export const DevToolsSpanFilter = Fn({
   input: S.String,
-  output: S.Boolean,
+  output: S.Boolean
 }).pipe(
   $I.annoteSchema("DevToolsSpanFilter", {
-    description: "Predicate used to decide whether a span should be mirrored to Effect devtools.",
+    description: "Predicate used to decide whether a span should be mirrored to Effect devtools."
   })
-);
+)
 
 /**
  * **Example** (Typed HTTP span filter)
@@ -56,7 +57,7 @@ export const DevToolsSpanFilter = Fn({
  * @category models
  * @since 0.0.0
  */
-export type DevToolsSpanFilter = typeof DevToolsSpanFilter.Type;
+export type DevToolsSpanFilter = typeof DevToolsSpanFilter.Type
 
 /**
  * **Example** (Make filtered options)
@@ -81,14 +82,14 @@ export class LayerFilteredDevToolsOptions extends S.Opaque<
 >()(
   S.Struct({
     url: S.String.annotateKey({
-      description: "Devtools websocket URL.",
+      description: "Devtools websocket URL."
     }),
     shouldPublish: DevToolsSpanFilter.annotateKey({
-      description: "Predicate deciding whether a span should be mirrored.",
-    }),
+      description: "Predicate deciding whether a span should be mirrored."
+    })
   }).pipe(
     $I.annoteSchema("LayerFilteredDevToolsOptions", {
-      description: "Options for mirroring selected spans to the Effect devtools websocket.",
+      description: "Options for mirroring selected spans to the Effect devtools websocket."
     })
   )
 ) {}
@@ -98,7 +99,7 @@ const toDevToolsSpanStatus = Match.type<Tracer.SpanStatus>().pipe(
   Match.tag("Started", ({ startTime }) => ({ _tag: "Started", startTime })),
   Match.tag("Ended", ({ startTime, endTime, exit }) => ({ _tag: "Ended", startTime, endTime, exit })),
   Match.exhaustive
-);
+)
 
 const toDevToolsParentSpan = (parent: O.Option<Tracer.AnySpan>): O.Option<DevToolsSchema.ParentSpan> =>
   O.match(parent, {
@@ -111,7 +112,7 @@ const toDevToolsParentSpan = (parent: O.Option<Tracer.AnySpan>): O.Option<DevToo
             _tag: "ExternalSpan",
             spanId,
             traceId,
-            sampled,
+            sampled
           })),
           Match.tag("Span", ({ spanId, traceId, name, sampled, attributes, status, parent }) => ({
             _tag: "Span",
@@ -122,12 +123,12 @@ const toDevToolsParentSpan = (parent: O.Option<Tracer.AnySpan>): O.Option<DevToo
             // oxlint-disable-next-line no-restricted-globals -- the DevTools protocol types attributes as a native Map
             attributes: new Map(attributes),
             status: toDevToolsSpanStatus(status),
-            parent: toDevToolsParentSpan(parent),
+            parent: toDevToolsParentSpan(parent)
           })),
           Match.exhaustive
         )
-      ),
-  });
+      )
+  })
 
 const toDevToolsSpan = (span: Tracer.Span): DevToolsSchema.Span => ({
   _tag: "Span",
@@ -138,24 +139,24 @@ const toDevToolsSpan = (span: Tracer.Span): DevToolsSchema.Span => ({
   // oxlint-disable-next-line no-restricted-globals -- the DevTools protocol types attributes as a native Map
   attributes: new Map(span.attributes),
   status: toDevToolsSpanStatus(span.status),
-  parent: toDevToolsParentSpan(span.parent),
-});
+  parent: toDevToolsParentSpan(span.parent)
+})
 
 const makeFilteredDevToolsTracer = Effect.fnUntraced(function* (shouldPublish: DevToolsSpanFilter) {
-  const client = yield* DevToolsClient.DevToolsClient;
-  const currentTracer = yield* Effect.tracer;
+  const client = yield* DevToolsClient.DevToolsClient
+  const currentTracer = yield* Effect.tracer
 
   return Tracer.make({
     span(spanOptions) {
-      const span = currentTracer.span(spanOptions);
+      const span = currentTracer.span(spanOptions)
 
       if (!shouldPublish(span.name)) {
-        return span;
+        return span
       }
 
-      client.sendUnsafe(toDevToolsSpan(span));
+      client.sendUnsafe(toDevToolsSpan(span))
 
-      const originalEvent = span.event;
+      const originalEvent = span.event
       span.event = function (this: Tracer.Span, name, startTime, attributes) {
         client.sendUnsafe({
           _tag: "SpanEvent",
@@ -163,22 +164,22 @@ const makeFilteredDevToolsTracer = Effect.fnUntraced(function* (shouldPublish: D
           spanId: span.spanId,
           name,
           startTime,
-          attributes,
-        });
-        return originalEvent.call(this, name, startTime, attributes);
-      };
+          attributes
+        })
+        return originalEvent.call(this, name, startTime, attributes)
+      }
 
-      const originalEnd = span.end;
+      const originalEnd = span.end
       span.end = function (this: Tracer.Span, endTime, exit) {
-        originalEnd.call(this, endTime, exit);
-        client.sendUnsafe(toDevToolsSpan(span));
-      };
+        originalEnd.call(this, endTime, exit)
+        client.sendUnsafe(toDevToolsSpan(span))
+      }
 
-      return span;
+      return span
     },
-    context: currentTracer.context,
-  });
-});
+    context: currentTracer.context
+  })
+})
 
 /**
  * Install a tracer that mirrors selected spans to an existing `DevToolsClient`.
@@ -212,7 +213,7 @@ const makeFilteredDevToolsTracer = Effect.fnUntraced(function* (shouldPublish: D
 export const layerFilteredDevToolsTracer = (
   shouldPublish: DevToolsSpanFilter
 ): Layer.Layer<never, never, DevToolsClient.DevToolsClient> =>
-  Layer.effect(Tracer.Tracer, makeFilteredDevToolsTracer(shouldPublish));
+  Layer.effect(Tracer.Tracer, makeFilteredDevToolsTracer(shouldPublish))
 
 /**
  * Mirror only selected spans to the Effect devtools websocket.
@@ -245,7 +246,7 @@ export const layerFilteredDevTools = (options: LayerFilteredDevToolsOptions): La
   const socketClientLayer = DevToolsClient.layer.pipe(
     Layer.provide(Socket.layerWebSocket(options.url)),
     Layer.provide(Socket.layerWebSocketConstructorGlobal)
-  );
+  )
 
-  return layerFilteredDevToolsTracer(options.shouldPublish).pipe(Layer.provide(socketClientLayer));
-};
+  return layerFilteredDevToolsTracer(options.shouldPublish).pipe(Layer.provide(socketClientLayer))
+}

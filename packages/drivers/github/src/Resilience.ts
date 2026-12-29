@@ -1,3 +1,9 @@
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Random from "effect/Random"
+import * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
+
 /**
  * GitHub's rate-limit snapshot and the package's single retry policy.
  *
@@ -12,15 +18,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Random from "effect/Random";
-import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
+import { $GithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $GithubId.create("Resilience");
+const $I = $GithubId.create("Resilience")
 
 /**
  * **Details**
@@ -59,19 +60,19 @@ export const GitHubRateLimitResource = LiteralKit([
   "audit_log",
   "audit_log_streaming",
   "copilot_usage_records",
-  "unknown",
+  "unknown"
 ]).pipe(
   $I.annoteSchema("GitHubRateLimitResource", {
-    description: "The GitHub rate-limit bucket a request counted against (x-ratelimit-resource).",
+    description: "The GitHub rate-limit bucket a request counted against (x-ratelimit-resource)."
   })
-);
+)
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type GitHubRateLimitResource = typeof GitHubRateLimitResource.Type;
+export type GitHubRateLimitResource = typeof GitHubRateLimitResource.Type
 
 /**
  * **Details**
@@ -111,13 +112,13 @@ export class RateLimitSnapshot extends S.Class<RateLimitSnapshot, { readonly bra
     /** When the window resets, as epoch **seconds** — GitHub's own unit. */
     resetEpochSeconds: S.Int.pipe(
       $I.annoteKey("RateLimitSnapshot.resetEpochSeconds", {
-        description: "When the window resets, as epoch **seconds** — GitHub's own unit.",
+        description: "When the window resets, as epoch **seconds** — GitHub's own unit."
       })
     ),
     /** The bucket the request counted against (`x-ratelimit-resource`); `unknown` when absent or unrecognised. */
     resource: GitHubRateLimitResource.pipe(
       $I.annoteKey("RateLimitSnapshot.resource", {
-        description: "The bucket the request counted against; unknown when absent or unrecognised.",
+        description: "The bucket the request counted against; unknown when absent or unrecognised."
       }),
       S.withDecodingDefaultKey(Effect.succeed(GitHubRateLimitResource.Enum.unknown)),
       S.withConstructorDefault(Effect.succeed(GitHubRateLimitResource.Enum.unknown))
@@ -127,10 +128,10 @@ export class RateLimitSnapshot extends S.Class<RateLimitSnapshot, { readonly bra
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       $I.annoteKey("RateLimitSnapshot.used", { description: "Requests used in the current window." })
-    ),
+    )
   },
   $I.annote("RateLimitSnapshot", {
-    description: "What GitHub's rate-limit headers said on the most recent REST response.",
+    description: "What GitHub's rate-limit headers said on the most recent REST response."
   })
 ) {
   /**
@@ -150,7 +151,7 @@ export class RateLimitSnapshot extends S.Class<RateLimitSnapshot, { readonly bra
    * @since 0.0.0
    */
   millisUntilReset(nowMillis: number): number {
-    return Math.max(0, this.resetEpochSeconds * 1000 - nowMillis);
+    return Math.max(0, this.resetEpochSeconds * 1000 - nowMillis)
   }
 
   /**
@@ -170,7 +171,7 @@ export class RateLimitSnapshot extends S.Class<RateLimitSnapshot, { readonly bra
    * @since 0.0.0
    */
   get isExhausted(): boolean {
-    return this.remaining <= 0;
+    return this.remaining <= 0
   }
 }
 
@@ -202,16 +203,16 @@ export class RetryableFailure extends S.Opaque<RetryableFailure, { readonly bran
     /** A server-advised delay in milliseconds, when GitHub sent one. */
     retryAfterMillis: S.optionalKey(S.Finite).pipe(
       $I.annoteKey("RetryableFailure.retryAfterMillis", {
-        description: "A server-advised delay in milliseconds, when GitHub sent one.",
+        description: "A server-advised delay in milliseconds, when GitHub sent one."
       })
     ),
     /** Whether retrying could plausibly succeed. */
     retryable: S.Boolean.pipe(
       $I.annoteKey("RetryableFailure.retryable", { description: "Whether retrying could plausibly succeed." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RetryableFailure", {
-      description: "The shape RetryPolicy needs from a failure to decide anything.",
+      description: "The shape RetryPolicy needs from a failure to decide anything."
     })
   )
 ) {}
@@ -228,7 +229,7 @@ export declare namespace RetryableFailure {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RetryableFailure.Encoded;
+  export type Encoded = typeof RetryableFailure.Encoded
 }
 
 /**
@@ -283,7 +284,7 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
     /** Prefer GitHub's `retry-after` / rate-limit reset over the computed backoff. */
     respectRetryAfter: S.Boolean.pipe(
       $I.annoteKey("RetryPolicy.respectRetryAfter", {
-        description: "Prefer GitHub's `retry-after` / rate-limit reset over the computed backoff.",
+        description: "Prefer GitHub's `retry-after` / rate-limit reset over the computed backoff."
       })
     ),
     /**
@@ -297,9 +298,9 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
      */
     maxServerAdvisedDelay: S.DurationFromMillis.pipe(
       $I.annoteKey("RetryPolicy.maxServerAdvisedDelay", {
-        description: "Refuse to wait longer than this for a server-advised delay.",
+        description: "Refuse to wait longer than this for a server-advised delay."
       })
-    ),
+    )
   },
   $I.annote("RetryPolicy", { description: "How the client retries a failed request." })
 ) {
@@ -322,8 +323,8 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
     baseDelay: Duration.seconds(1),
     maxDelay: Duration.seconds(30),
     respectRetryAfter: true,
-    maxServerAdvisedDelay: Duration.seconds(60),
-  });
+    maxServerAdvisedDelay: Duration.seconds(60)
+  })
 
   /**
    * Retries nothing; every failure surfaces on the first attempt.
@@ -344,8 +345,8 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
     baseDelay: Duration.zero,
     maxDelay: Duration.zero,
     respectRetryAfter: false,
-    maxServerAdvisedDelay: Duration.zero,
-  });
+    maxServerAdvisedDelay: Duration.zero
+  })
 
   /**
    * Whether this policy would retry `failure` at all, ignoring attempt counts.
@@ -367,9 +368,9 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
    * @since 0.0.0
    */
   retries(failure: RetryableFailure.Encoded): boolean {
-    if (this.maxRetries === 0 || !failure.retryable) return false;
-    const advised = this.advisedMillis(failure);
-    return advised === undefined || advised <= Duration.toMillis(this.maxServerAdvisedDelay);
+    if (this.maxRetries === 0 || !failure.retryable) return false
+    const advised = this.advisedMillis(failure)
+    return advised === undefined || advised <= Duration.toMillis(this.maxServerAdvisedDelay)
   }
 
   /**
@@ -400,11 +401,11 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
    * @since 0.0.0
    */
   delayFor(failure: RetryableFailure.Encoded, attempt: number, random: number): Duration.Duration {
-    const advised = this.advisedMillis(failure);
-    if (advised !== undefined) return Duration.millis(advised);
-    const uncapped = Duration.toMillis(this.baseDelay) * 2 ** Math.max(0, attempt - 1);
-    const capped = Math.min(uncapped, Duration.toMillis(this.maxDelay));
-    return Duration.millis(Math.floor(capped * random));
+    const advised = this.advisedMillis(failure)
+    if (advised !== undefined) return Duration.millis(advised)
+    const uncapped = Duration.toMillis(this.baseDelay) * 2 ** Math.max(0, attempt - 1)
+    const capped = Math.min(uncapped, Duration.toMillis(this.maxDelay))
+    return Duration.millis(Math.floor(capped * random))
   }
 
   /**
@@ -424,7 +425,7 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
    * @since 0.0.0
    */
   private advisedMillis(failure: RetryableFailure.Encoded): number | undefined {
-    return this.respectRetryAfter ? failure.retryAfterMillis : undefined;
+    return this.respectRetryAfter ? failure.retryAfterMillis : undefined
   }
 
   /**
@@ -458,6 +459,6 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
       Schedule.while(
         ({ input, attempt }: Schedule.Metadata<number, E>) => attempt <= this.maxRetries && this.retries(input)
       )
-    );
+    )
   }
 }

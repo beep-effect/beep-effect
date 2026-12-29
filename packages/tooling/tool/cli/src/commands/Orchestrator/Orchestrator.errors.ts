@@ -5,10 +5,11 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Orchestrator/Orchestrator.errors");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/Orchestrator/Orchestrator.errors")
 
 /**
  * **Details**
@@ -33,6 +34,6 @@ export class OrchestratorError extends S.TaggedError<OrchestratorError, { readon
   "OrchestratorError",
   { message: S.String },
   $I.annoteError<OrchestratorError>("OrchestratorError", {
-    description: "The orchestrator role was not read or not changed. The message says why and what to do.",
+    description: "The orchestrator role was not read or not changed. The message says why and what to do."
   })
 ) {}

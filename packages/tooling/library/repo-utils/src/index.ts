@@ -25,8 +25,8 @@ export {
    * @category errors
    * @since 0.0.0
    */
-  NoSuchFileError,
-} from "./errors/index.ts";
+  NoSuchFileError
+} from "./errors/index.ts"
 /**
  * Filesystem utility service tag.
  *
@@ -40,7 +40,7 @@ export {
  * @category models
  * @since 0.0.0
  */
-export { FsUtils } from "./FsUtils.ts";
+export { FsUtils } from "./FsUtils.ts"
 /**
  * Live layer for the filesystem utility service.
  *
@@ -54,7 +54,7 @@ export { FsUtils } from "./FsUtils.ts";
  * @category constructors
  * @since 0.0.0
  */
-export { FsUtilsLive } from "./FsUtils.ts";
+export { FsUtilsLive } from "./FsUtils.ts"
 /**
  * Service shape implemented by `FsUtils` providers.
  *
@@ -69,7 +69,7 @@ export { FsUtilsLive } from "./FsUtils.ts";
  * @category models
  * @since 0.0.0
  */
-export type { FsUtilsShape } from "./FsUtils.ts";
+export type { FsUtilsShape } from "./FsUtils.ts"
 /**
  * Options accepted by filesystem glob helpers.
  *
@@ -84,7 +84,7 @@ export type { FsUtilsShape } from "./FsUtils.ts";
  * @category models
  * @since 0.0.0
  */
-export { GlobOptions } from "./FsUtils.ts";
+export { GlobOptions } from "./FsUtils.ts"
 /**
  * @category utilities
  * @since 0.0.0
@@ -94,8 +94,8 @@ export {
    * @category predicates
    * @since 0.0.0
    */
-  exists,
-} from "./FsUtils.ts";
+  exists
+} from "./FsUtils.ts"
 /**
  * @category utilities
  * @since 0.0.0
@@ -115,8 +115,8 @@ export {
    * @category utilities
    * @since 0.0.0
    */
-  topologicalSort,
-} from "./Graph.ts";
+  topologicalSort
+} from "./Graph.ts"
 /**
  * @category serialization
  * @since 0.0.0
@@ -131,8 +131,8 @@ export {
    * @category serialization
    * @since 0.0.0
    */
-  jsonStringifyPretty,
-} from "./JsonUtils.ts";
+  jsonStringifyPretty
+} from "./JsonUtils.ts"
 /**
  * @category utilities
  * @since 0.0.0
@@ -142,8 +142,8 @@ export {
    * @category utilities
    * @since 0.0.0
    */
-  findRepoRoot,
-} from "./Root.ts";
+  findRepoRoot
+} from "./Root.ts"
 /**
  * @category utilities
  * @since 0.0.0
@@ -168,13 +168,13 @@ export {
    * @category predicates
    * @since 0.0.0
    */
-  isOptionLike,
-} from "./ProcessArgs.ts";
+  isOptionLike
+} from "./ProcessArgs.ts"
 /**
  * @category utilities
  * @since 0.0.0
  */
-export { shellQuote } from "./Shell.ts";
+export { shellQuote } from "./Shell.ts"
 /**
  * @category schemas
  * @since 0.0.0
@@ -194,8 +194,8 @@ export {
    * @category utilities
    * @since 0.0.0
    */
-  toSortedRecord,
-} from "./schemas/PackageJson.ts";
+  toSortedRecord
+} from "./schemas/PackageJson.ts"
 /**
  * @category schemas
  * @since 0.0.0
@@ -205,13 +205,13 @@ export {
    * @category schemas
    * @since 0.0.0
    */
-  encodePackageJsonCanonicalPrettyEffect,
-} from "./schemas/PackageJsonTools.ts";
+  encodePackageJsonCanonicalPrettyEffect
+} from "./schemas/PackageJsonTools.ts"
 /**
  * @category utilities
  * @since 0.0.0
  */
-export * from "./TSMorph/index.ts";
+export * from "./TSMorph/index.ts"
 /**
  * @category utilities
  * @since 0.0.0
@@ -221,10 +221,10 @@ export {
    * @category utilities
    * @since 0.0.0
    */
-  collectTsConfigPaths,
-} from "./TsConfig.ts";
+  collectTsConfigPaths
+} from "./TsConfig.ts"
 /**
  * @category utilities
  * @since 0.0.0
  */
-export * from "./TypeScript/index.ts";
+export * from "./TypeScript/index.ts"

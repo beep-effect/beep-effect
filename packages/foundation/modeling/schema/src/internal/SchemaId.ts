@@ -22,7 +22,7 @@
  * @since 0.0.0
  */
 
-import { $BeepId } from "@beep/identity/Root";
+import { $BeepId } from "@beep/identity/Root"
 
 /**
  * Identity composer for the `@beep/schema` package, built without the
@@ -45,4 +45,4 @@ import { $BeepId } from "@beep/identity/Root";
  * @category configuration
  * @since 0.0.0
  */
-export const $SchemaId = /*#__PURE__*/ $BeepId.create("schema");
+export const $SchemaId = /*#__PURE__*/ $BeepId.create("schema")

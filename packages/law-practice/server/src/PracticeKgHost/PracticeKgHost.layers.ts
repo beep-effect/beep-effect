@@ -5,13 +5,15 @@
  * @since 0.0.0
  */
 
-import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
-import * as Pglite from "@beep/pglite";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
-import { PracticeKgBundle } from "../PracticeKg.host.ts";
-import type { PracticeKgBundleContext } from "../PracticeKg.host.ts";
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+
+import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
+import * as Pglite from "@beep/pglite"
+
+import type { PracticeKgBundleContext } from "../PracticeKg.host.ts"
+import { PracticeKgBundle } from "../PracticeKg.host.ts"
 
 /**
  * Open the shipped practice DuckDB file for the host lifetime.
@@ -37,7 +39,7 @@ import type { PracticeKgBundleContext } from "../PracticeKg.host.ts";
  * @since 0.0.0
  */
 export const makePracticeKgDuckDbLayer = (databasePath: string) =>
-  DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath }));
+  DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath }))
 
 /**
  * Provision the PGlite store owned by a graph bundle.
@@ -64,7 +66,7 @@ export const makePracticeKgDuckDbLayer = (databasePath: string) =>
  * @category layers
  * @since 0.0.0
  */
-export const makePracticeKgPgliteLayer = (dataDir: string) => Pglite.makeLayer({ dataDir, relaxedDurability: true });
+export const makePracticeKgPgliteLayer = (dataDir: string) => Pglite.makeLayer({ dataDir, relaxedDurability: true })
 
 /**
  * Open the bundle's PGlite and DuckDB stores and publish the bundle context.
@@ -103,4 +105,4 @@ export const makePracticeKgHostResourcesLayer = (context: PracticeKgBundleContex
       )
     ),
     Layer.unwrap
-  );
+  )

@@ -1,7 +1,8 @@
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
-import type { ActionEnvironmentShape } from "../ActionEnvironment.ts";
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
+import type { ActionEnvironmentShape } from "../ActionEnvironment.ts"
 
 /**
  * Whether `RUNNER_OS` says Windows. `false` when unset — off a runner, the
@@ -26,4 +27,4 @@ import type { ActionEnvironmentShape } from "../ActionEnvironment.ts";
  * @since 0.0.0
  */
 export const isWindowsRunner = (env: ActionEnvironmentShape): Effect.Effect<boolean> =>
-  Effect.map(env.getOptional("RUNNER_OS"), (found) => O.exists(found, (os) => Str.toLowerCase(os) === "windows"));
+  Effect.map(env.getOptional("RUNNER_OS"), (found) => O.exists(found, (os) => Str.toLowerCase(os) === "windows"))

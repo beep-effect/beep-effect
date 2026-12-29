@@ -10,35 +10,37 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Tool from "effect/ai/Tool"
+
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import {
   KgAttributionSource,
   KgNodeKind,
   PracticeKgEpistemicStatus,
-  PracticeKgProvenanceKind,
-} from "@beep/law-practice-domain/values";
+  PracticeKgProvenanceKind
+} from "@beep/law-practice-domain/values"
 import {
-  annotateFourHints,
   ColumnarEnvelope,
-  defineFieldTiers,
   FieldTierName,
   FourHintAnnotations,
-} from "@beep/mcp-kit";
-import { LiteralKit } from "@beep/schema";
-import * as Tool from "effect/ai/Tool";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { PracticeKgCorrespondentRowResolution } from "./PracticeKg.correspondent-lookup.ts";
-import { PracticeKgMatterMatchedOn, PracticeKgMatterResolution } from "./PracticeKg.matter-lookup.ts";
+  annotateFourHints,
+  defineFieldTiers
+} from "@beep/mcp-kit"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeUseCasesId.create("PracticeKg.tools");
-const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
-const defaultBudgetBytes = PosInt.make(8000);
+import { PracticeKgCorrespondentRowResolution } from "./PracticeKg.correspondent-lookup.ts"
+import { PracticeKgMatterMatchedOn, PracticeKgMatterResolution } from "./PracticeKg.matter-lookup.ts"
+
+const $I = $LawPracticeUseCasesId.create("PracticeKg.tools")
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
+const defaultBudgetBytes = PosInt.make(8000)
 
 // decision: practice-kg-tool-kinds-widen-locally
-const PracticeKgToolNodeKind = S.Union([KgNodeKind, S.Literal("bundle")]);
+const PracticeKgToolNodeKind = S.Union([KgNodeKind, S.Literal("bundle")])
 // decision: practice-kg-tool-kinds-widen-locally
-const PracticeKgToolProvenanceKind = S.Union([PracticeKgProvenanceKind, S.Literal("bundle-manifest")]);
+const PracticeKgToolProvenanceKind = S.Union([PracticeKgProvenanceKind, S.Literal("bundle-manifest")])
 
 /**
  * **Details**
@@ -66,12 +68,12 @@ const PracticeKgToolProvenanceKind = S.Union([PracticeKgProvenanceKind, S.Litera
 export const PracticeKgToolFailureReason = LiteralKit([
   "store-query-failed",
   "row-decode-failed",
-  "invalid-input",
+  "invalid-input"
 ]).pipe(
   $I.annoteSchema("PracticeKgToolFailureReason", {
-    description: "Sanitized cause class for a failed practice knowledge-graph tool call.",
+    description: "Sanitized cause class for a failed practice knowledge-graph tool call."
   })
-);
+)
 
 /**
  * **Example** (Type a failure reason)
@@ -86,15 +88,15 @@ export const PracticeKgToolFailureReason = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgToolFailureReason = typeof PracticeKgToolFailureReason.Type;
+export type PracticeKgToolFailureReason = typeof PracticeKgToolFailureReason.Type
 
 const BudgetBytes = PosInt.pipe(
   S.withConstructorDefault(Effect.succeed(defaultBudgetBytes)),
   S.annotateKey({
-    description: "Maximum serialized response size in bytes. Defaults to 8000.",
+    description: "Maximum serialized response size in bytes. Defaults to 8000."
   }),
   S.withDecodingDefaultTypeKey(Effect.succeed(defaultBudgetBytes))
-);
+)
 
 /**
  * **Example** (Fall back to the default response budget)
@@ -145,8 +147,8 @@ export class DocketFamilyParams extends S.Opaque<DocketFamilyParams, { readonly 
     budgetBytes: BudgetBytes,
     family: S.NonEmptyString.annotateKey({
       description:
-        "Docket-family key. A bare family number such as 10008 returns every client-keyed family sharing it; a client-keyed form such as 12345.10008 returns one.",
-    }),
+        "Docket-family key. A bare family number such as 10008 returns every client-keyed family sharing it; a client-keyed form such as 12345.10008 returns one."
+    })
   }).pipe($I.annoteSchema("DocketFamilyParams", { description: "Parameters for resolving one docket family." }))
 ) {}
 
@@ -171,11 +173,11 @@ export class ApplicationLookupParams extends S.Opaque<ApplicationLookupParams, {
     application_number: S.optionalKey(S.NonEmptyString),
     budgetBytes: BudgetBytes,
     docket: S.optionalKey(S.NonEmptyString),
-    patent_number: S.optionalKey(S.NonEmptyString),
+    patent_number: S.optionalKey(S.NonEmptyString)
   }).pipe(
     $I.annoteSchema("ApplicationLookupParams", {
       description:
-        "Application lookup by application number, patent number, or docket. A docket may be bare (10008US01) or client-keyed (12345.10008US01).",
+        "Application lookup by application number, patent number, or docket. A docket may be bare (10008US01) or client-keyed (12345.10008US01)."
     })
   )
 ) {}
@@ -200,11 +202,11 @@ export class ApplicationLookupParams extends S.Opaque<ApplicationLookupParams, {
 export class FindParams extends S.Opaque<FindParams, { readonly brand: unique symbol }>()(
   S.Struct({
     budgetBytes: BudgetBytes,
-    query: S.NonEmptyString.annotateKey({ description: "Case-insensitive node label or natural-key fragment." }),
+    query: S.NonEmptyString.annotateKey({ description: "Case-insensitive node label or natural-key fragment." })
   }).pipe($I.annoteSchema("FindParams", { description: "Parameters for finding graph spine nodes." }))
 ) {}
 
-const searchTextParamsLimitDefault = PosInt.make(20);
+const searchTextParamsLimitDefault = PosInt.make(20)
 /**
  * **Example** (Search one family's corpus with the default page size)
  *
@@ -229,7 +231,7 @@ export class SearchTextParams extends S.Opaque<SearchTextParams, { readonly bran
       S.withConstructorDefault(Effect.succeed(searchTextParamsLimitDefault)),
       S.withDecodingDefaultTypeKey(Effect.succeed(searchTextParamsLimitDefault))
     ),
-    query: S.NonEmptyString,
+    query: S.NonEmptyString
   }).pipe($I.annoteSchema("SearchTextParams", { description: "Parameters for BM25 corpus full-text search." }))
 ) {}
 
@@ -251,11 +253,11 @@ export class SearchTextParams extends S.Opaque<SearchTextParams, { readonly bran
 export class DocumentRange extends S.Opaque<DocumentRange, { readonly brand: unique symbol }>()(
   S.Struct({
     length: PosInt,
-    start: PosInt,
+    start: PosInt
   }).pipe($I.annoteSchema("DocumentRange", { description: "One-based text start and positive character length." }))
 ) {}
 
-const wholeDocumentRange = DocumentRange.make({ length: PosInt.make(2_097_152), start: PosInt.make(1) });
+const wholeDocumentRange = DocumentRange.make({ length: PosInt.make(2_097_152), start: PosInt.make(1) })
 
 /**
  * **Example** (Fetch a document by digest with the default range)
@@ -283,7 +285,7 @@ export class GetDocumentParams extends S.Opaque<GetDocumentParams, { readonly br
     range: DocumentRange.pipe(
       S.withConstructorDefault(Effect.succeed(wholeDocumentRange)),
       S.withDecodingDefaultTypeKey(Effect.succeed(wholeDocumentRange))
-    ),
+    )
   }).pipe($I.annoteSchema("GetDocumentParams", { description: "Document lookup by digest or organized corpus path." }))
 ) {}
 
@@ -313,7 +315,7 @@ export class EmailSearchParams extends S.Opaque<EmailSearchParams, { readonly br
     budgetBytes: BudgetBytes,
     family: S.optionalKey(S.NonEmptyString),
     query: S.optionalKey(S.NonEmptyString),
-    sender: S.optionalKey(S.NonEmptyString),
+    sender: S.optionalKey(S.NonEmptyString)
   }).pipe($I.annoteSchema("EmailSearchParams", { description: "Header-only email search filters." }))
 ) {}
 
@@ -338,7 +340,7 @@ export class ProvenanceParams extends S.Opaque<ProvenanceParams, { readonly bran
     budgetBytes: BudgetBytes,
     digest: S.optionalKey(S.NonEmptyString),
     iri: S.optionalKey(S.NonEmptyString),
-    natural_key: S.optionalKey(S.NonEmptyString),
+    natural_key: S.optionalKey(S.NonEmptyString)
   }).pipe(
     $I.annoteSchema("ProvenanceParams", { description: "Optional graph or document identity for provenance lookup." })
   )
@@ -363,10 +365,10 @@ export class PracticeKgToolError extends S.Opaque<PracticeKgToolError, { readonl
   S.Struct({
     message: S.NonEmptyString,
     reason: S.optionalKey(PracticeKgToolFailureReason),
-    tool: S.NonEmptyString,
+    tool: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PracticeKgToolError", {
-      description: "Sanitized failure returned by a read-only practice knowledge-graph tool.",
+      description: "Sanitized failure returned by a read-only practice knowledge-graph tool."
     })
   )
 ) {}
@@ -406,11 +408,11 @@ export class PracticeKgToolResult extends S.Opaque<PracticeKgToolResult, { reado
     truncated: S.Boolean,
     withheld_columns: S.String.pipe(S.Array, S.optionalKey).annotateKey({
       description:
-        "Columns the complete tier carries that this response left out to fit the byte budget. Re-ask with a larger budgetBytes to get them.",
-    }),
+        "Columns the complete tier carries that this response left out to fit the byte budget. Re-ask with a larger budgetBytes to get them."
+    })
   }).pipe(
     $I.annoteSchema("PracticeKgToolResult", {
-      description: "Budgeted columnar practice KG response with authority and bundle labels.",
+      description: "Budgeted columnar practice KG response with authority and bundle labels."
     })
   )
 ) {}
@@ -441,7 +443,7 @@ export class PracticeKgGraphToolRow extends S.Opaque<PracticeKgGraphToolRow, { r
     label: S.String,
     naturalKey: S.String,
     provenanceKind: PracticeKgToolProvenanceKind,
-    provenanceRef: S.String,
+    provenanceRef: S.String
   }).pipe(
     $I.annoteSchema("PracticeKgGraphToolRow", { description: "Decoded graph row exposed through practice KG tools." })
   )
@@ -471,7 +473,7 @@ export class PracticeKgFamilyToolRow extends S.Opaque<PracticeKgFamilyToolRow, {
     documentDigest: S.NullOr(S.String),
     documentLabel: S.NullOr(S.String),
     family: S.String,
-    patent: S.NullOr(S.String),
+    patent: S.NullOr(S.String)
   }).pipe($I.annoteSchema("PracticeKgFamilyToolRow", { description: "Decoded docket-family aggregate tool row." }))
 ) {}
 
@@ -502,7 +504,7 @@ export class PracticeKgDocumentToolRow extends S.Opaque<PracticeKgDocumentToolRo
     sourceOriginChain: S.NullOr(S.String),
     sourceRelativePath: S.NullOr(S.String),
     text: S.NullOr(S.String),
-    truncated: S.NullOr(S.Boolean),
+    truncated: S.NullOr(S.Boolean)
   }).pipe($I.annoteSchema("PracticeKgDocumentToolRow", { description: "Decoded corpus document tool row." }))
 ) {}
 
@@ -531,7 +533,7 @@ export class PracticeKgEmailToolRow extends S.Opaque<PracticeKgEmailToolRow, { r
     senderEmail: S.NullOr(S.String),
     senderName: S.NullOr(S.String),
     subject: S.String,
-    submitIso: S.NullOr(S.String),
+    submitIso: S.NullOr(S.String)
   }).pipe($I.annoteSchema("PracticeKgEmailToolRow", { description: "Decoded header-only email tool row." }))
 ) {}
 
@@ -554,7 +556,7 @@ export const practiceKgGraphFieldTiers = defineFieldTiers({
     count: PracticeKgGraphToolRow.fields.count,
     kind: PracticeKgGraphToolRow.fields.kind,
     label: PracticeKgGraphToolRow.fields.label,
-    naturalKey: PracticeKgGraphToolRow.fields.naturalKey,
+    naturalKey: PracticeKgGraphToolRow.fields.naturalKey
   }),
   balanced: S.Struct({
     attributionSource: PracticeKgGraphToolRow.fields.attributionSource,
@@ -564,12 +566,12 @@ export const practiceKgGraphFieldTiers = defineFieldTiers({
     iri: PracticeKgGraphToolRow.fields.iri,
     kind: PracticeKgGraphToolRow.fields.kind,
     label: PracticeKgGraphToolRow.fields.label,
-    naturalKey: PracticeKgGraphToolRow.fields.naturalKey,
+    naturalKey: PracticeKgGraphToolRow.fields.naturalKey
   }),
   complete: S.Struct({
-    ...PracticeKgGraphToolRow.fields,
-  }),
-});
+    ...PracticeKgGraphToolRow.fields
+  })
+})
 
 /**
  * Progressive fields for docket-family aggregate rows.
@@ -590,7 +592,7 @@ export const practiceKgFamilyFieldTiers = defineFieldTiers({
     applicationCount: PracticeKgFamilyToolRow.fields.applicationCount,
     docketCount: PracticeKgFamilyToolRow.fields.docketCount,
     documentCount: PracticeKgFamilyToolRow.fields.documentCount,
-    family: PracticeKgFamilyToolRow.fields.family,
+    family: PracticeKgFamilyToolRow.fields.family
   }),
   balanced: S.Struct({
     applicationCount: PracticeKgFamilyToolRow.fields.applicationCount,
@@ -598,12 +600,12 @@ export const practiceKgFamilyFieldTiers = defineFieldTiers({
     docketCount: PracticeKgFamilyToolRow.fields.docketCount,
     documentCount: PracticeKgFamilyToolRow.fields.documentCount,
     family: PracticeKgFamilyToolRow.fields.family,
-    patent: PracticeKgFamilyToolRow.fields.patent,
+    patent: PracticeKgFamilyToolRow.fields.patent
   }),
   complete: S.Struct({
-    ...PracticeKgFamilyToolRow.fields,
-  }),
-});
+    ...PracticeKgFamilyToolRow.fields
+  })
+})
 
 /**
  * Progressive fields for DuckDB corpus document rows.
@@ -623,7 +625,7 @@ export const practiceKgDocumentFieldTiers = defineFieldTiers({
   minimal: S.Struct({
     digest: PracticeKgDocumentToolRow.fields.digest,
     organizedPath: PracticeKgDocumentToolRow.fields.organizedPath,
-    pointer: PracticeKgDocumentToolRow.fields.pointer,
+    pointer: PracticeKgDocumentToolRow.fields.pointer
   }),
   balanced: S.Struct({
     digest: PracticeKgDocumentToolRow.fields.digest,
@@ -633,12 +635,12 @@ export const practiceKgDocumentFieldTiers = defineFieldTiers({
     organizedPath: PracticeKgDocumentToolRow.fields.organizedPath,
     pointer: PracticeKgDocumentToolRow.fields.pointer,
     score: PracticeKgDocumentToolRow.fields.score,
-    snippet: PracticeKgDocumentToolRow.fields.snippet,
+    snippet: PracticeKgDocumentToolRow.fields.snippet
   }),
   complete: S.Struct({
-    ...PracticeKgDocumentToolRow.fields,
-  }),
-});
+    ...PracticeKgDocumentToolRow.fields
+  })
+})
 
 /**
  * Progressive fields for DuckDB email-header rows.
@@ -658,7 +660,7 @@ export const practiceKgEmailFieldTiers = defineFieldTiers({
   minimal: S.Struct({
     archiveDigest: PracticeKgEmailToolRow.fields.archiveDigest,
     messageRelPath: PracticeKgEmailToolRow.fields.messageRelPath,
-    subject: PracticeKgEmailToolRow.fields.subject,
+    subject: PracticeKgEmailToolRow.fields.subject
   }),
   balanced: S.Struct({
     archiveDigest: PracticeKgEmailToolRow.fields.archiveDigest,
@@ -666,12 +668,12 @@ export const practiceKgEmailFieldTiers = defineFieldTiers({
     recipients: PracticeKgEmailToolRow.fields.recipients,
     senderEmail: PracticeKgEmailToolRow.fields.senderEmail,
     subject: PracticeKgEmailToolRow.fields.subject,
-    submitIso: PracticeKgEmailToolRow.fields.submitIso,
+    submitIso: PracticeKgEmailToolRow.fields.submitIso
   }),
   complete: S.Struct({
-    ...PracticeKgEmailToolRow.fields,
-  }),
-});
+    ...PracticeKgEmailToolRow.fields
+  })
+})
 
 /**
  * **Details**
@@ -699,8 +701,8 @@ export class MatterLookupParams extends S.Opaque<MatterLookupParams, { readonly 
     budgetBytes: BudgetBytes,
     reference: S.NonEmptyString.annotateKey({
       description:
-        "One identifier as it appears in mail or a document: client-keyed docket (12345.10008US01), bare docket (10008US01), family, USPTO application (14/783,547) or patent number, or client number.",
-    }),
+        "One identifier as it appears in mail or a document: client-keyed docket (12345.10008US01), bare docket (10008US01), family, USPTO application (14/783,547) or patent number, or client number."
+    })
   }).pipe($I.annoteSchema("MatterLookupParams", { description: "Single reference to resolve to practice matters." }))
 ) {}
 
@@ -733,10 +735,10 @@ export class PracticeKgMatterToolRow extends S.Opaque<PracticeKgMatterToolRow, {
     familyKey: S.String,
     matchedOn: S.Array(PracticeKgMatterMatchedOn),
     patents: S.String,
-    resolution: PracticeKgMatterResolution,
+    resolution: PracticeKgMatterResolution
   }).pipe(
     $I.annoteSchema("PracticeKgMatterToolRow", {
-      description: "One docket of a matched practice matter with how the reference resolved.",
+      description: "One docket of a matched practice matter with how the reference resolved."
     })
   )
 ) {}
@@ -760,7 +762,7 @@ export const practiceKgMatterFieldTiers = defineFieldTiers({
     client: PracticeKgMatterToolRow.fields.client,
     docketKey: PracticeKgMatterToolRow.fields.docketKey,
     familyKey: PracticeKgMatterToolRow.fields.familyKey,
-    resolution: PracticeKgMatterToolRow.fields.resolution,
+    resolution: PracticeKgMatterToolRow.fields.resolution
   }),
   balanced: S.Struct({
     applications: PracticeKgMatterToolRow.fields.applications,
@@ -773,12 +775,12 @@ export const practiceKgMatterFieldTiers = defineFieldTiers({
     familyKey: PracticeKgMatterToolRow.fields.familyKey,
     matchedOn: PracticeKgMatterToolRow.fields.matchedOn,
     patents: PracticeKgMatterToolRow.fields.patents,
-    resolution: PracticeKgMatterToolRow.fields.resolution,
+    resolution: PracticeKgMatterToolRow.fields.resolution
   }),
   complete: S.Struct({
-    ...PracticeKgMatterToolRow.fields,
-  }),
-});
+    ...PracticeKgMatterToolRow.fields
+  })
+})
 
 /**
  * **Details**
@@ -805,12 +807,12 @@ export class CorrespondentLookupParams extends S.Opaque<CorrespondentLookupParam
   S.Struct({
     address: S.NonEmptyString.annotateKey({
       description:
-        "One email address, bare (pat@example.com) or as one From, To, or Cc entry (Pat Example <pat@example.com>). A whole header with several addresses is refused; look each address up on its own.",
+        "One email address, bare (pat@example.com) or as one From, To, or Cc entry (Pat Example <pat@example.com>). A whole header with several addresses is refused; look each address up on its own."
     }),
-    budgetBytes: BudgetBytes,
+    budgetBytes: BudgetBytes
   }).pipe(
     $I.annoteSchema("CorrespondentLookupParams", {
-      description: "Single email address to resolve to practice matters.",
+      description: "Single email address to resolve to practice matters."
     })
   )
 ) {}
@@ -857,10 +859,10 @@ export class PracticeKgCorrespondentToolRow extends S.Opaque<
     practiceAddress: S.Boolean,
     resolution: PracticeKgCorrespondentRowResolution,
     roleAddress: S.Boolean,
-    toCount: S.Finite,
+    toCount: S.Finite
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentToolRow", {
-      description: "One matter or client an email address is tied to, by filed email or by contact link.",
+      description: "One matter or client an email address is tied to, by filed email or by contact link."
     })
   )
 ) {}
@@ -886,7 +888,7 @@ export const practiceKgCorrespondentFieldTiers = defineFieldTiers({
     familyKey: PracticeKgCorrespondentToolRow.fields.familyKey,
     linkSources: PracticeKgCorrespondentToolRow.fields.linkSources,
     messageCount: PracticeKgCorrespondentToolRow.fields.messageCount,
-    resolution: PracticeKgCorrespondentToolRow.fields.resolution,
+    resolution: PracticeKgCorrespondentToolRow.fields.resolution
   }),
   balanced: S.Struct({
     clientName: PracticeKgCorrespondentToolRow.fields.clientName,
@@ -899,19 +901,19 @@ export const practiceKgCorrespondentFieldTiers = defineFieldTiers({
     messageCount: PracticeKgCorrespondentToolRow.fields.messageCount,
     practiceAddress: PracticeKgCorrespondentToolRow.fields.practiceAddress,
     resolution: PracticeKgCorrespondentToolRow.fields.resolution,
-    roleAddress: PracticeKgCorrespondentToolRow.fields.roleAddress,
+    roleAddress: PracticeKgCorrespondentToolRow.fields.roleAddress
   }),
   complete: S.Struct({
-    ...PracticeKgCorrespondentToolRow.fields,
-  }),
-});
+    ...PracticeKgCorrespondentToolRow.fields
+  })
+})
 
 const offlineBundleReadOnlyHints = FourHintAnnotations.make({
   destructive: false,
   idempotent: true,
   openWorld: false,
-  readOnly: true,
-});
+  readOnly: true
+})
 
 const readTool = <Name extends string, Parameters extends S.Top, Success extends S.Top>(
   name: Name,
@@ -925,10 +927,10 @@ const readTool = <Name extends string, Parameters extends S.Top, Success extends
       failure: PracticeKgToolError,
       failureMode: "return",
       parameters,
-      success,
+      success
     }),
     offlineBundleReadOnlyHints
-  );
+  )
 
 /**
  * Lists sparse client attribution and unattributed docket-family counts.
@@ -948,7 +950,7 @@ export const KgClientsTool = readTool(
   "List client attribution. naturalKey is the client number; label is the client name when the attorney's docket register names the client, otherwise the number. Attribution is sparse; docket families are the primary practice spine.",
   BudgetParams,
   PracticeKgToolResult
-);
+)
 
 /**
  * Resolves one docket family and its dockets, applications, patents, and documents.
@@ -968,7 +970,7 @@ export const KgDocketFamilyTool = readTool(
   "Resolve a docket family and progressively disclose its dockets, application chain, and documents.",
   DocketFamilyParams,
   PracticeKgToolResult
-);
+)
 
 /**
  * Looks up an application chain by application number, patent number, or docket.
@@ -988,7 +990,7 @@ export const KgApplicationLookupTool = readTool(
   "Resolve an application, patent, or docket (bare or client-keyed) and walk docket, grant, continuation, and family-mention relationships. A mentioned_in_family link means the family's documents cite the number, not that the application belongs to it.",
   ApplicationLookupParams,
   PracticeKgToolResult
-);
+)
 
 /**
  * Finds graph nodes by label or natural-key fragment.
@@ -1008,7 +1010,7 @@ export const KgFindTool = readTool(
   "Find graph spine nodes by name or number fragment. Unsorted documents require corpus_search_text.",
   FindParams,
   PracticeKgToolResult
-);
+)
 
 /**
  * Searches extracted corpus text using the bundle's deterministic BM25 index.
@@ -1028,7 +1030,7 @@ export const CorpusSearchTextTool = readTool(
   "Search extracted corpus text with BM25 and digest-cited snippets.",
   SearchTextParams,
   PracticeKgToolResult
-);
+)
 
 /**
  * Gets document text or a corpus pointer by digest or organized path.
@@ -1048,7 +1050,7 @@ export const CorpusGetDocumentTool = readTool(
   "Get a bounded document-text range, degrading to a corpus pointer when text is absent or oversized.",
   GetDocumentParams,
   PracticeKgToolResult
-);
+)
 
 /**
  * Searches header-only email metadata with archive-level family confidence.
@@ -1068,7 +1070,7 @@ export const EmailSearchTool = readTool(
   "Search email headers. Matter linkage is an archive-level heuristic, not message-level proof.",
   EmailSearchParams,
   PracticeKgToolResult
-);
+)
 
 /**
  * Resolves one reference from mail or a document to the practice matter it belongs to.
@@ -1088,7 +1090,7 @@ export const KgMatterLookupTool = readTool(
   "Resolve one reference from mail or a document to the practice matter it belongs to: client number, client name where the docket register gives one, client-keyed family, dockets, and the applications and patents filed from them. resolution is unique, ambiguous, or none; only unique is safe to act on, and a matter with no client or with recycled-unverified status needs a person to confirm it.",
   MatterLookupParams,
   PracticeKgToolResult
-);
+)
 
 /**
  * Resolves one email address to the practice matters it corresponds about.
@@ -1108,7 +1110,7 @@ export const KgCorrespondentLookupTool = readTool(
   "Resolve one email address to the practice matters it corresponds about: the contact it belongs to, the attorney's own links for that contact, and the matters it appears on in filed email with message counts. Accepts a bare address or one header entry such as Pat Example <pat@example.com>. resolution is unique only when the attorney's own links name exactly one matter the bundle holds, and then only the decided row (decided true, listed first) says unique; the other rows say candidate; message counts and inferred links give ambiguous with candidates, never unique. Role mailboxes and the practice's own addresses never resolve uniquely. Only unique is safe to act on.",
   CorrespondentLookupParams,
   PracticeKgToolResult
-);
+)
 
 /**
  * Resolves graph or document provenance, or bundle status when called without a key.
@@ -1128,4 +1130,4 @@ export const KgProvenanceTool = readTool(
   "Resolve provenance for a graph node (by iri or natural_key) or a document (by digest); with no identity, return bundle build status. A node row names the catalog row or USPTO record it was projected from and its attribution_source says why it sits in its family. Zero rows with a note means no such record; an error names a store or decode failure.",
   ProvenanceParams,
   PracticeKgToolResult
-);
+)

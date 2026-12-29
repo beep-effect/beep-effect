@@ -1,27 +1,28 @@
+import { dual } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 import {
   CoverageFileBaseline,
   CoveragePackageBaseline,
   CoverageRegressionBaseline,
-  CoverageUncoveredCounts,
-} from "@beep/repo-cli/test/Quality";
-import { Percentage } from "@beep/schema/Percentage";
-import { dual } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
+  CoverageUncoveredCounts
+} from "@beep/repo-cli/test/Quality"
+import { Percentage } from "@beep/schema/Percentage"
 
 type VitestCoverageMetric = {
-  readonly total: number;
-  readonly covered: number;
-  readonly skipped: number;
-  readonly pct: number | "Unknown";
-};
+  readonly total: number
+  readonly covered: number
+  readonly skipped: number
+  readonly pct: number | "Unknown"
+}
 
 type VitestCoverageMetrics = {
-  readonly lines: VitestCoverageMetric;
-  readonly statements: VitestCoverageMetric;
-  readonly branches: VitestCoverageMetric;
-  readonly functions: VitestCoverageMetric;
-};
+  readonly lines: VitestCoverageMetric
+  readonly statements: VitestCoverageMetric
+  readonly branches: VitestCoverageMetric
+  readonly functions: VitestCoverageMetric
+}
 
 /**
  * Gives every coverage metric the same percentage.
@@ -41,8 +42,8 @@ export const coveragePercentages = (value: number) => ({
   lines: Percentage.make(value),
   statements: Percentage.make(value),
   branches: Percentage.make(value),
-  functions: Percentage.make(value),
-});
+  functions: Percentage.make(value)
+})
 
 /**
  * Gives every coverage metric the same uncovered count.
@@ -59,14 +60,14 @@ export const coveragePercentages = (value: number) => ({
  * @since 0.0.0
  */
 export const coverageUncovered = (count: number): CoverageUncoveredCounts => {
-  const decoded = S.Natural.make(count);
+  const decoded = S.Natural.make(count)
   return CoverageUncoveredCounts.make({
     lines: decoded,
     statements: decoded,
     branches: decoded,
-    functions: decoded,
-  });
-};
+    functions: decoded
+  })
+}
 
 /**
  * Builds a package baseline without file rows, with every metric at one percentage.
@@ -83,8 +84,8 @@ export const coverageUncovered = (count: number): CoverageUncoveredCounts => {
  * @since 0.0.0
  */
 export const coveragePackageBaseline: {
-  (metric?: number): (path: string) => CoveragePackageBaseline;
-  (path: string, metric?: number): CoveragePackageBaseline;
+  (metric?: number): (path: string) => CoveragePackageBaseline
+  (path: string, metric?: number): CoveragePackageBaseline
 } = dual(
   (args) => P.isString(args[0]),
   (path: string, metric = 50): CoveragePackageBaseline =>
@@ -92,9 +93,9 @@ export const coveragePackageBaseline: {
       path,
       ...coveragePercentages(metric),
       uncovered: coverageUncovered(0),
-      files: {},
+      files: {}
     })
-);
+)
 
 /**
  * Builds a file baseline with every metric at one percentage and one uncovered count.
@@ -111,16 +112,14 @@ export const coveragePackageBaseline: {
  * @since 0.0.0
  */
 export const coverageFileBaseline: {
-  (uncovered: number): (metric: number) => CoverageFileBaseline;
-  (metric: number, uncovered: number): CoverageFileBaseline;
-} = dual(
-  2,
-  (metric: number, uncovered: number): CoverageFileBaseline =>
-    CoverageFileBaseline.make({
-      ...coveragePercentages(metric),
-      uncovered: coverageUncovered(uncovered),
-    })
-);
+  (uncovered: number): (metric: number) => CoverageFileBaseline
+  (metric: number, uncovered: number): CoverageFileBaseline
+} = dual(2, (metric: number, uncovered: number): CoverageFileBaseline =>
+  CoverageFileBaseline.make({
+    ...coveragePercentages(metric),
+    uncovered: coverageUncovered(uncovered)
+  })
+)
 
 /**
  * Renders one row of a Vitest coverage summary with the same numbers for every metric.
@@ -137,12 +136,12 @@ export const coverageFileBaseline: {
  * @since 0.0.0
  */
 export const vitestCoverageMetrics: {
-  (covered: number, pct: number | "Unknown"): (total: number) => VitestCoverageMetrics;
-  (total: number, covered: number, pct: number | "Unknown"): VitestCoverageMetrics;
+  (covered: number, pct: number | "Unknown"): (total: number) => VitestCoverageMetrics
+  (total: number, covered: number, pct: number | "Unknown"): VitestCoverageMetrics
 } = dual(3, (total: number, covered: number, pct: number | "Unknown"): VitestCoverageMetrics => {
-  const metric = { total, covered, skipped: 0, pct };
-  return { lines: metric, statements: metric, branches: metric, functions: metric };
-});
+  const metric = { total, covered, skipped: 0, pct }
+  return { lines: metric, statements: metric, branches: metric, functions: metric }
+})
 
 /**
  * The schema-v2 baseline of one package, `@beep/existing`, that the coverage cases extend.
@@ -168,6 +167,6 @@ export const coverageRegressionBaseline = CoverageRegressionBaseline.make({
   exemptions: {},
   follow_ups: {},
   packages: {
-    "@beep/existing": coveragePackageBaseline("packages/existing"),
-  },
-});
+    "@beep/existing": coveragePackageBaseline("packages/existing")
+  }
+})

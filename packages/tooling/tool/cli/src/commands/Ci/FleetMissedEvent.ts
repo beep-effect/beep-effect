@@ -14,23 +14,34 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import type {
+  FleetDeliveryDetail,
+  FleetHookDelivery,
+  FleetHookSourceEntry,
+  FleetJob,
+  FleetNoLaunchReason,
+  FleetPoolCapsInput,
+  FleetRunner,
+  FleetWorkflowRun
+} from "./FleetMissedEvent.schemas.ts"
 import {
   FLEET_RUNNER_READ_GAP,
   FLEET_THRESHOLDS,
-  FleetCheckingRun,
   FleetCheckJob,
   FleetCheckReport,
+  FleetCheckingRun,
   FleetClassification,
   FleetDeliveryEvidence,
   FleetFirstRead,
@@ -44,21 +55,11 @@ import {
   FleetQueuedJob,
   FleetVerdict,
   FleetVerdictTag,
-  isFleetAlert,
-} from "./FleetMissedEvent.schemas.ts";
-import { fleetPoolCapsProjection } from "./FleetPoolCaps.generated.ts";
-import type {
-  FleetDeliveryDetail,
-  FleetHookDelivery,
-  FleetHookSourceEntry,
-  FleetJob,
-  FleetNoLaunchReason,
-  FleetPoolCapsInput,
-  FleetRunner,
-  FleetWorkflowRun,
-} from "./FleetMissedEvent.schemas.ts";
+  isFleetAlert
+} from "./FleetMissedEvent.schemas.ts"
+import { fleetPoolCapsProjection } from "./FleetPoolCaps.generated.ts"
 
-type FleetHookSources = readonly [FleetHookSourceEntry, ...Array<FleetHookSourceEntry>];
+type FleetHookSources = readonly [FleetHookSourceEntry, ...Array<FleetHookSourceEntry>]
 
 /**
  * The pools the check watches at the projection's phase, from the
@@ -80,7 +81,7 @@ type FleetHookSources = readonly [FleetHookSourceEntry, ...Array<FleetHookSource
 export const fleetPoolCaps = (projection: typeof FleetPoolCapsInput.Encoded): ReadonlyArray<FleetPoolCap> =>
   A.map(projection.pools, (pool) =>
     FleetPoolCap.make({ pool: pool.pool, label: pool.label, cap: pool[projection.phase] })
-  );
+  )
 
 /**
  * The production pools, from the committed generated caps.
@@ -96,7 +97,7 @@ export const fleetPoolCaps = (projection: typeof FleetPoolCapsInput.Encoded): Re
  * @category configuration
  * @since 0.0.0
  */
-export const productionFleetPools: ReadonlyArray<FleetPoolCap> = fleetPoolCaps(fleetPoolCapsProjection);
+export const productionFleetPools: ReadonlyArray<FleetPoolCap> = fleetPoolCaps(fleetPoolCapsProjection)
 
 /**
  * The hook source in effect at a time: the last entry effective at or
@@ -121,34 +122,32 @@ export const productionFleetPools: ReadonlyArray<FleetPoolCap> = fleetPoolCaps(f
  * @since 0.0.0
  */
 export const hookSourceAt: {
-  (at: number): (sources: FleetHookSources) => FleetHookSource;
-  (sources: FleetHookSources, at: number): FleetHookSource;
-} = dual(
-  2,
-  (sources: FleetHookSources, at: number): FleetHookSource =>
-    pipe(
-      A.filter(sources, (entry) => entry.effectiveFrom <= at),
-      A.last,
-      O.getOrElse(() => A.headNonEmpty(sources)),
-      (entry) => entry.source
-    )
-);
+  (at: number): (sources: FleetHookSources) => FleetHookSource
+  (sources: FleetHookSources, at: number): FleetHookSource
+} = dual(2, (sources: FleetHookSources, at: number): FleetHookSource =>
+  pipe(
+    A.filter(sources, (entry) => entry.effectiveFrom <= at),
+    A.last,
+    O.getOrElse(() => A.headNonEmpty(sources)),
+    (entry) => entry.source
+  )
+)
 
-const hasLabel = (label: string) => (labels: ReadonlyArray<string>) => A.contains(labels, label);
+const hasLabel = (label: string) => (labels: ReadonlyArray<string>) => A.contains(labels, label)
 
 const poolRunners = (read: ReadonlyArray<FleetRunner>, pool: FleetPoolCap): ReadonlyArray<FleetRunner> =>
-  A.filter(read, (runner) => hasLabel(pool.label)(runner.labels));
+  A.filter(read, (runner) => hasLabel(pool.label)(runner.labels))
 
 const idsWhere = (read: ReadonlyArray<FleetRunner>, keep: (runner: FleetRunner) => boolean) =>
-  HashSet.fromIterable(A.map(A.filter(read, keep), (runner) => runner.id));
+  HashSet.fromIterable(A.map(A.filter(read, keep), (runner) => runner.id))
 
-const isIdle = (runner: FleetRunner): boolean => runner.online && !runner.busy;
-const isNotBusy = (runner: FleetRunner): boolean => !runner.busy;
+const isIdle = (runner: FleetRunner): boolean => runner.online && !runner.busy
+const isNotBusy = (runner: FleetRunner): boolean => !runner.busy
 
-const sortedIds = (ids: HashSet.HashSet<number>): ReadonlyArray<number> => A.sort(A.fromIterable(ids), Order.Number);
+const sortedIds = (ids: HashSet.HashSet<number>): ReadonlyArray<number> => A.sort(A.fromIterable(ids), Order.Number)
 
 const startedOnRunner = (job: FleetJob): O.Option<number> =>
-  O.flatMap(job.startedAt, (startedAt) => (O.isSome(job.runnerName) ? O.some(startedAt) : O.none()));
+  O.flatMap(job.startedAt, (startedAt) => (O.isSome(job.runnerName) ? O.some(startedAt) : O.none()))
 
 /**
  * The nearest-rank 95th percentile of a sample.
@@ -167,7 +166,7 @@ const startedOnRunner = (job: FleetJob): O.Option<number> =>
  * @since 0.0.0
  */
 export const percentile95 = (values: ReadonlyArray<number>): O.Option<number> =>
-  A.get(A.sort(values, Order.Number), Math.ceil(0.95 * A.length(values)) - 1);
+  A.get(A.sort(values, Order.Number), Math.ceil(0.95 * A.length(values)) - 1)
 
 /**
  * Observe one pool from the two runner reads and the jobs read.
@@ -188,19 +187,19 @@ export const percentile95 = (values: ReadonlyArray<number>): O.Option<number> =>
  * @since 0.0.0
  */
 export const observeFleetPool = (input: {
-  readonly pool: FleetPoolCap;
-  readonly firstReadAt: number;
-  readonly firstRead: ReadonlyArray<FleetRunner>;
-  readonly secondRead: ReadonlyArray<FleetRunner>;
-  readonly jobs: ReadonlyArray<FleetJob>;
-  readonly now: number;
+  readonly pool: FleetPoolCap
+  readonly firstReadAt: number
+  readonly firstRead: ReadonlyArray<FleetRunner>
+  readonly secondRead: ReadonlyArray<FleetRunner>
+  readonly jobs: ReadonlyArray<FleetJob>
+  readonly now: number
 }): FleetPoolObservation => {
-  const first = poolRunners(input.firstRead, input.pool);
-  const second = poolRunners(input.secondRead, input.pool);
-  const poolJobs = A.filter(input.jobs, (job) => hasLabel(input.pool.label)(job.labels));
+  const first = poolRunners(input.firstRead, input.pool)
+  const second = poolRunners(input.secondRead, input.pool)
+  const poolJobs = A.filter(input.jobs, (job) => hasLabel(input.pool.label)(job.labels))
   const started = A.getSomes(
     A.map(poolJobs, (job) => O.map(startedOnRunner(job), (startedAt) => ({ startedAt, createdAt: job.createdAt })))
-  );
+  )
   return FleetPoolObservation.make({
     pool: input.pool,
     firstReadAt: input.firstReadAt,
@@ -217,9 +216,9 @@ export const observeFleetPool = (input: {
         A.filter(started, (job) => job.startedAt >= input.now - FLEET_THRESHOLDS.lookback),
         (job) => job.startedAt - job.createdAt
       )
-    ),
-  });
-};
+    )
+  })
+}
 
 /**
  * The window a job's `queued` delivery lands in: from its creation minus
@@ -251,8 +250,8 @@ export const observeFleetPool = (input: {
  */
 export const deliveryWindow = (job: FleetJob): { readonly start: number; readonly end: number } => ({
   start: job.createdAt - FLEET_THRESHOLDS.deliveryLead,
-  end: job.createdAt + FLEET_THRESHOLDS.deliveryLag,
-});
+  end: job.createdAt + FLEET_THRESHOLDS.deliveryLag
+})
 
 /**
  * The `queued` deliveries inside a job's window, in listing order.
@@ -290,18 +289,18 @@ export const deliveryWindow = (job: FleetJob): { readonly start: number; readonl
  * @since 0.0.0
  */
 export const deliveryCandidates: {
-  (deliveries: ReadonlyArray<FleetHookDelivery>): (job: FleetJob) => ReadonlyArray<FleetHookDelivery>;
-  (job: FleetJob, deliveries: ReadonlyArray<FleetHookDelivery>): ReadonlyArray<FleetHookDelivery>;
+  (deliveries: ReadonlyArray<FleetHookDelivery>): (job: FleetJob) => ReadonlyArray<FleetHookDelivery>
+  (job: FleetJob, deliveries: ReadonlyArray<FleetHookDelivery>): ReadonlyArray<FleetHookDelivery>
 } = dual(2, (job: FleetJob, deliveries: ReadonlyArray<FleetHookDelivery>): ReadonlyArray<FleetHookDelivery> => {
-  const window = deliveryWindow(job);
+  const window = deliveryWindow(job)
   return A.filter(
     deliveries,
     (delivery) =>
       O.contains(delivery.action, "queued") &&
       delivery.deliveredAt >= window.start &&
       delivery.deliveredAt <= window.end
-  );
-});
+  )
+})
 
 /**
  * Whether a delivery reached its endpoint with a 2xx response.
@@ -322,7 +321,7 @@ export const deliveryCandidates: {
  * @since 0.0.0
  */
 export const isSuccessfulDelivery = (delivery: FleetHookDelivery): boolean =>
-  delivery.statusCode >= 200 && delivery.statusCode < 300;
+  delivery.statusCode >= 200 && delivery.statusCode < 300
 
 /**
  * Judge one job's delivery evidence from the deliveries read and their
@@ -376,26 +375,26 @@ export const isSuccessfulDelivery = (delivery: FleetHookDelivery): boolean =>
  * @since 0.0.0
  */
 export const judgeDeliveryEvidence = (input: {
-  readonly job: FleetJob;
-  readonly hookId: string;
-  readonly deliveries: ReadonlyArray<FleetHookDelivery>;
-  readonly oldestReached: O.Option<number>;
-  readonly walkFailure: O.Option<string>;
-  readonly listingEnded: boolean;
-  readonly details: HashMap.HashMap<string, O.Option<FleetDeliveryDetail>>;
+  readonly job: FleetJob
+  readonly hookId: string
+  readonly deliveries: ReadonlyArray<FleetHookDelivery>
+  readonly oldestReached: O.Option<number>
+  readonly walkFailure: O.Option<string>
+  readonly listingEnded: boolean
+  readonly details: HashMap.HashMap<string, O.Option<FleetDeliveryDetail>>
 }): FleetDeliveryEvidence => {
-  const window = deliveryWindow(input.job);
-  const candidates = deliveryCandidates(input.job, input.deliveries);
+  const window = deliveryWindow(input.job)
+  const candidates = deliveryCandidates(input.job, input.deliveries)
   const jobIdOf = (delivery: FleetHookDelivery) =>
-    O.flatMap(O.flatten(HashMap.get(input.details, delivery.id)), (detail) => detail.workflowJobId);
-  const matches = A.filter(candidates, (delivery) => O.contains(jobIdOf(delivery), `${input.job.id}`));
-  const unreadable = A.length(A.filter(candidates, (delivery) => O.isNone(jobIdOf(delivery))));
+    O.flatMap(O.flatten(HashMap.get(input.details, delivery.id)), (detail) => detail.workflowJobId)
+  const matches = A.filter(candidates, (delivery) => O.contains(jobIdOf(delivery), `${input.job.id}`))
+  const unreadable = A.length(A.filter(candidates, (delivery) => O.isNone(jobIdOf(delivery))))
   const covered = O.filter(
     input.oldestReached,
     (oldest) => oldest < window.start || (oldest === window.start && input.listingEnded)
-  );
+  )
   const unknown = (reason: string) =>
-    FleetDeliveryEvidence.cases.Unreadable.make({ reason, oldestReached: input.oldestReached });
+    FleetDeliveryEvidence.cases.Unreadable.make({ reason, oldestReached: input.oldestReached })
   return pipe(
     A.findFirst(matches, isSuccessfulDelivery),
     O.match({
@@ -403,7 +402,7 @@ export const judgeDeliveryEvidence = (input: {
         FleetDeliveryEvidence.cases.Delivered.make({
           hookId: input.hookId,
           deliveryId: delivery.id,
-          statusCode: delivery.statusCode,
+          statusCode: delivery.statusCode
         }),
       onNone: () =>
         unreadable > 0
@@ -422,19 +421,19 @@ export const judgeDeliveryEvidence = (input: {
                     FleetDeliveryEvidence.cases.DeliveryFailed.make({
                       hookId: input.hookId,
                       deliveryId: delivery.id,
-                      statusCode: delivery.statusCode,
+                      statusCode: delivery.statusCode
                     }),
                   onNone: () =>
                     FleetDeliveryEvidence.cases.NotDelivered.make({
                       windowStart: window.start,
                       windowEnd: window.end,
-                      oldestReached,
-                    }),
-                }),
-            }),
+                      oldestReached
+                    })
+                })
+            })
     })
-  );
-};
+  )
+}
 
 /**
  * Whether delivery evidence shows no 2xx `queued` delivery: a failed
@@ -455,7 +454,7 @@ export const judgeDeliveryEvidence = (input: {
  * @since 0.0.0
  */
 export const isMissedDeliveryEvidence = (evidence: FleetDeliveryEvidence): boolean =>
-  FleetDeliveryEvidence.guards.DeliveryFailed(evidence) || FleetDeliveryEvidence.guards.NotDelivered(evidence);
+  FleetDeliveryEvidence.guards.DeliveryFailed(evidence) || FleetDeliveryEvidence.guards.NotDelivered(evidence)
 
 /**
  * The classification delivery evidence gives a `NoLaunch`.
@@ -480,8 +479,8 @@ export const classifyFleetEvidence = (evidence: FleetDeliveryEvidence): O.Option
     DeliveryFailed: O.none<FleetClassification>,
     NotDelivered: O.none<FleetClassification>,
     Unreadable: () => O.some(FleetClassification.Enum.unknown),
-    Gate: () => O.some(FleetClassification.Enum.gate),
-  });
+    Gate: () => O.some(FleetClassification.Enum.gate)
+  })
 
 /**
  * Whether the deliveries must be read for a job: its source at creation is a
@@ -535,24 +534,24 @@ export const classifyFleetEvidence = (evidence: FleetDeliveryEvidence): O.Option
  * @since 0.0.0
  */
 export const needsDeliveryEvidence: {
-  (now: number): (queued: FleetQueuedJob) => boolean;
-  (queued: FleetQueuedJob, now: number): boolean;
+  (now: number): (queued: FleetQueuedJob) => boolean
+  (queued: FleetQueuedJob, now: number): boolean
 } = dual(
   2,
   (queued: FleetQueuedJob, now: number): boolean =>
     FleetHookSource.guards.RepositoryHook(queued.source) &&
     now - queued.job.createdAt >= FLEET_THRESHOLDS.missedDeliveryAge
-);
+)
 
 const launchesSince = (job: FleetJob, launchJobs: ReadonlyArray<FleetJob>, observation: FleetPoolObservation) =>
   A.length(A.filter(launchJobs, (other) => O.exists(startedOnRunner(other), (at) => at >= job.createdAt))) +
-  observation.currentNotBusy;
+  observation.currentNotBusy
 
 const noLaunchReason = (input: {
-  readonly launches: number;
-  readonly rank: number;
-  readonly progress: boolean;
-  readonly age: number;
+  readonly launches: number
+  readonly rank: number
+  readonly progress: boolean
+  readonly age: number
 }): O.Option<FleetNoLaunchReason> =>
   input.launches >= input.rank
     ? O.some("launches-cover-rank")
@@ -560,7 +559,7 @@ const noLaunchReason = (input: {
       ? O.some("no-progress")
       : input.age >= FLEET_THRESHOLDS.lookback
         ? O.some("queued-two-hours")
-        : O.none();
+        : O.none()
 
 /**
  * Give one queued job its verdict, in precedence order.
@@ -596,21 +595,21 @@ const noLaunchReason = (input: {
  * @since 0.0.0
  */
 export const decideFleetVerdict = (input: {
-  readonly observation: FleetPoolObservation;
-  readonly createdAt: number;
-  readonly age: number;
-  readonly launches: number;
-  readonly rank: number;
-  readonly oldestQueuedAge: number;
-  readonly evidence: O.Option<FleetDeliveryEvidence>;
+  readonly observation: FleetPoolObservation
+  readonly createdAt: number
+  readonly age: number
+  readonly launches: number
+  readonly rank: number
+  readonly oldestQueuedAge: number
+  readonly evidence: O.Option<FleetDeliveryEvidence>
 }): FleetVerdict => {
-  const { observation } = input;
+  const { observation } = input
   if (
     observation.atCap &&
     A.isReadonlyArrayNonEmpty(observation.idleRunnerIds) &&
     input.createdAt <= observation.firstReadAt
   ) {
-    return FleetVerdict.cases.Stuck.make({ idleRunnerIds: observation.idleRunnerIds });
+    return FleetVerdict.cases.Stuck.make({ idleRunnerIds: observation.idleRunnerIds })
   }
   if (
     observation.atCap &&
@@ -618,25 +617,25 @@ export const decideFleetVerdict = (input: {
     input.oldestQueuedAge >= FLEET_THRESHOLDS.wedgedAge &&
     !observation.progress
   ) {
-    return FleetVerdict.cases.Wedged.make({ notBusyRunnerIds: observation.notBusyRunnerIds });
+    return FleetVerdict.cases.Wedged.make({ notBusyRunnerIds: observation.notBusyRunnerIds })
   }
   if (input.age >= FLEET_THRESHOLDS.missedDeliveryAge && O.exists(input.evidence, isMissedDeliveryEvidence)) {
-    return FleetVerdict.cases.MissedDelivery.make({});
+    return FleetVerdict.cases.MissedDelivery.make({})
   }
   const reason =
     !observation.atCap &&
     input.age >= FLEET_THRESHOLDS.noLaunchAge &&
     A.isReadonlyArrayEmpty(observation.secondReadIdleRunnerIds)
       ? noLaunchReason({ ...input, progress: observation.progress })
-      : O.none();
+      : O.none()
   return O.match(reason, {
     onSome: (held) => FleetVerdict.cases.NoLaunch.make({ reason: held, launches: input.launches, rank: input.rank }),
     onNone: () =>
       observation.atCap
         ? FleetVerdict.cases.WaitingAtCap.make({})
-        : FleetVerdict.cases.Waiting.make({ launches: input.launches, rank: input.rank }),
-  });
-};
+        : FleetVerdict.cases.Waiting.make({ launches: input.launches, rank: input.rank })
+  })
+}
 
 /**
  * The queued jobs of every pool, each with its rank among the pool's queued
@@ -695,20 +694,20 @@ export const decideFleetVerdict = (input: {
  * @since 0.0.0
  */
 export const queuedFleetJobs = (input: {
-  readonly observations: ReadonlyArray<FleetPoolObservation>;
-  readonly jobs: ReadonlyArray<FleetJob>;
-  readonly lookbackRunIds: HashSet.HashSet<number>;
-  readonly hookSources: FleetHookSources;
-  readonly now: number;
+  readonly observations: ReadonlyArray<FleetPoolObservation>
+  readonly jobs: ReadonlyArray<FleetJob>
+  readonly lookbackRunIds: HashSet.HashSet<number>
+  readonly hookSources: FleetHookSources
+  readonly now: number
 }): ReadonlyArray<FleetQueuedJob> =>
   A.flatMap(input.observations, (observation) => {
-    const poolJobs = A.filter(input.jobs, (job) => hasLabel(observation.pool.label)(job.labels));
-    const launchJobs = A.filter(poolJobs, (job) => HashSet.has(input.lookbackRunIds, job.runId));
-    const queued = A.filter(poolJobs, (job) => job.status === "queued");
+    const poolJobs = A.filter(input.jobs, (job) => hasLabel(observation.pool.label)(job.labels))
+    const launchJobs = A.filter(poolJobs, (job) => HashSet.has(input.lookbackRunIds, job.runId))
+    const queued = A.filter(poolJobs, (job) => job.status === "queued")
     const oldestQueuedAge = pipe(
       A.map(queued, (job) => input.now - job.createdAt),
       A.reduce(0, (oldest, age) => (age > oldest ? age : oldest))
-    );
+    )
     return A.map(queued, (job) =>
       FleetQueuedJob.make({
         job,
@@ -717,10 +716,10 @@ export const queuedFleetJobs = (input: {
         rank: A.length(A.filter(queued, (other) => other.createdAt <= job.createdAt)),
         launches: launchesSince(job, launchJobs, observation),
         oldestQueuedAge,
-        source: hookSourceAt(input.hookSources, job.createdAt),
+        source: hookSourceAt(input.hookSources, job.createdAt)
       })
-    );
-  });
+    )
+  })
 
 /**
  * Give a queued job its finding from its delivery evidence.
@@ -777,34 +776,32 @@ export const queuedFleetJobs = (input: {
  * @since 0.0.0
  */
 export const fleetJobFinding: {
-  (evidence: O.Option<FleetDeliveryEvidence>): (queued: FleetQueuedJob) => FleetJobFinding;
-  (queued: FleetQueuedJob, evidence: O.Option<FleetDeliveryEvidence>): FleetJobFinding;
-} = dual(
-  2,
-  (queued: FleetQueuedJob, evidence: O.Option<FleetDeliveryEvidence>): FleetJobFinding =>
-    FleetJobFinding.make({
-      job: queued.job,
-      pool: queued.observation.pool.pool,
-      age: queued.age,
-      rank: queued.rank,
-      launches: queued.launches,
-      source: queued.source,
-      verdict: decideFleetVerdict({ ...queued, createdAt: queued.job.createdAt, evidence }),
-      evidence,
-      classification: O.flatMap(evidence, classifyFleetEvidence),
-    })
-);
+  (evidence: O.Option<FleetDeliveryEvidence>): (queued: FleetQueuedJob) => FleetJobFinding
+  (queued: FleetQueuedJob, evidence: O.Option<FleetDeliveryEvidence>): FleetJobFinding
+} = dual(2, (queued: FleetQueuedJob, evidence: O.Option<FleetDeliveryEvidence>): FleetJobFinding =>
+  FleetJobFinding.make({
+    job: queued.job,
+    pool: queued.observation.pool.pool,
+    age: queued.age,
+    rank: queued.rank,
+    launches: queued.launches,
+    source: queued.source,
+    verdict: decideFleetVerdict({ ...queued, createdAt: queued.job.createdAt, evidence }),
+    evidence,
+    classification: O.flatMap(evidence, classifyFleetEvidence)
+  })
+)
 
 const formatAge = (millis: number): string => {
-  const minutes = Math.floor(millis / 60000);
-  const seconds = Math.floor((millis % 60000) / 1000);
-  return minutes > 0 ? `${minutes}m${Str.padStart(2, "0")(`${seconds}`)}s` : `${seconds}s`;
-};
+  const minutes = Math.floor(millis / 60000)
+  const seconds = Math.floor((millis % 60000) / 1000)
+  return minutes > 0 ? `${minutes}m${Str.padStart(2, "0")(`${seconds}`)}s` : `${seconds}s`
+}
 
-const formatTime = (millis: number): string => DateTime.formatIso(DateTime.makeUnsafe(millis));
+const formatTime = (millis: number): string => DateTime.formatIso(DateTime.makeUnsafe(millis))
 
 const classificationLabel = (classification: FleetClassification): string =>
-  classification === FleetClassification.Enum.gate ? "delivery evidence: gate" : classification;
+  classification === FleetClassification.Enum.gate ? "delivery evidence: gate" : classification
 
 const evidenceLabel = (evidence: O.Option<FleetDeliveryEvidence>): string =>
   O.match(evidence, {
@@ -816,9 +813,9 @@ const evidenceLabel = (evidence: O.Option<FleetDeliveryEvidence>): string =>
         `none in ${formatTime(windowStart)}..${formatTime(windowEnd)}, oldest read ${formatTime(oldestReached)}`,
       Unreadable: ({ reason, oldestReached }) =>
         `${reason}; oldest read ${O.match(oldestReached, { onNone: () => "none", onSome: formatTime })}`,
-      Gate: () => "delivery evidence: gate",
-    }),
-  });
+      Gate: () => "delivery evidence: gate"
+    })
+  })
 
 /**
  * A verdict with its facts, as the summary prints it.
@@ -845,12 +842,12 @@ export const fleetVerdictLabel = (verdict: FleetVerdict): string =>
     MissedDelivery: () => "MissedDelivery",
     NoLaunch: ({ reason, launches, rank }) => `NoLaunch (${reason}; ${launches} launch(es), rank ${rank})`,
     WaitingAtCap: () => "WaitingAtCap",
-    Waiting: ({ launches, rank }) => `Waiting (${launches} launch(es), rank ${rank})`,
-  });
+    Waiting: ({ launches, rank }) => `Waiting (${launches} launch(es), rank ${rank})`
+  })
 
 const cancelAndRerun = (repository: string, runId: number): ReadonlyArray<string> => [
-  `gate's call (reruns the whole run): \`gh run cancel ${runId} --repo ${repository}\`, then once the run completes \`gh run rerun ${runId} --repo ${repository}\``,
-];
+  `gate's call (reruns the whole run): \`gh run cancel ${runId} --repo ${repository}\`, then once the run completes \`gh run rerun ${runId} --repo ${repository}\``
+]
 
 /**
  * The remedy commands printed for an alerting job; the check never runs them.
@@ -915,8 +912,8 @@ const cancelAndRerun = (repository: string, runId: number): ReadonlyArray<string
  * @since 0.0.0
  */
 export const fleetRemedies: {
-  (finding: FleetJobFinding): (repository: string) => ReadonlyArray<string>;
-  (repository: string, finding: FleetJobFinding): ReadonlyArray<string>;
+  (finding: FleetJobFinding): (repository: string) => ReadonlyArray<string>
+  (repository: string, finding: FleetJobFinding): ReadonlyArray<string>
 } = dual(2, (repository: string, finding: FleetJobFinding): ReadonlyArray<string> => {
   const redelivery = O.flatMap(finding.evidence, (evidence) =>
     FleetDeliveryEvidence.guards.Delivered(evidence) || FleetDeliveryEvidence.guards.DeliveryFailed(evidence)
@@ -924,17 +921,17 @@ export const fleetRemedies: {
           `redeliver: \`gh api -X POST repos/${repository}/hooks/${evidence.hookId}/deliveries/${evidence.deliveryId}/attempts\``
         )
       : O.none()
-  );
+  )
   const gate = O.contains(finding.classification, FleetClassification.Enum.gate)
     ? ["gate: run the gate's enrichment and App-redelivery command for this job"]
-    : [];
+    : []
   const rerun =
     O.exists(finding.evidence, FleetDeliveryEvidence.guards.NotDelivered) ||
     O.contains(finding.classification, FleetClassification.Enum.gate)
       ? cancelAndRerun(repository, finding.job.runId)
-      : [];
-  return A.appendAll(A.appendAll(O.toArray(redelivery), gate), rerun);
-});
+      : []
+  return A.appendAll(A.appendAll(O.toArray(redelivery), gate), rerun)
+})
 
 /**
  * Assemble the report of one run.
@@ -961,14 +958,14 @@ export const fleetRemedies: {
  * @since 0.0.0
  */
 export const fleetCheckReport = (input: {
-  readonly repository: string;
-  readonly checkedAt: number;
-  readonly pools: ReadonlyArray<FleetPoolObservation>;
-  readonly findings: ReadonlyArray<FleetJobFinding>;
-  readonly previousRun: FleetPreviousRun;
-  readonly githubRequests: number;
-  readonly listingNotes?: ReadonlyArray<string>;
-}): FleetCheckReport => FleetCheckReport.make(input);
+  readonly repository: string
+  readonly checkedAt: number
+  readonly pools: ReadonlyArray<FleetPoolObservation>
+  readonly findings: ReadonlyArray<FleetJobFinding>
+  readonly previousRun: FleetPreviousRun
+  readonly githubRequests: number
+  readonly listingNotes?: ReadonlyArray<string>
+}): FleetCheckReport => FleetCheckReport.make(input)
 
 /**
  * The alerting findings of a report.
@@ -995,7 +992,7 @@ export const fleetCheckReport = (input: {
  * @since 0.0.0
  */
 export const fleetAlerts = (report: FleetCheckReport): ReadonlyArray<FleetJobFinding> =>
-  A.filter(report.findings, (finding) => isFleetAlert(finding.verdict));
+  A.filter(report.findings, (finding) => isFleetAlert(finding.verdict))
 
 const previousRunLabel = (report: FleetCheckReport): string =>
   FleetPreviousRun.match(report.previousRun, {
@@ -1004,30 +1001,30 @@ const previousRunLabel = (report: FleetCheckReport): string =>
         onNone: () =>
           `previous check run ${found.runId} started ${formatTime(found.startedAt)}, ${formatAge(report.checkedAt - found.startedAt)} before this check`,
         onSome: (current) => {
-          const gap = current - found.startedAt;
+          const gap = current - found.startedAt
           const note = isCadenceGapFinding(report.previousRun)
             ? ` (more than 30 minutes with ${found.fleetJobsInGap} fleet job(s) created inside it: a finding for the gate)`
             : gap > FLEET_THRESHOLDS.cadenceGap
               ? " (more than 30 minutes, no fleet job created inside it: information only)"
-              : "";
-          return `previous check run ${found.runId} started ${formatTime(found.startedAt)}, ${formatAge(gap)} before this check run started${note}`;
-        },
+              : ""
+          return `previous check run ${found.runId} started ${formatTime(found.startedAt)}, ${formatAge(gap)} before this check run started${note}`
+        }
       }),
     NoneFound: () => "previous check run: none found",
-    Unreadable: ({ reason }) => `previous check run: unreadable (${reason})`,
-  });
+    Unreadable: ({ reason }) => `previous check run: unreadable (${reason})`
+  })
 
 const verdictCounts = (report: FleetCheckReport): string => {
   const counts = A.reduce(report.findings, HashMap.empty<string, number>(), (acc, finding) =>
     HashMap.set(acc, finding.verdict._tag, O.getOrElse(HashMap.get(acc, finding.verdict._tag), () => 0) + 1)
-  );
+  )
   return pipe(
     FleetVerdictTag.literals,
     A.map((tag) => O.map(HashMap.get(counts, tag), (count) => `${tag} ${count}`)),
     A.getSomes,
     A.match({ onEmpty: () => "none", onNonEmpty: A.join(", ") })
-  );
-};
+  )
+}
 
 const p95Label = (report: FleetCheckReport): string =>
   A.join(
@@ -1036,7 +1033,7 @@ const p95Label = (report: FleetCheckReport): string =>
       (pool) => `${pool.pool.pool} ${O.match(pool.p95QueueToStart, { onNone: () => "n/a", onSome: formatAge })}`
     ),
     ", "
-  );
+  )
 
 /**
  * Render the step summary of a report: one green line, or every alert with
@@ -1063,17 +1060,17 @@ const p95Label = (report: FleetCheckReport): string =>
  * @since 0.0.0
  */
 export const renderFleetCheckSummary = (report: FleetCheckReport): string => {
-  const alerts = fleetAlerts(report);
-  const totals = `${A.length(report.findings)} queued job(s) checked; verdicts: ${verdictCounts(report)}; p95 queue-to-start: ${p95Label(report)}; ${previousRunLabel(report)}; ${report.githubRequests} GitHub request(s)`;
+  const alerts = fleetAlerts(report)
+  const totals = `${A.length(report.findings)} queued job(s) checked; verdicts: ${verdictCounts(report)}; p95 queue-to-start: ${p95Label(report)}; ${previousRunLabel(report)}; ${report.githubRequests} GitHub request(s)`
   if (A.isReadonlyArrayEmpty(alerts)) {
-    const noted = A.isReadonlyArrayEmpty(report.listingNotes) ? "" : `; notes: ${A.join(report.listingNotes, "; ")}`;
-    return `fleet missed-event check: green at ${formatTime(report.checkedAt)}: ${totals}${noted}\n`;
+    const noted = A.isReadonlyArrayEmpty(report.listingNotes) ? "" : `; notes: ${A.join(report.listingNotes, "; ")}`
+    return `fleet missed-event check: green at ${formatTime(report.checkedAt)}: ${totals}${noted}\n`
   }
   const rows = A.map(
     alerts,
     (finding) =>
       `| ${finding.job.id} | ${finding.job.runId} | ${finding.pool} | ${formatAge(finding.age)} | ${fleetVerdictLabel(finding.verdict)} | ${O.match(finding.classification, { onNone: () => "none", onSome: classificationLabel })} | ${evidenceLabel(finding.evidence)} |`
-  );
+  )
   const remedies = A.flatMap(alerts, (finding) =>
     A.match(fleetRemedies(report.repository, finding), {
       onEmpty: () => [],
@@ -1081,9 +1078,9 @@ export const renderFleetCheckSummary = (report: FleetCheckReport): string => {
         A.prepend(
           A.map(lines, (line) => `  - ${line}`),
           `- job ${finding.job.id}:`
-        ),
+        )
     })
-  );
+  )
   return A.join(
     [
       `## Fleet missed-event check: ${A.length(alerts)} alert(s)`,
@@ -1099,11 +1096,11 @@ export const renderFleetCheckSummary = (report: FleetCheckReport): string => {
       "### Remedies (printed only; this check never runs them)",
       "",
       ...A.match(remedies, { onEmpty: () => ["- none"], onNonEmpty: (lines) => lines }),
-      "",
+      ""
     ],
     "\n"
-  );
-};
+  )
+}
 
 /**
  * The runs of the check's workflow earlier than this one, newest first.
@@ -1135,17 +1132,15 @@ export const renderFleetCheckSummary = (report: FleetCheckReport): string => {
  * @since 0.0.0
  */
 export const earlierFleetRuns: {
-  (currentRunId: O.Option<number>): (runs: ReadonlyArray<FleetWorkflowRun>) => ReadonlyArray<FleetWorkflowRun>;
-  (runs: ReadonlyArray<FleetWorkflowRun>, currentRunId: O.Option<number>): ReadonlyArray<FleetWorkflowRun>;
-} = dual(
-  2,
-  (runs: ReadonlyArray<FleetWorkflowRun>, currentRunId: O.Option<number>): ReadonlyArray<FleetWorkflowRun> =>
-    pipe(
-      runs,
-      A.filter((run) => O.match(currentRunId, { onNone: () => true, onSome: (current) => run.id < current })),
-      A.sort(Order.flip(Order.mapInput(Order.Number, (run: FleetWorkflowRun) => run.id)))
-    )
-);
+  (currentRunId: O.Option<number>): (runs: ReadonlyArray<FleetWorkflowRun>) => ReadonlyArray<FleetWorkflowRun>
+  (runs: ReadonlyArray<FleetWorkflowRun>, currentRunId: O.Option<number>): ReadonlyArray<FleetWorkflowRun>
+} = dual(2, (runs: ReadonlyArray<FleetWorkflowRun>, currentRunId: O.Option<number>): ReadonlyArray<FleetWorkflowRun> =>
+  pipe(
+    runs,
+    A.filter((run) => O.match(currentRunId, { onNone: () => true, onSome: (current) => run.id < current })),
+    A.sort(Order.flip(Order.mapInput(Order.Number, (run: FleetWorkflowRun) => run.id)))
+  )
+)
 
 /**
  * When a check that ran started: at its first-read job when it reused that
@@ -1168,7 +1163,7 @@ export const earlierFleetRuns: {
  * @since 0.0.0
  */
 export const fleetCheckStart = (job: typeof FleetCheckJob.cases.Ran.Type): number =>
-  job.reusedFirstRead ? O.getOrElse(job.firstReadStartedAt, () => job.startedAt) : job.startedAt;
+  job.reusedFirstRead ? O.getOrElse(job.firstReadStartedAt, () => job.startedAt) : job.startedAt
 
 /**
  * The checking run a workflow run and its check job make, when the check job
@@ -1191,16 +1186,14 @@ export const fleetCheckStart = (job: typeof FleetCheckJob.cases.Ran.Type): numbe
  * @since 0.0.0
  */
 export const checkingRun: {
-  (job: FleetCheckJob): (run: FleetWorkflowRun) => O.Option<FleetCheckingRun>;
-  (run: FleetWorkflowRun, job: FleetCheckJob): O.Option<FleetCheckingRun>;
-} = dual(
-  2,
-  (run: FleetWorkflowRun, job: FleetCheckJob): O.Option<FleetCheckingRun> =>
-    FleetCheckJob.match(job, {
-      Ran: (ran) => FleetCheckingRun.makeOption({ runId: run.id, startedAt: fleetCheckStart(ran) }),
-      NotRan: () => O.none(),
-    })
-);
+  (job: FleetCheckJob): (run: FleetWorkflowRun) => O.Option<FleetCheckingRun>
+  (run: FleetWorkflowRun, job: FleetCheckJob): O.Option<FleetCheckingRun>
+} = dual(2, (run: FleetWorkflowRun, job: FleetCheckJob): O.Option<FleetCheckingRun> =>
+  FleetCheckJob.match(job, {
+    Ran: (ran) => FleetCheckingRun.makeOption({ runId: run.id, startedAt: fleetCheckStart(ran) }),
+    NotRan: () => O.none()
+  })
+)
 
 /**
  * The guard's decision: skip the check when the previous checking run's check
@@ -1231,9 +1224,9 @@ export const checkingRun: {
  * @since 0.0.0
  */
 export const fleetGuardDecision = (input: {
-  readonly event: string;
-  readonly now: number;
-  readonly previous: Result.Result<O.Option<FleetCheckingRun>, string>;
+  readonly event: string
+  readonly now: number
+  readonly previous: Result.Result<O.Option<FleetCheckingRun>, string>
 }): FleetGuardDecision =>
   input.event === "workflow_dispatch"
     ? FleetGuardDecision.cases.Run.make({ reason: "workflow_dispatch always runs" })
@@ -1246,10 +1239,10 @@ export const fleetGuardDecision = (input: {
             input.now - startedAt < FLEET_THRESHOLDS.guardWindow
               ? FleetGuardDecision.cases.Skip.make({ runId, startedAt })
               : FleetGuardDecision.cases.Run.make({
-                  reason: `previous check run ${runId} started ${formatAge(input.now - startedAt)} ago`,
-                }),
-        }),
-      });
+                  reason: `previous check run ${runId} started ${formatAge(input.now - startedAt)} ago`
+                })
+        })
+      })
 
 /**
  * The guard's one-line verdict for the log.
@@ -1271,15 +1264,15 @@ export const fleetGuardDecision = (input: {
  * @since 0.0.0
  */
 export const renderFleetGuardDecision: {
-  (now: number): (decision: FleetGuardDecision) => string;
-  (decision: FleetGuardDecision, now: number): string;
+  (now: number): (decision: FleetGuardDecision) => string
+  (decision: FleetGuardDecision, now: number): string
 } = dual(2, (decision: FleetGuardDecision, now: number): string =>
   FleetGuardDecision.match(decision, {
     Run: ({ reason }) => `fleet missed-event guard: run; ${reason}`,
     Skip: ({ runId, startedAt }) =>
-      `fleet missed-event guard: skip; check run ${runId} started ${formatAge(now - startedAt)} ago, inside the ${formatAge(FLEET_THRESHOLDS.guardWindow)} window`,
+      `fleet missed-event guard: skip; check run ${runId} started ${formatAge(now - startedAt)} ago, inside the ${formatAge(FLEET_THRESHOLDS.guardWindow)} window`
   })
-);
+)
 
 /**
  * A first read's one line for the log.
@@ -1299,9 +1292,9 @@ export const renderFleetGuardDecision: {
  * @since 0.0.0
  */
 export const renderFleetFirstRead = (read: FleetFirstRead): string =>
-  `fleet first read: ${A.length(read.runners)} fleet runners at ${formatTime(read.endedAt)}`;
+  `fleet first read: ${A.length(read.runners)} fleet runners at ${formatTime(read.endedAt)}`
 
-const decodeFirstRead = S.decodeResult(S.fromJsonString(FleetFirstRead));
+const decodeFirstRead = S.decodeResult(S.fromJsonString(FleetFirstRead))
 
 /**
  * Whether the check reuses a saved first read, and how much of the gap to
@@ -1330,23 +1323,23 @@ const decodeFirstRead = S.decodeResult(S.fromJsonString(FleetFirstRead));
  * @since 0.0.0
  */
 export const fleetFirstReadDecision = (input: {
-  readonly now: number;
-  readonly saved: string;
+  readonly now: number
+  readonly saved: string
 }): FleetFirstReadDecision =>
   Result.match(decodeFirstRead(input.saved), {
     onFailure: () => FleetFirstReadDecision.cases.ReadBoth.make({ reason: "the saved read does not decode" }),
     onSuccess: (read) => {
-      const age = input.now - read.endedAt;
+      const age = input.now - read.endedAt
       return age < 0
         ? FleetFirstReadDecision.cases.ReadBoth.make({ reason: "the saved read ends in the future" })
         : age > FLEET_THRESHOLDS.firstReadMaxAge
           ? FleetFirstReadDecision.cases.ReadBoth.make({ reason: `the saved read is ${formatAge(age)} old` })
           : FleetFirstReadDecision.cases.Reuse.make({
               read,
-              gapLeft: Math.max(0, Duration.toMillis(FLEET_RUNNER_READ_GAP) - age),
-            });
-    },
-  });
+              gapLeft: Math.max(0, Duration.toMillis(FLEET_RUNNER_READ_GAP) - age)
+            })
+    }
+  })
 
 /**
  * The first-read decision's one line for the log.
@@ -1370,8 +1363,8 @@ export const renderFleetFirstReadDecision = (decision: FleetFirstReadDecision): 
   FleetFirstReadDecision.match(decision, {
     Reuse: ({ gapLeft, read }) =>
       `fleet first read: reusing the read that ended at ${formatTime(read.endedAt)}; ${formatAge(gapLeft)} of the gap left`,
-    ReadBoth: ({ reason }) => `fleet first read: ${reason}; taking both reads`,
-  });
+    ReadBoth: ({ reason }) => `fleet first read: ${reason}; taking both reads`
+  })
 
 /**
  * The previous run a report names, from the previous checking run, this
@@ -1414,23 +1407,23 @@ export const renderFleetFirstReadDecision = (decision: FleetFirstReadDecision): 
  * @since 0.0.0
  */
 export const fleetPreviousRun = (input: {
-  readonly previous: O.Option<FleetCheckingRun>;
-  readonly currentStartedAt: O.Option<number>;
-  readonly jobs: ReadonlyArray<FleetJob>;
-  readonly checkedAt: number;
+  readonly previous: O.Option<FleetCheckingRun>
+  readonly currentStartedAt: O.Option<number>
+  readonly jobs: ReadonlyArray<FleetJob>
+  readonly checkedAt: number
 }): FleetPreviousRun =>
   O.match(input.previous, {
     onNone: () => FleetPreviousRun.cases.NoneFound.make({}),
     onSome: ({ runId, startedAt }) => {
-      const end = O.getOrElse(input.currentStartedAt, () => input.checkedAt);
+      const end = O.getOrElse(input.currentStartedAt, () => input.checkedAt)
       return FleetPreviousRun.cases.Found.make({
         runId,
         startedAt,
         currentStartedAt: input.currentStartedAt,
-        fleetJobsInGap: A.length(A.filter(input.jobs, (job) => job.createdAt > startedAt && job.createdAt <= end)),
-      });
-    },
-  });
+        fleetJobsInGap: A.length(A.filter(input.jobs, (job) => job.createdAt > startedAt && job.createdAt <= end))
+      })
+    }
+  })
 
 /**
  * Whether a report's previous run is a cadence-gap finding for the gate: a
@@ -1460,4 +1453,4 @@ export const fleetPreviousRun = (input: {
 export const isCadenceGapFinding = (previousRun: FleetPreviousRun): boolean =>
   FleetPreviousRun.guards.Found(previousRun) &&
   previousRun.fleetJobsInGap > 0 &&
-  O.exists(previousRun.currentStartedAt, (current) => current - previousRun.startedAt > FLEET_THRESHOLDS.cadenceGap);
+  O.exists(previousRun.currentStartedAt, (current) => current - previousRun.startedAt > FLEET_THRESHOLDS.cadenceGap)

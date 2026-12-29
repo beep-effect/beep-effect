@@ -4,11 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Eq from "effect/Equal";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { EndsWithSeparator } from "./FilePath.guards.ts";
-import { $I, windowsDriveRootRegExp, windowsUncRootRegExp } from "./FilePath.shared.ts";
+import * as Eq from "effect/Equal"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import { EndsWithSeparator } from "./FilePath.guards.ts"
+import { $I, windowsDriveRootRegExp, windowsUncRootRegExp } from "./FilePath.shared.ts"
 
 /**
  * Branded schema for Windows drive roots such as `C:` and `C:\\`.
@@ -32,15 +33,15 @@ export const WindowsDriveRoot = S.String.check(
     $I.annote("WindowsDriveRootCheck", {
       title: "Windows Drive Root",
       description: "A Windows drive root in the form `<letter>:` with an optional trailing separator.",
-      message: "Windows drive roots must look like C: or C:\\",
+      message: "Windows drive roots must look like C: or C:\\"
     })
   )
 ).pipe(
   S.brand("WindowsDriveRoot"),
   $I.annoteSchema("WindowsDriveRoot", {
-    description: "A Windows drive root such as C: or C:\\.",
+    description: "A Windows drive root such as C: or C:\\."
   })
-);
+)
 
 /**
  * Type for {@link WindowsDriveRoot}.
@@ -58,7 +59,7 @@ export const WindowsDriveRoot = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type WindowsDriveRoot = typeof WindowsDriveRoot.Type;
+export type WindowsDriveRoot = typeof WindowsDriveRoot.Type
 
 /**
  * Branded schema for UNC roots such as `\\\\server\\share`.
@@ -82,15 +83,15 @@ export const WindowsUncRoot = S.String.check(
     $I.annote("WindowsUncRootCheck", {
       title: "Windows UNC Root",
       description: "A UNC root in the form \\\\server\\share without a trailing separator.",
-      message: "Windows UNC roots must look like \\\\server\\share",
+      message: "Windows UNC roots must look like \\\\server\\share"
     })
   )
 ).pipe(
   S.brand("WindowsUncRoot"),
   $I.annoteSchema("WindowsUncRoot", {
-    description: "A Windows UNC root such as \\\\server\\share.",
+    description: "A Windows UNC root such as \\\\server\\share."
   })
-);
+)
 
 /**
  * Type for {@link WindowsUncRoot}.
@@ -108,11 +109,11 @@ export const WindowsUncRoot = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type WindowsUncRoot = typeof WindowsUncRoot.Type;
+export type WindowsUncRoot = typeof WindowsUncRoot.Type
 
-const isEndsWithSeparator = S.is(EndsWithSeparator);
-const isWindowsDriveRoot = S.is(WindowsDriveRoot);
-const isWindowsUncRoot = S.is(WindowsUncRoot);
+const isEndsWithSeparator = S.is(EndsWithSeparator)
+const isWindowsDriveRoot = S.is(WindowsDriveRoot)
+const isWindowsUncRoot = S.is(WindowsUncRoot)
 
 /**
  * Branded schema for path strings that include a non-root leaf segment.
@@ -138,7 +139,7 @@ export const HasLeafSegment = S.NonEmptyString.check(
         $I.annote("HasLeafSegmentNotPosixRootCheck", {
           title: "Has Leaf Segment Not Posix Root",
           description: "A path that is not exactly the POSIX root /.",
-          message: "File paths must not be the POSIX root /",
+          message: "File paths must not be the POSIX root /"
         })
       ),
       S.makeFilter(
@@ -146,7 +147,7 @@ export const HasLeafSegment = S.NonEmptyString.check(
         $I.annote("HasLeafSegmentNoTrailingSeparatorCheck", {
           title: "Has Leaf Segment No Trailing Separator",
           description: "A path that does not end with a trailing path separator.",
-          message: "File paths must not end with a path separator",
+          message: "File paths must not end with a path separator"
         })
       ),
       S.makeFilter(
@@ -154,7 +155,7 @@ export const HasLeafSegment = S.NonEmptyString.check(
         $I.annote("HasLeafSegmentNotWindowsDriveRootCheck", {
           title: "Has Leaf Segment Not Windows Drive Root",
           description: "A path that is not only a Windows drive root.",
-          message: "File paths must not be only a Windows drive root",
+          message: "File paths must not be only a Windows drive root"
         })
       ),
       S.makeFilter(
@@ -162,21 +163,21 @@ export const HasLeafSegment = S.NonEmptyString.check(
         $I.annote("HasLeafSegmentNotWindowsUncRootCheck", {
           title: "Has Leaf Segment Not Windows UNC Root",
           description: "A path that is not only a Windows UNC root.",
-          message: "File paths must not be only a Windows UNC root",
+          message: "File paths must not be only a Windows UNC root"
         })
-      ),
+      )
     ],
     $I.annote("HasLeafSegmentChecks", {
       title: "Has Leaf Segment",
-      description: "Checks for a path string that includes a concrete leaf segment.",
+      description: "Checks for a path string that includes a concrete leaf segment."
     })
   )
 ).pipe(
   S.brand("HasLeafSegment"),
   $I.annoteSchema("HasLeafSegment", {
-    description: "A non-empty path string that is not just a root and does not end with a separator.",
+    description: "A non-empty path string that is not just a root and does not end with a separator."
   })
-);
+)
 
 /**
  * Type for {@link HasLeafSegment}.
@@ -194,4 +195,4 @@ export const HasLeafSegment = S.NonEmptyString.check(
  * @category models
  * @since 0.0.0
  */
-export type HasLeafSegment = typeof HasLeafSegment.Type;
+export type HasLeafSegment = typeof HasLeafSegment.Type

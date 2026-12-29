@@ -10,24 +10,26 @@
  * @since 0.0.0
  */
 
-import { $GithubId } from "@beep/identity/packages";
-import { unstubbedFor } from "@beep/utils/TestDouble";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GitHubClient } from "./GitHubClient.ts";
-import { GitHubError } from "./GitHubError.ts";
-import { numericId } from "./internal/ids.ts";
-import { Repo } from "./Repo.ts";
-import type { PageOptions } from "./Rest.ts";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $GithubId.create("PullRequestComment");
+import { $GithubId } from "@beep/identity/packages"
+import { unstubbedFor } from "@beep/utils/TestDouble"
+
+import { GitHubClient } from "./GitHubClient.ts"
+import { GitHubError } from "./GitHubError.ts"
+import { Repo } from "./Repo.ts"
+import type { PageOptions } from "./Rest.ts"
+import { numericId } from "./internal/ids.ts"
+
+const $I = $GithubId.create("PullRequestComment")
 
 /**
  * **Details**
@@ -66,7 +68,7 @@ export class CommentMarker extends S.Class<CommentMarker, { readonly brand: uniq
      */
     key: S.NonEmptyString.pipe(
       $I.annoteKey("CommentMarker.key", { description: "Which comment, within that namespace." })
-    ),
+    )
   },
   $I.annote("CommentMarker", { description: "The hidden marker that makes a comment findable again." })
 ) {
@@ -86,7 +88,7 @@ export class CommentMarker extends S.Class<CommentMarker, { readonly brand: uniq
    * @since 0.0.0
    */
   get html(): string {
-    return `<!-- ${this.namespace}:${this.key} -->`;
+    return `<!-- ${this.namespace}:${this.key} -->`
   }
 
   /**
@@ -105,7 +107,7 @@ export class CommentMarker extends S.Class<CommentMarker, { readonly brand: uniq
    * @since 0.0.0
    */
   matches(body: string): boolean {
-    return Str.includes(this.html)(body);
+    return Str.includes(this.html)(body)
   }
 }
 
@@ -127,18 +129,18 @@ export class CommentRecord extends S.Opaque<CommentRecord, { readonly brand: uni
   S.Struct({
     id: S.Int.pipe(
       $I.annoteKey("CommentRecord.id", {
-        description: "GitHub-assigned comment identifier used to update or delete the comment",
+        description: "GitHub-assigned comment identifier used to update or delete the comment"
       })
     ),
     body: S.String.pipe(
       $I.annoteKey("CommentRecord.body", {
-        description: "Comment text returned by GitHub, including any hidden marker, or empty when GitHub supplies none",
+        description: "Comment text returned by GitHub, including any hidden marker, or empty when GitHub supplies none"
       })
     ),
-    url: S.String.pipe($I.annoteKey("CommentRecord.url", { description: "Web URL for viewing the comment on GitHub" })),
+    url: S.String.pipe($I.annoteKey("CommentRecord.url", { description: "Web URL for viewing the comment on GitHub" }))
   }).pipe(
     $I.annoteSchema("CommentRecord", {
-      description: "A comment this package wrote or found: its id, body and web URL.",
+      description: "A comment this package wrote or found: its id, body and web URL."
     })
   )
 ) {}
@@ -158,15 +160,15 @@ export interface PullRequestCommentShape {
    * @since 0.0.0
    */
   readonly create: {
-    (issueNumber: number, body: string): Effect.Effect<CommentRecord, GitHubError, Repo>;
-    (body: string): (issueNumber: number) => Effect.Effect<CommentRecord, GitHubError, Repo>;
-  };
+    (issueNumber: number, body: string): Effect.Effect<CommentRecord, GitHubError, Repo>
+    (body: string): (issueNumber: number) => Effect.Effect<CommentRecord, GitHubError, Repo>
+  }
   /**
    * Delete a comment by id.
    *
    * @since 0.0.0
    */
-  readonly delete: (commentId: number) => Effect.Effect<void, GitHubError, Repo>;
+  readonly delete: (commentId: number) => Effect.Effect<void, GitHubError, Repo>
   /**
    * Find the marked comment.
    *
@@ -182,12 +184,12 @@ export interface PullRequestCommentShape {
       issueNumber: number,
       marker: CommentMarker,
       options?: { readonly page?: PageOptions | undefined }
-    ): Effect.Effect<O.Option<CommentRecord>, GitHubError, Repo>;
+    ): Effect.Effect<O.Option<CommentRecord>, GitHubError, Repo>
     (
       marker: CommentMarker,
       options?: { readonly page?: PageOptions | undefined }
-    ): (issueNumber: number) => Effect.Effect<O.Option<CommentRecord>, GitHubError, Repo>;
-  };
+    ): (issueNumber: number) => Effect.Effect<O.Option<CommentRecord>, GitHubError, Repo>
+  }
   /**
    * Update the marked comment if there is one, or post it.
    *
@@ -199,9 +201,9 @@ export interface PullRequestCommentShape {
    * @since 0.0.0
    */
   readonly upsert: {
-    (issueNumber: number, marker: CommentMarker, body: string): Effect.Effect<CommentRecord, GitHubError, Repo>;
-    (marker: CommentMarker, body: string): (issueNumber: number) => Effect.Effect<CommentRecord, GitHubError, Repo>;
-  };
+    (issueNumber: number, marker: CommentMarker, body: string): Effect.Effect<CommentRecord, GitHubError, Repo>
+    (marker: CommentMarker, body: string): (issueNumber: number) => Effect.Effect<CommentRecord, GitHubError, Repo>
+  }
 }
 
 /**
@@ -254,7 +256,7 @@ export class PullRequestComment extends Context.Service<PullRequestComment, Pull
   static readonly layer: Layer.Layer<PullRequestComment, never, GitHubClient> = Layer.effect(
     this,
     Effect.map(GitHubClient, (client) => make(client))
-  );
+  )
 
   /**
    * An in-memory double; unstubbed members die naming themselves.
@@ -276,8 +278,8 @@ export class PullRequestComment extends Context.Service<PullRequestComment, Pull
     create: overrides.create ?? (() => unstubbed("create")),
     upsert: overrides.upsert ?? (() => unstubbed("upsert")),
     find: overrides.find ?? (() => unstubbed("find")),
-    delete: overrides.delete ?? (() => unstubbed("delete")),
-  });
+    delete: overrides.delete ?? (() => unstubbed("delete"))
+  })
 
   /**
    * {@link PullRequestComment.makeTest} behind a `Layer`.
@@ -295,23 +297,19 @@ export class PullRequestComment extends Context.Service<PullRequestComment, Pull
    * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<PullRequestCommentShape> = {}): Layer.Layer<PullRequestComment> =>
-    Layer.succeed(PullRequestComment, PullRequestComment.makeTest(overrides));
+    Layer.succeed(PullRequestComment, PullRequestComment.makeTest(overrides))
 }
 
-const unstubbed = unstubbedFor({ service: "PullRequestComment" });
+const unstubbed = unstubbedFor({ service: "PullRequestComment" })
 
 const recordOf: {
   (
     raw: { id: number | bigint; body?: string | null; html_url: string },
     operation: string
-  ): Effect.Effect<CommentRecord, GitHubError>;
+  ): Effect.Effect<CommentRecord, GitHubError>
   (
     operation: string
-  ): (raw: {
-    id: number | bigint;
-    body?: string | null;
-    html_url: string;
-  }) => Effect.Effect<CommentRecord, GitHubError>;
+  ): (raw: { id: number | bigint; body?: string | null; html_url: string }) => Effect.Effect<CommentRecord, GitHubError>
 } = dual(
   2,
   Effect.fn("PullRequestComment.recordOf")(function* (
@@ -321,26 +319,26 @@ const recordOf: {
     return yield* S.decodeEffect(CommentRecord)({
       id: numericId(raw.id),
       body: raw.body ?? "",
-      url: raw.html_url,
-    }).pipe(Effect.mapError((error) => GitHubError.decode(operation, "GitHub returned an unexpected comment", error)));
+      url: raw.html_url
+    }).pipe(Effect.mapError((error) => GitHubError.decode(operation, "GitHub returned an unexpected comment", error)))
   })
-);
+)
 
 const make = (client: GitHubClient["Service"]): PullRequestCommentShape => {
   const create: PullRequestCommentShape["create"] = dual(
     2,
     Effect.fn("PullRequestComment.create")(function* (issueNumber: number, body: string) {
-      const { owner, repo } = yield* Repo;
-      yield* Effect.annotateCurrentSpan({ owner, repo, issueNumber });
+      const { owner, repo } = yield* Repo
+      yield* Effect.annotateCurrentSpan({ owner, repo, issueNumber })
       const created = yield* client.request("POST /repos/{owner}/{repo}/issues/{issue_number}/comments", {
         owner,
         repo,
         issue_number: issueNumber,
-        body,
-      });
-      return yield* recordOf(created, "PullRequestComment.create");
+        body
+      })
+      return yield* recordOf(created, "PullRequestComment.create")
     })
-  );
+  )
 
   const find: PullRequestCommentShape["find"] = dual(
     (args) => P.isNumber(args[0]),
@@ -349,17 +347,17 @@ const make = (client: GitHubClient["Service"]): PullRequestCommentShape => {
       marker: CommentMarker,
       options?: { readonly page?: PageOptions | undefined }
     ) {
-      const { owner, repo } = yield* Repo;
-      yield* Effect.annotateCurrentSpan({ owner, repo, issueNumber, marker: marker.key });
+      const { owner, repo } = yield* Repo
+      yield* Effect.annotateCurrentSpan({ owner, repo, issueNumber, marker: marker.key })
       const comments = yield* client.paginate(
         "GET /repos/{owner}/{repo}/issues/{issue_number}/comments",
         { owner, repo, issue_number: issueNumber },
         options?.page
-      );
-      const records = yield* Effect.forEach(comments, recordOf("PullRequestComment.find"), { concurrency: 1 });
-      return A.findFirst(records, (comment) => marker.matches(comment.body));
+      )
+      const records = yield* Effect.forEach(comments, recordOf("PullRequestComment.find"), { concurrency: 1 })
+      return A.findFirst(records, (comment) => marker.matches(comment.body))
     })
-  );
+  )
 
   return {
     create,
@@ -368,30 +366,30 @@ const make = (client: GitHubClient["Service"]): PullRequestCommentShape => {
     upsert: dual(
       3,
       Effect.fn("PullRequestComment.upsert")(function* (issueNumber: number, marker: CommentMarker, body: string) {
-        const { owner, repo } = yield* Repo;
-        const marked = `${body}\n\n${marker.html}`;
-        const existing = yield* find(issueNumber, marker);
+        const { owner, repo } = yield* Repo
+        const marked = `${body}\n\n${marker.html}`
+        const existing = yield* find(issueNumber, marker)
         if (O.isNone(existing)) {
-          return yield* create(issueNumber, marked);
+          return yield* create(issueNumber, marked)
         }
         const updated = yield* client.request("PATCH /repos/{owner}/{repo}/issues/comments/{comment_id}", {
           owner,
           repo,
           comment_id: existing.value.id,
-          body: marked,
-        });
-        return yield* recordOf(updated, "PullRequestComment.upsert");
+          body: marked
+        })
+        return yield* recordOf(updated, "PullRequestComment.upsert")
       })
     ),
 
     delete: Effect.fn("PullRequestComment.delete")(function* (commentId: number) {
-      const { owner, repo } = yield* Repo;
-      yield* Effect.annotateCurrentSpan({ owner, repo, commentId });
+      const { owner, repo } = yield* Repo
+      yield* Effect.annotateCurrentSpan({ owner, repo, commentId })
       yield* client.request("DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}", {
         owner,
         repo,
-        comment_id: commentId,
-      });
-    }),
-  };
-};
+        comment_id: commentId
+      })
+    })
+  }
+}

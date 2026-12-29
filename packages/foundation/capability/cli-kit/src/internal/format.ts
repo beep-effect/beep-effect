@@ -1,13 +1,14 @@
-import { $CliKitId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as SchemaIssue from "effect/SchemaIssue";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as SchemaIssue from "effect/SchemaIssue"
 
-const $I = $CliKitId.create("internal/format");
+import { $CliKitId } from "@beep/identity/packages"
+
+const $I = $CliKitId.create("internal/format")
 
 /**
  * Core's structured formatter, with one phrasing override.
@@ -26,8 +27,8 @@ const $I = $CliKitId.create("internal/format");
  * @internal
  */
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1({
-  leafHook: (issue) => (issue._tag === "UnexpectedKey" ? "unknown key" : SchemaIssue.defaultLeafHook(issue)),
-});
+  leafHook: (issue) => (issue._tag === "UnexpectedKey" ? "unknown key" : SchemaIssue.defaultLeafHook(issue))
+})
 
 /**
  * One rejected value: what is wrong and where.
@@ -50,7 +51,7 @@ export class IssueEntry extends S.Opaque<IssueEntry, { readonly brand: unique sy
     /** The message field. */
     message: S.String.pipe($I.annoteKey("IssueEntry.message", { description: "The message field of IssueEntry." })),
     /** The path field. */
-    path: S.Array(S.String).pipe($I.annoteKey("IssueEntry.path", { description: "The path field of IssueEntry." })),
+    path: S.Array(S.String).pipe($I.annoteKey("IssueEntry.path", { description: "The path field of IssueEntry." }))
   }).pipe($I.annoteSchema("IssueEntry", { description: "Plain IssueEntry data." }))
 ) {}
 /**
@@ -72,7 +73,7 @@ export declare namespace IssueEntry {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof IssueEntry.Encoded;
+  export type Encoded = typeof IssueEntry.Encoded
 }
 
 /**
@@ -98,27 +99,27 @@ export declare namespace IssueEntry {
  * @since 0.0.0
  */
 export const issueEntries = (issue: unknown): ReadonlyArray<IssueEntry.Encoded> => {
-  if (!SchemaIssue.isIssue(issue)) return [];
-  const seen = MutableHashSet.empty<IssueEntry>();
-  const entries: Array<IssueEntry.Encoded> = [];
+  if (!SchemaIssue.isIssue(issue)) return []
+  const seen = MutableHashSet.empty<IssueEntry>()
+  const entries: Array<IssueEntry.Encoded> = []
   for (const entry of formatter(issue).issues) {
     // The core formatter always emits a path, including [] for a root issue.
-    const path = O.fromUndefinedOr(entry.path).pipe(O.getOrThrow, A.map(String));
-    const key: IssueEntry.Encoded = { message: entry.message, path };
-    if (MutableHashSet.has(seen, key)) continue;
-    MutableHashSet.add(seen, key);
-    entries.push(key);
+    const path = O.fromUndefinedOr(entry.path).pipe(O.getOrThrow, A.map(String))
+    const key: IssueEntry.Encoded = { message: entry.message, path }
+    if (MutableHashSet.has(seen, key)) continue
+    MutableHashSet.add(seen, key)
+    entries.push(key)
   }
-  return entries;
-};
+  return entries
+}
 
 /** A node of the path trie an issue tree is drawn from. */
 interface PathNode {
-  readonly children: MutableHashMap.MutableHashMap<string, PathNode>;
-  readonly messages: Array<string>;
+  readonly children: MutableHashMap.MutableHashMap<string, PathNode>
+  readonly messages: Array<string>
 }
 
-const emptyNode = (): PathNode => ({ messages: [], children: MutableHashMap.empty<string, PathNode>() });
+const emptyNode = (): PathNode => ({ messages: [], children: MutableHashMap.empty<string, PathNode>() })
 
 /**
  * The entries as the input of a `Doc.tree`: one node per path segment, so `groups.g.extra` is three nested nodes, and
@@ -139,34 +140,34 @@ const emptyNode = (): PathNode => ({ messages: [], children: MutableHashMap.empt
  * @since 0.0.0
  */
 export const issueTreeChildren = (entries: ReadonlyArray<IssueEntry.Encoded>): ReadonlyArray<IssueTreeNode.Encoded> => {
-  const root = emptyNode();
+  const root = emptyNode()
   for (const entry of entries) {
-    let node = root;
+    let node = root
     for (const segment of entry.path) {
-      let next = O.getOrUndefined(MutableHashMap.get(node.children, segment));
+      let next = O.getOrUndefined(MutableHashMap.get(node.children, segment))
       if (next === undefined) {
-        next = emptyNode();
-        MutableHashMap.set(node.children, segment, next);
+        next = emptyNode()
+        MutableHashMap.set(node.children, segment, next)
       }
-      node = next;
+      node = next
     }
-    node.messages.push(entry.message);
+    node.messages.push(entry.message)
   }
   const leaves = (node: PathNode): ReadonlyArray<IssueTreeNode.Encoded> =>
-    A.map(node.messages, (message) => ({ label: message }));
+    A.map(node.messages, (message) => ({ label: message }))
   const named: {
-    (segment: string, node: PathNode): IssueTreeNode.Encoded;
-    (node: PathNode): (segment: string) => IssueTreeNode.Encoded;
+    (segment: string, node: PathNode): IssueTreeNode.Encoded
+    (node: PathNode): (segment: string) => IssueTreeNode.Encoded
   } = dual(2, (segment: string, node: PathNode): IssueTreeNode.Encoded => {
     if (MutableHashMap.size(node.children) === 0 && node.messages.length === 1)
-      return { label: `${segment}: ${node.messages[0]}` };
+      return { label: `${segment}: ${node.messages[0]}` }
     return {
       label: segment,
-      children: [...leaves(node), ...A.map([...node.children], ([name, child]) => named(name, child))],
-    };
-  });
-  return [...leaves(root), ...A.map([...root.children], ([name, child]) => named(name, child))];
-};
+      children: [...leaves(node), ...A.map([...node.children], ([name, child]) => named(name, child))]
+    }
+  })
+  return [...leaves(root), ...A.map([...root.children], ([name, child]) => named(name, child))]
+}
 
 /**
  * The shape `issueTreeChildren` returns: a `TreeInput` without the dependency on `Doc`, which this module must not
@@ -192,7 +193,7 @@ export class IssueTreeNode extends S.Opaque<IssueTreeNode, { readonly brand: uni
       S.suspend((): S.Codec<IssueTreeNode.Encoded> => S.toEncoded(IssueTreeNode)).pipe(S.Array)
     ).pipe($I.annoteKey("IssueTreeNode.children", { description: "The children field of IssueTreeNode." })),
     /** The label field. */
-    label: S.String.pipe($I.annoteKey("IssueTreeNode.label", { description: "The label field of IssueTreeNode." })),
+    label: S.String.pipe($I.annoteKey("IssueTreeNode.label", { description: "The label field of IssueTreeNode." }))
   }).pipe($I.annoteSchema("IssueTreeNode", { description: "Plain IssueTreeNode data." }))
 ) {}
 /**
@@ -215,7 +216,7 @@ export declare namespace IssueTreeNode {
    * @since 0.0.0
    */
   export interface Encoded {
-    readonly children?: ReadonlyArray<Encoded>;
-    readonly label: string;
+    readonly children?: ReadonlyArray<Encoded>
+    readonly label: string
   }
 }

@@ -1,3 +1,11 @@
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
 /**
  * The pre-toolchain `ci` commands: the ones a hosted job runs before `bun install`.
  *
@@ -12,27 +20,21 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { failWithPrintedExit, failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { CiCommandError } from "./Ci.errors.ts";
-import { ciAppendGateReportsCommand } from "./CiGateProjection.ts";
-import { CiResourceLane } from "./CiOperational.schemas.ts";
-import { CiOperational, CiOperationalLive } from "./CiOperational.service.ts";
-import { ciShardOverflowCommand } from "./CiShardOverflow.ts";
-import { ciTaskOutcomesCommand } from "./CiTaskOutcomes.ts";
+import { failWithPrintedExit, failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+
+import { CiCommandError } from "./Ci.errors.ts"
+import { ciAppendGateReportsCommand } from "./CiGateProjection.ts"
+import { CiResourceLane } from "./CiOperational.schemas.ts"
+import { CiOperational, CiOperationalLive } from "./CiOperational.service.ts"
+import { ciShardOverflowCommand } from "./CiShardOverflow.ts"
+import { ciTaskOutcomesCommand } from "./CiTaskOutcomes.ts"
 
 const operationalFailure = <A, R>(effect: Effect.Effect<A, CiCommandError, R>) =>
   effect.pipe(
     Effect.catchTag("CiCommandError", (error) =>
       Console.error(error.message).pipe(Effect.andThen(failWithReportedExit(error.message)))
     )
-  );
+  )
 const patternsCommand = Command.make(
   "patterns",
   { write: Flag.Boolean("write").pipe(Flag.withDefault(false)) },
@@ -40,24 +42,24 @@ const patternsCommand = Command.make(
 ).pipe(
   Command.withDescription("Check the pre-runtime CI pattern projection, or regenerate with --write"),
   Command.provide(CiOperationalLive)
-);
+)
 const changeProfileCommand = Command.make(
   "change-profile",
   {
     base: Argument.String("base").pipe(Argument.optional),
-    head: Argument.String("head").pipe(Argument.optional),
+    head: Argument.String("head").pipe(Argument.optional)
   },
   ({ base, head }) => CiOperational.use((service) => operationalFailure(service.changeProfile(base, head)))
 ).pipe(
   Command.withDescription("Export goals-only, docs-only and per-lane relevance profiles"),
   Command.provide(CiOperationalLive)
-);
+)
 const jobEnvironmentCommand = Command.make("job-env", {}, () =>
   CiOperational.use((service) => operationalFailure(service.jobEnvironment))
 ).pipe(
   Command.withDescription("Append the trusted event's explicit environment inputs to GITHUB_ENV"),
   Command.provide(CiOperationalLive)
-);
+)
 const pruneAptCommand = Command.make(
   "prune-apt",
   { directory: Argument.String("sources-dir").pipe(Argument.optional) },
@@ -68,30 +70,30 @@ const pruneAptCommand = Command.make(
 ).pipe(
   Command.withDescription("Remove every third-party apt source except the Ubuntu archive"),
   Command.provide(CiOperationalLive)
-);
-const decodeCiRuntimeArguments = S.decodeUnknownEffect(S.Array(S.String));
-const isResourceLane = S.is(CiResourceLane);
+)
+const decodeCiRuntimeArguments = S.decodeUnknownEffect(S.Array(S.String))
+const isResourceLane = S.is(CiResourceLane)
 const runnerResourcesCommand = Command.make(
   "runner-resources",
   {
     lane: Argument.String("lane"),
     command: Argument.String("command"),
-    args: Argument.String("args").pipe(Argument.variadic),
+    args: Argument.String("args").pipe(Argument.variadic)
   },
   Effect.fn("Ci.runRunnerResources")(function* ({ lane, command, args }) {
-    if (!isResourceLane(lane)) return yield* failWithPrintedExit("Invalid resource lane name", 64);
+    if (!isResourceLane(lane)) return yield* failWithPrintedExit("Invalid resource lane name", 64)
     const values = yield* decodeCiRuntimeArguments(args).pipe(
       CiCommandError.mapError("Runtime arguments must be strings.")
-    );
+    )
     const status = yield* CiOperational.use((service) =>
       operationalFailure(service.runnerResources(lane, command, values))
-    ).pipe(Effect.scoped);
-    if (status !== 0) return yield* failWithReportedExit("CI lane failed", status);
+    ).pipe(Effect.scoped)
+    if (status !== 0) return yield* failWithReportedExit("CI lane failed", status)
   })
 ).pipe(
   Command.withDescription("Measure host resources around a command while preserving its status"),
   Command.provide(CiOperationalLive)
-);
+)
 
 /**
  * The pre-toolchain `ci` subcommands, in their registration order.
@@ -124,5 +126,5 @@ export const ciBootstrapCommands = [
   runnerResourcesCommand,
   ciShardOverflowCommand,
   ciAppendGateReportsCommand,
-  ciTaskOutcomesCommand,
-] as const;
+  ciTaskOutcomesCommand
+] as const

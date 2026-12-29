@@ -5,12 +5,13 @@
  * @since 0.0.0
  */
 
-import { $McpbKitId } from "@beep/identity/packages";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $McpbKitId.create("McpbKit.models");
+import { $McpbKitId } from "@beep/identity/packages"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+const $I = $McpbKitId.create("McpbKit.models")
 
 /**
  * **Example** (Check a target)
@@ -26,9 +27,9 @@ const $I = $McpbKitId.create("McpbKit.models");
  */
 export const McpbTarget = LiteralKit(["linux-x64", "windows-x64"]).pipe(
   $I.annoteSchema("McpbTarget", {
-    description: "A platform an .mcpb bundle is built for.",
+    description: "A platform an .mcpb bundle is built for."
   })
-);
+)
 
 /**
  * **Example** (Type a target)
@@ -43,7 +44,7 @@ export const McpbTarget = LiteralKit(["linux-x64", "windows-x64"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type McpbTarget = typeof McpbTarget.Type;
+export type McpbTarget = typeof McpbTarget.Type
 
 /**
  * **Example** (Check a selection)
@@ -59,9 +60,9 @@ export type McpbTarget = typeof McpbTarget.Type;
  */
 export const McpbTargetSelection = LiteralKit(["all", "linux-x64", "windows-x64"]).pipe(
   $I.annoteSchema("McpbTargetSelection", {
-    description: "The --target choice of a packaging command: one platform, or all.",
+    description: "The --target choice of a packaging command: one platform, or all."
   })
-);
+)
 
 /**
  * **Example** (Type a selection)
@@ -76,7 +77,7 @@ export const McpbTargetSelection = LiteralKit(["all", "linux-x64", "windows-x64"
  * @category models
  * @since 0.0.0
  */
-export type McpbTargetSelection = typeof McpbTargetSelection.Type;
+export type McpbTargetSelection = typeof McpbTargetSelection.Type
 
 /**
  * **Example** (Check a platform)
@@ -92,9 +93,9 @@ export type McpbTargetSelection = typeof McpbTargetSelection.Type;
  */
 export const McpbPlatform = LiteralKit(["linux", "win32"]).pipe(
   $I.annoteSchema("McpbPlatform", {
-    description: "The Node platform name an .mcpb manifest declares compatibility with.",
+    description: "The Node platform name an .mcpb manifest declares compatibility with."
   })
-);
+)
 
 /**
  * **Example** (Type a platform)
@@ -109,7 +110,7 @@ export const McpbPlatform = LiteralKit(["linux", "win32"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type McpbPlatform = typeof McpbPlatform.Type;
+export type McpbPlatform = typeof McpbPlatform.Type
 
 /**
  * **Details**
@@ -141,18 +142,18 @@ export type McpbPlatform = typeof McpbPlatform.Type;
 export class McpbRuntimePin extends S.Opaque<McpbRuntimePin, { readonly brand: unique symbol }>()(
   S.Struct({
     version: S.NonEmptyString.annotateKey({
-      description: "Bun release version; equal to the repository's .bun-version.",
+      description: "Bun release version; equal to the repository's .bun-version."
     }),
     asset: S.NonEmptyString.annotateKey({
-      description: "Release asset name without `.zip`; also the folder inside the archive.",
+      description: "Release asset name without `.zip`; also the folder inside the archive."
     }),
     executable: S.NonEmptyString.annotateKey({
-      description: "File name of the runtime executable, in the archive folder and in the bundle.",
+      description: "File name of the runtime executable, in the archive folder and in the bundle."
     }),
-    sha256: Sha256Hex.annotateKey({ description: "The sha256 the release publishes for the archive." }),
+    sha256: Sha256Hex.annotateKey({ description: "The sha256 the release publishes for the archive." })
   }).pipe(
     $I.annoteSchema("McpbRuntimePin", {
-      description: "A pinned official Bun release archive and the runtime executable inside it.",
+      description: "A pinned official Bun release archive and the runtime executable inside it."
     })
   )
 ) {}
@@ -177,9 +178,9 @@ export class McpbRuntimePin extends S.Opaque<McpbRuntimePin, { readonly brand: u
  */
 export const McpbLaunchKind = LiteralKit(["compiled", "runtime-script"]).pipe(
   $I.annoteSchema("McpbLaunchKind", {
-    description: "The ways a bundle starts its server: a compiled executable, or a runtime plus a script.",
+    description: "The ways a bundle starts its server: a compiled executable, or a runtime plus a script."
   })
-);
+)
 
 /**
  * **Example** (Type a launch kind)
@@ -194,7 +195,7 @@ export const McpbLaunchKind = LiteralKit(["compiled", "runtime-script"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type McpbLaunchKind = typeof McpbLaunchKind.Type;
+export type McpbLaunchKind = typeof McpbLaunchKind.Type
 
 /**
  * **Details**
@@ -224,21 +225,21 @@ export type McpbLaunchKind = typeof McpbLaunchKind.Type;
 export const McpbLaunch = McpbLaunchKind.toTaggedUnion("kind")({
   compiled: {
     bunTarget: S.NonEmptyString.annotateKey({ description: "The `bun build --compile --target` value." }),
-    executable: S.NonEmptyString.annotateKey({ description: "File name of the compiled executable in the bundle." }),
+    executable: S.NonEmptyString.annotateKey({ description: "File name of the compiled executable in the bundle." })
   },
   "runtime-script": {
     // Not `annotateKey`: it would trade the opaque pin for its plain struct type.
     runtime: McpbRuntimePin,
     runtimeArgs: S.Array(S.String).annotateKey({
-      description: "Arguments the manifest passes to the runtime before the script path.",
+      description: "Arguments the manifest passes to the runtime before the script path."
     }),
-    script: S.NonEmptyString.annotateKey({ description: "File name of the script bundle the runtime runs." }),
-  },
+    script: S.NonEmptyString.annotateKey({ description: "File name of the script bundle the runtime runs." })
+  }
 }).pipe(
   $I.annoteSchema("McpbLaunch", {
-    description: "What a bundle ships to start its server, and how the manifest starts it.",
+    description: "What a bundle ships to start its server, and how the manifest starts it."
   })
-);
+)
 
 /**
  * **Example** (Type a compiled launch)
@@ -253,7 +254,7 @@ export const McpbLaunch = McpbLaunchKind.toTaggedUnion("kind")({
  * @category models
  * @since 0.0.0
  */
-export type McpbLaunch = typeof McpbLaunch.Type;
+export type McpbLaunch = typeof McpbLaunch.Type
 
 /**
  * **Example** (Describe the Linux target)
@@ -278,12 +279,12 @@ export class McpbTargetSpec extends S.Opaque<McpbTargetSpec, { readonly brand: u
     target: McpbTarget.annotateKey({ description: "The platform this spec builds." }),
     launch: McpbLaunch.annotateKey({ description: "What the bundle ships to start its server." }),
     nativePackage: S.NonEmptyString.annotateKey({
-      description: "The `@duckdb/<name>` native bindings package shipped beside the launch files.",
+      description: "The `@duckdb/<name>` native bindings package shipped beside the launch files."
     }),
-    platform: McpbPlatform.annotateKey({ description: "The platform the manifest declares." }),
+    platform: McpbPlatform.annotateKey({ description: "The platform the manifest declares." })
   }).pipe(
     $I.annoteSchema("McpbTargetSpec", {
-      description: "What one target ships: its launch, native bindings and platform.",
+      description: "What one target ships: its launch, native bindings and platform."
     })
   )
 ) {}
@@ -302,9 +303,9 @@ export class McpbTargetSpec extends S.Opaque<McpbTargetSpec, { readonly brand: u
  */
 export const McpbUserConfigType = LiteralKit(["string", "number", "boolean", "directory", "file"]).pipe(
   $I.annoteSchema("McpbUserConfigType", {
-    description: "The kind of value a Claude Desktop extension setting holds.",
+    description: "The kind of value a Claude Desktop extension setting holds."
   })
-);
+)
 
 /**
  * **Example** (Type a setting type)
@@ -319,7 +320,7 @@ export const McpbUserConfigType = LiteralKit(["string", "number", "boolean", "di
  * @category models
  * @since 0.0.0
  */
-export type McpbUserConfigType = typeof McpbUserConfigType.Type;
+export type McpbUserConfigType = typeof McpbUserConfigType.Type
 
 /**
  * **Example** (Declare an optional folder setting)
@@ -344,10 +345,10 @@ export class McpbUserConfigField extends S.Opaque<McpbUserConfigField, { readonl
     type: McpbUserConfigType.annotateKey({ description: "The kind of value the setting holds." }),
     title: S.NonEmptyString.annotateKey({ description: "Setting label shown in Claude Desktop." }),
     description: S.NonEmptyString.annotateKey({ description: "Help text shown under the setting." }),
-    required: S.Boolean.annotateKey({ description: "Whether the extension refuses to start without it." }),
+    required: S.Boolean.annotateKey({ description: "Whether the extension refuses to start without it." })
   }).pipe(
     $I.annoteSchema("McpbUserConfigField", {
-      description: "One extension setting the user fills in when installing the bundle.",
+      description: "One extension setting the user fills in when installing the bundle."
     })
   )
 ) {}
@@ -368,10 +369,10 @@ export class McpbUserConfigField extends S.Opaque<McpbUserConfigField, { readonl
 export class McpbTool extends S.Opaque<McpbTool, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.NonEmptyString.annotateKey({ description: "Tool name as the server registers it." }),
-    description: S.String.annotateKey({ description: "One-line tool description." }),
+    description: S.String.annotateKey({ description: "One-line tool description." })
   }).pipe(
     $I.annoteSchema("McpbTool", {
-      description: "One tool the bundle's server declares in its manifest.",
+      description: "One tool the bundle's server declares in its manifest."
     })
   )
 ) {}
@@ -412,15 +413,15 @@ export class McpbManifestFields extends S.Opaque<McpbManifestFields, { readonly 
     version: S.NonEmptyString.annotateKey({ description: "Extension version." }),
     description: S.NonEmptyString.annotateKey({ description: "One-paragraph extension description." }),
     env: S.Record(S.String, S.String).annotateKey({
-      description: "Environment the server starts with; values may reference `${user_config.<key>}`.",
+      description: "Environment the server starts with; values may reference `${user_config.<key>}`."
     }),
     userConfig: S.Record(S.String, McpbUserConfigField).annotateKey({
-      description: "Settings the user fills in, keyed by the name `${user_config.<key>}` references.",
+      description: "Settings the user fills in, keyed by the name `${user_config.<key>}` references."
     }),
-    tools: S.Array(McpbTool).annotateKey({ description: "Tools the server declares." }),
+    tools: S.Array(McpbTool).annotateKey({ description: "Tools the server declares." })
   }).pipe(
     $I.annoteSchema("McpbManifestFields", {
-      description: "The app-specific fields of an .mcpb manifest.json.",
+      description: "The app-specific fields of an .mcpb manifest.json."
     })
   )
 ) {}
@@ -466,23 +467,22 @@ export class McpbManifestFields extends S.Opaque<McpbManifestFields, { readonly 
 export class McpbPackageSpec extends S.Opaque<McpbPackageSpec, { readonly brand: unique symbol }>()(
   S.Struct({
     appName: S.NonEmptyString.annotateKey({
-      description: "The app directory under apps/, also the executable, script and archive base name.",
+      description: "The app directory under apps/, also the executable, script and archive base name."
     }),
     commandName: S.NonEmptyString.annotateKey({ description: "Name of the packaging command." }),
     repoRoot: S.NonEmptyString.annotateKey({ description: "Absolute path of the repository root." }),
     assets: S.Array(S.NonEmptyString)
       .pipe(S.withConstructorDefault(Effect.succeed([])))
       .annotateKey({
-        description:
-          "File names the entrypoint imports as files; a runtime-script bundle ships them beside the script.",
+        description: "File names the entrypoint imports as files; a runtime-script bundle ships them beside the script."
       }),
     forbiddenArchiveFragments: S.Array(S.String).annotateKey({
-      description: "Substrings that must not appear in any archive entry; a match deletes the archive and fails.",
+      description: "Substrings that must not appear in any archive entry; a match deletes the archive and fails."
     }),
-    manifest: McpbManifestFields.annotateKey({ description: "The app-specific manifest fields." }),
+    manifest: McpbManifestFields.annotateKey({ description: "The app-specific manifest fields." })
   }).pipe(
     $I.annoteSchema("McpbPackageSpec", {
-      description: "The per-app part of an .mcpb packaging command.",
+      description: "The per-app part of an .mcpb packaging command."
     })
   )
 ) {}
@@ -522,17 +522,17 @@ export class McpbManifest extends S.Opaque<McpbManifest, { readonly brand: uniqu
       mcp_config: S.Struct({
         command: S.String,
         args: S.String.pipe(S.Array, S.optionalKey),
-        env: S.Record(S.String, S.String),
-      }),
+        env: S.Record(S.String, S.String)
+      })
     }),
     user_config: S.Record(
       S.String,
       S.Struct({ type: McpbUserConfigType, title: S.String, description: S.String, required: S.Boolean })
     ),
-    tools: S.Array(S.Struct({ name: S.String, description: S.String })),
+    tools: S.Array(S.Struct({ name: S.String, description: S.String }))
   }).pipe(
     $I.annoteSchema("McpbManifest", {
-      description: "A complete .mcpb manifest.json, in the field order the kit writes it.",
+      description: "A complete .mcpb manifest.json, in the field order the kit writes it."
     })
   )
 ) {}

@@ -6,13 +6,14 @@
  * @since 0.0.0
  */
 
-import { $TechnicalDrawingId } from "@beep/identity/packages";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $TechnicalDrawingId.create("Validation.schemas");
+import { $TechnicalDrawingId } from "@beep/identity/packages"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+const $I = $TechnicalDrawingId.create("Validation.schemas")
 
 /**
  * Page size in points as reported by the PDF backend.
@@ -31,10 +32,10 @@ const $I = $TechnicalDrawingId.create("Validation.schemas");
 export class PdfPageSize extends S.Opaque<PdfPageSize, { readonly brand: unique symbol }>()(
   S.Struct({
     widthPt: S.Finite.annotateKey({ description: "MediaBox width in points." }),
-    heightPt: S.Finite.annotateKey({ description: "MediaBox height in points." }),
+    heightPt: S.Finite.annotateKey({ description: "MediaBox height in points." })
   }).pipe(
     $I.annoteSchema("PdfPageSize", {
-      description: "MediaBox size in points.",
+      description: "MediaBox size in points."
     })
   )
 ) {}
@@ -56,10 +57,10 @@ export class PdfPageSize extends S.Opaque<PdfPageSize, { readonly brand: unique 
 export class PdfFontFact extends S.Class<PdfFontFact, { readonly brand: unique symbol }>($I`PdfFontFact`)(
   {
     name: S.String.annotateKey({ description: "BaseFont name." }),
-    embedded: S.Boolean.annotateKey({ description: "Whether a font program is embedded." }),
+    embedded: S.Boolean.annotateKey({ description: "Whether a font program is embedded." })
   },
   $I.annote("PdfFontFact", {
-    description: "Font name and embedding status.",
+    description: "Font name and embedding status."
   })
 ) {
   /**
@@ -77,7 +78,7 @@ export class PdfFontFact extends S.Class<PdfFontFact, { readonly brand: unique s
    * @since 0.0.0
    */
   get baseName(): string {
-    return Str.replace(/^[A-Z]{6}\+/, "")(this.name);
+    return Str.replace(/^[A-Z]{6}\+/, "")(this.name)
   }
 }
 
@@ -106,15 +107,15 @@ export class PdfStreamFact extends S.Opaque<PdfStreamFact, { readonly brand: uni
   S.Struct({
     objectNumber: S.Natural.annotateKey({ description: "Object number of the stream." }),
     generation: S.Natural.annotateKey({ description: "Generation number of the stream." }),
-    reason: S.NonEmptyString.annotateKey({ description: "Why the strict inflate failed." }),
+    reason: S.NonEmptyString.annotateKey({ description: "Why the strict inflate failed." })
   }).pipe(
     $I.annoteSchema("PdfStreamFact", {
-      description: "Object reference and inflate error of a FlateDecode stream a strict reader refuses.",
+      description: "Object reference and inflate error of a FlateDecode stream a strict reader refuses."
     })
   )
 ) {}
 
-const PdfStreamCheckBase = LiteralKit(["complete", "encrypted", "limit-reached"]);
+const PdfStreamCheckBase = LiteralKit(["complete", "encrypted", "limit-reached"])
 
 /**
  * How far the backend's strict-inflate check of a file's FlateDecode streams
@@ -143,10 +144,10 @@ const PdfStreamCheckBase = LiteralKit(["complete", "encrypted", "limit-reached"]
 export const PdfStreamCheck = PdfStreamCheckBase.pipe(
   $I.annoteSchema("PdfStreamCheck", {
     description:
-      "Whether the strict-inflate check covered every FlateDecode stream, skipped them as ciphertext, or stopped at the inflate limit.",
+      "Whether the strict-inflate check covered every FlateDecode stream, skipped them as ciphertext, or stopped at the inflate limit."
   }),
   SchemaUtils.withLiteralKitStatics(PdfStreamCheckBase)
-);
+)
 
 /**
  * **Example** (Annotate an outcome)
@@ -161,7 +162,7 @@ export const PdfStreamCheck = PdfStreamCheckBase.pipe(
  * @category validation
  * @since 0.0.0
  */
-export type PdfStreamCheck = typeof PdfStreamCheck.Type;
+export type PdfStreamCheck = typeof PdfStreamCheck.Type
 
 /**
  * Structural facts about a PDF file, as reported by the backend.
@@ -197,14 +198,14 @@ export class PdfFacts extends S.Opaque<PdfFacts, { readonly brand: unique symbol
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
         description:
-          "FlateDecode streams a strict inflate rejects, in object order; empty when none (and for an encrypted file, whose streams are not checked). `streamCheck` and `containerDiscovery` describe separate inflate and discovery completeness.",
+          "FlateDecode streams a strict inflate rejects, in object order; empty when none (and for an encrypted file, whose streams are not checked). `streamCheck` and `containerDiscovery` describe separate inflate and discovery completeness."
       })
     ),
     containerDiscovery: PdfStreamCheck.pipe(
       S.withConstructorDefault(Effect.succeed("complete" as const)),
       S.annotateKey({
         description:
-          "Whether raw PDF container discovery completed, reached its candidate limit, or was skipped for encryption; separate from inflate coverage.",
+          "Whether raw PDF container discovery completed, reached its candidate limit, or was skipped for encryption; separate from inflate coverage."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("complete" as const))
     ),
@@ -212,13 +213,13 @@ export class PdfFacts extends S.Opaque<PdfFacts, { readonly brand: unique symbol
       S.withConstructorDefault(Effect.succeed("complete" as const)),
       S.annotateKey({
         description:
-          "Whether the strict-inflate check covered every FlateDecode stream (`complete`), none because the file is encrypted (`encrypted`), or stopped at the backend's inflate limit (`limit-reached`).",
+          "Whether the strict-inflate check covered every FlateDecode stream (`complete`), none because the file is encrypted (`encrypted`), or stopped at the backend's inflate limit (`limit-reached`)."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("PdfFacts", {
       description:
-        "Header version, page sizes, fonts, annotations, layers, encryption, undecodable streams, and how far their check got, of a PDF.",
+        "Header version, page sizes, fonts, annotations, layers, encryption, undecodable streams, and how far their check got, of a PDF."
     })
   )
 ) {}
@@ -242,10 +243,10 @@ export class InkBounds extends S.Opaque<InkBounds, { readonly brand: unique symb
     minX: S.Natural.annotateKey({ description: "Leftmost ink column." }),
     minY: S.Natural.annotateKey({ description: "Topmost ink row." }),
     maxX: S.Natural.annotateKey({ description: "Rightmost ink column." }),
-    maxY: S.Natural.annotateKey({ description: "Bottommost ink row." }),
+    maxY: S.Natural.annotateKey({ description: "Bottommost ink row." })
   }).pipe(
     $I.annoteSchema("InkBounds", {
-      description: "Inclusive pixel bounds of a page's ink.",
+      description: "Inclusive pixel bounds of a page's ink."
     })
   )
 ) {}
@@ -278,10 +279,10 @@ export class PageMetrics extends S.Opaque<PageMetrics, { readonly brand: unique 
     inkBounds: S.Option(InkBounds).annotateKey({ description: "Bounds of the ink, or none for a blank page." }),
     inkPixels: S.Natural.annotateKey({ description: "Pixels dark enough to count as ink." }),
     impurePixels: S.Natural.annotateKey({ description: "Pixels that are neither pure black nor pure white." }),
-    largestBlackSquare: S.Natural.annotateKey({ description: "Side of the largest all-ink square, in pixels." }),
+    largestBlackSquare: S.Natural.annotateKey({ description: "Side of the largest all-ink square, in pixels." })
   }).pipe(
     $I.annoteSchema("PageMetrics", {
-      description: "Size, ink bounds, purity count, and largest solid-ink square of a rendered page.",
+      description: "Size, ink bounds, purity count, and largest solid-ink square of a rendered page."
     })
   )
 ) {}
@@ -312,8 +313,8 @@ const FindingCodeBase = LiteralKit([
   "shading-band-ladder",
   "outline-spacing",
   "label-missing",
-  "font-unexpected",
-]);
+  "font-unexpected"
+])
 
 /**
  * **Example** (Read the codes)
@@ -329,10 +330,10 @@ const FindingCodeBase = LiteralKit([
  */
 export const FindingCode = FindingCodeBase.pipe(
   $I.annoteSchema("FindingCode", {
-    description: "Which filing rule a sheet set broke.",
+    description: "Which filing rule a sheet set broke."
   }),
   SchemaUtils.withLiteralKitStatics(FindingCodeBase)
-);
+)
 
 /**
  * **Example** (Annotate a code)
@@ -347,7 +348,7 @@ export const FindingCode = FindingCodeBase.pipe(
  * @category validation
  * @since 0.0.0
  */
-export type FindingCode = typeof FindingCode.Type;
+export type FindingCode = typeof FindingCode.Type
 
 /**
  * One validator finding.
@@ -369,17 +370,17 @@ export class SheetFinding extends S.Opaque<SheetFinding, { readonly brand: uniqu
   S.Struct({
     code: FindingCode.annotateKey({ description: "Rule broken." }),
     page: S.OptionFromNullOr(S.Natural).annotateKey({
-      description: "One-based page, or none for file-level findings (`null` in JSON).",
+      description: "One-based page, or none for file-level findings (`null` in JSON)."
     }),
-    message: S.NonEmptyString.annotateKey({ description: "What was measured and the limit it broke." }),
+    message: S.NonEmptyString.annotateKey({ description: "What was measured and the limit it broke." })
   }).pipe(
     $I.annoteSchema("SheetFinding", {
-      description: "A rule a sheet set broke, with the page and the measurement.",
+      description: "A rule a sheet set broke, with the page and the measurement."
     })
   )
 ) {}
 
-const SheetLabelBase = LiteralKit(["figure", "sheet-number"]);
+const SheetLabelBase = LiteralKit(["figure", "sheet-number"])
 
 /**
  * **Example** (Read the labels)
@@ -395,10 +396,10 @@ const SheetLabelBase = LiteralKit(["figure", "sheet-number"]);
  */
 export const SheetLabel = SheetLabelBase.pipe(
   $I.annoteSchema("SheetLabel", {
-    description: "`figure` (the `FIG. n` label) or `sheet-number` (the `n/N` label).",
+    description: "`figure` (the `FIG. n` label) or `sheet-number` (the `n/N` label)."
   }),
   SchemaUtils.withLiteralKitStatics(SheetLabelBase)
-);
+)
 
 /**
  * **Example** (Annotate a label)
@@ -413,7 +414,7 @@ export const SheetLabel = SheetLabelBase.pipe(
  * @category validation
  * @since 0.0.0
  */
-export type SheetLabel = typeof SheetLabel.Type;
+export type SheetLabel = typeof SheetLabel.Type
 
 /**
  * Tolerances and expectations the validator checks against.
@@ -445,68 +446,68 @@ export class ValidationOptions extends S.Opaque<ValidationOptions, { readonly br
       S.withConstructorDefault(Effect.succeed(0.5)),
       S.annotateKey({
         description:
-          "Closest two side-by-side shading lines may sit on the sheet, in mm; closer lines read as a solid black area. Defaults to 0.5.",
+          "Closest two side-by-side shading lines may sit on the sheet, in mm; closer lines read as a solid black area. Defaults to 0.5."
       })
     ),
     loneLineOffsetMm: S.Finite.pipe(
       S.withConstructorDefault(Effect.succeed(2.5)),
       S.annotateKey({
         description:
-          "How close, in mm, a shading stroke may run beside a parallel outline before it must have a companion stroke; alone it reads as a doubled edge. Defaults to 2.5.",
+          "How close, in mm, a shading stroke may run beside a parallel outline before it must have a companion stroke; alone it reads as a doubled edge. Defaults to 2.5."
       })
     ),
     loneLineCompanionMm: S.Finite.pipe(
       S.withConstructorDefault(Effect.succeed(6)),
       S.annotateKey({
         description:
-          "How far, in mm, a companion stroke may sit from a stroke that runs beside an outline. Defaults to 6.",
+          "How far, in mm, a companion stroke may sit from a stroke that runs beside an outline. Defaults to 6."
       })
     ),
     ladderReachMm: S.Finite.check(S.isGreaterThan(0)).pipe(
       S.withConstructorDefault(Effect.succeed(2.5)),
       S.annotateKey({
         description:
-          "How far, in mm, beyond a shading band's edge a drawn line running alongside that edge makes the band and the lines read as one ladder. The renderer starts such a band behind a gutter. Defaults to 2.5.",
+          "How far, in mm, beyond a shading band's edge a drawn line running alongside that edge makes the band and the lines read as one ladder. The renderer starts such a band behind a gutter. Defaults to 2.5."
       })
     ),
     ladderGutterRatio: S.Finite.check(S.isGreaterThan(0)).pipe(
       S.withConstructorDefault(Effect.succeed(1.4)),
       S.annotateKey({
         description:
-          "Least ratio of a band's gap to its edge (from its first stroke) to the larger of the band's first gap and the spacing of the lines beyond its edge; a smaller gutter lets band and lines read as one ladder. Defaults to 1.4, a margin under the renderer's 1.5 for perspective views.",
+          "Least ratio of a band's gap to its edge (from its first stroke) to the larger of the band's first gap and the spacing of the lines beyond its edge; a smaller gutter lets band and lines read as one ladder. Defaults to 1.4, a margin under the renderer's 1.5 for perspective views."
       })
     ),
     minOutlineSpacingMm: S.Finite.check(S.isGreaterThan(0)).pipe(
       S.withConstructorDefault(Effect.succeed(0.7)),
       S.annotateKey({
         description:
-          "Least centre spacing, in mm, of two drawn lines (outlines, broken and emphasis lines) running side by side; closer, the pair prints as one line of the emphasis weight. Twice the 0.35 mm line, the ISO 128 least spacing of parallel lines. Defaults to 0.7.",
+          "Least centre spacing, in mm, of two drawn lines (outlines, broken and emphasis lines) running side by side; closer, the pair prints as one line of the emphasis weight. Twice the 0.35 mm line, the ISO 128 least spacing of parallel lines. Defaults to 0.7."
       })
     ),
     minOutlineOverlapMm: S.Finite.check(S.isGreaterThan(0)).pipe(
       S.withConstructorDefault(Effect.succeed(1)),
       S.annotateKey({
         description:
-          "How far, in mm, two drawn lines must run alongside each other before their spacing is held to `minOutlineSpacingMm`; shorter runs (a corner return) read as two lines. Defaults to 1.",
+          "How far, in mm, two drawn lines must run alongside each other before their spacing is held to `minOutlineSpacingMm`; shorter runs (a corner return) read as two lines. Defaults to 1."
       })
     ),
     textLabels: S.Array(SheetLabel).pipe(
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
         description:
-          "Labels set as embedded text, so each page's extracted text must carry them (`FIG. n` on page n, `n/N` of N pages). Defaults to none.",
+          "Labels set as embedded text, so each page's extracted text must carry them (`FIG. n` on page n, `n/N` of N pages). Defaults to none."
       })
     ),
     expectedLabelFonts: S.Array(S.NonEmptyString).pipe(
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
         description:
-          "Font families text labels were set in; every embedded font's base name must contain one of them (case and spaces ignored). Empty skips the check.",
+          "Font families text labels were set in; every embedded font's base name must contain one of them (case and spaces ignored). Empty skips the check."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ValidationOptions", {
-      description: "Expected page count, tolerances, text labels, and label font families of a validation run.",
+      description: "Expected page count, tolerances, text labels, and label font families of a validation run."
     })
   )
 ) {}
@@ -532,10 +533,10 @@ export class ValidationReport extends S.Class<ValidationReport, { readonly brand
   {
     pdfSha256: S.NonEmptyString.annotateKey({ description: "SHA-256 of the validated PDF bytes." }),
     pageCount: S.Natural.annotateKey({ description: "Pages in the PDF." }),
-    findings: S.Array(SheetFinding).annotateKey({ description: "Every rule broken, in page order." }),
+    findings: S.Array(SheetFinding).annotateKey({ description: "Every rule broken, in page order." })
   },
   $I.annote("ValidationReport", {
-    description: "PDF hash, page count, and findings of one validation run.",
+    description: "PDF hash, page count, and findings of one validation run."
   })
 ) {
   /**
@@ -553,6 +554,6 @@ export class ValidationReport extends S.Class<ValidationReport, { readonly brand
    * @since 0.0.0
    */
   get ok(): boolean {
-    return this.findings.length === 0;
+    return this.findings.length === 0
   }
 }

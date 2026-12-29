@@ -1,44 +1,45 @@
+import { describe, expect } from "@effect/vitest"
+import { assertSuccess, assertTrue } from "@effect/vitest/utils"
+import * as Arbitrary from "effect/Arbitrary"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { identity, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
 import {
   Annotation,
+  Enforcement,
+  Invariant,
+  Report,
+  Revision,
   annotate,
   collectAnnotations,
   collectAnnotationsResult,
-  Enforcement,
-  Invariant,
   makeAnnotation,
-  makeAnnotationResult,
-  Report,
-  Revision,
-} from "@beep/schema/Conformance";
-import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { throwInTest } from "@beep/test-runner/throwInTest";
-import { describe, expect } from "@effect/vitest";
-import { assertSuccess, assertTrue } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { identity, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
+  makeAnnotationResult
+} from "@beep/schema/Conformance"
+import { it } from "@beep/test-runner"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+import { throwInTest } from "@beep/test-runner/throwInTest"
 
-const UnknownJson = S.fromJsonString(S.Unknown);
+const UnknownJson = S.fromJsonString(S.Unknown)
 
-const decodeAnnotationResult = S.decodeResult(Annotation);
-const decodeEnforcementResult = S.decodeResult(Enforcement);
-const decodeInvariantResult = S.decodeResult(Invariant);
-const decodeRevisionResult = S.decodeResult(Revision);
-const decodeUnknownEnforcementResult = S.decodeUnknownResult(Enforcement);
-const decodeUnknownInvariantResult = S.decodeUnknownResult(Invariant);
-const decodeUnknownReportResult = S.decodeUnknownResult(Report);
-const decodeUnknownRevisionResult = S.decodeUnknownResult(Revision);
-const encodeEnforcementResult = S.encodeResult(Enforcement);
-const encodeReportResult = S.encodeResult(Report);
-const encodeRevisionResult = S.encodeResult(Revision);
+const decodeAnnotationResult = S.decodeResult(Annotation)
+const decodeEnforcementResult = S.decodeResult(Enforcement)
+const decodeInvariantResult = S.decodeResult(Invariant)
+const decodeRevisionResult = S.decodeResult(Revision)
+const decodeUnknownEnforcementResult = S.decodeUnknownResult(Enforcement)
+const decodeUnknownInvariantResult = S.decodeUnknownResult(Invariant)
+const decodeUnknownReportResult = S.decodeUnknownResult(Report)
+const decodeUnknownRevisionResult = S.decodeUnknownResult(Revision)
+const encodeEnforcementResult = S.encodeResult(Enforcement)
+const encodeReportResult = S.encodeResult(Report)
+const encodeRevisionResult = S.encodeResult(Revision)
 
-const InvariantEnforcementArbitrary = Arbitrary.schema(Enforcement);
-const SpecificationRevisionArbitrary = Arbitrary.schema(Revision);
+const InvariantEnforcementArbitrary = Arbitrary.schema(Enforcement)
+const SpecificationRevisionArbitrary = Arbitrary.schema(Revision)
 
 const annotationInput = {
   sources: [
@@ -48,8 +49,8 @@ const annotationInput = {
       role: "primarySpecification",
       canonicalUrl: "https://example.com/spec",
       revision: { kind: "release", version: "1.0" },
-      contentSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    },
+      contentSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
   ],
   profiles: [
     {
@@ -58,8 +59,8 @@ const annotationInput = {
       version: "1.0",
       description: "Example conformance profile.",
       sourceIds: ["example-spec"],
-      invariantIds: ["example.rule"],
-    },
+      invariantIds: ["example.rule"]
+    }
   ],
   invariants: [
     {
@@ -70,180 +71,180 @@ const annotationInput = {
       scope: "value",
       decidability: "localRuntime",
       enforcement: [{ kind: "runtime", validator: "Example.validate" }],
-      references: [{ sourceId: "example-spec", section: "Rule" }],
-    },
-  ],
-} satisfies typeof Annotation.Encoded;
+      references: [{ sourceId: "example-spec", section: "Rule" }]
+    }
+  ]
+} satisfies typeof Annotation.Encoded
 
 describe("Conformance", () => {
   it("validates and attaches referentially consistent annotations", () => {
-    const annotation = makeAnnotation(annotationInput);
-    const Child = annotate(annotationInput)(S.String);
-    const Root = annotate(S.Array(Child), annotationInput);
-    const collected = collectAnnotations(Root);
+    const annotation = makeAnnotation(annotationInput)
+    const Child = annotate(annotationInput)(S.String)
+    const Root = annotate(S.Array(Child), annotationInput)
+    const collected = collectAnnotations(Root)
 
-    expect(annotation.profiles[0]?.id).toBe("example");
-    expect(collected).toHaveLength(2);
-    expect(collected[0]?.invariants[0]?.id).toBe("example.rule");
-  });
+    expect(annotation.profiles[0]?.id).toBe("example")
+    expect(collected).toHaveLength(2)
+    expect(collected[0]?.invariants[0]?.id).toBe("example.rule")
+  })
 
   it("types the annotation key and validates raw AST payloads before exposing them", () => {
     // @ts-expect-error -- The registered annotation key rejects scalar payloads. Owner: @beep/schema. Exit: remove if the API is meant to accept this.
-    const Scalar = S.String.annotate({ conformance: "not-a-registry" });
+    const Scalar = S.String.annotate({ conformance: "not-a-registry" })
     const Invalid = S.String.annotate({
       conformance: {
         // @ts-expect-error -- Direct attachment requires metadata validated and branded by Annotation. Owner: @beep/schema. Exit: remove if the API is meant to accept this.
         sources: ["not-a-source"],
         profiles: ["not-a-profile"],
-        invariants: ["not-an-invariant"],
-      },
-    });
+        invariants: ["not-an-invariant"]
+      }
+    })
 
-    const collectedResult = collectAnnotationsResult(Invalid);
-    const annotationResult = makeAnnotationResult({ sources: [], profiles: [], invariants: [] });
+    const collectedResult = collectAnnotationsResult(Invalid)
+    const annotationResult = makeAnnotationResult({ sources: [], profiles: [], invariants: [] })
 
-    expect(Scalar).toBeDefined();
-    pipe(collectedResult, Result.isFailure, assertTrue);
+    expect(Scalar).toBeDefined()
+    pipe(collectedResult, Result.isFailure, assertTrue)
     if (Result.isFailure(collectedResult)) {
-      expect(collectedResult.failure).toBeInstanceOf(S.SchemaError);
+      expect(collectedResult.failure).toBeInstanceOf(S.SchemaError)
     }
-    expect(() => collectAnnotations(Invalid)).toThrow(S.SchemaError);
-    pipe(annotationResult, Result.isFailure, assertTrue);
+    expect(() => collectAnnotations(Invalid)).toThrow(S.SchemaError)
+    pipe(annotationResult, Result.isFailure, assertTrue)
     if (Result.isFailure(annotationResult)) {
-      expect(annotationResult.failure).toBeInstanceOf(S.SchemaError);
+      expect(annotationResult.failure).toBeInstanceOf(S.SchemaError)
     }
-  });
+  })
 
   it("returns a schema failure when a Suspend thunk throws during annotation traversal", () => {
-    const Broken = S.suspend((): S.Codec<string> => throwInTest(new Error("boom")));
+    const Broken = S.suspend((): S.Codec<string> => throwInTest(new Error("boom")))
 
-    const result = collectAnnotationsResult(Broken);
+    const result = collectAnnotationsResult(Broken)
 
-    pipe(result, Result.isFailure, assertTrue);
+    pipe(result, Result.isFailure, assertTrue)
     if (Result.isFailure(result)) {
-      expect(result.failure).toBeInstanceOf(S.SchemaError);
+      expect(result.failure).toBeInstanceOf(S.SchemaError)
     }
-    expect(() => collectAnnotations(Broken)).toThrow(S.SchemaError);
-  });
+    expect(() => collectAnnotations(Broken)).toThrow(S.SchemaError)
+  })
 
   it("rejects duplicate identifiers and dangling references", () => {
     const duplicateSource = {
       ...annotationInput.sources[0],
-      title: "Duplicate Specification",
-    };
+      title: "Duplicate Specification"
+    }
     const duplicateResult = decodeAnnotationResult({
       ...annotationInput,
-      sources: [annotationInput.sources[0], duplicateSource],
-    });
+      sources: [annotationInput.sources[0], duplicateSource]
+    })
     const danglingResult = decodeAnnotationResult({
       ...annotationInput,
-      profiles: [{ ...annotationInput.profiles[0], sourceIds: ["missing-source"] }],
-    });
+      profiles: [{ ...annotationInput.profiles[0], sourceIds: ["missing-source"] }]
+    })
 
-    pipe(duplicateResult, Result.isFailure, assertTrue);
-    pipe(danglingResult, Result.isFailure, assertTrue);
+    pipe(duplicateResult, Result.isFailure, assertTrue)
+    pipe(danglingResult, Result.isFailure, assertTrue)
     expect(() =>
       makeAnnotation({
         ...annotationInput,
-        sources: [annotationInput.sources[0], duplicateSource],
+        sources: [annotationInput.sources[0], duplicateSource]
       })
-    ).toThrow(S.SchemaError);
-  });
+    ).toThrow(S.SchemaError)
+  })
 
   it("rejects duplicate profile selections and references outside a selecting profile", () => {
     const secondarySource = {
       ...annotationInput.sources[0],
       id: "secondary-spec",
       title: "Secondary Specification",
-      contentSha256: "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
-    };
+      contentSha256: "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+    }
     const duplicateSelection = decodeAnnotationResult({
       ...annotationInput,
       profiles: [
         {
           ...annotationInput.profiles[0],
           sourceIds: ["example-spec", "example-spec"],
-          invariantIds: ["example.rule", "example.rule"],
-        },
-      ],
-    });
+          invariantIds: ["example.rule", "example.rule"]
+        }
+      ]
+    })
     const outsideProfile = decodeAnnotationResult({
       ...annotationInput,
       sources: [annotationInput.sources[0], secondarySource],
       invariants: [
         {
           ...annotationInput.invariants[0],
-          references: [{ sourceId: "secondary-spec", section: "Rule" }],
-        },
-      ],
-    });
+          references: [{ sourceId: "secondary-spec", section: "Rule" }]
+        }
+      ]
+    })
 
-    pipe(duplicateSelection, Result.isFailure, assertTrue);
-    pipe(outsideProfile, Result.isFailure, assertTrue);
-  });
+    pipe(duplicateSelection, Result.isFailure, assertTrue)
+    pipe(outsideProfile, Result.isFailure, assertTrue)
+  })
 
   it("rejects enforcement evidence that contradicts decidability", () => {
-    const invariant = annotationInput.invariants[0];
+    const invariant = annotationInput.invariants[0]
     const invalidDescriptors = [
       {
         ...invariant,
         decidability: "typeLevel",
-        enforcement: [{ kind: "runtime", validator: "Example.validate" }],
+        enforcement: [{ kind: "runtime", validator: "Example.validate" }]
       },
       {
         ...invariant,
         decidability: "localRuntime",
-        enforcement: [{ kind: "test", suite: "Example.test", oracle: "fixture" }],
+        enforcement: [{ kind: "test", suite: "Example.test", oracle: "fixture" }]
       },
       {
         ...invariant,
         decidability: "undecidable",
-        enforcement: [{ kind: "runtime", validator: "Example.validate" }],
+        enforcement: [{ kind: "runtime", validator: "Example.validate" }]
       },
       {
         ...invariant,
         decidability: "externalAuthority",
         enforcement: [
           { kind: "runtime", validator: "Example.validate" },
-          { kind: "test", suite: "Example.test", oracle: "fixture" },
-        ],
+          { kind: "test", suite: "Example.test", oracle: "fixture" }
+        ]
       },
       {
         ...invariant,
         decidability: "externalAuthority",
         enforcement: [
           { kind: "runtime", validator: "Example.validate" },
-          { kind: "documented", rationale: "The authority remains decisive." },
-        ],
+          { kind: "documented", rationale: "The authority remains decisive." }
+        ]
       },
       {
         ...invariant,
         decidability: "undecidable",
         enforcement: [
           { kind: "staticAnalysis", rule: "example/rule" },
-          { kind: "documented", rationale: "The condition cannot be decided locally." },
-        ],
+          { kind: "documented", rationale: "The condition cannot be decided locally." }
+        ]
       },
       {
         ...invariant,
         enforcement: [
           { kind: "runtime", validator: "Example.validate" },
-          { kind: "notEnforced", gap: "No validator is available." },
-        ],
+          { kind: "notEnforced", gap: "No validator is available." }
+        ]
       },
       {
         ...invariant,
-        testIds: ["example.test", "example.test"],
+        testIds: ["example.test", "example.test"]
       },
       {
         ...invariant,
-        references: [invariant.references[0], invariant.references[0]],
+        references: [invariant.references[0], invariant.references[0]]
       },
       {
         ...invariant,
-        enforcement: [invariant.enforcement[0], invariant.enforcement[0]],
-      },
-    ];
+        enforcement: [invariant.enforcement[0], invariant.enforcement[0]]
+      }
+    ]
 
     A.forEach(invalidDescriptors, (descriptor, index) => {
       pipe(decodeUnknownInvariantResult(descriptor), Result.isFailure, (failed) =>
@@ -251,88 +252,88 @@ describe("Conformance", () => {
           failed,
           `Invalid invariant descriptor ${index}: ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(descriptor), identity)}`
         )
-      );
-    });
+      )
+    })
 
     pipe(
       decodeInvariantResult({
         ...invariant,
         decidability: "externalAuthority",
-        enforcement: [{ kind: "notEnforced", gap: "The authority must decide this condition." }],
+        enforcement: [{ kind: "notEnforced", gap: "The authority must decide this condition." }]
       }),
       Result.isSuccess,
       assertTrue
-    );
+    )
     pipe(
       decodeInvariantResult({
         ...invariant,
         references: [
           { sourceId: "example-spec", section: "Rule" },
-          { sourceId: "example-spec", section: "Different section" },
-        ],
+          { sourceId: "example-spec", section: "Different section" }
+        ]
       }),
       Result.isSuccess,
       assertTrue
-    );
+    )
     pipe(
       decodeInvariantResult({
         ...invariant,
         enforcement: [
           { kind: "runtime", validator: "Example.validate" },
-          { kind: "runtime", validator: "Example.validateFallback" },
-        ],
+          { kind: "runtime", validator: "Example.validateFallback" }
+        ]
       }),
       Result.isSuccess,
       assertTrue
-    );
+    )
     pipe(
       decodeInvariantResult({
         ...invariant,
         decidability: "contextualRuntime",
-        enforcement: [{ kind: "documented", rationale: "The caller supplies the deciding context." }],
+        enforcement: [{ kind: "documented", rationale: "The caller supplies the deciding context." }]
       }),
       Result.isSuccess,
       assertTrue
-    );
+    )
     pipe(
       decodeInvariantResult({
         ...invariant,
         decidability: "undecidable",
         enforcement: [
           { kind: "documented", rationale: "This mathematical condition is documented for consumers." },
-          { kind: "notEnforced", gap: "No finite local procedure can decide the condition." },
-        ],
+          { kind: "notEnforced", gap: "No finite local procedure can decide the condition." }
+        ]
       }),
       Result.isSuccess,
       assertTrue
-    );
+    )
     A.forEach(
       [
         "@beep/schema Effect Schema decode boundary",
         "inspectConformance and resolveScriptState",
         "decodePandocJsonStrict,encodePandocJson",
-        "Heading.validateOutline()",
+        "Heading.validateOutline()"
       ],
       (validator) => {
         pipe(decodeEnforcementResult({ kind: "runtime", validator }), Result.isFailure, (failed) =>
           assertTrue(failed, `Invalid runtime validator: ${validator}`)
-        );
+        )
       }
-    );
+    )
     pipe(
       decodeEnforcementResult({ kind: "runtime", validator: "Heading.validateOutline" }),
       Result.isSuccess,
       assertTrue
-    );
-  });
+    )
+  })
 
   it("exposes exhaustive helpers for semantically distinct variants", () => {
-    const enforcement = Enforcement.cases.runtime.make({ validator: "Example.validate" });
+    const enforcement = Enforcement.cases.runtime.make({ validator: "Example.validate" })
     const report = Report.cases.conforming.make({
       profileIds: ["example"],
-      checkedInvariantIds: ["example.rule"],
-    });
-    const revision = Revision.cases.release.make({ version: "1.0" });
+      checkedInvariantIds: ["example.rule"]
+    })
+    const revision = Revision.cases.release.make({ version: "1.0" })
 
     expect(
       Enforcement.match(enforcement, {
@@ -341,12 +342,12 @@ describe("Conformance", () => {
         staticAnalysis: ({ rule }) => rule,
         test: ({ suite }) => suite,
         documented: ({ rationale }) => rationale,
-        notEnforced: ({ gap }) => gap,
+        notEnforced: ({ gap }) => gap
       })
-    ).toBe("Example.validate");
-    expect(report.status).toBe("conforming");
-    expect(revision.version).toBe("1.0");
-  });
+    ).toBe("Example.validate")
+    expect(report.status).toBe("conforming")
+    expect(revision.version).toBe("1.0")
+  })
 
   it("requires immutable Git object ids and valid calendar dates for revision pins", () => {
     const invalidRevisions = [
@@ -355,12 +356,12 @@ describe("Conformance", () => {
       {
         kind: "gitCommit",
         repository: "https://example.com/repository.git",
-        commit: "1ED08F66DF016A18C6D7D56BD97AA778912CB37B",
+        commit: "1ED08F66DF016A18C6D7D56BD97AA778912CB37B"
       },
       { kind: "datedSnapshot", date: "banana" },
       { kind: "datedSnapshot", date: "2026-02-30" },
-      { kind: "retrievedSnapshot", retrievedOn: "2026-13-01" },
-    ];
+      { kind: "retrievedSnapshot", retrievedOn: "2026-13-01" }
+    ]
 
     A.forEach(invalidRevisions, (revision, index) => {
       pipe(decodeUnknownRevisionResult(revision), Result.isFailure, (failed) =>
@@ -368,55 +369,55 @@ describe("Conformance", () => {
           failed,
           `Invalid revision ${index}: ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(revision), identity)}`
         )
-      );
-    });
+      )
+    })
     pipe(
       decodeRevisionResult({
         kind: "gitCommit",
         repository: "https://example.com/repository.git",
-        commit: "1ed08f66df016a18c6d7d56bd97aa778912cb37b",
+        commit: "1ed08f66df016a18c6d7d56bd97aa778912cb37b"
       }),
       Result.isSuccess,
       assertTrue
-    );
-    pipe(decodeRevisionResult({ kind: "datedSnapshot", date: "2024-02-29" }), Result.isSuccess, assertTrue);
-  });
+    )
+    pipe(decodeRevisionResult({ kind: "datedSnapshot", date: "2024-02-29" }), Result.isSuccess, assertTrue)
+  })
 
   {
     const report = Report.cases.conforming.make({
       profileIds: ["example"],
-      checkedInvariantIds: ["example.rule"],
-    });
+      checkedInvariantIds: ["example.rule"]
+    })
     it.effect.prop(
       "round-trips schema-derived conformance variants",
       [InvariantEnforcementArbitrary, SpecificationRevisionArbitrary],
       Effect.fnUntraced(function* ([enforcement, revision]) {
-        const plainObjectEnforcement = Enforcement.make(enforcement);
+        const plainObjectEnforcement = Enforcement.make(enforcement)
         assertSuccess(
           pipe(encodeEnforcementResult(enforcement), Result.flatMap(decodeUnknownEnforcementResult)),
           plainObjectEnforcement
-        );
-        assertSuccess(pipe(encodeReportResult(report), Result.flatMap(decodeUnknownReportResult)), report);
+        )
+        assertSuccess(pipe(encodeReportResult(report), Result.flatMap(decodeUnknownReportResult)), report)
         assertSuccess(
           pipe(encodeRevisionResult(revision), Result.flatMap(decodeUnknownRevisionResult)),
           Revision.make(revision)
-        );
+        )
 
-        return true;
+        return true
       }),
       { arbitrary: fcRuns(50) }
-    );
+    )
   }
 
   it("requires issues for non-conforming reports", () => {
     const result = decodeUnknownReportResult({
       status: "nonConforming",
       profileIds: ["example"],
-      checkedInvariantIds: ["example.rule"],
-    });
+      checkedInvariantIds: ["example.rule"]
+    })
 
-    pipe(result, Result.isFailure, assertTrue);
-  });
+    pipe(result, Result.isFailure, assertTrue)
+  })
 
   it("requires unique report identifiers and issues drawn from checked invariants", () => {
     const uncheckedIssue = {
@@ -428,10 +429,10 @@ describe("Conformance", () => {
           kind: "violation",
           invariantId: "example.unchecked",
           strength: "must",
-          message: "This issue was not part of the checked set.",
-        },
-      ],
-    };
+          message: "This issue was not part of the checked set."
+        }
+      ]
+    }
     const duplicateIds = {
       status: "indeterminate",
       profileIds: ["example", "example"],
@@ -441,13 +442,13 @@ describe("Conformance", () => {
           kind: "indeterminate",
           invariantId: "example.external",
           message: "External authority was unavailable.",
-          reason: "Offline.",
-        },
-      ],
-    };
+          reason: "Offline."
+        }
+      ]
+    }
 
-    pipe(decodeUnknownReportResult(uncheckedIssue), Result.isFailure, assertTrue);
-    pipe(decodeUnknownReportResult(duplicateIds), Result.isFailure, assertTrue);
+    pipe(decodeUnknownReportResult(uncheckedIssue), Result.isFailure, assertTrue)
+    pipe(decodeUnknownReportResult(duplicateIds), Result.isFailure, assertTrue)
     expect(() =>
       Report.cases.nonConforming.make({
         profileIds: ["example"],
@@ -459,12 +460,12 @@ describe("Conformance", () => {
             strength: "must",
             path: [],
             message: "This issue was not part of the checked set.",
-            reference: O.none(),
-          },
-        ],
+            reference: O.none()
+          }
+        ]
       })
-    ).toThrow();
-  });
+    ).toThrow()
+  })
 
   it("constructs an indeterminate report when every issue names a checked invariant", () => {
     const report = Report.cases.indeterminate.make({
@@ -477,14 +478,14 @@ describe("Conformance", () => {
           path: ["value"],
           message: "The external condition could not be decided.",
           reason: "The authority was unavailable.",
-          reference: O.none(),
-        },
-      ],
-    });
+          reference: O.none()
+        }
+      ]
+    })
 
-    expect(report.status).toBe("indeterminate");
-    expect(report.issues[0]?.path).toEqual(["value"]);
-  });
+    expect(report.status).toBe("indeterminate")
+    expect(report.issues[0]?.path).toEqual(["value"])
+  })
 
   it("retains indeterminate outcomes alongside definite violations", () => {
     const report = Report.cases.nonConforming.make({
@@ -497,8 +498,8 @@ describe("Conformance", () => {
           strength: "must",
           path: [],
           message: "The checked value violates the local rule.",
-          reference: O.none(),
-        },
+          reference: O.none()
+        }
       ],
       indeterminateIssues: [
         {
@@ -507,13 +508,13 @@ describe("Conformance", () => {
           path: [],
           message: "The external condition was not available.",
           reason: "External authority was offline.",
-          reference: O.none(),
-        },
-      ],
-    });
+          reference: O.none()
+        }
+      ]
+    })
 
-    expect(report.status).toBe("nonConforming");
-    expect(report.issues).toHaveLength(1);
-    expect(report.indeterminateIssues).toHaveLength(1);
-  });
-});
+    expect(report.status).toBe("nonConforming")
+    expect(report.issues).toHaveLength(1)
+    expect(report.indeterminateIssues).toHaveLength(1)
+  })
+})

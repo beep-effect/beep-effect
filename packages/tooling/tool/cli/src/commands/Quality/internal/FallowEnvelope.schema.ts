@@ -9,13 +9,14 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import * as Tuple from "effect/Tuple";
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+import * as Tuple from "effect/Tuple"
 
-const $I = $RepoCliId.create("commands/Quality/internal/FallowEnvelope");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Quality/internal/FallowEnvelope")
 
 /**
  * @internal
@@ -29,12 +30,12 @@ export const FallowFeatureFamily = LiteralKit([
   "boundaries",
   "flags",
   "security",
-  "fix-preview",
+  "fix-preview"
 ]).pipe(
   $I.annoteSchema("FallowFeatureFamily", {
-    description: "Fallow feature family implemented by the quality wrapper.",
+    description: "Fallow feature family implemented by the quality wrapper."
   })
-);
+)
 
 /**
  * Decoded Fallow feature family value.
@@ -43,7 +44,7 @@ export const FallowFeatureFamily = LiteralKit([
  * @category schema
  * @since 0.0.0
  */
-export type FallowFeature = typeof FallowFeatureFamily.Type;
+export type FallowFeature = typeof FallowFeatureFamily.Type
 
 /**
  * Return the fixed envelope filename for a Fallow feature and execution mode.
@@ -64,12 +65,9 @@ export type FallowFeature = typeof FallowFeatureFamily.Type;
  * @since 0.0.0
  */
 export const fallowEnvelopeFileName: {
-  (advisory: boolean): (feature: FallowFeature) => string;
-  (feature: FallowFeature, advisory: boolean): string;
-} = dual(
-  2,
-  (feature: FallowFeature, advisory: boolean): string => `${feature}.${advisory ? "advisory" : "check"}.json`
-);
+  (advisory: boolean): (feature: FallowFeature) => string
+  (feature: FallowFeature, advisory: boolean): string
+} = dual(2, (feature: FallowFeature, advisory: boolean): string => `${feature}.${advisory ? "advisory" : "check"}.json`)
 
 /**
  * Attribution kind retained by repo-cli Fallow envelopes.
@@ -80,9 +78,9 @@ export const fallowEnvelopeFileName: {
  */
 export const FindingAttributionKind = LiteralKit(["introduced", "inherited-adjacent", "not-applicable"]).pipe(
   $I.annoteSchema("FallowFindingAttributionKind", {
-    description: "Attribution kind retained by repo-cli Fallow envelopes.",
+    description: "Attribution kind retained by repo-cli Fallow envelopes."
   })
-);
+)
 
 /**
  * @internal
@@ -94,12 +92,12 @@ export const FallowEnvelopeStatus = LiteralKit([
   "tool-failed",
   "invalid-json",
   "invalid-report",
-  "base-resolution-failed",
+  "base-resolution-failed"
 ]).pipe(
   $I.annoteSchema("FallowEnvelopeStatus", {
-    description: "Status discriminator for Fallow quality envelopes.",
+    description: "Status discriminator for Fallow quality envelopes."
   })
-);
+)
 
 /**
  * @internal
@@ -110,12 +108,12 @@ export const FallowFailureEnvelopeStatus = LiteralKit([
   "tool-failed",
   "invalid-json",
   "invalid-report",
-  "base-resolution-failed",
+  "base-resolution-failed"
 ]).pipe(
   $I.annoteSchema("FallowFailureEnvelopeStatus", {
-    description: "Failure status discriminator for Fallow quality envelopes.",
+    description: "Failure status discriminator for Fallow quality envelopes."
   })
-);
+)
 
 /**
  * @internal
@@ -126,14 +124,14 @@ export const PositiveExitStatus = S.Int.pipe(S.brand("PositiveExitStatus"))
   .check(
     S.isGreaterThan(0, {
       message: "Expected a positive process exit status",
-      description: "A positive process exit status",
+      description: "A positive process exit status"
     })
   )
   .pipe(
     $I.annoteSchema("PositiveExitStatus", {
-      description: "Positive process exit status used by failure Fallow envelopes.",
+      description: "Positive process exit status used by failure Fallow envelopes."
     })
-  );
+  )
 
 /**
  * Equivalence over Fallow finding attribution kinds.
@@ -143,9 +141,9 @@ export const PositiveExitStatus = S.Int.pipe(S.brand("PositiveExitStatus"))
  * @since 0.0.0
  */
 export const sameAttributionKind: {
-  (that: typeof FindingAttributionKind.Type): (self: typeof FindingAttributionKind.Type) => boolean;
-  (self: typeof FindingAttributionKind.Type, that: typeof FindingAttributionKind.Type): boolean;
-} = dual(2, S.toEquivalence(FindingAttributionKind));
+  (that: typeof FindingAttributionKind.Type): (self: typeof FindingAttributionKind.Type) => boolean
+  (self: typeof FindingAttributionKind.Type, that: typeof FindingAttributionKind.Type): boolean
+} = dual(2, S.toEquivalence(FindingAttributionKind))
 
 /**
  * Equivalence over Fallow envelope status discriminators.
@@ -155,9 +153,9 @@ export const sameAttributionKind: {
  * @since 0.0.0
  */
 export const sameEnvelopeStatus: {
-  (that: typeof FallowEnvelopeStatus.Type): (self: typeof FallowEnvelopeStatus.Type) => boolean;
-  (self: typeof FallowEnvelopeStatus.Type, that: typeof FallowEnvelopeStatus.Type): boolean;
-} = dual(2, S.toEquivalence(FallowEnvelopeStatus));
+  (that: typeof FallowEnvelopeStatus.Type): (self: typeof FallowEnvelopeStatus.Type) => boolean
+  (self: typeof FallowEnvelopeStatus.Type, that: typeof FallowEnvelopeStatus.Type): boolean
+} = dual(2, S.toEquivalence(FallowEnvelopeStatus))
 
 /**
  * Equivalence over Fallow feature families.
@@ -167,9 +165,9 @@ export const sameEnvelopeStatus: {
  * @since 0.0.0
  */
 export const sameFeatureFamily: {
-  (that: FallowFeature): (self: FallowFeature) => boolean;
-  (self: FallowFeature, that: FallowFeature): boolean;
-} = dual(2, S.toEquivalence(FallowFeatureFamily));
+  (that: FallowFeature): (self: FallowFeature) => boolean
+  (self: FallowFeature, that: FallowFeature): boolean
+} = dual(2, S.toEquivalence(FallowFeatureFamily))
 
 /**
  * @internal
@@ -180,10 +178,10 @@ export class FindingAttributionSummary extends S.Opaque<FindingAttributionSummar
   S.Struct({
     introduced: S.Natural,
     inheritedAdjacent: S.Natural,
-    notApplicable: S.Natural,
+    notApplicable: S.Natural
   }).pipe(
     $I.annoteSchema("FindingAttributionSummary", {
-      description: "Count summary for normalized Fallow finding attribution.",
+      description: "Count summary for normalized Fallow finding attribution."
     })
   )
 ) {}
@@ -201,10 +199,10 @@ export class FallowReportFinding extends S.Opaque<FallowReportFinding, { readonl
     parser: S.String,
     subCategory: S.String,
     blocking: S.Boolean,
-    sourceRef: S.String,
+    sourceRef: S.String
   }).pipe(
     $I.annoteSchema("FallowReportFinding", {
-      description: "Normalized Fallow finding inside the repo-cli report envelope.",
+      description: "Normalized Fallow finding inside the repo-cli report envelope."
     })
   )
 ) {}
@@ -217,10 +215,10 @@ export class FallowReportFinding extends S.Opaque<FallowReportFinding, { readonl
 export class FallowReportPayload extends S.Opaque<FallowReportPayload, { readonly brand: unique symbol }>()(
   S.Struct({
     findingCount: S.Natural,
-    findings: S.Array(FallowReportFinding),
+    findings: S.Array(FallowReportFinding)
   }).pipe(
     $I.annoteSchema("FallowReportPayload", {
-      description: "Normalized report payload carried by successful Fallow envelopes.",
+      description: "Normalized report payload carried by successful Fallow envelopes."
     })
   )
 ) {}
@@ -232,16 +230,16 @@ export class FallowReportPayload extends S.Opaque<FallowReportPayload, { readonl
  */
 export const FallowAttributionKinds = S.NonEmptyArray(FindingAttributionKind).pipe(
   $I.annoteSchema("FallowAttributionKinds", {
-    description: "Non-empty attribution-kind list emitted by Fallow report envelopes.",
+    description: "Non-empty attribution-kind list emitted by Fallow report envelopes."
   })
-);
+)
 
 /**
  * @internal
  * @category schema
  * @since 0.0.0
  */
-export type FallowAttributionKinds = typeof FallowAttributionKinds.Type;
+export type FallowAttributionKinds = typeof FallowAttributionKinds.Type
 
 /**
  * Common metadata required on every Fallow report envelope variant.
@@ -262,8 +260,8 @@ export const FallowReportBaseFields = {
   reportPath: S.String,
   rawOutputRef: S.String,
   attributionKinds: FallowAttributionKinds,
-  findingAttributionSummary: FindingAttributionSummary,
-};
+  findingAttributionSummary: FindingAttributionSummary
+}
 
 /**
  * @internal
@@ -275,10 +273,10 @@ export class FallowReportOk extends S.Opaque<FallowReportOk, { readonly brand: u
     ...FallowReportBaseFields,
     status: S.tag("ok"),
     exitStatus: S.Natural,
-    report: FallowReportPayload,
+    report: FallowReportPayload
   }).pipe(
     $I.annoteSchema("FallowReportOk", {
-      description: "Successful Fallow envelope. The raw tool exit status is preserved separately.",
+      description: "Successful Fallow envelope. The raw tool exit status is preserved separately."
     })
   )
 ) {}
@@ -293,10 +291,10 @@ export class FallowReportToolFailed extends S.Opaque<FallowReportToolFailed, { r
     ...FallowReportBaseFields,
     status: S.tag("tool-failed"),
     exitStatus: PositiveExitStatus,
-    stderrExcerpt: S.String,
+    stderrExcerpt: S.String
   }).pipe(
     $I.annoteSchema("FallowReportToolFailed", {
-      description: "Fallow envelope emitted when the tool failed without decodable JSON.",
+      description: "Fallow envelope emitted when the tool failed without decodable JSON."
     })
   )
 ) {}
@@ -311,10 +309,10 @@ export class FallowReportInvalidJson extends S.Opaque<FallowReportInvalidJson, {
     ...FallowReportBaseFields,
     status: S.tag("invalid-json"),
     exitStatus: S.Natural,
-    stderrExcerpt: S.String,
+    stderrExcerpt: S.String
   }).pipe(
     $I.annoteSchema("FallowReportInvalidJson", {
-      description: "Fallow envelope emitted when the tool succeeded but emitted invalid JSON.",
+      description: "Fallow envelope emitted when the tool succeeded but emitted invalid JSON."
     })
   )
 ) {}
@@ -329,10 +327,10 @@ export class FallowReportInvalidReport extends S.Opaque<FallowReportInvalidRepor
     ...FallowReportBaseFields,
     status: S.tag("invalid-report"),
     exitStatus: S.Natural,
-    stderrExcerpt: S.String,
+    stderrExcerpt: S.String
   }).pipe(
     $I.annoteSchema("FallowReportInvalidReport", {
-      description: "Fallow envelope emitted when JSON decodes but does not match the expected feature report shape.",
+      description: "Fallow envelope emitted when JSON decodes but does not match the expected feature report shape."
     })
   )
 ) {}
@@ -350,10 +348,10 @@ export class FallowReportBaseResolutionFailed extends S.Opaque<
     ...FallowReportBaseFields,
     status: S.tag("base-resolution-failed"),
     exitStatus: PositiveExitStatus,
-    stderrExcerpt: S.String,
+    stderrExcerpt: S.String
   }).pipe(
     $I.annoteSchema("FallowReportBaseResolutionFailed", {
-      description: "Fallow envelope emitted when a diff-aware base ref cannot be resolved.",
+      description: "Fallow envelope emitted when a diff-aware base ref cannot be resolved."
     })
   )
 ) {}
@@ -370,18 +368,18 @@ export const FallowReportEnvelope = FallowEnvelopeStatus.mapMembers(
     () => FallowReportToolFailed,
     () => FallowReportInvalidJson,
     () => FallowReportInvalidReport,
-    () => FallowReportBaseResolutionFailed,
+    () => FallowReportBaseResolutionFailed
   ])
 ).pipe(
   S.toTaggedUnion("status"),
   $I.annoteSchema("FallowReportEnvelope", {
-    description: "Internal decoded Fallow report envelope discriminated by status.",
+    description: "Internal decoded Fallow report envelope discriminated by status."
   })
-);
+)
 
 /**
  * @internal
  * @category schema
  * @since 0.0.0
  */
-export type FallowReportEnvelope = typeof FallowReportEnvelope.Type;
+export type FallowReportEnvelope = typeof FallowReportEnvelope.Type

@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import { $AiSyncId } from "@beep/identity/packages";
-import { Fn, LiteralKit, SchemaUtils } from "@beep/schema";
-import { Sha256Hex } from "@beep/schema/Sha256";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
 
-const $I = $AiSyncId.create("models");
+import { $AiSyncId } from "@beep/identity/packages"
+import { Fn, LiteralKit, SchemaUtils } from "@beep/schema"
+import { Sha256Hex } from "@beep/schema/Sha256"
+
+const $I = $AiSyncId.create("models")
 
 /**
  * V1 agent identifiers.
@@ -35,12 +36,12 @@ export const AiSyncAgentId = LiteralKit([
   "junie",
   "mcp",
   "acp",
-  "rulesync",
+  "rulesync"
 ]).pipe(
   $I.annoteSchema("AiSyncAgentId", {
-    description: "Agents and cross-vendor primitives tracked by the AI sync source map.",
+    description: "Agents and cross-vendor primitives tracked by the AI sync source map."
   })
-);
+)
 
 /**
  * **Example** (Typing agent id string)
@@ -54,7 +55,7 @@ export const AiSyncAgentId = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type AiSyncAgentId = typeof AiSyncAgentId.Type;
+export type AiSyncAgentId = typeof AiSyncAgentId.Type
 
 /**
  * **Example** (Logging mcp-servers domain enum)
@@ -79,12 +80,12 @@ export const AiSyncDomainId = LiteralKit([
   "plugin-manifest",
   "marketplace",
   "protocol",
-  "unified-config",
+  "unified-config"
 ]).pipe(
   $I.annoteSchema("AiSyncDomainId", {
-    description: "Configuration domains covered by the V1 schema matrix.",
+    description: "Configuration domains covered by the V1 schema matrix."
   })
-);
+)
 
 /**
  * **Example** (Typing domain id string)
@@ -98,7 +99,7 @@ export const AiSyncDomainId = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type AiSyncDomainId = typeof AiSyncDomainId.Type;
+export type AiSyncDomainId = typeof AiSyncDomainId.Type
 
 /**
  * **Example** (Logging tier_1 source enum)
@@ -113,9 +114,9 @@ export type AiSyncDomainId = typeof AiSyncDomainId.Type;
  */
 export const AiSyncSourceTier = LiteralKit(["tier_1", "tier_2", "tier_3", "tier_4"]).pipe(
   $I.annoteSchema("AiSyncSourceTier", {
-    description: "Evidence tier used to justify each native schema surface.",
+    description: "Evidence tier used to justify each native schema surface."
   })
-);
+)
 
 /**
  * **Example** (Typing source tier string)
@@ -129,7 +130,7 @@ export const AiSyncSourceTier = LiteralKit(["tier_1", "tier_2", "tier_3", "tier_
  * @category models
  * @since 0.0.0
  */
-export type AiSyncSourceTier = typeof AiSyncSourceTier.Type;
+export type AiSyncSourceTier = typeof AiSyncSourceTier.Type
 
 /**
  * Drift check strategy for a source.
@@ -150,12 +151,12 @@ export const AiSyncDriftMechanism = LiteralKit([
   "version_and_hash",
   "semantic_field_diff",
   "content_hash",
-  "release_redirect",
+  "release_redirect"
 ]).pipe(
   $I.annoteSchema("AiSyncDriftMechanism", {
-    description: "Mechanism used to detect drift for an upstream schema or documentation source.",
+    description: "Mechanism used to detect drift for an upstream schema or documentation source."
   })
-);
+)
 
 /**
  * **Example** (Typing drift mechanism string)
@@ -169,7 +170,7 @@ export const AiSyncDriftMechanism = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type AiSyncDriftMechanism = typeof AiSyncDriftMechanism.Type;
+export type AiSyncDriftMechanism = typeof AiSyncDriftMechanism.Type
 
 /**
  * Stable source-map identifier.
@@ -188,14 +189,14 @@ export type AiSyncDriftMechanism = typeof AiSyncDriftMechanism.Type;
  */
 export const AiSyncSourceId = S.String.check(
   S.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
-    message: "AI sync source ids must be lowercase kebab-case tokens.",
+    message: "AI sync source ids must be lowercase kebab-case tokens."
   })
 ).pipe(
   S.brand("AiSyncSourceId"),
   $I.annoteSchema("AiSyncSourceId", {
-    description: "Lowercase kebab-case identifier for an upstream AI sync source.",
+    description: "Lowercase kebab-case identifier for an upstream AI sync source."
   })
-);
+)
 
 /**
  * **Example** (Typing branded source id)
@@ -211,7 +212,7 @@ export const AiSyncSourceId = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type AiSyncSourceId = typeof AiSyncSourceId.Type;
+export type AiSyncSourceId = typeof AiSyncSourceId.Type
 
 /**
  * **Example** (Creating HTTPS source URL)
@@ -228,14 +229,14 @@ export type AiSyncSourceId = typeof AiSyncSourceId.Type;
  */
 export const AiSyncSourceUrl = S.String.check(
   S.isPattern(/^https?:\/\/\S+$/, {
-    message: "AI sync source URLs must be absolute http(s) URLs without whitespace.",
+    message: "AI sync source URLs must be absolute http(s) URLs without whitespace."
   })
 ).pipe(
   S.brand("AiSyncSourceUrl"),
   $I.annoteSchema("AiSyncSourceUrl", {
-    description: "Absolute HTTP(S) URL for a schema or documentation source.",
+    description: "Absolute HTTP(S) URL for a schema or documentation source."
   })
-);
+)
 
 /**
  * **Example** (Typing branded source URL)
@@ -251,7 +252,7 @@ export const AiSyncSourceUrl = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type AiSyncSourceUrl = typeof AiSyncSourceUrl.Type;
+export type AiSyncSourceUrl = typeof AiSyncSourceUrl.Type
 
 /**
  * **Example** (Creating version pin value)
@@ -269,9 +270,9 @@ export type AiSyncSourceUrl = typeof AiSyncSourceUrl.Type;
 export const AiSyncVersionPin = S.NonEmptyString.pipe(
   S.brand("AiSyncVersionPin"),
   $I.annoteSchema("AiSyncVersionPin", {
-    description: "Non-empty upstream version or release pin for a source.",
+    description: "Non-empty upstream version or release pin for a source."
   })
-);
+)
 
 /**
  * **Example** (Typing branded version pin)
@@ -287,7 +288,7 @@ export const AiSyncVersionPin = S.NonEmptyString.pipe(
  * @category models
  * @since 0.0.0
  */
-export type AiSyncVersionPin = typeof AiSyncVersionPin.Type;
+export type AiSyncVersionPin = typeof AiSyncVersionPin.Type
 
 /**
  * **Example** (Creating SHA-256 content hash)
@@ -306,9 +307,9 @@ export type AiSyncVersionPin = typeof AiSyncVersionPin.Type;
  */
 export const AiSyncContentHash = Sha256Hex.pipe(
   $I.annoteSchema("AiSyncContentHash", {
-    description: "Canonical lowercase SHA-256 digest for upstream source content.",
+    description: "Canonical lowercase SHA-256 digest for upstream source content."
   })
-);
+)
 
 /**
  * **Example** (Typing branded content hash)
@@ -326,7 +327,7 @@ export const AiSyncContentHash = Sha256Hex.pipe(
  * @category models
  * @since 0.0.0
  */
-export type AiSyncContentHash = typeof AiSyncContentHash.Type;
+export type AiSyncContentHash = typeof AiSyncContentHash.Type
 
 class AiSyncSourceMetadataIdentity extends S.Opaque<AiSyncSourceMetadataIdentity, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -337,10 +338,10 @@ class AiSyncSourceMetadataIdentity extends S.Opaque<AiSyncSourceMetadataIdentity
     url: AiSyncSourceUrl,
     versionPin: S.Option(AiSyncVersionPin),
     isOfficial: S.Boolean,
-    driftMechanism: AiSyncDriftMechanism,
+    driftMechanism: AiSyncDriftMechanism
   }).pipe(
     $I.annoteSchema("AiSyncSourceMetadataIdentity", {
-      description: "Comparable source identity fields excluding the generated content hash.",
+      description: "Comparable source identity fields excluding the generated content hash."
     })
   )
 ) {}
@@ -377,15 +378,15 @@ export class AiSyncSourceMetadata extends S.Opaque<AiSyncSourceMetadata, { reado
     versionPin: AiSyncVersionPin.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     contentHash: AiSyncContentHash.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     isOfficial: S.Boolean,
-    driftMechanism: AiSyncDriftMechanism,
+    driftMechanism: AiSyncDriftMechanism
   }).pipe(
     $I.annoteSchema("AiSyncSourceMetadata", {
-      description: "Source tier, pin, and drift metadata for one upstream evidence item.",
+      description: "Source tier, pin, and drift metadata for one upstream evidence item."
     })
   )
 ) {
-  static readonly decodeArrayEffect = S.decodeUnknownEffect(S.Array(AiSyncSourceMetadata));
-  static readonly identityEquivalence = S.toEquivalence(AiSyncSourceMetadataIdentity);
+  static readonly decodeArrayEffect = S.decodeUnknownEffect(S.Array(AiSyncSourceMetadata))
+  static readonly identityEquivalence = S.toEquivalence(AiSyncSourceMetadataIdentity)
 
   static readonly toIdentity = (source: AiSyncSourceMetadata): AiSyncSourceMetadataIdentity =>
     AiSyncSourceMetadataIdentity.make({
@@ -396,18 +397,18 @@ export class AiSyncSourceMetadata extends S.Opaque<AiSyncSourceMetadata, { reado
       url: source.url,
       versionPin: source.versionPin,
       isOfficial: source.isOfficial,
-      driftMechanism: source.driftMechanism,
-    });
+      driftMechanism: source.driftMechanism
+    })
 
   static readonly hasSameIdentity: {
-    (self: AiSyncSourceMetadata, that: AiSyncSourceMetadata): boolean;
-    (that: AiSyncSourceMetadata): (self: AiSyncSourceMetadata) => boolean;
+    (self: AiSyncSourceMetadata, that: AiSyncSourceMetadata): boolean
+    (that: AiSyncSourceMetadata): (self: AiSyncSourceMetadata) => boolean
   } = dual(2, (self: AiSyncSourceMetadata, that: AiSyncSourceMetadata): boolean =>
     AiSyncSourceMetadata.identityEquivalence(
       AiSyncSourceMetadata.toIdentity(self),
       AiSyncSourceMetadata.toIdentity(that)
     )
-  );
+  )
 }
 
 /**
@@ -437,10 +438,10 @@ export class AiSyncDriftFinding extends S.Opaque<AiSyncDriftFinding, { readonly 
     sourceId: AiSyncSourceId,
     expectedHash: AiSyncContentHash.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     actualHash: AiSyncContentHash,
-    message: S.String,
+    message: S.String
   }).pipe(
     $I.annoteSchema("AiSyncDriftFinding", {
-      description: "Structured drift finding for a source whose current content differs from the committed pin.",
+      description: "Structured drift finding for a source whose current content differs from the committed pin."
     })
   )
 ) {}
@@ -462,12 +463,12 @@ export const AiSyncValidatedConfigPath = LiteralKit([
   ".mcp.json",
   ".claude/settings.json",
   "AGENTS.md",
-  "CLAUDE.md",
+  "CLAUDE.md"
 ]).pipe(
   $I.annoteSchema("AiSyncValidatedConfigPath", {
-    description: "Repo-local paths with first-party V1 AI sync validation coverage.",
+    description: "Repo-local paths with first-party V1 AI sync validation coverage."
   })
-);
+)
 
 /**
  * **Example** (Typing validated config path)
@@ -482,7 +483,7 @@ export const AiSyncValidatedConfigPath = LiteralKit([
  * @category validation
  * @since 0.0.0
  */
-export type AiSyncValidatedConfigPath = typeof AiSyncValidatedConfigPath.Type;
+export type AiSyncValidatedConfigPath = typeof AiSyncValidatedConfigPath.Type
 
 /**
  * **Example** (Logging validation schema id)
@@ -500,12 +501,12 @@ export const AiSyncValidationSchemaId = LiteralKit([
   "codex-config",
   "claude-mcp-json",
   "claude-settings",
-  "agent-instruction-document",
+  "agent-instruction-document"
 ]).pipe(
   $I.annoteSchema("AiSyncValidationSchemaId", {
-    description: "Native V1 schemas available to the repo-local config validator.",
+    description: "Native V1 schemas available to the repo-local config validator."
   })
-);
+)
 
 /**
  * **Example** (Typing validation schema id)
@@ -520,7 +521,7 @@ export const AiSyncValidationSchemaId = LiteralKit([
  * @category validation
  * @since 0.0.0
  */
-export type AiSyncValidationSchemaId = typeof AiSyncValidationSchemaId.Type;
+export type AiSyncValidationSchemaId = typeof AiSyncValidationSchemaId.Type
 
 /**
  * **Example** (Building validation input object)
@@ -541,10 +542,10 @@ export type AiSyncValidationSchemaId = typeof AiSyncValidationSchemaId.Type;
 export class ValidateRepoConfigInput extends S.Opaque<ValidateRepoConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({
     repoRoot: S.NonEmptyString,
-    config: S.NonEmptyString,
+    config: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("ValidateRepoConfigInput", {
-      description: "Input accepted by the schema contract for repo-local AI sync config validation.",
+      description: "Input accepted by the schema contract for repo-local AI sync config validation."
     })
   )
 ) {}
@@ -564,10 +565,10 @@ export class ValidateRepoConfigInput extends S.Opaque<ValidateRepoConfigInput, {
 export class AiSyncDriftReport extends S.Opaque<AiSyncDriftReport, { readonly brand: unique symbol }>()(
   S.Struct({
     mode: LiteralKit(["local", "strict", "refresh"]),
-    findings: S.Array(AiSyncDriftFinding),
+    findings: S.Array(AiSyncDriftFinding)
   }).pipe(
     $I.annoteSchema("AiSyncDriftReport", {
-      description: "Result of a local, strict, or refresh-oriented drift check.",
+      description: "Result of a local, strict, or refresh-oriented drift check."
     })
   )
 ) {}
@@ -590,10 +591,10 @@ export class AiSyncDriftReport extends S.Opaque<AiSyncDriftReport, { readonly br
 export class AiSyncValidationResult extends S.Opaque<AiSyncValidationResult, { readonly brand: unique symbol }>()(
   S.Struct({
     relativePath: AiSyncValidatedConfigPath,
-    schemaId: AiSyncValidationSchemaId,
+    schemaId: AiSyncValidationSchemaId
   }).pipe(
     $I.annoteSchema("AiSyncValidationResult", {
-      description: "Successful validation result for a repo-local agent config file.",
+      description: "Successful validation result for a repo-local agent config file."
     })
   )
 ) {}
@@ -621,10 +622,10 @@ export class AiSyncError extends S.TaggedError<AiSyncError, { readonly brand: un
       S.overrideToEquivalence(SchemaUtils.alwaysEquivalent),
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone)
-    ),
+    )
   },
   $I.annoteError<AiSyncError>("AiSyncError", {
-    description: "Typed operational error for AI sync generation, drift checks, transforms, and validation.",
+    description: "Typed operational error for AI sync generation, drift checks, transforms, and validation."
   })
 ) {}
 
@@ -643,12 +644,12 @@ export class AiSyncError extends S.TaggedError<AiSyncError, { readonly brand: un
 export const ValidateRepoConfig = Fn({
   input: ValidateRepoConfigInput,
   output: AiSyncValidationResult,
-  error: AiSyncError,
+  error: AiSyncError
 }).pipe(
   $I.annoteSchema("ValidateRepoConfig", {
-    description: "Function schema for repo-local AI sync config validation.",
+    description: "Function schema for repo-local AI sync config validation."
   })
-);
+)
 
 /**
  * **Example** (Implementing validate function type)
@@ -665,4 +666,4 @@ export const ValidateRepoConfig = Fn({
  * @category validation
  * @since 0.0.0
  */
-export type ValidateRepoConfig = typeof ValidateRepoConfig.Type;
+export type ValidateRepoConfig = typeof ValidateRepoConfig.Type

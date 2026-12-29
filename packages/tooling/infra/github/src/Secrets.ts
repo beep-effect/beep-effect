@@ -1,3 +1,12 @@
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import type * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * The `InfraGithubSecrets` stack: GitHub Actions environment secrets whose
  * values live in 1Password. It deploys from a workstation only, under
@@ -7,24 +16,18 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as GitHub from "@alchemy.run/github";
-import { $InfraGithubId } from "@beep/identity/packages";
-import { adopt } from "alchemy/AdoptPolicy";
-import { retain } from "alchemy/RemovalPolicy";
-import { Stack } from "alchemy/Stack";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { productionSecretsConfig, productionStage } from "./Production.ts";
-import { idFragment } from "./Stack.ts";
-import type * as Redacted from "effect/Redacted";
-import type { SecretSpec, SecretsConfig } from "./Config.ts";
+import * as GitHub from "@alchemy.run/github"
+import { adopt } from "alchemy/AdoptPolicy"
+import { retain } from "alchemy/RemovalPolicy"
+import { Stack } from "alchemy/Stack"
 
-const $I = $InfraGithubId.create("Secrets");
+import { $InfraGithubId } from "@beep/identity/packages"
+
+import type { SecretSpec, SecretsConfig } from "./Config.ts"
+import { productionSecretsConfig, productionStage } from "./Production.ts"
+import { idFragment } from "./Stack.ts"
+
+const $I = $InfraGithubId.create("Secrets")
 
 /**
  * The logical id a secret declares under: its environment and its name.
@@ -43,7 +46,7 @@ const $I = $InfraGithubId.create("Secrets");
  * @category utilities
  * @since 0.0.0
  */
-export const secretLogicalId = (spec: SecretSpec): string => `Secret-${idFragment(spec.environment)}-${spec.name}`;
+export const secretLogicalId = (spec: SecretSpec): string => `Secret-${idFragment(spec.environment)}-${spec.name}`
 
 /**
  * The `op run --env-file` text for the configuration: one
@@ -69,7 +72,7 @@ export const secretsEnvFile = (config: SecretsConfig): string =>
   A.join(
     A.map(config.secrets, ({ name, reference }) => `${name}="${reference}"\n`),
     ""
-  );
+  )
 
 /**
  * **Example** (Inspect a name collision)
@@ -90,7 +93,7 @@ export class DuplicateSecretName extends S.TaggedError<DuplicateSecretName, { re
   "DuplicateSecretName",
   { secretName: S.String },
   $I.annote("DuplicateSecretName", {
-    description: "Two secrets share a name, so one env-file entry would feed both; nothing is declared.",
+    description: "Two secrets share a name, so one env-file entry would feed both; nothing is declared."
   })
 ) {
   /**
@@ -100,7 +103,7 @@ export class DuplicateSecretName extends S.TaggedError<DuplicateSecretName, { re
    * @since 0.0.0
    */
   override get message(): string {
-    return `two secrets are named ${this.secretName}; the op run env file can carry only one value per name.`;
+    return `two secrets are named ${this.secretName}; the op run env file can carry only one value per name.`
   }
 }
 
@@ -123,12 +126,12 @@ export class DuplicateSecretName extends S.TaggedError<DuplicateSecretName, { re
  * @since 0.0.0
  */
 export const findDuplicateSecretName = (config: SecretsConfig): O.Option<DuplicateSecretName> => {
-  const names = A.map(config.secrets, ({ name }) => Str.toUpperCase(name));
+  const names = A.map(config.secrets, ({ name }) => Str.toUpperCase(name))
   return O.map(
     A.findFirst(names, (name, index) => A.contains(A.take(names, index), name)),
     (secretName) => DuplicateSecretName.make({ secretName })
-  );
-};
+  )
+}
 
 /**
  * Declares one `GitHub.Secret` per configured secret, adopted by name and
@@ -154,8 +157,8 @@ export const declareSecrets = Effect.fn("InfraGithubSecrets.declareSecrets")(fun
   config: SecretsConfig,
   valueOf: (spec: SecretSpec) => Redacted.Redacted<string>
 ) {
-  const duplicate = findDuplicateSecretName(config);
-  if (O.isSome(duplicate)) return yield* Effect.die(duplicate.value);
+  const duplicate = findDuplicateSecretName(config)
+  if (O.isSome(duplicate)) return yield* Effect.die(duplicate.value)
   yield* Effect.forEach(
     config.secrets,
     (spec) =>
@@ -164,12 +167,12 @@ export const declareSecrets = Effect.fn("InfraGithubSecrets.declareSecrets")(fun
         repository: config.repository,
         environment: spec.environment,
         name: spec.name,
-        value: valueOf(spec),
+        value: valueOf(spec)
       }).pipe(adopt(true)),
     { concurrency: 1 }
-  );
-  return { secrets: A.map(config.secrets, secretLogicalId) };
-}, retain());
+  )
+  return { secrets: A.map(config.secrets, secretLogicalId) }
+}, retain())
 
 /**
  * **Example** (Inspect a refused stage)
@@ -191,7 +194,7 @@ export class SecretsStageIsNotProd extends S.TaggedError<SecretsStageIsNotProd, 
   { stage: S.String },
   $I.annote("SecretsStageIsNotProd", {
     description:
-      "The secrets stack started on a stage other than prod. Every stage would write the live repository's secrets, so it refuses before reading any value or sending any request.",
+      "The secrets stack started on a stage other than prod. Every stage would write the live repository's secrets, so it refuses before reading any value or sending any request."
   })
 ) {
   /**
@@ -201,7 +204,7 @@ export class SecretsStageIsNotProd extends S.TaggedError<SecretsStageIsNotProd, 
    * @since 0.0.0
    */
   override get message(): string {
-    return `InfraGithubSecrets runs only on stage ${productionStage}, not ${this.stage}: every stage writes the live repository's secrets, so there is no preview.`;
+    return `InfraGithubSecrets runs only on stage ${productionStage}, not ${this.stage}: every stage writes the live repository's secrets, so there is no preview.`
   }
 }
 
@@ -225,23 +228,23 @@ export class SecretsStageIsNotProd extends S.TaggedError<SecretsStageIsNotProd, 
  * @since 0.0.0
  */
 export const secretsProgram = Effect.gen(function* () {
-  const stack = yield* Stack;
+  const stack = yield* Stack
   if (stack.stage !== productionStage) {
-    return yield* Effect.die(SecretsStageIsNotProd.make({ stage: stack.stage }));
+    return yield* Effect.die(SecretsStageIsNotProd.make({ stage: stack.stage }))
   }
-  const ci = yield* Config.option(Config.String("CI"));
+  const ci = yield* Config.option(Config.String("CI"))
   if (O.isSome(ci) && ci.value !== "") {
-    return yield* Effect.die("InfraGithubSecrets deploys from a workstation under op run, never from CI.");
+    return yield* Effect.die("InfraGithubSecrets deploys from a workstation under op run, never from CI.")
   }
-  yield* Config.Literal("workstation", "INFRA_GITHUB_SECRETS_PLANE");
+  yield* Config.Literal("workstation", "INFRA_GITHUB_SECRETS_PLANE")
   const entries = yield* Effect.forEach(
     productionSecretsConfig.secrets,
     Effect.fnUntraced(function* (spec) {
-      const value = yield* Config.schema(S.Redacted(S.NonEmptyString), spec.name);
-      return [spec.name, value] as const;
+      const value = yield* Config.schema(S.Redacted(S.NonEmptyString), spec.name)
+      return [spec.name, value] as const
     }),
     { concurrency: 1 }
-  );
-  const values = HashMap.fromIterable(entries);
-  return yield* declareSecrets(productionSecretsConfig, (spec) => O.getOrThrow(HashMap.get(values, spec.name)));
-}).pipe(Effect.orDie);
+  )
+  const values = HashMap.fromIterable(entries)
+  return yield* declareSecrets(productionSecretsConfig, (spec) => O.getOrThrow(HashMap.get(values, spec.name)))
+}).pipe(Effect.orDie)

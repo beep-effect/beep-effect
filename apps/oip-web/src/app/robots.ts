@@ -5,8 +5,9 @@
  * @since 0.0.0
  */
 
-import { oipSiteContent } from "@/content";
-import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next"
+
+import { oipSiteContent } from "@/content"
 
 /**
  * Returns the robots policy for OIP.
@@ -26,8 +27,8 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
+      allow: "/"
     },
-    sitemap: `${oipSiteContent.metadata.siteUrl}/sitemap.xml`,
-  };
+    sitemap: `${oipSiteContent.metadata.siteUrl}/sitemap.xml`
+  }
 }

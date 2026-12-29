@@ -31,27 +31,29 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { decodePackageJsonEffect, PackageJson } from "@beep/repo-utils/schemas/PackageJson";
-import { DependencyGraph } from "@beep/repo-workspaces/DependencyGraph";
-import { WorkspaceDiscovery, WorkspaceDiscoveryError } from "@beep/repo-workspaces/WorkspaceDiscovery";
-import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
-import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { manifestDecoder } from "./ManifestRead.ts";
-import type { WorkspacePatternError } from "@beep/repo-workspaces/WorkspaceDiscovery";
-import type { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage";
-import type * as PlatformError from "effect/PlatformError";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import type * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliKitId.create("RepoWorkspaces");
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { PackageJson, decodePackageJsonEffect } from "@beep/repo-utils/schemas/PackageJson"
+import { DependencyGraph } from "@beep/repo-workspaces/DependencyGraph"
+import type { WorkspacePatternError } from "@beep/repo-workspaces/WorkspaceDiscovery"
+import { WorkspaceDiscovery, WorkspaceDiscoveryError } from "@beep/repo-workspaces/WorkspaceDiscovery"
+import type { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage"
+import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns"
+import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { manifestDecoder } from "./ManifestRead.ts"
+
+const $I = $RepoCliKitId.create("RepoWorkspaces")
 
 /**
  * Why a root workspace pattern is refused before any directory is read.
@@ -70,15 +72,15 @@ const $I = $RepoCliKitId.create("RepoWorkspaces");
  */
 export const UnsafeWorkspacePatternReason = LiteralKit(["empty", "absolute", "parentSegment"]).pipe(
   $I.annoteSchema("UnsafeWorkspacePatternReason", {
-    description: "Why a root workspace pattern is refused: it is empty, absolute, or carries a `..` segment.",
+    description: "Why a root workspace pattern is refused: it is empty, absolute, or carries a `..` segment."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type UnsafeWorkspacePatternReason = typeof UnsafeWorkspacePatternReason.Type;
+export type UnsafeWorkspacePatternReason = typeof UnsafeWorkspacePatternReason.Type
 
 /**
  * A root workspace pattern that could select directories outside the
@@ -112,10 +114,10 @@ export class UnsafeWorkspacePatternError extends S.TaggedError<
     root: S.String.annotateKey({ description: "The repository root the pattern was declared in." }),
     pattern: S.String.annotateKey({ description: "The refused pattern, verbatim." }),
     reason: UnsafeWorkspacePatternReason.annotateKey({ description: "Why the pattern was refused." }),
-    message: S.String.annotateKey({ description: "The one-line sentence a log or a thrown error shows." }),
+    message: S.String.annotateKey({ description: "The one-line sentence a log or a thrown error shows." })
   },
   $I.annoteError<UnsafeWorkspacePatternError>("UnsafeWorkspacePatternError", {
-    description: "A root workspace pattern that could select directories outside the repository.",
+    description: "A root workspace pattern that could select directories outside the repository."
   })
 ) {
   /**
@@ -137,8 +139,8 @@ export class UnsafeWorkspacePatternError extends S.TaggedError<
       root,
       pattern,
       reason,
-      message: `Unsafe workspace pattern "${pattern}" escapes the repository root (${reason}).`,
-    });
+      message: `Unsafe workspace pattern "${pattern}" escapes the repository root (${reason}).`
+    })
 }
 
 /**
@@ -149,46 +151,46 @@ export class UnsafeWorkspacePatternError extends S.TaggedError<
  * @category errors
  * @since 0.0.0
  */
-export type RepoWorkspacesError = WorkspaceDiscoveryError | WorkspacePatternError | UnsafeWorkspacePatternError;
+export type RepoWorkspacesError = WorkspaceDiscoveryError | WorkspacePatternError | UnsafeWorkspacePatternError
 
-const JsonText = S.fromJsonString(S.Unknown);
+const JsonText = S.fromJsonString(S.Unknown)
 
-const absolutePattern = /^(?:[A-Za-z]:\/|\/\/|\/)/;
+const absolutePattern = /^(?:[A-Za-z]:\/|\/\/|\/)/
 
-const GENERATED_DIRECTORIES: ReadonlyArray<string> = ["node_modules", "dist", "build", "coverage", ".turbo"];
+const GENERATED_DIRECTORIES: ReadonlyArray<string> = ["node_modules", "dist", "build", "coverage", ".turbo"]
 
 const unsafeReasonOf = (pattern: string): O.Option<UnsafeWorkspacePatternReason> => {
-  const body = Str.replaceAll("\\", "/")(Str.startsWith("!")(pattern) ? Str.slice(1)(pattern) : pattern);
-  if (Str.isEmpty(Str.trim(body))) return O.some("empty");
-  if (absolutePattern.test(body)) return O.some("absolute");
-  return A.contains(Str.split(body, "/"), "..") ? O.some("parentSegment") : O.none();
-};
+  const body = Str.replaceAll("\\", "/")(Str.startsWith("!")(pattern) ? Str.slice(1)(pattern) : pattern)
+  if (Str.isEmpty(Str.trim(body))) return O.some("empty")
+  if (absolutePattern.test(body)) return O.some("absolute")
+  return A.contains(Str.split(body, "/"), "..") ? O.some("parentSegment") : O.none()
+}
 
 const guardRoot = Effect.fn("RepoWorkspaces.guardRoot")(function* (
   repoRoot: string
 ): Effect.fn.Return<void, WorkspaceDiscoveryError | UnsafeWorkspacePatternError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifestPath = path.join(repoRoot, "package.json");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const manifestPath = path.join(repoRoot, "package.json")
   const failAt =
     (kind: "read" | "invalidJson" | "invalidShape") =>
     (cause: unknown): WorkspaceDiscoveryError =>
-      WorkspaceDiscoveryError.make({ root: repoRoot, path: manifestPath, kind, cause });
-  const text = yield* fs.readFileString(manifestPath).pipe(Effect.mapError(failAt("read")));
-  const json = yield* S.decodeEffect(JsonText)(text).pipe(Effect.mapError(failAt("invalidJson")));
-  yield* manifestDecoder(["name", "workspaces"])(json).pipe(Effect.mapError(failAt("invalidShape")));
+      WorkspaceDiscoveryError.make({ root: repoRoot, path: manifestPath, kind, cause })
+  const text = yield* fs.readFileString(manifestPath).pipe(Effect.mapError(failAt("read")))
+  const json = yield* S.decodeEffect(JsonText)(text).pipe(Effect.mapError(failAt("invalidJson")))
+  yield* manifestDecoder(["name", "workspaces"])(json).pipe(Effect.mapError(failAt("invalidShape")))
   const patterns = yield* WorkspacePatterns.read(repoRoot).pipe(
     Effect.mapError((error) =>
       WorkspaceDiscoveryError.make({ root: repoRoot, path: error.path, kind: error.kind, cause: error.cause })
     )
-  );
+  )
   for (const pattern of patterns) {
-    const reason = unsafeReasonOf(pattern);
+    const reason = unsafeReasonOf(pattern)
     if (O.isSome(reason)) {
-      return yield* UnsafeWorkspacePatternError.refuse(repoRoot, pattern, reason.value);
+      return yield* UnsafeWorkspacePatternError.refuse(repoRoot, pattern, reason.value)
     }
   }
-});
+})
 
 /**
  * Every workspace package beneath `repoRoot`, the root package first, then
@@ -227,19 +229,19 @@ const guardRoot = Effect.fn("RepoWorkspaces.guardRoot")(function* (
 export const workspacePackages = Effect.fn("RepoWorkspaces.workspacePackages")(function* (
   repoRoot: string
 ): Effect.fn.Return<ReadonlyArray<WorkspacePackage>, RepoWorkspacesError, FileSystem.FileSystem | Path.Path> {
-  yield* guardRoot(repoRoot);
-  const roots = yield* WorkspaceRoot.make;
+  yield* guardRoot(repoRoot)
+  const roots = yield* WorkspaceRoot.make
   const discovery = yield* WorkspaceDiscovery.make({
     cwd: repoRoot,
     stopAt: repoRoot,
     containWithinRoot: true,
     skipMissingBaseDirs: true,
-    skipDirectoryNames: GENERATED_DIRECTORIES,
-  }).pipe(Effect.provideService(WorkspaceRoot, roots));
+    skipDirectoryNames: GENERATED_DIRECTORIES
+  }).pipe(Effect.provideService(WorkspaceRoot, roots))
   return yield* discovery.listPackages.pipe(
     Effect.catchTag("WorkspaceRootNotFoundError", () => Effect.succeed(A.empty<WorkspacePackage>()))
-  );
-});
+  )
+})
 
 /**
  * The workspace members beneath `repoRoot`: {@link workspacePackages} without
@@ -263,9 +265,9 @@ export const workspacePackages = Effect.fn("RepoWorkspaces.workspacePackages")(f
 export const workspaceMembers = Effect.fn("RepoWorkspaces.workspaceMembers")(function* (
   repoRoot: string
 ): Effect.fn.Return<ReadonlyArray<WorkspacePackage>, RepoWorkspacesError, FileSystem.FileSystem | Path.Path> {
-  const packages = yield* workspacePackages(repoRoot);
-  return A.filter(packages, (member) => !member.isRootWorkspace);
-});
+  const packages = yield* workspacePackages(repoRoot)
+  return A.filter(packages, (member) => !member.isRootWorkspace)
+})
 
 /**
  * Each workspace member's real directory, keyed by package name.
@@ -296,15 +298,15 @@ export const workspaceDirectories = Effect.fn("RepoWorkspaces.workspaceDirectori
   RepoWorkspacesError | PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const members = yield* workspaceMembers(repoRoot);
+  const fs = yield* FileSystem.FileSystem
+  const members = yield* workspaceMembers(repoRoot)
   const entries = yield* Effect.forEach(
     members,
     (member) => fs.realPath(member.path).pipe(Effect.map((dir) => [member.name, dir] as const)),
     { concurrency: 1 }
-  );
-  return HashMap.fromIterable(entries);
-});
+  )
+  return HashMap.fromIterable(entries)
+})
 
 /**
  * **Details**
@@ -327,10 +329,10 @@ export const workspaceDirectories = Effect.fn("RepoWorkspaces.workspaceDirectori
 export class DecodedWorkspaceMember extends S.Opaque<DecodedWorkspaceMember, { readonly brand: unique symbol }>()(
   S.Struct({
     dir: S.String.annotateKey({ description: "Real path of the workspace member's directory." }),
-    manifest: S.instanceOf(PackageJson).annotateKey({ description: "The member's strictly decoded manifest." }),
+    manifest: S.instanceOf(PackageJson).annotateKey({ description: "The member's strictly decoded manifest." })
   }).pipe(
     $I.annoteSchema("DecodedWorkspaceMember", {
-      description: "A workspace member's real directory and its strictly decoded package.json.",
+      description: "A workspace member's real directory and its strictly decoded package.json."
     })
   )
 ) {}
@@ -367,19 +369,19 @@ export const workspaceManifests = Effect.fn("RepoWorkspaces.workspaceManifests")
   RepoWorkspacesError | PlatformError.PlatformError | S.SchemaError,
   FileSystem.FileSystem | Path.Path
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const members = yield* workspaceMembers(repoRoot);
+  const fs = yield* FileSystem.FileSystem
+  const members = yield* workspaceMembers(repoRoot)
   const decoded = yield* Effect.forEach(
     members,
     Effect.fnUntraced(function* (member) {
-      const dir = yield* fs.realPath(member.path);
-      const manifest = yield* decodePackageJsonEffect(member.manifestRecord);
-      return [member.name, DecodedWorkspaceMember.make({ dir, manifest })] as const;
+      const dir = yield* fs.realPath(member.path)
+      const manifest = yield* decodePackageJsonEffect(member.manifestRecord)
+      return [member.name, DecodedWorkspaceMember.make({ dir, manifest })] as const
     }),
     { concurrency: 1 }
-  );
-  return HashMap.fromIterable(decoded);
-});
+  )
+  return HashMap.fromIterable(decoded)
+})
 
 /**
  * The dependency graph between the workspace members.
@@ -408,5 +410,5 @@ export const workspaceManifests = Effect.fn("RepoWorkspaces.workspaceManifests")
 export const workspaceDependencyGraph = Effect.fn("RepoWorkspaces.workspaceDependencyGraph")(function* (
   repoRoot: string
 ): Effect.fn.Return<DependencyGraph, RepoWorkspacesError, FileSystem.FileSystem | Path.Path> {
-  return DependencyGraph.make({ packages: yield* workspaceMembers(repoRoot) });
-});
+  return DependencyGraph.make({ packages: yield* workspaceMembers(repoRoot) })
+})

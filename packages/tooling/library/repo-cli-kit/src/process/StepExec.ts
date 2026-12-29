@@ -24,29 +24,31 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { thunkEmptyStr } from "@beep/utils";
-import * as O from "@beep/utils/Option";
-import * as BunStdio from "@effect/platform-bun/BunStdio";
-import * as A from "effect/Array";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as Ref from "effect/Ref";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Stdio from "effect/Stdio";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { PosInt } from "../schema/PosInt.ts";
-import { BoundedOutput, boundedChunkReducer, emptyBoundedOutput, OutputBound, OutputRetention } from "./OutputBound.ts";
-import type * as PlatformError from "effect/PlatformError";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as BunStdio from "@effect/platform-bun/BunStdio"
+import * as A from "effect/Array"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import type * as PlatformError from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as Ref from "effect/Ref"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Stdio from "effect/Stdio"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const $I = $RepoCliKitId.create("process/StepExec");
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { thunkEmptyStr } from "@beep/utils"
+import * as O from "@beep/utils/Option"
+
+import { PosInt } from "../schema/PosInt.ts"
+import { BoundedOutput, OutputBound, OutputRetention, boundedChunkReducer, emptyBoundedOutput } from "./OutputBound.ts"
+
+const $I = $RepoCliKitId.create("process/StepExec")
 
 /**
  * Stdin disposition understood by the step runner.
@@ -54,7 +56,7 @@ const $I = $RepoCliKitId.create("process/StepExec");
  * @category models
  * @since 0.0.0
  */
-export type StepStdio = "inherit" | "pipe" | "ignore";
+export type StepStdio = "inherit" | "pipe" | "ignore"
 
 /**
  * Which streams {@link runCaptured} folds, and how.
@@ -71,7 +73,7 @@ export type StepStdio = "inherit" | "pipe" | "ignore";
  * @category models
  * @since 0.0.0
  */
-export type CaptureSource = "all" | "merge" | "stdout";
+export type CaptureSource = "all" | "merge" | "stdout"
 
 /**
  * The output bound, the bounded accumulator, its empty
@@ -81,7 +83,7 @@ export type CaptureSource = "all" | "merge" | "stdout";
  * @category models
  * @since 0.0.0
  */
-export { BoundedOutput, boundedChunkReducer, emptyBoundedOutput, OutputBound } from "./OutputBound.ts";
+export { BoundedOutput, boundedChunkReducer, emptyBoundedOutput, OutputBound } from "./OutputBound.ts"
 
 /**
  * **Example** (Read a captured exit code)
@@ -100,10 +102,10 @@ export class CapturedStep extends S.Opaque<CapturedStep, { readonly brand: uniqu
   S.Struct({
     exitCode: S.Finite,
     output: S.String,
-    truncated: S.Boolean,
+    truncated: S.Boolean
   }).pipe(
     $I.annoteSchema("CapturedStep", {
-      description: "Combined captured subprocess result: exit code, folded output, and truncation flag.",
+      description: "Combined captured subprocess result: exit code, folded output, and truncation flag."
     })
   )
 ) {}
@@ -126,11 +128,11 @@ export class CapturedStreams extends S.Opaque<CapturedStreams, { readonly brand:
     exitCode: S.Finite,
     stdout: S.String,
     stderr: S.String,
-    truncated: S.Boolean,
+    truncated: S.Boolean
   }).pipe(
     $I.annoteSchema("CapturedStreams", {
       description:
-        "Captured subprocess result with stdout and stderr kept separate, flagged when either stream hit the bound.",
+        "Captured subprocess result with stdout and stderr kept separate, flagged when either stream hit the bound."
     })
   )
 ) {}
@@ -156,15 +158,15 @@ export class CapturedStreams extends S.Opaque<CapturedStreams, { readonly brand:
  */
 export const StepFlakeQuarantinePolicy = LiteralKit(["ts2589-no-location"]).pipe(
   $I.annoteSchema("StepFlakeQuarantinePolicy", {
-    description: "Named environment-only failure signature a quality step may quarantine on.",
+    description: "Named environment-only failure signature a quality step may quarantine on."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type StepFlakeQuarantinePolicy = typeof StepFlakeQuarantinePolicy.Type;
+export type StepFlakeQuarantinePolicy = typeof StepFlakeQuarantinePolicy.Type
 
 /**
  * **Details**
@@ -200,10 +202,10 @@ export class QualityTaskStep extends S.Opaque<QualityTaskStep, { readonly brand:
     env: S.optionalKey(S.Record(S.String, S.Union([S.String, S.Undefined]))),
     useLocalEnv: S.optionalKey(S.Boolean),
     flakeQuarantine: S.optionalKey(StepFlakeQuarantinePolicy),
-    captureTimeoutMillis: S.optionalKey(PosInt),
+    captureTimeoutMillis: S.optionalKey(PosInt)
   }).pipe(
     $I.annoteSchema("QualityTaskStep", {
-      description: "Planned subprocess invocation shared by repo-quality command families.",
+      description: "Planned subprocess invocation shared by repo-quality command families."
     })
   )
 ) {}
@@ -229,10 +231,10 @@ export class QualityTaskStep extends S.Opaque<QualityTaskStep, { readonly brand:
 export const repoRunOutputBound = OutputBound.make({
   maxChars: 512 * 1024,
   truncatedNotice: `\n[repo-run] output truncated after ${512 * 1024} characters (middle omitted)\n`,
-  retention: OutputRetention.Enum["head-tail"],
-});
+  retention: OutputRetention.Enum["head-tail"]
+})
 
-const QUALITY_STEP_OUTPUT_MAX_CHARS = 8 * 1024 * 1024;
+const QUALITY_STEP_OUTPUT_MAX_CHARS = 8 * 1024 * 1024
 
 /**
  * Output bound for grouped quality steps: `8 * 1024 * 1024` characters, after
@@ -257,8 +259,8 @@ const QUALITY_STEP_OUTPUT_MAX_CHARS = 8 * 1024 * 1024;
  */
 export const qualityStepOutputBound = OutputBound.make({
   maxChars: QUALITY_STEP_OUTPUT_MAX_CHARS,
-  truncatedNotice: `\n[beep-cli] output truncated after ${QUALITY_STEP_OUTPUT_MAX_CHARS} characters`,
-});
+  truncatedNotice: `\n[beep-cli] output truncated after ${QUALITY_STEP_OUTPUT_MAX_CHARS} characters`
+})
 
 /**
  * Fold a byte stream into decoded text bounded by a character cap.
@@ -283,7 +285,7 @@ export const collectBoundedText =
     stream.pipe(
       Stream.decodeText(),
       Stream.runFold(() => emptyBoundedOutput, boundedChunkReducer(bound))
-    );
+    )
 
 /**
  * Fold a byte stream into its full decoded text, unbounded.
@@ -312,7 +314,7 @@ export const collectText = <E, R>(stream: Stream.Stream<Uint8Array, E, R>): Effe
   stream.pipe(
     Stream.decodeText(),
     Stream.runFold(thunkEmptyStr, (acc: string, chunk) => `${acc}${chunk}`)
-  );
+  )
 
 /**
  * Render an argv as a single space-joined command line for logs and errors.
@@ -332,41 +334,41 @@ export const collectText = <E, R>(stream: Stream.Stream<Uint8Array, E, R>): Effe
  * @since 0.0.0
  */
 export const formatCommandLine: {
-  (command: string, args: ReadonlyArray<string>): string;
-  (args: ReadonlyArray<string>): (command: string) => string;
-} = dual(2, (command: string, args: ReadonlyArray<string>): string => A.join([command, ...args], " "));
+  (command: string, args: ReadonlyArray<string>): string
+  (args: ReadonlyArray<string>): (command: string) => string
+} = dual(2, (command: string, args: ReadonlyArray<string>): string => A.join([command, ...args], " "))
 
 type SpawnFields = {
-  readonly cwd?: string | undefined;
-  readonly env?: Record<string, string | undefined> | undefined;
-  readonly extendEnv?: boolean | undefined;
-  readonly forceKillAfter?: Duration.Input | undefined;
-  readonly stdin?: StepStdio | undefined;
-};
+  readonly cwd?: string | undefined
+  readonly env?: Record<string, string | undefined> | undefined
+  readonly extendEnv?: boolean | undefined
+  readonly forceKillAfter?: Duration.Input | undefined
+  readonly stdin?: StepStdio | undefined
+}
 
 const spawnFields = (options: SpawnFields) =>
   O.getSomesStruct({
     cwd: O.fromUndefinedOr(options.cwd),
     env: O.fromUndefinedOr(options.env),
     extendEnv: O.fromUndefinedOr(options.extendEnv),
-    forceKillAfter: O.fromUndefinedOr(options.forceKillAfter),
-  });
+    forceKillAfter: O.fromUndefinedOr(options.forceKillAfter)
+  })
 
 const decodedText = <E>(stream: Stream.Stream<Uint8Array, E>): Stream.Stream<string, E> =>
-  stream.pipe(Stream.decodeText());
+  stream.pipe(Stream.decodeText())
 
 const captureTextStream = (
   handle: ChildProcessSpawner.ChildProcessHandle,
   source: CaptureSource
 ): Stream.Stream<string, PlatformError.PlatformError> => {
   if (source === "merge") {
-    return decodedText(handle.stdout).pipe(Stream.merge(decodedText(handle.stderr)));
+    return decodedText(handle.stdout).pipe(Stream.merge(decodedText(handle.stderr)))
   }
   if (source === "stdout") {
-    return decodedText(handle.stdout);
+    return decodedText(handle.stdout)
   }
-  return decodedText(handle.all);
-};
+  return decodedText(handle.all)
+}
 
 /**
  * Defect raised when a capture pipe stays open after the child exited and its process group was
@@ -390,11 +392,11 @@ export class CapturePipeWedgedError extends S.TaggedError<CapturePipeWedgedError
   "CapturePipeWedgedError",
   {
     commandLine: S.String,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<CapturePipeWedgedError>("CapturePipeWedgedError", {
     description:
-      "Capture pipe still open after child exit and process-group reap; an escaped descendant holds the write end.",
+      "Capture pipe still open after child exit and process-group reap; an escaped descendant holds the write end."
   })
 ) {}
 
@@ -420,44 +422,44 @@ export class CaptureCommandTimedOutError extends S.TaggedError<
   "CaptureCommandTimedOutError",
   {
     commandLine: S.String,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<CaptureCommandTimedOutError>("CaptureCommandTimedOutError", {
-    description: "Captured command exceeded its configured runtime budget and was interrupted.",
+    description: "Captured command exceeded its configured runtime budget and was interrupted."
   })
 ) {}
 
 // decision: capture-reaps-child-group-after-exit
-const CAPTURE_DRAIN_GRACE: Duration.Input = "2 seconds";
-const CAPTURE_REAP_GRACE: Duration.Input = "3 seconds";
-const CAPTURE_FORCE_KILL_REAP_GRACE: Duration.Input = "1 second";
-const CAPTURE_TIMEOUT_TAIL_CHARS = 2_000;
+const CAPTURE_DRAIN_GRACE: Duration.Input = "2 seconds"
+const CAPTURE_REAP_GRACE: Duration.Input = "3 seconds"
+const CAPTURE_FORCE_KILL_REAP_GRACE: Duration.Input = "1 second"
+const CAPTURE_TIMEOUT_TAIL_CHARS = 2_000
 
 // decision: late-capture-is-a-timeout
 const settleCapturedStep = (options: {
-  readonly captured: BoundedOutput;
-  readonly commandLine: string;
-  readonly elapsed: Duration.Duration;
-  readonly exitCode: number;
-  readonly timeout: Duration.Input | undefined;
-  readonly timeoutTail?: string;
-  readonly trim: boolean | undefined;
+  readonly captured: BoundedOutput
+  readonly commandLine: string
+  readonly elapsed: Duration.Duration
+  readonly exitCode: number
+  readonly timeout: Duration.Input | undefined
+  readonly timeoutTail?: string
+  readonly trim: boolean | undefined
 }): Effect.Effect<CapturedStep, CaptureCommandTimedOutError> =>
   !P.isUndefined(options.timeout) &&
   Duration.isGreaterThanOrEqualTo(options.elapsed, Duration.fromInputUnsafe(options.timeout))
     ? Effect.fail(
         CaptureCommandTimedOutError.make({
           commandLine: options.commandLine,
-          message: `${options.commandLine}: captured command exited ${options.exitCode} only after the ${Duration.toMillis(options.timeout)}ms deadline; tail: ${Str.slice(-CAPTURE_TIMEOUT_TAIL_CHARS)(O.getOrElse(O.fromUndefinedOr(options.timeoutTail), () => options.captured.text))}`,
+          message: `${options.commandLine}: captured command exited ${options.exitCode} only after the ${Duration.toMillis(options.timeout)}ms deadline; tail: ${Str.slice(-CAPTURE_TIMEOUT_TAIL_CHARS)(O.getOrElse(O.fromUndefinedOr(options.timeoutTail), () => options.captured.text))}`
         })
       )
     : Effect.succeed(
         CapturedStep.make({
           exitCode: options.exitCode,
           output: options.trim === true ? Str.trim(options.captured.text) : options.captured.text,
-          truncated: options.captured.truncated,
+          truncated: options.captured.truncated
         })
-      );
+      )
 
 const interruptTimedOutCapture = (
   handle: ChildProcessSpawner.ChildProcessHandle,
@@ -466,7 +468,7 @@ const interruptTimedOutCapture = (
   const cleanupTimeout = Duration.sum(
     Duration.fromInputUnsafe(forceKillAfter),
     Duration.fromInputUnsafe(CAPTURE_FORCE_KILL_REAP_GRACE)
-  );
+  )
   return Effect.uninterruptibleMask((restore) =>
     restore(
       Effect.ignore(
@@ -475,8 +477,8 @@ const interruptTimedOutCapture = (
           .pipe(Effect.timeoutOrElse({ duration: cleanupTimeout, orElse: () => Effect.void }))
       )
     ).pipe(Effect.ensuring(Effect.ignore(handle.unref)))
-  );
-};
+  )
+}
 
 /**
  * Test-only handle for the captured-step deadline classifier.
@@ -501,7 +503,7 @@ const interruptTimedOutCapture = (
  * @category testing
  * @since 0.0.0
  */
-export const settleCapturedStepForTesting = settleCapturedStep;
+export const settleCapturedStepForTesting = settleCapturedStep
 
 // decision: capture-reaps-child-group-after-exit
 const capturePipeDeadline = (
@@ -516,11 +518,11 @@ const capturePipeDeadline = (
       Effect.die(
         CapturePipeWedgedError.make({
           commandLine,
-          message: `${commandLine}: capture pipe still open after child exit and process-group reap — an escaped descendant (double-fork or setsid daemon) still holds the write end`,
+          message: `${commandLine}: capture pipe still open after child exit and process-group reap — an escaped descendant (double-fork or setsid daemon) still holds the write end`
         })
       )
     )
-  );
+  )
 
 const foldDecodedText = <E>(
   stream: Stream.Stream<string, E>,
@@ -534,23 +536,23 @@ const foldDecodedText = <E>(
         ),
         Stream.provide(BunStdio.layer)
       )
-    : stream;
+    : stream
   if (bound !== undefined) {
-    const append = boundedChunkReducer(bound);
+    const append = boundedChunkReducer(bound)
     return source.pipe(
       Stream.runFold(
         () => emptyBoundedOutput,
         (state: BoundedOutput, chunk: string) => append(state, chunk)
       )
-    );
+    )
   }
 
   return pipe(
     source,
     Stream.runFold(thunkEmptyStr, (acc: string, chunk: string) => `${acc}${chunk}`),
     Effect.map((text) => BoundedOutput.make({ text, truncated: false }))
-  );
-};
+  )
+}
 
 /**
  * Options for {@link runCaptured}.
@@ -559,14 +561,14 @@ const foldDecodedText = <E>(
  * @since 0.0.0
  */
 export type RunCapturedOptions = SpawnFields & {
-  readonly command: string;
-  readonly args: ReadonlyArray<string>;
-  readonly source?: CaptureSource | undefined;
-  readonly bound?: OutputBound | undefined;
-  readonly timeout?: Duration.Input | undefined;
-  readonly trim?: boolean | undefined;
-  readonly tee?: boolean | undefined;
-};
+  readonly command: string
+  readonly args: ReadonlyArray<string>
+  readonly source?: CaptureSource | undefined
+  readonly bound?: OutputBound | undefined
+  readonly timeout?: Duration.Input | undefined
+  readonly trim?: boolean | undefined
+  readonly tee?: boolean | undefined
+}
 
 /**
  * Captured-command options with a concurrent fail-only watchdog.
@@ -576,8 +578,8 @@ export type RunCapturedOptions = SpawnFields & {
  */
 export type RunCapturedWatchedOptions<E, R> = RunCapturedOptions & {
   /** External invariant monitor whose failure aborts and reaps the running child. */
-  readonly abortWhen: Effect.Effect<never, E, R>;
-};
+  readonly abortWhen: Effect.Effect<never, E, R>
+}
 
 /**
  * Spawn a command and capture combined stdout+stderr into one string.
@@ -623,14 +625,14 @@ export interface RunCaptured {
     CapturedStep,
     E | PlatformError.PlatformError | CaptureCommandTimedOutError,
     R | ChildProcessSpawner.ChildProcessSpawner
-  >;
+  >
   (
     options: RunCapturedOptions
   ): Effect.Effect<
     CapturedStep,
     PlatformError.PlatformError | CaptureCommandTimedOutError,
     ChildProcessSpawner.ChildProcessSpawner
-  >;
+  >
 }
 
 /**
@@ -666,22 +668,22 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
   E | PlatformError.PlatformError | CaptureCommandTimedOutError,
   R | ChildProcessSpawner.ChildProcessSpawner
 > {
-  const source = options.source ?? "all";
-  const commandLine = formatCommandLine(options.command, options.args);
-  const timeout = options.timeout;
-  const abortWhen = "abortWhen" in options ? options.abortWhen : undefined;
+  const source = options.source ?? "all"
+  const commandLine = formatCommandLine(options.command, options.args)
+  const timeout = options.timeout
+  const abortWhen = "abortWhen" in options ? options.abortWhen : undefined
   const operation = Effect.scoped(
     Effect.gen(function* () {
       const handle = yield* ChildProcess.make(options.command, [...options.args], {
         ...spawnFields(options),
         stdin: options.stdin ?? "ignore",
         stdout: "pipe",
-        stderr: source === "stdout" ? "ignore" : "pipe",
-      });
-      const deadline = capturePipeDeadline(handle, commandLine);
-      const forceKillAfter = options.forceKillAfter ?? "1 second";
-      const timeoutTail = yield* Ref.make("");
-      const output = captureTextStream(handle, source).pipe(Stream.interruptWhen(deadline));
+        stderr: source === "stdout" ? "ignore" : "pipe"
+      })
+      const deadline = capturePipeDeadline(handle, commandLine)
+      const forceKillAfter = options.forceKillAfter ?? "1 second"
+      const timeoutTail = yield* Ref.make("")
+      const output = captureTextStream(handle, source).pipe(Stream.interruptWhen(deadline))
       const capture = Effect.all(
         [
           foldDecodedText(
@@ -695,10 +697,10 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
             options.bound,
             options.tee ?? false
           ),
-          handle.exitCode,
+          handle.exitCode
         ],
         { concurrency: "unbounded" }
-      );
+      )
       const watchedCapture = P.isUndefined(abortWhen)
         ? capture
         : Effect.raceFirst(Effect.map(capture, Result.succeed), Effect.map(Effect.flip(abortWhen), Result.fail)).pipe(
@@ -706,10 +708,10 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
               Result.match(outcome, {
                 onSuccess: Effect.succeed,
                 onFailure: (error) =>
-                  interruptTimedOutCapture(handle, forceKillAfter).pipe(Effect.andThen(Effect.fail(error))),
+                  interruptTimedOutCapture(handle, forceKillAfter).pipe(Effect.andThen(Effect.fail(error)))
               })
             )
-          );
+          )
       const [elapsed, [captured, exitCode]] = yield* Effect.timed(
         P.isUndefined(timeout)
           ? watchedCapture
@@ -723,15 +725,15 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
                       Effect.fail(
                         CaptureCommandTimedOutError.make({
                           commandLine,
-                          message: `${commandLine}: captured command did not exit within ${Duration.toMillis(timeout)}ms${Str.isNonEmpty(tail) ? `; tail: ${tail}` : ""}`,
+                          message: `${commandLine}: captured command did not exit within ${Duration.toMillis(timeout)}ms${Str.isNonEmpty(tail) ? `; tail: ${tail}` : ""}`
                         })
                       )
                     )
-                  ),
+                  )
               })
             )
-      );
-      const tail = yield* Ref.get(timeoutTail);
+      )
+      const tail = yield* Ref.get(timeoutTail)
       return yield* settleCapturedStep({
         captured,
         commandLine,
@@ -739,13 +741,13 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
         exitCode,
         timeout,
         timeoutTail: tail,
-        trim: options.trim,
-      });
+        trim: options.trim
+      })
     })
-  );
+  )
 
-  return yield* operation;
-}) as RunCaptured;
+  return yield* operation
+}) as RunCaptured
 
 /**
  * Options for {@link runCapturedStreams}.
@@ -754,13 +756,13 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
  * @since 0.0.0
  */
 export type RunCapturedStreamsOptions = SpawnFields & {
-  readonly command: string;
-  readonly args: ReadonlyArray<string>;
-  readonly bound?: OutputBound | undefined;
-  readonly stdoutBound?: OutputBound | undefined;
-  readonly stderrBound?: OutputBound | undefined;
-  readonly trim?: boolean | undefined;
-};
+  readonly command: string
+  readonly args: ReadonlyArray<string>
+  readonly bound?: OutputBound | undefined
+  readonly stdoutBound?: OutputBound | undefined
+  readonly stderrBound?: OutputBound | undefined
+  readonly trim?: boolean | undefined
+}
 
 const runPipedChild = <A>(
   options: SpawnFields & { readonly command: string; readonly args: ReadonlyArray<string> },
@@ -775,20 +777,20 @@ const runPipedChild = <A>(
         ...spawnFields(options),
         stdin: options.stdin ?? "ignore",
         stdout: "pipe",
-        stderr: "pipe",
-      });
-      const deadline = capturePipeDeadline(handle, formatCommandLine(options.command, options.args));
+        stderr: "pipe"
+      })
+      const deadline = capturePipeDeadline(handle, formatCommandLine(options.command, options.args))
       const [stdout, stderr, exitCode] = yield* Effect.all(
         [
           collectStdout(handle.stdout.pipe(Stream.interruptWhen(deadline))),
           foldDecodedText(decodedText(handle.stderr).pipe(Stream.interruptWhen(deadline)), stderrBound, false),
-          handle.exitCode,
+          handle.exitCode
         ],
         { concurrency: "unbounded" }
-      );
-      return { stdout, stderr, exitCode };
+      )
+      return { stdout, stderr, exitCode }
     })
-  );
+  )
 
 /**
  * Spawn a command and capture stdout and stderr as separate strings.
@@ -827,14 +829,14 @@ export const runCapturedStreams = Effect.fn("StepExec.runCapturedStreams")(funct
     options,
     (stream) => foldDecodedText(decodedText(stream), options.stdoutBound ?? options.bound, false),
     options.stderrBound ?? options.bound
-  );
+  )
   return CapturedStreams.make({
     exitCode,
     stdout: options.trim === true ? Str.trim(stdout.text) : stdout.text,
     stderr: options.trim === true ? Str.trim(stderr.text) : stderr.text,
-    truncated: stdout.truncated || stderr.truncated,
-  });
-});
+    truncated: stdout.truncated || stderr.truncated
+  })
+})
 
 /**
  * Result of {@link runFoldedStdout}: the folded stdout value beside the bounded stderr text.
@@ -856,11 +858,11 @@ export class FoldedStdout extends S.Opaque<FoldedStdout, { readonly brand: uniqu
     exitCode: S.Finite,
     value: S.String,
     stderr: S.String,
-    truncated: S.Boolean,
+    truncated: S.Boolean
   }).pipe(
     $I.annoteSchema("FoldedStdout", {
       description:
-        "Subprocess result whose stdout was folded while streaming, with bounded stderr flagged when it hit the bound.",
+        "Subprocess result whose stdout was folded while streaming, with bounded stderr flagged when it hit the bound."
     })
   )
 ) {}
@@ -872,14 +874,14 @@ export class FoldedStdout extends S.Opaque<FoldedStdout, { readonly brand: uniqu
  * @since 0.0.0
  */
 export type RunFoldedStdoutOptions = SpawnFields & {
-  readonly command: string;
-  readonly args: ReadonlyArray<string>;
+  readonly command: string
+  readonly args: ReadonlyArray<string>
   /** Consumes the raw stdout bytes as they arrive and reduces them to one value. */
   readonly fold: (
     stdout: Stream.Stream<Uint8Array, PlatformError.PlatformError>
-  ) => Effect.Effect<string, PlatformError.PlatformError>;
-  readonly stderrBound?: OutputBound | undefined;
-};
+  ) => Effect.Effect<string, PlatformError.PlatformError>
+  readonly stderrBound?: OutputBound | undefined
+}
 
 /**
  * Spawn a command and fold its stdout while it streams, never buffering it whole.
@@ -924,9 +926,9 @@ export const runFoldedStdout = Effect.fn("StepExec.runFoldedStdout")(function* (
     options,
     options.fold,
     options.stderrBound ?? repoRunOutputBound
-  );
-  return FoldedStdout.make({ exitCode, value: stdout, stderr: stderr.text, truncated: stderr.truncated });
-});
+  )
+  return FoldedStdout.make({ exitCode, value: stdout, stderr: stderr.text, truncated: stderr.truncated })
+})
 
 /**
  * Options for {@link runToExit}.
@@ -935,10 +937,10 @@ export const runFoldedStdout = Effect.fn("StepExec.runFoldedStdout")(function* (
  * @since 0.0.0
  */
 export type RunToExitOptions = Omit<SpawnFields, "forceKillAfter"> & {
-  readonly command: string;
-  readonly args: ReadonlyArray<string>;
-  readonly stdio: "inherit" | "ignore";
-};
+  readonly command: string
+  readonly args: ReadonlyArray<string>
+  readonly stdio: "inherit" | "ignore"
+}
 
 /**
  * Spawn a command with inherited or ignored stdio and return its exit code.
@@ -977,12 +979,12 @@ export const runToExit = Effect.fn("StepExec.runToExit")(function* (
         ...spawnFields(options),
         stdin: options.stdin ?? options.stdio,
         stdout: options.stdio,
-        stderr: options.stdio,
-      });
-      return yield* handle.exitCode;
+        stderr: options.stdio
+      })
+      return yield* handle.exitCode
     })
-  );
-});
+  )
+})
 
 /**
  * Fail with a caller-supplied tagged error when a captured step exited nonzero.
@@ -1008,10 +1010,10 @@ export const runToExit = Effect.fn("StepExec.runToExit")(function* (
  * @since 0.0.0
  */
 export const ensureZeroExit: {
-  <A extends { readonly exitCode: number }, E>(self: A, onNonZero: (exitCode: number) => E): Effect.Effect<A, E>;
-  <E>(onNonZero: (exitCode: number) => E): <A extends { readonly exitCode: number }>(self: A) => Effect.Effect<A, E>;
+  <A extends { readonly exitCode: number }, E>(self: A, onNonZero: (exitCode: number) => E): Effect.Effect<A, E>
+  <E>(onNonZero: (exitCode: number) => E): <A extends { readonly exitCode: number }>(self: A) => Effect.Effect<A, E>
 } = dual(
   2,
   <A extends { readonly exitCode: number }, E>(self: A, onNonZero: (exitCode: number) => E): Effect.Effect<A, E> =>
     self.exitCode === 0 ? Effect.succeed(self) : Effect.fail(onNonZero(self.exitCode))
-);
+)

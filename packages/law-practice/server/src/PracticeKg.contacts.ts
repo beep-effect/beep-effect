@@ -6,18 +6,20 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { PracticeKgContactLinkSource } from "@beep/law-practice-use-cases/server";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { readJsonlLines } from "./internal/Jsonl.ts";
-import type * as FileSystem from "effect/FileSystem";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.contacts");
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { PracticeKgContactLinkSource } from "@beep/law-practice-use-cases/server"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { readJsonlLines } from "./internal/Jsonl.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.contacts")
 
 /**
  * **Example** (Make a contact address)
@@ -35,10 +37,10 @@ const $I = $LawPracticeServerId.create("PracticeKg.contacts");
 export class PracticeKgContactEmail extends S.Opaque<PracticeKgContactEmail, { readonly brand: unique symbol }>()(
   S.Struct({
     address: S.NonEmptyString,
-    role: S.Boolean.annotateKey({ description: "True for a shared role mailbox such as docketing@ or info@." }),
+    role: S.Boolean.annotateKey({ description: "True for a shared role mailbox such as docketing@ or info@." })
   }).pipe(
     $I.annoteSchema("PracticeKgContactEmail", {
-      description: "One email address of a contact and its role-mailbox flag.",
+      description: "One email address of a contact and its role-mailbox flag."
     })
   )
 ) {}
@@ -73,10 +75,10 @@ export class PracticeKgContactLink extends S.Opaque<PracticeKgContactLink, { rea
     clientNumber: S.String.check(S.isPattern(/^[0-9]{5}$/u, { message: "Expected a five-digit client number" })),
     evidence: S.String,
     familyKey: S.NullOr(S.String),
-    source: PracticeKgContactLinkSource,
+    source: PracticeKgContactLinkSource
   }).pipe(
     $I.annoteSchema("PracticeKgContactLink", {
-      description: "Contact link to a client number and an optional matter key.",
+      description: "Contact link to a client number and an optional matter key."
     })
   )
 ) {}
@@ -96,7 +98,7 @@ export class PracticeKgContactLink extends S.Opaque<PracticeKgContactLink, { rea
  */
 export const PracticeKgContactOrigin = LiteralKit(["csv", "vcf"]).pipe(
   $I.annoteSchema("PracticeKgContactOrigin", { description: "File format a contact row was read from." })
-);
+)
 
 /**
  * **Example** (Type a contact origin)
@@ -111,7 +113,7 @@ export const PracticeKgContactOrigin = LiteralKit(["csv", "vcf"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgContactOrigin = typeof PracticeKgContactOrigin.Type;
+export type PracticeKgContactOrigin = typeof PracticeKgContactOrigin.Type
 
 /**
  * One row of the contacts table the Box workstream produces.
@@ -148,10 +150,10 @@ export class PracticeKgContact extends S.Opaque<PracticeKgContact, { readonly br
     emails: S.Array(PracticeKgContactEmail),
     links: S.Array(PracticeKgContactLink),
     organization: S.NullOr(S.String),
-    sources: S.Array(PracticeKgContactOrigin),
+    sources: S.Array(PracticeKgContactOrigin)
   }).pipe(
     $I.annoteSchema("PracticeKgContact", {
-      description: "Contact with its email addresses and its links to clients and matters.",
+      description: "Contact with its email addresses and its links to clients and matters."
     })
   )
 ) {}
@@ -190,18 +192,18 @@ export class PracticeKgContactsError extends S.TaggedError<PracticeKgContactsErr
     lineNumber: S.optionalKey(S.Finite),
     message: S.NonEmptyString,
     path: S.String,
-    unknownSource: S.optionalKey(S.String),
+    unknownSource: S.optionalKey(S.String)
   },
   $I.annoteError<PracticeKgContactsError>("PracticeKgContactsError", {
-    description: "Failure while reading or decoding the contacts JSONL file.",
+    description: "Failure while reading or decoding the contacts JSONL file."
   })
 ) {}
 
-const decodeContactLine = S.decodeUnknownEffect(S.fromJsonString(PracticeKgContact));
+const decodeContactLine = S.decodeUnknownEffect(S.fromJsonString(PracticeKgContact))
 const decodeLinkSources = S.decodeUnknownEffect(
   S.fromJsonString(S.Struct({ links: S.Array(S.Struct({ source: S.String })) }))
-);
-const isLinkSource = S.is(PracticeKgContactLinkSource);
+)
+const isLinkSource = S.is(PracticeKgContactLinkSource)
 
 const unknownSourceOf = (content: string): Effect.Effect<O.Option<string>> =>
   decodeLinkSources(content).pipe(
@@ -212,7 +214,7 @@ const unknownSourceOf = (content: string): Effect.Effect<O.Option<string>> =>
       )
     ),
     Effect.orElseSucceed(O.none<string>)
-  );
+  )
 
 const lineFailure = (path: string, lineNumber: number, cause: unknown) => (unknownSource: O.Option<string>) =>
   O.match(unknownSource, {
@@ -221,7 +223,7 @@ const lineFailure = (path: string, lineNumber: number, cause: unknown) => (unkno
         cause,
         lineNumber,
         message: `Contacts "${path}" line ${lineNumber} is not a valid contact row.`,
-        path,
+        path
       }),
     onSome: (source) =>
       PracticeKgContactsError.make({
@@ -229,9 +231,9 @@ const lineFailure = (path: string, lineNumber: number, cause: unknown) => (unkno
         lineNumber,
         message: `Contacts "${path}" line ${lineNumber} has unknown link source "${source}".`,
         path,
-        unknownSource: source,
-      }),
-  });
+        unknownSource: source
+      })
+  })
 
 /**
  * Read the contacts JSONL file.
@@ -271,5 +273,5 @@ export const readPracticeKgContacts = Effect.fn("PracticeKg.readContacts")(funct
           unknownSourceOf(content).pipe(Effect.map(lineFailure(path, lineNumber, cause)), Effect.flatMap(Effect.fail))
         )
       )
-  );
-});
+  )
+})

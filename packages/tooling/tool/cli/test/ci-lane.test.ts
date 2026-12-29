@@ -1,6 +1,38 @@
-import * as NodeOS from "node:os";
-import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
-import { Git } from "@beep/git/Git";
+import * as NodeOS from "node:os"
+
+import * as BunCrypto from "@effect/platform-bun/BunCrypto"
+import { NodeCrypto, NodeServices } from "@effect/platform-node"
+import * as NodeStdio from "@effect/platform-node/NodeStdio"
+import * as NodeTerminal from "@effect/platform-node/NodeTerminal"
+import { describe, expect, vi } from "@effect/vitest"
+import { assertDefined, assertNone, assertSome, assertTrue } from "@effect/vitest/utils"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constUndefined, flow, identity, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Latch from "effect/Latch"
+import * as Layer from "effect/Layer"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as PlatformError from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Sink from "effect/Sink"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+import * as TestConsole from "effect/testing/TestConsole"
+
+import type { SpawnRecord } from "@beep/commands/ScriptedSpawner"
+import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
+import { Git } from "@beep/git/Git"
+import type { PartitionedCiLane } from "@beep/repo-cli/commands/Ci"
 import {
   CI_LANE_DESCRIPTORS,
   CI_LANE_ID_VALUES,
@@ -11,6 +43,8 @@ import {
   CiLanePartitionStepRequest,
   CiLaneRunOptions,
   CiLocalStepPlan,
+  DOCS_POLICY_ROOT_TASKS,
+  PROPERTY_SWEEP_RECEIPTS,
   ciLaneCommand,
   ciLaneDefaultPlacementLinesForTesting,
   ciLaneDefaultPlacements,
@@ -20,63 +54,32 @@ import {
   ciLaneStartOrder,
   ciLaneStepsForTesting,
   ciOperationalPatterns,
-  DOCS_POLICY_ROOT_TASKS,
   isFullPropertySweep,
-  PROPERTY_SWEEP_RECEIPTS,
   planCiLanePartitions,
   plannedCiLanePartitions,
   propertySweepReplay,
   proveCiLanePartition,
   runCiLane,
   selfHostedCheckConcurrency,
-  withCiLaneDefaultPlacements,
-} from "@beep/repo-cli/commands/Ci";
-import * as CiCoverage from "@beep/repo-cli/commands/Ci/CiCoverage";
-import { GATE_CHECK, withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate";
-import { CiCoverageArtifactPlan } from "@beep/repo-cli/commands/Quality/Tasks";
-import { CoverageProducerIdentity, CoverageScopeOwner } from "@beep/repo-cli/test/Quality";
+  withCiLaneDefaultPlacements
+} from "@beep/repo-cli/commands/Ci"
+import * as CiCoverage from "@beep/repo-cli/commands/Ci/CiCoverage"
+import { GATE_CHECK, withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
+import { CiCoverageArtifactPlan } from "@beep/repo-cli/commands/Quality/Tasks"
+import { CoverageProducerIdentity, CoverageScopeOwner } from "@beep/repo-cli/test/Quality"
 import {
   isCiSync,
   readTurboCacheEnvironment,
   resolveTurboCachePlan,
   turboCachePlanArgs,
-  workspaceManifests,
-} from "@beep/repo-cli/test/SharedInternals";
-import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils";
-import { it } from "@beep/test-runner";
-import { A } from "@beep/utils";
-import * as BunCrypto from "@effect/platform-bun/BunCrypto";
-import { NodeCrypto, NodeServices } from "@effect/platform-node";
-import * as NodeStdio from "@effect/platform-node/NodeStdio";
-import * as NodeTerminal from "@effect/platform-node/NodeTerminal";
-import { describe, expect, vi } from "@effect/vitest";
-import { assertDefined, assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constUndefined, flow, identity, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Latch from "effect/Latch";
-import * as Layer from "effect/Layer";
-import * as Num from "effect/Number";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as PlatformError from "effect/PlatformError";
-import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Sink from "effect/Sink";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import * as TestConsole from "effect/testing/TestConsole";
-import { commandArgs } from "./support/commandArgs.ts";
-import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
-import type { SpawnRecord } from "@beep/commands/ScriptedSpawner";
-import type { PartitionedCiLane } from "@beep/repo-cli/commands/Ci";
+  workspaceManifests
+} from "@beep/repo-cli/test/SharedInternals"
+import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils"
+import { it } from "@beep/test-runner"
+import { A } from "@beep/utils"
+
+import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
+import { commandArgs } from "./support/commandArgs.ts"
 
 class CiLaneTestOperationError extends S.TaggedError<CiLaneTestOperationError, { readonly brand: unique symbol }>()(
   "CiLaneTestOperationError",
@@ -85,42 +88,42 @@ class CiLaneTestOperationError extends S.TaggedError<CiLaneTestOperationError, {
 ) {}
 
 // `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
-const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer));
+const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
-const REPO_ROOT = "/repo";
+const REPO_ROOT = "/repo"
 const coverageDispatchIdentity = CoverageProducerIdentity.make({
   executionSha: Str.repeat(40)("a"),
   baseSha: Str.repeat(40)("b"),
   runId: "coverage-dispatch-fixture",
   runAttempt: 1,
-  scopeDigest: Str.repeat(64)("c"),
-});
-const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow);
+  scopeDigest: Str.repeat(64)("c")
+})
+const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow)
 
 const withEnvVar = <A>(name: string, value: string | undefined, use: () => A): A => {
-  const previous = Bun.env[name];
-  if (value === undefined) delete Bun.env[name];
-  else Bun.env[name] = value;
+  const previous = Bun.env[name]
+  if (value === undefined) delete Bun.env[name]
+  else Bun.env[name] = value
   try {
-    return use();
+    return use()
   } finally {
-    if (previous === undefined) delete Bun.env[name];
-    else Bun.env[name] = previous;
+    if (previous === undefined) delete Bun.env[name]
+    else Bun.env[name] = previous
   }
-};
+}
 
 const expectedTurboCacheArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
-  turboCachePlanArgs(resolveTurboCachePlan(readTurboCacheEnvironment(Bun.env), { args, ci: isCiSync() }));
+  turboCachePlanArgs(resolveTurboCachePlan(readTurboCacheEnvironment(Bun.env), { args, ci: isCiSync() }))
 
-const spawnLine = (spawn: SpawnRecord) => A.join([spawn.command, ...spawn.args], " ");
-const spawnLines = (spawner: ScriptedSpawner) => A.map(spawner.spawns, spawnLine);
+const spawnLine = (spawn: SpawnRecord) => A.join([spawn.command, ...spawn.args], " ")
+const spawnLines = (spawner: ScriptedSpawner) => A.map(spawner.spawns, spawnLine)
 
 // The kit reads `-z` output, so the scripted diff answers NUL-separated.
 const ciSpawner = (changedFiles: ReadonlyArray<string>, failedTask?: string) =>
   ScriptedSpawner.make((command, args) => ({
     stdout: command === "git" ? A.join(changedFiles, "\0") : "",
-    exit: failedTask !== undefined && A.contains(args, failedTask) ? 1 : 0,
-  }));
+    exit: failedTask !== undefined && A.contains(args, failedTask) ? 1 : 0
+  }))
 
 const ciExecutionLayer = (spawner: ScriptedSpawner, sources: ReadonlyArray<readonly [string, string]> = []) => {
   const fileSystemLayer = FileSystem.layerNoop({
@@ -128,7 +131,7 @@ const ciExecutionLayer = (spawner: ScriptedSpawner, sources: ReadonlyArray<reado
       Effect.succeed(Str.endsWith("/.git")(file) || A.some(sources, ([suffix]) => Str.endsWith(suffix)(file))),
     makeDirectory: () => Effect.void,
     readFileString: (file) => {
-      const source = A.findFirst(sources, ([suffix]) => Str.endsWith(suffix)(file));
+      const source = A.findFirst(sources, ([suffix]) => Str.endsWith(suffix)(file))
       return O.match(source, {
         onNone: () =>
           Effect.fail(
@@ -136,15 +139,15 @@ const ciExecutionLayer = (spawner: ScriptedSpawner, sources: ReadonlyArray<reado
               _tag: "NotFound",
               module: "CiLaneTest",
               method: "readFileString",
-              pathOrDescriptor: file,
+              pathOrDescriptor: file
             })
           ),
-        onSome: ([, content]) => Effect.succeed(content),
-      });
+        onSome: ([, content]) => Effect.succeed(content)
+      })
     },
-    writeFileString: () => Effect.void,
-  });
-  const fileSystemAndPath = Layer.merge(fileSystemLayer, Path.layer);
+    writeFileString: () => Effect.void
+  })
+  const fileSystemAndPath = Layer.merge(fileSystemLayer, Path.layer)
   return Layer.provideMerge(
     Git.layer,
     Layer.mergeAll(
@@ -154,15 +157,15 @@ const ciExecutionLayer = (spawner: ScriptedSpawner, sources: ReadonlyArray<reado
       spawner.layer,
       TestConsole.layer
     )
-  );
-};
+  )
+}
 
-const firstOf = <T>(items: ReadonlyArray<T>): T => O.getOrThrow(A.head(items));
-const lastOf = <T>(items: ReadonlyArray<T>): T => O.getOrThrow(A.last(items));
-const isLocalCiLaneId = S.is(CiLaneId);
-const isWorkflowScript = S.is(S.String);
-const isStepList = S.is(S.Array(S.Unknown));
-const decodeShard = S.decodeUnknownOption(CiLanePartitionShard);
+const firstOf = <T>(items: ReadonlyArray<T>): T => O.getOrThrow(A.head(items))
+const lastOf = <T>(items: ReadonlyArray<T>): T => O.getOrThrow(A.last(items))
+const isLocalCiLaneId = S.is(CiLaneId)
+const isWorkflowScript = S.is(S.String)
+const isStepList = S.is(S.Array(S.Unknown))
+const decodeShard = S.decodeUnknownOption(CiLanePartitionShard)
 
 const baseOptions = CiLaneRunOptions.make({
   affected: false,
@@ -171,14 +174,14 @@ const baseOptions = CiLaneRunOptions.make({
   summarize: false,
   to: "HEAD",
   last: false,
-  validateEnvelopes: false,
-});
+  validateEnvelopes: false
+})
 
 const prShapeOptions = CiLaneRunOptions.make({
   ...baseOptions,
   affected: true,
-  summarize: true,
-});
+  summarize: true
+})
 
 const BranchProtectionContextSnapshot = S.Struct({
   schemaVersion: S.tag("branch-protection-contexts/v1"),
@@ -189,15 +192,15 @@ const BranchProtectionContextSnapshot = S.Struct({
   rulesetName: S.String,
   enforcement: S.tag("active"),
   strictRequiredStatusChecksPolicy: S.tag(false),
-  requiredStatusChecks: S.Array(S.String),
-});
-const decodeBranchProtectionContextSnapshot = S.decodeUnknownEffect(S.fromJsonString(BranchProtectionContextSnapshot));
+  requiredStatusChecks: S.Array(S.String)
+})
+const decodeBranchProtectionContextSnapshot = S.decodeUnknownEffect(S.fromJsonString(BranchProtectionContextSnapshot))
 const branchProtectionContextSnapshotUrl = new URL(
   "../../../../../ledgers/branch-protection-contexts.json",
   import.meta.url
-);
-const checkWorkflowUrl = new URL("../../../../../.github/workflows/check.yml", import.meta.url);
-const heavyWorkflowUrl = new URL("../../../../../.github/workflows/heavy.yml", import.meta.url);
+)
+const checkWorkflowUrl = new URL("../../../../../.github/workflows/check.yml", import.meta.url)
+const heavyWorkflowUrl = new URL("../../../../../.github/workflows/heavy.yml", import.meta.url)
 const LiveRepoLayer = Layer.provideMerge(
   Git.layer,
   Layer.mergeAll(
@@ -205,8 +208,8 @@ const LiveRepoLayer = Layer.provideMerge(
     NodeCrypto.layer,
     FsUtilsLive.pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer)))
   )
-);
-const PartitionLaneLayer = Layer.merge(LiveRepoLayer, TestConsole.layer);
+)
+const PartitionLaneLayer = Layer.merge(LiveRepoLayer, TestConsole.layer)
 
 const withEnvVarEffect = <A, E, R>(
   name: string,
@@ -215,37 +218,37 @@ const withEnvVarEffect = <A, E, R>(
 ): Effect.Effect<A, E, R> =>
   Effect.acquireUseRelease(
     Effect.sync(() => {
-      const previous = Bun.env[name];
-      if (value === undefined) delete Bun.env[name];
-      else Bun.env[name] = value;
-      return previous;
+      const previous = Bun.env[name]
+      if (value === undefined) delete Bun.env[name]
+      else Bun.env[name] = value
+      return previous
     }),
     () => use,
     (previous) =>
       Effect.sync(() => {
-        if (previous === undefined) delete Bun.env[name];
-        else Bun.env[name] = previous;
+        if (previous === undefined) delete Bun.env[name]
+        else Bun.env[name] = previous
       })
-  );
+  )
 
 type PartitionShimOptions = {
-  readonly dryRunOutput: string;
-  readonly dryRunExitCode?: number;
-  readonly executionExitCode?: number;
-};
+  readonly dryRunOutput: string
+  readonly dryRunExitCode?: number
+  readonly executionExitCode?: number
+}
 
 const withPartitionShim = Effect.fn("withPartitionShim")(function* <A, E, R>(
   options: PartitionShimOptions,
   use: (fixture: { readonly commandLogPath: string; readonly tempDir: string }) => Effect.Effect<A, E, R>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const tempDir = yield* fs.makeTempDirectoryScoped();
-  const path = yield* Path.Path;
-  const binDir = path.join(tempDir, "bin");
-  const commandLogPath = path.join(tempDir, "commands.log");
-  const bunxPath = path.join(binDir, "bunx");
+  const fs = yield* FileSystem.FileSystem
+  const tempDir = yield* fs.makeTempDirectoryScoped()
+  const path = yield* Path.Path
+  const binDir = path.join(tempDir, "bin")
+  const commandLogPath = path.join(tempDir, "commands.log")
+  const bunxPath = path.join(binDir, "bunx")
 
-  yield* fs.makeDirectory(binDir, { recursive: true });
+  yield* fs.makeDirectory(binDir, { recursive: true })
   yield* fs.writeFileString(
     bunxPath,
     A.join(
@@ -259,16 +262,16 @@ const withPartitionShim = Effect.fn("withPartitionShim")(function* <A, E, R>(
         "    ;;",
         "esac",
         'exit "${CI_LANE_TEST_EXECUTION_EXIT:-0}"',
-        "",
+        ""
       ],
       "\n"
     )
-  );
-  yield* fs.chmod(bunxPath, 0o755);
-  const bunPath = path.join(binDir, "bun");
-  const readFileString1 = yield* fs.readFileString(bunxPath);
-  yield* fs.writeFileString(bunPath, readFileString1);
-  yield* fs.chmod(bunPath, 0o755);
+  )
+  yield* fs.chmod(bunxPath, 0o755)
+  const bunPath = path.join(binDir, "bun")
+  const readFileString1 = yield* fs.readFileString(bunxPath)
+  yield* fs.writeFileString(bunPath, readFileString1)
+  yield* fs.chmod(bunPath, 0o755)
 
   return yield* withEnvVarEffect(
     "PATH",
@@ -290,41 +293,41 @@ const withPartitionShim = Effect.fn("withPartitionShim")(function* <A, E, R>(
         )
       )
     )
-  );
-});
+  )
+})
 
 const withWorkingDirectory = <A, E, R>(directory: string, use: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
   Effect.acquireUseRelease(
     Effect.sync(() => {
-      const previous = process.cwd();
-      process.chdir(directory);
-      return previous;
+      const previous = process.cwd()
+      process.chdir(directory)
+      return previous
     }),
     () => use,
     (previous) => Effect.sync(() => process.chdir(previous))
-  );
+  )
 
 const partitionPackages = (partitionId: string): ReadonlyArray<string> =>
-  O.getOrThrow(A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === partitionId)).packages;
+  O.getOrThrow(A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === partitionId)).packages
 
 const lanePackages = (laneId: "lint" | "test-unit"): ReadonlyArray<string> =>
   pipe(
     CI_LANE_PARTITIONS,
     A.filter((partition) => partition.lane === laneId),
     A.flatMap((partition) => partition.packages)
-  );
+  )
 
 const liveTaskPackages = Effect.fn(function* (task: "lint" | "test") {
-  const repoRoot = yield* findRepoRoot();
-  const workspaces = yield* workspaceManifests(repoRoot);
+  const repoRoot = yield* findRepoRoot()
+  const workspaces = yield* workspaceManifests(repoRoot)
   return workspaces.pipe(
     HashMap.entries,
     A.fromIterable,
     A.filter(([, workspace]) => HashMap.has(workspace.manifest.scripts, task)),
     A.map(([name]) => name),
     A.sort(Order.String)
-  );
-});
+  )
+})
 
 const effectivePartitionSize = (
   laneId: "lint" | "test-unit",
@@ -339,7 +342,7 @@ const effectivePartitionSize = (
     A.findFirst((partition) => partition.id === partitionId),
     O.map((partition) => A.length(partition.packages)),
     O.getOrElse(() => 0)
-  );
+  )
 
 const turboDryRunOutput = (task: string, packages: ReadonlyArray<string>): string =>
   encodeJson({
@@ -347,56 +350,56 @@ const turboDryRunOutput = (task: string, packages: ReadonlyArray<string>): strin
       command: `bun run ${task}`,
       package: packageName,
       task,
-      taskId: `${packageName}#${task}`,
-    })),
-  });
+      taskId: `${packageName}#${task}`
+    }))
+  })
 
 describe("CI lane descriptors", () => {
   it("enumerates every check.yml lane exactly once", () => {
-    const ids = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id);
-    expect(A.length(A.dedupe(ids))).toBe(A.length(ids));
-    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(18);
-  });
+    const ids = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id)
+    expect(A.length(A.dedupe(ids))).toBe(A.length(ids))
+    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(18)
+  })
 
   it("retires the standalone Effect diagnostics lane", () => {
-    expect(A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id)).not.toContain("effect-diagnostics");
-  });
+    expect(A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id)).not.toContain("effect-diagnostics")
+  })
 
   it("covers every runnable lane id", () => {
-    const descriptorIds = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id);
-    const missing = A.filter(CI_LANE_ID_VALUES, (laneId) => !A.contains(descriptorIds, laneId));
-    expect(missing).toEqual([]);
-  });
+    const descriptorIds = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id)
+    const missing = A.filter(CI_LANE_ID_VALUES, (laneId) => !A.contains(descriptorIds, laneId))
+    expect(missing).toEqual([])
+  })
 
   it.effect("matches captured workflow checks", () =>
     Effect.gen(function* () {
       const snapshot = yield* Effect.tryPromise({
         try: () => Bun.file(branchProtectionContextSnapshotUrl).text(),
-        catch: (cause) => CiLaneTestOperationError.make({ cause }),
-      }).pipe(Effect.flatMap(decodeBranchProtectionContextSnapshot));
+        catch: (cause) => CiLaneTestOperationError.make({ cause })
+      }).pipe(Effect.flatMap(decodeBranchProtectionContextSnapshot))
       const requiredContexts = pipe(
         CI_LANE_DESCRIPTORS,
         A.filter((descriptor) => descriptor.required),
         A.map((descriptor) => descriptor.contextName),
         A.dedupe,
         A.sort(Order.String)
-      );
+      )
       expect(requiredContexts).toEqual(
         pipe(
           withChecksBehindGate(snapshot.requiredStatusChecks, []),
           A.filter((context) => context !== GATE_CHECK),
           A.sort(Order.String)
         )
-      );
+      )
     })
-  );
+  )
 
   // hosted-setup-tax PERIH-02: Repo Sanity owns `lint:shadcn`, so the
   // non-required Shadcn Lint context and its lane are retired.
   it("retires the Shadcn Lint context and lane", () => {
-    expect(A.some(CI_LANE_DESCRIPTORS, (candidate) => candidate.contextName === "Shadcn Lint")).toBe(false);
-    expect(A.some(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "repo-sanity" && candidate.required)).toBe(true);
-  });
+    expect(A.some(CI_LANE_DESCRIPTORS, (candidate) => candidate.contextName === "Shadcn Lint")).toBe(false)
+    expect(A.some(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "repo-sanity" && candidate.required)).toBe(true)
+  })
 
   it("marks the CI-only residue as unreplayable", () => {
     const residue = pipe(
@@ -404,25 +407,25 @@ describe("CI lane descriptors", () => {
       A.filter((descriptor) => descriptor.replay === "none"),
       A.map((descriptor) => descriptor.id),
       A.sort(Order.String)
-    );
-    expect(residue).toEqual(["dependency-review"]);
-  });
-});
+    )
+    expect(residue).toEqual(["dependency-review"])
+  })
+})
 
 describe("CI lane partitions", () => {
   it("starts each unit bin's heaviest packages first and names only its own packages", () => {
-    const bins = A.filter(CI_LANE_PARTITIONS, (partition) => Str.startsWith("unit-")(partition.id));
+    const bins = A.filter(CI_LANE_PARTITIONS, (partition) => Str.startsWith("unit-")(partition.id))
     for (const bin of bins) {
-      const startFirst = bin.startFirst ?? [];
-      expect(A.isReadonlyArrayNonEmpty(startFirst)).toBe(true);
-      expect(A.every(startFirst, (name) => A.contains(bin.packages, name))).toBe(true);
-      const ordered = ciLaneStartOrder(bin.packages, startFirst, identity);
-      expect(A.take(ordered, A.length(startFirst))).toEqual(startFirst);
-      expect(A.sort(ordered, Order.String)).toEqual(A.sort(bin.packages, Order.String));
+      const startFirst = bin.startFirst ?? []
+      expect(A.isReadonlyArrayNonEmpty(startFirst)).toBe(true)
+      expect(A.every(startFirst, (name) => A.contains(bin.packages, name))).toBe(true)
+      const ordered = ciLaneStartOrder(bin.packages, startFirst, identity)
+      expect(A.take(ordered, A.length(startFirst))).toEqual(startFirst)
+      expect(A.sort(ordered, Order.String)).toEqual(A.sort(bin.packages, Order.String))
     }
-    expect(ciLaneStartOrder(["a", "b", "c", "d"], ["c", "x", "b"], identity)).toEqual(["c", "b", "a", "d"]);
-    expect(ciLaneStartOrder(["a", "b"], [], identity)).toEqual(["a", "b"]);
-  });
+    expect(ciLaneStartOrder(["a", "b", "c", "d"], ["c", "x", "b"], identity)).toEqual(["c", "b", "a", "d"])
+    expect(ciLaneStartOrder(["a", "b"], [], identity)).toEqual(["a", "b"])
+  })
 
   it("pins the repo-cli Vitest shard splits and keeps every other bin unsharded", () => {
     expect(A.map(CI_LANE_PARTITIONS, (partition) => ({ id: partition.id, shard: partition.shard }))).toEqual([
@@ -451,162 +454,162 @@ describe("CI lane partitions", () => {
       { id: "unit-f", shard: undefined },
       { id: "unit-g", shard: undefined },
       { id: "unit-h", shard: undefined },
-      { id: "int-rest", shard: undefined },
-    ]);
+      { id: "int-rest", shard: undefined }
+    ])
     for (const id of ["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6"] as const) {
-      expect(partitionPackages(id)).toEqual(["@beep/repo-cli"]);
+      expect(partitionPackages(id)).toEqual(["@beep/repo-cli"])
     }
-    expect(partitionPackages("law-practice")).toEqual(["@beep/law-practice-server"]);
-    expect(partitionPackages("int-rest")).toEqual([]);
-  });
+    expect(partitionPackages("law-practice")).toEqual(["@beep/law-practice-server"])
+    expect(partitionPackages("int-rest")).toEqual([])
+  })
 
   it("plans the catch-all through the root integration lane", () => {
-    const options = CiLaneRunOptions.make({ ...baseOptions, affected: true, summarize: true });
+    const options = CiLaneRunOptions.make({ ...baseOptions, affected: true, summarize: true })
     const rest = ciLanePartitionStepForTesting(
       CiLanePartitionStepRequest.make({
         repoRoot: REPO_ROOT,
         laneId: "test-integration",
         partition: "int-rest",
         packages: [],
-        options,
+        options
       })
-    );
-    expect(rest.command).toBe("bun");
-    expect([...rest.args]).toEqual(["run", "test", "--", "--integration", "--affected", "--summarize"]);
-    expect(rest.env).toEqual({ TURBO_SCM_BASE: options.base });
-  });
+    )
+    expect(rest.command).toBe("bun")
+    expect([...rest.args]).toEqual(["run", "test", "--", "--integration", "--affected", "--summarize"])
+    expect(rest.env).toEqual({ TURBO_SCM_BASE: options.base })
+  })
 
   it("rejects a shard whose index exceeds its total or whose total is below two", () => {
-    assertNone(decodeShard({ index: 3, total: 2 }));
-    assertNone(decodeShard({ index: 1, total: 1 }));
-    assertNone(decodeShard({ index: 0, total: 2 }));
-    assertSome(decodeShard({ index: 2, total: 2 }), CiLanePartitionShard.make({ index: 2, total: 2 }));
-  });
+    assertNone(decodeShard({ index: 3, total: 2 }))
+    assertNone(decodeShard({ index: 1, total: 1 }))
+    assertNone(decodeShard({ index: 0, total: 2 }))
+    assertSome(decodeShard({ index: 2, total: 2 }), CiLanePartitionShard.make({ index: 2, total: 2 }))
+  })
 
   it.effect("proves a complete two-shard set and fails closed on every shard-set violation", () =>
     Effect.gen(function* () {
-      const packageName = "@beep/repo-cli";
+      const packageName = "@beep/repo-cli"
       const shardBin = (id: "lint-a" | "lint-b" | "unit-a" | "unit-b", index: number, total: number) =>
         CiLanePartition.make({
           id,
           lane: "lint",
           packages: [packageName],
           weightSeconds: 1,
-          shard: CiLanePartitionShard.make({ index, total }),
-        });
+          shard: CiLanePartitionShard.make({ index, total })
+        })
       const prove = (table: ReadonlyArray<CiLanePartition>) =>
-        proveCiLanePartition("lint", "lint-a", [packageName], [packageName], [packageName], false, table);
+        proveCiLanePartition("lint", "lint-a", [packageName], [packageName], [packageName], false, table)
 
-      const valid = yield* prove([shardBin("lint-a", 1, 2), shardBin("lint-b", 2, 2)]);
-      expect(valid.packages).toEqual([packageName]);
-      expect(valid.shard).toEqual(CiLanePartitionShard.make({ index: 1, total: 2 }));
+      const valid = yield* prove([shardBin("lint-a", 1, 2), shardBin("lint-b", 2, 2)])
+      expect(valid.packages).toEqual([packageName])
+      expect(valid.shard).toEqual(CiLanePartitionShard.make({ index: 1, total: 2 }))
 
-      const missingIndex = yield* prove([shardBin("lint-a", 1, 3), shardBin("lint-b", 3, 3)]).pipe(Effect.flip);
-      expect(missingIndex.reason).toBe("shard-set-incomplete");
-      expect(missingIndex.message).toContain("expected exactly 1..3");
+      const missingIndex = yield* prove([shardBin("lint-a", 1, 3), shardBin("lint-b", 3, 3)]).pipe(Effect.flip)
+      expect(missingIndex.reason).toBe("shard-set-incomplete")
+      expect(missingIndex.message).toContain("expected exactly 1..3")
 
-      const mismatchedTotal = yield* prove([shardBin("lint-a", 1, 2), shardBin("lint-b", 2, 3)]).pipe(Effect.flip);
-      expect(mismatchedTotal.reason).toBe("shard-total-mismatch");
-      expect(mismatchedTotal.message).toContain("different totals (2, 3)");
+      const mismatchedTotal = yield* prove([shardBin("lint-a", 1, 2), shardBin("lint-b", 2, 3)]).pipe(Effect.flip)
+      expect(mismatchedTotal.reason).toBe("shard-total-mismatch")
+      expect(mismatchedTotal.message).toContain("different totals (2, 3)")
 
-      const duplicateIndex = yield* prove([shardBin("lint-a", 1, 2), shardBin("lint-b", 1, 2)]).pipe(Effect.flip);
-      expect(duplicateIndex.reason).toBe("shard-index-duplicate");
-      expect(duplicateIndex.message).toContain("shard index 1 more than once");
+      const duplicateIndex = yield* prove([shardBin("lint-a", 1, 2), shardBin("lint-b", 1, 2)]).pipe(Effect.flip)
+      expect(duplicateIndex.reason).toBe("shard-index-duplicate")
+      expect(duplicateIndex.message).toContain("shard index 1 more than once")
 
       const alsoUnsharded = yield* prove([
         shardBin("lint-a", 1, 2),
         shardBin("lint-b", 2, 2),
-        CiLanePartition.make({ id: "unit-a", lane: "lint", packages: [packageName], weightSeconds: 1 }),
-      ]).pipe(Effect.flip);
-      expect(alsoUnsharded.reason).toBe("sharded-package-unsharded");
-      expect(alsoUnsharded.message).toContain("unsharded in others (lint-a, lint-b, unit-a)");
+        CiLanePartition.make({ id: "unit-a", lane: "lint", packages: [packageName], weightSeconds: 1 })
+      ]).pipe(Effect.flip)
+      expect(alsoUnsharded.reason).toBe("sharded-package-unsharded")
+      expect(alsoUnsharded.message).toContain("unsharded in others (lint-a, lint-b, unit-a)")
 
       const oversized = yield* prove([
         CiLanePartition.make({ ...shardBin("lint-a", 1, 2), packages: [packageName, "@beep/types"] }),
-        shardBin("lint-b", 2, 2),
-      ]).pipe(Effect.flip);
-      expect(oversized.reason).toBe("sharded-bin-package-count");
-      expect(oversized.message).toContain("names 2 packages");
+        shardBin("lint-b", 2, 2)
+      ]).pipe(Effect.flip)
+      expect(oversized.reason).toBe("sharded-bin-package-count")
+      expect(oversized.message).toContain("names 2 packages")
     })
-  );
+  )
 
   it("forwards the Vitest shard as a Turbo pass-through only for sharded partitions", () => {
-    const options = CiLaneRunOptions.make({ ...baseOptions, partition: "repo-cli-1", summarize: true });
-    const repoCli1 = O.getOrThrow(A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "repo-cli-1"));
-    const sharded = ciLanePartitionArgsForTesting("test-unit", repoCli1.packages, options, repoCli1.shard);
-    const shardedShape = ["--only", "--concurrency=2", "--filter=@beep/repo-cli", "--summarize", "--", "--shard=1/14"];
+    const options = CiLaneRunOptions.make({ ...baseOptions, partition: "repo-cli-1", summarize: true })
+    const repoCli1 = O.getOrThrow(A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "repo-cli-1"))
+    const sharded = ciLanePartitionArgsForTesting("test-unit", repoCli1.packages, options, repoCli1.shard)
+    const shardedShape = ["--only", "--concurrency=2", "--filter=@beep/repo-cli", "--summarize", "--", "--shard=1/14"]
     expect([...sharded.execution]).toEqual([
       "turbo",
       "run",
       "@beep/repo-cli#test",
       ...expectedTurboCacheArgs(shardedShape),
-      ...shardedShape,
-    ]);
-    expect(A.takeRight(sharded.execution, 2)).toEqual(["--", "--shard=1/14"]);
-    expect(sharded.selection).not.toContain("--shard=1/14");
+      ...shardedShape
+    ])
+    expect(A.takeRight(sharded.execution, 2)).toEqual(["--", "--shard=1/14"])
+    expect(sharded.selection).not.toContain("--shard=1/14")
 
-    const unitA = O.getOrThrow(A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-a"));
+    const unitA = O.getOrThrow(A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-a"))
     const unsharded = ciLanePartitionArgsForTesting(
       "test-unit",
       A.take(unitA.packages, 1),
       CiLaneRunOptions.make({ ...baseOptions, partition: "unit-a" }),
       unitA.shard
-    );
-    expect(unsharded.execution).not.toContain("--");
-    expect(A.some(unsharded.execution, Str.startsWith("--shard="))).toBe(false);
-  });
+    )
+    expect(unsharded.execution).not.toContain("--")
+    expect(A.some(unsharded.execution, Str.startsWith("--shard="))).toBe(false)
+  })
 
   it.effect("rejects a partition that belongs to another lane", () =>
     Effect.gen(function* () {
-      const error = yield* proveCiLanePartition("lint", "unit-a", [], [], [], false).pipe(Effect.flip);
-      expect(error._tag).toBe("CiLanePartitionError");
-      expect(error.reason).toBe("invalid-assignment");
-      expect(error.message).toContain("CiLanePartitions.ts");
-      expect(error.message).toContain("Regenerate the deterministic LPT placement");
+      const error = yield* proveCiLanePartition("lint", "unit-a", [], [], [], false).pipe(Effect.flip)
+      expect(error._tag).toBe("CiLanePartitionError")
+      expect(error.reason).toBe("invalid-assignment")
+      expect(error.message).toContain("CiLanePartitions.ts")
+      expect(error.message).toContain("Regenerate the deterministic LPT placement")
     })
-  );
+  )
 
   it("places an unlisted package by name without moving any listed or earlier-placed package", () => {
-    const lintPartitions = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "lint");
-    const listed = A.flatMap(lintPartitions, (partition) => partition.packages);
-    const first = ciLaneDefaultPlacements(lintPartitions, [...listed, "@beep/new-one"]);
-    const second = ciLaneDefaultPlacements(lintPartitions, [...listed, "@beep/new-two", "@beep/new-one", "@beep/a"]);
+    const lintPartitions = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "lint")
+    const listed = A.flatMap(lintPartitions, (partition) => partition.packages)
+    const first = ciLaneDefaultPlacements(lintPartitions, [...listed, "@beep/new-one"])
+    const second = ciLaneDefaultPlacements(lintPartitions, [...listed, "@beep/new-two", "@beep/new-one", "@beep/a"])
 
-    expect(A.map(first, (placement) => placement.packageName)).toEqual(["@beep/new-one"]);
-    expect(A.map(second, (placement) => placement.packageName)).toEqual(["@beep/a", "@beep/new-one", "@beep/new-two"]);
-    expect(A.findFirst(second, (placement) => placement.packageName === "@beep/new-one")).toEqual(A.head(first));
+    expect(A.map(first, (placement) => placement.packageName)).toEqual(["@beep/new-one"])
+    expect(A.map(second, (placement) => placement.packageName)).toEqual(["@beep/a", "@beep/new-one", "@beep/new-two"])
+    expect(A.findFirst(second, (placement) => placement.packageName === "@beep/new-one")).toEqual(A.head(first))
     expect(A.every(second, (placement) => placement.partition === "lint-a" || placement.partition === "lint-b")).toBe(
       true
-    );
+    )
 
-    const effective = withCiLaneDefaultPlacements(lintPartitions, [...listed, "@beep/new-one"]);
+    const effective = withCiLaneDefaultPlacements(lintPartitions, [...listed, "@beep/new-one"])
     expect(
       A.zipWith(effective, lintPartitions, (after, before) => A.take(after.packages, A.length(before.packages)))
-    ).toEqual(A.map(lintPartitions, (partition) => partition.packages));
-    expect(A.length(A.flatMap(effective, (partition) => partition.packages))).toBe(A.length(listed) + 1);
-    expect(withCiLaneDefaultPlacements(lintPartitions, listed)).toBe(lintPartitions);
-  });
+    ).toEqual(A.map(lintPartitions, (partition) => partition.packages))
+    expect(A.length(A.flatMap(effective, (partition) => partition.packages))).toBe(A.length(listed) + 1)
+    expect(withCiLaneDefaultPlacements(lintPartitions, listed)).toBe(lintPartitions)
+  })
 
   it("logs default placements only when an executable package is absent from the table", () => {
-    const listed = lanePackages("lint");
-    expect(ciLaneDefaultPlacementLinesForTesting("lint", listed)).toEqual([]);
+    const listed = lanePackages("lint")
+    expect(ciLaneDefaultPlacementLinesForTesting("lint", listed)).toEqual([])
 
-    const lines = ciLaneDefaultPlacementLinesForTesting("lint", [...listed, "@beep/new-two", "@beep/new-one"]);
-    expect(A.length(lines)).toBe(1);
-    const line = firstOf(lines);
+    const lines = ciLaneDefaultPlacementLinesForTesting("lint", [...listed, "@beep/new-two", "@beep/new-one"])
+    expect(A.length(lines)).toBe(1)
+    const line = firstOf(lines)
     expect(line).toContain(
       "[ci] lint default placements (absent from packages/tooling/tool/cli/src/commands/Ci/CiLanePartitions.ts): "
-    );
-    expect(line).toMatch(/@beep\/new-one -> lint-[ab], @beep\/new-two -> lint-[ab]\.$/u);
-    expect(ciLaneDefaultPlacementLinesForTesting(lanePackages("test-unit"))("test-unit")).toEqual([]);
-  });
+    )
+    expect(line).toMatch(/@beep\/new-one -> lint-[ab], @beep\/new-two -> lint-[ab]\.$/u)
+    expect(ciLaneDefaultPlacementLinesForTesting(lanePackages("test-unit"))("test-unit")).toEqual([])
+  })
 
   it("never defaults a package into a sharded bin", () => {
-    const unitPartitions = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "test-unit");
-    const names = A.makeBy(64, (index) => `@beep/generated-${index}`);
+    const unitPartitions = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "test-unit")
+    const names = A.makeBy(64, (index) => `@beep/generated-${index}`)
     const partitions = A.dedupe(
       A.map(ciLaneDefaultPlacements(unitPartitions, names), (placement) => placement.partition)
-    );
+    )
 
     expect(A.sort(partitions, Order.String)).toEqual([
       "law-practice",
@@ -617,39 +620,39 @@ describe("CI lane partitions", () => {
       "unit-e",
       "unit-f",
       "unit-g",
-      "unit-h",
-    ]);
+      "unit-h"
+    ])
     expect(
       ciLaneDefaultPlacements(
         A.filter(unitPartitions, (partition) => partition.shard !== undefined),
         names
       )
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it.effect("proves a workspace package the table does not name in exactly one partition", () =>
     Effect.gen(function* () {
-      const lintPartitions = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "lint");
-      const taskPackages = [...A.flatMap(lintPartitions, (partition) => partition.packages), "@beep/fresh-package"];
+      const lintPartitions = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "lint")
+      const taskPackages = [...A.flatMap(lintPartitions, (partition) => partition.packages), "@beep/fresh-package"]
       const proofs = yield* Effect.forEach(
         ["lint-a", "lint-b"] as const,
         (partition) => proveCiLanePartition("lint", partition, taskPackages, taskPackages, taskPackages, false),
         { concurrency: 1 }
-      );
-      const holders = A.filter(proofs, (proof) => A.contains(proof.packages, "@beep/fresh-package"));
+      )
+      const holders = A.filter(proofs, (proof) => A.contains(proof.packages, "@beep/fresh-package"))
 
-      expect(A.length(holders)).toBe(1);
-      expect(A.length(A.flatMap(proofs, (proof) => proof.packages))).toBe(A.length(taskPackages));
+      expect(A.length(holders)).toBe(1)
+      expect(A.length(A.flatMap(proofs, (proof) => proof.packages))).toBe(A.length(taskPackages))
     })
-  );
+  )
 
   it.effect("fails closed for an unplaceable package and a duplicate assignment", () =>
     Effect.gen(function* () {
-      const lintPartitions = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "lint");
-      const allLintPackages = A.flatMap(lintPartitions, (partition) => partition.packages);
-      const lintA = O.getOrThrow(A.findFirst(lintPartitions, (partition) => partition.id === "lint-a"));
-      const lintB = O.getOrThrow(A.findFirst(lintPartitions, (partition) => partition.id === "lint-b"));
-      const firstLintA = O.getOrThrow(A.head(lintA.packages));
+      const lintPartitions = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "lint")
+      const allLintPackages = A.flatMap(lintPartitions, (partition) => partition.packages)
+      const lintA = O.getOrThrow(A.findFirst(lintPartitions, (partition) => partition.id === "lint-a"))
+      const lintB = O.getOrThrow(A.findFirst(lintPartitions, (partition) => partition.id === "lint-b"))
+      const firstLintA = O.getOrThrow(A.head(lintA.packages))
       // A lane whose every bin is sharded has no default bin, so an unlisted
       // package stays unplaced and the coverage proof still fails closed.
       const missingTable = [
@@ -658,21 +661,21 @@ describe("CI lane partitions", () => {
           lane: "lint",
           packages: ["@beep/repo-cli"],
           weightSeconds: 1,
-          shard: CiLanePartitionShard.make({ index: 1, total: 2 }),
+          shard: CiLanePartitionShard.make({ index: 1, total: 2 })
         }),
         CiLanePartition.make({
           id: "lint-b",
           lane: "lint",
           packages: ["@beep/repo-cli"],
           weightSeconds: 1,
-          shard: CiLanePartitionShard.make({ index: 2, total: 2 }),
-        }),
-      ];
+          shard: CiLanePartitionShard.make({ index: 2, total: 2 })
+        })
+      ]
       const duplicateTable = A.map(CI_LANE_PARTITIONS, (partition) =>
         partition.id === "lint-b"
           ? CiLanePartition.make({ ...partition, packages: A.prepend(partition.packages, firstLintA) })
           : partition
-      );
+      )
 
       const missing = yield* proveCiLanePartition(
         "lint",
@@ -682,9 +685,9 @@ describe("CI lane partitions", () => {
         ["@beep/repo-cli", "@beep/unplaced"],
         false,
         missingTable
-      ).pipe(Effect.flip);
-      expect(missing.reason).toBe("missing-package");
-      expect(missing.message).toContain("@beep/unplaced");
+      ).pipe(Effect.flip)
+      expect(missing.reason).toBe("missing-package")
+      expect(missing.message).toContain("@beep/unplaced")
 
       const duplicate = yield* proveCiLanePartition(
         "lint",
@@ -694,38 +697,38 @@ describe("CI lane partitions", () => {
         allLintPackages,
         false,
         duplicateTable
-      ).pipe(Effect.flip);
-      expect(duplicate.reason).toBe("duplicate-package");
-      expect(duplicate.message).toContain(firstLintA);
-      expect(lintB.packages).not.toContain(firstLintA);
+      ).pipe(Effect.flip)
+      expect(duplicate.reason).toBe("duplicate-package")
+      expect(duplicate.message).toContain(firstLintA)
+      expect(lintB.packages).not.toContain(firstLintA)
     })
-  );
+  )
 
   it.effect("fails closed for absent, stale, and unknown-selected partition entries", () =>
     Effect.gen(function* () {
-      const packageName = "@beep/repo-cli";
+      const packageName = "@beep/repo-cli"
       const table = [
         CiLanePartition.make({
           id: "lint-a",
           lane: "lint",
           packages: [packageName],
-          weightSeconds: 1,
-        }),
-      ];
+          weightSeconds: 1
+        })
+      ]
 
-      const absent = yield* proveCiLanePartition("lint", "lint-a", [], [], [], false, []).pipe(Effect.flip);
-      expect(absent.reason).toBe("invalid-assignment");
-      expect(absent.message).toContain("absent from the committed table");
+      const absent = yield* proveCiLanePartition("lint", "lint-a", [], [], [], false, []).pipe(Effect.flip)
+      expect(absent.reason).toBe("invalid-assignment")
+      expect(absent.message).toContain("absent from the committed table")
 
-      const staleWorkspace = yield* proveCiLanePartition("lint", "lint-a", [], [], [], false, table).pipe(Effect.flip);
-      expect(staleWorkspace.reason).toBe("stale-package");
-      expect(staleWorkspace.message).toContain("absent from the workspace");
+      const staleWorkspace = yield* proveCiLanePartition("lint", "lint-a", [], [], [], false, table).pipe(Effect.flip)
+      expect(staleWorkspace.reason).toBe("stale-package")
+      expect(staleWorkspace.message).toContain("absent from the workspace")
 
       const staleTask = yield* proveCiLanePartition("lint", "lint-a", [packageName], [], [], false, table).pipe(
         Effect.flip
-      );
-      expect(staleTask.reason).toBe("stale-package");
-      expect(staleTask.message).toContain("has no executable lint task");
+      )
+      expect(staleTask.reason).toBe("stale-package")
+      expect(staleTask.message).toContain("has no executable lint task")
 
       const unknownSelected = yield* proveCiLanePartition(
         "lint",
@@ -735,9 +738,9 @@ describe("CI lane partitions", () => {
         ["@beep/not-assigned"],
         false,
         table
-      ).pipe(Effect.flip);
-      expect(unknownSelected.reason).toBe("unknown-selected-task");
-      expect(unknownSelected.message).toContain("@beep/not-assigned");
+      ).pipe(Effect.flip)
+      expect(unknownSelected.reason).toBe("unknown-selected-task")
+      expect(unknownSelected.message).toContain("@beep/not-assigned")
 
       const duplicatePartitionTable = [
         ...table,
@@ -745,9 +748,9 @@ describe("CI lane partitions", () => {
           id: "lint-a",
           lane: "lint",
           packages: [],
-          weightSeconds: 1,
-        }),
-      ];
+          weightSeconds: 1
+        })
+      ]
       const duplicatePartition = yield* proveCiLanePartition(
         "lint",
         "lint-a",
@@ -756,11 +759,11 @@ describe("CI lane partitions", () => {
         [packageName],
         false,
         duplicatePartitionTable
-      ).pipe(Effect.flip);
-      expect(duplicatePartition.reason).toBe("duplicate-partition");
-      expect(duplicatePartition.message).toContain("Partition id lint-a appears more than once");
+      ).pipe(Effect.flip)
+      expect(duplicatePartition.reason).toBe("duplicate-partition")
+      expect(duplicatePartition.message).toContain("Partition id lint-a appears more than once")
     })
-  );
+  )
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("rejects every invalid partition option shape before repository discovery", () =>
@@ -768,55 +771,55 @@ describe("CI lane partitions", () => {
         const invalidLane = yield* runCiLane(
           "build",
           CiLaneRunOptions.make({ ...baseOptions, partition: "lint-a" })
-        ).pipe(Effect.flip);
-        expect(invalidLane._tag).toBe("CiLanePartitionError");
-        expect(invalidLane.message).toContain("Lane build does not support --partition");
+        ).pipe(Effect.flip)
+        expect(invalidLane._tag).toBe("CiLanePartitionError")
+        expect(invalidLane.message).toContain("Lane build does not support --partition")
 
         const combinedFilter = yield* runCiLane(
           "lint",
           CiLaneRunOptions.make({ ...baseOptions, filter: "@beep/repo-cli", partition: "lint-a" })
-        ).pipe(Effect.flip);
-        expect(combinedFilter._tag).toBe("CiLanePartitionError");
-        expect(combinedFilter.message).toContain("--filter cannot be combined with --partition");
+        ).pipe(Effect.flip)
+        expect(combinedFilter._tag).toBe("CiLanePartitionError")
+        expect(combinedFilter.message).toContain("--filter cannot be combined with --partition")
 
         const wrongLane = yield* runCiLane("lint", CiLaneRunOptions.make({ ...baseOptions, partition: "unit-a" })).pipe(
           Effect.flip
-        );
-        expect(wrongLane._tag).toBe("CiLanePartitionError");
-        expect(wrongLane.message).toContain("Partition unit-a does not belong to lane lint");
+        )
+        expect(wrongLane._tag).toBe("CiLanePartitionError")
+        expect(wrongLane.message).toContain("Partition unit-a does not belong to lane lint")
 
         const dryRunWithoutPartition = yield* runCiLane(
           "lint",
           CiLaneRunOptions.make({ ...baseOptions, dryRun: true })
-        ).pipe(Effect.flip);
-        expect(dryRunWithoutPartition._tag).toBe("CiLanePartitionError");
-        expect(dryRunWithoutPartition.message).toContain("--dry-run requires --partition");
+        ).pipe(Effect.flip)
+        expect(dryRunWithoutPartition._tag).toBe("CiLanePartitionError")
+        expect(dryRunWithoutPartition.message).toContain("--dry-run requires --partition")
 
         const forceWithoutPartition = yield* runCiLane(
           "lint",
           CiLaneRunOptions.make({ ...baseOptions, force: true })
-        ).pipe(Effect.flip);
-        expect(forceWithoutPartition._tag).toBe("CiLanePartitionError");
-        expect(forceWithoutPartition.message).toContain("--force requires --partition");
+        ).pipe(Effect.flip)
+        expect(forceWithoutPartition._tag).toBe("CiLanePartitionError")
+        expect(forceWithoutPartition.message).toContain("--force requires --partition")
       })
-    );
-  });
+    )
+  })
 
   it("keeps affected selection shaping out of the exact package execution", () => {
     const options = CiLaneRunOptions.make({
       ...prShapeOptions,
       partition: "lint-a",
-      force: true,
-    });
-    const args = ciLanePartitionArgsForTesting("lint", ["@beep/repo-cli", "@beep/types"], options);
+      force: true
+    })
+    const args = ciLanePartitionArgsForTesting("lint", ["@beep/repo-cli", "@beep/types"], options)
     const executionShape = [
       "--only",
       "--concurrency=2",
       "--filter=@beep/repo-cli",
       "--filter=@beep/types",
       "--force",
-      "--summarize",
-    ];
+      "--summarize"
+    ]
 
     expect([...args.selection]).toEqual([
       "turbo",
@@ -825,38 +828,38 @@ describe("CI lane partitions", () => {
       "--cache=local:r",
       "--affected",
       "--only",
-      "--dry-run=json",
-    ]);
+      "--dry-run=json"
+    ])
     expect([...args.execution]).toEqual([
       "turbo",
       "run",
       "@beep/repo-cli#lint",
       "@beep/types#lint",
       ...expectedTurboCacheArgs(executionShape),
-      ...executionShape,
-    ]);
-    expect(args.execution).not.toContain("--affected");
-    expect(args.execution).not.toContain("--base");
-  });
+      ...executionShape
+    ])
+    expect(args.execution).not.toContain("--affected")
+    expect(args.execution).not.toContain("--base")
+  })
 
   it.layer(LiveRepoLayer, { timeout: "10 seconds" })((it) => {
     it.effect("makes the live task inventory a complete disjoint union", () =>
       Effect.gen(function* () {
-        const repoRoot = yield* findRepoRoot();
-        const workspaces = yield* workspaceManifests(repoRoot);
-        const workspaceEntries = workspaces.pipe(HashMap.entries, A.fromIterable);
-        const workspacePackageNames = A.map(workspaceEntries, ([name]) => name);
+        const repoRoot = yield* findRepoRoot()
+        const workspaces = yield* workspaceManifests(repoRoot)
+        const workspaceEntries = workspaces.pipe(HashMap.entries, A.fromIterable)
+        const workspacePackageNames = A.map(workspaceEntries, ([name]) => name)
 
         for (const [laneId, task, partition] of [
           ["lint", "lint", "lint-a"],
-          ["test-unit", "test", "repo-cli-1"],
+          ["test-unit", "test", "repo-cli-1"]
         ] as const) {
           const taskPackageNames = pipe(
             workspaceEntries,
             A.filter(([, workspace]) => HashMap.has(workspace.manifest.scripts, task)),
             A.map(([name]) => name),
             A.sort(Order.String)
-          );
+          )
           const proof = yield* proveCiLanePartition(
             laneId,
             partition,
@@ -864,33 +867,33 @@ describe("CI lane partitions", () => {
             taskPackageNames,
             taskPackageNames,
             false
-          );
+          )
           // Default placements cover any workspace the curated table does not
           // name yet, so this union needs no edit when a package is created.
           const lanePartitions = withCiLaneDefaultPlacements(
             A.filter(CI_LANE_PARTITIONS, (entry) => entry.lane === laneId),
             taskPackageNames
-          );
+          )
           const unshardedAssignments = pipe(
             lanePartitions,
             A.filter((entry) => entry.shard === undefined),
             A.flatMap((entry) => entry.packages)
-          );
+          )
           const shardedAssignments = pipe(
             lanePartitions,
             A.filter((entry) => entry.shard !== undefined),
             A.flatMap((entry) => entry.packages),
             A.dedupe
-          );
-          const assignments = A.appendAll(unshardedAssignments, shardedAssignments);
+          )
+          const assignments = A.appendAll(unshardedAssignments, shardedAssignments)
 
-          expect(A.length(A.dedupe(assignments))).toBe(A.length(assignments));
-          expect(A.sort(assignments, Order.String)).toEqual(taskPackageNames);
-          expect(proof.selectedTaskCount).toBe(A.length(taskPackageNames));
+          expect(A.length(A.dedupe(assignments))).toBe(A.length(assignments))
+          expect(A.sort(assignments, Order.String)).toEqual(taskPackageNames)
+          expect(proof.selectedTaskCount).toBe(A.length(taskPackageNames))
         }
       })
-    );
-  });
+    )
+  })
 
   // `!cancelled()` (not `always()`): a superseded run must not start aggregators
   // that can only fail; a failed shard still fails its aggregator.
@@ -898,54 +901,54 @@ describe("CI lane partitions", () => {
     Effect.gen(function* () {
       const workflowText = yield* Effect.tryPromise({
         try: () => Bun.file(checkWorkflowUrl).text(),
-        catch: (cause) => CiLaneTestOperationError.make({ cause }),
-      });
-      const workflow = parseWorkflowYaml(workflowText);
-      expect(workflowText).not.toMatch(/ci lane (?:lint|test-unit)[^\n]*--force/u);
-      expect(yamlAt(workflow, ["jobs", "lint", "name"])).toBe("Lint");
+        catch: (cause) => CiLaneTestOperationError.make({ cause })
+      })
+      const workflow = parseWorkflowYaml(workflowText)
+      expect(workflowText).not.toMatch(/ci lane (?:lint|test-unit)[^\n]*--force/u)
+      expect(yamlAt(workflow, ["jobs", "lint", "name"])).toBe("Lint")
       // Skipped at job level only on a passed verdict: a documentation diff, or green shards (skip on
       // success); ci-docs-job-admission.test.ts runs every needs combination through both conditions.
       expect(yamlAt(workflow, ["jobs", "lint", "if"])).toBe(
         "${{ !cancelled() && !(needs.change-profile.result == 'success' && ((needs.change-profile.outputs.docs_only == 'true' && needs.lint-shard.result == 'skipped') || (needs.change-profile.outputs.docs_only == 'false' && needs.lint-shard.result == 'success'))) }}"
-      );
-      expect(yamlAt(workflow, ["jobs", "test-unit", "name"])).toBe("Test Unit");
+      )
+      expect(yamlAt(workflow, ["jobs", "test-unit", "name"])).toBe("Test Unit")
       expect(yamlAt(workflow, ["jobs", "test-unit", "if"])).toBe(
         "${{ !cancelled() && !(needs.change-profile.result == 'success' && needs.test-plan.result == 'success' && ((needs.change-profile.outputs.docs_only == 'true' && needs.test-plan.outputs.test_unit == '[]' && needs.test-unit-shard.result == 'skipped' && needs.test-unit-overflow.result == 'skipped') || (needs.change-profile.outputs.docs_only == 'false' && needs.test-plan.outputs.test_unit != '[]' && ((needs.test-plan.outputs.test_unit_hosted != '[]' && needs.test-unit-shard.result == 'success') || (needs.test-plan.outputs.test_unit_hosted == '[]' && needs.test-unit-shard.result == 'skipped')) && ((needs.test-plan.outputs.test_unit_overflow != '[]' && needs.test-unit-overflow.result == 'success') || (needs.test-plan.outputs.test_unit_overflow == '[]' && needs.test-unit-overflow.result == 'skipped'))))) }}"
-      );
-      expect(yamlAt(workflow, ["jobs", "lint-shard", "strategy", "fail-fast"])).toBe(false);
-      expect(yamlAt(workflow, ["jobs", "test-unit-shard", "strategy", "fail-fast"])).toBe(false);
-      expect(yamlAt(workflow, ["jobs", "test-integration-shard", "strategy", "fail-fast"])).toBe(false);
+      )
+      expect(yamlAt(workflow, ["jobs", "lint-shard", "strategy", "fail-fast"])).toBe(false)
+      expect(yamlAt(workflow, ["jobs", "test-unit-shard", "strategy", "fail-fast"])).toBe(false)
+      expect(yamlAt(workflow, ["jobs", "test-integration-shard", "strategy", "fail-fast"])).toBe(false)
 
       // The integration aggregate reports the exact context the heavy pool used to own.
-      expect(yamlAt(workflow, ["jobs", "test-integration", "name"])).toBe("Heavy / Test Integration");
+      expect(yamlAt(workflow, ["jobs", "test-integration", "name"])).toBe("Heavy / Test Integration")
       // Skipped only on a passed verdict (exact condition and every needs combination:
       // ci-docs-job-admission.test.ts).
       expect(yamlAt(workflow, ["jobs", "test-integration", "if"])).toMatch(
         /^\$\{\{ !cancelled\(\) && !\(needs\.change-profile\.result == 'success' && /u
-      );
+      )
       expect(yamlAt(workflow, ["jobs", "test-integration", "if"])).toContain(
         "needs.test-integration-shard.result == 'skipped'"
-      );
+      )
       expect(yamlAt(workflow, ["jobs", "test-integration", "if"])).toContain(
         "needs.test-integration-shard.result == 'success'"
-      );
+      )
       expect(yamlAt(workflow, ["jobs", "test-integration", "needs"])).toEqual([
         "change-profile",
         "test-plan",
-        "test-integration-shard",
-      ]);
-      const integrationGate = yamlAt(workflow, ["jobs", "test-integration", "steps", 0, "run"]);
-      assertTrue(isWorkflowScript(integrationGate));
-      expect(integrationGate).toContain('[[ "${{ needs.change-profile.result }}" == "success" ]]');
-      expect(integrationGate).toContain('[[ "${{ needs.test-plan.result }}" == "success" ]]');
+        "test-integration-shard"
+      ])
+      const integrationGate = yamlAt(workflow, ["jobs", "test-integration", "steps", 0, "run"])
+      assertTrue(isWorkflowScript(integrationGate))
+      expect(integrationGate).toContain('[[ "${{ needs.change-profile.result }}" == "success" ]]')
+      expect(integrationGate).toContain('[[ "${{ needs.test-plan.result }}" == "success" ]]')
       expect(integrationGate).toContain(
         'case "${{ needs.change-profile.outputs.docs_only }}:${planned}:${{ needs.test-integration-shard.result }}" in'
-      );
-      expect(integrationGate).toContain("true:*:skipped)");
-      expect(integrationGate).toContain("false:some:success)");
+      )
+      expect(integrationGate).toContain("true:*:skipped)")
+      expect(integrationGate).toContain("false:some:success)")
       // The catch-all partition is always planned, so an empty integration plan never passes as a skip.
-      expect(integrationGate).not.toContain("false:none:skipped)");
-      expect(integrationGate).toContain('*) echo "Unexpected classification, plan or partition result"; exit 1');
+      expect(integrationGate).not.toContain("false:none:skipped)")
+      expect(integrationGate).toContain('*) echo "Unexpected classification, plan or partition result"; exit 1')
 
       // Lint lists exactly its table's partitions, in table order.
       const lanePartitionIds = (laneId: PartitionedCiLane) =>
@@ -953,10 +956,10 @@ describe("CI lane partitions", () => {
           CI_LANE_PARTITIONS,
           A.filter((partition) => partition.lane === laneId),
           A.map((partition) => partition.id)
-        );
+        )
       expect(yamlAt(workflow, ["jobs", "lint-shard", "strategy", "matrix", "partition"])).toEqual(
         lanePartitionIds("lint")
-      );
+      )
 
       // The test lanes allocate what Test Plan publishes. Its full lists (what a push runs and the
       // bound every pull-request plan is checked against) are exactly the table's partitions, in
@@ -970,7 +973,7 @@ describe("CI lane partitions", () => {
           all: "ALL_TEST_UNIT_PARTITIONS",
           output: "test_unit",
           matrixOutput: "test_unit_hosted",
-          aggregate: "test-unit",
+          aggregate: "test-unit"
         },
         {
           job: "test-integration-shard",
@@ -978,121 +981,121 @@ describe("CI lane partitions", () => {
           all: "ALL_TEST_INTEGRATION_PARTITIONS",
           output: "test_integration",
           matrixOutput: "test_integration",
-          aggregate: "test-integration",
-        },
+          aggregate: "test-integration"
+        }
       ] as const) {
-        const fullPlan = yamlAt(workflow, ["jobs", "test-plan", "env", all]);
-        assertTrue(isWorkflowScript(fullPlan));
+        const fullPlan = yamlAt(workflow, ["jobs", "test-plan", "env", all])
+        assertTrue(isWorkflowScript(fullPlan))
         // The list is JSON, which the workflow YAML reader parses as a flow sequence.
-        expect(parseWorkflowYaml(fullPlan)).toEqual(lanePartitionIds(laneId));
+        expect(parseWorkflowYaml(fullPlan)).toEqual(lanePartitionIds(laneId))
         expect(yamlAt(workflow, ["jobs", job, "strategy"])).toStrictEqual({
           "fail-fast": false,
-          matrix: { partition: `\${{ fromJSON(needs.test-plan.outputs.${matrixOutput}) }}` },
-        });
-        expect(yamlAt(workflow, ["jobs", job, "needs"])).toEqual(["change-profile", "test-plan"]);
+          matrix: { partition: `\${{ fromJSON(needs.test-plan.outputs.${matrixOutput}) }}` }
+        })
+        expect(yamlAt(workflow, ["jobs", job, "needs"])).toEqual(["change-profile", "test-plan"])
         expect(yamlAt(workflow, ["jobs", job, "if"])).toBe(
           `needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.${matrixOutput} != '[]'`
-        );
-        expect(yamlAt(workflow, ["jobs", "test-plan", "outputs", output])).toBe(`\${{ steps.plan.outputs.${output} }}`);
+        )
+        expect(yamlAt(workflow, ["jobs", "test-plan", "outputs", output])).toBe(`\${{ steps.plan.outputs.${output} }}`)
         expect(workflowText).toContain(
           `ci lane ${laneId} --partition "$PARTITION" --planned-partitions "$PLANNED_PARTITIONS"`
-        );
+        )
         expect(yamlAt(workflow, ["jobs", aggregate, "steps", 0, "env", "PLANNED_PARTITIONS"])).toBe(
           `\${{ needs.test-plan.outputs.${output} }}`
-        );
+        )
       }
       // The plan waits for nothing, classifies the diff itself and plans with the partitions' own shape.
-      expect(yamlAt(workflow, ["jobs", "test-plan", "needs"])).toBeUndefined();
-      expect(yamlAt(workflow, ["jobs", "test-plan", "if"])).toBeUndefined();
-      expect(workflowText).toContain("bun run beep ci lane test-unit --plan-partitions --affected --event-base");
+      expect(yamlAt(workflow, ["jobs", "test-plan", "needs"])).toBeUndefined()
+      expect(yamlAt(workflow, ["jobs", "test-plan", "if"])).toBeUndefined()
+      expect(workflowText).toContain("bun run beep ci lane test-unit --plan-partitions --affected --event-base")
       expect(workflowText).toContain(
         'bun run beep ci lane test-integration --plan-partitions --affected --base "origin/${GITHUB_BASE_REF:-main}"'
-      );
+      )
 
-      const lintGate = yamlAt(workflow, ["jobs", "lint", "steps", 0, "run"]);
-      assertTrue(isWorkflowScript(lintGate));
-      expect(yamlAt(workflow, ["jobs", "lint", "needs"])).toEqual(["change-profile", "lint-shard"]);
-      expect(lintGate).toContain('[[ "${{ needs.change-profile.result }}" == "success" ]]');
+      const lintGate = yamlAt(workflow, ["jobs", "lint", "steps", 0, "run"])
+      assertTrue(isWorkflowScript(lintGate))
+      expect(yamlAt(workflow, ["jobs", "lint", "needs"])).toEqual(["change-profile", "lint-shard"])
+      expect(lintGate).toContain('[[ "${{ needs.change-profile.result }}" == "success" ]]')
       expect(lintGate).toContain(
         'case "${{ needs.change-profile.outputs.docs_only }}:${{ needs.lint-shard.result }}" in'
-      );
-      expect(lintGate).toContain("true:skipped)");
-      expect(lintGate).toContain("false:success)");
-      expect(lintGate).toContain('*) echo "Unexpected classification or shard result"; exit 1');
+      )
+      expect(lintGate).toContain("true:skipped)")
+      expect(lintGate).toContain("false:success)")
+      expect(lintGate).toContain('*) echo "Unexpected classification or shard result"; exit 1')
 
-      const unitGate = yamlAt(workflow, ["jobs", "test-unit", "steps", 0, "run"]);
-      assertTrue(isWorkflowScript(unitGate));
+      const unitGate = yamlAt(workflow, ["jobs", "test-unit", "steps", 0, "run"])
+      assertTrue(isWorkflowScript(unitGate))
       expect(yamlAt(workflow, ["jobs", "test-unit", "needs"])).toEqual([
         "change-profile",
         "test-plan",
         "test-unit-shard",
-        "test-unit-overflow",
-      ]);
-      expect(unitGate).toContain('[[ "${{ needs.change-profile.result }}" == "success" ]]');
-      expect(unitGate).toContain('[[ "${{ needs.test-plan.result }}" == "success" ]]');
-      expect(unitGate).toContain('shards="${{ needs.test-unit-shard.result }}"');
-      expect(unitGate).toContain('[[ "${{ needs.test-unit-overflow.result }}" == "skipped" ]] || shards=failure');
-      expect(unitGate).toContain('case "${{ needs.change-profile.outputs.docs_only }}:${planned}:${shards}" in');
-      expect(unitGate).toContain("true:*:skipped)");
-      expect(unitGate).toContain("false:none:skipped)");
-      expect(unitGate).toContain("false:some:success)");
-      expect(unitGate).toContain('*) echo "Unexpected classification, plan or shard result"; exit 1');
+        "test-unit-overflow"
+      ])
+      expect(unitGate).toContain('[[ "${{ needs.change-profile.result }}" == "success" ]]')
+      expect(unitGate).toContain('[[ "${{ needs.test-plan.result }}" == "success" ]]')
+      expect(unitGate).toContain('shards="${{ needs.test-unit-shard.result }}"')
+      expect(unitGate).toContain('[[ "${{ needs.test-unit-overflow.result }}" == "skipped" ]] || shards=failure')
+      expect(unitGate).toContain('case "${{ needs.change-profile.outputs.docs_only }}:${planned}:${shards}" in')
+      expect(unitGate).toContain("true:*:skipped)")
+      expect(unitGate).toContain("false:none:skipped)")
+      expect(unitGate).toContain("false:some:success)")
+      expect(unitGate).toContain('*) echo "Unexpected classification, plan or shard result"; exit 1')
 
-      expect(yamlAt(workflow, ["jobs", "property-laws", "name"])).toBe("Property Laws");
+      expect(yamlAt(workflow, ["jobs", "property-laws", "name"])).toBe("Property Laws")
       // Skipped only on a passed verdict (exact condition and every needs combination:
       // ci-docs-job-admission.test.ts).
       expect(yamlAt(workflow, ["jobs", "property-laws", "if"])).toMatch(
         /^\$\{\{ !cancelled\(\) && !\(needs\.change-profile\.result == 'success' && /u
-      );
+      )
       expect(yamlAt(workflow, ["jobs", "property-laws", "if"])).toContain(
         "needs.property-laws-shard.result == 'skipped'"
-      );
+      )
       expect(yamlAt(workflow, ["jobs", "property-laws", "if"])).toContain(
         "needs.property-laws-shard.result == 'success'"
-      );
-      expect(yamlAt(workflow, ["jobs", "property-laws", "needs"])).toEqual(["change-profile", "property-laws-shard"]);
-      expect(yamlAt(workflow, ["jobs", "property-laws-shard", "strategy", "fail-fast"])).toBe(false);
+      )
+      expect(yamlAt(workflow, ["jobs", "property-laws", "needs"])).toEqual(["change-profile", "property-laws-shard"])
+      expect(yamlAt(workflow, ["jobs", "property-laws-shard", "strategy", "fail-fast"])).toBe(false)
       expect(yamlAt(workflow, ["jobs", "property-laws-shard", "strategy", "matrix", "partition"])).toEqual([
         "repo-cli-1",
         "repo-cli-2",
         "foundation",
         "drivers-tooling",
-        "rest",
-      ]);
+        "rest"
+      ])
       // A test lane: created with the other test shards, never behind the heavy lanes.
-      expect(yamlAt(workflow, ["jobs", "property-laws-shard", "needs"])).toEqual(["change-profile", "test-plan"]);
-      expect(workflowText).toContain('repo-cli-1) shape_args+=(--filter "@beep/repo-cli" --shard 1/2) ;;');
-      expect(workflowText).toContain('repo-cli-2) shape_args+=(--filter "@beep/repo-cli" --shard 2/2) ;;');
+      expect(yamlAt(workflow, ["jobs", "property-laws-shard", "needs"])).toEqual(["change-profile", "test-plan"])
+      expect(workflowText).toContain('repo-cli-1) shape_args+=(--filter "@beep/repo-cli" --shard 1/2) ;;')
+      expect(workflowText).toContain('repo-cli-2) shape_args+=(--filter "@beep/repo-cli" --shard 2/2) ;;')
       expect(workflowText).toContain(
         'foundation) shape_args+=(--filter "./packages/foundation/**,!./packages/foundation/ui-system/**") ;;'
-      );
+      )
       expect(workflowText).toContain(
         'drivers-tooling) shape_args+=(--filter "./packages/foundation/ui-system/**,./packages/drivers/**,./packages/tooling/**,./apps/**,!@beep/repo-cli") ;;'
-      );
+      )
       expect(workflowText).toContain(
         'rest) shape_args+=(--filter "!./packages/foundation/**,!./packages/drivers/**,!./packages/tooling/**,!./apps/**") ;;'
-      );
-      const propertyGate = yamlAt(workflow, ["jobs", "property-laws", "steps", 0, "run"]);
-      assertTrue(isWorkflowScript(propertyGate));
-      expect(propertyGate).toContain('[[ "${{ needs.change-profile.result }}" == "success" ]]');
+      )
+      const propertyGate = yamlAt(workflow, ["jobs", "property-laws", "steps", 0, "run"])
+      assertTrue(isWorkflowScript(propertyGate))
+      expect(propertyGate).toContain('[[ "${{ needs.change-profile.result }}" == "success" ]]')
       expect(propertyGate).toContain(
         'case "${{ needs.change-profile.outputs.docs_only }}:${{ needs.property-laws-shard.result }}" in'
-      );
-      expect(propertyGate).toContain("true:skipped)");
-      expect(propertyGate).toContain("false:success)");
-      expect(propertyGate).toContain('*) echo "Unexpected classification or slice result"; exit 1');
+      )
+      expect(propertyGate).toContain("true:skipped)")
+      expect(propertyGate).toContain("false:success)")
+      expect(propertyGate).toContain('*) echo "Unexpected classification or slice result"; exit 1')
     })
-  );
+  )
 
   it.effect("names a test shard's coverage evidence after its partition, and times the shard in the lane step", () =>
     Effect.gen(function* () {
       const workflowText = yield* Effect.tryPromise({
         try: () => Bun.file(checkWorkflowUrl).text(),
-        catch: (cause) => CiLaneTestOperationError.make({ cause }),
-      });
-      const workflow = parseWorkflowYaml(workflowText);
-      const steps = yamlAt(workflow, ["jobs", "test-unit-shard", "steps"]);
-      assertTrue(isStepList(steps));
+        catch: (cause) => CiLaneTestOperationError.make({ cause })
+      })
+      const workflow = parseWorkflowYaml(workflowText)
+      const steps = yamlAt(workflow, ["jobs", "test-unit-shard", "steps"])
+      assertTrue(isStepList(steps))
       expect(
         A.map(
           A.filter(steps, (step) => yamlAt(step, ["name"]) === "Upload Unit coverage evidence"),
@@ -1104,9 +1107,9 @@ describe("CI lane partitions", () => {
           path: ".beep/ci-coverage/${{ matrix.partition }}/",
           "include-hidden-files": true,
           "retention-days": 7,
-          "if-no-files-found": "error",
-        },
-      ]);
+          "if-no-files-found": "error"
+        }
+      ])
 
       const timingScripts = A.filter(
         A.filter(
@@ -1114,114 +1117,114 @@ describe("CI lane partitions", () => {
           isWorkflowScript
         ),
         Str.includes("ci unit-timings")
-      );
-      expect(timingScripts).toHaveLength(1);
-      expect(timingScripts[0]).toContain('coverage_output=".beep/ci-coverage/$PARTITION"');
+      )
+      expect(timingScripts).toHaveLength(1)
+      expect(timingScripts[0]).toContain('coverage_output=".beep/ci-coverage/$PARTITION"')
       expect(timingScripts[0]).toMatch(
         /run_lane ci lane test-unit --partition "\$PARTITION" [^\n]*--coverage-output "\$coverage_output"[^\n]*\n\s*bun run beep ci unit-timings --partition "\$PARTITION" --coverage-output "\$coverage_output"/u
-      );
+      )
     })
-  );
-});
+  )
+})
 
 describe("partitioned CI lane execution", () => {
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("proves the lint partition and runs the repository formatter once", () =>
       Effect.gen(function* () {
-        const selectedPackages = yield* liveTaskPackages("lint");
-        const firstPackage = firstOf(partitionPackages("lint-a"));
-        const nonexistentPackage = firstPackage;
+        const selectedPackages = yield* liveTaskPackages("lint")
+        const firstPackage = firstOf(partitionPackages("lint-a"))
+        const nonexistentPackage = firstPackage
         const dryRunOutput = encodeJson({
           tasks: [
             ...A.map(selectedPackages, (packageName) => ({
               command: "bun run lint",
               package: packageName,
               task: "lint",
-              taskId: `${packageName}#lint`,
+              taskId: `${packageName}#lint`
             })),
             {
               command: "bun run lint",
               package: firstPackage,
               task: "lint",
-              taskId: `${firstPackage}#lint`,
+              taskId: `${firstPackage}#lint`
             },
             {
               command: "<NONEXISTENT>",
               package: nonexistentPackage,
               task: "lint",
-              taskId: `${nonexistentPackage}#lint`,
+              taskId: `${nonexistentPackage}#lint`
             },
             {
               command: "bun run test",
               package: firstPackage,
               task: "test",
-              taskId: `${firstPackage}#test`,
-            },
-          ],
-        });
+              taskId: `${firstPackage}#test`
+            }
+          ]
+        })
 
         yield* withPartitionShim({ dryRunOutput }, ({ commandLogPath }) =>
           Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
+            const fs = yield* FileSystem.FileSystem
             yield* runCiLane(
               "lint",
               CiLaneRunOptions.make({
                 ...baseOptions,
                 force: true,
                 partition: "lint-a",
-                summarize: true,
+                summarize: true
               })
-            );
+            )
 
-            const readFileString2 = yield* fs.readFileString(commandLogPath);
-            const commands = pipe(readFileString2, Str.split("\n"), A.filter(Str.isNonEmpty));
-            expect(commands).toHaveLength(2);
-            const selection = firstOf(commands);
-            const execution = lastOf(commands);
-            expect(selection).toContain("turbo run lint");
-            expect(selection).toContain("--only --dry-run=json");
-            expect(selection).not.toContain("--affected");
-            expect(execution).toBe("run format:check");
+            const readFileString2 = yield* fs.readFileString(commandLogPath)
+            const commands = pipe(readFileString2, Str.split("\n"), A.filter(Str.isNonEmpty))
+            expect(commands).toHaveLength(2)
+            const selection = firstOf(commands)
+            const execution = lastOf(commands)
+            expect(selection).toContain("turbo run lint")
+            expect(selection).toContain("--only --dry-run=json")
+            expect(selection).not.toContain("--affected")
+            expect(execution).toBe("run format:check")
 
-            const logLines3 = yield* TestConsole.logLines;
-            const output = A.join(A.filter(logLines3, P.isString), "\n");
-            const taskCount = A.length(selectedPackages);
+            const logLines3 = yield* TestConsole.logLines
+            const output = A.join(A.filter(logLines3, P.isString), "\n")
+            const taskCount = A.length(selectedPackages)
             expect(output).toContain(
               `lint partition union proved: ${taskCount} executable tasks, ${taskCount} selected, ${effectivePartitionSize("lint", "lint-a", selectedPackages)} in lint-a`
-            );
+            )
           })
-        );
+        )
       })
-    );
-  });
+    )
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("runs one repository check across both lint shards even when no package changed", () =>
       Effect.gen(function* () {
         yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("lint", []) }, ({ commandLogPath }) =>
           Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
+            const fs = yield* FileSystem.FileSystem
             for (const partition of ["lint-a", "lint-b"] as const) {
-              yield* runCiLane("lint", CiLaneRunOptions.make({ ...baseOptions, affected: true, partition }));
+              yield* runCiLane("lint", CiLaneRunOptions.make({ ...baseOptions, affected: true, partition }))
             }
-            const commands = Str.split(yield* fs.readFileString(commandLogPath), "\n");
-            expect(A.filter(commands, Str.includes("format:check"))).toEqual(["run format:check"]);
+            const commands = Str.split(yield* fs.readFileString(commandLogPath), "\n")
+            expect(A.filter(commands, Str.includes("format:check"))).toEqual(["run format:check"])
           })
-        );
+        )
       })
-    );
+    )
 
     it.effect("rejects partial unscoped selections but allows affected selections", () =>
       Effect.gen(function* () {
-        const selectedPackage = firstOf(partitionPackages("lint-a"));
-        const dryRunOutput = turboDryRunOutput("lint", [selectedPackage]);
+        const selectedPackage = firstOf(partitionPackages("lint-a"))
+        const dryRunOutput = turboDryRunOutput("lint", [selectedPackage])
         const incomplete = yield* withPartitionShim({ dryRunOutput }, () =>
           runCiLane("lint", CiLaneRunOptions.make({ ...baseOptions, partition: "lint-a" })).pipe(Effect.flip)
-        );
-        expect(incomplete._tag).toBe("CiLanePartitionError");
+        )
+        expect(incomplete._tag).toBe("CiLanePartitionError")
         if (incomplete._tag === "CiLanePartitionError") {
-          expect(incomplete.reason).toBe("incomplete-selection");
-          expect(incomplete.message).toContain("Turbo's unscoped lint dry run omitted executable packages");
+          expect(incomplete.reason).toBe("incomplete-selection")
+          expect(incomplete.message).toContain("Turbo's unscoped lint dry run omitted executable packages")
         }
 
         yield* withPartitionShim({ dryRunOutput }, () =>
@@ -1229,71 +1232,71 @@ describe("partitioned CI lane execution", () => {
             "lint",
             CiLaneRunOptions.make({ ...baseOptions, affected: true, dryRun: true, partition: "lint-a" })
           )
-        );
+        )
       })
-    );
-  });
+    )
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("skips execution when an affected unit selection misses the requested partition", () =>
       Effect.gen(function* () {
-        const selectedPackage = firstOf(partitionPackages("unit-a"));
+        const selectedPackage = firstOf(partitionPackages("unit-a"))
         yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("test", [selectedPackage]) }, ({ commandLogPath }) =>
           Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
+            const fs = yield* FileSystem.FileSystem
             yield* runCiLane(
               "test-unit",
               CiLaneRunOptions.make({
                 ...baseOptions,
                 affected: true,
-                partition: "repo-cli-1",
+                partition: "repo-cli-1"
               })
-            );
+            )
 
-            const readFileString4 = yield* fs.readFileString(commandLogPath);
-            const commands = pipe(readFileString4, Str.split("\n"), A.filter(Str.isNonEmpty));
-            expect(commands).toHaveLength(1);
-            expect(firstOf(commands)).toContain("turbo run test");
-            expect(firstOf(commands)).toContain("--affected --only --dry-run=json");
+            const readFileString4 = yield* fs.readFileString(commandLogPath)
+            const commands = pipe(readFileString4, Str.split("\n"), A.filter(Str.isNonEmpty))
+            expect(commands).toHaveLength(1)
+            expect(firstOf(commands)).toContain("turbo run test")
+            expect(firstOf(commands)).toContain("--affected --only --dry-run=json")
 
-            const logLines5 = yield* TestConsole.logLines;
-            const output = A.join(A.filter(logLines5, P.isString), "\n");
-            const expectation = expect(output);
-            const liveTaskPackages1 = yield* liveTaskPackages("test");
+            const logLines5 = yield* TestConsole.logLines
+            const output = A.join(A.filter(logLines5, P.isString), "\n")
+            const expectation = expect(output)
+            const liveTaskPackages1 = yield* liveTaskPackages("test")
             expectation.toContain(
               `test-unit partition union proved: ${A.length(liveTaskPackages1)} executable tasks, 1 selected, 0 in repo-cli-1`
-            );
-            expect(output).toContain("test-unit repo-cli-1: partition has no selected tasks (skipped)");
+            )
+            expect(output).toContain("test-unit repo-cli-1: partition has no selected tasks (skipped)")
           })
-        );
+        )
       })
-    );
-  });
+    )
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("completes a successful partition dry run without execution", () =>
       Effect.flatMap(liveTaskPackages("test"), (testPackages) =>
         withPartitionShim({ dryRunOutput: turboDryRunOutput("test", testPackages) }, ({ commandLogPath }) =>
           Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
+            const fs = yield* FileSystem.FileSystem
             yield* runCiLane(
               "test-unit",
               CiLaneRunOptions.make({ ...baseOptions, dryRun: true, partition: "repo-cli-1" })
-            );
+            )
 
-            const readFileString6 = yield* fs.readFileString(commandLogPath);
-            const commands = pipe(readFileString6, Str.split("\n"), A.filter(Str.isNonEmpty));
-            expect(commands).toHaveLength(1);
-            const logLines7 = yield* TestConsole.logLines;
-            const output = A.join(A.filter(logLines7, P.isString), "\n");
-            expect(output).toContain("test-unit repo-cli-1: planned execution: bunx turbo run @beep/repo-cli#test");
-            expect(output).toContain("--filter=@beep/repo-cli -- --shard=1/14");
-            expect(output).toContain("test-unit repo-cli-1: dry-run proof complete; no tasks executed");
+            const readFileString6 = yield* fs.readFileString(commandLogPath)
+            const commands = pipe(readFileString6, Str.split("\n"), A.filter(Str.isNonEmpty))
+            expect(commands).toHaveLength(1)
+            const logLines7 = yield* TestConsole.logLines
+            const output = A.join(A.filter(logLines7, P.isString), "\n")
+            expect(output).toContain("test-unit repo-cli-1: planned execution: bunx turbo run @beep/repo-cli#test")
+            expect(output).toContain("--filter=@beep/repo-cli -- --shard=1/14")
+            expect(output).toContain("test-unit repo-cli-1: dry-run proof complete; no tasks executed")
           })
         )
       )
-    );
-  });
+    )
+  })
 
   it("plans exactly the partitions that carry a selected task", () => {
     const idsOf = (laneId: PartitionedCiLane, shardedOnly: boolean) =>
@@ -1301,40 +1304,40 @@ describe("partitioned CI lane execution", () => {
         CI_LANE_PARTITIONS,
         A.filter((partition) => partition.lane === laneId && (!shardedOnly || partition.shard !== undefined)),
         A.map((partition) => partition.id)
-      );
-    const unitPackage = firstOf(partitionPackages("unit-a"));
-    const unitPackages = lanePackages("test-unit");
+      )
+    const unitPackage = firstOf(partitionPackages("unit-a"))
+    const unitPackages = lanePackages("test-unit")
 
-    expect(plannedCiLanePartitions("test-unit", unitPackages, [])).toEqual([]);
-    expect(plannedCiLanePartitions("test-unit", unitPackages, [unitPackage])).toEqual(["unit-a"]);
+    expect(plannedCiLanePartitions("test-unit", unitPackages, [])).toEqual([])
+    expect(plannedCiLanePartitions("test-unit", unitPackages, [unitPackage])).toEqual(["unit-a"])
     // A sharded package needs every one of its slices.
     expect(plannedCiLanePartitions("test-unit", unitPackages, ["@beep/repo-cli"])).toEqual(
       A.filter(idsOf("test-unit", true), Str.startsWith("repo-cli-"))
-    );
-    expect(plannedCiLanePartitions("test-unit", unitPackages, unitPackages)).toEqual(idsOf("test-unit", false));
-    expect(pipe("test-unit", plannedCiLanePartitions(unitPackages, [unitPackage]))).toEqual(["unit-a"]);
+    )
+    expect(plannedCiLanePartitions("test-unit", unitPackages, unitPackages)).toEqual(idsOf("test-unit", false))
+    expect(pipe("test-unit", plannedCiLanePartitions(unitPackages, [unitPackage]))).toEqual(["unit-a"])
 
     // The integration catch-all runs Turbo's own affected scope, so it is planned even for an empty selection.
-    expect(plannedCiLanePartitions("test-integration", ["@beep/pglite"], [])).toEqual(["int-rest"]);
+    expect(plannedCiLanePartitions("test-integration", ["@beep/pglite"], [])).toEqual(["int-rest"])
     expect(plannedCiLanePartitions("test-integration", ["@beep/pglite"], ["@beep/pglite"])).toEqual(
       idsOf("test-integration", false)
-    );
+    )
 
     // A package the table does not name is planned into its default bin, the bin its partition proves.
-    const unlisted = "@beep/unlisted-plan-fixture";
+    const unlisted = "@beep/unlisted-plan-fixture"
     const defaultBin = firstOf(
       ciLaneDefaultPlacements(
         A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "test-unit"),
         [unlisted]
       )
-    ).partition;
-    expect(plannedCiLanePartitions("test-unit", A.append(unitPackages, unlisted), [unlisted])).toEqual([defaultBin]);
-  });
+    ).partition
+    expect(plannedCiLanePartitions("test-unit", A.append(unitPackages, unlisted), [unlisted])).toEqual([defaultBin])
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("plans a lane from one selection dry run and executes nothing", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
+        const fs = yield* FileSystem.FileSystem
         const { commands, planned } = yield* withPartitionShim(
           { dryRunOutput: turboDryRunOutput("test:integration:parallel", ["@beep/pglite"]) },
           ({ commandLogPath }) =>
@@ -1342,73 +1345,73 @@ describe("partitioned CI lane execution", () => {
               const planned = yield* planCiLanePartitions(
                 "test-integration",
                 CiLaneRunOptions.make({ ...baseOptions, affected: true })
-              );
-              const commandLog = yield* fs.readFileString(commandLogPath);
-              return { commands: pipe(commandLog, Str.split("\n"), A.filter(Str.isNonEmpty)), planned };
+              )
+              const commandLog = yield* fs.readFileString(commandLogPath)
+              return { commands: pipe(commandLog, Str.split("\n"), A.filter(Str.isNonEmpty)), planned }
             })
-        );
+        )
         expect(planned).toEqual(
           pipe(
             CI_LANE_PARTITIONS,
             A.filter((partition) => partition.lane === "test-integration"),
             A.map((partition) => partition.id)
           )
-        );
-        expect(commands).toHaveLength(1);
-        expect(firstOf(commands)).toContain("turbo run test:integration:parallel");
-        expect(firstOf(commands)).toContain("--affected --only --dry-run=json");
-        const planLogLines = yield* TestConsole.logLines;
-        const output = A.join(A.filter(planLogLines, P.isString), "\n");
-        expect(output).toContain(`test-integration plan: ${A.length(planned)} partition(s) for 1 selected task(s)`);
+        )
+        expect(commands).toHaveLength(1)
+        expect(firstOf(commands)).toContain("turbo run test:integration:parallel")
+        expect(firstOf(commands)).toContain("--affected --only --dry-run=json")
+        const planLogLines = yield* TestConsole.logLines
+        const output = A.join(A.filter(planLogLines, P.isString), "\n")
+        expect(output).toContain(`test-integration plan: ${A.length(planned)} partition(s) for 1 selected task(s)`)
       })
-    );
+    )
 
     it.effect("refuses to plan an unpartitioned lane or a single partition", () =>
       Effect.gen(function* () {
-        const unpartitioned = yield* planCiLanePartitions("property", baseOptions).pipe(Effect.flip);
-        expect(unpartitioned._tag).toBe("CiLanePartitionError");
-        expect(unpartitioned.message).toContain("Lane property has no partitions to plan");
+        const unpartitioned = yield* planCiLanePartitions("property", baseOptions).pipe(Effect.flip)
+        expect(unpartitioned._tag).toBe("CiLanePartitionError")
+        expect(unpartitioned.message).toContain("Lane property has no partitions to plan")
 
         const single = yield* planCiLanePartitions(
           "lint",
           CiLaneRunOptions.make({ ...baseOptions, partition: "lint-a" })
-        ).pipe(Effect.flip);
-        expect(single._tag).toBe("CiLanePartitionError");
-        expect(single.message).toContain("cannot be combined with --partition or --filter");
+        ).pipe(Effect.flip)
+        expect(single._tag).toBe("CiLanePartitionError")
+        expect(single.message).toContain("cannot be combined with --partition or --filter")
       })
-    );
-  });
+    )
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("fails a partition whose plan omits a partition with selected tasks", () =>
       Effect.gen(function* () {
-        const selectedPackage = firstOf(partitionPackages("unit-b"));
-        const dryRunOutput = turboDryRunOutput("test", [selectedPackage]);
+        const selectedPackage = firstOf(partitionPackages("unit-b"))
+        const dryRunOutput = turboDryRunOutput("test", [selectedPackage])
 
         // unit-a was allocated and has nothing to run; unit-b has the selected task and no job.
         const omitted = yield* withPartitionShim({ dryRunOutput }, ({ commandLogPath }) =>
           Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
+            const fs = yield* FileSystem.FileSystem
             const error = yield* runCiLane(
               "test-unit",
               CiLaneRunOptions.make({
                 ...baseOptions,
                 affected: true,
                 partition: "unit-a",
-                plannedPartitions: ["unit-a"],
+                plannedPartitions: ["unit-a"]
               })
-            ).pipe(Effect.flip);
-            const commandLog = yield* fs.readFileString(commandLogPath);
-            const commands = pipe(commandLog, Str.split("\n"), A.filter(Str.isNonEmpty));
-            expect(commands).toHaveLength(1);
-            return error;
+            ).pipe(Effect.flip)
+            const commandLog = yield* fs.readFileString(commandLogPath)
+            const commands = pipe(commandLog, Str.split("\n"), A.filter(Str.isNonEmpty))
+            expect(commands).toHaveLength(1)
+            return error
           })
-        );
-        expect(omitted._tag).toBe("CiLanePartitionError");
+        )
+        expect(omitted._tag).toBe("CiLanePartitionError")
         if (omitted._tag === "CiLanePartitionError") {
-          expect(omitted.reason).toBe("unplanned-partition");
-          expect(omitted.partition).toBe("unit-a");
-          expect(omitted.message).toContain("plan omits partition(s) with selected tasks: unit-b.");
+          expect(omitted.reason).toBe("unplanned-partition")
+          expect(omitted.partition).toBe("unit-a")
+          expect(omitted.message).toContain("plan omits partition(s) with selected tasks: unit-b.")
         }
 
         yield* withPartitionShim({ dryRunOutput }, () =>
@@ -1418,117 +1421,117 @@ describe("partitioned CI lane execution", () => {
               ...baseOptions,
               affected: true,
               partition: "unit-a",
-              plannedPartitions: ["unit-a", "unit-b"],
+              plannedPartitions: ["unit-a", "unit-b"]
             })
           )
-        );
-        const planLogLines = yield* TestConsole.logLines;
-        const output = A.join(A.filter(planLogLines, P.isString), "\n");
-        expect(output).toContain("test-unit plan proved: every partition with selected tasks was allocated.");
-        expect(output).toContain("test-unit unit-a: partition has no selected tasks (skipped)");
+        )
+        const planLogLines = yield* TestConsole.logLines
+        const output = A.join(A.filter(planLogLines, P.isString), "\n")
+        expect(output).toContain("test-unit plan proved: every partition with selected tasks was allocated.")
+        expect(output).toContain("test-unit unit-a: partition has no selected tasks (skipped)")
       })
-    );
-  });
+    )
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("surfaces Turbo dry-run exits and malformed dry-run JSON as typed failures", () =>
       Effect.gen(function* () {
         const nonZero = yield* withPartitionShim({ dryRunExitCode: 9, dryRunOutput: "{}" }, () =>
           runCiLane("lint", CiLaneRunOptions.make({ ...baseOptions, partition: "lint-a" })).pipe(Effect.flip)
-        );
-        expect(nonZero._tag).toBe("CiLanePartitionError");
+        )
+        expect(nonZero._tag).toBe("CiLanePartitionError")
         if (nonZero._tag === "CiLanePartitionError") {
-          expect(nonZero.reason).toBe("turbo-dry-run");
-          expect(nonZero.message).toContain("selection dry run exited with code 9");
+          expect(nonZero.reason).toBe("turbo-dry-run")
+          expect(nonZero.message).toContain("selection dry run exited with code 9")
         }
 
         const malformed = yield* withPartitionShim({ dryRunOutput: "not-json" }, () =>
           runCiLane("lint", CiLaneRunOptions.make({ ...baseOptions, partition: "lint-a" })).pipe(Effect.flip)
-        );
-        expect(malformed._tag).toBe("CiLanePartitionError");
+        )
+        expect(malformed._tag).toBe("CiLanePartitionError")
         if (malformed._tag === "CiLanePartitionError") {
-          expect(malformed.reason).toBe("turbo-dry-run");
-          expect(malformed.message).toContain("Turbo emitted invalid JSON");
-          expect(malformed.cause).toBeDefined();
+          expect(malformed.reason).toBe("turbo-dry-run")
+          expect(malformed.message).toContain("Turbo emitted invalid JSON")
+          expect(malformed.cause).toBeDefined()
         }
       })
-    );
-  });
+    )
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("surfaces a non-zero partition execution as a quality task failure", () =>
       Effect.gen(function* () {
-        const selectedPackage = firstOf(partitionPackages("repo-cli-2"));
+        const selectedPackage = firstOf(partitionPackages("repo-cli-2"))
         const error = yield* withPartitionShim(
           {
             dryRunOutput: turboDryRunOutput("test", [selectedPackage]),
-            executionExitCode: 7,
+            executionExitCode: 7
           },
           () =>
             runCiLane(
               "test-unit",
               CiLaneRunOptions.make({ ...baseOptions, affected: true, partition: "repo-cli-2" })
             ).pipe(Effect.flip)
-        );
+        )
 
-        expect(error._tag).toBe("QualityTaskGroupFailed");
+        expect(error._tag).toBe("QualityTaskGroupFailed")
         if (error._tag === "QualityTaskGroupFailed") {
-          expect(error.exitCode).toBe(7);
-          expect(error.label).toBe("ci:test-unit:repo-cli-2");
+          expect(error.exitCode).toBe(7)
+          expect(error.label).toBe("ci:test-unit:repo-cli-2")
         }
       })
-    );
-  });
+    )
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("maps an unreadable workspace inventory to the typed partition error", () =>
       Effect.gen(function* () {
-        const selectedPackage = firstOf(partitionPackages("repo-cli-2"));
+        const selectedPackage = firstOf(partitionPackages("repo-cli-2"))
         const error = yield* withPartitionShim(
           { dryRunOutput: turboDryRunOutput("test", [selectedPackage]) },
           ({ tempDir }) =>
             Effect.gen(function* () {
-              const fs = yield* FileSystem.FileSystem;
-              const path = yield* Path.Path;
-              yield* fs.makeDirectory(path.join(tempDir, ".git"), { recursive: true });
+              const fs = yield* FileSystem.FileSystem
+              const path = yield* Path.Path
+              yield* fs.makeDirectory(path.join(tempDir, ".git"), { recursive: true })
               return yield* withWorkingDirectory(
                 tempDir,
                 runCiLane("test-unit", CiLaneRunOptions.make({ ...baseOptions, partition: "repo-cli-2" })).pipe(
                   Effect.flip
                 )
-              );
+              )
             })
-        );
+        )
 
-        expect(error._tag).toBe("CiLanePartitionError");
+        expect(error._tag).toBe("CiLanePartitionError")
         if (error._tag === "CiLanePartitionError") {
-          expect(error.reason).toBe("workspace-read");
-          expect(error.message).toContain("Failed to resolve the current workspace package inventory");
+          expect(error.reason).toBe("workspace-read")
+          expect(error.message).toContain("Failed to resolve the current workspace package inventory")
         }
       })
-    );
-  });
-});
+    )
+  })
+})
 
 describe("ciLaneStepsForTesting", () => {
   it("sends each security scan lane to the github-checks runner of the same name", () => {
     for (const laneId of ["sast", "secrets", "security"] as const) {
-      const steps = ciLaneStepsForTesting(REPO_ROOT, laneId, baseOptions);
+      const steps = ciLaneStepsForTesting(REPO_ROOT, laneId, baseOptions)
       expect(A.map(steps, (step) => [step.label, step.cwd, step.command, ...step.args])).toEqual([
-        [`ci:${laneId}`, REPO_ROOT, "bun", "run", "beep", "quality", "github-checks", laneId],
-      ]);
+        [`ci:${laneId}`, REPO_ROOT, "bun", "run", "beep", "quality", "github-checks", laneId]
+      ])
     }
-  });
+  })
 
   it("uses the local PR-shape check concurrency outside GitHub Actions", () => {
     const step = withEnvVar("GITHUB_ACTIONS", undefined, () =>
       withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", undefined, () =>
         firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
       )
-    );
-    expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=3", "--affected", "--summarize"]);
-    expect(step.env).toEqual({ TURBO_SCM_BASE: "origin/main" });
-  });
+    )
+    expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=3", "--affected", "--summarize"])
+    expect(step.env).toEqual({ TURBO_SCM_BASE: "origin/main" })
+  })
 
   it("keeps the PR-shape check two tasks wide on a GitHub-hosted or unnamed Actions runner", () => {
     for (const runner of ["github-hosted", undefined]) {
@@ -1538,10 +1541,10 @@ describe("ciLaneStepsForTesting", () => {
             firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
           )
         )
-      );
-      expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=2", "--affected", "--summarize"]);
+      )
+      expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=2", "--affected", "--summarize"])
     }
-  });
+  })
 
   it("sizes the PR-shape check from the host on a self-hosted Actions runner", () => {
     const step = withEnvVar("GITHUB_ACTIONS", "true", () =>
@@ -1550,32 +1553,32 @@ describe("ciLaneStepsForTesting", () => {
           firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
         )
       )
-    );
+    )
     const width = selfHostedCheckConcurrency({
       cpuCount: NodeOS.availableParallelism(),
-      totalMemoryBytes: NodeOS.totalmem(),
-    });
-    expect([...step.args]).toEqual(["run", "check", "--", `--concurrency=${width}`, "--affected", "--summarize"]);
-  });
+      totalMemoryBytes: NodeOS.totalmem()
+    })
+    expect([...step.args]).toEqual(["run", "check", "--", `--concurrency=${width}`, "--affected", "--summarize"])
+  })
 
   it("gives a self-hosted check one task per two cores, within its memory and between two and eight", () => {
     const widthOf = (cpuCount: number, memoryGib: number) =>
-      selfHostedCheckConcurrency({ cpuCount, totalMemoryBytes: memoryGib * 1024 ** 3 });
+      selfHostedCheckConcurrency({ cpuCount, totalMemoryBytes: memoryGib * 1024 ** 3 })
 
-    expect(widthOf(2, 8)).toBe(2);
-    expect(widthOf(4, 16)).toBe(2);
-    expect(widthOf(8, 62)).toBe(4);
-    expect(widthOf(16, 62)).toBe(8);
-    expect(widthOf(16, 30)).toBe(5);
-    expect(widthOf(64, 256)).toBe(8);
-  });
+    expect(widthOf(2, 8)).toBe(2)
+    expect(widthOf(4, 16)).toBe(2)
+    expect(widthOf(8, 62)).toBe(4)
+    expect(widthOf(16, 62)).toBe(8)
+    expect(widthOf(16, 30)).toBe(5)
+    expect(widthOf(64, 256)).toBe(8)
+  })
 
   it("honors a two-task Check override", () => {
     withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", "2", () => {
-      const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions));
-      expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=2", "--affected", "--summarize"]);
-    });
-  });
+      const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
+      expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=2", "--affected", "--summarize"])
+    })
+  })
 
   it.each([prShapeOptions, baseOptions])("checks the whole repository on pull requests and pushes", (options) => {
     expect(ciLaneStepsForTesting(REPO_ROOT, "lint", options)).toMatchObject([
@@ -1584,23 +1587,23 @@ describe("ciLaneStepsForTesting", () => {
   })
 
   it("splits the test lanes into CI's unit and integration shapes", () => {
-    const unit = firstOf(ciLaneStepsForTesting(REPO_ROOT, "test-unit", prShapeOptions));
-    expect([...unit.args]).toEqual(["run", "test", "--", "--unit", "--concurrency=2", "--affected", "--summarize"]);
+    const unit = firstOf(ciLaneStepsForTesting(REPO_ROOT, "test-unit", prShapeOptions))
+    expect([...unit.args]).toEqual(["run", "test", "--", "--unit", "--concurrency=2", "--affected", "--summarize"])
 
-    const integration = firstOf(ciLaneStepsForTesting(REPO_ROOT, "test-integration", prShapeOptions));
-    expect([...integration.args]).toEqual(["run", "test", "--", "--integration", "--affected", "--summarize"]);
-  });
+    const integration = firstOf(ciLaneStepsForTesting(REPO_ROOT, "test-integration", prShapeOptions))
+    expect([...integration.args]).toEqual(["run", "test", "--", "--integration", "--affected", "--summarize"])
+  })
 
   it("states the lint-policy full sweep in argv instead of inheriting CI=true", () => {
-    const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "lint-policy", baseOptions));
-    expect([...step.args]).toEqual(["run", "beep", "lint", "policy", "--full"]);
-  });
+    const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "lint-policy", baseOptions))
+    expect([...step.args]).toEqual(["run", "beep", "lint", "policy", "--full"])
+  })
 
   // Perf audit K1: the pull-request shape reaches `beep lint policy` as an explicit changed
   // scope, which the policy command widens on escalating changes; it never inherits CI=true.
   it("passes the pull-request affected shape through to the lint-policy changed scope", () => {
-    const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "lint-policy", prShapeOptions));
-    expect([...step.args]).toEqual(["run", "beep", "lint", "policy", "--affected", "--base", "origin/main"]);
+    const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "lint-policy", prShapeOptions))
+    expect([...step.args]).toEqual(["run", "beep", "lint", "policy", "--affected", "--base", "origin/main"])
     assertSome(
       pipe(
         CI_LANE_DESCRIPTORS,
@@ -1608,12 +1611,12 @@ describe("ciLaneStepsForTesting", () => {
         O.map((descriptor) => [...descriptor.flags])
       ),
       ["--affected", "--base", "--summarize"]
-    );
-  });
+    )
+  })
 
   it("replays the lint-policy lane locally with the hosted pull-request shape", () => {
-    const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main" });
-    const fullPlan = CiLocalStepPlan.make({ ...prPlan, affected: false });
+    const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main" })
+    const fullPlan = CiLocalStepPlan.make({ ...prPlan, affected: false })
     expect([...ciLaneDispatchStep(REPO_ROOT, "replay", "lint-policy", prPlan).args]).toEqual([
       "run",
       "beep",
@@ -1623,64 +1626,64 @@ describe("ciLaneStepsForTesting", () => {
       "--affected",
       "--base",
       "origin/main",
-      "--summarize",
-    ]);
+      "--summarize"
+    ])
     expect([...ciLaneDispatchStep(REPO_ROOT, "replay", "lint-policy", fullPlan).args]).toEqual([
       "run",
       "beep",
       "ci",
       "lane",
       "lint-policy",
-      "--summarize",
-    ]);
-  });
+      "--summarize"
+    ])
+  })
 
   it("runs the strict design-system lint in Repo Sanity through the uncached lint:shadcn root task", () => {
-    const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", prShapeOptions);
-    const shadcn = O.getOrThrow(A.findFirst(steps, (step) => step.label === "ci:repo-sanity:shadcn"));
+    const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", prShapeOptions)
+    const shadcn = O.getOrThrow(A.findFirst(steps, (step) => step.label === "ci:repo-sanity:shadcn"))
     expect({ command: shadcn.command, args: [...shadcn.args] }).toEqual({
       command: "bunx",
-      args: ["turbo", "run", "lint:shadcn", ...expectedTurboCacheArgs(["--summarize"]), "--summarize"],
-    });
-    expect(shadcn.env).toBeUndefined();
-  });
+      args: ["turbo", "run", "lint:shadcn", ...expectedTurboCacheArgs(["--summarize"]), "--summarize"]
+    })
+    expect(shadcn.env).toBeUndefined()
+  })
 
   it("instruments the existing unit shard once and forces only its exact test targets", () => {
-    const options = CiLaneRunOptions.make({ ...baseOptions, coverageOutput: ".beep/ci-coverage/repo-cli-1" });
+    const options = CiLaneRunOptions.make({ ...baseOptions, coverageOutput: ".beep/ci-coverage/repo-cli-1" })
     const args = ciLanePartitionArgsForTesting(
       "test-unit",
       ["@beep/repo-cli"],
       options,
       CiLanePartitionShard.make({ index: 1, total: 2 })
-    );
-    expect(args.execution).toContain("@beep/repo-cli#test");
-    expect(args.execution).toContain("--only");
-    expect(args.execution).toContain("--force");
-    expect(A.filter(args.execution, (arg) => arg === "--")).toHaveLength(1);
-    expect(args.execution).toContain("--coverage.provider=istanbul");
-    expect(args.execution).toContain("--coverage.reporter=json");
-    expect(args.execution).toContain("--coverage.reporter=json-summary");
-    expect(args.execution).toContain("--outputFile=coverage/unit-results.json");
-    expect(args.execution).toContain("--shard=1/2");
-    expect(args.selection).not.toContain("--coverage");
-    expect(args.execution).not.toContain("@beep/repo-cli#coverage");
-  });
+    )
+    expect(args.execution).toContain("@beep/repo-cli#test")
+    expect(args.execution).toContain("--only")
+    expect(args.execution).toContain("--force")
+    expect(A.filter(args.execution, (arg) => arg === "--")).toHaveLength(1)
+    expect(args.execution).toContain("--coverage.provider=istanbul")
+    expect(args.execution).toContain("--coverage.reporter=json")
+    expect(args.execution).toContain("--coverage.reporter=json-summary")
+    expect(args.execution).toContain("--outputFile=coverage/unit-results.json")
+    expect(args.execution).toContain("--shard=1/2")
+    expect(args.selection).not.toContain("--coverage")
+    expect(args.execution).not.toContain("@beep/repo-cli#coverage")
+  })
 
   it("matches coverage baseline regeneration concurrency", () => {
-    const coverage = firstOf(ciLaneStepsForTesting(REPO_ROOT, "coverage", prShapeOptions));
-    expect([...coverage.args]).toEqual(["run", "coverage", "--", "--concurrency=3", "--affected", "--summarize"]);
-  });
+    const coverage = firstOf(ciLaneStepsForTesting(REPO_ROOT, "coverage", prShapeOptions))
+    expect([...coverage.args]).toEqual(["run", "coverage", "--", "--concurrency=3", "--affected", "--summarize"])
+  })
 
   it("builds the codegen drift lane from the generated CI patterns check", () => {
-    const steps = ciLaneStepsForTesting(REPO_ROOT, "codegen", baseOptions);
+    const steps = ciLaneStepsForTesting(REPO_ROOT, "codegen", baseOptions)
     expect(A.map(steps, (step) => ({ label: step.label, command: step.command, args: [...step.args] }))).toEqual([
       {
         label: "ci:codegen:patterns",
         command: "bun",
-        args: ["run", "beep", "ci", "patterns"],
-      },
-    ]);
-  });
+        args: ["run", "beep", "ci", "patterns"]
+      }
+    ])
+  })
 
   it("builds commitlint range and last shapes", () => {
     const range = firstOf(
@@ -1689,78 +1692,78 @@ describe("ciLaneStepsForTesting", () => {
         "commitlint",
         CiLaneRunOptions.make({ ...baseOptions, from: "abc123", to: "def456" })
       )
-    );
-    expect([...range.args]).toEqual(["commitlint", "--from", "abc123", "--to", "def456", "--verbose"]);
+    )
+    expect([...range.args]).toEqual(["commitlint", "--from", "abc123", "--to", "def456", "--verbose"])
 
     const last = firstOf(
       ciLaneStepsForTesting(REPO_ROOT, "commitlint", CiLaneRunOptions.make({ ...baseOptions, last: true }))
-    );
-    expect([...last.args]).toEqual(["commitlint", "--last", "--verbose"]);
+    )
+    expect([...last.args]).toEqual(["commitlint", "--last", "--verbose"])
 
-    const defaulted = firstOf(ciLaneStepsForTesting(REPO_ROOT, "commitlint", baseOptions));
-    expect([...defaulted.args]).toEqual(["commitlint", "--from", "origin/main", "--to", "HEAD", "--verbose"]);
-  });
+    const defaulted = firstOf(ciLaneStepsForTesting(REPO_ROOT, "commitlint", baseOptions))
+    expect([...defaulted.args]).toEqual(["commitlint", "--from", "origin/main", "--to", "HEAD", "--verbose"])
+  })
 
   it("lists no flag for Doctest", () => {
-    const doctest = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "doctest"));
-    expect([...doctest.flags]).toEqual([]);
-  });
+    const doctest = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "doctest"))
+    expect([...doctest.flags]).toEqual([])
+  })
 
   it("plans the example type check and the full Turbo Doctest fleet as repo-cli and every other package, without a mode flag", () => {
     const doctestArgs = (packageFilter: string): ReadonlyArray<string> => {
-      const args = ["--concurrency=4", `--filter=${packageFilter}`, "--summarize"];
-      return ["turbo", "run", "doctest", ...expectedTurboCacheArgs(args), ...args];
-    };
-    const steps = ciLaneStepsForTesting(REPO_ROOT, "doctest", baseOptions);
+      const args = ["--concurrency=4", `--filter=${packageFilter}`, "--summarize"]
+      return ["turbo", "run", "doctest", ...expectedTurboCacheArgs(args), ...args]
+    }
+    const steps = ciLaneStepsForTesting(REPO_ROOT, "doctest", baseOptions)
     expect(A.map(steps, (step) => ({ label: step.label, command: step.command, args: [...step.args] }))).toEqual([
       { label: "ci:doctest:types", command: "bun", args: ["run", "beep", "docgen", "doctest", "types"] },
       { label: "ci:doctest:repo-cli", command: "bunx", args: doctestArgs("@beep/repo-cli") },
-      { label: "ci:doctest:other-packages", command: "bunx", args: doctestArgs("!@beep/repo-cli") },
-    ]);
-    expect(A.every(steps, (step) => step.env === undefined)).toBe(true);
-  });
+      { label: "ci:doctest:other-packages", command: "bunx", args: doctestArgs("!@beep/repo-cli") }
+    ])
+    expect(A.every(steps, (step) => step.env === undefined)).toBe(true)
+  })
 
   it("runs boundary laws, repo-wide scans and the skills lock on a documentation-only diff", () => {
     const steps = ciLaneStepsForTesting(
       REPO_ROOT,
       "repo-sanity",
       CiLaneRunOptions.make({ ...baseOptions, docsOnly: true })
-    );
+    )
     expect(A.map(steps, (step) => step.label)).toEqual([
       "lint:private-home-paths",
       "ci:repo-sanity:repo-scans",
-      "ci:repo-sanity:skills-lock",
-    ]);
+      "ci:repo-sanity:skills-lock"
+    ])
     expect(A.map(steps, (step) => [...step.args])).toEqual([
       ["run", "beep", "laws", "private-home-paths", "--check"],
       ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
       // A SKILL.md edit is a documentation diff, so the lock check sits on this path too.
-      ["run", "beep", "skills", "check"],
-    ]);
-  });
+      ["run", "beep", "skills", "check"]
+    ])
+  })
 
   it("checks the skills lock on every Repo Sanity shape unless the caller states the diff cannot move it", () => {
     const labelsOf = (options: CiLaneRunOptions) =>
-      A.map(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", options), (step) => step.label);
-    const lock = "ci:repo-sanity:skills-lock";
+      A.map(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", options), (step) => step.label)
+    const lock = "ci:repo-sanity:skills-lock"
     // The default (local replays, final-check, main pushes) always checks it.
     for (const shape of [{}, { docsOnly: true }]) {
-      expect(labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape }))).toContain(lock);
-      const skipped = labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape, skipSkillsLock: true }));
-      expect(skipped).not.toContain(lock);
+      expect(labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape }))).toContain(lock)
+      const skipped = labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape, skipSkillsLock: true }))
+      expect(skipped).not.toContain(lock)
       // The flag removes that one step and nothing else.
       expect(skipped).toEqual(
         A.filter(labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape })), (label) => label !== lock)
-      );
+      )
     }
-    const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "repo-sanity"));
-    expect([...descriptor.flags]).toEqual(["--docs-only", "--skip-skills-lock"]);
-  });
+    const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "repo-sanity"))
+    expect([...descriptor.flags]).toEqual(["--docs-only", "--skip-skills-lock"])
+  })
 
   it("gates the skills lock step on the paths the check reads and on its own gate sources", () => {
-    const row = ciOperationalPatterns.skills;
-    expect(row).toBeDefined();
-    const relevant = new RegExp(row ?? "", "u");
+    const row = ciOperationalPatterns.skills
+    expect(row).toBeDefined()
+    const relevant = new RegExp(row ?? "", "u")
     for (const path of [
       ".claude/skills/explore/SKILL.md",
       ".claude/skills/orchestrate/HANDOFF.template.md",
@@ -1773,9 +1776,9 @@ describe("ciLaneStepsForTesting", () => {
       "packages/tooling/tool/cli/src/commands/Ci/CiLane.ts",
       "packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json",
       ".github/workflows/check.yml",
-      ".github/actions/setup-monorepo-ci/action.yml",
+      ".github/actions/setup-monorepo-ci/action.yml"
     ]) {
-      expect(relevant.test(path), path).toBe(true);
+      expect(relevant.test(path), path).toBe(true)
     }
     for (const path of [
       "goals/ci-lane-economics/PLAN.md",
@@ -1786,25 +1789,25 @@ describe("ciLaneStepsForTesting", () => {
       "packages/foundation/modeling/schema/src/index.ts",
       "packages/tooling/tool/cli/src/commands/Yeet/index.ts",
       ".agents/skillset.md",
-      "bun.lock",
+      "bun.lock"
     ]) {
-      expect(relevant.test(path), path).toBe(false);
+      expect(relevant.test(path), path).toBe(false)
     }
-  });
+  })
 
   it("runs the docs policy tasks in one Turbo graph", () => {
-    const steps = ciLaneStepsForTesting(REPO_ROOT, "docs-policy", baseOptions);
-    expect(A.map(steps, (step) => step.label)).toEqual(["ci:docs-policy:tasks"]);
-    const turboFlags = ["--concurrency=4", "--continue=dependencies-successful", "--summarize"];
+    const steps = ciLaneStepsForTesting(REPO_ROOT, "docs-policy", baseOptions)
+    expect(A.map(steps, (step) => step.label)).toEqual(["ci:docs-policy:tasks"])
+    const turboFlags = ["--concurrency=4", "--continue=dependencies-successful", "--summarize"]
     expect(firstOf(steps)).toMatchObject({
       command: "bunx",
       args: ["turbo", "run", ...DOCS_POLICY_ROOT_TASKS, ...expectedTurboCacheArgs(turboFlags), ...turboFlags],
-      cwd: REPO_ROOT,
-    });
-  });
+      cwd: REPO_ROOT
+    })
+  })
 
   it("always checks workflow policy, catalog usage, home paths, decision pointers, coverage owners, shadcn lint and the repo-wide scans", () => {
-    const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
+    const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions)
     expect(A.map(steps, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
       "ci:repo-sanity",
@@ -1815,58 +1818,58 @@ describe("ciLaneStepsForTesting", () => {
       "lint:decisions",
       "lint:coverage-owners",
       "ci:repo-sanity:shadcn",
-      "ci:repo-sanity:skills-lock",
-    ]);
+      "ci:repo-sanity:skills-lock"
+    ])
     expect(firstOf(steps)).toMatchObject({
       command: "bun",
       args: ["run", "beep", "ci", "workflow-lint"],
-      cwd: REPO_ROOT,
-    });
+      cwd: REPO_ROOT
+    })
     expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:private-home-paths"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "laws", "private-home-paths", "--check"],
-      cwd: REPO_ROOT,
-    });
+      cwd: REPO_ROOT
+    })
     expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:oxlint"))).toMatchObject({
       command: "bunx",
       args: ["turbo", "run", "lint:oxlint", ...expectedTurboCacheArgs(["--summarize"]), "--summarize"],
-      cwd: REPO_ROOT,
-    });
+      cwd: REPO_ROOT
+    })
     expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:decisions"))).toMatchObject({
       command: "bunx",
       args: ["turbo", "run", "lint:decisions", ...expectedTurboCacheArgs(["--summarize"]), "--summarize"],
-      cwd: REPO_ROOT,
-    });
+      cwd: REPO_ROOT
+    })
     // A new standards reader in another package selects only that package's
     // tests, so the owner row check runs on every Repo Sanity pass instead.
     expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:coverage-owners"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "lint", "coverage-owners"],
-      cwd: REPO_ROOT,
-    });
+      cwd: REPO_ROOT
+    })
 
     expect(steps[1]).toMatchObject({
       label: "ci:repo-sanity",
       command: "bun",
       args: ["run", "beep", "quality", "github-checks", "repo-sanity", "--collect-all"],
-      cwd: REPO_ROOT,
-    });
+      cwd: REPO_ROOT
+    })
     expect(steps[2]).toMatchObject({
       label: "ci:repo-sanity:repo-scans",
       command: "bun",
       args: ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
-      cwd: REPO_ROOT,
-    });
+      cwd: REPO_ROOT
+    })
     expect(steps[3]).toMatchObject({
       label: "ci:repo-sanity:catalog-usage",
       command: "bun",
       args: ["run", "beep", "quality", "catalog-usage"],
-      cwd: REPO_ROOT,
-    });
-  });
+      cwd: REPO_ROOT
+    })
+  })
 
   it("plans the fallow lane as promoted blocking, advisory, then optional validation", () => {
-    const runPhase = A.map(ciLaneStepsForTesting(REPO_ROOT, "fallow", baseOptions), (step) => step.label);
+    const runPhase = A.map(ciLaneStepsForTesting(REPO_ROOT, "fallow", baseOptions), (step) => step.label)
     expect(runPhase).toEqual([
       "ci:fallow:audit",
       "ci:fallow:dead-code",
@@ -1874,25 +1877,25 @@ describe("ciLaneStepsForTesting", () => {
       "ci:fallow:boundaries",
       "ci:fallow:flags",
       "ci:fallow:security",
-      "ci:fallow:fix-preview",
-    ]);
+      "ci:fallow:fix-preview"
+    ])
 
     const validated = ciLaneStepsForTesting(
       REPO_ROOT,
       "fallow",
       CiLaneRunOptions.make({ ...baseOptions, validateEnvelopes: true })
-    );
-    expect(A.length(validated)).toBe(14);
-    const lastLabel = lastOf(validated).label;
-    expect(lastLabel).toBe("ci:fallow:envelope-check:health");
-  });
+    )
+    expect(A.length(validated)).toBe(14)
+    const lastLabel = lastOf(validated).label
+    expect(lastLabel).toBe("ci:fallow:envelope-check:health")
+  })
 
   it("routes Fallow tasks unfiltered with explicit proof base", () => {
     const steps = ciLaneStepsForTesting(
       REPO_ROOT,
       "fallow",
       CiLaneRunOptions.make({ ...prShapeOptions, base: "review-base" })
-    );
+    )
     for (const [index, task] of [
       [0, "fallow:audit:check"],
       [1, "fallow:dead-code:check"],
@@ -1900,22 +1903,22 @@ describe("ciLaneStepsForTesting", () => {
       [3, "fallow:boundaries:advisory"],
       [4, "fallow:flags:advisory"],
       [5, "fallow:security:advisory"],
-      [6, "fallow:fix-preview:advisory"],
+      [6, "fallow:fix-preview:advisory"]
     ] as const) {
       expect(steps[index]?.args).toEqual([
         "turbo",
         "run",
         task,
         ...expectedTurboCacheArgs(["--summarize"]),
-        "--summarize",
-      ]);
-      expect(steps[index]?.env).toEqual({ BEEP_PROOF_BASE: "review-base" });
+        "--summarize"
+      ])
+      expect(steps[index]?.env).toEqual({ BEEP_PROOF_BASE: "review-base" })
     }
-  });
+  })
 
   it("builds the property lane with the 400-run floor, fixed seed, continue-on-failure, and cache-partitioning env", () => {
-    const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "property", prShapeOptions));
-    expect(step.command).toBe("bunx");
+    const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "property", prShapeOptions))
+    expect(step.command).toBe("bunx")
     expect([...step.args]).toEqual([
       "turbo",
       "run",
@@ -1924,14 +1927,14 @@ describe("ciLaneStepsForTesting", () => {
       "--concurrency=4",
       "--continue=dependencies-successful",
       "--affected",
-      "--summarize",
-    ]);
-    expect(step.env).toEqual({ BEEP_FC_NUM_RUNS: "400", BEEP_FC_SEED: "20260708", TURBO_SCM_BASE: "origin/main" });
+      "--summarize"
+    ])
+    expect(step.env).toEqual({ BEEP_FC_NUM_RUNS: "400", BEEP_FC_SEED: "20260708", TURBO_SCM_BASE: "origin/main" })
 
     const deep = firstOf(
       ciLaneStepsForTesting(REPO_ROOT, "property", CiLaneRunOptions.make({ ...baseOptions, runs: "1000" }))
-    );
-    expect(deep.env).toEqual({ BEEP_FC_NUM_RUNS: "1000", BEEP_FC_SEED: "20260708" });
+    )
+    expect(deep.env).toEqual({ BEEP_FC_NUM_RUNS: "1000", BEEP_FC_SEED: "20260708" })
 
     // Commas separate several Turbo filters, and a Vitest shard rides behind Turbo's `--`, so hosted
     // slices split the sweep by directory and by shard without a package table.
@@ -1942,17 +1945,17 @@ describe("ciLaneStepsForTesting", () => {
         CiLaneRunOptions.make({
           ...baseOptions,
           filter: "!./packages/foundation/**, !./packages/drivers/**,!@beep/repo-cli",
-          shard: CiLanePartitionShard.make({ index: 2, total: 2 }),
+          shard: CiLanePartitionShard.make({ index: 2, total: 2 })
         })
       )
-    );
+    )
     expect(A.takeRight(sliced.args, 5)).toEqual([
       "--filter=!./packages/foundation/**",
       "--filter=!./packages/drivers/**",
       "--filter=!@beep/repo-cli",
       "--",
-      "--shard=2/2",
-    ]);
+      "--shard=2/2"
+    ])
 
     // A blank or whitespace-only --runs must fall back to the 400 floor,
     // never reach the lane as BEEP_FC_NUM_RUNS="" (which parsers read as
@@ -1960,54 +1963,54 @@ describe("ciLaneStepsForTesting", () => {
     for (const blank of ["", "   "]) {
       const step = firstOf(
         ciLaneStepsForTesting(REPO_ROOT, "property", CiLaneRunOptions.make({ ...baseOptions, runs: blank }))
-      );
-      expect(step.env).toEqual({ BEEP_FC_NUM_RUNS: "400", BEEP_FC_SEED: "20260708" });
+      )
+      expect(step.env).toEqual({ BEEP_FC_NUM_RUNS: "400", BEEP_FC_SEED: "20260708" })
     }
 
     // --seed overrides the deterministic default; blank/whitespace falls back
     // to the fixed seed so the PR lane can never silently go non-deterministic.
     const seeded = firstOf(
       ciLaneStepsForTesting(REPO_ROOT, "property", CiLaneRunOptions.make({ ...baseOptions, seed: "12345" }))
-    );
-    expect(seeded.env).toEqual({ BEEP_FC_NUM_RUNS: "400", BEEP_FC_SEED: "12345" });
+    )
+    expect(seeded.env).toEqual({ BEEP_FC_NUM_RUNS: "400", BEEP_FC_SEED: "12345" })
     for (const blank of ["", "   "]) {
       const fallback = firstOf(
         ciLaneStepsForTesting(REPO_ROOT, "property", CiLaneRunOptions.make({ ...baseOptions, seed: blank }))
-      );
-      expect(fallback.env).toEqual({ BEEP_FC_NUM_RUNS: "400", BEEP_FC_SEED: "20260708" });
+      )
+      expect(fallback.env).toEqual({ BEEP_FC_NUM_RUNS: "400", BEEP_FC_SEED: "20260708" })
     }
-  });
+  })
 
   it("keeps the build lane's --summarize flag-driven", () => {
-    const plain = firstOf(ciLaneStepsForTesting(REPO_ROOT, "build", baseOptions));
-    expect([...plain.args]).toEqual(["run", "build"]);
-    expect(plain.env).toBeUndefined();
+    const plain = firstOf(ciLaneStepsForTesting(REPO_ROOT, "build", baseOptions))
+    expect([...plain.args]).toEqual(["run", "build"])
+    expect(plain.env).toBeUndefined()
 
     const summarized = firstOf(
       ciLaneStepsForTesting(REPO_ROOT, "build", CiLaneRunOptions.make({ ...baseOptions, summarize: true }))
-    );
-    expect([...summarized.args]).toEqual(["run", "build", "--", "--summarize"]);
-  });
+    )
+    expect([...summarized.args]).toEqual(["run", "build", "--", "--summarize"])
+  })
 
   // Quality-lane audit D12: pull requests build affected-scoped with the same
   // TURBO_SCM_BASE shape the check lane uses; pushes stay unscoped.
   it("builds the PR-shape build lane with TURBO_SCM_BASE", () => {
-    const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "build", prShapeOptions));
-    expect(step.label).toBe("ci:build");
-    expect([...step.args]).toEqual(["run", "build", "--", "--affected", "--summarize"]);
-    expect(step.env).toEqual({ TURBO_SCM_BASE: "origin/main" });
-  });
-});
+    const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "build", prShapeOptions))
+    expect(step.label).toBe("ci:build")
+    expect([...step.args]).toEqual(["run", "build", "--", "--affected", "--summarize"])
+    expect(step.env).toEqual({ TURBO_SCM_BASE: "origin/main" })
+  })
+})
 
-const consoleOutput = Effect.map(TestConsole.logLines, (lines) => A.join(A.filter(lines, P.isString), "\n"));
+const consoleOutput = Effect.map(TestConsole.logLines, (lines) => A.join(A.filter(lines, P.isString), "\n"))
 
 it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer), { timeout: "10 seconds" })(
   "partition plan command",
   (it) => {
     it.effect("publishes the planned partitions as one JSON step output and runs nothing", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const output = yield* fs.makeTempFileScoped();
+        const fs = yield* FileSystem.FileSystem
+        const output = yield* fs.makeTempFileScoped()
         const commandLog = yield* withPartitionShim(
           { dryRunOutput: turboDryRunOutput("lint", [firstOf(partitionPackages("lint-b"))]) },
           ({ commandLogPath }) =>
@@ -2018,19 +2021,19 @@ it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer)
               ),
               Effect.andThen(fs.readFileString(commandLogPath))
             )
-        );
-        const contents = yield* fs.readFileString(output);
-        expect(contents).toContain("partitions");
-        expect(contents).toContain('["lint-b"]');
-        const commands = pipe(commandLog, Str.split("\n"), A.filter(Str.isNonEmpty));
-        expect(commands).toHaveLength(1);
-        expect(firstOf(commands)).toContain("--dry-run=json");
+        )
+        const contents = yield* fs.readFileString(output)
+        expect(contents).toContain("partitions")
+        expect(contents).toContain('["lint-b"]')
+        const commands = pipe(commandLog, Str.split("\n"), A.filter(Str.isNonEmpty))
+        expect(commands).toHaveLength(1)
+        expect(firstOf(commands)).toContain("--dry-run=json")
       })
-    );
+    )
 
     it.effect("rejects a planned list that is not a JSON array of partition ids before running the lane", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
+        const fs = yield* FileSystem.FileSystem
         const ranAnything = yield* withPartitionShim(
           { dryRunOutput: turboDryRunOutput("lint", []) },
           ({ commandLogPath }) =>
@@ -2042,27 +2045,27 @@ it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer)
                   "--partition",
                   "lint-a",
                   "--planned-partitions",
-                  planned,
-                ]).pipe(Effect.flip);
+                  planned
+                ]).pipe(Effect.flip)
               }
-              return yield* fs.exists(commandLogPath);
+              return yield* fs.exists(commandLogPath)
             })
-        );
-        expect(ranAnything).toBe(false);
-        const errorLines = yield* TestConsole.errorLines;
-        const errors = A.join(A.filter(errorLines, P.isString), "\n");
-        expect(errors).toContain("--planned-partitions must be a JSON array of partition ids.");
+        )
+        expect(ranAnything).toBe(false)
+        const errorLines = yield* TestConsole.errorLines
+        const errors = A.join(A.filter(errorLines, P.isString), "\n")
+        expect(errors).toContain("--planned-partitions must be a JSON array of partition ids.")
       })
-    );
+    )
   }
-);
+)
 
 type FallowLaneProbe = {
-  readonly started: Array<string>;
-  inFlight: number;
-  maxInFlight: number;
-  status: string;
-};
+  readonly started: Array<string>
+  inFlight: number
+  maxInFlight: number
+  status: string
+}
 
 const FALLOW_LANE_TASKS = [
   "fallow:audit:check",
@@ -2071,11 +2074,11 @@ const FALLOW_LANE_TASKS = [
   "fallow:boundaries:advisory",
   "fallow:flags:advisory",
   "fallow:security:advisory",
-  "fallow:fix-preview:advisory",
-];
-const FALLOW_STATUS_LANES = ["audit", "dead-code", "health", "boundaries", "flags", "security", "fix-preview"];
+  "fallow:fix-preview:advisory"
+]
+const FALLOW_STATUS_LANES = ["audit", "dead-code", "health", "boundaries", "flags", "security", "fix-preview"]
 
-const fallowLaneProbe = (): FallowLaneProbe => ({ started: [], inFlight: 0, maxInFlight: 0, status: "" });
+const fallowLaneProbe = (): FallowLaneProbe => ({ started: [], inFlight: 0, maxInFlight: 0, status: "" })
 
 // Own double: the Fallow concurrency probe holds each sub-lane's exit on a latch and counts
 // the lanes in flight, which a `ScriptCompletion` cannot express (SPEC D-14 KEEP).
@@ -2092,51 +2095,51 @@ const fallowLaneHandle = (exitCode: Effect.Effect<ChildProcessSpawner.ExitCode>)
     stderr: Stream.empty,
     stdin: Sink.drain,
     stdout: Stream.empty,
-    unref: Effect.succeed(Effect.void),
-  });
+    unref: Effect.succeed(Effect.void)
+  })
 
 // Each fake Fallow `turbo run` holds its exit until `released` sub-lanes have started (three
 // by default), so a runner that waits for one sub-lane before starting the next never gets past
 // the first and the test times out. A serial run releases after the first.
 const fallowCiLayer = (probe: FallowLaneProbe, failingTask?: string, released = 3) => {
-  const threeInFlight = Latch.makeUnsafe(false);
+  const threeInFlight = Latch.makeUnsafe(false)
   const fileSystemLayer = FileSystem.layerNoop({
     exists: (file) => Effect.succeed(Str.endsWith("/.git")(file)),
     makeDirectory: () => Effect.void,
     readFileString: () => Effect.succeed("{}"),
     writeFileString: (_file, content) =>
       Effect.sync(() => {
-        probe.status = content;
-      }),
-  });
+        probe.status = content
+      })
+  })
   const processLayer = Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
     // Own double (D-14): exits held on a latch with an in-flight count (the Fallow sub-lane concurrency
     // probe).
     ChildProcessSpawner.make((command) => {
       if (!ChildProcess.isStandardCommand(command)) {
-        return Effect.die("the Fallow lane test never spawns a piped command");
+        return Effect.die("the Fallow lane test never spawns a piped command")
       }
-      const task = A.findFirst(commandArgs(command), Str.startsWith("fallow:"));
+      const task = A.findFirst(commandArgs(command), Str.startsWith("fallow:"))
       if (O.isNone(task)) {
-        const idle = fallowLaneHandle(Effect.succeed(ChildProcessSpawner.ExitCode(0)));
-        return Effect.succeed(idle);
+        const idle = fallowLaneHandle(Effect.succeed(ChildProcessSpawner.ExitCode(0)))
+        return Effect.succeed(idle)
       }
-      A.appendInPlace(probe.started, task.value);
-      probe.inFlight += 1;
-      probe.maxInFlight = Num.max(probe.maxInFlight, probe.inFlight);
+      A.appendInPlace(probe.started, task.value)
+      probe.inFlight += 1
+      probe.maxInFlight = Num.max(probe.maxInFlight, probe.inFlight)
       if (A.length(probe.started) === released) {
-        Latch.openUnsafe(threeInFlight);
+        Latch.openUnsafe(threeInFlight)
       }
       const exit = Effect.sync(() => {
-        probe.inFlight -= 1;
-        return ChildProcessSpawner.ExitCode(task.value === failingTask ? 1 : 0);
-      });
-      const held = fallowLaneHandle(Latch.whenOpen(threeInFlight, exit));
-      return Effect.succeed(held);
+        probe.inFlight -= 1
+        return ChildProcessSpawner.ExitCode(task.value === failingTask ? 1 : 0)
+      })
+      const held = fallowLaneHandle(Latch.whenOpen(threeInFlight, exit))
+      return Effect.succeed(held)
     })
-  );
-  const fileSystemAndPath = Layer.merge(fileSystemLayer, Path.layer);
+  )
+  const fileSystemAndPath = Layer.merge(fileSystemLayer, Path.layer)
   return Layer.provideMerge(
     Git.layer,
     Layer.mergeAll(
@@ -2146,60 +2149,60 @@ const fallowCiLayer = (probe: FallowLaneProbe, failingTask?: string, released = 
       processLayer,
       TestConsole.layer
     )
-  );
-};
+  )
+}
 
-const statusLanes = flow(Str.split("\n"), A.filter(Str.isNonEmpty), A.map(Str.replace(/ \(\d+s\)$/u, "")));
+const statusLanes = flow(Str.split("\n"), A.filter(Str.isNonEmpty), A.map(Str.replace(/ \(\d+s\)$/u, "")))
 
-const concurrentFallowProbe = fallowLaneProbe();
+const concurrentFallowProbe = fallowLaneProbe()
 it.layer(fallowCiLayer(concurrentFallowProbe), { timeout: "10 seconds" })("fallow lane sub-lane concurrency", (it) => {
   it.effect("runs the seven sub-lanes three at a time and records status in declaration order", () =>
     Effect.gen(function* () {
-      yield* runCiLane("fallow", baseOptions);
+      yield* runCiLane("fallow", baseOptions)
 
-      expect(concurrentFallowProbe.started).toEqual(FALLOW_LANE_TASKS);
-      expect(concurrentFallowProbe.maxInFlight).toBe(3);
-      expect(statusLanes(concurrentFallowProbe.status)).toEqual(A.map(FALLOW_STATUS_LANES, (lane) => `- ${lane}: 0`));
+      expect(concurrentFallowProbe.started).toEqual(FALLOW_LANE_TASKS)
+      expect(concurrentFallowProbe.maxInFlight).toBe(3)
+      expect(statusLanes(concurrentFallowProbe.status)).toEqual(A.map(FALLOW_STATUS_LANES, (lane) => `- ${lane}: 0`))
     })
-  );
-});
+  )
+})
 
-const serialFallowProbe = fallowLaneProbe();
+const serialFallowProbe = fallowLaneProbe()
 it.layer(fallowCiLayer(serialFallowProbe, undefined, 1), { timeout: "10 seconds" })("fallow lane serial", (it) => {
   it.effect("runs the seven sub-lanes one at a time with serial", () =>
     Effect.gen(function* () {
-      yield* runCiLane("fallow", CiLaneRunOptions.make({ ...baseOptions, serial: true }));
+      yield* runCiLane("fallow", CiLaneRunOptions.make({ ...baseOptions, serial: true }))
 
-      expect(serialFallowProbe.started).toEqual(FALLOW_LANE_TASKS);
-      expect(serialFallowProbe.maxInFlight).toBe(1);
-      expect(statusLanes(serialFallowProbe.status)).toEqual(A.map(FALLOW_STATUS_LANES, (lane) => `- ${lane}: 0`));
+      expect(serialFallowProbe.started).toEqual(FALLOW_LANE_TASKS)
+      expect(serialFallowProbe.maxInFlight).toBe(1)
+      expect(statusLanes(serialFallowProbe.status)).toEqual(A.map(FALLOW_STATUS_LANES, (lane) => `- ${lane}: 0`))
     })
-  );
-});
+  )
+})
 
-const failingFallowProbe = fallowLaneProbe();
+const failingFallowProbe = fallowLaneProbe()
 it.layer(fallowCiLayer(failingFallowProbe, "fallow:health:check"), { timeout: "10 seconds" })(
   "fallow lane blocking failure under concurrency",
   (it) => {
     it.effect("still runs the advisory sub-lanes and fails on the blocking exit status", () =>
       Effect.gen(function* () {
-        const error = yield* runCiLane("fallow", baseOptions).pipe(Effect.flip);
+        const error = yield* runCiLane("fallow", baseOptions).pipe(Effect.flip)
 
-        expect(error.message).toBe("Fallow blocking lane(s) failed with status 1.");
-        expect(failingFallowProbe.started).toEqual(FALLOW_LANE_TASKS);
+        expect(error.message).toBe("Fallow blocking lane(s) failed with status 1.")
+        expect(failingFallowProbe.started).toEqual(FALLOW_LANE_TASKS)
         expect(statusLanes(failingFallowProbe.status)).toEqual(
           A.map(FALLOW_STATUS_LANES, (lane) => `- ${lane}: ${lane === "health" ? 1 : 0}`)
-        );
+        )
       })
-    );
+    )
   }
-);
+)
 
 describe("ciLaneDispatchStep", () => {
-  const branchPlan = CiLocalStepPlan.make({ affected: false, base: "origin/main" });
+  const branchPlan = CiLocalStepPlan.make({ affected: false, base: "origin/main" })
 
   it("dispatches each lane through beep ci lane", () => {
-    const step = ciLaneDispatchStep(REPO_ROOT, "replay", "fallow", branchPlan);
+    const step = ciLaneDispatchStep(REPO_ROOT, "replay", "fallow", branchPlan)
     expect([...step.args]).toEqual([
       "run",
       "beep",
@@ -2208,9 +2211,9 @@ describe("ciLaneDispatchStep", () => {
       "fallow",
       "--base",
       "origin/main",
-      "--validate-envelopes",
-    ]);
-  });
+      "--validate-envelopes"
+    ])
+  })
 
   // TTC ruling 58: a lane whose descriptor accepts --summarize replays it locally,
   // because the run summary is the only source of the lane's Turbo input digest.
@@ -2220,25 +2223,25 @@ describe("ciLaneDispatchStep", () => {
       A.filter((descriptor) => A.contains(descriptor.flags, "--summarize")),
       A.map((descriptor) => descriptor.id),
       A.filter(isLocalCiLaneId)
-    );
+    )
     const missingFor = (plan: CiLocalStepPlan) =>
       A.filter(
         summarizing,
         (laneId) => !A.contains(ciLaneDispatchStep(REPO_ROOT, "replay", laneId, plan).args, "--summarize")
-      );
-    expect(summarizing).toContain("lint");
-    expect(missingFor(branchPlan)).toEqual([]);
-    expect(missingFor(CiLocalStepPlan.make({ ...branchPlan, affected: true }))).toEqual([]);
-  });
+      )
+    expect(summarizing).toContain("lint")
+    expect(missingFor(branchPlan)).toEqual([])
+    expect(missingFor(CiLocalStepPlan.make({ ...branchPlan, affected: true }))).toEqual([])
+  })
 
   it("keeps --summarize on turbo-backed lanes even without the affected shape", () => {
-    const check = ciLaneDispatchStep(REPO_ROOT, "replay", "check", branchPlan);
-    expect([...check.args]).toEqual(["run", "beep", "ci", "lane", "check", "--summarize"]);
-  });
+    const check = ciLaneDispatchStep(REPO_ROOT, "replay", "check", branchPlan)
+    expect([...check.args]).toEqual(["run", "beep", "ci", "lane", "check", "--summarize"])
+  })
 
   it("forwards the affected shape to turbo-backed lanes", () => {
-    const affectedPlan = CiLocalStepPlan.make({ ...branchPlan, affected: true });
-    const lint = ciLaneDispatchStep(REPO_ROOT, "replay", "lint", affectedPlan);
+    const affectedPlan = CiLocalStepPlan.make({ ...branchPlan, affected: true })
+    const lint = ciLaneDispatchStep(REPO_ROOT, "replay", "lint", affectedPlan)
     expect([...lint.args]).toEqual([
       "run",
       "beep",
@@ -2248,12 +2251,12 @@ describe("ciLaneDispatchStep", () => {
       "--affected",
       "--base",
       "origin/main",
-      "--summarize",
-    ]);
-  });
+      "--summarize"
+    ])
+  })
 
   it("replays fallow with envelope validation locally", () => {
-    const fallow = ciLaneDispatchStep(REPO_ROOT, "replay", "fallow", branchPlan);
+    const fallow = ciLaneDispatchStep(REPO_ROOT, "replay", "fallow", branchPlan)
     expect([...fallow.args]).toEqual([
       "run",
       "beep",
@@ -2262,62 +2265,62 @@ describe("ciLaneDispatchStep", () => {
       "fallow",
       "--base",
       "origin/main",
-      "--validate-envelopes",
-    ]);
-  });
-});
+      "--validate-envelopes"
+    ])
+  })
+})
 
-const fullDoctest = ciSpawner([]);
+const fullDoctest = ciSpawner([])
 
 it.layer(ciExecutionLayer(fullDoctest), { timeout: "10 seconds" })("full Doctest CI lane", (it) => {
   it.effect("runs the complete documentation Vitest corpus without Git discovery", () =>
     Effect.gen(function* () {
-      yield* runCiLane("doctest", baseOptions);
+      yield* runCiLane("doctest", baseOptions)
 
       const [commands, types] = A.partition(spawnLines(fullDoctest), (command) =>
         Str.includes("cache execute")(command) ? Result.succeed(command) : Result.fail(command)
-      );
-      expect(types).toEqual(["bun run beep docgen doctest types"]);
-      expect(commands).toHaveLength(2);
-      expect(A.some(commands, Str.includes("--filter=@beep/repo-cli "))).toBe(true);
-      expect(A.some(commands, Str.includes("--filter=!@beep/repo-cli "))).toBe(true);
+      )
+      expect(types).toEqual(["bun run beep docgen doctest types"])
+      expect(commands).toHaveLength(2)
+      expect(A.some(commands, Str.includes("--filter=@beep/repo-cli "))).toBe(true)
+      expect(A.some(commands, Str.includes("--filter=!@beep/repo-cli "))).toBe(true)
       for (const command of commands) {
-        expect(command).toContain("cache execute -- run doctest");
-        expect(command).toContain("--summarize");
-        expect(command).not.toContain("--affected");
+        expect(command).toContain("cache execute -- run doctest")
+        expect(command).toContain("--summarize")
+        expect(command).not.toContain("--affected")
       }
     })
-  );
-});
+  )
+})
 
-const redRepoCliDoctest = ciSpawner([], "--filter=@beep/repo-cli");
+const redRepoCliDoctest = ciSpawner([], "--filter=@beep/repo-cli")
 
 it.layer(ciExecutionLayer(redRepoCliDoctest), { timeout: "10 seconds" })("Doctest CI lane, repo-cli red", (it) => {
   it.effect("still runs every other package and fails the lane", () =>
     Effect.gen(function* () {
-      const error = yield* runCiLane("doctest", baseOptions).pipe(Effect.flip);
+      const error = yield* runCiLane("doctest", baseOptions).pipe(Effect.flip)
 
-      expect(error._tag).toBe("QualityTaskGroupFailed");
-      expect(A.some(spawnLines(redRepoCliDoctest), Str.includes("--filter=!@beep/repo-cli "))).toBe(true);
+      expect(error._tag).toBe("QualityTaskGroupFailed")
+      expect(A.some(spawnLines(redRepoCliDoctest), Str.includes("--filter=!@beep/repo-cli "))).toBe(true)
     })
-  );
-});
+  )
+})
 
-const docsPolicy = ciSpawner([]);
+const docsPolicy = ciSpawner([])
 it.layer(ciExecutionLayer(docsPolicy), { timeout: "10 seconds" })("Docs Policy CI lane execution", (it) => {
   it.effect("runs the root tasks, the document link check among them", () =>
     Effect.gen(function* () {
-      yield* runCiLane("docs-policy", baseOptions);
+      yield* runCiLane("docs-policy", baseOptions)
 
-      const commands = spawnLines(docsPolicy);
-      expect(commands).toHaveLength(1);
-      expect(A.some(commands, Str.includes(" docs:links "))).toBe(true);
+      const commands = spawnLines(docsPolicy)
+      expect(commands).toHaveLength(1)
+      expect(A.some(commands, Str.includes(" docs:links "))).toBe(true)
     })
-  );
-});
+  )
+})
 
 for (const githubActions of ["true", "false"]) {
-  const probe = ScriptedSpawner.make(() => ({ stdout: "ran" }));
+  const probe = ScriptedSpawner.make(() => ({ stdout: "ran" }))
   it.layer(ciExecutionLayer(probe), { timeout: "10 seconds" })(
     `repo-sanity step output (GITHUB_ACTIONS=${githubActions})`,
     (it) => {
@@ -2328,215 +2331,213 @@ for (const githubActions of ["true", "false"]) {
               ConfigProvider.ConfigProvider,
               ConfigProvider.fromUnknown({ GITHUB_ACTIONS: githubActions })
             )
-          );
+          )
 
-          expect(probe.spawns).toHaveLength(A.length(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions)));
-          const output = yield* consoleOutput;
-          expect(Str.includes("[beep-cli] lint:coverage-owners output:\nran")(output)).toBe(githubActions === "true");
+          expect(probe.spawns).toHaveLength(A.length(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions)))
+          const output = yield* consoleOutput
+          expect(Str.includes("[beep-cli] lint:coverage-owners output:\nran")(output)).toBe(githubActions === "true")
         })
-      );
+      )
     }
-  );
+  )
 }
 
-const fallow = ciSpawner([]);
+const fallow = ciSpawner([])
 const fallowReports: ReadonlyArray<readonly [string, string]> = [
   [".beep/fallow/audit.check.json", "{}"],
   [".beep/fallow/dead-code.check.json", "{}"],
-  [".beep/fallow/health.check.json", "{}"],
-];
+  [".beep/fallow/health.check.json", "{}"]
+]
 
 it.layer(ciExecutionLayer(fallow, fallowReports), { timeout: "10 seconds" })("Fallow CI lane execution", (it) => {
   it.effect("runs blocking and advisory sublanes before validating blocking envelopes", () =>
     Effect.gen(function* () {
-      yield* runCiLane("fallow", CiLaneRunOptions.make({ ...baseOptions, validateEnvelopes: true }));
+      yield* runCiLane("fallow", CiLaneRunOptions.make({ ...baseOptions, validateEnvelopes: true }))
 
-      const commands = spawnLines(fallow);
-      expect(commands).toHaveLength(14);
-      expect(commands[0]).toContain("cache execute -- run fallow:audit:check");
-      expect(commands[1]).toContain("cache execute -- run fallow:dead-code:check");
-      expect(commands[2]).toContain("cache execute -- run fallow:health:check");
-      expect(commands[11]).toContain("fallow envelope-check .beep/fallow/audit.check.json");
-      expect(commands[13]).toContain("fallow envelope-check .beep/fallow/health.check.json");
+      const commands = spawnLines(fallow)
+      expect(commands).toHaveLength(14)
+      expect(commands[0]).toContain("cache execute -- run fallow:audit:check")
+      expect(commands[1]).toContain("cache execute -- run fallow:dead-code:check")
+      expect(commands[2]).toContain("cache execute -- run fallow:health:check")
+      expect(commands[11]).toContain("fallow envelope-check .beep/fallow/audit.check.json")
+      expect(commands[13]).toContain("fallow envelope-check .beep/fallow/health.check.json")
     })
-  );
-});
+  )
+})
 
-const greenCheck = ScriptedSpawner.make(() => ({ exit: 0 }));
+const greenCheck = ScriptedSpawner.make(() => ({ exit: 0 }))
 it.layer(ciExecutionLayer(greenCheck), { timeout: "10 seconds" })("Check CI lane, green", (it) => {
   it.effect("type-checks the affected packages in one Turbo run and starts nothing after it", () =>
     Effect.gen(function* () {
-      yield* runCiLane("check", prShapeOptions);
+      yield* runCiLane("check", prShapeOptions)
 
-      const lines = spawnLines(greenCheck);
-      expect(lines).toHaveLength(1);
-      expect(firstOf(lines)).toMatch(/^bun run check -- .*--affected --summarize/);
+      const lines = spawnLines(greenCheck)
+      expect(lines).toHaveLength(1)
+      expect(firstOf(lines)).toMatch(/^bun run check -- .*--affected --summarize/)
     })
-  );
-});
+  )
+})
 
-const redCheck = ScriptedSpawner.make(() => ({ exit: 1 }));
+const redCheck = ScriptedSpawner.make(() => ({ exit: 1 }))
 it.layer(ciExecutionLayer(redCheck), { timeout: "10 seconds" })("Check CI lane, red", (it) => {
   it.effect("fails the lane when the Turbo check run fails", () =>
     Effect.gen(function* () {
-      const error = yield* runCiLane("check", prShapeOptions).pipe(Effect.flip);
+      const error = yield* runCiLane("check", prShapeOptions).pipe(Effect.flip)
 
-      expect(error._tag).toBe("QualityTaskGroupFailed");
-      expect(spawnLines(redCheck)).toHaveLength(1);
+      expect(error._tag).toBe("QualityTaskGroupFailed")
+      expect(spawnLines(redCheck)).toHaveLength(1)
     })
-  );
-});
+  )
+})
 
 describe("Heavy / Check workflow job", () => {
-  const HeavyLaneStep = S.Struct({ name: S.optionalKey(S.String), run: S.optionalKey(S.String) });
+  const HeavyLaneStep = S.Struct({ name: S.optionalKey(S.String), run: S.optionalKey(S.String) })
 
   it.effect("runs the check lane in one workflow step", () =>
     Effect.gen(function* () {
       const workflowText = yield* Effect.tryPromise({
         try: () => Bun.file(heavyWorkflowUrl).text(),
-        catch: (cause) => CiLaneTestOperationError.make({ cause }),
-      });
-      const workflow = parseWorkflowYaml(workflowText);
-      expect(yamlAt(workflow, ["jobs", "check", "env", "BEEP_CI_LANE_ID"])).toBe("check");
-      const steps = yield* S.decodeUnknownEffect(S.Array(HeavyLaneStep))(yamlAt(workflow, ["jobs", "check", "steps"]));
+        catch: (cause) => CiLaneTestOperationError.make({ cause })
+      })
+      const workflow = parseWorkflowYaml(workflowText)
+      expect(yamlAt(workflow, ["jobs", "check", "env", "BEEP_CI_LANE_ID"])).toBe("check")
+      const steps = yield* S.decodeUnknownEffect(S.Array(HeavyLaneStep))(yamlAt(workflow, ["jobs", "check", "steps"]))
       const laneSteps = A.filter(steps, (step) =>
         O.exists(O.fromUndefinedOr(step.run), Str.includes('run_lane ci lane "${{ env.BEEP_CI_LANE_ID }}"'))
-      );
+      )
 
-      expect(A.map(laneSteps, (step) => step.name)).toStrictEqual(["Run verification lane"]);
+      expect(A.map(laneSteps, (step) => step.name)).toStrictEqual(["Run verification lane"])
     })
-  );
-});
+  )
+})
 
 describe("public CI coverage lane dispatch", () => {
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("routes comparison-only coverage without invoking a producer", () =>
       Effect.gen(function* () {
-        const comparison = vi.spyOn(CiCoverage, "runCiCoverageComparison").mockReturnValue(Effect.sync(constUndefined));
-        const producer = vi.spyOn(CiCoverage, "runCiCoveragePartition").mockReturnValue(Effect.void);
+        const comparison = vi.spyOn(CiCoverage, "runCiCoverageComparison").mockReturnValue(Effect.sync(constUndefined))
+        const producer = vi.spyOn(CiCoverage, "runCiCoveragePartition").mockReturnValue(Effect.void)
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => {
-            comparison.mockRestore();
-            producer.mockRestore();
+            comparison.mockRestore()
+            producer.mockRestore()
           })
-        );
-        const repoRoot = yield* findRepoRoot();
+        )
+        const repoRoot = yield* findRepoRoot()
         const options = CiLaneRunOptions.make({
           ...baseOptions,
           compareOnly: true,
-          coverageInput: ".beep/downloaded-coverage",
-        });
-        yield* runCiLane("coverage", options);
-        expect(comparison).toHaveBeenCalledExactlyOnceWith(repoRoot, options);
-        expect(producer).not.toHaveBeenCalled();
+          coverageInput: ".beep/downloaded-coverage"
+        })
+        yield* runCiLane("coverage", options)
+        expect(comparison).toHaveBeenCalledExactlyOnceWith(repoRoot, options)
+        expect(producer).not.toHaveBeenCalled()
 
-        const error = yield* runCiLane("lint", options).pipe(Effect.flip);
-        expect(error._tag).toBe("CiCommandError");
-        expect(error.message).toContain("must be used together on the coverage lane");
-        expect(comparison).toHaveBeenCalledTimes(1);
-        expect(producer).not.toHaveBeenCalled();
+        const error = yield* runCiLane("lint", options).pipe(Effect.flip)
+        expect(error._tag).toBe("CiCommandError")
+        expect(error.message).toContain("must be used together on the coverage lane")
+        expect(comparison).toHaveBeenCalledTimes(1)
+        expect(producer).not.toHaveBeenCalled()
       })
-    );
+    )
 
     it.effect("adds coverage owners to the unit selection", () =>
       Effect.gen(function* () {
-        const repoRoot = yield* findRepoRoot();
-        const path = yield* Path.Path;
-        const workspaces = yield* workspaceManifests(repoRoot);
-        const packageName = firstOf(partitionPackages("unit-a"));
-        const workspace = O.getOrThrow(HashMap.get(workspaces, packageName));
+        const repoRoot = yield* findRepoRoot()
+        const path = yield* Path.Path
+        const workspaces = yield* workspaceManifests(repoRoot)
+        const packageName = firstOf(partitionPackages("unit-a"))
+        const workspace = O.getOrThrow(HashMap.get(workspaces, packageName))
         const selectedOwner = CoverageScopeOwner.make({
           packageName,
           packagePath: path.relative(repoRoot, workspace.dir),
-          hasCoverage: true,
-        });
+          hasCoverage: true
+        })
         const selectedPlan = CiCoverageArtifactPlan.make({
           identity: coverageDispatchIdentity,
           scoped: true,
-          owners: [selectedOwner],
-        });
-        const planner = vi.spyOn(CiCoverage, "ciCoveragePlan").mockReturnValue(Effect.succeed(selectedPlan));
-        const producer = vi.spyOn(CiCoverage, "runCiCoveragePartition").mockReturnValue(Effect.void);
+          owners: [selectedOwner]
+        })
+        const planner = vi.spyOn(CiCoverage, "ciCoveragePlan").mockReturnValue(Effect.succeed(selectedPlan))
+        const producer = vi.spyOn(CiCoverage, "runCiCoveragePartition").mockReturnValue(Effect.void)
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => {
-            planner.mockRestore();
-            producer.mockRestore();
+            planner.mockRestore()
+            producer.mockRestore()
           })
-        );
+        )
         const options = CiLaneRunOptions.make({
           ...baseOptions,
           affected: true,
           partition: "unit-a",
-          coverageOutput: ".beep/unit-a-coverage",
-        });
+          coverageOutput: ".beep/unit-a-coverage"
+        })
         yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("test", []) }, ({ commandLogPath }) =>
           Effect.gen(function* () {
-            yield* runCiLane("test-unit", options);
-            const fs = yield* FileSystem.FileSystem;
-            const readFileString10 = yield* fs.readFileString(commandLogPath);
-            const commands = pipe(readFileString10, Str.split("\n"), A.filter(Str.isNonEmpty));
-            expect(commands).toHaveLength(1);
-            expect(firstOf(commands)).toContain("--dry-run=json");
+            yield* runCiLane("test-unit", options)
+            const fs = yield* FileSystem.FileSystem
+            const readFileString10 = yield* fs.readFileString(commandLogPath)
+            const commands = pipe(readFileString10, Str.split("\n"), A.filter(Str.isNonEmpty))
+            expect(commands).toHaveLength(1)
+            expect(firstOf(commands)).toContain("--dry-run=json")
           })
-        );
-        expect(planner).toHaveBeenCalledExactlyOnceWith(repoRoot, options);
-        expect(producer).toHaveBeenCalledTimes(1);
-        const [actualRoot, actualOptions, actualPlan, proof, step] = firstOf(producer.mock.calls);
-        expect(actualRoot).toBe(repoRoot);
-        expect(actualOptions).toEqual(options);
-        expect(actualPlan).toEqual(selectedPlan);
-        expect(proof.packages).toEqual([packageName]);
-        expect(proof.selectedTaskCount).toBe(1);
-        expect(proof.partitionTaskCount).toBe(1);
-        assertDefined(step);
-        expect(step.command).toBe("bunx");
-        expect(step.cwd).toBe(repoRoot);
-        expect(step.args).toContain(`--filter=${packageName}`);
+        )
+        expect(planner).toHaveBeenCalledExactlyOnceWith(repoRoot, options)
+        expect(producer).toHaveBeenCalledTimes(1)
+        const [actualRoot, actualOptions, actualPlan, proof, step] = firstOf(producer.mock.calls)
+        expect(actualRoot).toBe(repoRoot)
+        expect(actualOptions).toEqual(options)
+        expect(actualPlan).toEqual(selectedPlan)
+        expect(proof.packages).toEqual([packageName])
+        expect(proof.selectedTaskCount).toBe(1)
+        expect(proof.partitionTaskCount).toBe(1)
+        assertDefined(step)
+        expect(step.command).toBe("bunx")
+        expect(step.cwd).toBe(repoRoot)
+        expect(step.args).toContain(`--filter=${packageName}`)
       })
-    );
+    )
 
     it.effect("seals an empty affected unit partition without creating an execution step", () =>
       Effect.gen(function* () {
         const selectedPlan = CiCoverageArtifactPlan.make({
           identity: coverageDispatchIdentity,
           scoped: true,
-          owners: [],
-        });
-        const planner = vi.spyOn(CiCoverage, "ciCoveragePlan").mockReturnValue(Effect.succeed(selectedPlan));
-        const producer = vi.spyOn(CiCoverage, "runCiCoveragePartition").mockReturnValue(Effect.void);
+          owners: []
+        })
+        const planner = vi.spyOn(CiCoverage, "ciCoveragePlan").mockReturnValue(Effect.succeed(selectedPlan))
+        const producer = vi.spyOn(CiCoverage, "runCiCoveragePartition").mockReturnValue(Effect.void)
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => {
-            planner.mockRestore();
-            producer.mockRestore();
+            planner.mockRestore()
+            producer.mockRestore()
           })
-        );
-        const repoRoot = yield* findRepoRoot();
+        )
+        const repoRoot = yield* findRepoRoot()
         const options = CiLaneRunOptions.make({
           ...baseOptions,
           affected: true,
           partition: "unit-a",
-          coverageOutput: ".beep/unit-a-coverage",
-        });
-        yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("test", []) }, () =>
-          runCiLane("test-unit", options)
-        );
-        expect(producer).toHaveBeenCalledTimes(1);
-        const [actualRoot, actualOptions, actualPlan, proof, step] = firstOf(producer.mock.calls);
-        expect(actualRoot).toBe(repoRoot);
-        expect(actualOptions).toEqual(options);
-        expect(actualPlan).toEqual(selectedPlan);
-        expect(proof.packages).toEqual([]);
-        expect(proof.selectedTaskCount).toBe(0);
-        expect(proof.partitionTaskCount).toBe(0);
-        expect(step).toBeUndefined();
-        const logLines11 = yield* TestConsole.logLines;
+          coverageOutput: ".beep/unit-a-coverage"
+        })
+        yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("test", []) }, () => runCiLane("test-unit", options))
+        expect(producer).toHaveBeenCalledTimes(1)
+        const [actualRoot, actualOptions, actualPlan, proof, step] = firstOf(producer.mock.calls)
+        expect(actualRoot).toBe(repoRoot)
+        expect(actualOptions).toEqual(options)
+        expect(actualPlan).toEqual(selectedPlan)
+        expect(proof.packages).toEqual([])
+        expect(proof.selectedTaskCount).toBe(0)
+        expect(proof.partitionTaskCount).toBe(0)
+        expect(step).toBeUndefined()
+        const logLines11 = yield* TestConsole.logLines
         expect(A.join(A.filter(logLines11, P.isString), "\n")).toContain(
           "test-unit unit-a: partition has no selected tasks (skipped)"
-        );
+        )
       })
-    );
-  });
-});
+    )
+  })
+})
 
 describe("the unfiltered property lane's second step", () => {
   // A workspace with one swept package, and a `bunx` that logs its arguments and the sweep's
@@ -2545,25 +2546,25 @@ describe("the unfiltered property lane's second step", () => {
     shim: { readonly firstExit: number; readonly secondExit: number; readonly receipt: boolean },
     use: (commands: Effect.Effect<ReadonlyArray<string>, PlatformError.PlatformError>) => Effect.Effect<A, E, R>
   ) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const tempDir = yield* fs.makeTempDirectoryScoped();
-    const packageDir = path.join(tempDir, "packages", "a");
-    const receipts = path.join(packageDir, PROPERTY_SWEEP_RECEIPTS);
-    const logPath = path.join(tempDir, "commands.log");
-    const binDir = path.join(tempDir, "bin");
-    yield* fs.makeDirectory(path.join(tempDir, ".git"), { recursive: true });
-    yield* fs.makeDirectory(path.join(packageDir, "test"), { recursive: true });
-    yield* fs.makeDirectory(binDir, { recursive: true });
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const tempDir = yield* fs.makeTempDirectoryScoped()
+    const packageDir = path.join(tempDir, "packages", "a")
+    const receipts = path.join(packageDir, PROPERTY_SWEEP_RECEIPTS)
+    const logPath = path.join(tempDir, "commands.log")
+    const binDir = path.join(tempDir, "bin")
+    yield* fs.makeDirectory(path.join(tempDir, ".git"), { recursive: true })
+    yield* fs.makeDirectory(path.join(packageDir, "test"), { recursive: true })
+    yield* fs.makeDirectory(binDir, { recursive: true })
     yield* fs.writeFileString(
       path.join(tempDir, "package.json"),
       '{ "name": "root", "private": true, "workspaces": ["packages/*"] }'
-    );
+    )
     yield* fs.writeFileString(
       path.join(packageDir, "package.json"),
       '{ "name": "@t/a", "version": "0.0.0", "private": true, "scripts": { "test": "x" } }'
-    );
-    yield* fs.writeFileString(path.join(packageDir, "test", "a.test.ts"), "it.effect.prop(x);");
+    )
+    yield* fs.writeFileString(path.join(packageDir, "test", "a.test.ts"), "it.effect.prop(x);")
     yield* fs.writeFileString(
       path.join(binDir, "bunx"),
       A.join(
@@ -2576,204 +2577,204 @@ describe("the unfiltered property lane's second step", () => {
           ...(shim.receipt
             ? [
                 `mkdir -p "${receipts}"`,
-                `printf '%s' '{"schemaVersion":"property-sweep/v1","files":[{"file":"test/a.test.ts","executed":1}]}' > "${receipts}/1.json"`,
+                `printf '%s' '{"schemaVersion":"property-sweep/v1","files":[{"file":"test/a.test.ts","executed":1}]}' > "${receipts}/1.json"`
               ]
             : []),
           `exit ${shim.secondExit}`,
-          "",
+          ""
         ],
         "\n"
       )
-    );
-    yield* fs.chmod(path.join(binDir, "bunx"), 0o755);
-    yield* fs.copyFile(path.join(binDir, "bunx"), path.join(binDir, "bun"));
-    const commands = Effect.map(fs.readFileString(logPath), (log) => A.filter(Str.split(log, "\n"), Str.isNonEmpty));
+    )
+    yield* fs.chmod(path.join(binDir, "bunx"), 0o755)
+    yield* fs.copyFile(path.join(binDir, "bunx"), path.join(binDir, "bun"))
+    const commands = Effect.map(fs.readFileString(logPath), (log) => A.filter(Str.split(log, "\n"), Str.isNonEmpty))
     return yield* withEnvVarEffect(
       "PATH",
       `${binDir}:${Bun.env.PATH ?? ""}`,
       withWorkingDirectory(tempDir, use(commands))
-    );
-  });
+    )
+  })
 
-  const nightly = CiLaneRunOptions.make({ ...baseOptions, runs: "1000", seed: "77", summarize: true });
+  const nightly = CiLaneRunOptions.make({ ...baseOptions, runs: "1000", seed: "77", summarize: true })
   const SECOND =
-    " run test --cache=local:,remote: --concurrency=4 --continue=dependencies-successful --summarize --filter=@t/a";
+    " run test --cache=local:,remote: --concurrency=4 --continue=dependencies-successful --summarize --filter=@t/a"
 
   it("belongs to the nightly and a plain local run, and to no pull-request or push partition", () => {
-    const shard = CiLanePartitionShard.make({ index: 1, total: 2 });
-    expect(isFullPropertySweep(baseOptions)).toBe(true);
-    expect(isFullPropertySweep(nightly)).toBe(true);
-    expect(isFullPropertySweep(prShapeOptions)).toBe(false);
-    expect(isFullPropertySweep({ ...baseOptions, filter: "./packages/foundation/**" })).toBe(false);
-    expect(isFullPropertySweep({ ...prShapeOptions, filter: "@beep/repo-cli", shard })).toBe(false);
-    expect(isFullPropertySweep({ ...baseOptions, filter: "@beep/repo-cli", shard })).toBe(false);
-    expect(isFullPropertySweep({ ...baseOptions, shard })).toBe(false);
-  });
+    const shard = CiLanePartitionShard.make({ index: 1, total: 2 })
+    expect(isFullPropertySweep(baseOptions)).toBe(true)
+    expect(isFullPropertySweep(nightly)).toBe(true)
+    expect(isFullPropertySweep(prShapeOptions)).toBe(false)
+    expect(isFullPropertySweep({ ...baseOptions, filter: "./packages/foundation/**" })).toBe(false)
+    expect(isFullPropertySweep({ ...prShapeOptions, filter: "@beep/repo-cli", shard })).toBe(false)
+    expect(isFullPropertySweep({ ...baseOptions, filter: "@beep/repo-cli", shard })).toBe(false)
+    expect(isFullPropertySweep({ ...baseOptions, shard })).toBe(false)
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "60 seconds" })("over a workspace", (it) => {
     it.effect("runs after the first step with its seed and floor, uncached, and passes on its receipts", () =>
       withSweepRepo({ firstExit: 0, secondExit: 0, receipt: true }, (commands) =>
         Effect.gen(function* () {
-          yield* runCiLane("property", nightly);
-          const logged = yield* commands;
-          expect(logged).toHaveLength(2);
-          expect(firstOf(logged)).toContain(" run test:property ");
-          expect(Str.startsWith("77/1000 ")(firstOf(logged))).toBe(true);
-          expect(Str.startsWith("77/1000 ")(lastOf(logged))).toBe(true);
-          expect(Str.endsWith(SECOND)(lastOf(logged))).toBe(true);
+          yield* runCiLane("property", nightly)
+          const logged = yield* commands
+          expect(logged).toHaveLength(2)
+          expect(firstOf(logged)).toContain(" run test:property ")
+          expect(Str.startsWith("77/1000 ")(firstOf(logged))).toBe(true)
+          expect(Str.startsWith("77/1000 ")(lastOf(logged))).toBe(true)
+          expect(Str.endsWith(SECOND)(lastOf(logged))).toBe(true)
         })
       )
-    );
+    )
 
     it.effect("leaves a partition's run as its one filtered step", () =>
       withSweepRepo({ firstExit: 0, secondExit: 0, receipt: false }, (commands) =>
         Effect.gen(function* () {
-          yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, filter: "@t/a" }));
-          const logged = yield* commands;
-          expect(logged).toHaveLength(1);
-          expect(firstOf(logged)).toContain("--filter=@t/a");
+          yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, filter: "@t/a" }))
+          const logged = yield* commands
+          expect(logged).toHaveLength(1)
+          expect(firstOf(logged)).toContain("--filter=@t/a")
         })
       )
-    );
+    )
 
     it.effect("still runs when the first step is red, and the lane is red", () =>
       withSweepRepo({ firstExit: 1, secondExit: 0, receipt: true }, (commands) =>
         Effect.gen(function* () {
-          const error = yield* Effect.flip(runCiLane("property", nightly));
-          expect(error._tag).toBe("QualityTaskGroupFailed");
-          const logged = yield* commands;
-          const lines = yield* TestConsole.logLines;
+          const error = yield* Effect.flip(runCiLane("property", nightly))
+          expect(error._tag).toBe("QualityTaskGroupFailed")
+          const logged = yield* commands
+          const lines = yield* TestConsole.logLines
           expect(A.map(lines, (line) => `${line}`)).toContain(
             "[property-sweep] test:property red; replay with: bun run beep ci lane property --runs 1000 --seed 77"
-          );
-          expect(Str.startsWith("77/1000 ")(lastOf(logged))).toBe(true);
-          expect(Str.endsWith(SECOND)(lastOf(logged))).toBe(true);
+          )
+          expect(Str.startsWith("77/1000 ")(lastOf(logged))).toBe(true)
+          expect(Str.endsWith(SECOND)(lastOf(logged))).toBe(true)
         })
       )
-    );
+    )
 
     it.effect("is red, with a replay command, when its own run is red", () =>
       withSweepRepo({ firstExit: 0, secondExit: 1, receipt: true }, () =>
         Effect.gen(function* () {
-          const error = yield* Effect.flip(runCiLane("property", nightly));
-          expect(error._tag).toBe("QualityTaskGroupFailed");
-          const lines = yield* TestConsole.logLines;
-          const printed = A.map(lines, (line) => `${line}`);
+          const error = yield* Effect.flip(runCiLane("property", nightly))
+          expect(error._tag).toBe("QualityTaskGroupFailed")
+          const lines = yield* TestConsole.logLines
+          const printed = A.map(lines, (line) => `${line}`)
           expect(A.some(printed, Str.includes(propertySweepReplay("<package>", { seed: "77", runs: "1000" })))).toBe(
             true
-          );
+          )
         })
       )
-    );
+    )
 
     it.effect("is red when an expected file left no receipt, however green the run was", () =>
       withSweepRepo({ firstExit: 0, secondExit: 0, receipt: false }, () =>
         Effect.gen(function* () {
-          const error = yield* Effect.flip(runCiLane("property", nightly));
-          expect(error.message).toBe("The property sweep did not execute every expected file.");
-          const lines = yield* TestConsole.logLines;
-          const printed = A.map(lines, (line) => `${line}`);
-          expect(printed).toContain("[property-sweep] expected and not executed: packages/a/test/a.test.ts");
+          const error = yield* Effect.flip(runCiLane("property", nightly))
+          expect(error.message).toBe("The property sweep did not execute every expected file.")
+          const lines = yield* TestConsole.logLines
+          const printed = A.map(lines, (line) => `${line}`)
+          expect(printed).toContain("[property-sweep] expected and not executed: packages/a/test/a.test.ts")
         })
       )
-    );
+    )
 
     it.effect("runs nothing and is red when it finds no package", () =>
       withSweepRepo({ firstExit: 0, secondExit: 1, receipt: false }, (commands) =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          yield* fs.writeFileString("packages/a/test/a.test.ts", "it(x);");
-          const error = yield* Effect.flip(runCiLane("property", nightly));
-          expect(error.message).toBe("The property sweep found no package to run.");
-          const logged = yield* commands;
-          expect(logged).toHaveLength(1);
+          const fs = yield* FileSystem.FileSystem
+          yield* fs.writeFileString("packages/a/test/a.test.ts", "it(x);")
+          const error = yield* Effect.flip(runCiLane("property", nightly))
+          expect(error.message).toBe("The property sweep found no package to run.")
+          const logged = yield* commands
+          expect(logged).toHaveLength(1)
         })
       )
-    );
-  });
+    )
+  })
 
   const addCli = Effect.fnUntraced(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    yield* fs.makeDirectory("packages/repo-cli/test", { recursive: true });
+    const fs = yield* FileSystem.FileSystem
+    yield* fs.makeDirectory("packages/repo-cli/test", { recursive: true })
     yield* fs.writeFileString(
       "packages/repo-cli/package.json",
       '{"name":"@beep/repo-cli","version":"0.0.0","private":true,"scripts":{"test:property":"x"}}'
-    );
-    yield* fs.writeFileString("packages/repo-cli/test/law.test.ts", "it.effect.prop(x);");
-  });
+    )
+    yield* fs.writeFileString("packages/repo-cli/test/law.test.ts", "it.effect.prop(x);")
+  })
 
   it.layer(PartitionLaneLayer, { timeout: "60 seconds" })("in slices", (it) => {
     it.effect("runs a cli slice as one Vitest shard at every run and the sweep's seed", () =>
       withSweepRepo({ firstExit: 0, secondExit: 1, receipt: false }, (commands) =>
         Effect.gen(function* () {
-          yield* addCli();
-          yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "cli-2" }));
-          const logged = yield* commands;
-          expect(logged).toHaveLength(1);
-          expect(firstOf(logged)).toContain(" run test:property ");
-          expect(Str.startsWith("77/1000 ")(firstOf(logged))).toBe(true);
-          expect(Str.endsWith(" --filter=@beep/repo-cli -- --shard=2/3")(firstOf(logged))).toBe(true);
+          yield* addCli()
+          yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "cli-2" }))
+          const logged = yield* commands
+          expect(logged).toHaveLength(1)
+          expect(firstOf(logged)).toContain(" run test:property ")
+          expect(Str.startsWith("77/1000 ")(firstOf(logged))).toBe(true)
+          expect(Str.endsWith(" --filter=@beep/repo-cli -- --shard=2/3")(firstOf(logged))).toBe(true)
         })
       )
-    );
+    )
 
     it.effect("runs a rest slice's packages through test alone when none has a property script", () =>
       withSweepRepo({ firstExit: 1, secondExit: 0, receipt: true }, (commands) =>
         Effect.gen(function* () {
-          yield* addCli();
-          yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "rest-1" }));
-          const logged = yield* commands;
-          const lines = yield* TestConsole.logLines;
+          yield* addCli()
+          yield* runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "rest-1" }))
+          const logged = yield* commands
+          const lines = yield* TestConsole.logLines
           expect(A.map(lines, (line) => `${line}`)).toContain(
             "[property-sweep] rest-1: 1000 run(s) from seed 77, 0 package(s) through test:property and 1 through test"
-          );
-          expect(logged).toHaveLength(1);
-          expect(Str.startsWith("77/1000 ")(firstOf(logged))).toBe(true);
-          expect(Str.endsWith(SECOND)(firstOf(logged))).toBe(true);
+          )
+          expect(logged).toHaveLength(1)
+          expect(Str.startsWith("77/1000 ")(firstOf(logged))).toBe(true)
+          expect(Str.endsWith(SECOND)(firstOf(logged))).toBe(true)
         })
       )
-    );
+    )
 
     it.effect("reports the replay command when the first CLI shard fails", () =>
       withSweepRepo({ firstExit: 1, secondExit: 0, receipt: false }, () =>
         Effect.gen(function* () {
-          yield* addCli();
+          yield* addCli()
           const error = yield* Effect.flip(
             runCiLane("property", CiLaneRunOptions.make({ ...nightly, sweepSlice: "cli-1" }))
-          );
-          expect(error._tag).toBe("QualityTaskGroupFailed");
-          const lines = yield* TestConsole.logLines;
+          )
+          expect(error._tag).toBe("QualityTaskGroupFailed")
+          const lines = yield* TestConsole.logLines
           expect(A.map(lines, (line) => `${line}`)).toContain(
             `[property-sweep] test:property red; replay with: bun run beep ci lane property --runs 1000 --seed 77 --filter @beep/repo-cli --shard 1/3`
-          );
+          )
         })
       )
-    );
+    )
 
     it.effect("refuses a slice of another lane, of a narrowed lane, or of runs and a seed no generator takes", () =>
       withSweepRepo({ firstExit: 0, secondExit: 0, receipt: true }, () =>
         Effect.gen(function* () {
-          yield* addCli();
-          const slice = CiLaneRunOptions.make({ ...nightly, sweepSlice: "rest-1" });
+          yield* addCli()
+          const slice = CiLaneRunOptions.make({ ...nightly, sweepSlice: "rest-1" })
           for (const [laneId, options] of [
             ["check", slice],
-            ["property", CiLaneRunOptions.make({ ...slice, filter: "@t/a" })],
+            ["property", CiLaneRunOptions.make({ ...slice, filter: "@t/a" })]
           ] as const) {
-            const error = yield* Effect.flip(runCiLane(laneId, options));
-            expect(error.message).toContain("--sweep-slice splits the whole property lane");
+            const error = yield* Effect.flip(runCiLane(laneId, options))
+            expect(error.message).toContain("--sweep-slice splits the whole property lane")
           }
           for (const options of [
             CiLaneRunOptions.make({ ...slice, runs: "0" }),
             CiLaneRunOptions.make({ ...slice, runs: "2.5" }),
-            CiLaneRunOptions.make({ ...slice, seed: "2147483648" }),
+            CiLaneRunOptions.make({ ...slice, seed: "2147483648" })
           ]) {
-            const error = yield* Effect.flip(runCiLane("property", options));
-            expect(error.message).toBe("--sweep-slice needs a positive whole --runs and a 32-bit whole --seed.");
+            const error = yield* Effect.flip(runCiLane("property", options))
+            expect(error.message).toBe("--sweep-slice needs a positive whole --runs and a 32-bit whole --seed.")
           }
         })
       )
-    );
-  });
+    )
+  })
 
   it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer), { timeout: "60 seconds" })(
     "from the command line",
@@ -2781,7 +2782,7 @@ describe("the unfiltered property lane's second step", () => {
       it.effect("takes the slice the nightly job names", () =>
         withSweepRepo({ firstExit: 0, secondExit: 1, receipt: false }, (commands) =>
           Effect.gen(function* () {
-            yield* addCli();
+            yield* addCli()
             yield* Command.runWith(ciLaneCommand, { version: "0.0.0" })([
               "property",
               "--base",
@@ -2791,14 +2792,14 @@ describe("the unfiltered property lane's second step", () => {
               "--seed",
               "77",
               "--sweep-slice",
-              "cli-3",
-            ]);
-            const logged = yield* commands;
-            expect(logged).toHaveLength(1);
-            expect(Str.endsWith(" --filter=@beep/repo-cli -- --shard=3/3")(firstOf(logged))).toBe(true);
+              "cli-3"
+            ])
+            const logged = yield* commands
+            expect(logged).toHaveLength(1)
+            expect(Str.endsWith(" --filter=@beep/repo-cli -- --shard=3/3")(firstOf(logged))).toBe(true)
           })
         )
-      );
+      )
     }
-  );
-});
+  )
+})

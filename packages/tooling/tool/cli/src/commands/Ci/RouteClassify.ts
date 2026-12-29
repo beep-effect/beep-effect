@@ -22,38 +22,40 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
-import { $RepoCliId } from "@beep/identity/packages";
-import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
-import { dual, flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as PathFilter from "effect/PathFilter";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { adaptGitKitError, resolveGitCommit, sortedUniquePaths } from "../../internal/repo-run/GitExec.ts";
-import { CHANGE_ATOM_KIND_VALUES, ChangeAtom, ChangeSet, RouteError } from "./Route.schemas.ts";
-import { ChangeClassifier } from "./Route.service.ts";
-import type { NameStatusEntry } from "@beep/git/Git";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GitCommandErrorAdapter } from "../../internal/repo-run/GitExec.ts";
-import type { ChangeAtomKind } from "./Route.schemas.ts";
-import type { ClassifyInput } from "./Route.service.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Equal from "effect/Equal"
+import { dual, flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as PathFilter from "effect/PathFilter"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import type * as Digest from "effect/crypto/Digest"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const $I = $RepoCliId.create("commands/Ci/RouteClassify");
+import type { NameStatusEntry } from "@beep/git/Git"
+import { Git } from "@beep/git/Git"
+import { GitCommand } from "@beep/git/GitCommand"
+import { $RepoCliId } from "@beep/identity/packages"
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex"
+import { LiteralKit } from "@beep/schema"
+
+import type { GitCommandErrorAdapter } from "../../internal/repo-run/GitExec.ts"
+import { adaptGitKitError, resolveGitCommit, sortedUniquePaths } from "../../internal/repo-run/GitExec.ts"
+import type { ChangeAtomKind } from "./Route.schemas.ts"
+import { CHANGE_ATOM_KIND_VALUES, ChangeAtom, ChangeSet, RouteError } from "./Route.schemas.ts"
+import type { ClassifyInput } from "./Route.service.ts"
+import { ChangeClassifier } from "./Route.service.ts"
+
+const $I = $RepoCliId.create("commands/Ci/RouteClassify")
 
 /**
  * **Details**
@@ -76,15 +78,15 @@ const $I = $RepoCliId.create("commands/Ci/RouteClassify");
  */
 export const ChangedPathStatus = LiteralKit(["A", "D", "M", "T", "U", "X", "B"]).pipe(
   $I.annoteSchema("ChangedPathStatus", {
-    description: "A single-path git name-status letter; renames and copies arrive split into D and A.",
+    description: "A single-path git name-status letter; renames and copies arrive split into D and A."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type ChangedPathStatus = typeof ChangedPathStatus.Type;
+export type ChangedPathStatus = typeof ChangedPathStatus.Type
 
 /**
  * **Example** (A modified markdown file)
@@ -102,10 +104,10 @@ export type ChangedPathStatus = typeof ChangedPathStatus.Type;
 export class ChangedPathEntry extends S.Opaque<ChangedPathEntry, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.NonEmptyString,
-    status: ChangedPathStatus,
+    status: ChangedPathStatus
   }).pipe(
     $I.annoteSchema("ChangedPathEntry", {
-      description: "One repository-relative changed path and its git name-status letter.",
+      description: "One repository-relative changed path and its git name-status letter."
     })
   )
 ) {}
@@ -142,10 +144,10 @@ export class ClassifyDiff extends S.Opaque<ClassifyDiff, { readonly brand: uniqu
     base: S.NonEmptyString,
     head: S.NonEmptyString,
     entries: S.Array(ChangedPathEntry),
-    commits: S.Natural.pipe(S.withConstructorDefault(Effect.succeed(0))),
+    commits: S.Natural.pipe(S.withConstructorDefault(Effect.succeed(0)))
   }).pipe(
     $I.annoteSchema("ClassifyDiff", {
-      description: "The base and head commits of a diff, its changed-path entries and the commits head adds over base.",
+      description: "The base and head commits of a diff, its changed-path entries and the commits head adds over base."
     })
   )
 ) {}
@@ -168,7 +170,7 @@ export class ClassifyDiff extends S.Opaque<ClassifyDiff, { readonly brand: uniqu
  * @category type-level
  * @since 0.0.0
  */
-export type RouteReadAt<R = never> = (ref: string, path: string) => Effect.Effect<O.Option<string>, RouteError, R>;
+export type RouteReadAt<R = never> = (ref: string, path: string) => Effect.Effect<O.Option<string>, RouteError, R>
 
 const KIT_STATUS_LETTERS: Readonly<
   Record<Exclude<NameStatusEntry["status"], "renamed" | "copied">, ChangedPathStatus>
@@ -179,8 +181,8 @@ const KIT_STATUS_LETTERS: Readonly<
   typeChanged: "T",
   unmerged: "U",
   unknown: "X",
-  broken: "B",
-};
+  broken: "B"
+}
 
 const kitEntryPaths = (entry: NameStatusEntry): ReadonlyArray<ChangedPathEntry> =>
   Match.value(entry.status).pipe(
@@ -192,7 +194,7 @@ const kitEntryPaths = (entry: NameStatusEntry): ReadonlyArray<ChangedPathEntry> 
     ),
     Match.when("copied", () => [ChangedPathEntry.make({ path: entry.path, status: "A" })]),
     Match.orElse((status) => [ChangedPathEntry.make({ path: entry.path, status: KIT_STATUS_LETTERS[status] })])
-  );
+  )
 
 /**
  * Maps `Git.nameStatus` entries onto changed-path entries.
@@ -223,27 +225,27 @@ const kitEntryPaths = (entry: NameStatusEntry): ReadonlyArray<ChangedPathEntry> 
  * @since 0.0.0
  */
 export const changedPathEntriesFromKit: (entries: ReadonlyArray<NameStatusEntry>) => ReadonlyArray<ChangedPathEntry> =
-  A.flatMap(kitEntryPaths);
+  A.flatMap(kitEntryPaths)
 
 type PathFacts = {
-  readonly path: string;
-  readonly name: string;
-  readonly directories: ReadonlyArray<string>;
-  readonly extension: string;
-  readonly ownerDirectory: O.Option<string>;
-};
+  readonly path: string
+  readonly name: string
+  readonly directories: ReadonlyArray<string>
+  readonly extension: string
+  readonly ownerDirectory: O.Option<string>
+}
 
-const ROOT_TOOLCHAIN_PINS = [".bun-version", ".nvmrc", "mise.toml", ".tool-versions"];
-const LINT_CONFIG_NAMES = [".oxfmtrc.json", "oxlint.config.ts"];
-const TEST_FILE_SUFFIXES = [".test.ts", ".test.tsx", ".spec.ts"];
-const MARKDOWN_EXTENSIONS = [".md", ".mdx"];
-const PACKET_ROOTS = ["goals/", "explorations/", "docs/_internal/"];
-const BASELINE_EXTENSIONS = [".json", ".jsonc"];
-const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".mjs", ".cjs", ".json"];
-const ASSET_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".woff", ".woff2", ".ttf", ".pdf", ".mp4"];
-const MANIFEST_NAME = "package.json";
+const ROOT_TOOLCHAIN_PINS = [".bun-version", ".nvmrc", "mise.toml", ".tool-versions"]
+const LINT_CONFIG_NAMES = [".oxfmtrc.json", "oxlint.config.ts"]
+const TEST_FILE_SUFFIXES = [".test.ts", ".test.tsx", ".spec.ts"]
+const MARKDOWN_EXTENSIONS = [".md", ".mdx"]
+const PACKET_ROOTS = ["goals/", "explorations/", "docs/_internal/"]
+const BASELINE_EXTENSIONS = [".json", ".jsonc"]
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".mjs", ".cjs", ".json"]
+const ASSET_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".woff", ".woff2", ".ttf", ".pdf", ".mp4"]
+const MANIFEST_NAME = "package.json"
 
-const baseName = (path: string): string => O.getOrElse(A.last(Str.split("/")(path)), () => path);
+const baseName = (path: string): string => O.getOrElse(A.last(Str.split("/")(path)), () => path)
 
 const extensionOf = (name: string): string =>
   pipe(
@@ -251,26 +253,26 @@ const extensionOf = (name: string): string =>
     O.filter((index) => index > 0),
     O.map((index) => Str.toLowerCase(Str.slice(index)(name))),
     O.getOrElse(() => "")
-  );
+  )
 
-const sourceRoot = (directory: string): string => (Str.isEmpty(directory) ? "src/" : `${directory}/src/`);
+const sourceRoot = (directory: string): string => (Str.isEmpty(directory) ? "src/" : `${directory}/src/`)
 
 const isUnder =
   (prefix: string) =>
   (facts: PathFacts): boolean =>
-    Str.startsWith(prefix)(facts.path);
+    Str.startsWith(prefix)(facts.path)
 
-const isMarkdown = (facts: PathFacts): boolean => A.contains(MARKDOWN_EXTENSIONS, facts.extension);
+const isMarkdown = (facts: PathFacts): boolean => A.contains(MARKDOWN_EXTENSIONS, facts.extension)
 
-const isPacketPath = (facts: PathFacts): boolean => A.some(PACKET_ROOTS, (root) => Str.startsWith(root)(facts.path));
+const isPacketPath = (facts: PathFacts): boolean => A.some(PACKET_ROOTS, (root) => Str.startsWith(root)(facts.path))
 
 const hasTestSuffix = (facts: PathFacts): boolean =>
-  A.some(TEST_FILE_SUFFIXES, (suffix) => Str.endsWith(suffix)(facts.name));
+  A.some(TEST_FILE_SUFFIXES, (suffix) => Str.endsWith(suffix)(facts.name))
 
 const isTestPath = (facts: PathFacts): boolean =>
   hasTestSuffix(facts) ||
   (A.contains(facts.directories, "test") &&
-    !O.exists(facts.ownerDirectory, (directory) => Str.startsWith(sourceRoot(directory))(facts.path)));
+    !O.exists(facts.ownerDirectory, (directory) => Str.startsWith(sourceRoot(directory))(facts.path)))
 
 const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>]> = [
   ["unknown", (facts) => facts.name === MANIFEST_NAME],
@@ -286,11 +288,11 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
     "cfg:vitest",
     (facts) =>
       facts.name === "vitest.aliases.generated.json" ||
-      (Str.startsWith("vite")(facts.name) && Str.endsWith(".ts")(facts.name)),
+      (Str.startsWith("vite")(facts.name) && Str.endsWith(".ts")(facts.name))
   ],
   [
     "src:generated",
-    P.or(P.or(isUnder("docs/generated/"), isUnder("graft/")), (facts) => pipe(facts.name, Str.includes(".generated."))),
+    P.or(P.or(isUnder("docs/generated/"), isUnder("graft/")), (facts) => pipe(facts.name, Str.includes(".generated.")))
   ],
   ["src:story", (facts) => Str.endsWith(".stories.tsx")(facts.name)],
   ["packet", P.and(isMarkdown, isPacketPath)],
@@ -302,10 +304,10 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
     "src:module",
     (facts) =>
       A.contains(SOURCE_EXTENSIONS, facts.extension) &&
-      O.exists(facts.ownerDirectory, (directory) => Str.startsWith(sourceRoot(directory))(facts.path)),
+      O.exists(facts.ownerDirectory, (directory) => Str.startsWith(sourceRoot(directory))(facts.path))
   ],
-  ["asset", (facts) => A.contains(ASSET_EXTENSIONS, facts.extension)],
-];
+  ["asset", (facts) => A.contains(ASSET_EXTENSIONS, facts.extension)]
+]
 
 /**
  * Place one path by the path rules alone, given the directory of its owning
@@ -343,66 +345,66 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
  * @since 0.0.0
  */
 export const pathAtomKind: {
-  (ownerDirectory: O.Option<string>): (path: string) => ChangeAtomKind;
-  (path: string, ownerDirectory: O.Option<string>): ChangeAtomKind;
+  (ownerDirectory: O.Option<string>): (path: string) => ChangeAtomKind
+  (path: string, ownerDirectory: O.Option<string>): ChangeAtomKind
 } = dual(2, (path: string, ownerDirectory: O.Option<string>): ChangeAtomKind => {
-  const name = baseName(path);
+  const name = baseName(path)
   const facts: PathFacts = {
     path,
     name,
     directories: A.dropRight(Str.split("/")(path), 1),
     extension: extensionOf(name),
-    ownerDirectory,
-  };
+    ownerDirectory
+  }
   return pipe(
     A.findFirst(PATH_RULES, ([, matches]) => matches(facts)),
     O.map(([kind]) => kind),
     O.getOrElse((): ChangeAtomKind => "unknown")
-  );
-});
+  )
+})
 
 const ManifestObject = S.Record(S.String, S.Unknown).pipe(
   $I.annoteSchema("ManifestObject", { description: "A package.json document or one of its object fields." })
-);
-type ManifestObject = typeof ManifestObject.Type;
-const isManifestObject = S.is(ManifestObject);
-const decodeManifestText = S.decodeUnknownOption(S.fromJsonString(ManifestObject));
-const decodePackageName = S.decodeUnknownOption(S.NonEmptyString);
-const decodeWorkspacePatterns = S.decodeUnknownOption(S.Array(S.String));
+)
+type ManifestObject = typeof ManifestObject.Type
+const isManifestObject = S.is(ManifestObject)
+const decodeManifestText = S.decodeUnknownOption(S.fromJsonString(ManifestObject))
+const decodePackageName = S.decodeUnknownOption(S.NonEmptyString)
+const decodeWorkspacePatterns = S.decodeUnknownOption(S.Array(S.String))
 
 const KeyedChangeType = LiteralKit(["added", "removed", "changed"]).pipe(
   $I.annoteSchema("KeyedChangeType", { description: "How one key of a package.json object changed." })
-);
-type KeyedChangeType = typeof KeyedChangeType.Type;
+)
+type KeyedChangeType = typeof KeyedChangeType.Type
 
 type KeyedChange = {
-  readonly key: string;
-  readonly type: KeyedChangeType;
-  readonly before: O.Option<unknown>;
-  readonly after: O.Option<unknown>;
-};
+  readonly key: string
+  readonly type: KeyedChangeType
+  readonly before: O.Option<unknown>
+  readonly after: O.Option<unknown>
+}
 
 type ManifestChange = {
-  readonly kind: ChangeAtomKind;
-  readonly family: string;
-  readonly line: string;
-};
+  readonly kind: ChangeAtomKind
+  readonly family: string
+  readonly line: string
+}
 
 type AtomSpec = {
-  readonly kind: ChangeAtomKind;
-  readonly detail: O.Option<string>;
-};
+  readonly kind: ChangeAtomKind
+  readonly detail: O.Option<string>
+}
 
-const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]
 
 const changeType = (before: O.Option<unknown>, after: O.Option<unknown>): KeyedChangeType =>
   O.match(before, {
     onNone: () => KeyedChangeType.Enum.added,
-    onSome: () => (O.isNone(after) ? KeyedChangeType.Enum.removed : KeyedChangeType.Enum.changed),
-  });
+    onSome: () => (O.isNone(after) ? KeyedChangeType.Enum.removed : KeyedChangeType.Enum.changed)
+  })
 
 const keyedChange = (key: string, before: O.Option<unknown>, after: O.Option<unknown>): O.Option<KeyedChange> =>
-  Equal.equals(before, after) ? O.none() : O.some({ key, type: changeType(before, after), before, after });
+  Equal.equals(before, after) ? O.none() : O.some({ key, type: changeType(before, after), before, after })
 
 const keyedChanges = (before: ManifestObject, after: ManifestObject): ReadonlyArray<KeyedChange> =>
   pipe(
@@ -410,12 +412,12 @@ const keyedChanges = (before: ManifestObject, after: ManifestObject): ReadonlyAr
     A.dedupe,
     A.sort(Order.String),
     A.flatMap((key) => O.toArray(keyedChange(key, R.get(before, key), R.get(after, key))))
-  );
+  )
 
-const textOf = (value: O.Option<unknown>): O.Option<string> => O.filter(value, P.isString);
+const textOf = (value: O.Option<unknown>): O.Option<string> => O.filter(value, P.isString)
 
 const withValue = (text: string, value: O.Option<string>): string =>
-  O.match(value, { onNone: () => text, onSome: (shown) => `${text} ${shown}` });
+  O.match(value, { onNone: () => text, onSome: (shown) => `${text} ${shown}` })
 
 const describeChange = (subject: string, change: KeyedChange, showValues: boolean): string =>
   KeyedChangeType.match(change.type, {
@@ -435,22 +437,22 @@ const describeChange = (subject: string, change: KeyedChange, showValues: boolea
         O.filter(() => showValues),
         O.match({
           onNone: () => `${subject} changed`,
-          onSome: ([before, after]) => `${subject} ${before} -> ${after}`,
+          onSome: ([before, after]) => `${subject} ${before} -> ${after}`
         })
-      ),
-  });
+      )
+  })
 
 const familyObject = (value: O.Option<unknown>): O.Option<ManifestObject> =>
   O.match(value, {
     onNone: () => O.some(R.empty<string, unknown>()),
-    onSome: O.liftPredicate(isManifestObject),
-  });
+    onSome: O.liftPredicate(isManifestObject)
+  })
 
 const familySides = (change: KeyedChange): O.Option<readonly [ManifestObject, ManifestObject]> =>
-  O.all([familyObject(change.before), familyObject(change.after)]);
+  O.all([familyObject(change.before), familyObject(change.after)])
 
 const entriesOrField = <A>(entries: ReadonlyArray<A>, field: () => A): ReadonlyArray<A> =>
-  A.isReadonlyArrayNonEmpty(entries) ? entries : [field()];
+  A.isReadonlyArrayNonEmpty(entries) ? entries : [field()]
 
 const entryLines = (label: string, change: KeyedChange, showValues: boolean): ReadonlyArray<string> =>
   pipe(
@@ -462,16 +464,16 @@ const entryLines = (label: string, change: KeyedChange, showValues: boolean): Re
       )
     ),
     O.getOrElse(() => [describeChange(label, change, false)])
-  );
+  )
 
 const manifestChange =
   (kind: ChangeAtomKind, family: string) =>
-  (line: string): ManifestChange => ({ kind, family, line });
+  (line: string): ManifestChange => ({ kind, family, line })
 
 const keyedFamily =
   (kind: ChangeAtomKind, showValues: boolean) =>
   (change: KeyedChange): ReadonlyArray<ManifestChange> =>
-    A.map(entryLines(change.key, change, showValues), manifestChange(kind, change.key));
+    A.map(entryLines(change.key, change, showValues), manifestChange(kind, change.key))
 
 const catalogsFamily = (change: KeyedChange): ReadonlyArray<ManifestChange> =>
   pipe(
@@ -484,13 +486,13 @@ const catalogsFamily = (change: KeyedChange): ReadonlyArray<ManifestChange> =>
     ),
     O.getOrElse(() => [describeChange(change.key, change, false)]),
     A.map(manifestChange("pkg:catalog", change.key))
-  );
+  )
 
 const dependencyKind = KeyedChangeType.match({
   added: (): ChangeAtomKind => "pkg:dep-added",
   removed: (): ChangeAtomKind => "pkg:dep-removed",
-  changed: (): ChangeAtomKind => "pkg:dep-version",
-});
+  changed: (): ChangeAtomKind => "pkg:dep-version"
+})
 
 const dependencyFamily = (change: KeyedChange): ReadonlyArray<ManifestChange> =>
   pipe(
@@ -507,15 +509,15 @@ const dependencyFamily = (change: KeyedChange): ReadonlyArray<ManifestChange> =>
       )
     ),
     O.getOrElse(() => [manifestChange("unknown", change.key)(`${change.key} is not an object`)])
-  );
+  )
 
 const workspacesMember = (value: O.Option<unknown>, key: string): O.Option<unknown> =>
-  pipe(value, O.filter(isManifestObject), O.flatMap(R.get(key)));
+  pipe(value, O.filter(isManifestObject), O.flatMap(R.get(key)))
 
 const withoutCatalogs = (value: O.Option<unknown>): O.Option<unknown> =>
   O.map(value, (workspaces) =>
     isManifestObject(workspaces) ? R.remove(R.remove(workspaces, "catalog"), "catalogs") : workspaces
-  );
+  )
 
 const workspacesFamily = (change: KeyedChange): ReadonlyArray<ManifestChange> =>
   A.flatten([
@@ -541,12 +543,12 @@ const workspacesFamily = (change: KeyedChange): ReadonlyArray<ManifestChange> =>
       keyedChange("workspaces", withoutCatalogs(change.before), withoutCatalogs(change.after)),
       O.map(keyedFamily("pkg:manifest-other", false)),
       O.getOrElse(A.empty<ManifestChange>)
-    ),
-  ]);
+    )
+  ])
 
 const otherField = (change: KeyedChange): ReadonlyArray<ManifestChange> => [
-  manifestChange("pkg:manifest-other", change.key)(describeChange(change.key, change, true)),
-];
+  manifestChange("pkg:manifest-other", change.key)(describeChange(change.key, change, true))
+]
 
 const fieldChanges: (change: KeyedChange) => ReadonlyArray<ManifestChange> = Match.type<KeyedChange>().pipe(
   Match.when({ key: "scripts" }, keyedFamily("pkg:script", false)),
@@ -556,26 +558,24 @@ const fieldChanges: (change: KeyedChange) => ReadonlyArray<ManifestChange> = Mat
   Match.when({ key: "workspaces" }, workspacesFamily),
   Match.when({ key: (key: string) => A.contains(DEPENDENCY_FIELDS, key) }, dependencyFamily),
   Match.orElse(otherField)
-);
+)
 
-const unknownSpec = (detail: string): AtomSpec => ({ kind: "unknown", detail: O.some(detail) });
+const unknownSpec = (detail: string): AtomSpec => ({ kind: "unknown", detail: O.some(detail) })
 
 const familySpecs = (changes: A.NonEmptyReadonlyArray<ManifestChange>): ReadonlyArray<AtomSpec> =>
   pipe(
     A.groupBy(changes, (change) => `${change.kind}\u0000${change.family}`),
     R.values,
-    A.map(
-      (group): AtomSpec => ({
-        kind: A.headNonEmpty(group).kind,
-        detail: O.some(
-          A.join(
-            A.map(group, (change) => change.line),
-            "; "
-          )
-        ),
-      })
-    )
-  );
+    A.map((group): AtomSpec => ({
+      kind: A.headNonEmpty(group).kind,
+      detail: O.some(
+        A.join(
+          A.map(group, (change) => change.line),
+          "; "
+        )
+      )
+    }))
+  )
 
 const manifestDiffSpecs = (
   before: O.Option<ManifestObject>,
@@ -588,21 +588,21 @@ const manifestDiffSpecs = (
         const sides = pipe(
           [
             ["base", before],
-            ["head", after],
+            ["head", after]
           ] as const,
           A.filter(([, document]) => O.isNone(document)),
           A.map(([side]) => side),
           A.join(" and ")
-        );
-        return [unknownSpec(`package.json does not parse as a JSON object at ${sides}`)];
+        )
+        return [unknownSpec(`package.json does not parse as a JSON object at ${sides}`)]
       },
       onSome: ([base, head]) =>
         A.match(A.flatMap(keyedChanges(base, head), fieldChanges), {
           onEmpty: () => [unknownSpec("package.json changed without a field change")],
-          onNonEmpty: familySpecs,
-        }),
+          onNonEmpty: familySpecs
+        })
     })
-  );
+  )
 
 const manifestAtomSpecs = <R>(
   read: RouteReadAt<R>,
@@ -613,24 +613,24 @@ const manifestAtomSpecs = <R>(
     entry.status,
     {
       A: () => Effect.succeed([unknownSpec("package.json added")]),
-      D: () => Effect.succeed([unknownSpec("package.json deleted")]),
+      D: () => Effect.succeed([unknownSpec("package.json deleted")])
     },
     () =>
       Effect.zipWith(read(diff.base, entry.path), read(diff.head, entry.path), (before, after) =>
         manifestDiffSpecs(O.flatMap(before, decodeManifestText), O.flatMap(after, decodeManifestText))
       )
-  );
+  )
 
 type WorkspaceOwner = {
-  readonly directory: string;
-  readonly name: string;
-};
+  readonly directory: string
+  readonly name: string
+}
 
 type RefWorkspace = {
-  readonly ref: string;
-  readonly globs: O.Option<PathFilter.PathFilter>;
-  readonly root: O.Option<WorkspaceOwner>;
-};
+  readonly ref: string
+  readonly globs: O.Option<PathFilter.PathFilter>
+  readonly root: O.Option<WorkspaceOwner>
+}
 
 const workspacePatterns = (manifest: ManifestObject): ReadonlyArray<string> =>
   pipe(
@@ -638,35 +638,35 @@ const workspacePatterns = (manifest: ManifestObject): ReadonlyArray<string> =>
     O.flatMap((workspaces) => (isManifestObject(workspaces) ? R.get(workspaces, "packages") : O.some(workspaces))),
     O.flatMap(decodeWorkspacePatterns),
     O.getOrElse(A.empty<string>)
-  );
+  )
 
 const packageNameOf = (manifest: ManifestObject): O.Option<string> =>
-  O.flatMap(R.get(manifest, "name"), decodePackageName);
+  O.flatMap(R.get(manifest, "name"), decodePackageName)
 
 const readWorkspace = Effect.fnUntraced(function* <R>(
   read: RouteReadAt<R>,
   ref: string
 ): Effect.fn.Return<RefWorkspace, RouteError, R> {
-  const read1 = yield* read(ref, MANIFEST_NAME);
-  const manifest = O.flatMap(read1, decodeManifestText);
+  const read1 = yield* read(ref, MANIFEST_NAME)
+  const manifest = O.flatMap(read1, decodeManifestText)
   return {
     ref,
     globs: pipe(
       manifest,
       O.map(workspacePatterns),
       O.map((patterns) => {
-        const includes = A.filter(patterns, (pattern) => !Str.startsWith("!")(pattern));
-        const excludes = A.filter(patterns, Str.startsWith("!"));
-        return PathFilter.select([...includes, ...excludes]);
+        const includes = A.filter(patterns, (pattern) => !Str.startsWith("!")(pattern))
+        const excludes = A.filter(patterns, Str.startsWith("!"))
+        return PathFilter.select([...includes, ...excludes])
       })
     ),
     root: pipe(
       manifest,
       O.flatMap(packageNameOf),
       O.map((name): WorkspaceOwner => ({ directory: "", name }))
-    ),
-  };
-});
+    )
+  }
+})
 
 const ancestorDirectories = (path: string): ReadonlyArray<string> =>
   pipe(
@@ -674,7 +674,7 @@ const ancestorDirectories = (path: string): ReadonlyArray<string> =>
     A.scan("", (prefix: string, segment: string) => (Str.isEmpty(prefix) ? segment : `${prefix}/${segment}`)),
     A.drop(1),
     A.reverse
-  );
+  )
 
 const ownerOf = Effect.fnUntraced(function* <R>(
   read: RouteReadAt<R>,
@@ -683,7 +683,7 @@ const ownerOf = Effect.fnUntraced(function* <R>(
 ): Effect.fn.Return<O.Option<WorkspaceOwner>, RouteError, R> {
   const candidates = A.filter(ancestorDirectories(path), (directory) =>
     O.exists(workspace.globs, (globs) => PathFilter.match(globs, directory)._tag === "Include")
-  );
+  )
   const members = yield* Effect.forEach(
     candidates,
     (directory) =>
@@ -697,21 +697,21 @@ const ownerOf = Effect.fnUntraced(function* <R>(
         )
       ),
     { concurrency: 1 }
-  );
+  )
   return pipe(
     A.getSomes(members),
     A.head,
     O.orElse(() => workspace.root)
-  );
-});
+  )
+})
 
 const makeAtom = Effect.fnUntraced(function* (path: string, pkg: O.Option<string>, spec: AtomSpec) {
-  const detail = O.getOrElse(spec.detail, () => "");
+  const detail = O.getOrElse(spec.detail, () => "")
   const digest = yield* sha256Hex(`${spec.kind}\u0000${path}\u0000${detail}`).pipe(
     Effect.mapError(RouteError.mapError("classify", `Failed to digest the ${spec.kind} atom of ${path}.`))
-  );
-  return ChangeAtom.make({ kind: spec.kind, path, pkg, detail: spec.detail, digest });
-});
+  )
+  return ChangeAtom.make({ kind: spec.kind, path, pkg, detail: spec.detail, digest })
+})
 
 const classifyEntry = Effect.fnUntraced(function* <R>(
   read: RouteReadAt<R>,
@@ -719,7 +719,7 @@ const classifyEntry = Effect.fnUntraced(function* <R>(
   workspace: RefWorkspace,
   entry: ChangedPathEntry
 ): Effect.fn.Return<ReadonlyArray<ChangeAtom>, RouteError, Digest.Digest | SecureRandom.SecureRandom | R> {
-  const owner = yield* ownerOf(read, workspace, entry.path);
+  const owner = yield* ownerOf(read, workspace, entry.path)
   const specs =
     baseName(entry.path) === MANIFEST_NAME
       ? yield* manifestAtomSpecs(read, diff, entry)
@@ -729,9 +729,9 @@ const classifyEntry = Effect.fnUntraced(function* <R>(
               entry.path,
               O.map(owner, (found) => found.directory)
             ),
-            detail: O.none<string>(),
-          },
-        ];
+            detail: O.none<string>()
+          }
+        ]
   return yield* Effect.forEach(
     specs,
     (spec) =>
@@ -741,30 +741,30 @@ const classifyEntry = Effect.fnUntraced(function* <R>(
         spec
       ),
     { concurrency: 1 }
-  );
-});
+  )
+})
 
 const memoizeReadAt = Effect.fnUntraced(function* <R>(readAt: RouteReadAt<R>) {
-  const cache = yield* Ref.make(HashMap.empty<string, O.Option<string>>());
+  const cache = yield* Ref.make(HashMap.empty<string, O.Option<string>>())
   const read: RouteReadAt<R> = (ref, path) => {
-    const key = `${ref}\u0000${path}`;
+    const key = `${ref}\u0000${path}`
     return Ref.get(cache).pipe(
       Effect.flatMap((entries) =>
         O.match(HashMap.get(entries, key), {
           onSome: Effect.succeed,
-          onNone: () => readAt(ref, path).pipe(Effect.tap((text) => Ref.update(cache, HashMap.set(key, text)))),
+          onNone: () => readAt(ref, path).pipe(Effect.tap((text) => Ref.update(cache, HashMap.set(key, text))))
         })
       )
-    );
-  };
-  return read;
-});
+    )
+  }
+  return read
+})
 
 const kindRank = (kind: ChangeAtomKind): number =>
   O.getOrElse(
     A.findFirstIndex(CHANGE_ATOM_KIND_VALUES, (value) => value === kind),
     () => A.length(CHANGE_ATOM_KIND_VALUES)
-  );
+  )
 
 const atomOrder: Order.Order<ChangeAtom> = Order.combine(
   Order.mapInput(Order.String, (atom: ChangeAtom) => atom.path),
@@ -772,13 +772,13 @@ const atomOrder: Order.Order<ChangeAtom> = Order.combine(
     Order.mapInput(Order.Number, (atom: ChangeAtom) => kindRank(atom.kind)),
     Order.mapInput(Order.String, (atom: ChangeAtom) => O.getOrElse(atom.detail, () => ""))
   )
-);
+)
 
-const CLASSIFY_CONCURRENCY = 8;
+const CLASSIFY_CONCURRENCY = 8
 
-const COMMITS_PATH = "<commits>";
-const isPositive = (count: number): boolean => count > 0;
-const shortSha = Str.slice(0, 12);
+const COMMITS_PATH = "<commits>"
+const isPositive = (count: number): boolean => count > 0
+const shortSha = Str.slice(0, 12)
 
 /**
  * Classify a diff into a {@link ChangeSet}, reading file contents only
@@ -828,72 +828,72 @@ export const classifyChangedPaths = Effect.fn("RouteClassify.classifyChangedPath
   diff: ClassifyDiff,
   readAt: RouteReadAt<R>
 ): Effect.fn.Return<ChangeSet, RouteError, Digest.Digest | SecureRandom.SecureRandom | R> {
-  const read = yield* memoizeReadAt(readAt);
-  const base = yield* readWorkspace(read, diff.base);
-  const head = yield* readWorkspace(read, diff.head);
+  const read = yield* memoizeReadAt(readAt)
+  const base = yield* readWorkspace(read, diff.base)
+  const head = yield* readWorkspace(read, diff.head)
   const atoms = yield* Effect.forEach(
     diff.entries,
     (entry) => classifyEntry(read, diff, ChangedPathStatus.is.D(entry.status) ? base : head, entry),
     { concurrency: CLASSIFY_CONCURRENCY }
-  );
+  )
   const commitAtoms = yield* Effect.forEach(
     O.toArray(O.liftPredicate(diff.commits, isPositive)),
     (count) =>
       makeAtom(COMMITS_PATH, O.none(), {
         kind: "commits",
-        detail: O.some(`${count} commit(s) ${shortSha(diff.base)}..${shortSha(diff.head)}`),
+        detail: O.some(`${count} commit(s) ${shortSha(diff.base)}..${shortSha(diff.head)}`)
       }),
     { concurrency: 1 }
-  );
+  )
   const changeSet = ChangeSet.make({
     base: diff.base,
     head: diff.head,
     changedPaths: sortedUniquePaths(A.map(diff.entries, (entry) => entry.path)),
-    atoms: A.appendAll(A.sort(A.flatten(atoms), atomOrder), commitAtoms),
-  });
+    atoms: A.appendAll(A.sort(A.flatten(atoms), atomOrder), commitAtoms)
+  })
   yield* Effect.annotateCurrentSpan({
     changedPaths: A.length(changeSet.changedPaths),
-    atoms: A.length(changeSet.atoms),
-  });
-  return changeSet;
-});
+    atoms: A.length(changeSet.atoms)
+  })
+  return changeSet
+})
 
 const routeGitErrors: GitCommandErrorAdapter<RouteError> = {
   onSpawnFailure: (commandLine) => RouteError.mapError("git", `Failed to run ${commandLine}.`),
   onNonZeroExit: ({ commandLine, exitCode, output }) =>
     RouteError.new("git", `${commandLine} exited ${exitCode}: ${Str.trim(output)}`),
-  onTruncated: O.some((commandLine: string) => RouteError.new("git", `${commandLine} printed truncated output.`)),
-};
+  onTruncated: O.some((commandLine: string) => RouteError.new("git", `${commandLine} printed truncated output.`))
+}
 
 const gitReadAt =
   (repoRoot: string): RouteReadAt<Git> =>
   (ref, path) =>
     Effect.gen(function* () {
-      const git = yield* Git;
-      const literal = `:(literal)${path}`;
+      const git = yield* Git
+      const literal = `:(literal)${path}`
       const entries = yield* git
         .lsTree(repoRoot, ref, { fullTree: true, pathspec: [literal] })
-        .pipe(Effect.mapError(adaptGitKitError(GitCommand.lsTree(ref, [literal], true), routeGitErrors)));
-      const blobs = A.filter(entries, (entry) => entry.type === "blob");
+        .pipe(Effect.mapError(adaptGitKitError(GitCommand.lsTree(ref, [literal], true), routeGitErrors)))
+      const blobs = A.filter(entries, (entry) => entry.type === "blob")
       if (!A.some(blobs, (entry) => entry.path === path)) {
-        return O.none<string>();
+        return O.none<string>()
       }
       return yield* git
         .show(repoRoot, ref, path)
-        .pipe(Effect.mapError(adaptGitKitError(GitCommand.show(ref, path), routeGitErrors)));
-    }).pipe(Effect.withSpan("RouteClassify.gitReadAt", { attributes: { ref, path } }));
+        .pipe(Effect.mapError(adaptGitKitError(GitCommand.show(ref, path), routeGitErrors)))
+    }).pipe(Effect.withSpan("RouteClassify.gitReadAt", { attributes: { ref, path } }))
 
 const nameStatusUnparseable = (base: string, head: string) => () =>
-  RouteError.new("git", `git diff --name-status -z ${base} ${head} printed output that does not parse.`);
+  RouteError.new("git", `git diff --name-status -z ${base} ${head} printed output that does not parse.`)
 
 const commitCountUnparseable = (range: string) => () =>
-  RouteError.new("git", `git rev-list --count ${range} printed a count that does not parse.`);
+  RouteError.new("git", `git rev-list --count ${range} printed a count that does not parse.`)
 
 const classifyCommitRange = Effect.fn("RouteClassify.classifyCommitRange")(function* (input: ClassifyInput) {
-  const git = yield* Git;
-  const base = yield* resolveGitCommit(input.repoRoot, input.base, routeGitErrors);
-  const head = yield* resolveGitCommit(input.repoRoot, input.head, routeGitErrors);
-  const listing = { base, head, twoDot: true, noRenames: true } as const;
+  const git = yield* Git
+  const base = yield* resolveGitCommit(input.repoRoot, input.base, routeGitErrors)
+  const head = yield* resolveGitCommit(input.repoRoot, input.head, routeGitErrors)
+  const listing = { base, head, twoDot: true, noRenames: true } as const
   const listed = yield* git
     .nameStatus(input.repoRoot, listing)
     .pipe(
@@ -904,20 +904,20 @@ const classifyCommitRange = Effect.fn("RouteClassify.classifyCommitRange")(funct
           O.some(nameStatusUnparseable(base, head))
         )
       )
-    );
-  const range = `${base}..${head}`;
+    )
+  const range = `${base}..${head}`
   const commits = yield* git
     .revListCount(input.repoRoot, range)
     .pipe(
       Effect.mapError(
         adaptGitKitError(GitCommand.revListCount(range), routeGitErrors, O.some(commitCountUnparseable(range)))
       )
-    );
+    )
   return yield* classifyChangedPaths(
     ClassifyDiff.make({ base, head, entries: changedPathEntriesFromKit(listed), commits }),
     gitReadAt(input.repoRoot)
-  );
-});
+  )
+})
 
 /**
  * The git-backed {@link ChangeClassifier}.
@@ -953,11 +953,11 @@ export const ChangeClassifierLive: Layer.Layer<
   Effect.gen(function* () {
     const context = yield* Effect.context<
       Digest.Digest | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
-    >();
+    >()
     return ChangeClassifier.of({
       classify: Effect.fn("ChangeClassifier.classify")((input: ClassifyInput) =>
         classifyCommitRange(input).pipe(Effect.provide(context))
-      ),
-    });
+      )
+    })
   })
-);
+)

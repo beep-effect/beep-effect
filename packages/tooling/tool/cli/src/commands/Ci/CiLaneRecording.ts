@@ -1,3 +1,26 @@
+import * as A from "effect/Array"
+import * as Bool from "effect/Boolean"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Fiber from "effect/Fiber"
+import * as FileSystem from "effect/FileSystem"
+import { constant, dual, flow } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Stdio from "effect/Stdio"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
 /**
  * The gate record of a hosted `beep ci lane` step, and the annotations its
  * output wrote.
@@ -16,54 +39,33 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GateEvent } from "@beep/gate-report/GateEvent";
-import { Item } from "@beep/gate-report/Item";
-import { ItemKey } from "@beep/gate-report/ItemKey";
-import { DurationMs, Text } from "@beep/gate-report/Scalars";
-import { $RepoCliId } from "@beep/identity/packages";
-import { RecordTarget, RunId, recordLocation } from "@beep/repo-gate-record/GatePaths";
-import { inputFingerprint } from "@beep/repo-gate-record/PackageLocation";
-import { makeRunId } from "@beep/repo-gate-record/RunId";
-import { ConsoleSettings } from "@beep/repo-gate-run/GateConsole";
-import { RunSource } from "@beep/repo-gate-run/GateRecorder";
-import { GateRunRequest, runGate } from "@beep/repo-gate-run/GateRun";
-import { repoPointerTableFor } from "@beep/repo-gate-run/RepoPointers";
-import * as A from "effect/Array";
-import * as Bool from "effect/Boolean";
-import * as Config from "effect/Config";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
-import * as FileSystem from "effect/FileSystem";
-import { constant, dual, flow } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Stdio from "effect/Stdio";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { exitWithTool, GateServicesConfig, GateToolExit, withGateServices } from "../Gate/GateRuntime.ts";
-import { CiCommandError } from "./Ci.errors.ts";
+import { GateEvent } from "@beep/gate-report/GateEvent"
+import { Item } from "@beep/gate-report/Item"
+import { ItemKey } from "@beep/gate-report/ItemKey"
+import { DurationMs, Text } from "@beep/gate-report/Scalars"
+import { $RepoCliId } from "@beep/identity/packages"
+import { RecordTarget, RunId, recordLocation } from "@beep/repo-gate-record/GatePaths"
+import { inputFingerprint } from "@beep/repo-gate-record/PackageLocation"
+import { makeRunId } from "@beep/repo-gate-record/RunId"
+import { ConsoleSettings } from "@beep/repo-gate-run/GateConsole"
+import { RunSource } from "@beep/repo-gate-run/GateRecorder"
+import { GateRunRequest, runGate } from "@beep/repo-gate-run/GateRun"
+import { repoPointerTableFor } from "@beep/repo-gate-run/RepoPointers"
+
+import { GateServicesConfig, GateToolExit, exitWithTool, withGateServices } from "../Gate/GateRuntime.ts"
+import { CiCommandError } from "./Ci.errors.ts"
 import {
+  WorkflowCommandScan,
+  WorkflowCommandTally,
   addAnnotationsUsed,
   emptyWorkflowCommandTally,
   finishWorkflowCommandScan,
   scanWorkflowCommands,
-  shownAnnotationsOf,
-  WorkflowCommandScan,
-  WorkflowCommandTally,
-} from "./CiAnnotationsUsed.ts";
-import { findJobGateRecordTargets } from "./CiGateRecordSearch.ts";
+  shownAnnotationsOf
+} from "./CiAnnotationsUsed.ts"
+import { findJobGateRecordTargets } from "./CiGateRecordSearch.ts"
 
-const $I = $RepoCliId.create("commands/Ci/CiLaneRecording");
+const $I = $RepoCliId.create("commands/Ci/CiLaneRecording")
 
 /**
  * The gate a lane step records its verdict under; the lane id is the
@@ -80,7 +82,7 @@ const $I = $RepoCliId.create("commands/Ci/CiLaneRecording");
  * @category constants
  * @since 0.0.0
  */
-export const CI_LANE_GATE = "lane";
+export const CI_LANE_GATE = "lane"
 
 /**
  * The variable that marks a lane process as the recorded child, so it runs
@@ -97,7 +99,7 @@ export const CI_LANE_GATE = "lane";
  * @category constants
  * @since 0.0.0
  */
-export const CI_LANE_RECORDED_ENV = "BEEP_CI_LANE_RECORDED";
+export const CI_LANE_RECORDED_ENV = "BEEP_CI_LANE_RECORDED"
 
 /**
  * How long a lane's output may stay open after the lane exited before the
@@ -120,9 +122,9 @@ export const CI_LANE_RECORDED_ENV = "BEEP_CI_LANE_RECORDED";
  * @category constants
  * @since 0.0.0
  */
-export const CI_LANE_DRAIN_GRACE_MS = 5_000;
+export const CI_LANE_DRAIN_GRACE_MS = 5_000
 
-const CLI_ENTRY_SUFFIX = "/tool/cli/src/bin.ts";
+const CLI_ENTRY_SUFFIX = "/tool/cli/src/bin.ts"
 
 /**
  * The command that runs this repo CLI process again: its executable and
@@ -143,10 +145,10 @@ const CLI_ENTRY_SUFFIX = "/tool/cli/src/bin.ts";
 export class CiLaneSelfCommand extends S.Opaque<CiLaneSelfCommand, { readonly brand: unique symbol }>()(
   S.Struct({
     command: S.NonEmptyString,
-    args: S.Array(S.String),
+    args: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("CiLaneSelfCommand", {
-      description: "The executable and arguments that run the current repo CLI process again.",
+      description: "The executable and arguments that run the current repo CLI process again."
     })
   )
 ) {}
@@ -178,10 +180,10 @@ export class CiLaneProcess extends S.Opaque<CiLaneProcess, { readonly brand: uni
     githubActions: S.Option(S.String),
     recorded: S.Option(S.String),
     execPath: S.NonEmptyString,
-    argv: S.Array(S.String),
+    argv: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("CiLaneProcess", {
-      description: "The runner marker, the recorded-child marker, and the executable and argv of a ci lane process.",
+      description: "The runner marker, the recorded-child marker, and the executable and argv of a ci lane process."
     })
   )
 ) {}
@@ -223,7 +225,7 @@ export const ciLaneSelfCommand = (process: CiLaneProcess): O.Option<CiLaneSelfCo
   O.isNone(process.recorded) &&
   O.exists(A.get(process.argv, 1), Str.endsWith(CLI_ENTRY_SUFFIX))
     ? CiLaneSelfCommand.makeOption({ command: process.execPath, args: A.drop(process.argv, 1) })
-    : O.none();
+    : O.none()
 
 /**
  * The current process's {@link CiLaneProcess}.
@@ -242,11 +244,11 @@ export const ciLaneSelfCommand = (process: CiLaneProcess): O.Option<CiLaneSelfCo
  */
 export const currentCiLaneProcess: Effect.Effect<CiLaneProcess, CiCommandError> = Config.all({
   githubActions: Config.option(Config.String("GITHUB_ACTIONS")),
-  recorded: Config.option(Config.String(CI_LANE_RECORDED_ENV)),
+  recorded: Config.option(Config.String(CI_LANE_RECORDED_ENV))
 }).pipe(
   Effect.map((markers) => CiLaneProcess.make({ ...markers, execPath: process.execPath, argv: process.argv })),
   CiCommandError.mapError("Failed to read the CI lane recording markers.")
-);
+)
 
 /**
  * **Example** (Describe a passing lane)
@@ -276,10 +278,10 @@ export class CiLaneRun extends S.Opaque<CiLaneRun, { readonly brand: unique symb
     startedAt: S.DateTimeUtc,
     durationMs: DurationMs,
     exitCode: S.Int,
-    inputFingerprint: Text,
+    inputFingerprint: Text
   }).pipe(
     $I.annoteSchema("CiLaneRun", {
-      description: "A finished lane child: its lane, run id, start, duration, exit code and input fingerprint.",
+      description: "A finished lane child: its lane, run id, start, duration, exit code and input fingerprint."
     })
   )
 ) {}
@@ -303,7 +305,7 @@ export class CiLaneRun extends S.Opaque<CiLaneRun, { readonly brand: unique symb
  * @since 0.0.0
  */
 export const ciLaneRecordTarget = (runId: RunId): RecordTarget =>
-  RecordTarget.cases.RootTarget.make({ gate: CI_LANE_GATE, runId });
+  RecordTarget.cases.RootTarget.make({ gate: CI_LANE_GATE, runId })
 
 /**
  * The gate events of a lane run.
@@ -346,7 +348,7 @@ export const laneRunEvents = (run: CiLaneRun): ReadonlyArray<GateEvent> => [
     subject: run.lane,
     itemKind: "step",
     startedAt: run.startedAt,
-    inputFingerprint: run.inputFingerprint,
+    inputFingerprint: run.inputFingerprint
   }),
   ...(run.exitCode === 0
     ? [
@@ -356,18 +358,18 @@ export const laneRunEvents = (run: CiLaneRun): ReadonlyArray<GateEvent> => [
             unit: run.lane,
             path: [],
             name: `ci lane ${run.lane}`,
-            outcome: "passed",
-          }),
-        }),
+            outcome: "passed"
+          })
+        })
       ]
     : []),
   GateEvent.cases.RunFinished.make({
     durationMs: run.durationMs,
     reason: run.exitCode === 0 ? "passed" : "failed",
     exitCode: O.some(run.exitCode),
-    collected: O.some(1),
-  }),
-];
+    collected: O.some(1)
+  })
+]
 
 /**
  * When each gate record a checkout holds was last written, by record path.
@@ -386,28 +388,28 @@ export const laneRunEvents = (run: CiLaneRun): ReadonlyArray<GateEvent> => [
  * @since 0.0.0
  */
 export const gateRecordStamps = Effect.fn("CiLaneRecording.gateRecordStamps")(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const targets = yield* findJobGateRecordTargets(repoRoot);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const targets = yield* findJobGateRecordTargets(repoRoot)
   const stamps = yield* Effect.forEach(
     targets,
     Effect.fnUntraced(function* (target) {
-      const record = recordLocation(target).record;
+      const record = recordLocation(target).record
       const info = yield* fs
         .stat(path.join(repoRoot, record))
-        .pipe(CiCommandError.mapError(`Failed to stat ${record}.`));
+        .pipe(CiCommandError.mapError(`Failed to stat ${record}.`))
       return [
         record,
         O.getOrElse(
           O.map(info.mtime, (mtime) => mtime.getTime()),
           constant(0)
-        ),
-      ] as const;
+        )
+      ] as const
     }),
     { concurrency: 1 }
-  );
-  return HashMap.fromIterable(stamps);
-});
+  )
+  return HashMap.fromIterable(stamps)
+})
 
 /**
  * Whether a step wrote a gate record: a record that is new, or that was
@@ -431,11 +433,11 @@ export const gateRecordStamps = Effect.fn("CiLaneRecording.gateRecordStamps")(fu
  * @since 0.0.0
  */
 export const stepWroteGateRecords: {
-  (after: HashMap.HashMap<string, number>): (before: HashMap.HashMap<string, number>) => boolean;
-  (before: HashMap.HashMap<string, number>, after: HashMap.HashMap<string, number>): boolean;
+  (after: HashMap.HashMap<string, number>): (before: HashMap.HashMap<string, number>) => boolean
+  (before: HashMap.HashMap<string, number>, after: HashMap.HashMap<string, number>): boolean
 } = dual(2, (before: HashMap.HashMap<string, number>, after: HashMap.HashMap<string, number>): boolean =>
   HashMap.some(after, (stamp, record) => !O.contains(HashMap.get(before, record), stamp))
-);
+)
 
 /**
  * What one `ci lane` step records: the repository root, the lane, and the
@@ -462,11 +464,11 @@ export class CiLaneRecordingRequest extends S.Opaque<CiLaneRecordingRequest, { r
     repoRoot: S.NonEmptyString,
     lane: Text,
     self: CiLaneSelfCommand,
-    drainGraceMs: DurationMs.pipe(S.withConstructorDefault(Effect.succeed(CI_LANE_DRAIN_GRACE_MS))),
+    drainGraceMs: DurationMs.pipe(S.withConstructorDefault(Effect.succeed(CI_LANE_DRAIN_GRACE_MS)))
   }).pipe(
     $I.annoteSchema("CiLaneRecordingRequest", {
       description:
-        "The repository root, the lane, the command that runs it as the recorded child, and how long its output may outlive it.",
+        "The repository root, the lane, the command that runs it as the recorded child, and how long its output may outlive it."
     })
   )
 ) {}
@@ -493,10 +495,10 @@ export class CiLaneRecording extends S.Opaque<CiLaneRecording, { readonly brand:
   S.Struct({
     exitCode: S.Int,
     commands: WorkflowCommandTally,
-    record: S.Option(RecordTarget),
+    record: S.Option(RecordTarget)
   }).pipe(
     $I.annoteSchema("CiLaneRecording", {
-      description: "A recorded lane step's exit code, its annotation commands and the lane record it wrote.",
+      description: "A recorded lane step's exit code, its annotation commands and the lane record it wrote."
     })
   )
 ) {}
@@ -517,58 +519,58 @@ export class CiLaneRecording extends S.Opaque<CiLaneRecording, { readonly brand:
  * @since 0.0.0
  */
 export interface CiLaneRecorderShape {
-  readonly record: (request: CiLaneRecordingRequest) => Effect.Effect<CiLaneRecording, CiCommandError>;
+  readonly record: (request: CiLaneRecordingRequest) => Effect.Effect<CiLaneRecording, CiCommandError>
 }
 
-type RecorderContext = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | Stdio.Stdio;
+type RecorderContext = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | Stdio.Stdio
 
-const LANE_LOG = "lane.log";
-const laneConsoleSettings = ConsoleSettings.make({ audience: "ci" });
+const LANE_LOG = "lane.log"
+const laneConsoleSettings = ConsoleSettings.make({ audience: "ci" })
 
 const reportMeasurementFailure = (error: CiCommandError) =>
-  recordingLine(error.message).pipe(Effect.as(O.none<never>()));
+  recordingLine(error.message).pipe(Effect.as(O.none<never>()))
 
-const recordingLine = (message: string) => Console.error(`[ci] lane recording: ${message}`);
+const recordingLine = (message: string) => Console.error(`[ci] lane recording: ${message}`)
 
 const writeUntilStopped = <E>(stopped: Ref.Ref<boolean>, write: Effect.Effect<void, E>) =>
   write.pipe(
     Effect.catch(constant(Ref.set(stopped, true))),
     Effect.when(Ref.get(stopped).pipe(Effect.map(Bool.not))),
     Effect.asVoid
-  );
+  )
 
 const reportStopped = (stopped: Ref.Ref<boolean>, message: string) =>
-  recordingLine(message).pipe(Effect.when(Ref.get(stopped)), Effect.asVoid);
+  recordingLine(message).pipe(Effect.when(Ref.get(stopped)), Effect.asVoid)
 
 interface LaneLog {
-  readonly file: FileSystem.File;
-  readonly path: string;
+  readonly file: FileSystem.File
+  readonly path: string
 }
 
 const openLaneLog = Effect.fnUntraced(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const scratch = yield* fs.makeTempDirectory({ prefix: "beep-ci-lane-" });
-  yield* Effect.addFinalizer(() => fs.remove(scratch, { recursive: true, force: true }).pipe(Effect.ignore));
-  const logPath = path.join(scratch, LANE_LOG);
-  const file = yield* fs.open(logPath, { flag: "w" });
-  return { path: logPath, file } satisfies LaneLog;
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const scratch = yield* fs.makeTempDirectory({ prefix: "beep-ci-lane-" })
+  yield* Effect.addFinalizer(() => fs.remove(scratch, { recursive: true, force: true }).pipe(Effect.ignore))
+  const logPath = path.join(scratch, LANE_LOG)
+  const file = yield* fs.open(logPath, { flag: "w" })
+  return { path: logPath, file } satisfies LaneLog
+})
 
 const streamLane = Effect.fnUntraced(function* (request: CiLaneRecordingRequest, laneLog: O.Option<LaneLog>) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const stdio = yield* Stdio.Stdio;
-  const scan = yield* Ref.make(WorkflowCommandScan.make({ carry: "", tally: emptyWorkflowCommandTally }));
-  const jobLogStopped = yield* Ref.make(false);
-  const laneLogStopped = yield* Ref.make(false);
-  const decoder = new TextDecoder();
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+  const stdio = yield* Stdio.Stdio
+  const scan = yield* Ref.make(WorkflowCommandScan.make({ carry: "", tally: emptyWorkflowCommandTally }))
+  const jobLogStopped = yield* Ref.make(false)
+  const laneLogStopped = yield* Ref.make(false)
+  const decoder = new TextDecoder()
   const handle = yield* spawner.spawn(
     ChildProcess.make(request.self.command, request.self.args, {
       cwd: request.repoRoot,
       env: { [CI_LANE_RECORDED_ENV]: "1" },
-      extendEnv: true,
+      extendEnv: true
     })
-  );
+  )
   const drain = yield* Effect.forkScoped(
     handle.all.pipe(
       Stream.runForEach((chunk) =>
@@ -577,50 +579,50 @@ const streamLane = Effect.fnUntraced(function* (request: CiLaneRecordingRequest,
             writeUntilStopped(jobLogStopped, Stream.run(Stream.make(chunk), stdio.stdout())),
             O.match(laneLog, {
               onNone: constant(Effect.void),
-              onSome: (log) => writeUntilStopped(laneLogStopped, log.file.writeAll(chunk)),
+              onSome: (log) => writeUntilStopped(laneLogStopped, log.file.writeAll(chunk))
             }),
-            Ref.update(scan, (state) => scanWorkflowCommands(state, decoder.decode(chunk, { stream: true }))),
+            Ref.update(scan, (state) => scanWorkflowCommands(state, decoder.decode(chunk, { stream: true })))
           ],
           { concurrency: 1, discard: true }
         )
       ),
       Effect.catch(constant(recordingLine("the lane's output could not be read to the end.")))
     )
-  );
-  const exitCode = yield* handle.exitCode;
-  const drained = yield* Fiber.join(drain).pipe(Effect.timeoutOption(Duration.millis(request.drainGraceMs)));
+  )
+  const exitCode = yield* handle.exitCode
+  const drained = yield* Fiber.join(drain).pipe(Effect.timeoutOption(Duration.millis(request.drainGraceMs)))
   if (O.isNone(drained)) {
     yield* Console.error(
       `[ci] ${request.lane}: the lane exited and its output stayed open ${request.drainGraceMs} ms more; its process group is stopped.`
-    );
+    )
   }
-  yield* reportStopped(jobLogStopped, "the job log stopped taking the lane's output; the lane ran to the end.");
-  yield* reportStopped(laneLogStopped, "the lane log stopped taking the lane's output; the record keeps what it got.");
-  const scanned = yield* Ref.get(scan);
-  return { exitCode, commands: finishWorkflowCommandScan(scanned) };
-}, Effect.scoped);
+  yield* reportStopped(jobLogStopped, "the job log stopped taking the lane's output; the lane ran to the end.")
+  yield* reportStopped(laneLogStopped, "the lane log stopped taking the lane's output; the record keeps what it got.")
+  const scanned = yield* Ref.get(scan)
+  return { exitCode, commands: finishWorkflowCommandScan(scanned) }
+}, Effect.scoped)
 
 const writeLaneRecord = Effect.fnUntraced(function* (repoRoot: string, run: CiLaneRun, laneLog: O.Option<LaneLog>) {
-  const fs = yield* FileSystem.FileSystem;
-  const target = ciLaneRecordTarget(run.runId);
+  const fs = yield* FileSystem.FileSystem
+  const target = ciLaneRecordTarget(run.runId)
   yield* runGate(
     GateRunRequest.make({
       target,
       source: RunSource.cases.RunEvents.make({ events: laneRunEvents(run) }),
       exitCode: run.exitCode,
       subject: O.some(run.lane),
-      pointers: O.some(repoPointerTableFor(target)),
+      pointers: O.some(repoPointerTableFor(target))
     }),
     O.match(laneLog, { onNone: constant(Stream.empty), onSome: (log) => fs.stream(log.path) })
-  ).pipe(withGateServices(GateServicesConfig.make({ repoRoot, settings: laneConsoleSettings })));
-  return target;
-});
+  ).pipe(withGateServices(GateServicesConfig.make({ repoRoot, settings: laneConsoleSettings })))
+  return target
+})
 
 const recordLane = Effect.fn("CiLaneRecording.recordLane")(function* (request: CiLaneRecordingRequest) {
-  const before = yield* Effect.result(gateRecordStamps(request.repoRoot));
-  const runId = yield* makeRunId;
-  const fingerprint = yield* inputFingerprint(runId).pipe(Effect.orElseSucceed(constant(`local:${runId}`)));
-  const startedAt = yield* DateTime.now;
+  const before = yield* Effect.result(gateRecordStamps(request.repoRoot))
+  const runId = yield* makeRunId
+  const fingerprint = yield* inputFingerprint(runId).pipe(Effect.orElseSucceed(constant(`local:${runId}`)))
+  const startedAt = yield* DateTime.now
   const laneLog = yield* openLaneLog().pipe(
     Effect.asSome,
     Effect.catch(
@@ -630,22 +632,22 @@ const recordLane = Effect.fn("CiLaneRecording.recordLane")(function* (request: C
         )
       )
     )
-  );
+  )
   const streamed = yield* streamLane(request, laneLog).pipe(
     CiCommandError.mapError(`Failed to run ${A.join([request.self.command, ...request.self.args], " ")}.`)
-  );
-  const finishedAt = yield* DateTime.now;
+  )
+  const finishedAt = yield* DateTime.now
   const run = CiLaneRun.make({
     lane: request.lane,
     runId,
     startedAt,
     durationMs: Duration.toMillis(DateTime.distance(startedAt, finishedAt)),
     exitCode: streamed.exitCode,
-    inputFingerprint: fingerprint,
-  });
+    inputFingerprint: fingerprint
+  })
   yield* addAnnotationsUsed(request.repoRoot, shownAnnotationsOf(streamed.commands)).pipe(
     Effect.catchTag("CiCommandError", reportMeasurementFailure)
-  );
+  )
   const record = yield* Effect.fromResult(before).pipe(
     Effect.flatMap((stamps) =>
       Effect.flatMap(gateRecordStamps(request.repoRoot), (after) =>
@@ -655,9 +657,9 @@ const recordLane = Effect.fn("CiLaneRecording.recordLane")(function* (request: C
       )
     ),
     Effect.catchTag("CiCommandError", reportMeasurementFailure)
-  );
-  return CiLaneRecording.make({ exitCode: streamed.exitCode, commands: streamed.commands, record });
-}, Effect.scoped);
+  )
+  return CiLaneRecording.make({ exitCode: streamed.exitCode, commands: streamed.commands, record })
+}, Effect.scoped)
 
 /**
  * The lane recorder: runs a lane as a child process, streams and saves its
@@ -703,7 +705,7 @@ export class CiLaneRecorder extends Context.Service<CiLaneRecorder, CiLaneRecord
     Effect.map(Effect.context<RecorderContext>(), (context) =>
       CiLaneRecorder.of({ record: flow(recordLane, Effect.provideContext(context)) })
     )
-  );
+  )
 }
 
 /**
@@ -726,8 +728,8 @@ export class CiLaneRecorder extends Context.Service<CiLaneRecorder, CiLaneRecord
 export const recordCiLaneStep = Effect.fn("CiLaneRecording.recordCiLaneStep")(function* (
   request: CiLaneRecordingRequest
 ) {
-  const recording = yield* (yield* CiLaneRecorder).record(request);
+  const recording = yield* (yield* CiLaneRecorder).record(request)
   return yield* exitWithTool(
     GateToolExit.make({ gate: CI_LANE_GATE, subject: request.lane, exitCode: recording.exitCode })
-  );
-});
+  )
+})

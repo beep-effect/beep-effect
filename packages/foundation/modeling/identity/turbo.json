@@ -1,14 +1,10 @@
 {
   "$schema": "https://v2-11-17.turborepo.dev/schema.json",
-  "extends": [
-    "//"
-  ],
+  "extends": ["//"],
   "tasks": {
     "lint": {
       "cache": false,
-      "dependsOn": [
-        "^lint"
-      ],
+      "dependsOn": ["^lint"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.oxfmtrc.json",
@@ -32,9 +28,7 @@
         "!$TURBO_ROOT$/.repos/**",
         "!$TURBO_ROOT$/.claude/worktrees/**"
       ],
-      "env": [
-        "BEEP_CACHE_TOOLCHAIN_DIGEST"
-      ]
+      "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"]
     }
   }
 }

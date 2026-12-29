@@ -1,3 +1,11 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import type * as Digest from "effect/crypto/Digest"
+
 /**
  * Where the history store lives: the repository key that names its file, and
  * the file's path under the beep state directory.
@@ -15,34 +23,27 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Sha256HexFromBytes } from "@beep/schema/Sha256";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type * as Digest from "effect/crypto/Digest";
+import { Sha256HexFromBytes } from "@beep/schema/Sha256"
 
-const SCHEMES = ["git+ssh://", "git+https://", "ssh://", "https://", "http://"];
+const SCHEMES = ["git+ssh://", "git+https://", "ssh://", "https://", "http://"]
 
-const SSH_SHORTHAND = /^(?:[\w.-]+@)?([\w.-]+):(.+)$/u;
+const SSH_SHORTHAND = /^(?:[\w.-]+@)?([\w.-]+):(.+)$/u
 
 const withoutScheme = (url: string): O.Option<string> =>
   pipe(
     A.findFirst(SCHEMES, (scheme) => Str.startsWith(scheme)(url)),
     O.map((scheme) => Str.slice(scheme.length)(url)),
     O.map(Str.replace(/^[^/@]*@/u, ""))
-  );
+  )
 
 const fromShorthand = (url: string): string =>
   pipe(
     O.fromNullOr(SSH_SHORTHAND.exec(url)),
     O.map((match) => A.join(A.drop(match, 1), "/")),
     O.getOrElse(() => url)
-  );
+  )
 
-const hostAndPath = (canonical: string): boolean => /^[^/]+\/.*[^/]$/u.test(canonical);
+const hostAndPath = (canonical: string): boolean => /^[^/]+\/.*[^/]$/u.test(canonical)
 
 /**
  * The canonical `host/path` of a git remote URL, or none when it names no
@@ -69,7 +70,7 @@ export const canonicalGitUrl: (url: string) => O.Option<string> = flow(
   Str.replace(/\/$/u, ""),
   Str.toLowerCase,
   O.liftPredicate(hostAndPath)
-);
+)
 
 /**
  * The repository key of a git remote URL: its canonical `host/path` with
@@ -96,7 +97,7 @@ export const canonicalGitUrl: (url: string) => O.Option<string> = flow(
 export const repositoryKeyFromOrigin: (url: string) => O.Option<string> = flow(
   canonicalGitUrl,
   O.map(flow(Str.replaceAll("_", "_u"), Str.replaceAll("/", "__")))
-);
+)
 
 /**
  * The repository key of a repository with no origin: `local__` and the
@@ -125,7 +126,7 @@ export const repositoryKeyFromCommonDir = (commonDir: string): Effect.Effect<str
   S.decodeEffect(Sha256HexFromBytes)(new TextEncoder().encode(commonDir)).pipe(
     Effect.map((digest) => `local__${Str.slice(0, 16)(digest)}`),
     Effect.orDie
-  );
+  )
 
 /**
  * The directory under the beep state directory that holds the store files.
@@ -141,7 +142,7 @@ export const repositoryKeyFromCommonDir = (commonDir: string): Effect.Effect<str
  * @category constants
  * @since 0.0.0
  */
-export const STORE_DIRECTORY = "gate-history";
+export const STORE_DIRECTORY = "gate-history"
 
 /**
  * The store file's name for a repository key.
@@ -159,4 +160,4 @@ export const STORE_DIRECTORY = "gate-history";
  * @category utilities
  * @since 0.0.0
  */
-export const storeFileName = (repositoryKey: string): string => `${repositoryKey}.sqlite`;
+export const storeFileName = (repositoryKey: string): string => `${repositoryKey}.sqlite`

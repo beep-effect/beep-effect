@@ -8,30 +8,33 @@
  * @since 0.0.0
  */
 
-import * as AWS from "@alchemy.run/aws";
-import { AwsAuth } from "@alchemy.run/aws/AuthProvider";
-import * as AwsCredentials from "@alchemy.run/aws/Credentials";
-import * as AwsEndpoint from "@alchemy.run/aws/Endpoint";
-import { providedOrDefault } from "@alchemy.run/aws/Environment";
-import * as AwsRegion from "@alchemy.run/aws/Region";
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Vercel from "@beep/alchemy-vercel";
-import * as O from "@beep/utils/Option";
-import { adopt } from "alchemy/AdoptPolicy";
-import { CredentialsStoreLive } from "alchemy/Auth/Credentials";
-import * as Provider from "alchemy/Provider";
-import * as RemovalPolicy from "alchemy/RemovalPolicy";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { LiveStage, OipRecordType, vercelTeamId, zoneIdOf } from "./OipWebConfig.ts";
-import type { Input } from "alchemy/Input";
-import type { OipDomain, OipWebStackConfig } from "./OipWebConfig.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import * as AWS from "@alchemy.run/aws"
+import { AwsAuth } from "@alchemy.run/aws/AuthProvider"
+import * as AwsCredentials from "@alchemy.run/aws/Credentials"
+import * as AwsEndpoint from "@alchemy.run/aws/Endpoint"
+import { providedOrDefault } from "@alchemy.run/aws/Environment"
+import * as AwsRegion from "@alchemy.run/aws/Region"
+import * as Cloudflare from "@alchemy.run/cloudflare"
+import { adopt } from "alchemy/AdoptPolicy"
+import { CredentialsStoreLive } from "alchemy/Auth/Credentials"
+import type { Input } from "alchemy/Input"
+import * as Provider from "alchemy/Provider"
+import * as RemovalPolicy from "alchemy/RemovalPolicy"
+
+import * as Vercel from "@beep/alchemy-vercel"
+import * as O from "@beep/utils/Option"
+
+import type { OipDomain, OipWebStackConfig } from "./OipWebConfig.ts"
+import { LiveStage, OipRecordType, vercelTeamId, zoneIdOf } from "./OipWebConfig.ts"
 
 /**
  * Vercel's anycast address for an apex `A` record.
@@ -39,7 +42,7 @@ import type { OipDomain, OipWebStackConfig } from "./OipWebConfig.ts";
  * @category constants
  * @since 0.0.0
  */
-export const vercelApexTarget = "76.76.21.21";
+export const vercelApexTarget = "76.76.21.21"
 
 /**
  * Vercel's DNS name for a subdomain `CNAME` record.
@@ -47,7 +50,7 @@ export const vercelApexTarget = "76.76.21.21";
  * @category constants
  * @since 0.0.0
  */
-export const vercelCnameTarget = "cname.vercel-dns.com";
+export const vercelCnameTarget = "cname.vercel-dns.com"
 
 /**
  * Comment on every DNS record this stack owns: the live records' comment, kept so
@@ -63,22 +66,22 @@ export const vercelCnameTarget = "cname.vercel-dns.com";
  * @category constants
  * @since 0.0.0
  */
-export const dnsRecordComment = "Managed by Pulumi for oip.law Vercel routing.";
+export const dnsRecordComment = "Managed by Pulumi for oip.law Vercel routing."
 
-const slugOf = (domain: OipDomain): string => Str.replaceAll(".", "-")(domain.name);
+const slugOf = (domain: OipDomain): string => Str.replaceAll(".", "-")(domain.name)
 
-const domainId = (domain: OipDomain): string => `Domain-${slugOf(domain)}`;
+const domainId = (domain: OipDomain): string => `Domain-${slugOf(domain)}`
 
-const dnsRecordId = (domain: OipDomain): string => `Dns-${slugOf(domain)}`;
+const dnsRecordId = (domain: OipDomain): string => `Dns-${slugOf(domain)}`
 
-const projectId = "Project";
+const projectId = "Project"
 
-const assetsBucketId = "AssetsBucket";
+const assetsBucketId = "AssetsBucket"
 
 const liveObject =
   (live: boolean) =>
   <A, E, R>(declaration: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
-    declaration.pipe(adopt(live), RemovalPolicy.protect(live));
+    declaration.pipe(adopt(live), RemovalPolicy.protect(live))
 
 const declareDomain = (config: OipWebStackConfig, project: Input<string>) =>
   Effect.fn("OipWeb.declareDomain")(function* (domain: OipDomain) {
@@ -88,9 +91,9 @@ const declareDomain = (config: OipWebStackConfig, project: Input<string>) =>
       name: domain.name,
       ...O.getSomesStruct({
         redirect: O.fromUndefinedOr(domain.redirect),
-        redirectStatusCode: O.fromUndefinedOr(domain.redirectStatusCode),
-      }),
-    }).pipe(liveObject(config.live));
+        redirectStatusCode: O.fromUndefinedOr(domain.redirectStatusCode)
+      })
+    }).pipe(liveObject(config.live))
     yield* Cloudflare.DNS.Record(dnsRecordId(domain), {
       zoneId: zoneIdOf(domain),
       name: domain.name,
@@ -98,10 +101,10 @@ const declareDomain = (config: OipWebStackConfig, project: Input<string>) =>
       content: OipRecordType.is.A(domain.record) ? vercelApexTarget : vercelCnameTarget,
       proxied: false,
       ttl: 1,
-      comment: dnsRecordComment,
-    }).pipe(liveObject(config.live));
-    return vercelDomain.name;
-  });
+      comment: dnsRecordComment
+    }).pipe(liveObject(config.live))
+    return vercelDomain.name
+  })
 
 /**
  * Declare every resource one stage owns.
@@ -138,12 +141,12 @@ const declareDomain = (config: OipWebStackConfig, project: Input<string>) =>
  */
 export const oipWebResources = Effect.fn("OipWeb.resources")(function* (config: OipWebStackConfig) {
   if (config.hubSpotServiceKey !== undefined) {
-    yield* Config.Redacted(config.hubSpotServiceKey.config);
+    yield* Config.Redacted(config.hubSpotServiceKey.config)
   }
   const project = yield* Vercel.Project(projectId, {
     name: config.projectName,
-    teamId: vercelTeamId,
-  }).pipe(liveObject(config.live));
+    teamId: vercelTeamId
+  }).pipe(liveObject(config.live))
 
   yield* Vercel.EnvVar("EnvNextDisablePwa", {
     project: project.projectId,
@@ -151,16 +154,16 @@ export const oipWebResources = Effect.fn("OipWeb.resources")(function* (config: 
     key: "NEXT_DISABLE_PWA",
     value: Redacted.make("0"),
     targets: ["production", "preview"],
-    type: "encrypted",
-  }).pipe(liveObject(config.live));
+    type: "encrypted"
+  }).pipe(liveObject(config.live))
   yield* Vercel.EnvVar("EnvHubSpotAccountId", {
     project: project.projectId,
     teamId: vercelTeamId,
     key: "CRM_HUBSPOT_ACCOUNT_ID",
     value: Redacted.make(config.hubSpotAccountId),
     targets: ["production", "preview"],
-    type: "encrypted",
-  }).pipe(liveObject(config.live));
+    type: "encrypted"
+  }).pipe(liveObject(config.live))
 
   yield* pipe(
     O.fromUndefinedOr(config.hubSpotServiceKey),
@@ -173,12 +176,12 @@ export const oipWebResources = Effect.fn("OipWeb.resources")(function* (config: 
           key: "CRM_HUBSPOT_SERVICE_KEY",
           valueFrom,
           targets: ["production"],
-          type: "sensitive",
-        }).pipe(liveObject(config.live), Effect.asVoid),
+          type: "sensitive"
+        }).pipe(liveObject(config.live), Effect.asVoid)
     })
-  );
+  )
 
-  const domains = yield* Effect.forEach(config.domains, declareDomain(config, project.projectId), { concurrency: 1 });
+  const domains = yield* Effect.forEach(config.domains, declareDomain(config, project.projectId), { concurrency: 1 })
 
   const bucket = yield* AWS.S3.Bucket(assetsBucketId, {
     bucketName: config.assetsBucketName,
@@ -189,7 +192,7 @@ export const oipWebResources = Effect.fn("OipWeb.resources")(function* (config: 
       blockPublicAcls: true,
       ignorePublicAcls: true,
       blockPublicPolicy: true,
-      restrictPublicBuckets: true,
+      restrictPublicBuckets: true
     },
     objectOwnership: "BucketOwnerEnforced",
     policy: [
@@ -199,18 +202,18 @@ export const oipWebResources = Effect.fn("OipWeb.resources")(function* (config: 
         Principal: "*",
         Action: ["s3:*"],
         Resource: [`arn:aws:s3:::${config.assetsBucketName}`, `arn:aws:s3:::${config.assetsBucketName}/*`],
-        Condition: { Bool: { "aws:SecureTransport": "false" } },
-      },
+        Condition: { Bool: { "aws:SecureTransport": "false" } }
+      }
     ],
-    tags: { App: "oip-web", Project: "oip-law", DataClass: "public-assets-origin" },
-  }).pipe(RemovalPolicy.protect(config.live));
+    tags: { App: "oip-web", Project: "oip-law", DataClass: "public-assets-origin" }
+  }).pipe(RemovalPolicy.protect(config.live))
 
   return {
     projectId: project.projectId,
     domains,
-    assetsBucketName: bucket.bucketName,
-  };
-});
+    assetsBucketName: bucket.bucketName
+  }
+})
 
 const awsBucketProviders = Layer.effect(AWS.Providers, Provider.collection([AWS.S3.Bucket])).pipe(
   Layer.provide(AWS.S3.BucketProvider()),
@@ -221,7 +224,7 @@ const awsBucketProviders = Layer.effect(AWS.Providers, Provider.collection([AWS.
   Layer.provideMerge(AwsAuth),
   Layer.provideMerge(CredentialsStoreLive),
   Layer.orDie
-);
+)
 
 /**
  * Every provider the stack needs: Vercel, Cloudflare and the AWS bucket collection.
@@ -245,7 +248,7 @@ const awsBucketProviders = Layer.effect(AWS.Providers, Provider.collection([AWS.
 export const oipWebProviders = Vercel.providers.pipe(
   Layer.provideMerge(awsBucketProviders),
   Layer.provideMerge(Cloudflare.providers())
-);
+)
 
 /**
  * Hostnames a stage serves directly (domains that do not redirect).
@@ -270,7 +273,7 @@ export const servedHostnames: (config: Pick<OipWebStackConfig, "domains">) => Re
   (config) => config.domains,
   A.filter((domain) => domain.redirect === undefined),
   A.map((domain) => domain.name)
-);
+)
 
 /**
  * Refuse a live stage outside CI.
@@ -299,6 +302,6 @@ export const servedHostnames: (config: Pick<OipWebStackConfig, "domains">) => Re
  */
 export const requireCiForLiveStage = Effect.fn("OipWeb.requireCiForLiveStage")(function* (stage: string) {
   if (S.is(LiveStage)(stage)) {
-    yield* Config.Literal("true", "CI");
+    yield* Config.Literal("true", "CI")
   }
-});
+})

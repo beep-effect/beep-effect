@@ -12,31 +12,32 @@
  * `no-direct-process-io`, and the domain package gate of `no-exported-data-type-in-domain`.
  */
 
-import * as A from "effect/Array";
-import type { OxlintRule } from "./oxlint-harness.ts";
+import * as A from "effect/Array"
+
+import type { OxlintRule } from "./oxlint-harness.ts"
 
 type OxlintCase = {
-  readonly scenario?: string;
-  readonly source: string;
-  readonly count: number;
-  readonly filename?: string;
-  readonly fixedSource?: string;
-  readonly supportingFiles?: ReadonlyArray<readonly [path: string, source: string]>;
-};
+  readonly scenario?: string
+  readonly source: string
+  readonly count: number
+  readonly filename?: string
+  readonly fixedSource?: string
+  readonly supportingFiles?: ReadonlyArray<readonly [path: string, source: string]>
+}
 
 export type OxlintRuleSources = {
-  readonly invalid: ReadonlyArray<OxlintCase>;
-  readonly valid: ReadonlyArray<OxlintCase>;
-};
+  readonly invalid: ReadonlyArray<OxlintCase>
+  readonly valid: ReadonlyArray<OxlintCase>
+}
 
-const lines = (...parts: ReadonlyArray<string>): string => A.join(parts, "\n");
+const lines = (...parts: ReadonlyArray<string>): string => A.join(parts, "\n")
 
-const HOST_PROCESS_SUFFIX_MATCHED_PATH = "packages/foundation/modeling/utils/src/HostProcess.ts";
+const HOST_PROCESS_SUFFIX_MATCHED_PATH = "packages/foundation/modeling/utils/src/HostProcess.ts"
 
-const DOMAIN_MODEL_PATH = "packages/law-practice/domain/src/values/Widget/Widget.model.ts";
+const DOMAIN_MODEL_PATH = "packages/law-practice/domain/src/values/Widget/Widget.model.ts"
 
 export const OXLINT_SOURCES: {
-  readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources;
+  readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources
 } = {
   "no-js-extension-imports": {
     invalid: [
@@ -53,18 +54,18 @@ export const OXLINT_SOURCES: {
           `import type { Model } from "../Model.tsx";`,
           `import "./worker.mts";`,
           `import "./legacy.cts";`
-        ),
+        )
       },
       {
         count: 1,
         source: `import { App } from "./App.js";`,
         fixedSource: `import { App } from "./App.ts";`,
-        supportingFiles: [["App.tsx", `export const App = null;`]],
+        supportingFiles: [["App.tsx", `export const App = null;`]]
       },
       {
         count: 2,
         source: lines(`export * from "./all.js";`, `export { value } from '../named.js';`),
-        fixedSource: lines(`export * from "./all.ts";`, `export { value } from '../named.ts';`),
+        fixedSource: lines(`export * from "./all.ts";`, `export { value } from '../named.ts';`)
       },
       {
         count: 2,
@@ -75,13 +76,13 @@ export const OXLINT_SOURCES: {
         fixedSource: lines(
           `export const load = () => import("./dynamic.ts");`,
           `export type Local = import('./types.ts').Local;`
-        ),
+        )
       },
       {
         count: 1,
         source: String.raw`import value from "./mod\u002ejs";`,
-        fixedSource: String.raw`import value from "./mod\u002ejs";`,
-      },
+        fixedSource: String.raw`import value from "./mod\u002ejs";`
+      }
     ],
     valid: [
       {
@@ -94,12 +95,12 @@ export const OXLINT_SOURCES: {
           "export const computed = import(`./computed.js`);",
           `export const queried = import("./worker.js?raw");`,
           `export const ordinary = "./ordinary.js";`
-        ),
+        )
       },
       {
         count: 0,
         filename: "fixture.js",
-        source: `import value from "./runtime.js";`,
+        source: `import value from "./runtime.js";`
       },
       {
         count: 0,
@@ -111,10 +112,10 @@ export const OXLINT_SOURCES: {
         supportingFiles: [
           ["runtime.js", `export default "runtime";`],
           ["runtime file.js", `export default "spaced";`],
-          ["rüntime.js", `export default "unicode";`],
-        ],
-      },
-    ],
+          ["rüntime.js", `export default "unicode";`]
+        ]
+      }
+    ]
   },
   "no-exported-data-type-in-domain": {
     invalid: [
@@ -131,7 +132,7 @@ export const OXLINT_SOURCES: {
           `export default interface Settings { readonly name: string }`,
           `export declare interface Ambient { readonly name: string }`,
           `type Base = typeof BaseSchema.Type;`
-        ),
+        )
       },
       {
         scenario: "Local declarations exported further down.",
@@ -143,7 +144,7 @@ export const OXLINT_SOURCES: {
           `interface Chosen { readonly id: string }`,
           `export type { Widget, Plain as Renamed };`,
           `export default Chosen;`
-        ),
+        )
       },
       {
         scenario: "One data member beside a function makes a shape data.",
@@ -154,7 +155,7 @@ export const OXLINT_SOURCES: {
           `export type MixedType = { run(): void; readonly id: string };`,
           `export type Untyped = { readonly id };`,
           `export type Indexed = { readonly [key: string]: number };`
-        ),
+        )
       },
       {
         scenario: "A value of the same name that is no exported schema, and an extended type, are no excuse.",
@@ -171,8 +172,8 @@ export const OXLINT_SOURCES: {
           `export interface Taken { readonly id: string }`,
           `export const { Taken } = S.Struct({ Taken: S.String }).fields;`,
           `export let Pending: string;`
-        ),
-      },
+        )
+      }
     ],
     valid: [
       {
@@ -194,7 +195,7 @@ export const OXLINT_SOURCES: {
           `type Local = { readonly id: string };`,
           `export const read = (value: Local): string => value.id;`,
           `export type { Local as Elsewhere } from "./Elsewhere.ts";`
-        ),
+        )
       },
       {
         scenario: "A companion that shares its name with a schema exported from the same file.",
@@ -209,7 +210,7 @@ export const OXLINT_SOURCES: {
           `const Later = S.Struct({ id: S.String });`,
           `interface Later extends S.Schema.Type<typeof Later> {}`,
           `export { Later };`
-        ),
+        )
       },
       {
         scenario: "Shapes whose members are all functions, and an empty shape.",
@@ -222,15 +223,15 @@ export const OXLINT_SOURCES: {
           `export type Wrapped = { readonly run?: (() => void); readonly make: new () => Svc };`,
           `export type Handlers = { readonly [key: string]: () => void };`,
           `export interface Empty {}`
-        ),
+        )
       },
       {
         scenario: "Only the source of a domain package is in scope.",
         count: 0,
         filename: "packages/law-practice/server/src/Widget.ts",
-        source: `export interface Widget { readonly id: string }`,
-      },
-    ],
+        source: `export interface Widget { readonly id: string }`
+      }
+    ]
   },
   "no-opaque-instance-fields": {
     invalid: [
@@ -242,7 +243,7 @@ export const OXLINT_SOURCES: {
           `export class A extends S.Opaque<A>()(S.Struct({})) {`,
           `  bad = 1;`,
           `}`
-        ),
+        )
       },
       {
         scenario: '(b) default import `Schema from "effect/Schema"` -> Schema.Opaque, instance method.',
@@ -252,7 +253,7 @@ export const OXLINT_SOURCES: {
           `export class B extends Schema.Opaque<B>()(Schema.Struct({})) {`,
           `  method() { return 1; }`,
           `}`
-        ),
+        )
       },
       {
         scenario: '(c) effect-root namespace `* as Effect from "effect"` -> Effect.Schema.Opaque.',
@@ -262,7 +263,7 @@ export const OXLINT_SOURCES: {
           `export class C extends Effect.Schema.Opaque<C>()(Effect.Schema.Struct({})) {`,
           `  bad = 2;`,
           `}`
-        ),
+        )
       },
       {
         scenario: '(d) named `{ Opaque, Struct }` from "effect/Schema" -> bare Opaque(...).',
@@ -272,8 +273,8 @@ export const OXLINT_SOURCES: {
           `export class D extends Opaque<D>()(Struct({})) {`,
           `  bad = 3;`,
           `}`
-        ),
-      },
+        )
+      }
     ],
     valid: [
       {
@@ -285,7 +286,7 @@ export const OXLINT_SOURCES: {
           `  static ok = 1;`,
           `  static make() { return 1; }`,
           `}`
-        ),
+        )
       },
       {
         scenario: "`Opaque` from an unrelated module is not the Schema Opaque -> not flagged.",
@@ -295,14 +296,14 @@ export const OXLINT_SOURCES: {
           `export class F extends Opaque<F>()({}) {`,
           `  bad = 1;`,
           `}`
-        ),
+        )
       },
       {
         scenario: "An ordinary class with instance members is untouched.",
         count: 0,
-        source: lines(`export class G {`, `  value = 1;`, `  run() { return this.value; }`, `}`),
-      },
-    ],
+        source: lines(`export class G {`, `  value = 1;`, `  run() { return this.value; }`, `}`)
+      }
+    ]
   },
 
   "no-inline-schema-compile": {
@@ -314,7 +315,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const model = S.Struct({});`,
           `export const h8 = () => S.decodeSync(S.Array(model))([]);`
-        ),
+        )
       },
       {
         scenario: "A module-level binding declared below its use is still a module binding.",
@@ -323,7 +324,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `export const h9 = () => S.decodeSync(S.Array(later))([]);`,
           `const later = S.Struct({});`
-        ),
+        )
       },
       {
         scenario: "An imported lowercase schema is a module binding.",
@@ -332,7 +333,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `import { model } from "./model";`,
           `export const h10 = () => S.decodeSync(S.Array(model))([]);`
-        ),
+        )
       },
       {
         scenario: "In-function IIFE over an inline schema: Schema.decodeUnknownSync(Schema.Struct(...))(x).",
@@ -340,7 +341,7 @@ export const OXLINT_SOURCES: {
         source: lines(
           `import { Schema } from "effect";`,
           `export const f = (x: unknown) => Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }))(x);`
-        ),
+        )
       },
       {
         scenario: "In-function non-IIFE binding over an inline schema: const d = Schema.decodeSync(Schema.Array(M)).",
@@ -352,7 +353,7 @@ export const OXLINT_SOURCES: {
           `  const d = Schema.decodeSync(Schema.Array(Model));`,
           `  return d;`,
           `};`
-        ),
+        )
       },
       {
         scenario: 'Aliased namespace `* as S from "effect/Schema"` -> S.decodeSync over an inline schema.',
@@ -361,7 +362,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Struct({});`,
           `export const h = () => S.decodeSync(S.NullOr(Model))(null);`
-        ),
+        )
       },
       {
         scenario: "Nested schema construction rooted in a static schema is also compiled inline.",
@@ -370,7 +371,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Struct({});`,
           `export const h2 = () => S.decodeSync(S.Array(Model))([]);`
-        ),
+        )
       },
       {
         scenario: "Uncurried assertion adapters over an inline schema build a new AST per call too.",
@@ -379,7 +380,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Struct({});`,
           `export const h4 = (input: unknown): void => S.asserts(S.Array(Model), input);`
-        ),
+        )
       },
       {
         scenario: "Static schema fields nested in an object literal remain hoistable.",
@@ -388,7 +389,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Struct({});`,
           `export const h5 = () => S.decodeSync(S.Struct({ value: Model }))({});`
-        ),
+        )
       },
       {
         scenario: "Static schema entries nested in an array literal remain hoistable.",
@@ -397,15 +398,12 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Struct({});`,
           `export const h6 = () => S.decodeSync(S.Tuple([Model]))([]);`
-        ),
+        )
       },
       {
         scenario: "Unary numeric literals are static schema arguments.",
         count: 1,
-        source: lines(
-          `import * as S from "effect/Schema";`,
-          `export const h7 = () => S.decodeSync(S.Literal(-1))(-1);`
-        ),
+        source: lines(`import * as S from "effect/Schema";`, `export const h7 = () => S.decodeSync(S.Literal(-1))(-1);`)
       },
       {
         scenario: "A module-level schema refined through `.pipe(...)` in the call is a new AST per call.",
@@ -414,7 +412,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Number;`,
           `export const h11 = () => S.decodeSync(Model.pipe(S.check(S.isGreaterThan(0))))(1);`
-        ),
+        )
       },
       {
         scenario: "`.annotate(...)` on a module-level schema derives a new AST per call too.",
@@ -423,7 +421,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Struct({});`,
           `export const h12 = (x: unknown) => S.decodeUnknownSync(Model.annotate({ title: "Model" }))(x);`
-        ),
+        )
       },
       {
         scenario: "A derived schema nested inside another inline construction is still hoistable.",
@@ -432,8 +430,8 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Number;`,
           `export const h13 = () => S.decodeSync(S.Array(Model.check(S.isGreaterThan(0))))([]);`
-        ),
-      },
+        )
+      }
     ],
     valid: [
       {
@@ -442,7 +440,7 @@ export const OXLINT_SOURCES: {
         source: lines(
           `import * as S from "effect/Schema";`,
           `export const p1 = (rowSchema: S.Schema<unknown>) => S.decodeSync(S.Array(rowSchema))([]);`
-        ),
+        )
       },
       {
         scenario: "A schema declared inside the function body is local state, not a module binding.",
@@ -453,7 +451,7 @@ export const OXLINT_SOURCES: {
           `  const Local = S.Literal(n);`,
           `  return S.decodeSync(S.Array(Local))([]);`,
           `};`
-        ),
+        )
       },
       {
         scenario: "`.pipe(...)` over a function parameter cannot be hoisted.",
@@ -461,7 +459,7 @@ export const OXLINT_SOURCES: {
         source: lines(
           `import * as S from "effect/Schema";`,
           `export const p3 = (rowSchema: S.Schema<number>) => S.decodeSync(rowSchema.pipe(S.check(S.isGreaterThan(0))))(1);`
-        ),
+        )
       },
       {
         scenario: "`.pipe(...)` over a body-local schema is local state, not a module binding.",
@@ -472,7 +470,7 @@ export const OXLINT_SOURCES: {
           `  const Local = S.Literal(n);`,
           `  return S.decodeSync(Local.pipe(S.annotate({ title: "Local" })))(n);`,
           `};`
-        ),
+        )
       },
       {
         scenario: "A module-level pipe taking a body-local argument cannot be hoisted either.",
@@ -481,7 +479,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Number;`,
           `export const p5 = (min: number) => S.decodeSync(Model.pipe(S.check(S.isGreaterThan(min))))(min);`
-        ),
+        )
       },
       {
         scenario: "An argument-free `.pipe()` returns its receiver, so it still hits the parser cache.",
@@ -490,7 +488,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Number;`,
           `export const p6 = () => S.decodeSync(Model.pipe())(1);`
-        ),
+        )
       },
       {
         scenario: "A plain schema reference inside a function hits the per-AST parser cache.",
@@ -499,7 +497,7 @@ export const OXLINT_SOURCES: {
           `import { Schema } from "effect";`,
           `const Model = Schema.Struct({});`,
           `export const f = (x: unknown) => Schema.decodeUnknownSync(Model)(x);`
-        ),
+        )
       },
       {
         scenario: "A non-IIFE binding over a plain schema reference compiles once per AST.",
@@ -511,7 +509,7 @@ export const OXLINT_SOURCES: {
           `  const d = Schema.decodeSync(Model);`,
           `  return d;`,
           `};`
-        ),
+        )
       },
       {
         scenario: "A static schema namespace member is a cached AST, not an inline construction.",
@@ -520,7 +518,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `import * as Models from "./models";`,
           `export const h3 = () => S.decodeSync(Models.User)({});`
-        ),
+        )
       },
       {
         scenario: "An uncurried assertion adapter over a plain schema reference also hits the cache.",
@@ -529,7 +527,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `const Model = S.Struct({});`,
           `export const h4 = (input: unknown): void => S.asserts(Model, input);`
-        ),
+        )
       },
       {
         scenario: "Module-scope compiler call is allowed (the whole point of the rule).",
@@ -538,7 +536,7 @@ export const OXLINT_SOURCES: {
           `import { Schema } from "effect";`,
           `const Model = Schema.Struct({});`,
           `export const decode = Schema.decodeSync(Model);`
-        ),
+        )
       },
       {
         scenario: "`Schema` from an unrelated local module is not the effect Schema -> not flagged.",
@@ -546,7 +544,7 @@ export const OXLINT_SOURCES: {
         source: lines(
           `import { Schema } from "./local-schema";`,
           `export const j = () => Schema.decodeSync(Whatever)({});`
-        ),
+        )
       },
       {
         scenario: "Runtime schema parameters cannot be compiled at module scope.",
@@ -554,7 +552,7 @@ export const OXLINT_SOURCES: {
         source: lines(
           `import * as S from "effect/Schema";`,
           `export const decodeRows = (rowSchema: S.Top) => S.decodeSync(S.Array(rowSchema));`
-        ),
+        )
       },
       {
         scenario: "A nested wrapper around a runtime schema parameter remains dynamic.",
@@ -562,7 +560,7 @@ export const OXLINT_SOURCES: {
         source: lines(
           `import * as S from "effect/Schema";`,
           `export const encodedGuard = (shape: S.Top) => S.is(S.toEncoded(shape));`
-        ),
+        )
       },
       {
         scenario: "Member expressions rooted in runtime values are dynamic schema parameters.",
@@ -570,7 +568,7 @@ export const OXLINT_SOURCES: {
         source: lines(
           `import * as S from "effect/Schema";`,
           `export const decodeSection = (input: { schema: S.Top }) => S.decodeSync(input.schema);`
-        ),
+        )
       },
       {
         scenario: "Runtime schema parameters nested in object literals cannot be hoisted.",
@@ -579,7 +577,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `export const decodeField = (fieldSchema: S.Top) =>`,
           `  S.decodeSync(S.Struct({ value: fieldSchema }));`
-        ),
+        )
       },
       {
         scenario: "Runtime schema parameters nested in array literals cannot be hoisted.",
@@ -588,7 +586,7 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `export const decodeTuple = (fieldSchema: S.Top) =>`,
           `  S.decodeSync(S.Tuple([fieldSchema]));`
-        ),
+        )
       },
       {
         scenario: "Unary runtime values remain parameter-dependent.",
@@ -597,9 +595,9 @@ export const OXLINT_SOURCES: {
           `import * as S from "effect/Schema";`,
           `export const decodeNegated = (value: -1 | 1) =>`,
           `  S.decodeSync(S.Literal(-value));`
-        ),
-      },
-    ],
+        )
+      }
+    ]
   },
 
   "no-manual-effect-runtime-in-tests": {
@@ -608,19 +606,19 @@ export const OXLINT_SOURCES: {
         scenario: "Direct Effect.runPromise in a *.test.ts file.",
         count: 1,
         filename: "fixture.test.ts",
-        source: lines(`import { Effect } from "effect";`, `export const a = Effect.runPromise(program);`),
+        source: lines(`import { Effect } from "effect";`, `export const a = Effect.runPromise(program);`)
       },
       {
         scenario: "Aliased `{ Effect as E }` -> E.runSync.",
         count: 1,
         filename: "alias.test.ts",
-        source: lines(`import { Effect as E } from "effect";`, `export const b = E.runSync(program);`),
+        source: lines(`import { Effect as E } from "effect";`, `export const b = E.runSync(program);`)
       },
       {
         scenario: 'Effect-root namespace `* as Eff from "effect"` -> Eff.Effect.runFork.',
         count: 1,
         filename: "namespace.test.ts",
-        source: lines(`import * as Eff from "effect";`, `export const c = Eff.Effect.runFork(program);`),
+        source: lines(`import * as Eff from "effect";`, `export const c = Eff.Effect.runFork(program);`)
       },
       {
         scenario: "ManagedRuntime.make from effect/ManagedRuntime.",
@@ -629,7 +627,7 @@ export const OXLINT_SOURCES: {
         source: lines(
           `import * as ManagedRuntime from "effect/ManagedRuntime";`,
           `export const d = ManagedRuntime.make(layer);`
-        ),
+        )
       },
       {
         scenario: "A named import from effect/Effect, plain and renamed.",
@@ -639,13 +637,13 @@ export const OXLINT_SOURCES: {
           `import { runPromise, runSync as run } from "effect/Effect";`,
           `export const a = runPromise(program);`,
           `export const b = run(program);`
-        ),
+        )
       },
       {
         scenario: "A named ManagedRuntime constructor.",
         count: 1,
         filename: "named-managed.test.ts",
-        source: lines(`import { make } from "effect/ManagedRuntime";`, `export const a = make(layer);`),
+        source: lines(`import { make } from "effect/ManagedRuntime";`, `export const a = make(layer);`)
       },
       {
         scenario: "Test callbacks in a helper file below a test folder, modifiers and tables included.",
@@ -661,7 +659,7 @@ export const OXLINT_SOURCES: {
           `  it.layer(layer)("suite", (it) => { it("nested", () => Effect.runSync(program)); });`,
           `  it.effect("effect", () => Effect.gen(function* () { Effect.runFork(program); }));`,
           `};`
-        ),
+        )
       },
       {
         scenario: "A renamed registrar and a named runner in a helper file.",
@@ -671,15 +669,15 @@ export const OXLINT_SOURCES: {
           `import { test as check } from "@effect/vitest";`,
           `import { runSync } from "effect/Effect";`,
           `export const suite = () => check("named", () => runSync(program));`
-        ),
-      },
+        )
+      }
     ],
     valid: [
       {
         scenario: "The SAME manual runner outside a *.test.ts file is not gated by this rule.",
         count: 0,
         filename: "not-a-test.ts",
-        source: lines(`import { Effect } from "effect";`, `export const a = Effect.runPromise(program);`),
+        source: lines(`import { Effect } from "effect";`, `export const a = Effect.runPromise(program);`)
       },
       {
         scenario: "`it.effect(...)` usage in a test file is the sanctioned pattern -> silent.",
@@ -689,7 +687,7 @@ export const OXLINT_SOURCES: {
           `import { it } from "@effect/vitest";`,
           `import { Effect } from "effect";`,
           `it.effect("works", () => Effect.void);`
-        ),
+        )
       },
       {
         scenario: "A helper below a test folder may run an Effect outside a test callback.",
@@ -703,7 +701,7 @@ export const OXLINT_SOURCES: {
           `  it.each(Effect.runSync(rows))("table", () => {});`,
           `  it.layer(layer)("suite", () => { Effect.runSync(program); });`,
           `};`
-        ),
+        )
       },
       {
         scenario: "The same test callback outside a test folder is not gated by this rule.",
@@ -713,13 +711,13 @@ export const OXLINT_SOURCES: {
           `import { it } from "@effect/vitest";`,
           `import * as Effect from "effect/Effect";`,
           `it("plain", () => Effect.runSync(program));`
-        ),
+        )
       },
       {
         scenario: "A same-named function from another module is not a runner.",
         count: 0,
         filename: "other.test.ts",
-        source: lines(`import { runPromise } from "./runner.ts";`, `export const a = runPromise(program);`),
+        source: lines(`import { runPromise } from "./runner.ts";`, `export const a = runPromise(program);`)
       },
       {
         scenario: "A parameter or variable that hides the imported runner is not a runner.",
@@ -733,9 +731,9 @@ export const OXLINT_SOURCES: {
           `  const Effect = host.effects;`,
           `  return () => Effect.runSync(program);`,
           `};`
-        ),
-      },
-    ],
+        )
+      }
+    ]
   },
 
   "no-global-process-runtime": {
@@ -745,32 +743,32 @@ export const OXLINT_SOURCES: {
       {
         scenario: "os.platform() via a node:os namespace import.",
         count: 1,
-        source: lines(`import * as os from "node:os";`, `export const m = () => os.platform();`),
-      },
+        source: lines(`import * as os from "node:os";`, `export const m = () => os.platform();`)
+      }
     ],
     valid: [
       {
         scenario: "A computed key does not name the member it is spelled like.",
         count: 0,
-        source: `export const read = (platform: "pid") => process[platform];`,
+        source: `export const read = (platform: "pid") => process[platform];`
       },
       {
         scenario: "A `process` parameter shadows the global -> not flagged.",
         count: 0,
-        source: `export const f = (process: { platform: string }) => process.platform;`,
+        source: `export const f = (process: { platform: string }) => process.platform;`
       },
       {
         scenario: "A local `const process` shadows the global -> not flagged.",
         count: 0,
-        source: lines(`export function g() {`, `  const process = { arch: "x64" };`, `  return process.arch;`, `}`),
+        source: lines(`export function g() {`, `  const process = { arch: "x64" };`, `  return process.arch;`, `}`)
       },
       {
         scenario: "The host-process reference file is exempt regardless of cwd (suffix-matched path).",
         count: 0,
         filename: HOST_PROCESS_SUFFIX_MATCHED_PATH,
-        source: `export const supports = process.platform;`,
-      },
-    ],
+        source: `export const supports = process.platform;`
+      }
+    ]
   },
 
   "no-direct-process-io": {
@@ -785,13 +783,13 @@ export const OXLINT_SOURCES: {
           `process.exitCode++;`,
           `Bun.exit(1);`,
           `Bun.write(Bun.stdout, "out");`
-        ),
+        )
       },
       {
         count: 1,
         filename: "packages/tooling/tool/cli/src/bin-main.ts",
-        source: `process.stderr.write("still forbidden");`,
-      },
+        source: `process.stderr.write("still forbidden");`
+      }
     ],
     valid: [
       {
@@ -802,16 +800,16 @@ export const OXLINT_SOURCES: {
           `Bun.write("output.txt", "data");`,
           `const process = { exit: () => {} }; process.exit();`,
           `const Bun = { exit: () => {} }; Bun.exit();`
-        ),
+        )
       },
       { count: 0, filename: "packages/demo/test/example.test.ts", source: `process.exit(1);` },
       { count: 0, filename: "packages/demo/src/fixture.js", source: `process.exit(1);` },
       {
         count: 0,
         filename: "packages/tooling/tool/cli/src/bin-main.ts",
-        source: `process.stdout.write("tty reset"); process.exit(0);`,
-      },
-    ],
+        source: `process.stdout.write("tty reset"); process.exit(0);`
+      }
+    ]
   },
 
   "no-direct-effect-gen-return": {
@@ -823,7 +821,7 @@ export const OXLINT_SOURCES: {
       { count: 1, source: "export const o = { m() { return Effect.gen(function* () {}); } };" },
       { count: 2, source: "class C { m() { return Effect.gen(g); } #p() { return Effect.gen(g); } }" },
       { count: 1, source: "export const p = run((n: number) => Effect.gen(function* () {}));" },
-      { count: 1, source: "export const p = (a: number) => (b: number) => Effect.gen(function* () {});" },
+      { count: 1, source: "export const p = (a: number) => (b: number) => Effect.gen(function* () {});" }
     ],
     valid: [
       { count: 0, source: "export const p = Effect.gen(function* () { return yield* q; });" },
@@ -833,39 +831,39 @@ export const OXLINT_SOURCES: {
       { count: 0, source: "export function* f() { return Effect.gen(g); }" },
       { count: 0, source: "class C { get p() { return Effect.gen(g); } }" },
       { count: 0, source: "export const o = { get p() { return Effect.gen(g); } };" },
-      { count: 0, source: "export const f = () => Other.gen(g);" },
-    ],
+      { count: 0, source: "export const f = () => Other.gen(g);" }
+    ]
   },
   "no-effect-barrel-reference": {
     invalid: [
       { count: 1, source: 'export type T = import("effect").Effect.Effect<void>;' },
       { count: 1, source: 'export type T = import("effect/http").HttpClient.HttpClient;' },
       { count: 1, source: 'export const legacy = require("effect");' },
-      { count: 1, source: 'export const legacy = require("effect/http-api");' },
+      { count: 1, source: 'export const legacy = require("effect/http-api");' }
     ],
     valid: [
       { count: 0, source: 'export type T = import("effect/Effect").Effect<void>;' },
       { count: 0, source: 'export type T = import("effect/http/HttpClient").HttpClient;' },
       { count: 0, source: 'export const module = require("effect/Effect");' },
       { count: 0, source: 'export const other = load("effect");' },
-      { count: 0, source: "export const dynamic = require(name);" },
-    ],
+      { count: 0, source: "export const dynamic = require(name);" }
+    ]
   },
   "namespace-node-imports": {
     invalid: [
       {
         scenario: "Wrong namespace alias for a node: builtin.",
         count: 1,
-        source: `import * as foo from "node:fs";\nexport const x = foo;`,
-      },
+        source: `import * as foo from "node:fs";\nexport const x = foo;`
+      }
     ],
     valid: [
       {
         scenario: "Canonical alias for the node: builtin.",
         count: 0,
-        source: `import * as NodeFS from "node:fs";\nexport const x = NodeFS;`,
-      },
-    ],
+        source: `import * as NodeFS from "node:fs";\nexport const x = NodeFS;`
+      }
+    ]
   },
   "no-comments": {
     invalid: [
@@ -884,8 +882,8 @@ export const OXLINT_SOURCES: {
       { count: 1, source: lines(`/* oxlint-disable - because */`, `export const x = 1;`) },
       {
         count: 1,
-        source: `export const x = 1;\n/* oxlint-disable beep/no-comments */\nexport const y = 1;`,
-      },
+        source: `export const x = 1;\n/* oxlint-disable beep/no-comments */\nexport const y = 1;`
+      }
     ],
     valid: [
       { count: 0, source: lines(`/** Public. */`, `export const x = 1;`) },
@@ -900,7 +898,7 @@ export const OXLINT_SOURCES: {
           `/** Destructured. */`,
           `const { raw: value } = source;`,
           `export { value };`
-        ),
+        )
       },
       { count: 0, source: lines(`/**`, ` * Module.`, ` *`, ` * @packageDocumentation`, ` */`, `export const x = 1;`) },
       { count: 0, source: lines(`/// <reference lib="dom" />`, `export const x = 1;`) },
@@ -912,7 +910,7 @@ export const OXLINT_SOURCES: {
       { count: 0, source: lines(`export const o = {`, `  /** Member. */`, `  a: 1,`, `};`) },
       { count: 0, source: lines(`/** @internal */`, `const hidden = 1;`, `export const x = hidden;`) },
       { count: 0, source: lines(`// beep: upstream reads the env here`, `export const x = 1;`) },
-      { count: 0, source: lines(`export const s = "// not a comment";`, "export const t = `/* nor this */`;") },
-    ],
-  },
-};
+      { count: 0, source: lines(`export const s = "// not a comment";`, "export const t = `/* nor this */`;") }
+    ]
+  }
+}

@@ -4,16 +4,17 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as Tuple from "effect/Tuple";
-import { $SchemaId } from "../internal/SchemaId.ts";
-import { LiteralKit } from "../LiteralKit/index.ts";
-import * as SchemaUtils from "../SchemaUtils/index.ts";
-import { SpecificationReference } from "./Conformance.source.schema.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Tuple from "effect/Tuple"
 
-const $I = $SchemaId.create("Conformance/invariant");
+import { LiteralKit } from "../LiteralKit/index.ts"
+import * as SchemaUtils from "../SchemaUtils/index.ts"
+import { $SchemaId } from "../internal/SchemaId.ts"
+import { SpecificationReference } from "./Conformance.source.schema.ts"
+
+const $I = $SchemaId.create("Conformance/invariant")
 
 /**
  * RFC-style requirement strength carried by a conformance invariant.
@@ -32,9 +33,9 @@ const $I = $SchemaId.create("Conformance/invariant");
  */
 export const RequirementStrength = LiteralKit(["must", "mustNot", "should", "shouldNot", "may"]).pipe(
   $I.annoteSchema("RequirementStrength", {
-    description: "RFC-style requirement strength carried by a conformance invariant.",
+    description: "RFC-style requirement strength carried by a conformance invariant."
   })
-);
+)
 
 /**
  * Runtime value accepted by {@link RequirementStrength}.
@@ -43,7 +44,7 @@ export const RequirementStrength = LiteralKit(["must", "mustNot", "should", "sho
  * @category models
  * @since 0.0.0
  */
-export type RequirementStrength = typeof RequirementStrength.Type;
+export type RequirementStrength = typeof RequirementStrength.Type
 
 /**
  * Structural region governed by a conformance invariant.
@@ -67,12 +68,12 @@ export const InvariantScope = LiteralKit([
   "subtree",
   "document",
   "serialization",
-  "conversion",
+  "conversion"
 ]).pipe(
   $I.annoteSchema("InvariantScope", {
-    description: "Structural region governed by a conformance invariant.",
+    description: "Structural region governed by a conformance invariant."
   })
-);
+)
 
 /**
  * Runtime value accepted by {@link InvariantScope}.
@@ -81,7 +82,7 @@ export const InvariantScope = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type InvariantScope = typeof InvariantScope.Type;
+export type InvariantScope = typeof InvariantScope.Type
 
 /**
  * Strongest boundary at which an invariant can be decided.
@@ -102,12 +103,12 @@ export const InvariantDecidability = LiteralKit([
   "localRuntime",
   "contextualRuntime",
   "externalAuthority",
-  "undecidable",
+  "undecidable"
 ]).pipe(
   $I.annoteSchema("InvariantDecidability", {
-    description: "Strongest boundary at which an invariant can be decided.",
+    description: "Strongest boundary at which an invariant can be decided."
   })
-);
+)
 
 /**
  * Runtime value accepted by {@link InvariantDecidability}.
@@ -116,7 +117,7 @@ export const InvariantDecidability = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type InvariantDecidability = typeof InvariantDecidability.Type;
+export type InvariantDecidability = typeof InvariantDecidability.Type
 
 const InvariantEnforcementKind = LiteralKit([
   "typeLevel",
@@ -124,8 +125,8 @@ const InvariantEnforcementKind = LiteralKit([
   "staticAnalysis",
   "test",
   "documented",
-  "notEnforced",
-]);
+  "notEnforced"
+])
 
 /**
  * Evidence that a TypeScript or schema type excludes invalid constructions.
@@ -147,10 +148,10 @@ const InvariantEnforcementKind = LiteralKit([
 export class TypeLevelEnforcement extends S.Opaque<TypeLevelEnforcement, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("typeLevel"),
-    mechanism: S.NonEmptyString,
+    mechanism: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("TypeLevelEnforcement", {
-      description: "Evidence that a TypeScript or schema type excludes invalid constructions.",
+      description: "Evidence that a TypeScript or schema type excludes invalid constructions."
     })
   )
 ) {}
@@ -161,14 +162,14 @@ const RuntimeValidatorIdentifier = S.String.check(
     $I.annote("RuntimeValidatorIdentifierPattern", {
       title: "Runtime validator identifier",
       description: "An executable JavaScript identifier or dot-separated property path naming one runtime validator.",
-      message: "Expected one executable validator identifier such as inspectConformance or Heading.validateOutline",
+      message: "Expected one executable validator identifier such as inspectConformance or Heading.validateOutline"
     })
   )
 ).pipe(
   $I.annoteSchema("RuntimeValidatorIdentifier", {
-    description: "Executable JavaScript identifier or property path naming one runtime conformance validator.",
+    description: "Executable JavaScript identifier or property path naming one runtime conformance validator."
   })
-);
+)
 
 /**
  * Evidence that runtime schema decoding or validation checks an invariant.
@@ -191,10 +192,10 @@ const RuntimeValidatorIdentifier = S.String.check(
 export class RuntimeEnforcement extends S.Opaque<RuntimeEnforcement, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("runtime"),
-    validator: RuntimeValidatorIdentifier,
+    validator: RuntimeValidatorIdentifier
   }).pipe(
     $I.annoteSchema("RuntimeEnforcement", {
-      description: "Evidence that runtime schema decoding or validation checks an invariant.",
+      description: "Evidence that runtime schema decoding or validation checks an invariant."
     })
   )
 ) {}
@@ -219,10 +220,10 @@ export class StaticAnalysisEnforcement extends S.Opaque<StaticAnalysisEnforcemen
   S.Struct({
     kind: S.tag("staticAnalysis"),
     tool: S.NonEmptyString,
-    rule: S.NonEmptyString,
+    rule: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("StaticAnalysisEnforcement", {
-      description: "Evidence that a named static-analysis rule checks an invariant.",
+      description: "Evidence that a named static-analysis rule checks an invariant."
     })
   )
 ) {}
@@ -247,10 +248,10 @@ export class TestEnforcement extends S.Opaque<TestEnforcement, { readonly brand:
   S.Struct({
     kind: S.tag("test"),
     suite: S.NonEmptyString,
-    oracle: S.NonEmptyString,
+    oracle: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("TestEnforcement", {
-      description: "Evidence that a named test suite checks an invariant against an oracle.",
+      description: "Evidence that a named test suite checks an invariant against an oracle."
     })
   )
 ) {}
@@ -276,10 +277,10 @@ export class TestEnforcement extends S.Opaque<TestEnforcement, { readonly brand:
 export class DocumentedEnforcement extends S.Opaque<DocumentedEnforcement, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("documented"),
-    rationale: S.NonEmptyString,
+    rationale: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("DocumentedEnforcement", {
-      description: "Documentation-only treatment for an invariant that cannot be mechanically decided here.",
+      description: "Documentation-only treatment for an invariant that cannot be mechanically decided here."
     })
   )
 ) {}
@@ -312,10 +313,10 @@ export class DocumentedEnforcement extends S.Opaque<DocumentedEnforcement, { rea
 export class NotEnforced extends S.Opaque<NotEnforced, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("notEnforced"),
-    gap: S.NonEmptyString,
+    gap: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("NotEnforced", {
-      description: "Explicit evidence that an invariant still has an enforcement gap.",
+      description: "Explicit evidence that an invariant still has an enforcement gap."
     })
   )
 ) {}
@@ -354,17 +355,17 @@ export const InvariantEnforcement = InvariantEnforcementKind.mapMembers(
     () => StaticAnalysisEnforcement,
     () => TestEnforcement,
     () => DocumentedEnforcement,
-    () => NotEnforced,
+    () => NotEnforced
   ])
 ).pipe(
   S.toTaggedUnion("kind"),
   SchemaUtils.withStatics((schema) => ({
-    toEquivalenceArray: schema.pipe(S.Array, S.toEquivalence),
+    toEquivalenceArray: schema.pipe(S.Array, S.toEquivalence)
   })),
   $I.annoteSchema("InvariantEnforcement", {
-    description: "Discriminated evidence describing how an invariant is enforced or why it is not.",
+    description: "Discriminated evidence describing how an invariant is enforced or why it is not."
   })
-);
+)
 
 /**
  * Runtime enforcement evidence represented by {@link InvariantEnforcement}.
@@ -373,9 +374,9 @@ export const InvariantEnforcement = InvariantEnforcementKind.mapMembers(
  * @category models
  * @since 0.0.0
  */
-export type InvariantEnforcement = typeof InvariantEnforcement.Type;
+export type InvariantEnforcement = typeof InvariantEnforcement.Type
 
-const invariantDescriptorFieldsTestIdsDefault = A.empty<string>();
+const invariantDescriptorFieldsTestIdsDefault = A.empty<string>()
 const InvariantDescriptorFields = S.Struct({
   id: S.NonEmptyString,
   title: S.NonEmptyString,
@@ -388,22 +389,22 @@ const InvariantDescriptorFields = S.Struct({
   testIds: S.Array(S.NonEmptyString).pipe(
     S.withConstructorDefault(Effect.succeed(invariantDescriptorFieldsTestIdsDefault)),
     S.withDecodingDefaultType(Effect.succeed(invariantDescriptorFieldsTestIdsDefault))
-  ),
+  )
 }).pipe(
   $I.annoteSchema("InvariantDescriptorFields", {
-    description: "Fields of one specification-backed invariant descriptor.",
+    description: "Fields of one specification-backed invariant descriptor."
   })
-);
+)
 
 const hasCoherentEnforcement = (descriptor: typeof InvariantDescriptorFields.Type): boolean => {
-  const typeLevel = A.some(descriptor.enforcement, InvariantEnforcement.guards.typeLevel);
-  const runtime = A.some(descriptor.enforcement, InvariantEnforcement.guards.runtime);
-  const staticAnalysis = A.some(descriptor.enforcement, InvariantEnforcement.guards.staticAnalysis);
-  const documented = A.some(descriptor.enforcement, InvariantEnforcement.guards.documented);
-  const notEnforced = A.some(descriptor.enforcement, InvariantEnforcement.guards.notEnforced);
-  const mechanicallyEnforced = typeLevel || runtime || staticAnalysis;
-  const explicitGap = documented || notEnforced;
-  const gapDoesNotContradictMechanicalEvidence = !notEnforced || !mechanicallyEnforced;
+  const typeLevel = A.some(descriptor.enforcement, InvariantEnforcement.guards.typeLevel)
+  const runtime = A.some(descriptor.enforcement, InvariantEnforcement.guards.runtime)
+  const staticAnalysis = A.some(descriptor.enforcement, InvariantEnforcement.guards.staticAnalysis)
+  const documented = A.some(descriptor.enforcement, InvariantEnforcement.guards.documented)
+  const notEnforced = A.some(descriptor.enforcement, InvariantEnforcement.guards.notEnforced)
+  const mechanicallyEnforced = typeLevel || runtime || staticAnalysis
+  const explicitGap = documented || notEnforced
+  const gapDoesNotContradictMechanicalEvidence = !notEnforced || !mechanicallyEnforced
 
   return (
     gapDoesNotContradictMechanicalEvidence &&
@@ -412,10 +413,10 @@ const hasCoherentEnforcement = (descriptor: typeof InvariantDescriptorFields.Typ
       localRuntime: () => runtime || staticAnalysis || explicitGap,
       contextualRuntime: () => runtime || staticAnalysis || explicitGap,
       externalAuthority: () => !mechanicallyEnforced && explicitGap,
-      undecidable: () => !mechanicallyEnforced && explicitGap,
+      undecidable: () => !mechanicallyEnforced && explicitGap
     })(descriptor.decidability)
-  );
-};
+  )
+}
 
 const InvariantDescriptorConsistency = S.makeFilter(
   (descriptor: typeof InvariantDescriptorFields.Type) =>
@@ -427,11 +428,11 @@ const InvariantDescriptorConsistency = S.makeFilter(
     title: "Invariant enforcement consistency",
     description:
       "Test identifiers, exact references, and enforcement evidence are unique, and enforcement agrees with the invariant's decidability boundary.",
-    message: "Expected unique testIds, references, and enforcement evidence coherent with decidability",
+    message: "Expected unique testIds, references, and enforcement evidence coherent with decidability"
   })
-);
+)
 
-const InvariantDescriptorValue = InvariantDescriptorFields.check(InvariantDescriptorConsistency);
+const InvariantDescriptorValue = InvariantDescriptorFields.check(InvariantDescriptorConsistency)
 
 /**
  * Specification-backed statement of one semantic or structural invariant.
@@ -472,7 +473,7 @@ const InvariantDescriptorValue = InvariantDescriptorFields.check(InvariantDescri
 export class InvariantDescriptor extends S.Opaque<InvariantDescriptor, { readonly brand: unique symbol }>()(
   InvariantDescriptorValue.pipe(
     $I.annoteSchema("InvariantDescriptor", {
-      description: "Specification-backed statement of one semantic or structural invariant.",
+      description: "Specification-backed statement of one semantic or structural invariant."
     })
   )
 ) {}

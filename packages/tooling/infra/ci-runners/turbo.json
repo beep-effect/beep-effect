@@ -3,16 +3,10 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": [
-        "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/packages/tooling/library/alchemy-github-runners/src/**"
-      ]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/tooling/library/alchemy-github-runners/src/**"]
     },
     "test:integration": {
-      "inputs": [
-        "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/packages/tooling/library/alchemy-github-runners/src/**"
-      ]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/tooling/library/alchemy-github-runners/src/**"]
     }
   }
 }

@@ -1,3 +1,9 @@
+import * as A from "effect/Array"
+import { flow } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * The stable identity of an item across runs: file plus full name for a test,
  * file plus code or rule plus message shape for a diagnostic, and the unit
@@ -6,17 +12,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { flow } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { optionalSlot } from "./internal/slots.ts";
-import { Text } from "./Scalars.ts";
-import { FailureKind } from "./Vocabulary.ts";
+import { $GateReportId } from "@beep/identity/packages"
 
-const $I = $GateReportId.create("ItemKey");
+import { Text } from "./Scalars.ts"
+import { FailureKind } from "./Vocabulary.ts"
+import { optionalSlot } from "./internal/slots.ts"
+
+const $I = $GateReportId.create("ItemKey")
 
 /**
  * **Details**
@@ -39,15 +41,15 @@ const $I = $GateReportId.create("ItemKey");
  */
 export const Occurrence = S.Int.check(S.isGreaterThanOrEqualTo(2)).pipe(
   $I.annoteSchema("Occurrence", {
-    description: "The ordinal of a repeated diagnostic occurrence within one run, from 2; the first has none.",
+    description: "The ordinal of a repeated diagnostic occurrence within one run, from 2; the first has none."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type Occurrence = typeof Occurrence.Type;
+export type Occurrence = typeof Occurrence.Type
 
 /**
  * The key of an item: a tagged union over tests, diagnostics and faults.
@@ -77,20 +79,20 @@ export type Occurrence = typeof Occurrence.Type;
 export const ItemKey = S.TaggedUnion({
   TestKey: { file: Text, fullName: S.String },
   DiagnosticKey: { file: Text, code: Text, shape: S.String, occurrence: optionalSlot(Occurrence) },
-  FaultKey: { unit: Text, kind: FailureKind, name: S.String },
+  FaultKey: { unit: Text, kind: FailureKind, name: S.String }
 }).pipe(
   $I.annoteSchema("ItemKey", {
-    description: "The stable identity of an item across runs.",
+    description: "The stable identity of an item across runs."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ItemKey = typeof ItemKey.Type;
+export type ItemKey = typeof ItemKey.Type
 
-const firstLine = flow(Str.split("\n"), A.headNonEmpty, Str.trimEnd);
+const firstLine = flow(Str.split("\n"), A.headNonEmpty, Str.trimEnd)
 
 /**
  * The shape of a diagnostic message: its first line with quoted literals and
@@ -114,7 +116,7 @@ export const messageShape: (message: string) => string = flow(
   Str.replace(/\d+/gu, "<n>"),
   Str.replace(/\s+/gu, " "),
   Str.trim
-);
+)
 
 /**
  * **Example** (Build an input)
@@ -133,10 +135,10 @@ export class DiagnosticKeyInput extends S.Opaque<DiagnosticKeyInput, { readonly 
   S.Struct({
     file: Text,
     code: Text,
-    message: S.String,
+    message: S.String
   }).pipe(
     $I.annoteSchema("DiagnosticKeyInput", {
-      description: "The file, TS code or lint rule, and message a diagnostic key is built from.",
+      description: "The file, TS code or lint rule, and message a diagnostic key is built from."
     })
   )
 ) {}
@@ -160,16 +162,16 @@ export class DiagnosticKeyInput extends S.Opaque<DiagnosticKeyInput, { readonly 
  * @since 0.0.0
  */
 export const diagnosticKey = (input: DiagnosticKeyInput): typeof ItemKey.cases.DiagnosticKey.Type =>
-  ItemKey.cases.DiagnosticKey.make({ file: input.file, code: input.code, shape: messageShape(input.message) });
+  ItemKey.cases.DiagnosticKey.make({ file: input.file, code: input.code, shape: messageShape(input.message) })
 
-const field = (value: string): string => `|${value.length}:${value}`;
+const field = (value: string): string => `|${value.length}:${value}`
 
-const encodeKey = (tag: string, fields: ReadonlyArray<string>): string => `${tag}${A.join(A.map(fields, field), "")}`;
+const encodeKey = (tag: string, fields: ReadonlyArray<string>): string => `${tag}${A.join(A.map(fields, field), "")}`
 
 const occurrenceSuffix: (occurrence: O.Option<Occurrence>) => string = flow(
   O.map((ordinal) => `#${ordinal}`),
   O.getOrElse(() => "")
-);
+)
 
 /**
  * The key as one string, the index a record reader keys on.
@@ -198,5 +200,5 @@ export const fingerprint: (key: ItemKey) => string = ItemKey.match({
   TestKey: (key) => encodeKey("test", [key.file, key.fullName]),
   DiagnosticKey: (key) =>
     `${encodeKey("diagnostic", [key.file, key.code, key.shape])}${occurrenceSuffix(key.occurrence)}`,
-  FaultKey: (key) => encodeKey("fault", [key.unit, key.kind, key.name]),
-});
+  FaultKey: (key) => encodeKey("fault", [key.unit, key.kind, key.name])
+})

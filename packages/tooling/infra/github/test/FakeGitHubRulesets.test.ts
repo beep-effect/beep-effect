@@ -1,16 +1,17 @@
-import { describe, expect, it } from "@effect/vitest";
-import * as A from "effect/Array";
-import { FakeRepository } from "./support/FakeGitHub.ts";
+import { describe, expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
 
-const repo = "/repos/beep-effect/beep-effect";
-const query = new URLSearchParams();
+import { FakeRepository } from "./support/FakeGitHub.ts"
 
-type Json = Record<string, unknown>;
+const repo = "/repos/beep-effect/beep-effect"
+const query = new URLSearchParams()
+
+type Json = Record<string, unknown>
 
 const mainBody = (fake: FakeRepository) => {
-  const { id: _id, ...body } = fake.ruleset(10_240_248) as Json;
-  return body;
-};
+  const { id: _id, ...body } = fake.ruleset(10_240_248) as Json
+  return body
+}
 
 const withChecks = (body: Json, checks: ReadonlyArray<Json>) => ({
   ...body,
@@ -18,43 +19,43 @@ const withChecks = (body: Json, checks: ReadonlyArray<Json>) => ({
     rule.type === "required_status_checks"
       ? { ...rule, parameters: { ...(rule.parameters as Json), required_status_checks: checks } }
       : rule
-  ),
-});
+  )
+})
 
 describe("the GitHub fake validates rulesets as the REST API did in the live rehearsal, where these Apps were not installed", () => {
   it("refuses a bypass actor whose App is not installed", () => {
-    const fake = FakeRepository.fromCensus();
+    const fake = FakeRepository.fromCensus()
     const body = {
       ...mainBody(fake),
-      bypass_actors: [{ actor_type: "Integration", actor_id: 424_242, bypass_mode: "always" }],
-    };
+      bypass_actors: [{ actor_type: "Integration", actor_id: 424_242, bypass_mode: "always" }]
+    }
     for (const [method, path] of [
       ["PUT", "/rulesets/10240248"],
-      ["POST", "/rulesets"],
+      ["POST", "/rulesets"]
     ] as const) {
-      const [status, reply] = fake.handle(method, `${repo}${path}`, query, { ...body, name: `${method}-probe` });
-      expect(status).toBe(422);
+      const [status, reply] = fake.handle(method, `${repo}${path}`, query, { ...body, name: `${method}-probe` })
+      expect(status).toBe(422)
       expect(reply).toMatchObject({
-        errors: [expect.stringContaining("must be part of the ruleset source or owner organization")],
-      });
+        errors: [expect.stringContaining("must be part of the ruleset source or owner organization")]
+      })
     }
-  });
+  })
 
   it("refuses a required check bound to an App that is not installed", () => {
-    const fake = FakeRepository.fromCensus();
-    const body = withChecks(mainBody(fake), [{ context: "Lint", integration_id: 424_242 }]);
-    const [status, reply] = fake.handle("PUT", `${repo}/rulesets/10240248`, query, body);
-    expect(status).toBe(422);
-    expect(reply).toMatchObject({ errors: [expect.stringContaining("Invalid integration ids")] });
-  });
+    const fake = FakeRepository.fromCensus()
+    const body = withChecks(mainBody(fake), [{ context: "Lint", integration_id: 424_242 }])
+    const [status, reply] = fake.handle("PUT", `${repo}/rulesets/10240248`, query, body)
+    expect(status).toBe(422)
+    expect(reply).toMatchObject({ errors: [expect.stringContaining("Invalid integration ids")] })
+  })
 
   it("accepts the installed Apps the production ruleset binds", () => {
-    const fake = FakeRepository.fromCensus();
+    const fake = FakeRepository.fromCensus()
     const body = withChecks(mainBody(fake), [
       { context: "Lint", integration_id: 15_368 },
-      { context: "beep-reviewer", integration_id: 5_321_138 },
-    ]);
-    const [status] = fake.handle("PUT", `${repo}/rulesets/10240248`, query, body);
-    expect(status).toBe(200);
-  });
-});
+      { context: "beep-reviewer", integration_id: 5_321_138 }
+    ])
+    const [status] = fake.handle("PUT", `${repo}/rulesets/10240248`, query, body)
+    expect(status).toBe(200)
+  })
+})

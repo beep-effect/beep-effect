@@ -1,19 +1,20 @@
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 /**
  * Shared schemas for primitive Next.js configuration helper types.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { Str } from "@beep/utils";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { Str } from "@beep/utils"
 
-const $I = $OipWebId.create("next/models/Shared.schema");
+const $I = $OipWebId.create("next/models/Shared.schema")
 
-const FileSizeScale = LiteralKit(["k", "K", "m", "M", "g", "G", "t", "T", "p", "P"]);
-const FileSizeByte = LiteralKit(["b", "B"]);
+const FileSizeScale = LiteralKit(["k", "K", "m", "M", "g", "G", "t", "T", "p", "P"])
+const FileSizeByte = LiteralKit(["b", "B"])
 
 /**
  * **Example** (Decode mb file suffix)
@@ -32,30 +33,30 @@ const FileSizeByte = LiteralKit(["b", "B"]);
 export const FileSizeSuffix = S.TemplateLiteral([FileSizeScale, FileSizeByte]).pipe(
   $I.annoteSchema("FileSizeSuffix", {
     description: "File-size suffix accepted by Next.js size limit strings.",
-    documentation: "Matches Next.js FileSizeSuffix: one of k/K/m/M/g/G/t/T/p/P followed by b or B.",
+    documentation: "Matches Next.js FileSizeSuffix: one of k/K/m/M/g/G/t/T/p/P followed by b or B."
   })
-);
+)
 
-type FileSizeSuffix = typeof FileSizeSuffix.Type;
+type FileSizeSuffix = typeof FileSizeSuffix.Type
 
 const NonNegativeSizeLimitNumber = S.Finite.check(
   S.isGreaterThanOrEqualTo(
     0,
     $I.annote("NonNegativeSizeLimitNumber", {
       title: "Non-negative size limit number",
-      description: "A numeric Next.js size limit must be zero or greater.",
+      description: "A numeric Next.js size limit must be zero or greater."
     })
   )
-);
+)
 const SizeLimitText = S.TemplateLiteral([S.Finite, FileSizeSuffix]).check(
   S.makeFilter(
     P.not(Str.startsWith("-")),
     $I.annote("NonNegativeSizeLimitText", {
       title: "Non-negative size limit text",
-      description: "A suffixed Next.js size limit must not start with a negative sign.",
+      description: "A suffixed Next.js size limit must not start with a negative sign."
     })
   )
-);
+)
 
 /**
  * **Example** (Decode 2mb size limit)
@@ -75,8 +76,8 @@ export const SizeLimit = S.Union([NonNegativeSizeLimitNumber, SizeLimitText]).pi
   $I.annoteSchema("SizeLimit", {
     description: "Non-negative numeric or suffixed string size limit accepted by Next.js.",
     documentation:
-      "Matches Next.js SizeLimit shape while rejecting negative values that are not meaningful size limits.",
+      "Matches Next.js SizeLimit shape while rejecting negative values that are not meaningful size limits."
   })
-);
+)
 
-type SizeLimit = typeof SizeLimit.Type;
+type SizeLimit = typeof SizeLimit.Type

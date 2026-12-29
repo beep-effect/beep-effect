@@ -1,3 +1,14 @@
+import type * as CauseType from "effect/Cause"
+import * as Cause from "effect/Cause"
+import * as Context from "effect/Context"
+import { dual, pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaIssue from "effect/SchemaIssue"
+import * as Str from "effect/String"
+
 /**
  * Failure reports as documents: a status line for a typed failure, a tree of rejected values for a schema failure,
  * and a defect with a collapsible stack of the program's own frames.
@@ -5,37 +16,28 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import * as A from "@beep/utils/Array";
-import * as O from "@beep/utils/Option";
-import * as Cause from "effect/Cause";
-import * as Context from "effect/Context";
-import { dual, pipe } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaIssue from "effect/SchemaIssue";
-import * as Str from "effect/String";
-import { Cancelled } from "./Cancelled.ts";
-import { Doc } from "./Doc.ts";
-import { Fmt } from "./Fmt.ts";
-import { DisplayPath } from "./internal/declared.ts";
-import { issueEntries, issueTreeChildren } from "./internal/format.ts";
-import { splitFrame } from "./internal/splitFrame.ts";
-import { NotInteractive } from "./NotInteractive.ts";
-import { Status } from "./Status.ts";
-import type * as CauseType from "effect/Cause";
-import type { Block, Document, InlineOf, TreeInput } from "./Doc.ts";
+import { $CliKitId } from "@beep/identity/packages"
+import * as A from "@beep/utils/Array"
+import * as O from "@beep/utils/Option"
 
-const $I = $CliKitId.create("CliFailure");
+import { Cancelled } from "./Cancelled.ts"
+import type { Block, Document, InlineOf, TreeInput } from "./Doc.ts"
+import { Doc } from "./Doc.ts"
+import { Fmt } from "./Fmt.ts"
+import { NotInteractive } from "./NotInteractive.ts"
+import { Status } from "./Status.ts"
+import { DisplayPath } from "./internal/declared.ts"
+import { issueEntries, issueTreeChildren } from "./internal/format.ts"
+import { splitFrame } from "./internal/splitFrame.ts"
+
+const $I = $CliKitId.create("CliFailure")
 const CliFailureOptionsRenderValue = S.declare<(error: unknown) => Document>(
   (value): value is (error: unknown) => Document => P.isFunction(value)
 ).pipe(
   $I.annoteSchema("CliFailureOptionsRenderValue", {
-    description: "A renderer turning one tagged failure into a document.",
+    description: "A renderer turning one tagged failure into a document."
   })
-);
+)
 
 /**
  * The protocol an error class implements to say how a failure is shown: a method under this key that returns the
@@ -62,7 +64,7 @@ const CliFailureOptionsRenderValue = S.declare<(error: unknown) => Document>(
  * @category symbols
  * @since 0.0.0
  */
-export const CliDoc: unique symbol = Symbol.for("@effected/cli/CliDoc");
+export const CliDoc: unique symbol = Symbol.for("@effected/cli/CliDoc")
 
 /**
  * An error that draws itself: see {@link CliDoc}.
@@ -72,7 +74,7 @@ export const CliDoc: unique symbol = Symbol.for("@effected/cli/CliDoc");
  * @since 0.0.0
  */
 export interface CliDocSource {
-  readonly [CliDoc]: () => Document;
+  readonly [CliDoc]: () => Document
 }
 
 /**
@@ -142,7 +144,7 @@ export class CliFailureOptions extends S.Opaque<CliFailureOptions, { readonly br
      */
     stackFrames: S.optionalKey(S.Union([S.Literal("app"), S.Literal("all")])).pipe(
       $I.annoteKey("CliFailureOptions.stackFrames", { description: "The stackFrames field of CliFailureOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("CliFailureOptions", { description: "Plain CliFailureOptions data." }))
 ) {}
 /**
@@ -164,79 +166,78 @@ export declare namespace CliFailureOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CliFailureOptions.Encoded;
+  export type Encoded = typeof CliFailureOptions.Encoded
 }
 
 /** The deepest an `Error.cause` chain, or a stack, is followed. */
-const MAX_DEPTH = 8;
-const MAX_SPANS = 32;
+const MAX_DEPTH = 8
+const MAX_SPANS = 32
 
 const hasCliDoc = (value: unknown): value is CliDocSource =>
-  P.isObjectKeyword(value) && !P.isFunction(value) && CliDoc in value && P.isFunction(value[CliDoc]);
+  P.isObjectKeyword(value) && !P.isFunction(value) && CliDoc in value && P.isFunction(value[CliDoc])
 
 // String(value) can throw for an object with no prototype or a hostile toString, and says only "[object Object]" for
 // a plain failure value: such a value with a string message is that message.
 const describe = (value: unknown): string =>
   Result.getOrElse(
     Result.try(() => {
-      const text = String(value);
-      if (text !== "[object Object]") return text;
-      const message =
-        P.isObjectKeyword(value) && !P.isFunction(value) && "message" in value ? value.message : undefined;
-      return P.isString(message) ? message : text;
+      const text = String(value)
+      if (text !== "[object Object]") return text
+      const message = P.isObjectKeyword(value) && !P.isFunction(value) && "message" in value ? value.message : undefined
+      return P.isString(message) ? message : text
     }),
     () => "[unprintable value]"
-  );
+  )
 
-const firstLine = (text: string): string => A.headNonEmpty(Str.split(text, /\r\n|\r|\n/));
+const firstLine = (text: string): string => A.headNonEmpty(Str.split(text, /\r\n|\r|\n/))
 
 const tagOf = (value: unknown): string | undefined => {
-  if (!P.isObjectKeyword(value) || P.isFunction(value)) return undefined;
-  const tag = "_tag" in value ? value._tag : undefined;
-  return P.isString(tag) ? tag : undefined;
-};
+  if (!P.isObjectKeyword(value) || P.isFunction(value)) return undefined
+  const tag = "_tag" in value ? value._tag : undefined
+  return P.isString(tag) ? tag : undefined
+}
 
 /** The failure status and the text of a message: one block per line, the status on the first. */
 const failureBlocks = (message: string): ReadonlyArray<Block> => {
-  const lines = Str.split(message, /\r\n|\r|\n/);
+  const lines = Str.split(message, /\r\n|\r|\n/)
   return [
     Doc.paragraph(Doc.status(Status.core, "failure"), " ", A.getUnsafe(lines, 0)),
-    ...A.map(A.drop(lines, 1), (line) => Doc.paragraph(line)),
-  ];
-};
+    ...A.map(A.drop(lines, 1), (line) => Doc.paragraph(line))
+  ]
+}
 
 /** The issue of a schema failure: the value itself, or the `issue` an error carries. */
 const issueOf = (error: unknown): unknown => {
-  if (SchemaIssue.isIssue(error)) return error;
+  if (SchemaIssue.isIssue(error)) return error
   if (P.isObjectKeyword(error) && !P.isFunction(error) && "issue" in error) {
-    const issue = error.issue;
-    if (SchemaIssue.isIssue(issue)) return issue;
+    const issue = error.issue
+    if (SchemaIssue.isIssue(issue)) return issue
   }
-  return undefined;
-};
+  return undefined
+}
 
 const schemaBlocks = (error: unknown): ReadonlyArray<Block> | undefined => {
-  const entries = issueEntries(issueOf(error));
-  if (entries.length === 0) return undefined;
+  const entries = issueEntries(issueOf(error))
+  if (entries.length === 0) return undefined
   const header =
     P.isObjectKeyword(error) && !P.isFunction(error) && !SchemaIssue.isIssue(error) && "message" in error
       ? firstLine(describe(error.message ?? ""))
-      : "";
+      : ""
   const label: Array<InlineOf<"Text"> | InlineOf<"StatusMark"> | string> = [
     Doc.status(Status.core, "failure"),
     " ",
-    header === "" ? `invalid value (${Fmt.plural(entries.length, "problem")})` : header,
-  ];
-  const root: TreeInput.Encoded = { label, children: issueTreeChildren(entries) };
-  return [Doc.tree(root)];
-};
+    header === "" ? `invalid value (${Fmt.plural(entries.length, "problem")})` : header
+  ]
+  const root: TreeInput.Encoded = { label, children: issueTreeChildren(entries) }
+  return [Doc.tree(root)]
+}
 
 interface Frame {
-  readonly col?: number;
-  readonly file?: string;
-  readonly fn?: string;
-  readonly line?: number;
-  readonly raw: string;
+  readonly col?: number
+  readonly file?: string
+  readonly fn?: string
+  readonly line?: number
+  readonly raw: string
 }
 
 /**
@@ -245,11 +246,11 @@ interface Frame {
  * drive path loses its leading `/`.
  */
 const pathOfFileUrl = (url: URL): string | undefined => {
-  if (url.hostname !== "" && url.hostname !== "localhost") return undefined;
-  if (/%(?:2f|5c)/i.test(url.pathname)) return undefined;
-  const path = decodeURIComponent(url.pathname);
-  return /^\/[A-Za-z]:\//.test(path) ? Str.slice(1)(path) : path;
-};
+  if (url.hostname !== "" && url.hostname !== "localhost") return undefined
+  if (/%(?:2f|5c)/i.test(url.pathname)) return undefined
+  const path = decodeURIComponent(url.pathname)
+  return /^\/[A-Za-z]:\//.test(path) ? Str.slice(1)(path) : path
+}
 
 /** The location of a frame as a path: a `file:` URL decoded, or an absolute POSIX or drive path; else `undefined`. */
 const asPath = (location: string): string | undefined => {
@@ -257,33 +258,33 @@ const asPath = (location: string): string | undefined => {
     return Result.getOrElse(
       Result.try(() => pathOfFileUrl(new URL(location))),
       () => undefined
-    );
+    )
   }
-  return Str.startsWith("/")(location) || /^[A-Za-z]:[\\/]/.test(location) ? location : undefined;
-};
+  return Str.startsWith("/")(location) || /^[A-Za-z]:[\\/]/.test(location) ? location : undefined
+}
 
 /** A location without its `:line:col`, and the position when there is one. */
 const splitPosition = (
   location: string
 ): {
-  readonly where: string;
-  readonly line?: number;
-  readonly col?: number;
+  readonly where: string
+  readonly line?: number
+  readonly col?: number
 } => {
-  const position = /^(.*):(\d+):(\d+)$/.exec(location);
+  const position = /^(.*):(\d+):(\d+)$/.exec(location)
   return position === null
     ? { where: location }
     : {
         where: A.getUnsafe(position, 1),
         line: Number(position[2]),
-        col: Number(position[3]),
-      };
-};
+        col: Number(position[3])
+      }
+}
 
 const parseFrame = (raw: string): Frame => {
-  const { text, fn, location } = splitFrame(raw);
-  const { where, line, col } = splitPosition(location);
-  const file = asPath(where);
+  const { text, fn, location } = splitFrame(raw)
+  const { where, line, col } = splitPosition(location)
+  const file = asPath(where)
   return {
     raw: text,
     ...O.getSomesStruct({ fn: O.fromUndefinedOr(fn) }),
@@ -292,13 +293,13 @@ const parseFrame = (raw: string): Frame => {
       ? {}
       : {
           line,
-          col,
-        }),
-  };
-};
+          col
+        })
+  }
+}
 
 /** The file a frame ran in, as a path, or `undefined` for a frame with none: `node:`, `<anonymous>`, `native`, `eval`. */
-const frameFile = (raw: string): string | undefined => asPath(splitPosition(splitFrame(raw).location).where);
+const frameFile = (raw: string): string | undefined => asPath(splitPosition(splitFrame(raw).location).where)
 
 /**
  * A frame that is the runtime's or Effect's, never the program's, wherever the program is installed: one with no file
@@ -306,83 +307,83 @@ const frameFile = (raw: string): string | undefined => asPath(splitPosition(spli
  * function name: V8 names a program's own thunk by Effect's method alias (`boom [as ~effect/Effect/args]`).
  */
 const isRuntime = (raw: string): boolean => {
-  const file = frameFile(raw);
+  const file = frameFile(raw)
   return (
     file === undefined ||
     /[\\/]node_modules[\\/]effect[\\/]/.test(file) ||
     /[\\/]packages[\\/]effect[\\/]src[\\/]/.test(file)
-  );
-};
+  )
+}
 
 /** The frames of a stack that belong to the program, and how many were left out. */
 const cleanStack: {
-  (stack: unknown, mode: "app" | "all"): { readonly frames: ReadonlyArray<Frame>; readonly hidden: number };
-  (mode: "app" | "all"): (stack: unknown) => { readonly frames: ReadonlyArray<Frame>; readonly hidden: number };
+  (stack: unknown, mode: "app" | "all"): { readonly frames: ReadonlyArray<Frame>; readonly hidden: number }
+  (mode: "app" | "all"): (stack: unknown) => { readonly frames: ReadonlyArray<Frame>; readonly hidden: number }
 } = dual(
   2,
   (stack: unknown, mode: "app" | "all"): { readonly frames: ReadonlyArray<Frame>; readonly hidden: number } => {
-    if (!P.isString(stack)) return { frames: [], hidden: 0 };
-    const lines = A.filter(Str.split(stack, /\r\n|\r|\n/), (line) => /^\s*at\s/.test(line));
+    if (!P.isString(stack)) return { frames: [], hidden: 0 }
+    const lines = A.filter(Str.split(stack, /\r\n|\r|\n/), (line) => /^\s*at\s/.test(line))
     const app = A.filter(lines, (line) => {
-      const file = frameFile(line);
-      return file !== undefined && !/[\\/]node_modules[\\/]/.test(file) && !isRuntime(line);
-    });
+      const file = frameFile(line)
+      return file !== undefined && !/[\\/]node_modules[\\/]/.test(file) && !isRuntime(line)
+    })
     // An installed program (a global install, `npx`, a pnpm store) has every frame of its own under `node_modules`:
     // when dropping dependencies leaves nothing, keep everything but the runtime's and Effect's.
-    const kept = mode === "all" ? lines : app.length > 0 ? app : A.filter(lines, (line) => !isRuntime(line));
-    return { frames: A.map(kept, parseFrame), hidden: lines.length - kept.length };
+    const kept = mode === "all" ? lines : app.length > 0 ? app : A.filter(lines, (line) => !isRuntime(line))
+    return { frames: A.map(kept, parseFrame), hidden: lines.length - kept.length }
   }
-);
+)
 
 const frameBlock: {
-  (frame: Frame, displayPath: (absolute: string) => string): Block;
-  (displayPath: (absolute: string) => string): (frame: Frame) => Block;
+  (frame: Frame, displayPath: (absolute: string) => string): Block
+  (displayPath: (absolute: string) => string): (frame: Frame) => Block
 } = dual(2, (frame: Frame, displayPath: (absolute: string) => string): Block => {
-  if (frame.file === undefined) return Doc.paragraph(Doc.text("at ", "muted"), frame.raw);
-  const where = `${displayPath(frame.file)}${frame.line === undefined ? "" : `:${frame.line}:${frame.col}`}`;
+  if (frame.file === undefined) return Doc.paragraph(Doc.text("at ", "muted"), frame.raw)
+  const where = `${displayPath(frame.file)}${frame.line === undefined ? "" : `:${frame.line}:${frame.col}`}`
   const target = {
     file: frame.file,
     ...O.getSomesStruct({ line: O.fromUndefinedOr(frame.line) }),
-    ...O.getSomesStruct({ col: O.fromUndefinedOr(frame.col) }),
-  };
+    ...O.getSomesStruct({ col: O.fromUndefinedOr(frame.col) })
+  }
   return Doc.paragraph(
     Doc.text("at ", "muted"),
     ...(frame.fn === undefined ? [] : [`${frame.fn} `]),
     Doc.link(target, where)
-  );
-});
+  )
+})
 
 const stackBlock: {
-  (defect: Error, displayPath: (absolute: string) => string, mode: "app" | "all"): Block;
-  (displayPath: (absolute: string) => string, mode: "app" | "all"): (defect: Error) => Block;
+  (defect: Error, displayPath: (absolute: string) => string, mode: "app" | "all"): Block
+  (displayPath: (absolute: string) => string, mode: "app" | "all"): (defect: Error) => Block
 } = dual(3, (defect: Error, displayPath: (absolute: string) => string, mode: "app" | "all"): Block => {
-  const { frames, hidden } = cleanStack(defect.stack, mode);
+  const { frames, hidden } = cleanStack(defect.stack, mode)
   if (frames.length > 0) {
-    const shown = A.map(frames, frameBlock(displayPath));
-    const note = hidden === 0 ? [] : [Doc.paragraph(Doc.text(`(+${hidden} internal frames hidden)`, "muted"))];
-    return Doc.collapsible("stack", [...shown, ...note], { open: true });
+    const shown = A.map(frames, frameBlock(displayPath))
+    const note = hidden === 0 ? [] : [Doc.paragraph(Doc.text(`(+${hidden} internal frames hidden)`, "muted"))]
+    return Doc.collapsible("stack", [...shown, ...note], { open: true })
   }
-  const note = hidden === 0 ? "no stack" : `no user frames (${hidden} internal frames hidden)`;
-  return Doc.collapsible("stack", [Doc.paragraph(Doc.text(note, "muted"))], { open: true });
-});
+  const note = hidden === 0 ? "no stack" : `no user frames (${hidden} internal frames hidden)`
+  return Doc.collapsible("stack", [Doc.paragraph(Doc.text(note, "muted"))], { open: true })
+})
 
 /** The `Error.cause` chain below a defect as a tree of one-line messages, or none. */
 const causeTree = (defect: Error): Block | undefined => {
-  const chain: Array<string> = [];
-  const seen: Array<unknown> = [defect];
-  for (let current: unknown = defect.cause; current !== undefined && chain.length < MAX_DEPTH; ) {
-    if (A.some(seen, (ancestor) => ancestor === current)) break;
-    seen.push(current);
-    chain.push(firstLine(describe(current)));
-    current = P.isError(current) ? current.cause : undefined;
+  const chain: Array<string> = []
+  const seen: Array<unknown> = [defect]
+  for (let current: unknown = defect.cause; current !== undefined && chain.length < MAX_DEPTH;) {
+    if (A.some(seen, (ancestor) => ancestor === current)) break
+    seen.push(current)
+    chain.push(firstLine(describe(current)))
+    current = P.isError(current) ? current.cause : undefined
   }
   const nest = (index: number): TreeInput.Encoded =>
     index === chain.length - 1
       ? { label: A.getUnsafe(chain, index) }
-      : { label: A.getUnsafe(chain, index), children: [nest(index + 1)] };
+      : { label: A.getUnsafe(chain, index), children: [nest(index + 1)] }
   // One expression, not an early return: V8 miscounts the implicit else of an early `if` here (a negative count).
-  return chain.length === 0 ? undefined : Doc.tree({ label: firstLine(describe(defect)), children: [nest(0)] });
-};
+  return chain.length === 0 ? undefined : Doc.tree({ label: firstLine(describe(defect)), children: [nest(0)] })
+}
 
 const dieBlocks: {
   (
@@ -390,12 +391,12 @@ const dieBlocks: {
     spans: ReadonlyArray<Block>,
     displayPath: (absolute: string) => string,
     mode: "app" | "all"
-  ): ReadonlyArray<Block>;
+  ): ReadonlyArray<Block>
   (
     spans: ReadonlyArray<Block>,
     displayPath: (absolute: string) => string,
     mode: "app" | "all"
-  ): (defect: unknown) => ReadonlyArray<Block>;
+  ): (defect: unknown) => ReadonlyArray<Block>
 } = dual(
   4,
   (
@@ -405,19 +406,19 @@ const dieBlocks: {
     mode: "app" | "all"
   ): ReadonlyArray<Block> => {
     // A prompt that was cancelled, or refused for want of a terminal, is a defect to the runtime and a fixed line to a person.
-    if (S.is(Cancelled)(defect) || S.is(NotInteractive)(defect)) return [Doc.paragraph(defect.message)];
-    const header = failureBlocks(describe(defect));
-    if (!P.isError(defect)) return [...header, ...spans];
-    const chain = causeTree(defect);
-    return [...header, ...spans, stackBlock(defect, displayPath, mode), ...(chain === undefined ? [] : [chain])];
+    if (S.is(Cancelled)(defect) || S.is(NotInteractive)(defect)) return [Doc.paragraph(defect.message)]
+    const header = failureBlocks(describe(defect))
+    if (!P.isError(defect)) return [...header, ...spans]
+    const chain = causeTree(defect)
+    return [...header, ...spans, stackBlock(defect, displayPath, mode), ...(chain === undefined ? [] : [chain])]
   }
-);
+)
 
 const customFailureRenderer = (error: unknown, options: CliFailureOptions.Encoded | undefined) => {
-  const tag = tagOf(error);
-  if (tag === undefined || options?.render === undefined) return undefined;
-  return R.has(options.render, tag) ? options.render[tag] : undefined;
-};
+  const tag = tagOf(error)
+  if (tag === undefined || options?.render === undefined) return undefined
+  return R.has(options.render, tag) ? options.render[tag] : undefined
+}
 
 const renderFailureOverride = (
   error: unknown,
@@ -425,25 +426,25 @@ const renderFailureOverride = (
   options: CliFailureOptions.Encoded | undefined
 ): ReadonlyArray<Block> | undefined => {
   if (hasCliDoc(error)) {
-    const rendered = Result.try(() => [...error[CliDoc](), ...spans]);
-    if (Result.isSuccess(rendered)) return rendered.success;
+    const rendered = Result.try(() => [...error[CliDoc](), ...spans])
+    if (Result.isSuccess(rendered)) return rendered.success
     // A document that cannot be built falls through to the generic line: a report must not fail to report.
   }
-  const custom = customFailureRenderer(error, options);
+  const custom = customFailureRenderer(error, options)
   if (custom !== undefined) {
-    const rendered = Result.try(() => [...custom(error), ...spans]);
-    if (Result.isSuccess(rendered)) return rendered.success;
+    const rendered = Result.try(() => [...custom(error), ...spans])
+    if (Result.isSuccess(rendered)) return rendered.success
     // Likewise, a failed custom renderer falls through.
   }
-  return undefined;
-};
+  return undefined
+}
 
 const failBlocks: {
-  (error: unknown, spans: ReadonlyArray<Block>, options: CliFailureOptions.Encoded | undefined): ReadonlyArray<Block>;
+  (error: unknown, spans: ReadonlyArray<Block>, options: CliFailureOptions.Encoded | undefined): ReadonlyArray<Block>
   (
     spans: ReadonlyArray<Block>,
     options: CliFailureOptions.Encoded | undefined
-  ): (error: unknown) => ReadonlyArray<Block>;
+  ): (error: unknown) => ReadonlyArray<Block>
 } = dual(
   3,
   (
@@ -451,17 +452,17 @@ const failBlocks: {
     spans: ReadonlyArray<Block>,
     options: CliFailureOptions.Encoded | undefined
   ): ReadonlyArray<Block> => {
-    const rendered = renderFailureOverride(error, spans, options);
-    if (rendered !== undefined) return rendered;
-    if (S.is(Cancelled)(error) || S.is(NotInteractive)(error)) return [Doc.paragraph(error.message)];
-    const schema = schemaBlocks(error);
-    if (schema !== undefined) return [...schema, ...spans];
-    return [...failureBlocks(describe(error)), ...spans];
+    const rendered = renderFailureOverride(error, spans, options)
+    if (rendered !== undefined) return rendered
+    if (S.is(Cancelled)(error) || S.is(NotInteractive)(error)) return [Doc.paragraph(error.message)]
+    const schema = schemaBlocks(error)
+    if (schema !== undefined) return [...schema, ...spans]
+    return [...failureBlocks(describe(error)), ...spans]
   }
-);
+)
 
 /** A file of the kit's own packages or of Effect, as installed: a span defined there is not the program's. */
-const isKitFile = (file: string): boolean => /[\\/]node_modules[\\/](?:@effected[\\/]|effect[\\/])/.test(file);
+const isKitFile = (file: string): boolean => /[\\/]node_modules[\\/](?:@effected[\\/]|effect[\\/])/.test(file)
 
 /**
  * The installed package directory that holds `module`: the path through the last `node_modules/<name>` or
@@ -469,12 +470,12 @@ const isKitFile = (file: string): boolean => /[\\/]node_modules[\\/](?:@effected
  * Read from the path alone, with no file system.
  */
 const packageDirOf = (module: string | undefined): string | undefined => {
-  if (module === undefined) return undefined;
-  const path = asPath(module);
-  if (path === undefined) return undefined;
+  if (module === undefined) return undefined
+  const path = asPath(module)
+  if (path === undefined) return undefined
   // Greedy, so it is the last node_modules in the path: the package the module itself belongs to.
-  return /^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(comparable(path))?.[1];
-};
+  return /^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(comparable(path))?.[1]
+}
 
 /**
  * A path in the one spelling both sides of a comparison use: `/` separators, and a Windows drive letter lower-cased. A
@@ -482,40 +483,40 @@ const packageDirOf = (module: string | undefined): string | undefined => {
  * fixed (`c:` and `C:` are one drive). Lexical only: no file system, no realpath.
  */
 const comparable = (path: string): string => {
-  const slashed = Str.replace(/\\/g, "/")(path);
-  return DRIVE.test(slashed) ? `${Str.toLowerCase(Str.slice(0, 1)(slashed))}${Str.slice(1)(slashed)}` : slashed;
-};
+  const slashed = Str.replace(/\\/g, "/")(path)
+  return DRIVE.test(slashed) ? `${Str.toLowerCase(Str.slice(0, 1)(slashed))}${Str.slice(1)(slashed)}` : slashed
+}
 
 /** A Windows drive prefix, `C:`. */
-const DRIVE = /^[A-Za-z]:/;
+const DRIVE = /^[A-Za-z]:/
 
 /** Whether `file` is in the program's own package `appDir`, and not in a dependency nested in its `node_modules`. */
 const isAppFile: {
-  (file: string, appDir: string | undefined): boolean;
-  (appDir: string | undefined): (file: string) => boolean;
+  (file: string, appDir: string | undefined): boolean
+  (appDir: string | undefined): (file: string) => boolean
 } = dual(2, (file: string, appDir: string | undefined): boolean => {
-  if (appDir === undefined) return false;
-  const path = comparable(file);
-  if (!Str.startsWith(appDir)(path)) return false;
-  const rest = Str.slice(appDir.length)(path);
-  return Str.startsWith("/")(rest) && !Str.includes("/node_modules/")(rest);
-});
+  if (appDir === undefined) return false
+  const path = comparable(file)
+  if (!Str.startsWith(appDir)(path)) return false
+  const rest = Str.slice(appDir.length)(path)
+  return Str.startsWith("/")(rest) && !Str.includes("/node_modules/")(rest)
+})
 
 /** The file a span frame's captured stack points at, or `undefined` when it captured none. */
 const spanFile = (frame: { readonly stack: () => string | undefined }): string | undefined =>
   Result.getOrElse(
     Result.try(() => {
-      const stack = frame.stack();
-      if (stack === undefined) return undefined;
+      const stack = frame.stack()
+      if (stack === undefined) return undefined
       const line = pipe(
         Str.split(stack, /\r\n|\r|\n/),
         A.findFirst((candidate) => /^\s*at\s/.test(candidate)),
         O.getOrElse(() => stack)
-      );
-      return frameFile(pipe(line, Str.trim, Str.startsWith("at ")) ? line : `at ${Str.trim(line)}`);
+      )
+      return frameFile(pipe(line, Str.trim, Str.startsWith("at ")) ? line : `at ${Str.trim(line)}`)
     }),
     () => undefined
-  );
+  )
 
 /**
  * `in: outer › inner`, from the span stack the runtime annotates a reason with, or none. With `app`, a span the kit or
@@ -524,26 +525,23 @@ const spanFile = (frame: { readonly stack: () => string | undefined }): string |
  * definition.
  */
 const showSpan = (mode: "app" | "all", file: string | undefined, appDir: string | undefined): boolean =>
-  mode === "all" || file === undefined || isAppFile(file, appDir) || !isKitFile(file);
+  mode === "all" || file === undefined || isAppFile(file, appDir) || !isKitFile(file)
 
 const spanStep = (frame: typeof Cause.StackTrace.Service, mode: "app" | "all", appDir: string | undefined) => {
-  const name = frame.name;
-  const parent = frame.parent;
+  const name = frame.name
+  const parent = frame.parent
   const definition = O.getOrUndefined(
     O.filter(O.fromUndefinedOr(parent), (candidate) => candidate.name === `${name} (definition)`)
-  );
-  const file = (definition === undefined ? undefined : spanFile(definition)) ?? spanFile(frame);
-  const visible = showSpan(mode, file, appDir);
+  )
+  const file = (definition === undefined ? undefined : spanFile(definition)) ?? spanFile(frame)
+  const visible = showSpan(mode, file, appDir)
   // A call and its definition are one entry, `X`, never `X (definition) › X`: the definition is skipped.
-  return { visible, next: definition === undefined ? parent : definition.parent };
-};
+  return { visible, next: definition === undefined ? parent : definition.parent }
+}
 
 const spanBlocks: {
-  (reason: CauseType.Reason<unknown>, mode: "app" | "all" | "off", appDir: string | undefined): ReadonlyArray<Block>;
-  (
-    mode: "app" | "all" | "off",
-    appDir: string | undefined
-  ): (reason: CauseType.Reason<unknown>) => ReadonlyArray<Block>;
+  (reason: CauseType.Reason<unknown>, mode: "app" | "all" | "off", appDir: string | undefined): ReadonlyArray<Block>
+  (mode: "app" | "all" | "off", appDir: string | undefined): (reason: CauseType.Reason<unknown>) => ReadonlyArray<Block>
 } = dual(
   3,
   (
@@ -551,18 +549,18 @@ const spanBlocks: {
     mode: "app" | "all" | "off",
     appDir: string | undefined
   ): ReadonlyArray<Block> => {
-    if (mode === "off") return [];
-    const names: Array<string> = [];
-    let frame = Context.getOrUndefined(Cause.reasonAnnotations(reason), Cause.StackTrace);
+    if (mode === "off") return []
+    const names: Array<string> = []
+    let frame = Context.getOrUndefined(Cause.reasonAnnotations(reason), Cause.StackTrace)
     for (let seen = 0; frame !== undefined && seen < MAX_SPANS; seen++) {
-      const step = spanStep(frame, mode, appDir);
-      if (step.visible) names.push(frame.name);
-      frame = step.next;
+      const step = spanStep(frame, mode, appDir)
+      if (step.visible) names.push(frame.name)
+      frame = step.next
     }
-    if (names.length === 0) return [];
-    return [Doc.paragraph(Doc.text("in: ", "muted"), Doc.path(...A.reverse(names)))];
+    if (names.length === 0) return []
+    return [Doc.paragraph(Doc.text("in: ", "muted"), Doc.path(...A.reverse(names)))]
   }
-);
+)
 
 /**
  * A failure as a document: what the default report prints, and a building block for a custom one.
@@ -624,27 +622,22 @@ export class CliFailure {
    * @since 0.0.0
    */
   static readonly toDoc: {
-    (cause: CauseType.Cause<unknown>, options?: CliFailureOptions.Encoded): Document;
-    (options?: CliFailureOptions.Encoded): (cause: CauseType.Cause<unknown>) => Document;
+    (cause: CauseType.Cause<unknown>, options?: CliFailureOptions.Encoded): Document
+    (options?: CliFailureOptions.Encoded): (cause: CauseType.Cause<unknown>) => Document
   } = dual(
     (args) => Cause.isCause(args[0]),
     (cause: CauseType.Cause<unknown>, options?: CliFailureOptions.Encoded): Document => {
-      const reasons = cause.reasons;
-      if (reasons.length > 0 && A.every(reasons, Cause.isInterruptReason)) return [Doc.paragraph("interrupted")];
-      const displayPath = options?.displayPath ?? ((absolute: string) => absolute);
+      const reasons = cause.reasons
+      if (reasons.length > 0 && A.every(reasons, Cause.isInterruptReason)) return [Doc.paragraph("interrupted")]
+      const displayPath = options?.displayPath ?? ((absolute: string) => absolute)
       return A.flatMap(reasons, (reason): ReadonlyArray<Block> => {
-        const spans = options?.spans ?? "app";
-        const appDir = packageDirOf(options?.appModule);
-        if (Cause.isFailReason(reason)) return failBlocks(reason.error, spanBlocks(reason, spans, appDir), options);
+        const spans = options?.spans ?? "app"
+        const appDir = packageDirOf(options?.appModule)
+        if (Cause.isFailReason(reason)) return failBlocks(reason.error, spanBlocks(reason, spans, appDir), options)
         if (Cause.isDieReason(reason))
-          return dieBlocks(
-            reason.defect,
-            spanBlocks(reason, spans, appDir),
-            displayPath,
-            options?.stackFrames ?? "app"
-          );
-        return A.emptyReadonly<Block>();
-      });
+          return dieBlocks(reason.defect, spanBlocks(reason, spans, appDir), displayPath, options?.stackFrames ?? "app")
+        return A.emptyReadonly<Block>()
+      })
     }
-  );
+  )
 }

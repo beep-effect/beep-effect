@@ -7,15 +7,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import { FsUtils, GlobOptions } from "./FsUtils.ts";
-import type { DomainError } from "./errors/index.ts";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as HashMap from "effect/HashMap"
 
-const ROOT_KEY = "@beep/root";
+import { FsUtils, GlobOptions } from "./FsUtils.ts"
+import type { DomainError } from "./errors/index.ts"
 
-const IGNORED_TSCONFIG_DIRS = ["**/ci-runners/sdks/**"];
+const ROOT_KEY = "@beep/root"
+
+const IGNORED_TSCONFIG_DIRS = ["**/ci-runners/sdks/**"]
 
 /**
  * Collect all `tsconfig*.json` file paths for each workspace and the root.
@@ -51,27 +52,27 @@ export const collectTsConfigPaths: {
   (
     rootDir: string,
     workspaceDirs: HashMap.HashMap<string, string>
-  ): Effect.Effect<HashMap.HashMap<string, ReadonlyArray<string>>, DomainError, FsUtils>;
+  ): Effect.Effect<HashMap.HashMap<string, ReadonlyArray<string>>, DomainError, FsUtils>
   (
     workspaceDirs: HashMap.HashMap<string, string>
-  ): (rootDir: string) => Effect.Effect<HashMap.HashMap<string, ReadonlyArray<string>>, DomainError, FsUtils>;
+  ): (rootDir: string) => Effect.Effect<HashMap.HashMap<string, ReadonlyArray<string>>, DomainError, FsUtils>
 } = dual(
   2,
   Effect.fn(function* (rootDir: string, workspaceDirs: HashMap.HashMap<string, string>) {
-    const fsUtils = yield* FsUtils;
+    const fsUtils = yield* FsUtils
 
-    let result = HashMap.empty<string, ReadonlyArray<string>>();
+    let result = HashMap.empty<string, ReadonlyArray<string>>()
 
     const rootConfigs = yield* fsUtils.globFiles(
       "tsconfig*.json",
       GlobOptions.make({
         cwd: rootDir,
         absolute: true,
-        ignore: IGNORED_TSCONFIG_DIRS,
+        ignore: IGNORED_TSCONFIG_DIRS
       })
-    );
+    )
     if (rootConfigs.length > 0) {
-      result = HashMap.set(result, ROOT_KEY, rootConfigs);
+      result = HashMap.set(result, ROOT_KEY, rootConfigs)
     }
 
     for (const [name, dir] of workspaceDirs) {
@@ -80,14 +81,14 @@ export const collectTsConfigPaths: {
         GlobOptions.make({
           cwd: dir,
           absolute: true,
-          ignore: IGNORED_TSCONFIG_DIRS,
+          ignore: IGNORED_TSCONFIG_DIRS
         })
-      );
+      )
       if (configs.length > 0) {
-        result = HashMap.set(result, name, configs);
+        result = HashMap.set(result, name, configs)
       }
     }
 
-    return result;
+    return result
   })
-);
+)

@@ -1,3 +1,5 @@
+import * as S from "effect/Schema"
+
 /**
  * Read-side records for review items stored before the shared quote selector:
  * an unresolved legacy quote, the imported item that carries it, and the
@@ -6,13 +8,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
-import { BoxFileId, PageCrop } from "../SourceRef/index.ts";
-import { ReviewItem, ReviewItemId, ReviewItemKind } from "./ReviewItem.model.ts";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/ReviewItem/LegacyReviewItemImported.model");
+import { BoxFileId, PageCrop } from "../SourceRef/index.ts"
+import { ReviewItem, ReviewItemId, ReviewItemKind } from "./ReviewItem.model.ts"
+
+const $I = $LawPracticeDomainId.create("values/ReviewItem/LegacyReviewItemImported.model")
 
 /**
  * **Example** (Read the unresolved reasons)
@@ -28,16 +30,16 @@ const $I = $LawPracticeDomainId.create("values/ReviewItem/LegacyReviewItemImport
  */
 export const LegacyQuoteUnresolvedReason = LiteralKit(["empty-legacy-quote"]).pipe(
   $I.annoteSchema("LegacyQuoteUnresolvedReason", {
-    description: "Why a stored legacy quote could not become a quote selector.",
+    description: "Why a stored legacy quote could not become a quote selector."
   })
-);
+)
 
 /**
  * @see {@link LegacyQuoteUnresolvedReason} for the literal domain.
  * @category models
  * @since 0.0.0
  */
-export type LegacyQuoteUnresolvedReason = typeof LegacyQuoteUnresolvedReason.Type;
+export type LegacyQuoteUnresolvedReason = typeof LegacyQuoteUnresolvedReason.Type
 
 /**
  * **Example** (Build a legacy locator)
@@ -59,14 +61,14 @@ export class LegacySourceLocator extends S.Opaque<LegacySourceLocator, { readonl
     page: S.OptionFromOptionalKey(
       S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
     ).annotateKey({
-      description: "One-based page the legacy reference named, when it named one.",
+      description: "One-based page the legacy reference named, when it named one."
     }),
     crop: S.OptionFromOptionalKey(PageCrop).annotateKey({
-      description: "Pre-rendered crop the legacy reference carried, when it carried one.",
-    }),
+      description: "Pre-rendered crop the legacy reference carried, when it carried one."
+    })
   }).pipe(
     $I.annoteSchema("LegacySourceLocator", {
-      description: "The Box file, page and crop a legacy source reference stated beside its quote.",
+      description: "The Box file, page and crop a legacy source reference stated beside its quote."
     })
   )
 ) {}
@@ -108,10 +110,10 @@ export class LegacyQuoteUnresolved extends S.Opaque<LegacyQuoteUnresolved, { rea
     exact: S.String.annotateKey({ description: "Raw stored exact text." }),
     prefix: S.OptionFromOptionalKey(S.String).annotateKey({ description: "Raw stored prefix, when stored." }),
     suffix: S.OptionFromOptionalKey(S.String).annotateKey({ description: "Raw stored suffix, when stored." }),
-    locator: LegacySourceLocator.annotateKey({ description: "Legal locator stored beside the quote." }),
+    locator: LegacySourceLocator.annotateKey({ description: "Legal locator stored beside the quote." })
   }).pipe(
     $I.annoteSchema("LegacyQuoteUnresolved", {
-      description: "A stored legacy quote that cannot become a quote selector, kept raw for repair.",
+      description: "A stored legacy quote that cannot become a quote selector, kept raw for repair."
     })
   )
 ) {}
@@ -158,16 +160,16 @@ export class LegacyReviewItemImported extends S.Opaque<LegacyReviewItemImported,
     itemId: ReviewItemId.annotateKey({ description: "Stored item id." }),
     storedKind: ReviewItemKind.annotateKey({
       description:
-        "The stored row's item kind. Named apart from ReviewItem's kind discriminant so a kind check never matches an import.",
+        "The stored row's item kind. Named apart from ReviewItem's kind discriminant so a kind check never matches an import."
     }),
     text: S.NonEmptyString.annotateKey({ description: "Stored item text, shown with the repair request." }),
     raw: S.JsonObject.annotateKey({ description: "The stored JSON object exactly as read." }),
     unresolved: S.NonEmptyArray(LegacyQuoteUnresolved).annotateKey({
-      description: "Every quote of the item that could not become a selector.",
-    }),
+      description: "Every quote of the item that could not become a selector."
+    })
   }).pipe(
     $I.annoteSchema("LegacyReviewItemImported", {
-      description: "A stored legacy review item with at least one unresolved quote, kept for repair.",
+      description: "A stored legacy review item with at least one unresolved quote, kept for repair."
     })
   )
 ) {}
@@ -190,16 +192,16 @@ export class LegacyReviewItemImported extends S.Opaque<LegacyReviewItemImported,
  */
 export const StoredReviewItem = S.Union([LegacyReviewItemImported, ReviewItem]).pipe(
   $I.annoteSchema("StoredReviewItem", {
-    description: "A stored review item as read: current, or an imported legacy item awaiting repair.",
+    description: "A stored review item as read: current, or an imported legacy item awaiting repair."
   })
-);
+)
 
 /**
  * @see {@link StoredReviewItem} for the two read cases.
  * @category value-objects
  * @since 0.0.0
  */
-export type StoredReviewItem = typeof StoredReviewItem.Type;
+export type StoredReviewItem = typeof StoredReviewItem.Type
 
 /**
  * Whether a stored item is an imported legacy item awaiting repair.
@@ -218,7 +220,7 @@ export type StoredReviewItem = typeof StoredReviewItem.Type;
  * @since 0.0.0
  */
 export const isLegacyReviewItemImported = (item: StoredReviewItem): item is LegacyReviewItemImported =>
-  S.is(LegacyReviewItemImported)(item);
+  S.is(LegacyReviewItemImported)(item)
 
 /**
  * Whether a stored item is a current review item.
@@ -236,4 +238,4 @@ export const isLegacyReviewItemImported = (item: StoredReviewItem): item is Lega
  * @category guards
  * @since 0.0.0
  */
-export const isCurrentReviewItem = (item: StoredReviewItem): item is ReviewItem => !isLegacyReviewItemImported(item);
+export const isCurrentReviewItem = (item: StoredReviewItem): item is ReviewItem => !isLegacyReviewItemImported(item)

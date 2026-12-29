@@ -5,10 +5,11 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import { $SchemaId } from "./internal/SchemaId.ts";
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("Html");
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("Html")
 
 /**
  * Branded schema for trusted HTML fragment strings.
@@ -37,9 +38,9 @@ export const HtmlFragment = S.String.pipe(
   S.brand("HtmlFragment"),
   $I.annoteSchema("HtmlFragment", {
     description:
-      "Trusted HTML fragment text that can be embedded inside a larger HTML document. This is a nominal trust brand and does not perform HTML sanitization.",
+      "Trusted HTML fragment text that can be embedded inside a larger HTML document. This is a nominal trust brand and does not perform HTML sanitization."
   })
-);
+)
 
 /**
  * Type for {@link HtmlFragment}.
@@ -56,4 +57,4 @@ export const HtmlFragment = S.String.pipe(
  * @category models
  * @since 0.0.0
  */
-export type HtmlFragment = typeof HtmlFragment.Type;
+export type HtmlFragment = typeof HtmlFragment.Type

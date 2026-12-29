@@ -25,4 +25,4 @@
  * @category constants
  * @since 0.0.0
  */
-export const MAX_NESTING_DEPTH = 256;
+export const MAX_NESTING_DEPTH = 256

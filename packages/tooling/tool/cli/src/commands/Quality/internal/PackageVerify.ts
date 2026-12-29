@@ -6,40 +6,42 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
-import { $RepoCliId } from "@beep/identity/packages";
-import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
-import { QualityTaskStep, runCaptured } from "@beep/repo-cli-kit/process/index";
-import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
-import { findRepoRoot } from "@beep/repo-utils";
-import { LiteralKit, normalizePath } from "@beep/schema";
-import { A, Str } from "@beep/utils";
-import * as Clock from "effect/Clock";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, identity, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { collectDirtyWorktreeFiles } from "../../../internal/repo-run/ChangedFiles.ts";
-import { adaptGitKitError } from "../../../internal/repo-run/GitExec.ts";
-import { requirePinnedCompiler } from "../../Gate/Toolchain.identity.ts";
-import { QualityScriptCommandError, qualityGitErrorAdapter } from "../Quality.errors.ts";
-import type { FsUtils } from "@beep/repo-utils";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Clock from "effect/Clock"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, identity, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const $I = $RepoCliId.create("commands/Quality/internal/PackageVerify");
+import { Git } from "@beep/git/Git"
+import { GitCommand } from "@beep/git/GitCommand"
+import { $RepoCliId } from "@beep/identity/packages"
+import { manifestParser } from "@beep/repo-cli-kit/ManifestRead"
+import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces"
+import { QualityTaskStep, runCaptured } from "@beep/repo-cli-kit/process/index"
+import type { FsUtils } from "@beep/repo-utils"
+import { findRepoRoot } from "@beep/repo-utils"
+import { LiteralKit, normalizePath } from "@beep/schema"
+import { A, Str } from "@beep/utils"
 
-const PACKAGE_TARGET_DIFF_FILTER = A.join(["A", "C", "D", "M", "R", "T", "U", "X", "B"], "");
-const PACKAGE_VERIFY_STEP_CONCURRENCY = 3;
-const VERIFY_STEP_NAMES = ["audit", "examples", "lint", "check"] as const;
+import { collectDirtyWorktreeFiles } from "../../../internal/repo-run/ChangedFiles.ts"
+import { adaptGitKitError } from "../../../internal/repo-run/GitExec.ts"
+import { requirePinnedCompiler } from "../../Gate/Toolchain.identity.ts"
+import { QualityScriptCommandError, qualityGitErrorAdapter } from "../Quality.errors.ts"
+
+const $I = $RepoCliId.create("commands/Quality/internal/PackageVerify")
+
+const PACKAGE_TARGET_DIFF_FILTER = A.join(["A", "C", "D", "M", "R", "T", "U", "X", "B"], "")
+const PACKAGE_VERIFY_STEP_CONCURRENCY = 3
+const VERIFY_STEP_NAMES = ["audit", "examples", "lint", "check"] as const
 
 /**
  * **Example** (Check lint step name)
@@ -56,9 +58,9 @@ const VERIFY_STEP_NAMES = ["audit", "examples", "lint", "check"] as const;
  */
 export const PackageVerifyStepName = LiteralKit(VERIFY_STEP_NAMES).pipe(
   $I.annoteSchema("PackageVerifyStepName", {
-    description: "Verification step names run by quality package-verify.",
+    description: "Verification step names run by quality package-verify."
   })
-);
+)
 
 /**
  * **Example** (Type a check step)
@@ -73,7 +75,7 @@ export const PackageVerifyStepName = LiteralKit(VERIFY_STEP_NAMES).pipe(
  * @category models
  * @since 0.0.0
  */
-export type PackageVerifyStepName = typeof PackageVerifyStepName.Type;
+export type PackageVerifyStepName = typeof PackageVerifyStepName.Type
 
 /**
  * **Example** (Create workspace candidate)
@@ -96,10 +98,10 @@ export class PackageVerifyWorkspace extends S.Opaque<PackageVerifyWorkspace, { r
   S.Struct({
     name: S.String,
     dir: S.String,
-    scripts: S.Record(S.String, S.String),
+    scripts: S.Record(S.String, S.String)
   }).pipe(
     $I.annoteSchema("PackageVerifyWorkspace", {
-      description: "Workspace package candidate used by package verification.",
+      description: "Workspace package candidate used by package verification."
     })
   )
 ) {}
@@ -123,10 +125,10 @@ export class PackageVerifyWorkspace extends S.Opaque<PackageVerifyWorkspace, { r
 export class PackageVerifyStepSpec extends S.Opaque<PackageVerifyStepSpec, { readonly brand: unique symbol }>()(
   S.Struct({
     step: PackageVerifyStepName,
-    script: S.String,
+    script: S.String
   }).pipe(
     $I.annoteSchema("PackageVerifyStepSpec", {
-      description: "Package verification step specification.",
+      description: "Package verification step specification."
     })
   )
 ) {}
@@ -161,10 +163,10 @@ export class PackageVerifyStepResult extends S.Opaque<PackageVerifyStepResult, {
     ok: S.Boolean,
     durationMillis: S.Finite,
     exitCode: S.Option(S.Finite),
-    output: S.String,
+    output: S.String
   }).pipe(
     $I.annoteSchema("PackageVerifyStepResult", {
-      description: "Package verification subprocess result.",
+      description: "Package verification subprocess result."
     })
   )
 ) {}
@@ -194,37 +196,37 @@ export class PackageVerifyReport extends S.Opaque<PackageVerifyReport, { readonl
     packageDir: S.String,
     quick: S.Boolean,
     repoRoot: S.NonEmptyString,
-    results: S.Array(PackageVerifyStepResult),
+    results: S.Array(PackageVerifyStepResult)
   }).pipe(
     $I.annoteSchema("PackageVerifyReport", {
-      description: "Package verification report.",
+      description: "Package verification report."
     })
   )
 ) {}
 
-const parsePackageVerifyPackageJson = manifestParser(["name", "scripts"]);
-const byWorkspaceNameAscending = Order.mapInput(Order.String, (workspace: PackageVerifyWorkspace) => workspace.name);
+const parsePackageVerifyPackageJson = manifestParser(["name", "scripts"])
+const byWorkspaceNameAscending = Order.mapInput(Order.String, (workspace: PackageVerifyWorkspace) => workspace.name)
 const byWorkspacePathLengthDescending = Order.flip(
   Order.mapInput(Order.Number, (workspace: PackageVerifyWorkspace) => Str.length(workspace.dir))
-);
+)
 
-const commandText = (command: string, args: ReadonlyArray<string>): string => A.join([command, ...args], " ");
+const commandText = (command: string, args: ReadonlyArray<string>): string => A.join([command, ...args], " ")
 
 const normalizedRootPath = (root: string): string => {
-  const normalized = normalizePath(root);
-  return Str.endsWith("/")(normalized) ? Str.slice(0, -1)(normalized) : normalized;
-};
+  const normalized = normalizePath(root)
+  return Str.endsWith("/")(normalized) ? Str.slice(0, -1)(normalized) : normalized
+}
 
 const absoluteChangedPath = (repoRoot: string, filePath: string): string => {
-  const normalized = normalizePath(filePath);
-  return Str.startsWith("/")(normalized) ? normalized : `${normalizedRootPath(repoRoot)}/${normalized}`;
-};
+  const normalized = normalizePath(filePath)
+  return Str.startsWith("/")(normalized) ? normalized : `${normalizedRootPath(repoRoot)}/${normalized}`
+}
 
 const isPathInside = (parentDir: string, candidatePath: string): boolean => {
-  const parent = normalizedRootPath(parentDir);
-  const candidate = normalizePath(candidatePath);
-  return candidate === parent || Str.startsWith(`${parent}/`)(candidate);
-};
+  const parent = normalizedRootPath(parentDir)
+  const candidate = normalizePath(candidatePath)
+  return candidate === parent || Str.startsWith(`${parent}/`)(candidate)
+}
 
 /**
  * The deepest workspace that contains a changed path.
@@ -260,12 +262,12 @@ export const workspaceForFile: {
   (
     workspaces: ReadonlyArray<PackageVerifyWorkspace>,
     filePath: string
-  ): (repoRoot: string) => O.Option<PackageVerifyWorkspace>;
+  ): (repoRoot: string) => O.Option<PackageVerifyWorkspace>
   (
     repoRoot: string,
     workspaces: ReadonlyArray<PackageVerifyWorkspace>,
     filePath: string
-  ): O.Option<PackageVerifyWorkspace>;
+  ): O.Option<PackageVerifyWorkspace>
 } = dual(
   3,
   (
@@ -279,7 +281,7 @@ export const workspaceForFile: {
       A.sort(byWorkspacePathLengthDescending),
       A.head
     )
-);
+)
 
 const changedPackageNamesForPaths = (
   repoRoot: string,
@@ -293,10 +295,10 @@ const changedPackageNamesForPaths = (
     A.map((workspace) => workspace.name),
     A.dedupe,
     A.sort(Order.String)
-  );
+  )
 
 const fail = (message: string): Effect.Effect<never, QualityScriptCommandError> =>
-  Effect.fail(QualityScriptCommandError.make({ message, exitCode: 2 }));
+  Effect.fail(QualityScriptCommandError.make({ message, exitCode: 2 }))
 
 const collectPackageVerifyChangedFiles = Effect.fn("PackageVerify.collectPackageVerifyChangedFiles")(function* (
   repoRoot: string
@@ -304,22 +306,22 @@ const collectPackageVerifyChangedFiles = Effect.fn("PackageVerify.collectPackage
   const files = yield* collectDirtyWorktreeFiles(repoRoot, {
     diffFilter: PACKAGE_TARGET_DIFF_FILTER,
     pathspecs: A.empty(),
-    onProbeFailure: "ignore",
-  }).pipe(QualityScriptCommandError.mapError("Failed to resolve package-verify dirty worktree files."));
-  return pipe(files, A.dedupe, A.sort(Order.String));
-});
+    onProbeFailure: "ignore"
+  }).pipe(QualityScriptCommandError.mapError("Failed to resolve package-verify dirty worktree files."))
+  return pipe(files, A.dedupe, A.sort(Order.String))
+})
 
 const packageVerifyStepSpecs = (quick: boolean): ReadonlyArray<PackageVerifyStepSpec> =>
   quick
     ? [
         PackageVerifyStepSpec.make({ step: "lint", script: "beep:lint" }),
-        PackageVerifyStepSpec.make({ step: "check", script: "beep:check" }),
+        PackageVerifyStepSpec.make({ step: "check", script: "beep:check" })
       ]
     : [
         PackageVerifyStepSpec.make({ step: "lint", script: "beep:lint" }),
         PackageVerifyStepSpec.make({ step: "audit", script: "audit" }),
-        PackageVerifyStepSpec.make({ step: "examples", script: "beep" }),
-      ];
+        PackageVerifyStepSpec.make({ step: "examples", script: "beep" })
+      ]
 
 /**
  * Resolve the package target for package verification.
@@ -348,25 +350,25 @@ export const selectPackageVerifyTargetForTesting = Effect.fn("PackageVerify.sele
   changedFiles,
   packageName,
   repoRoot,
-  workspaces,
+  workspaces
 }: {
-  readonly changedFiles: ReadonlyArray<string>;
-  readonly packageName: O.Option<string>;
-  readonly repoRoot: string;
-  readonly workspaces: ReadonlyArray<PackageVerifyWorkspace>;
+  readonly changedFiles: ReadonlyArray<string>
+  readonly packageName: O.Option<string>
+  readonly repoRoot: string
+  readonly workspaces: ReadonlyArray<PackageVerifyWorkspace>
 }): Effect.fn.Return<PackageVerifyWorkspace, QualityScriptCommandError> {
   if (O.isSome(packageName)) {
     const selected = pipe(
       workspaces,
       A.findFirst((workspace) => workspace.name === packageName.value)
-    );
+    )
     if (O.isSome(selected)) {
-      return selected.value;
+      return selected.value
     }
-    return yield* fail(`pkg-verify: unknown package "${packageName.value}".`);
+    return yield* fail(`pkg-verify: unknown package "${packageName.value}".`)
   }
 
-  const changedPackageNames = changedPackageNamesForPaths(repoRoot, workspaces, changedFiles);
+  const changedPackageNames = changedPackageNamesForPaths(repoRoot, workspaces, changedFiles)
 
   return yield* A.match(changedPackageNames, {
     onEmpty: () =>
@@ -381,12 +383,12 @@ export const selectPackageVerifyTargetForTesting = Effect.fn("PackageVerify.sele
             A.findFirst((workspace) => workspace.name === names[0]),
             O.match({
               onNone: () => fail(`pkg-verify: unknown package "${names[0]}".`),
-              onSome: Effect.succeed,
+              onSome: Effect.succeed
             })
           )
-        : fail(`pkg-verify: changed files span multiple packages: ${A.join(names, ", ")}.`),
-  });
-});
+        : fail(`pkg-verify: changed files span multiple packages: ${A.join(names, ", ")}.`)
+  })
+})
 
 /**
  * Read one workspace `package.json` text into its package-verify record.
@@ -429,34 +431,34 @@ export const readPackageVerifyWorkspace = Effect.fn("PackageVerify.readPackageVe
 ): Effect.fn.Return<PackageVerifyWorkspace, QualityScriptCommandError> {
   const packageJson = yield* parsePackageVerifyPackageJson(content).pipe(
     QualityScriptCommandError.mapError(`Failed to decode ${packageJsonPath}.`)
-  );
+  )
   if (P.isUndefined(packageJson.name)) {
     return yield* QualityScriptCommandError.new(
       `${packageJsonPath} does not declare a package name.`,
       `Failed to decode ${packageJsonPath}.`,
       {}
-    );
+    )
   }
 
   return PackageVerifyWorkspace.make({
     name,
     dir,
-    scripts: packageJson.scripts ?? R.empty<string>(),
-  });
-});
+    scripts: packageJson.scripts ?? R.empty<string>()
+  })
+})
 
 const readPackageWorkspace = Effect.fn("PackageVerify.readPackageWorkspace")(function* (
   name: string,
   dir: string
 ): Effect.fn.Return<PackageVerifyWorkspace, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const packageJsonPath = path.join(dir, "package.json");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const packageJsonPath = path.join(dir, "package.json")
   const content = yield* fs
     .readFileString(packageJsonPath)
-    .pipe(QualityScriptCommandError.mapError(`Failed to read ${packageJsonPath}.`));
-  return yield* readPackageVerifyWorkspace(content, packageJsonPath, name, dir);
-});
+    .pipe(QualityScriptCommandError.mapError(`Failed to read ${packageJsonPath}.`))
+  return yield* readPackageVerifyWorkspace(content, packageJsonPath, name, dir)
+})
 
 const collectWorkspaces = Effect.fn("PackageVerify.collectWorkspaces")(function* (
   repoRoot: string
@@ -470,17 +472,17 @@ const collectWorkspaces = Effect.fn("PackageVerify.collectWorkspaces")(function*
       QualityScriptCommandError.make({
         cause: error,
         message: "Failed to resolve workspace package directories.",
-        exitCode: 2,
+        exitCode: 2
       })
     )
-  );
+  )
 
-  const entries = HashMap.toEntries(workspaceDirs);
+  const entries = HashMap.toEntries(workspaceDirs)
   const workspaces = yield* Effect.forEach(entries, ([name, dir]) => readPackageWorkspace(name, dir), {
-    concurrency: 8,
-  });
-  return pipe(workspaces, A.sort(byWorkspaceNameAscending));
-});
+    concurrency: 8
+  })
+  return pipe(workspaces, A.sort(byWorkspaceNameAscending))
+})
 
 const collectStepOutput = Effect.fn("PackageVerify.collectStepOutput")(function* (
   cwd: string,
@@ -495,15 +497,15 @@ const collectStepOutput = Effect.fn("PackageVerify.collectStepOutput")(function*
     command,
     args,
     cwd,
-    extendEnv: true,
+    extendEnv: true
   }).pipe(
     QualityScriptCommandError.mapError(`Failed to spawn ${commandText(command, args)}.`, {
-      command: commandText(command, args),
+      command: commandText(command, args)
     })
-  );
-});
+  )
+})
 
-const isPackageScriptStep = P.or(PackageVerifyStepName.is.lint, PackageVerifyStepName.is.check);
+const isPackageScriptStep = P.or(PackageVerifyStepName.is.lint, PackageVerifyStepName.is.check)
 
 const packageVerifyStepPlan = (
   repoRoot: string,
@@ -516,9 +518,9 @@ const packageVerifyStepPlan = (
         label: spec.step,
         command: "bun",
         args: ["run", spec.script, `--filter=${workspace.name}`],
-        cwd: repoRoot,
-      }),
-    ];
+        cwd: repoRoot
+      })
+    ]
   }
   if (PackageVerifyStepName.is.examples(spec.step)) {
     return [
@@ -526,28 +528,28 @@ const packageVerifyStepPlan = (
         label: spec.step,
         command: "bun",
         args: ["run", spec.script, "docgen", "doctest", "types", `--filter=${workspace.name}`],
-        cwd: repoRoot,
-      }),
-    ];
+        cwd: repoRoot
+      })
+    ]
   }
   const packageStep = QualityTaskStep.make({
     label: spec.step,
     command: "bun",
     args: ["run", spec.script],
-    cwd: workspace.dir,
-  });
+    cwd: workspace.dir
+  })
   return PackageVerifyStepName.is.check(spec.step)
     ? [
         QualityTaskStep.make({
           label: `${spec.step}:build-closure`,
           command: "bun",
           args: ["x", "turbo", "run", "build", `--filter=${workspace.name}^...`],
-          cwd: repoRoot,
+          cwd: repoRoot
         }),
-        packageStep,
+        packageStep
       ]
-    : [packageStep];
-};
+    : [packageStep]
+}
 
 const runPackageVerifyStepPlan = Effect.fn("PackageVerify.runPackageVerifyStepPlan")(function* (
   plan: ReadonlyArray<QualityTaskStep>
@@ -567,13 +569,13 @@ const runPackageVerifyStepPlan = Effect.fn("PackageVerify.runPackageVerifyStepPl
               outputs: A.append(
                 accumulator.outputs,
                 `${commandText(invocation.command, invocation.args)}\n${step.output}`
-              ),
+              )
             }))
           )
         : Effect.succeed(accumulator)
-  );
-  return { exitCode: result.exitCode, output: A.join(result.outputs, "\n") };
-});
+  )
+  return { exitCode: result.exitCode, output: A.join(result.outputs, "\n") }
+})
 
 const runPackageVerifyStep = Effect.fn("PackageVerify.runPackageVerifyStep")(function* (
   repoRoot: string,
@@ -592,13 +594,13 @@ const runPackageVerifyStep = Effect.fn("PackageVerify.runPackageVerifyStep")(fun
       ok: true,
       durationMillis: 0,
       exitCode: O.none(),
-      output: `(no ${spec.script} script)`,
-    });
+      output: `(no ${spec.script} script)`
+    })
   }
 
-  const startedAt = yield* Clock.currentTimeMillis;
-  const result = yield* runPackageVerifyStepPlan(packageVerifyStepPlan(repoRoot, workspace, spec));
-  const completedAt = yield* Clock.currentTimeMillis;
+  const startedAt = yield* Clock.currentTimeMillis
+  const result = yield* runPackageVerifyStepPlan(packageVerifyStepPlan(repoRoot, workspace, spec))
+  const completedAt = yield* Clock.currentTimeMillis
 
   return PackageVerifyStepResult.make({
     step: spec.step,
@@ -607,18 +609,18 @@ const runPackageVerifyStep = Effect.fn("PackageVerify.runPackageVerifyStep")(fun
     ok: result.exitCode === 0,
     durationMillis: completedAt - startedAt,
     exitCode: O.some(result.exitCode),
-    output: result.output,
-  });
-});
+    output: result.output
+  })
+})
 
 const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")(function* (
   repoRoot: string,
   {
     packageName,
-    quick,
+    quick
   }: {
-    readonly packageName: O.Option<string>;
-    readonly quick: boolean;
+    readonly packageName: O.Option<string>
+    readonly quick: boolean
   }
 ): Effect.fn.Return<
   PackageVerifyReport,
@@ -632,11 +634,11 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
 > {
   yield* requirePinnedCompiler(repoRoot).pipe(
     Effect.mapError((mismatch) => QualityScriptCommandError.make({ message: mismatch.message, exitCode: 1 }))
-  );
-  const workspaces = yield* collectWorkspaces(repoRoot);
-  const changedFiles = O.isSome(packageName) ? A.empty<string>() : yield* collectPackageVerifyChangedFiles(repoRoot);
-  const workspace = yield* selectPackageVerifyTargetForTesting({ changedFiles, packageName, repoRoot, workspaces });
-  let preflightFailed = false;
+  )
+  const workspaces = yield* collectWorkspaces(repoRoot)
+  const changedFiles = O.isSome(packageName) ? A.empty<string>() : yield* collectPackageVerifyChangedFiles(repoRoot)
+  const workspace = yield* selectPackageVerifyTargetForTesting({ changedFiles, packageName, repoRoot, workspaces })
+  let preflightFailed = false
   const results = yield* Effect.forEach(
     packageVerifyStepSpecs(quick),
     Effect.fnUntraced(function* (spec) {
@@ -648,21 +650,21 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
           ok: true,
           durationMillis: 0,
           exitCode: O.none(),
-          output: "(not run: package lint preflight failed)",
-        });
+          output: "(not run: package lint preflight failed)"
+        })
       }
-      const result = yield* runPackageVerifyStep(repoRoot, workspace, spec);
-      if (!quick && spec.step === "lint" && !result.skipped && !result.ok) preflightFailed = true;
-      return result;
+      const result = yield* runPackageVerifyStep(repoRoot, workspace, spec)
+      if (!quick && spec.step === "lint" && !result.skipped && !result.ok) preflightFailed = true
+      return result
     }),
     {
-      concurrency: quick ? PACKAGE_VERIFY_STEP_CONCURRENCY : 1,
+      concurrency: quick ? PACKAGE_VERIFY_STEP_CONCURRENCY : 1
     }
-  );
-  const git = yield* Git;
+  )
+  const git = yield* Git
   const headSha = yield* git
     .revParse(repoRoot, "HEAD")
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.revParse("HEAD"), qualityGitErrorAdapter)));
+    .pipe(Effect.mapError(adaptGitKitError(GitCommand.revParse("HEAD"), qualityGitErrorAdapter)))
 
   return PackageVerifyReport.make({
     headSha,
@@ -670,9 +672,9 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
     packageDir: workspace.dir,
     quick,
     repoRoot,
-    results,
-  });
-});
+    results
+  })
+})
 
 /**
  * Run package-local verification for a workspace package.
@@ -703,10 +705,10 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
  */
 export const runPackageVerify = Effect.fn("PackageVerify.runPackageVerify")(function* ({
   packageName,
-  quick,
+  quick
 }: {
-  readonly packageName: O.Option<string>;
-  readonly quick: boolean;
+  readonly packageName: O.Option<string>
+  readonly quick: boolean
 }): Effect.fn.Return<
   PackageVerifyReport,
   QualityScriptCommandError,
@@ -717,14 +719,14 @@ export const runPackageVerify = Effect.fn("PackageVerify.runPackageVerify")(func
   | ChildProcessSpawner.ChildProcessSpawner
   | Git
 > {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   const repoRoot = yield* findRepoRoot(path.resolve(process.cwd())).pipe(
     QualityScriptCommandError.mapError("Failed to locate repository root.")
-  );
-  return yield* runPackageVerifyAtRoot(repoRoot, { packageName, quick });
-});
+  )
+  return yield* runPackageVerifyAtRoot(repoRoot, { packageName, quick })
+})
 
-const fmtSecs = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
+const fmtSecs = (ms: number): string => `${(ms / 1000).toFixed(1)}s`
 
 /**
  * Render a package verification report for terminal output.
@@ -751,28 +753,28 @@ const fmtSecs = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
  * @since 0.0.0
  */
 export const renderPackageVerifyReportForTesting = (report: PackageVerifyReport): ReadonlyArray<string> => {
-  const header = `pkg-verify ${report.packageName} (${report.packageDir})${report.quick ? " [quick]" : ""}`;
+  const header = `pkg-verify ${report.packageName} (${report.packageDir})${report.quick ? " [quick]" : ""}`
   const summary = pipe(
     report.results,
     A.map((result) => {
-      const mark = result.skipped ? "skip" : result.ok ? "ok" : "fail";
-      const time = result.skipped ? "" : ` ${fmtSecs(result.durationMillis)}`;
-      return `${mark} ${result.step}${time}`;
+      const mark = result.skipped ? "skip" : result.ok ? "ok" : "fail"
+      const time = result.skipped ? "" : ` ${fmtSecs(result.durationMillis)}`
+      return `${mark} ${result.step}${time}`
     }),
     A.join("   ")
-  );
+  )
   const failedOutput = pipe(
     report.results,
     A.filter((result) => !result.ok && !result.skipped),
     A.flatMap((result) => [
       "",
       `-------- ${result.step} (failed) --------`,
-      Str.endsWith("\n")(result.output) ? result.output : `${result.output}\n`,
+      Str.endsWith("\n")(result.output) ? result.output : `${result.output}\n`
     ])
-  );
+  )
 
-  return [header, `  ${summary}`, ...failedOutput];
-};
+  return [header, `  ${summary}`, ...failedOutput]
+}
 
 /**
  * Run package verification sequentially and render each CLI result.
@@ -801,10 +803,10 @@ export const renderPackageVerifyReportForTesting = (report: PackageVerifyReport)
  */
 export const runPackageVerifyCli = Effect.fn("PackageVerify.runPackageVerifyCli")(function* ({
   packageArgs,
-  quick,
+  quick
 }: {
-  readonly packageArgs: ReadonlyArray<string>;
-  readonly quick: boolean;
+  readonly packageArgs: ReadonlyArray<string>
+  readonly quick: boolean
 }): Effect.fn.Return<
   void,
   QualityScriptCommandError,
@@ -815,24 +817,24 @@ export const runPackageVerifyCli = Effect.fn("PackageVerify.runPackageVerifyCli"
   | ChildProcessSpawner.ChildProcessSpawner
   | Git
 > {
-  const names = A.dedupe(A.map(packageArgs, Str.trim));
-  const targets = A.isReadonlyArrayNonEmpty(names) ? A.map(names, O.some) : [O.none<string>()];
+  const names = A.dedupe(A.map(packageArgs, Str.trim))
+  const targets = A.isReadonlyArrayNonEmpty(names) ? A.map(names, O.some) : [O.none<string>()]
   const failures = yield* Effect.forEach(
     targets,
     Effect.fnUntraced(function* (packageName) {
-      const report = yield* runPackageVerify({ packageName, quick });
+      const report = yield* runPackageVerify({ packageName, quick })
       yield* Effect.forEach(renderPackageVerifyReportForTesting(report), (line) => Console.log(line), {
         concurrency: 1,
-        discard: true,
-      });
-      return A.some(report.results, (result) => !result.ok && !result.skipped);
+        discard: true
+      })
+      return A.some(report.results, (result) => !result.ok && !result.skipped)
     }),
     { concurrency: 1 }
-  );
+  )
   if (A.some(failures, identity)) {
-    return yield* QualityScriptCommandError.make({ message: "pkg-verify failed.", exitCode: 1 });
+    return yield* QualityScriptCommandError.make({ message: "pkg-verify failed.", exitCode: 1 })
   }
-});
+})
 
 /**
  * Build package verification step specs. Exposed for focused tests.
@@ -849,7 +851,7 @@ export const runPackageVerifyCli = Effect.fn("PackageVerify.runPackageVerifyCli"
  * @category utilities
  * @since 0.0.0
  */
-export const packageVerifyStepSpecsForTesting = packageVerifyStepSpecs;
+export const packageVerifyStepSpecsForTesting = packageVerifyStepSpecs
 
 /**
  * Build the subprocess plan for one package verification step.
@@ -883,12 +885,9 @@ export const packageVerifyStepSpecsForTesting = packageVerifyStepSpecs;
  * @since 0.0.0
  */
 export const packageVerifyStepPlanForTesting: {
-  (repoRoot: string, workspace: PackageVerifyWorkspace, spec: PackageVerifyStepSpec): ReadonlyArray<QualityTaskStep>;
-  (
-    workspace: PackageVerifyWorkspace,
-    spec: PackageVerifyStepSpec
-  ): (repoRoot: string) => ReadonlyArray<QualityTaskStep>;
-} = dual(3, packageVerifyStepPlan);
+  (repoRoot: string, workspace: PackageVerifyWorkspace, spec: PackageVerifyStepSpec): ReadonlyArray<QualityTaskStep>
+  (workspace: PackageVerifyWorkspace, spec: PackageVerifyStepSpec): (repoRoot: string) => ReadonlyArray<QualityTaskStep>
+} = dual(3, packageVerifyStepPlan)
 
 /**
  * Run a package verification subprocess plan until its first non-zero exit.
@@ -904,7 +903,7 @@ export const packageVerifyStepPlanForTesting: {
  * @category testing
  * @since 0.0.0
  */
-export const runPackageVerifyStepPlanForTesting = runPackageVerifyStepPlan;
+export const runPackageVerifyStepPlanForTesting = runPackageVerifyStepPlan
 
 /**
  * Run package verification against an explicit repository root.
@@ -925,7 +924,7 @@ export const runPackageVerifyStepPlanForTesting = runPackageVerifyStepPlan;
  * @category testing
  * @since 0.0.0
  */
-export const runPackageVerifyAtRootForTesting = runPackageVerifyAtRoot;
+export const runPackageVerifyAtRootForTesting = runPackageVerifyAtRoot
 
 /**
  * Read one workspace package manifest from an explicit directory.
@@ -942,7 +941,7 @@ export const runPackageVerifyAtRootForTesting = runPackageVerifyAtRoot;
  * @category testing
  * @since 0.0.0
  */
-export const readPackageWorkspaceForTesting = readPackageWorkspace;
+export const readPackageWorkspaceForTesting = readPackageWorkspace
 
 /**
  * Collect changed paths used for package verification auto-detection.
@@ -959,4 +958,4 @@ export const readPackageWorkspaceForTesting = readPackageWorkspace;
  * @category utilities
  * @since 0.0.0
  */
-export const collectPackageVerifyChangedFilesForTesting = collectPackageVerifyChangedFiles;
+export const collectPackageVerifyChangedFilesForTesting = collectPackageVerifyChangedFiles

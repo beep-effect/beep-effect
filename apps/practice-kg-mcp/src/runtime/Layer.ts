@@ -5,9 +5,10 @@
  * @since 0.0.0
  */
 
-import { PracticeKgProjectionsLive } from "@beep/law-practice-server";
-import { makePracticeKgPgliteLayer } from "@beep/law-practice-server/PracticeKgHost";
-import * as Layer from "effect/Layer";
+import * as Layer from "effect/Layer"
+
+import { PracticeKgProjectionsLive } from "@beep/law-practice-server"
+import { makePracticeKgPgliteLayer } from "@beep/law-practice-server/PracticeKgHost"
 
 /**
  * Compose the injected projection service with its app-owned PGlite store.
@@ -53,4 +54,4 @@ import * as Layer from "effect/Layer";
  * @since 0.0.0
  */
 export const makePracticeKgBuildLayer = (dataDir: string) =>
-  PracticeKgProjectionsLive.pipe(Layer.provide(makePracticeKgPgliteLayer(dataDir)));
+  PracticeKgProjectionsLive.pipe(Layer.provide(makePracticeKgPgliteLayer(dataDir)))

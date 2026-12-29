@@ -1,3 +1,19 @@
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * Workspace discovery: read the `packages:` patterns, enumerate them, decode a
  * WorkspacePackage per directory.
@@ -10,77 +26,63 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoWorkspacesId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { enumerate } from "./internal/enumerate.ts";
-import { findLayerRoot } from "./internal/layerRoot.ts";
-import { dependencyBlocksOf, manifestVersionOf } from "./internal/manifestFields.ts";
-import { WorkspacePackage } from "./WorkspacePackage.ts";
-import { WorkspacePatterns } from "./WorkspacePatterns.ts";
-import { WorkspaceRoot } from "./WorkspaceRoot.ts";
-import type { WorkspaceRootNotFoundError } from "./WorkspaceRoot.ts";
+import { $RepoWorkspacesId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import * as O from "@beep/utils/Option"
 
-const $I = $RepoWorkspacesId.create("WorkspaceDiscovery");
+import { WorkspacePackage } from "./WorkspacePackage.ts"
+import { WorkspacePatterns } from "./WorkspacePatterns.ts"
+import type { WorkspaceRootNotFoundError } from "./WorkspaceRoot.ts"
+import { WorkspaceRoot } from "./WorkspaceRoot.ts"
+import { enumerate } from "./internal/enumerate.ts"
+import { findLayerRoot } from "./internal/layerRoot.ts"
+import { dependencyBlocksOf, manifestVersionOf } from "./internal/manifestFields.ts"
+
+const $I = $RepoWorkspacesId.create("WorkspaceDiscovery")
 
 const WorkspaceDiscoveryErrorKind = LiteralKit([
   "read",
   "invalidJson",
   "invalidShape",
   "invalidYaml",
-  "missingName",
+  "missingName"
 ]).pipe(
   $I.annoteSchema("WorkspaceDiscoveryErrorKind", { description: "The reasons workspace manifest discovery can fail." })
-);
+)
 const WorkspacePatternErrorKind = LiteralKit([
   "missingBaseDir",
   "uncompilable",
   "depthExceeded",
   "budgetExceeded",
-  "unreadableDirectory",
+  "unreadableDirectory"
 ]).pipe(
   $I.annoteSchema("WorkspacePatternErrorKind", {
-    description: "The reasons a workspace pattern can fail to enumerate.",
+    description: "The reasons a workspace pattern can fail to enumerate."
   })
-);
+)
 const byName = Order.make<WorkspacePackage>((a, b) => {
-  const comparison = Str.localeCompare(b.name)(a.name);
-  return comparison < 0 ? -1 : comparison > 0 ? 1 : 0;
-});
+  const comparison = Str.localeCompare(b.name)(a.name)
+  return comparison < 0 ? -1 : comparison > 0 ? 1 : 0
+})
 
-const JsonValue = S.fromJsonString(S.Unknown);
+const JsonValue = S.fromJsonString(S.Unknown)
 
 const firstByName = (all: ReadonlyArray<WorkspacePackage>): MutableHashMap.MutableHashMap<string, WorkspacePackage> => {
-  const index = MutableHashMap.empty<string, WorkspacePackage>();
+  const index = MutableHashMap.empty<string, WorkspacePackage>()
   for (const pkg of all) {
-    if (!MutableHashMap.has(index, pkg.name)) MutableHashMap.set(index, pkg.name, pkg);
+    if (!MutableHashMap.has(index, pkg.name)) MutableHashMap.set(index, pkg.name, pkg)
   }
-  return index;
-};
+  return index
+}
 
 const ownersOf = (
   filePaths: ReadonlyArray<string>,
   ownerOf: (filePath: string) => O.Option<WorkspacePackage>
 ): ReadonlyArray<WorkspacePackage> => {
-  const seen = MutableHashMap.empty<string, WorkspacePackage>();
-  for (const owner of A.getSomes(A.map(filePaths, ownerOf))) MutableHashMap.set(seen, owner.name, owner);
-  return A.sort(MutableHashMap.values(seen), byName);
-};
+  const seen = MutableHashMap.empty<string, WorkspacePackage>()
+  for (const owner of A.getSomes(A.map(filePaths, ownerOf))) MutableHashMap.set(seen, owner.name, owner)
+  return A.sort(MutableHashMap.values(seen), byName)
+}
 
 class WorkspaceDiscoveryCause extends S.TaggedError<WorkspaceDiscoveryCause, { readonly brand: unique symbol }>(
   $I`WorkspaceDiscoveryCause`
@@ -88,7 +90,7 @@ class WorkspaceDiscoveryCause extends S.TaggedError<WorkspaceDiscoveryCause, { r
   "WorkspaceDiscoveryCause",
   { message: S.String },
   $I.annoteError<WorkspaceDiscoveryCause>("WorkspaceDiscoveryCause", {
-    description: "A manifest-shape failure or an unstubbed discovery test-double method.",
+    description: "A manifest-shape failure or an unstubbed discovery test-double method."
   })
 ) {}
 
@@ -137,11 +139,11 @@ export class WorkspaceDiscoveryError extends S.TaggedError<WorkspaceDiscoveryErr
     /** The originating failure, if there was one. */
     cause: S.Defect({ includeStack: true }).pipe(
       $I.annoteKey("WorkspaceDiscoveryError.cause", { description: "The originating failure, if there was one." })
-    ),
+    )
   },
   $I.annoteError<WorkspaceDiscoveryError>("WorkspaceDiscoveryError", {
     description:
-      "Raised when a workspace member's `package.json` cannot be read, parsed, or used — it is missing, malformed, or lacks a `name`.",
+      "Raised when a workspace member's `package.json` cannot be read, parsed, or used — it is missing, malformed, or lacks a `name`."
   })
 ) {
   /**
@@ -161,7 +163,7 @@ export class WorkspaceDiscoveryError extends S.TaggedError<WorkspaceDiscoveryErr
    * @since 0.0.0
    */
   override get message(): string {
-    return `Workspace discovery failed at ${this.path} (${this.kind})`;
+    return `Workspace discovery failed at ${this.path} (${this.kind})`
   }
 }
 
@@ -187,7 +189,7 @@ export class WorkspacePatternError extends S.TaggedError<WorkspacePatternError, 
     /** The workspace root the patterns were expanded against. */
     root: S.String.pipe(
       $I.annoteKey("WorkspacePatternError.root", {
-        description: "The workspace root the patterns were expanded against.",
+        description: "The workspace root the patterns were expanded against."
       })
     ),
     /** The offending pattern, verbatim. */
@@ -201,13 +203,13 @@ export class WorkspacePatternError extends S.TaggedError<WorkspacePatternError, 
     /** A short, structured detail — the missing directory, or the bound exceeded. */
     detail: S.String.pipe(
       $I.annoteKey("WorkspacePatternError.detail", {
-        description: "A short, structured detail — the missing directory, or the bound exceeded.",
+        description: "A short, structured detail — the missing directory, or the bound exceeded."
       })
-    ),
+    )
   },
   $I.annoteError<WorkspacePatternError>("WorkspacePatternError", {
     description:
-      "Raised when a `packages:` pattern cannot be enumerated: its base directory is absent (usually a typo), the descent exceeded its depth cap, or the visit budget was exhausted.",
+      "Raised when a `packages:` pattern cannot be enumerated: its base directory is absent (usually a typo), the descent exceeded its depth cap, or the visit budget was exhausted."
   })
 ) {
   /**
@@ -227,7 +229,7 @@ export class WorkspacePatternError extends S.TaggedError<WorkspacePatternError, 
    * @since 0.0.0
    */
   override get message(): string {
-    return `Workspace pattern "${this.pattern}" could not be enumerated (${this.kind}: ${this.detail})`;
+    return `Workspace pattern "${this.pattern}" could not be enumerated (${this.kind}: ${this.detail})`
   }
 }
 
@@ -262,10 +264,10 @@ export class PackageNotFoundError extends S.TaggedError<PackageNotFoundError, { 
     /** Every workspace package name that does exist. */
     available: S.Array(S.String).pipe(
       $I.annoteKey("PackageNotFoundError.available", { description: "Every workspace package name that does exist." })
-    ),
+    )
   },
   $I.annoteError<PackageNotFoundError>("PackageNotFoundError", {
-    description: "Raised when a workspace package is requested by a name no member carries.",
+    description: "Raised when a workspace package is requested by a name no member carries."
   })
 ) {
   /**
@@ -285,7 +287,7 @@ export class PackageNotFoundError extends S.TaggedError<PackageNotFoundError, { 
    * @since 0.0.0
    */
   override get message(): string {
-    return `No workspace package named "${this.packageName}"`;
+    return `No workspace package named "${this.packageName}"`
   }
 }
 
@@ -310,11 +312,11 @@ export class WorkspaceInfo extends S.Opaque<WorkspaceInfo, { readonly brand: uni
     /** The `packages:` patterns, verbatim. */
     patterns: S.Array(S.String).pipe(
       $I.annoteKey("WorkspaceInfo.patterns", { description: "The `packages:` patterns, verbatim." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("WorkspaceInfo", {
       description:
-        "Top-level facts about a workspace: where it is, what manages it, and the patterns that define its membership.",
+        "Top-level facts about a workspace: where it is, what manages it, and the patterns that define its membership."
     })
   )
 ) {}
@@ -330,7 +332,7 @@ export declare namespace WorkspaceInfo {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof WorkspaceInfo.Encoded;
+  export type Encoded = typeof WorkspaceInfo.Encoded
 }
 
 /**
@@ -345,7 +347,7 @@ export type WorkspaceLookupFailure =
   | WorkspaceRootNotFoundError
   | WorkspaceDiscoveryError
   | WorkspacePatternError
-  | PackageNotFoundError;
+  | PackageNotFoundError
 
 /**
  * The error channel of the discovery methods that do not look a package up by
@@ -355,11 +357,11 @@ export type WorkspaceLookupFailure =
  * @category type-level
  * @since 0.0.0
  */
-export type WorkspaceDiscoveryFailure = Exclude<WorkspaceLookupFailure, PackageNotFoundError>;
+export type WorkspaceDiscoveryFailure = Exclude<WorkspaceLookupFailure, PackageNotFoundError>
 
 const DiscoveryDepth = S.declare(P.isNumber).pipe(
   $I.annoteSchema("DiscoveryDepth", { description: "The existing numeric descent cap, without additional refinement." })
-);
+)
 
 /**
  * **Example** (Validate an optional discovery root)
@@ -412,13 +414,13 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
      */
     stopAt: S.optionalKey(S.String).pipe(
       $I.annoteKey("WorkspaceDiscoveryOptions.stopAt", {
-        description: "Inclusive ceiling for layer-bound root discovery.",
+        description: "Inclusive ceiling for layer-bound root discovery."
       })
     ),
     /** Descent cap for segment-crossing patterns. Defaults to 32. */
     maxDepth: S.optionalKey(DiscoveryDepth).pipe(
       $I.annoteKey("WorkspaceDiscoveryOptions.maxDepth", {
-        description: "Optional pattern descent cap, defaulted on use.",
+        description: "Optional pattern descent cap, defaulted on use."
       })
     ),
     /**
@@ -440,7 +442,7 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
      */
     containWithinRoot: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("WorkspaceDiscoveryOptions.containWithinRoot", {
-        description: "Skip member directories whose real path leaves the workspace root, before reading them.",
+        description: "Skip member directories whose real path leaves the workspace root, before reading them."
       })
     ),
     /**
@@ -463,7 +465,7 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
      */
     skipMissingBaseDirs: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("WorkspaceDiscoveryOptions.skipMissingBaseDirs", {
-        description: "Let a wildcard whose base directory is absent select nothing instead of failing.",
+        description: "Let a wildcard whose base directory is absent select nothing instead of failing."
       })
     ),
     /**
@@ -484,12 +486,12 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
       S.Array,
       S.optionalKey,
       $I.annoteKey("WorkspaceDiscoveryOptions.skipDirectoryNames", {
-        description: "Directory names whose subtrees hold no member, skipped before any manifest under them is read.",
+        description: "Directory names whose subtrees hold no member, skipped before any manifest under them is read."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("WorkspaceDiscoveryOptions", {
-      description: "Root resolution and pattern descent options, with defaults resolved lazily.",
+      description: "Root resolution and pattern descent options, with defaults resolved lazily."
     })
   )
 ) {}
@@ -505,7 +507,7 @@ export declare namespace WorkspaceDiscoveryOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof WorkspaceDiscoveryOptions.Encoded;
+  export type Encoded = typeof WorkspaceDiscoveryOptions.Encoded
 }
 
 /**
@@ -517,22 +519,22 @@ export declare namespace WorkspaceDiscoveryOptions {
  */
 export interface WorkspaceDiscoveryShape {
   /** A single package by name. */
-  readonly getPackage: (name: string) => Effect.Effect<WorkspacePackage, WorkspaceLookupFailure>;
+  readonly getPackage: (name: string) => Effect.Effect<WorkspacePackage, WorkspaceLookupFailure>
   /**
    * The discovered packages keyed by their root-relative importer path.
    * Use `listPackages` as the explicit root-first sequence for ordered importer
    * iteration; HashMap iteration does not preserve insertion order.
    */
-  readonly importerMap: Effect.Effect<HashMap.HashMap<string, WorkspacePackage>, WorkspaceDiscoveryFailure>;
+  readonly importerMap: Effect.Effect<HashMap.HashMap<string, WorkspacePackage>, WorkspaceDiscoveryFailure>
   /** Facts about the resolved workspace. */
-  readonly info: Effect.Effect<WorkspaceInfo, WorkspaceDiscoveryFailure>;
+  readonly info: Effect.Effect<WorkspaceInfo, WorkspaceDiscoveryFailure>
   /**
    * Facts about the workspace containing `directory`, discovered against THAT
    * root rather than the layer-bound one.
    */
-  readonly infoIn: (directory: string) => Effect.Effect<WorkspaceInfo, WorkspaceDiscoveryFailure>;
+  readonly infoIn: (directory: string) => Effect.Effect<WorkspaceInfo, WorkspaceDiscoveryFailure>
   /** Every workspace package, root first, then the rest sorted by relative path. */
-  readonly listPackages: Effect.Effect<ReadonlyArray<WorkspacePackage>, WorkspaceDiscoveryFailure>;
+  readonly listPackages: Effect.Effect<ReadonlyArray<WorkspacePackage>, WorkspaceDiscoveryFailure>
   /**
    * Every package of the workspace containing `directory`, discovered against
    * THAT root rather than the layer-bound one.
@@ -564,12 +566,12 @@ export interface WorkspaceDiscoveryShape {
    */
   readonly listPackagesIn: (
     directory: string
-  ) => Effect.Effect<ReadonlyArray<WorkspacePackage>, WorkspaceDiscoveryFailure>;
+  ) => Effect.Effect<ReadonlyArray<WorkspacePackage>, WorkspaceDiscoveryFailure>
   /**
    * Drop every memoized discovery — the layer-bound one and each per-root memo
    * — so the next call re-reads the filesystem.
    */
-  readonly refresh: Effect.Effect<void>;
+  readonly refresh: Effect.Effect<void>
   /**
    * Drop only the memo for the workspace containing `directory`, leaving the
    * layer-bound memo and every other root's untouched.
@@ -590,13 +592,13 @@ export interface WorkspaceDiscoveryShape {
    * @param directory - Absolute path to the workspace root, or to any
    *   directory inside it.
    */
-  readonly refreshIn: (directory: string) => Effect.Effect<void, WorkspaceRootNotFoundError>;
+  readonly refreshIn: (directory: string) => Effect.Effect<void, WorkspaceRootNotFoundError>
   /** The package owning an absolute file path, by longest-prefix match. */
-  readonly resolveFile: (filePath: string) => Effect.Effect<O.Option<WorkspacePackage>, WorkspaceDiscoveryFailure>;
+  readonly resolveFile: (filePath: string) => Effect.Effect<O.Option<WorkspacePackage>, WorkspaceDiscoveryFailure>
   /** The distinct packages owning any of `filePaths`. */
   readonly resolveFiles: (
     filePaths: ReadonlyArray<string>
-  ) => Effect.Effect<ReadonlyArray<WorkspacePackage>, WorkspaceDiscoveryFailure>;
+  ) => Effect.Effect<ReadonlyArray<WorkspacePackage>, WorkspaceDiscoveryFailure>
 }
 
 /**
@@ -654,16 +656,16 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
   static readonly make = Effect.fn("WorkspaceDiscovery.make")(function* (
     options?: WorkspaceDiscoveryOptions.Encoded
   ): Effect.fn.Return<WorkspaceDiscoveryShape, never, WorkspaceRoot | FileSystem.FileSystem | Path.Path> {
-    const roots = yield* WorkspaceRoot;
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
+    const roots = yield* WorkspaceRoot
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
 
     const readPackage: {
-      (root: string, directory: string, relativePath: string): Effect.Effect<WorkspacePackage, WorkspaceDiscoveryError>;
+      (root: string, directory: string, relativePath: string): Effect.Effect<WorkspacePackage, WorkspaceDiscoveryError>
       (
         directory: string,
         relativePath: string
-      ): (root: string) => Effect.Effect<WorkspacePackage, WorkspaceDiscoveryError>;
+      ): (root: string) => Effect.Effect<WorkspacePackage, WorkspaceDiscoveryError>
     } = dual(
       3,
       Effect.fnUntraced(function* (
@@ -671,47 +673,47 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
         directory: string,
         relativePath: string
       ): Effect.fn.Return<WorkspacePackage, WorkspaceDiscoveryError> {
-        const packageJsonPath = path.join(directory, "package.json");
+        const packageJsonPath = path.join(directory, "package.json")
         const content = yield* fs
           .readFileString(packageJsonPath)
           .pipe(
             Effect.mapError((cause) =>
               WorkspaceDiscoveryError.make({ root, path: packageJsonPath, kind: "read", cause })
             )
-          );
+          )
         const parsed = yield* S.decodeEffect(JsonValue)(content).pipe(
           Effect.mapError((cause) =>
             WorkspaceDiscoveryError.make({ root, path: packageJsonPath, kind: "invalidJson", cause })
           )
-        );
+        )
 
         if (!P.isObject(parsed)) {
           return yield* WorkspaceDiscoveryError.make({
             root,
             path: packageJsonPath,
             kind: "invalidShape",
-            cause: WorkspaceDiscoveryCause.make({ message: "package.json is not a JSON object" }),
-          });
+            cause: WorkspaceDiscoveryCause.make({ message: "package.json is not a JSON object" })
+          })
         }
-        const raw = parsed;
+        const raw = parsed
 
-        const name = raw.name;
+        const name = raw.name
         if (!P.isString(name) || name.length === 0) {
           return yield* WorkspaceDiscoveryError.make({
             root,
             path: packageJsonPath,
             kind: "missingName",
-            cause: undefined,
-          });
+            cause: undefined
+          })
         }
-        const version = manifestVersionOf(raw.version);
+        const version = manifestVersionOf(raw.version)
         if (Result.isFailure(version)) {
           return yield* WorkspaceDiscoveryError.make({
             root,
             path: packageJsonPath,
             kind: "invalidShape",
-            cause: WorkspaceDiscoveryCause.make({ message: version.failure }),
-          });
+            cause: WorkspaceDiscoveryCause.make({ message: version.failure })
+          })
         }
         return yield* S.decodeEffect(WorkspacePackage)({
           name,
@@ -721,14 +723,14 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
           relativePath,
           workspaceRoot: root,
           manifestRecord: raw,
-          ...tolerantFieldsOf(raw),
+          ...tolerantFieldsOf(raw)
         }).pipe(
           Effect.catchTag("SchemaError", (cause) =>
             WorkspaceDiscoveryError.make({ root, path: packageJsonPath, kind: "invalidShape", cause })
           )
-        );
+        )
       })
-    );
+    )
 
     const discoverAt = Effect.fnUntraced(
       function* (root: string) {
@@ -738,20 +740,20 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
               root,
               path: failure.path,
               kind: failure.kind,
-              cause: failure.cause,
+              cause: failure.cause
             })
           )
-        );
+        )
 
-        const globs = WorkspacePatterns.forMatching(patterns);
+        const globs = WorkspacePatterns.forMatching(patterns)
         for (const pattern of globs) {
           if (!WorkspacePatterns.isBounded(pattern)) {
             return yield* WorkspacePatternError.make({
               root,
               pattern,
               kind: "uncompilable",
-              detail: "Workspace glob exceeds the expansion limit.",
-            });
+              detail: "Workspace glob exceeds the expansion limit."
+            })
           }
         }
         const directories = yield* enumerate(root, globs, {
@@ -759,48 +761,48 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
           ...O.getSomesStruct({
             containWithinRoot: O.fromUndefinedOr(options?.containWithinRoot),
             skipMissingBaseDirs: O.fromUndefinedOr(options?.skipMissingBaseDirs),
-            skipDirectoryNames: O.fromUndefinedOr(options?.skipDirectoryNames),
-          }),
+            skipDirectoryNames: O.fromUndefinedOr(options?.skipDirectoryNames)
+          })
         }).pipe(
           Effect.mapError((failure) =>
             WorkspacePatternError.make({
               root,
               pattern: failure.pattern,
               kind: failure.kind,
-              detail: failure.detail,
+              detail: failure.detail
             })
           )
-        );
+        )
 
         const members = yield* Effect.forEach(
           A.filter(directories, (entry) => entry.relativePath !== "." && entry.path !== root),
           (entry) => readPackage(root, entry.path, entry.relativePath),
           { concurrency: 10 }
-        );
+        )
 
-        const rootPackage = yield* readPackage(root, root, ".");
-        const packages = [rootPackage, ...members];
+        const rootPackage = yield* readPackage(root, root, ".")
+        const packages = [rootPackage, ...members]
 
         yield* Effect.logDebug("Workspace packages discovered").pipe(
           Effect.annotateLogs({ "workspace.root": root, "workspace.packages.count": packages.length })
-        );
+        )
 
-        return { info: WorkspaceInfo.make({ root, patterns }), packages };
+        return { info: WorkspaceInfo.make({ root, patterns }), packages }
       },
       Effect.provideService(FileSystem.FileSystem, fs),
       Effect.provideService(Path.Path, path)
-    );
+    )
 
     const discover: Effect.Effect<
       { readonly info: WorkspaceInfo; readonly packages: ReadonlyArray<WorkspacePackage> },
       WorkspaceDiscoveryFailure
     > = Effect.gen(function* () {
-      const root = yield* findLayerRoot(roots, options);
-      return yield* discoverAt(root);
-    });
+      const root = yield* findLayerRoot(roots, options)
+      return yield* discoverAt(root)
+    })
 
-    const [resolveOnce, invalidate] = yield* Effect.cachedInvalidateWithTTL(discover, Duration.infinity);
-    const memo = Effect.onError(resolveOnce, () => invalidate);
+    const [resolveOnce, invalidate] = yield* Effect.cachedInvalidateWithTTL(discover, Duration.infinity)
+    const memo = Effect.onError(resolveOnce, () => invalidate)
 
     const rootMemos = MutableHashMap.empty<
       string,
@@ -808,64 +810,64 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
         readonly memo: Effect.Effect<
           { readonly info: WorkspaceInfo; readonly packages: ReadonlyArray<WorkspacePackage> },
           WorkspaceDiscoveryFailure
-        >;
-        readonly invalidate: Effect.Effect<void>;
+        >
+        readonly invalidate: Effect.Effect<void>
       }
-    >();
+    >()
 
     const memoIn = Effect.fn("WorkspaceDiscovery.memoIn")(function* (directory: string) {
-      const root = yield* roots.find(directory);
-      const existing = O.getOrUndefined(MutableHashMap.get(rootMemos, root));
-      if (existing !== undefined) return yield* existing.memo;
-      const [resolveOnce, invalidateOne] = yield* Effect.cachedInvalidateWithTTL(discoverAt(root), Duration.infinity);
-      const built = Effect.onError(resolveOnce, () => invalidateOne);
-      const raced = O.getOrUndefined(MutableHashMap.get(rootMemos, root));
-      if (raced !== undefined) return yield* raced.memo;
-      MutableHashMap.set(rootMemos, root, { memo: built, invalidate: invalidateOne });
-      return yield* built;
-    });
+      const root = yield* roots.find(directory)
+      const existing = O.getOrUndefined(MutableHashMap.get(rootMemos, root))
+      if (existing !== undefined) return yield* existing.memo
+      const [resolveOnce, invalidateOne] = yield* Effect.cachedInvalidateWithTTL(discoverAt(root), Duration.infinity)
+      const built = Effect.onError(resolveOnce, () => invalidateOne)
+      const raced = O.getOrUndefined(MutableHashMap.get(rootMemos, root))
+      if (raced !== undefined) return yield* raced.memo
+      MutableHashMap.set(rootMemos, root, { memo: built, invalidate: invalidateOne })
+      return yield* built
+    })
 
-    const packages = memo.pipe(Effect.map((state) => state.packages));
+    const packages = memo.pipe(Effect.map((state) => state.packages))
 
     const latestSnapshotIndexesByIdentity: {
       ownerIndex:
         | {
-            readonly snapshot: ReadonlyArray<WorkspacePackage>;
-            readonly entries: ReadonlyArray<{ readonly prefix: string; readonly package: WorkspacePackage }>;
+            readonly snapshot: ReadonlyArray<WorkspacePackage>
+            readonly entries: ReadonlyArray<{ readonly prefix: string; readonly package: WorkspacePackage }>
           }
-        | undefined;
+        | undefined
       packageIndex:
         | {
-            readonly snapshot: ReadonlyArray<WorkspacePackage>;
-            readonly entries: MutableHashMap.MutableHashMap<string, WorkspacePackage>;
+            readonly snapshot: ReadonlyArray<WorkspacePackage>
+            readonly entries: MutableHashMap.MutableHashMap<string, WorkspacePackage>
           }
-        | undefined;
-    } = { ownerIndex: undefined, packageIndex: undefined };
+        | undefined
+    } = { ownerIndex: undefined, packageIndex: undefined }
 
     const owners = (
       all: ReadonlyArray<WorkspacePackage>
     ): ReadonlyArray<{ readonly prefix: string; readonly package: WorkspacePackage }> => {
-      const cached = latestSnapshotIndexesByIdentity.ownerIndex;
-      if (cached !== undefined && cached.snapshot === all) return cached.entries;
+      const cached = latestSnapshotIndexesByIdentity.ownerIndex
+      if (cached !== undefined && cached.snapshot === all) return cached.entries
       const index = A.sort(
         A.map(all, (pkg) => ({
           prefix: Str.endsWith(path.sep)(pkg.path) ? pkg.path : pkg.path + path.sep,
-          package: pkg,
+          package: pkg
         })),
         Order.mapInput(Order.Number, (entry: { readonly prefix: string }) => -entry.prefix.length)
-      );
-      latestSnapshotIndexesByIdentity.ownerIndex = { snapshot: all, entries: index };
-      return index;
-    };
+      )
+      latestSnapshotIndexesByIdentity.ownerIndex = { snapshot: all, entries: index }
+      return index
+    }
 
     const ownerOf: {
       (
         filePath: string,
         index: ReadonlyArray<{ readonly prefix: string; readonly package: WorkspacePackage }>
-      ): O.Option<WorkspacePackage>;
+      ): O.Option<WorkspacePackage>
       (
         index: ReadonlyArray<{ readonly prefix: string; readonly package: WorkspacePackage }>
-      ): (filePath: string) => O.Option<WorkspacePackage>;
+      ): (filePath: string) => O.Option<WorkspacePackage>
     } = dual(
       2,
       (
@@ -873,98 +875,98 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
         index: ReadonlyArray<{ readonly prefix: string; readonly package: WorkspacePackage }>
       ): O.Option<WorkspacePackage> => {
         for (const entry of index) {
-          if (Str.startsWith(entry.prefix)(filePath)) return O.some(entry.package);
+          if (Str.startsWith(entry.prefix)(filePath)) return O.some(entry.package)
         }
-        return O.none();
+        return O.none()
       }
-    );
+    )
 
     const packagesByName = (
       all: ReadonlyArray<WorkspacePackage>
     ): MutableHashMap.MutableHashMap<string, WorkspacePackage> => {
-      const cached = latestSnapshotIndexesByIdentity.packageIndex;
-      if (cached !== undefined && cached.snapshot === all) return cached.entries;
-      const index = firstByName(all);
-      latestSnapshotIndexesByIdentity.packageIndex = { snapshot: all, entries: index };
-      return index;
-    };
+      const cached = latestSnapshotIndexesByIdentity.packageIndex
+      if (cached !== undefined && cached.snapshot === all) return cached.entries
+      const index = firstByName(all)
+      latestSnapshotIndexesByIdentity.packageIndex = { snapshot: all, entries: index }
+      return index
+    }
 
     return {
       info: Effect.suspend(
         Effect.fn("WorkspaceDiscovery.info")(function* () {
-          const state = yield* memo;
-          return state.info;
+          const state = yield* memo
+          return state.info
         })
       ),
 
       listPackages: Effect.suspend(
         Effect.fn("WorkspaceDiscovery.listPackages")(function* () {
-          return yield* packages;
+          return yield* packages
         })
       ),
 
       importerMap: Effect.suspend(
         Effect.fn("WorkspaceDiscovery.importerMap")(function* () {
-          const all = yield* packages;
-          return HashMap.fromIterable(A.map(all, (pkg) => [pkg.relativePath, pkg] as const));
+          const all = yield* packages
+          return HashMap.fromIterable(A.map(all, (pkg) => [pkg.relativePath, pkg] as const))
         })
       ),
 
       getPackage: Effect.fn("WorkspaceDiscovery.getPackage")(function* (name: string) {
-        const all = yield* packages;
-        const found = O.getOrUndefined(MutableHashMap.get(packagesByName(all), name));
-        if (found !== undefined) return found;
-        return yield* PackageNotFoundError.make({ packageName: name, available: A.map(all, (pkg) => pkg.name) });
+        const all = yield* packages
+        const found = O.getOrUndefined(MutableHashMap.get(packagesByName(all), name))
+        if (found !== undefined) return found
+        return yield* PackageNotFoundError.make({ packageName: name, available: A.map(all, (pkg) => pkg.name) })
       }),
 
       resolveFile: Effect.fn("WorkspaceDiscovery.resolveFile")(function* (filePath: string) {
-        const all = yield* packages;
-        return ownerOf(filePath, owners(all));
+        const all = yield* packages
+        return ownerOf(filePath, owners(all))
       }),
 
       infoIn: Effect.fn("WorkspaceDiscovery.infoIn")(function* (directory: string) {
-        const state = yield* memoIn(directory);
-        return state.info;
+        const state = yield* memoIn(directory)
+        return state.info
       }),
 
       listPackagesIn: Effect.fn("WorkspaceDiscovery.listPackagesIn")(function* (directory: string) {
-        const state = yield* memoIn(directory);
-        return state.packages;
+        const state = yield* memoIn(directory)
+        return state.packages
       }),
 
       resolveFiles: Effect.fn("WorkspaceDiscovery.resolveFiles")(function* (filePaths: ReadonlyArray<string>) {
-        const packages1 = yield* packages;
-        const index = owners(packages1);
-        return ownersOf(filePaths, (filePath) => ownerOf(filePath, index));
+        const packages1 = yield* packages
+        const index = owners(packages1)
+        return ownersOf(filePaths, (filePath) => ownerOf(filePath, index))
       }),
 
       refreshIn: Effect.fn("WorkspaceDiscovery.refreshIn")(function* (directory: string) {
-        const root = yield* roots.find(directory);
-        const cell = O.getOrUndefined(MutableHashMap.get(rootMemos, root));
-        if (cell === undefined) return;
-        yield* cell.invalidate;
-        MutableHashMap.remove(rootMemos, root);
+        const root = yield* roots.find(directory)
+        const cell = O.getOrUndefined(MutableHashMap.get(rootMemos, root))
+        if (cell === undefined) return
+        yield* cell.invalidate
+        MutableHashMap.remove(rootMemos, root)
       }),
 
       refresh: Effect.suspend(() =>
         Effect.flatMap(
           Effect.forEach([...MutableHashMap.values(rootMemos)], (cell) => cell.invalidate, {
             concurrency: 1,
-            discard: true,
+            discard: true
           }),
           () => {
-            MutableHashMap.clear(rootMemos);
+            MutableHashMap.clear(rootMemos)
             return Effect.tap(invalidate, () =>
               Effect.sync(() => {
-                latestSnapshotIndexesByIdentity.ownerIndex = undefined;
-                latestSnapshotIndexesByIdentity.packageIndex = undefined;
+                latestSnapshotIndexesByIdentity.ownerIndex = undefined
+                latestSnapshotIndexesByIdentity.packageIndex = undefined
               })
-            );
+            )
           }
         )
-      ),
-    };
-  });
+      )
+    }
+  })
 
   /**
    * The live layer, discovering the workspace from `options.cwd`.
@@ -992,7 +994,7 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
   static readonly layer = (
     options?: WorkspaceDiscoveryOptions.Encoded
   ): Layer.Layer<WorkspaceDiscovery, never, WorkspaceRoot | FileSystem.FileSystem | Path.Path> =>
-    Layer.effect(WorkspaceDiscovery, WorkspaceDiscovery.make(options));
+    Layer.effect(WorkspaceDiscovery, WorkspaceDiscovery.make(options))
 
   /**
    * An in-memory test double of the service shape, with every method
@@ -1049,23 +1051,23 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    * @since 0.0.0
    */
   static readonly makeTest = (overrides: Partial<WorkspaceDiscoveryShape> = {}): WorkspaceDiscoveryShape => {
-    const listPackages = overrides.listPackages ?? Effect.succeed([]);
+    const listPackages = overrides.listPackages ?? Effect.succeed([])
 
     const ownerOf: {
-      (filePath: string, all: ReadonlyArray<WorkspacePackage>): O.Option<WorkspacePackage>;
-      (all: ReadonlyArray<WorkspacePackage>): (filePath: string) => O.Option<WorkspacePackage>;
+      (filePath: string, all: ReadonlyArray<WorkspacePackage>): O.Option<WorkspacePackage>
+      (all: ReadonlyArray<WorkspacePackage>): (filePath: string) => O.Option<WorkspacePackage>
     } = dual(2, (filePath: string, all: ReadonlyArray<WorkspacePackage>): O.Option<WorkspacePackage> => {
-      let best: WorkspacePackage | undefined;
-      let bestLength = 0;
+      let best: WorkspacePackage | undefined
+      let bestLength = 0
       for (const pkg of all) {
-        const prefix = Str.endsWith("/")(pkg.path) ? pkg.path : `${pkg.path}/`;
+        const prefix = Str.endsWith("/")(pkg.path) ? pkg.path : `${pkg.path}/`
         if (Str.startsWith(prefix)(filePath) && prefix.length > bestLength) {
-          best = pkg;
-          bestLength = prefix.length;
+          best = pkg
+          bestLength = prefix.length
         }
       }
-      return O.fromUndefinedOr(best);
-    });
+      return O.fromUndefinedOr(best)
+    })
 
     return {
       listPackages,
@@ -1073,7 +1075,7 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
         Effect.die(
           WorkspaceDiscoveryCause.make({
             message:
-              "WorkspaceDiscovery.makeTest: info() was called but not stubbed — no honest default WorkspaceInfo exists for a test double; pass an `info` override.",
+              "WorkspaceDiscovery.makeTest: info() was called but not stubbed — no honest default WorkspaceInfo exists for a test double; pass an `info` override."
           })
         )
       ),
@@ -1094,21 +1096,21 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
         Effect.die(
           WorkspaceDiscoveryCause.make({
             message:
-              "WorkspaceDiscovery.makeTest: infoIn() was called but not stubbed — a double cannot know what another root's workspace looks like; pass an `infoIn` override.",
+              "WorkspaceDiscovery.makeTest: infoIn() was called but not stubbed — a double cannot know what another root's workspace looks like; pass an `infoIn` override."
           })
         ),
       listPackagesIn: () =>
         Effect.die(
           WorkspaceDiscoveryCause.make({
             message:
-              "WorkspaceDiscovery.makeTest: listPackagesIn() was called but not stubbed — deriving it from `listPackages` would model every root as identical, which is the bug this method exists to prevent; pass a `listPackagesIn` override.",
+              "WorkspaceDiscovery.makeTest: listPackagesIn() was called but not stubbed — deriving it from `listPackages` would model every root as identical, which is the bug this method exists to prevent; pass a `listPackagesIn` override."
           })
         ),
       refresh: Effect.suspend(() => Effect.void),
       refreshIn: () => Effect.void,
-      ...overrides,
-    };
-  };
+      ...overrides
+    }
+  }
 
   /**
    * The test layer: {@link WorkspaceDiscovery.makeTest} behind
@@ -1138,11 +1140,11 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<WorkspaceDiscoveryShape> = {}): Layer.Layer<WorkspaceDiscovery> =>
-    Layer.succeed(WorkspaceDiscovery, WorkspaceDiscovery.makeTest(overrides));
+    Layer.succeed(WorkspaceDiscovery, WorkspaceDiscovery.makeTest(overrides))
 }
 
 const tolerantFieldsOf = (raw: { readonly [key: string]: unknown }) => ({
   ...(P.isBoolean(raw.private) ? { private: raw.private } : {}),
   ...dependencyBlocksOf(raw),
-  ...(P.isNotNullish(raw.publishConfig) ? { publishConfig: raw.publishConfig } : {}),
-});
+  ...(P.isNotNullish(raw.publishConfig) ? { publishConfig: raw.publishConfig } : {})
+})

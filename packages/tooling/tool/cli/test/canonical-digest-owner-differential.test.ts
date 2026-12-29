@@ -1,86 +1,87 @@
-import { JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
-import { describe, expect, it } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Result from "effect/Result";
-import type { JsoncCanonicalizeErrorCode } from "@beep/jsonc/JsoncFingerprint";
+import { describe, expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Result from "effect/Result"
 
-type Observed = { readonly text: string } | { readonly refused: JsoncCanonicalizeErrorCode };
+import type { JsoncCanonicalizeErrorCode } from "@beep/jsonc/JsoncFingerprint"
+import { JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint"
+
+type Observed = { readonly text: string } | { readonly refused: JsoncCanonicalizeErrorCode }
 
 const observeOwner = (value: unknown): Observed =>
   Result.match(JsoncFingerprint.canonicalizeResult(value), {
     onSuccess: (text): Observed => ({ text }),
-    onFailure: (failure): Observed => ({ refused: failure.code }),
-  });
+    onFailure: (failure): Observed => ({ refused: failure.code })
+  })
 
 type OffDomainRow = {
-  readonly input: string;
-  readonly value: () => unknown;
-  readonly refused: JsoncCanonicalizeErrorCode;
-};
+  readonly input: string
+  readonly value: () => unknown
+  readonly refused: JsoncCanonicalizeErrorCode
+}
 
-const nestedArrays = (depth: number): unknown => A.reduce(A.range(1, depth), null as unknown, (inner) => [inner]);
+const nestedArrays = (depth: number): unknown => A.reduce(A.range(1, depth), null as unknown, (inner) => [inner])
 
 const offDomainRows: ReadonlyArray<OffDomainRow> = [
   {
     input: "an object member whose value is undefined",
     value: () => ({ a: undefined, b: 1 }),
-    refused: "UnrepresentableValue",
+    refused: "UnrepresentableValue"
   },
   {
     input: "an undefined array element",
     value: () => [1, undefined, 2],
-    refused: "UnrepresentableValue",
+    refused: "UnrepresentableValue"
   },
   {
     input: "undefined at the root",
     value: () => undefined,
-    refused: "UnrepresentableValue",
+    refused: "UnrepresentableValue"
   },
   {
     input: "NaN",
     value: () => ({ n: Number.NaN }),
-    refused: "NonFiniteNumber",
+    refused: "NonFiniteNumber"
   },
   {
     input: "Infinity",
     value: () => [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY],
-    refused: "NonFiniteNumber",
+    refused: "NonFiniteNumber"
   },
   {
     input: "a Date",
     value: () => ({ d: DateTime.toDate(DateTime.makeUnsafe(0)) }),
-    refused: "NonPlainObject",
+    refused: "NonPlainObject"
   },
   {
     input: "a bigint",
     value: () => ({ b: 1n }),
-    refused: "BigIntValue",
+    refused: "BigIntValue"
   },
   {
     input: "a lone surrogate in a string value",
     value: () => ["\ud800"],
-    refused: "LoneSurrogate",
+    refused: "LoneSurrogate"
   },
   {
     input: "a lone surrogate in a member key",
     value: () => ({ "\udc00": 1 }),
-    refused: "LoneSurrogate",
-  },
-];
+    refused: "LoneSurrogate"
+  }
+]
 
 describe("canonical digest owner: behaviour off the JSON domain", () => {
   it.each(offDomainRows)("refuses $input", ({ refused, value }) => {
-    expect(observeOwner(value())).toStrictEqual({ refused });
-  });
+    expect(observeOwner(value())).toStrictEqual({ refused })
+  })
 
   it("refuses NaN and still encodes null", () => {
-    expect(observeOwner({ n: Number.NaN })).toStrictEqual({ refused: "NonFiniteNumber" });
-    expect(observeOwner({ n: null })).toStrictEqual({ text: '{"n":null}' });
-  });
+    expect(observeOwner({ n: Number.NaN })).toStrictEqual({ refused: "NonFiniteNumber" })
+    expect(observeOwner({ n: null })).toStrictEqual({ text: '{"n":null}' })
+  })
 
   it("encodes nesting up to the depth cap and refuses the next level", () => {
-    expect(Result.isSuccess(JsoncFingerprint.canonicalizeResult(nestedArrays(256)))).toBe(true);
-    expect(observeOwner(nestedArrays(257))).toStrictEqual({ refused: "NestingDepthExceeded" });
-  });
-});
+    expect(Result.isSuccess(JsoncFingerprint.canonicalizeResult(nestedArrays(256)))).toBe(true)
+    expect(observeOwner(nestedArrays(257))).toStrictEqual({ refused: "NestingDepthExceeded" })
+  })
+})

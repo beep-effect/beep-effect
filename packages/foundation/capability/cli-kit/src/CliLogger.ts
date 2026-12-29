@@ -1,3 +1,14 @@
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import type * as Fiber from "effect/Fiber"
+import { dual, pipe } from "effect/Function"
+import type * as Layer from "effect/Layer"
+import * as LogLevel from "effect/LogLevel"
+import * as Logger from "effect/Logger"
+import * as P from "effect/Predicate"
+import * as References from "effect/References"
+import * as S from "effect/Schema"
+
 /**
  * A logger that writes plain lines, with no timestamp, level or fiber id, to stderr by default, so stdout carries
  * only the program's output.
@@ -5,27 +16,18 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { CommandNeutralizer } from "@beep/github-commands";
-import { $CliKitId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import { dual, pipe } from "effect/Function";
-import * as Logger from "effect/Logger";
-import * as LogLevel from "effect/LogLevel";
-import * as P from "effect/Predicate";
-import * as References from "effect/References";
-import * as S from "effect/Schema";
-import { sanitize } from "./Fmt.ts";
-import { sanitizeParts, TrustedLine, underActionsIn } from "./internal/logSafety.ts";
-import type * as Fiber from "effect/Fiber";
-import type * as Layer from "effect/Layer";
+import { CommandNeutralizer } from "@beep/github-commands"
+import { $CliKitId } from "@beep/identity/packages"
 
-const $I = $CliKitId.create("CliLogger");
+import { sanitize } from "./Fmt.ts"
+import { TrustedLine, sanitizeParts, underActionsIn } from "./internal/logSafety.ts"
+
+const $I = $CliKitId.create("CliLogger")
 const CliLoggerOptionsRender = S.declare<(message: unknown) => string>((value): value is (message: unknown) => string =>
   P.isFunction(value)
 ).pipe(
   $I.annoteSchema("CliLoggerOptionsRender", { description: "A callback that renders one log message to its line." })
-);
+)
 
 /**
  * How a log record is turned into a line.
@@ -79,7 +81,7 @@ export class CliLoggerOptions extends S.Opaque<CliLoggerOptions, { readonly bran
      */
     stderrFrom: S.optionalKey(S.Literals(["All", "Fatal", "Error", "Warn", "Info", "Debug", "Trace", "None"])).pipe(
       $I.annoteKey("CliLoggerOptions.stderrFrom", { description: "The stderrFrom field of CliLoggerOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("CliLoggerOptions", { description: "Plain CliLoggerOptions data." }))
 ) {}
 /**
@@ -101,11 +103,11 @@ export declare namespace CliLoggerOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CliLoggerOptions.Encoded;
+  export type Encoded = typeof CliLoggerOptions.Encoded
 }
 
 const defaultRender = (message: unknown): string =>
-  A.isArray(message) ? pipe(message, A.map(String), A.join(" ")) : String(message);
+  A.isArray(message) ? pipe(message, A.map(String), A.join(" ")) : String(message)
 
 /**
  * A `Logger` that renders CLI output rather than service logs: no timestamp, level or fiber id, with every level
@@ -177,7 +179,7 @@ export abstract class CliLogger {
    * @since 0.0.0
    */
   static readonly make = (options: CliLoggerOptions.Encoded = {}): Logger.Logger<unknown, void> =>
-    makeCliLogger(options);
+    makeCliLogger(options)
 
   /**
    * Replace the default logger with this one.
@@ -204,7 +206,7 @@ export abstract class CliLogger {
    * @since 0.0.0
    */
   static readonly layer = (options: CliLoggerOptions.Encoded = {}): Layer.Layer<never> =>
-    Logger.layer([CliLogger.make(options)]);
+    Logger.layer([CliLogger.make(options)])
 }
 
 /**
@@ -228,26 +230,26 @@ export abstract class CliLogger {
  * @since 0.0.0
  */
 export const makeCliLogger: {
-  (options?: CliLoggerOptions.Encoded): Logger.Logger<unknown, void>;
+  (options?: CliLoggerOptions.Encoded): Logger.Logger<unknown, void>
   (
     options: CliLoggerOptions.Encoded | undefined,
     underActions: (fiber: Fiber.Fiber<unknown, unknown>) => boolean
-  ): Logger.Logger<unknown, void>;
+  ): Logger.Logger<unknown, void>
   (
     underActions: (fiber: Fiber.Fiber<unknown, unknown>) => boolean
-  ): (options?: CliLoggerOptions.Encoded) => Logger.Logger<unknown, void>;
+  ): (options?: CliLoggerOptions.Encoded) => Logger.Logger<unknown, void>
 } = dual(
   (args) => !P.isFunction(args[0]),
   (
     options: CliLoggerOptions.Encoded = {},
     underActions: (fiber: Fiber.Fiber<unknown, unknown>) => boolean = underActionsIn
   ): Logger.Logger<unknown, void> => {
-    const custom = options.render;
-    const render = custom ?? defaultRender;
-    const stderrFrom = options.stderrFrom ?? "All";
+    const custom = options.render
+    const render = custom ?? defaultRender
+    const stderrFrom = options.stderrFrom ?? "All"
 
     return Logger.make<unknown, void>(({ fiber, logLevel, message }) => {
-      const console = fiber.getRef(Console.Console);
+      const console = fiber.getRef(Console.Console)
 
       // `LogToStderr` is core's own reference and its own loggers honour it, so
       // ignoring it here would make this logger surprising in a way nothing
@@ -255,25 +257,25 @@ export const makeCliLogger: {
       // meant "this program's output is diagnostic". It must never be able to
       // move an error back onto stdout — that is the one guarantee this logger
       // exists to make, and a reference should not be able to revoke it.
-      const forced = fiber.getRef(References.LogToStderr);
+      const forced = fiber.getRef(References.LogToStderr)
 
       // The level ordinal rises with severity, so this catches the named level
       // and everything above it — including any level added later, which a
       // `logLevel === "Error" || logLevel === "Fatal"` test would miss.
-      const diagnostic = forced || LogLevel.isGreaterThanOrEqualTo(logLevel, stderrFrom);
+      const diagnostic = forced || LogLevel.isGreaterThanOrEqualTo(logLevel, stderrFrom)
 
       // `console.log`/`console.error` supply their own newline, which is why
       // nothing here appends one.
-      const write = diagnostic ? console.error : console.log;
+      const write = diagnostic ? console.error : console.log
       // A line the kit already rendered (the failure report) keeps the escapes it painted; everything else is a
       // program's own text, sanitised before it is written, and the runner never reads it as a command.
-      const trusted = fiber.getRef(TrustedLine);
+      const trusted = fiber.getRef(TrustedLine)
       const rendered = trusted
         ? render(message)
         : custom === undefined
           ? sanitize(render(message))
-          : render(sanitizeParts(message));
-      write(underActions(fiber) ? CommandNeutralizer.text(rendered) : rendered);
-    });
+          : render(sanitizeParts(message))
+      write(underActions(fiber) ? CommandNeutralizer.text(rendered) : rendered)
+    })
   }
-);
+)

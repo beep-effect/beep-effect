@@ -5,14 +5,16 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import { DailyNotice, NoticeMailbox } from "./DailyNotice.ports.ts";
-import { DailyNoticeOutcome, NoticeMessage } from "./DailyNotice.schemas.ts";
-import type { LocalDate } from "@beep/schema/LocalDate";
-import type { QuestionReviewItem } from "../QuestionQueue/QuestionQueue.schemas.ts";
-import type { NoticeMailboxShape } from "./DailyNotice.ports.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+
+import type { LocalDate } from "@beep/schema/LocalDate"
+
+import type { QuestionReviewItem } from "../QuestionQueue/QuestionQueue.schemas.ts"
+import type { NoticeMailboxShape } from "./DailyNotice.ports.ts"
+import { DailyNotice, NoticeMailbox } from "./DailyNotice.ports.ts"
+import { DailyNoticeOutcome, NoticeMessage } from "./DailyNotice.schemas.ts"
 
 /**
  * The notice for a number of waiting questions: the count, and nothing else.
@@ -30,30 +32,30 @@ import type { NoticeMailboxShape } from "./DailyNotice.ports.ts";
  * @since 0.0.0
  */
 export const noticeMessage = (count: number): NoticeMessage => {
-  const questions = count === 1 ? "1 question" : `${count} questions`;
+  const questions = count === 1 ? "1 question" : `${count} questions`
   return NoticeMessage.make({
     subject: `Claude: ${questions} waiting`,
-    body: `${questions} ${count === 1 ? "is" : "are"} waiting for you in Claude. Open the review queue to answer.`,
-  });
-};
+    body: `${questions} ${count === 1 ? "is" : "are"} waiting for you in Claude. Open the review queue to answer.`
+  })
+}
 
 const makeDailyNotice = (mailbox: NoticeMailboxShape) =>
   DailyNotice.of({
     sendIfDue: Effect.fn("DailyNotice.sendIfDue")(function* (input: {
-      readonly digest: ReadonlyArray<QuestionReviewItem>;
-      readonly today: LocalDate;
+      readonly digest: ReadonlyArray<QuestionReviewItem>
+      readonly today: LocalDate
     }) {
       if (A.isReadonlyArrayEmpty(input.digest)) {
-        return DailyNoticeOutcome.cases["nothing-waiting"].make({});
+        return DailyNoticeOutcome.cases["nothing-waiting"].make({})
       }
       if (!(yield* mailbox.claimDay(input.today))) {
-        return DailyNoticeOutcome.cases["already-sent"].make({ sentOn: input.today });
+        return DailyNoticeOutcome.cases["already-sent"].make({ sentOn: input.today })
       }
-      const message = noticeMessage(A.length(input.digest));
-      yield* mailbox.send(message);
-      return DailyNoticeOutcome.cases.sent.make({ message, sentOn: input.today });
-    }),
-  });
+      const message = noticeMessage(A.length(input.digest))
+      yield* mailbox.send(message)
+      return DailyNoticeOutcome.cases.sent.make({ message, sentOn: input.today })
+    })
+  })
 
 /**
  * Layer providing the daily notice over whichever {@link NoticeMailbox} the caller supplies.
@@ -85,4 +87,4 @@ const makeDailyNotice = (mailbox: NoticeMailboxShape) =>
 export const DailyNoticeLive: Layer.Layer<DailyNotice, never, NoticeMailbox> = Layer.effect(
   DailyNotice,
   Effect.map(NoticeMailbox, makeDailyNotice)
-);
+)

@@ -1,3 +1,10 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 /**
  * The typed configuration of the `InfraGithub` stack: what the stack owns on
  * the `beep-effect/beep-effect` repository, and every live object it
@@ -6,16 +13,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $InfraGithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
+import { $InfraGithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $InfraGithubId.create("Config");
+const $I = $InfraGithubId.create("Config")
 
 /**
  * **Example** (Accept a merge method)
@@ -32,13 +33,13 @@ const $I = $InfraGithubId.create("Config");
  */
 export const MergeMethod = LiteralKit(["merge", "squash", "rebase"]).pipe(
   $I.annoteSchema("MergeMethod", { description: "A pull request merge method a ruleset allows." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type MergeMethod = typeof MergeMethod.Type;
+export type MergeMethod = typeof MergeMethod.Type
 
 /**
  * The kind of actor a ruleset lets bypass its rules.
@@ -56,13 +57,13 @@ export type MergeMethod = typeof MergeMethod.Type;
  */
 export const BypassActorType = LiteralKit(["RepositoryRole", "Team", "Integration", "OrganizationAdmin"]).pipe(
   $I.annoteSchema("BypassActorType", { description: "The kind of actor a ruleset bypass entry names." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type BypassActorType = typeof BypassActorType.Type;
+export type BypassActorType = typeof BypassActorType.Type
 
 /**
  * When a bypass actor may bypass: always, or only through a pull request.
@@ -80,13 +81,13 @@ export type BypassActorType = typeof BypassActorType.Type;
  */
 export const BypassMode = LiteralKit(["always", "pull_request"]).pipe(
   $I.annoteSchema("BypassMode", { description: "When a ruleset bypass actor may bypass its rules." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type BypassMode = typeof BypassMode.Type;
+export type BypassMode = typeof BypassMode.Type
 
 /**
  * **Example** (Accept an enforcement)
@@ -102,13 +103,13 @@ export type BypassMode = typeof BypassMode.Type;
  */
 export const RulesetEnforcement = LiteralKit(["disabled", "active", "evaluate"]).pipe(
   $I.annoteSchema("RulesetEnforcement", { description: "Whether a ruleset is enforced, evaluated only, or off." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RulesetEnforcement = typeof RulesetEnforcement.Type;
+export type RulesetEnforcement = typeof RulesetEnforcement.Type
 
 /**
  * The class of a live repository object, used to list what the stack leaves
@@ -133,22 +134,22 @@ export const ObjectClass = LiteralKit([
   "secret",
   "label",
   "webhook",
-  "actions-permission",
-]).pipe($I.annoteSchema("ObjectClass", { description: "The class of a live GitHub repository object." }));
+  "actions-permission"
+]).pipe($I.annoteSchema("ObjectClass", { description: "The class of a live GitHub repository object." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ObjectClass = typeof ObjectClass.Type;
+export type ObjectClass = typeof ObjectClass.Type
 
 const HexColor = S.String.check(S.isPattern(/^[0-9a-fA-F]{6}$/u)).pipe(
   $I.annoteSchema("HexColor", { description: "A six-digit hexadecimal label color without the leading #." })
-);
+)
 
 const Name = S.String.check(S.isNonEmpty()).pipe(
   $I.annoteSchema("Name", { description: "A non-empty GitHub object name." })
-);
+)
 
 /**
  * The repository settings the stack converges. Only fields
@@ -181,7 +182,7 @@ export class RepositorySettings extends S.Opaque<RepositorySettings, { readonly 
     allowRebaseMerge: S.Boolean,
     allowAutoMerge: S.Boolean,
     deleteBranchOnMerge: S.Boolean,
-    topics: S.Array(Name),
+    topics: S.Array(Name)
   }).pipe($I.annoteSchema("RepositorySettings", { description: "Repository settings the stack converges." }))
 ) {}
 
@@ -203,7 +204,7 @@ export class RepositorySettings extends S.Opaque<RepositorySettings, { readonly 
 export class RequiredCheck extends S.Opaque<RequiredCheck, { readonly brand: unique symbol }>()(
   S.Struct({
     context: Name,
-    integrationId: S.Int,
+    integrationId: S.Int
   }).pipe($I.annoteSchema("RequiredCheck", { description: "A required status check and the App that must report it." }))
 ) {}
 
@@ -224,7 +225,7 @@ export class BypassActor extends S.Opaque<BypassActor, { readonly brand: unique 
   S.Struct({
     actorType: BypassActorType,
     actorId: S.Int,
-    bypassMode: BypassMode,
+    bypassMode: BypassMode
   }).pipe($I.annoteSchema("BypassActor", { description: "One actor a ruleset lets bypass its rules." }))
 ) {}
 
@@ -248,7 +249,7 @@ export class PullRequestRule extends S.Opaque<PullRequestRule, { readonly brand:
     requireLastPushApproval: S.Boolean,
     requiredReviewThreadResolution: S.Boolean,
     requireExtraApprovalForUnattributedChanges: S.Boolean,
-    allowedMergeMethods: S.Array(MergeMethod),
+    allowedMergeMethods: S.Array(MergeMethod)
   }).pipe($I.annoteSchema("PullRequestRule", { description: "The pull request rule of a ruleset." }))
 ) {}
 
@@ -279,10 +280,10 @@ export class MainRuleset extends S.Opaque<MainRuleset, { readonly brand: unique 
     nonFastForward: S.Boolean,
     pullRequest: PullRequestRule,
     checks: S.Array(RequiredCheck),
-    strictRequiredStatusChecksPolicy: S.Boolean,
+    strictRequiredStatusChecksPolicy: S.Boolean
   }).pipe(
     $I.annoteSchema("MainRuleset", {
-      description: "The default-branch ruleset; the beep-reviewer check is carried from the live ruleset.",
+      description: "The default-branch ruleset; the beep-reviewer check is carried from the live ruleset."
     })
   )
 ) {}
@@ -305,7 +306,7 @@ export class MainRuleset extends S.Opaque<MainRuleset, { readonly brand: unique 
 export class VariableSpec extends S.Opaque<VariableSpec, { readonly brand: unique symbol }>()(
   S.Struct({
     name: Name,
-    value: S.String,
+    value: S.String
   }).pipe($I.annoteSchema("VariableSpec", { description: "A GitHub Actions variable and its non-secret value." }))
 ) {}
 
@@ -339,10 +340,10 @@ export class EnvironmentSpec extends S.Opaque<EnvironmentSpec, { readonly brand:
     waitTimerMinutes: S.Int.check(S.isBetween({ minimum: 0, maximum: 43_200 })).pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone)
-    ),
+    )
   }).pipe(
     $I.annoteSchema("EnvironmentSpec", {
-      description: "A deployment environment with its branch policy, variables and wait timer.",
+      description: "A deployment environment with its branch policy, variables and wait timer."
     })
   )
 ) {}
@@ -362,9 +363,9 @@ export class EnvironmentSpec extends S.Opaque<EnvironmentSpec, { readonly brand:
  */
 export const OpReference = S.String.check(S.isPattern(/^op:\/\/[^/]+\/[^/]+\/[^/]+$/u)).pipe(
   $I.annoteSchema("OpReference", {
-    description: "A 1Password secret reference, op://<vault>/<item>/<field>; the reference, never the value.",
+    description: "A 1Password secret reference, op://<vault>/<item>/<field>; the reference, never the value."
   })
-);
+)
 
 /**
  * A pattern-checked string that only `op run` resolves; the repository never holds the value it names.
@@ -372,7 +373,7 @@ export const OpReference = S.String.check(S.isPattern(/^op:\/\/[^/]+\/[^/]+\/[^/
  * @category models
  * @since 0.0.0
  */
-export type OpReference = typeof OpReference.Type;
+export type OpReference = typeof OpReference.Type
 
 /**
  * **Example** (Declare the fleet-watch App key)
@@ -395,10 +396,10 @@ export class SecretSpec extends S.Opaque<SecretSpec, { readonly brand: unique sy
   S.Struct({
     environment: Name,
     name: Name,
-    reference: OpReference,
+    reference: OpReference
   }).pipe(
     $I.annoteSchema("SecretSpec", {
-      description: "An environment secret and the 1Password reference its value is read from at deploy time.",
+      description: "An environment secret and the 1Password reference its value is read from at deploy time."
     })
   )
 ) {}
@@ -419,10 +420,10 @@ export class SecretsConfig extends S.Opaque<SecretsConfig, { readonly brand: uni
   S.Struct({
     owner: Name,
     repository: Name,
-    secrets: S.Array(SecretSpec),
+    secrets: S.Array(SecretSpec)
   }).pipe(
     $I.annoteSchema("SecretsConfig", {
-      description: "What the workstation-only InfraGithubSecrets stack owns: environment secrets read from 1Password.",
+      description: "What the workstation-only InfraGithubSecrets stack owns: environment secrets read from 1Password."
     })
   )
 ) {}
@@ -449,7 +450,7 @@ export class LabelSpec extends S.Opaque<LabelSpec, { readonly brand: unique symb
   S.Struct({
     name: Name,
     color: HexColor,
-    description: S.OptionFromNullOr(S.String),
+    description: S.OptionFromNullOr(S.String)
   }).pipe($I.annoteSchema("LabelSpec", { description: "An issue and pull request label." }))
 ) {}
 
@@ -472,7 +473,7 @@ export class UnmanagedObject extends S.Opaque<UnmanagedObject, { readonly brand:
   S.Struct({
     objectClass: ObjectClass,
     name: Name,
-    reason: Name,
+    reason: Name
   }).pipe($I.annoteSchema("UnmanagedObject", { description: "A live object the stack leaves alone, with the reason." }))
 ) {}
 
@@ -501,7 +502,7 @@ export class StackConfig extends S.Opaque<StackConfig, { readonly brand: unique 
     environments: S.Array(EnvironmentSpec),
     variables: S.Array(VariableSpec),
     labels: S.Array(LabelSpec),
-    unmanaged: S.Array(UnmanagedObject),
+    unmanaged: S.Array(UnmanagedObject)
   }).pipe($I.annoteSchema("StackConfig", { description: "What the InfraGithub stack owns and what it leaves alone." }))
 ) {}
 
@@ -519,7 +520,7 @@ export class StackConfig extends S.Opaque<StackConfig, { readonly brand: unique 
  * @category constants
  * @since 0.0.0
  */
-export const reviewerContext = "beep-reviewer";
+export const reviewerContext = "beep-reviewer"
 
 /**
  * The required checks the stack writes: the configured checks, then the live
@@ -548,8 +549,8 @@ export const reviewerContext = "beep-reviewer";
  * @since 0.0.0
  */
 export const requiredChecks: {
-  (liveReviewer: O.Option<RequiredCheck>): (ruleset: Pick<MainRuleset, "checks">) => ReadonlyArray<RequiredCheck>;
-  (ruleset: Pick<MainRuleset, "checks">, liveReviewer: O.Option<RequiredCheck>): ReadonlyArray<RequiredCheck>;
+  (liveReviewer: O.Option<RequiredCheck>): (ruleset: Pick<MainRuleset, "checks">) => ReadonlyArray<RequiredCheck>
+  (ruleset: Pick<MainRuleset, "checks">, liveReviewer: O.Option<RequiredCheck>): ReadonlyArray<RequiredCheck>
 } = dual(
   2,
   (ruleset: Pick<MainRuleset, "checks">, liveReviewer: O.Option<RequiredCheck>): ReadonlyArray<RequiredCheck> =>
@@ -557,7 +558,7 @@ export const requiredChecks: {
       A.filter(ruleset.checks, (check) => check.context !== reviewerContext),
       O.toArray(liveReviewer)
     )
-);
+)
 
 /**
  * The logical ids that may take the create path on `prod`: each one's
@@ -598,8 +599,8 @@ export class CreateAllowList extends S.Opaque<CreateAllowList, { readonly brand:
  * @since 0.0.0
  */
 export const isCreateAllowed: {
-  (logicalId: string): (allow: CreateAllowList) => boolean;
-  (allow: CreateAllowList, logicalId: string): boolean;
+  (logicalId: string): (allow: CreateAllowList) => boolean
+  (allow: CreateAllowList, logicalId: string): boolean
 } = dual(2, (allow: CreateAllowList, logicalId: string) =>
   HashSet.has(HashSet.fromIterable(allow.logicalIds), logicalId)
-);
+)

@@ -14,20 +14,22 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Headers from "effect/http/Headers";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Headers from "effect/http/Headers"
+import * as HttpClient from "effect/http/HttpClient"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
+
+import { $RepoCliId } from "@beep/identity/packages"
+
 import {
   FLEET_CHECK_JOB_NAME,
   FLEET_FIRST_READ_JOB_NAME,
@@ -43,21 +45,16 @@ import {
   FleetRunnersPage,
   FleetRunsPage,
   FleetRunsQuery,
-  FleetWorkflowRun,
-} from "./FleetMissedEvent.schemas.ts";
-import {
-  FleetGithubReads,
-  FleetReadError,
-  FleetWatchToken,
-  withFleetRequestCount,
-} from "./FleetMissedEvent.service.ts";
+  FleetWorkflowRun
+} from "./FleetMissedEvent.schemas.ts"
+import { FleetGithubReads, FleetReadError, FleetWatchToken, withFleetRequestCount } from "./FleetMissedEvent.service.ts"
 
-const $I = $RepoCliId.create("commands/Ci/FleetMissedEvent.live");
+const $I = $RepoCliId.create("commands/Ci/FleetMissedEvent.live")
 
-const PER_PAGE = 100;
-const WORKFLOW_RUNS_PER_PAGE = 30;
+const PER_PAGE = 100
+const WORKFLOW_RUNS_PER_PAGE = 30
 
-const IsoTime = S.DateTimeUtcFromString;
+const IsoTime = S.DateTimeUtcFromString
 
 const RunnersWire = S.Struct({
   total_count: S.Finite,
@@ -67,15 +64,15 @@ const RunnersWire = S.Struct({
       name: S.String,
       status: S.String,
       busy: S.Boolean,
-      labels: S.Array(S.Struct({ name: S.String })),
+      labels: S.Array(S.Struct({ name: S.String }))
     })
-  ),
-}).pipe($I.annoteSchema("FleetRunnersWire", { description: "The org self-hosted runners listing." }));
+  )
+}).pipe($I.annoteSchema("FleetRunnersWire", { description: "The org self-hosted runners listing." }))
 
 const RunsWire = S.Struct({
   total_count: S.Finite,
-  workflow_runs: S.Array(S.Struct({ id: S.Finite, created_at: IsoTime })),
-}).pipe($I.annoteSchema("FleetRunsWire", { description: "A workflow runs listing." }));
+  workflow_runs: S.Array(S.Struct({ id: S.Finite, created_at: IsoTime }))
+}).pipe($I.annoteSchema("FleetRunsWire", { description: "A workflow runs listing." }))
 
 const JobsWire = S.Struct({
   total_count: S.Finite,
@@ -88,10 +85,10 @@ const JobsWire = S.Struct({
       labels: S.Array(S.String),
       created_at: IsoTime,
       started_at: S.NullOr(IsoTime),
-      runner_name: S.String.pipe(S.NullOr, S.optionalKey),
+      runner_name: S.String.pipe(S.NullOr, S.optionalKey)
     })
-  ),
-}).pipe($I.annoteSchema("FleetJobsWire", { description: "A workflow run's jobs listing." }));
+  )
+}).pipe($I.annoteSchema("FleetJobsWire", { description: "A workflow run's jobs listing." }))
 
 const CheckJobsWire = S.Struct({
   jobs: S.Array(
@@ -104,46 +101,44 @@ const CheckJobsWire = S.Struct({
         S.Array,
         S.NullOr,
         S.optionalKey
-      ),
+      )
     })
-  ),
-}).pipe(
-  $I.annoteSchema("FleetCheckJobsWire", { description: "A check workflow run's jobs, as the guard reads them." })
-);
+  )
+}).pipe($I.annoteSchema("FleetCheckJobsWire", { description: "A check workflow run's jobs, as the guard reads them." }))
 
-const NOT_RAN_CONCLUSIONS = HashSet.make("skipped", "cancelled");
-const RAN_STATUSES = HashSet.make("in_progress", "completed");
+const NOT_RAN_CONCLUSIONS = HashSet.make("skipped", "cancelled")
+const RAN_STATUSES = HashSet.make("in_progress", "completed")
 
 const DeliveriesWire = S.Array(
   S.Struct({
     id: FleetDeliveryId,
     delivered_at: IsoTime,
     status_code: S.Finite,
-    action: S.String.pipe(S.NullOr, S.optionalKey),
+    action: S.String.pipe(S.NullOr, S.optionalKey)
   })
-).pipe($I.annoteSchema("FleetDeliveriesWire", { description: "One page of a hook's deliveries, ids quoted." }));
+).pipe($I.annoteSchema("FleetDeliveriesWire", { description: "One page of a hook's deliveries, ids quoted." }))
 
-const WorkflowJobRef = S.Struct({ id: S.String }).pipe(S.NullOr, S.optionalKey);
-const PayloadRef = S.Struct({ workflow_job: WorkflowJobRef }).pipe(S.NullOr, S.optionalKey);
-const RequestRef = S.Struct({ payload: PayloadRef }).pipe(S.NullOr, S.optionalKey);
+const WorkflowJobRef = S.Struct({ id: S.String }).pipe(S.NullOr, S.optionalKey)
+const PayloadRef = S.Struct({ workflow_job: WorkflowJobRef }).pipe(S.NullOr, S.optionalKey)
+const RequestRef = S.Struct({ payload: PayloadRef }).pipe(S.NullOr, S.optionalKey)
 
 const DeliveryDetailWire = S.Struct({
   id: FleetDeliveryId,
-  request: RequestRef,
-}).pipe($I.annoteSchema("FleetDeliveryDetailWire", { description: "One delivery's detail, ids quoted." }));
+  request: RequestRef
+}).pipe($I.annoteSchema("FleetDeliveryDetailWire", { description: "One delivery's detail, ids quoted." }))
 
-const millis = DateTime.toEpochMillis;
-const nullable = <A>(value: A | null | undefined): O.Option<A> => O.fromNullishOr(value);
+const millis = DateTime.toEpochMillis
+const nullable = <A>(value: A | null | undefined): O.Option<A> => O.fromNullishOr(value)
 
-type CheckRunJobs = (typeof CheckJobsWire.Type)["jobs"];
+type CheckRunJobs = (typeof CheckJobsWire.Type)["jobs"]
 
-const jobStart = (job: CheckRunJobs[number]): O.Option<number> => O.map(nullable(job.started_at), millis);
+const jobStart = (job: CheckRunJobs[number]): O.Option<number> => O.map(nullable(job.started_at), millis)
 
 const firstReadStart = (jobs: CheckRunJobs): O.Option<number> =>
   O.flatMap(
     A.findFirst(jobs, (job) => job.name === FLEET_FIRST_READ_JOB_NAME),
     jobStart
-  );
+  )
 
 const recordedReuse = (job: CheckRunJobs[number]): boolean =>
   O.exists(
@@ -151,7 +146,7 @@ const recordedReuse = (job: CheckRunJobs[number]): boolean =>
     A.some(
       (step) => step.name === FLEET_FIRST_READ_REUSED_STEP_NAME && O.contains(nullable(step.conclusion), "success")
     )
-  );
+  )
 
 const checkJobState = (jobs: CheckRunJobs): FleetCheckJob =>
   pipe(
@@ -167,12 +162,12 @@ const checkJobState = (jobs: CheckRunJobs): FleetCheckJob =>
         FleetCheckJob.cases.Ran.make({
           startedAt,
           firstReadStartedAt: firstReadStart(jobs),
-          reusedFirstRead: recordedReuse(job),
+          reusedFirstRead: recordedReuse(job)
         })
       )
     ),
     O.getOrElse(() => FleetCheckJob.cases.NotRan.make({}))
-  );
+  )
 
 /**
  * Quote every `"id"` integer of a JSON text, so a parse keeps ids above
@@ -191,7 +186,7 @@ const checkJobState = (jobs: CheckRunJobs): FleetCheckJob =>
  * @category utilities
  * @since 0.0.0
  */
-export const quoteJsonIds: (text: string) => string = Str.replace(/"id"\s*:\s*(\d+)/gu, '"id":"$1"');
+export const quoteJsonIds: (text: string) => string = Str.replace(/"id"\s*:\s*(\d+)/gu, '"id":"$1"')
 
 /**
  * The `cursor` of the `rel="next"` link in a `Link` header.
@@ -216,45 +211,45 @@ export const nextLinkCursor = (link: string): O.Option<string> =>
     A.findFirst(Str.includes('rel="next"')),
     O.flatMap(Str.match(/[?&]cursor=([^&>]+)/u)),
     O.flatMap((match) => A.get(match, 1))
-  );
+  )
 
 const runsQueryString = (query: FleetRunsQuery): string =>
   FleetRunsQuery.match(query, {
     ByStatus: ({ status }) => `status=${status}`,
-    CreatedSince: ({ since }) => `created=${encodeURIComponent(`>=${DateTime.formatIso(DateTime.makeUnsafe(since))}`)}`,
-  });
+    CreatedSince: ({ since }) => `created=${encodeURIComponent(`>=${DateTime.formatIso(DateTime.makeUnsafe(since))}`)}`
+  })
 
 const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
-  const client = yield* HttpClient.HttpClient;
-  const { token } = yield* FleetWatchToken;
-  const owner = pipe(Str.split(repository, "/"), A.headNonEmpty);
+  const client = yield* HttpClient.HttpClient
+  const { token } = yield* FleetWatchToken
+  const owner = pipe(Str.split(repository, "/"), A.headNonEmpty)
 
   const get = Effect.fnUntraced(function* (endpoint: string) {
-    const bearer = yield* token;
+    const bearer = yield* token
     const request = HttpClientRequest.get(`https://api.github.com/${endpoint}`).pipe(
       HttpClientRequest.setHeaders({
         accept: "application/vnd.github+json",
         "x-github-api-version": "2022-11-28",
-        "user-agent": "beep-fleet-missed-event-check",
+        "user-agent": "beep-fleet-missed-event-check"
       }),
       HttpClientRequest.bearerToken(Redacted.value(bearer))
-    );
+    )
     const { response, text } = yield* client.execute(request).pipe(
       Effect.flatMap((response) => Effect.map(response.text, (text) => ({ response, text }))),
       Effect.mapError((error) => FleetReadError.make({ endpoint, message: error.message }))
-    );
+    )
     return response.status >= 200 && response.status < 300
       ? { text, headers: response.headers }
-      : yield* FleetReadError.make({ endpoint, message: `HTTP ${response.status}`, status: response.status });
-  });
+      : yield* FleetReadError.make({ endpoint, message: `HTTP ${response.status}`, status: response.status })
+  })
 
   const decode = <A>(endpoint: string, schema: S.Codec<A, unknown>, text: string) =>
     S.decodeEffect(S.fromJsonString(schema))(text).pipe(
       Effect.mapError((error) => FleetReadError.make({ endpoint, message: `undecodable response: ${error.message}` }))
-    );
+    )
 
   const read = <A>(endpoint: string, schema: S.Codec<A, unknown>) =>
-    Effect.flatMap(get(endpoint), ({ text }) => decode(endpoint, schema, text));
+    Effect.flatMap(get(endpoint), ({ text }) => decode(endpoint, schema, text))
 
   return yield* withFleetRequestCount({
     runnersPage: Effect.fn("FleetGithubReads.runnersPage")((page: number) =>
@@ -268,9 +263,9 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
                 name: runner.name,
                 online: runner.status === "online",
                 busy: runner.busy,
-                labels: A.map(runner.labels, (label) => label.name),
+                labels: A.map(runner.labels, (label) => label.name)
               })
-            ),
+            )
           })
         )
       )
@@ -302,9 +297,9 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
                 labels: job.labels,
                 createdAt: millis(job.created_at),
                 startedAt: O.map(nullable(job.started_at), millis),
-                runnerName: O.filter(nullable(job.runner_name), Str.isNonEmpty),
+                runnerName: O.filter(nullable(job.runner_name), Str.isNonEmpty)
               })
-            ),
+            )
           })
         )
       )
@@ -315,10 +310,10 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
     ) {
       const endpoint = `repos/${repository}/hooks/${hookId}/deliveries?per_page=${PER_PAGE}${O.match(cursor, {
         onNone: () => "",
-        onSome: (value) => `&cursor=${value}`,
-      })}`;
-      const { text, headers } = yield* get(endpoint);
-      const wire = yield* decode(endpoint, DeliveriesWire, quoteJsonIds(text));
+        onSome: (value) => `&cursor=${value}`
+      })}`
+      const { text, headers } = yield* get(endpoint)
+      const wire = yield* decode(endpoint, DeliveriesWire, quoteJsonIds(text))
       return FleetHookDeliveriesPage.make({
         nextCursor: O.flatMap(Headers.get(headers, "link"), nextLinkCursor),
         deliveries: A.map(wire, (delivery) =>
@@ -326,14 +321,14 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
             id: delivery.id,
             deliveredAt: millis(delivery.delivered_at),
             statusCode: delivery.status_code,
-            action: nullable(delivery.action),
+            action: nullable(delivery.action)
           })
-        ),
-      });
+        )
+      })
     }),
     deliveryDetail: Effect.fn("FleetGithubReads.deliveryDetail")(
       (hookId: FleetDeliveryId, deliveryId: FleetDeliveryId) => {
-        const endpoint = `repos/${repository}/hooks/${hookId}/deliveries/${deliveryId}`;
+        const endpoint = `repos/${repository}/hooks/${hookId}/deliveries/${deliveryId}`
         return get(endpoint).pipe(
           Effect.flatMap(({ text }) => decode(endpoint, DeliveryDetailWire, quoteJsonIds(text))),
           Effect.map((wire) =>
@@ -344,10 +339,10 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
                 O.flatMap((request) => nullable(request.payload)),
                 O.flatMap((payload) => nullable(payload.workflow_job)),
                 O.map((job) => job.id)
-              ),
+              )
             })
           )
-        );
+        )
       }
     ),
     workflowRuns: Effect.fn("FleetGithubReads.workflowRuns")((workflowFile: string) =>
@@ -367,9 +362,9 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
       read(`repos/${repository}/actions/runs/${runId}/jobs?filter=latest&per_page=${PER_PAGE}`, CheckJobsWire).pipe(
         Effect.map(({ jobs }) => checkJobState(jobs))
       )
-    ),
-  });
-});
+    )
+  })
+})
 
 /**
  * The live GitHub reads for one `owner/name` repository; org runners are
@@ -392,4 +387,4 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
 export const layerFleetGithubReadsLive = (
   repository: string
 ): Layer.Layer<FleetGithubReads, never, HttpClient.HttpClient | FleetWatchToken> =>
-  Layer.effect(FleetGithubReads, makeLiveReads(repository));
+  Layer.effect(FleetGithubReads, makeLiveReads(repository))

@@ -7,22 +7,25 @@
  * @since 0.0.0
  */
 
-import * as EventBridge from "@alchemy.run/aws/EventBridge";
-import * as Lambda from "@alchemy.run/aws/Lambda";
-import { Ec2Fleet } from "@beep/alchemy-github-runners/Ec2Fleet.service";
-import { RunnerFilter, RunnerTag } from "@beep/alchemy-github-runners/RunnerInstance.models";
-import { runtimeConfigEnvName } from "@beep/alchemy-github-runners/RunnerRuntime.models";
-import * as A from "effect/Array";
-import * as Clock from "effect/Clock";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts";
-import type { RunnerInstance } from "@beep/alchemy-github-runners/RunnerInstance.models";
+import * as A from "effect/Array"
+import * as Clock from "effect/Clock"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $InfraCiRunnersId.create("Reaper");
+import * as EventBridge from "@alchemy.run/aws/EventBridge"
+import * as Lambda from "@alchemy.run/aws/Lambda"
+
+import { Ec2Fleet } from "@beep/alchemy-github-runners/Ec2Fleet.service"
+import type { RunnerInstance } from "@beep/alchemy-github-runners/RunnerInstance.models"
+import { RunnerFilter, RunnerTag } from "@beep/alchemy-github-runners/RunnerInstance.models"
+import { runtimeConfigEnvName } from "@beep/alchemy-github-runners/RunnerRuntime.models"
+
+import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts"
+
+const $I = $InfraCiRunnersId.create("Reaper")
 
 /**
  * Runtime configuration of the reaper Lambda, one JSON environment variable.
@@ -48,12 +51,12 @@ const $I = $InfraCiRunnersId.create("Reaper");
 export class ReaperRuntimeConfig extends S.Opaque<ReaperRuntimeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     environments: S.NonEmptyArray(S.String),
-    ttlMinutes: S.Int.check(S.isGreaterThan(0)),
+    ttlMinutes: S.Int.check(S.isGreaterThan(0))
   }).pipe($I.annoteSchema("ReaperRuntimeConfig", { description: "Pool environments and TTL of the fleet reaper." }))
 ) {}
 
-const encodeReaperJson = S.encodeEffect(S.fromJsonString(ReaperRuntimeConfig));
-const encodeReaperConfig = (config: ReaperRuntimeConfig) => encodeReaperJson(config).pipe(Effect.orDie);
+const encodeReaperJson = S.encodeEffect(S.fromJsonString(ReaperRuntimeConfig))
+const encodeReaperConfig = (config: ReaperRuntimeConfig) => encodeReaperJson(config).pipe(Effect.orDie)
 
 /**
  * What one reaper pass did.
@@ -72,7 +75,7 @@ const encodeReaperConfig = (config: ReaperRuntimeConfig) => encodeReaperJson(con
 export class ReaperReport extends S.Opaque<ReaperReport, { readonly brand: unique symbol }>()(
   S.Struct({
     inspected: S.Int,
-    reaped: S.Array(S.String),
+    reaped: S.Array(S.String)
   }).pipe($I.annoteSchema("ReaperReport", { description: "Instances inspected and terminated by one pass." }))
 ) {}
 
@@ -91,7 +94,7 @@ export class ReaperReport extends S.Opaque<ReaperReport, { readonly brand: uniqu
  * @category constants
  * @since 0.0.0
  */
-export const reapableStates: ReadonlyArray<string> = ["pending", "running", "stopping", "stopped"];
+export const reapableStates: ReadonlyArray<string> = ["pending", "running", "stopping", "stopped"]
 
 /**
  * Whether an instance launched before the cutoff. An instance without a
@@ -121,11 +124,11 @@ export const reapableStates: ReadonlyArray<string> = ["pending", "running", "sto
  * @since 0.0.0
  */
 export const isExpired: {
-  (cutoffMillis: number): (instance: RunnerInstance) => boolean;
-  (instance: RunnerInstance, cutoffMillis: number): boolean;
+  (cutoffMillis: number): (instance: RunnerInstance) => boolean
+  (instance: RunnerInstance, cutoffMillis: number): boolean
 } = dual(2, (instance: RunnerInstance, cutoffMillis: number): boolean =>
   O.exists(instance.launchTime, (launched) => launched < cutoffMillis)
-);
+)
 
 /**
  * One reaper pass: list every runner of each environment, terminate those
@@ -153,30 +156,30 @@ export const isExpired: {
  * @since 0.0.0
  */
 export const reapExpiredRunners = Effect.fn("CiRunners.reapExpiredRunners")(function* (config: ReaperRuntimeConfig) {
-  const ec2 = yield* Ec2Fleet;
-  const now = yield* Clock.currentTimeMillis;
-  const cutoff = now - Duration.toMillis(Duration.minutes(config.ttlMinutes));
+  const ec2 = yield* Ec2Fleet
+  const now = yield* Clock.currentTimeMillis
+  const cutoff = now - Duration.toMillis(Duration.minutes(config.ttlMinutes))
   const listed = yield* Effect.forEach(
     config.environments,
     (environment) =>
       // One listing at a time: these share the account's EC2 API rate with scale-up.
       ec2.listRunners(RunnerFilter.make({ environment: O.some(environment), states: reapableStates })),
     { concurrency: 1 }
-  );
-  const instances = A.flatten(listed);
+  )
+  const instances = A.flatten(listed)
   const expired = pipe(
     instances,
     A.filter(isExpired(cutoff)),
     A.map((instance) => instance.instanceId)
-  );
+  )
   const reaped = yield* Effect.filter(expired, (instanceId) =>
     ec2.terminate(instanceId).pipe(
       Effect.as(true),
       Effect.catch((error) => Effect.logWarning("reaper could not terminate", instanceId, error).pipe(Effect.as(false)))
     )
-  );
-  return ReaperReport.make({ inspected: instances.length, reaped });
-});
+  )
+  return ReaperReport.make({ inspected: instances.length, reaped })
+})
 
 /**
  * Declare the reaper: the function, a five-minute schedule and the
@@ -209,12 +212,12 @@ export const reapExpiredRunners = Effect.fn("CiRunners.reapExpiredRunners")(func
  * @since 0.0.0
  */
 export const declareReaper = Effect.fn("CiRunners.declareReaper")(function* (input: {
-  readonly functionName: string;
-  readonly permissionsBoundary: string;
-  readonly scheduleName: O.Option<string>;
-  readonly config: ReaperRuntimeConfig;
+  readonly functionName: string
+  readonly permissionsBoundary: string
+  readonly scheduleName: O.Option<string>
+  readonly config: ReaperRuntimeConfig
 }) {
-  const runtimeConfig = yield* encodeReaperConfig(input.config);
+  const runtimeConfig = yield* encodeReaperConfig(input.config)
   const reaper = yield* Lambda.Function("Reaper", {
     functionName: input.functionName,
     permissionsBoundary: input.permissionsBoundary,
@@ -224,19 +227,19 @@ export const declareReaper = Effect.fn("CiRunners.declareReaper")(function* (inp
     timeout: Duration.seconds(60),
     memorySize: 256,
     logging: { retention: "14 days" },
-    env: { [runtimeConfigEnvName]: runtimeConfig },
-  });
+    env: { [runtimeConfigEnvName]: runtimeConfig }
+  })
   const schedule = yield* EventBridge.Rule("ReaperSchedule", {
     ...O.match(input.scheduleName, { onNone: () => ({}), onSome: (name) => ({ name }) }),
     scheduleExpression: "rate(5 minutes)",
-    targets: [{ Id: "Reaper", Arn: reaper.functionArn }],
-  });
+    targets: [{ Id: "Reaper", Arn: reaper.functionArn }]
+  })
   yield* Lambda.Permission("ReaperInvoke", {
     action: "lambda:InvokeFunction",
     functionName: reaper.functionName,
     principal: "events.amazonaws.com",
-    sourceArn: schedule.ruleArn,
-  });
+    sourceArn: schedule.ruleArn
+  })
   yield* reaper.bind("Reaper", {
     policyStatements: [
       { Effect: "Allow", Action: ["ec2:DescribeInstances"], Resource: ["*"] },
@@ -245,10 +248,10 @@ export const declareReaper = Effect.fn("CiRunners.declareReaper")(function* (inp
         Action: ["ec2:TerminateInstances"],
         Resource: ["*"],
         Condition: {
-          StringEquals: { [`ec2:ResourceTag/${RunnerTag.environment}`]: A.copy(input.config.environments) },
-        },
-      },
-    ],
-  });
-  return reaper;
-});
+          StringEquals: { [`ec2:ResourceTag/${RunnerTag.environment}`]: A.copy(input.config.environments) }
+        }
+      }
+    ]
+  })
+  return reaper
+})

@@ -14,29 +14,31 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual, flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as SemVer from "effect/SemVer";
-import * as Str from "effect/String";
-import { Node, Project } from "ts-morph";
-import { jsDocSummary } from "../SchemaIdioms/SchemaIdioms.extract.ts";
-import { EffectIdiomsError } from "./EffectIdioms.errors.ts";
-import { readEffectLeaves } from "./EffectIdioms.extract.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as SemVer from "effect/SemVer"
+import * as Str from "effect/String"
+
 import type {
   FunctionDeclaration,
   ParameterDeclaration,
   SourceFile,
   Statement,
   TypeNode,
-  VariableStatement,
-} from "ts-morph";
+  VariableStatement
+} from "ts-morph"
+import { Node, Project } from "ts-morph"
+
+import { jsDocSummary } from "../SchemaIdioms/SchemaIdioms.extract.ts"
+import { EffectIdiomsError } from "./EffectIdioms.errors.ts"
+import { readEffectLeaves } from "./EffectIdioms.extract.ts"
 
 /**
  * The generated list of recent Effect changes, relative to the repository root.
@@ -52,26 +54,26 @@ import type {
  * @category configuration
  * @since 0.0.0
  */
-export const EFFECT_CHANGES_FILE = ".claude/skills/effect-first-development/references/recent-changes.md";
+export const EFFECT_CHANGES_FILE = ".claude/skills/effect-first-development/references/recent-changes.md"
 
-type Signature = ReadonlyArray<ParameterDeclaration>;
+type Signature = ReadonlyArray<ParameterDeclaration>
 
 type DeclaredFunction = {
-  readonly name: string;
-  readonly statement: FunctionDeclaration | VariableStatement;
-  readonly signatures: ReadonlyArray<Signature>;
-};
+  readonly name: string
+  readonly statement: FunctionDeclaration | VariableStatement
+  readonly signatures: ReadonlyArray<Signature>
+}
 
 type ModuleTypes = {
-  readonly exported: HashSet.HashSet<string>;
-  readonly functions: ReadonlyArray<DeclaredFunction>;
-};
+  readonly exported: HashSet.HashSet<string>
+  readonly functions: ReadonlyArray<DeclaredFunction>
+}
 
-const INSTALLED_VERSION = /with the installed effect `([^`]+)`/;
+const INSTALLED_VERSION = /with the installed effect `([^`]+)`/
 
-const MODULE_HEADING = /^## (\S+)$/;
+const MODULE_HEADING = /^## (\S+)$/
 
-const LISTED_NAME = /^- `([\w$]+)\(/;
+const LISTED_NAME = /^- `([\w$]+)\(/
 
 const REPO_ALIASES: Readonly<Record<string, string>> = {
   A: "Array",
@@ -82,54 +84,54 @@ const REPO_ALIASES: Readonly<Record<string, string>> = {
   P: "Predicate",
   R: "Record",
   S: "Schema",
-  Str: "String",
-};
+  Str: "String"
+}
 
 const moduleKey: (specifier: string) => string = flow(
   Str.replace("unstable/", ""),
   Str.replaceAll("-", ""),
   Str.toLowerCase
-);
+)
 
 const signaturesOfType = (type: TypeNode | undefined): ReadonlyArray<Signature> => {
   if (Node.isFunctionTypeNode(type)) {
-    return [type.getParameters()];
+    return [type.getParameters()]
   }
-  return Node.isTypeLiteral(type) ? A.map(type.getCallSignatures(), (signature) => signature.getParameters()) : [];
-};
+  return Node.isTypeLiteral(type) ? A.map(type.getCallSignatures(), (signature) => signature.getParameters()) : []
+}
 
 const declaredFunctions = (statement: Statement): ReadonlyArray<DeclaredFunction> => {
   if (Node.isVariableStatement(statement)) {
     return A.map(statement.getDeclarations(), (declaration) => ({
       name: declaration.getName(),
       statement,
-      signatures: signaturesOfType(declaration.getTypeNode()),
-    }));
+      signatures: signaturesOfType(declaration.getTypeNode())
+    }))
   }
   return Node.isFunctionDeclaration(statement)
     ? A.map(A.fromNullishOr(statement.getName()), (name) => ({
         name,
         statement,
-        signatures: [statement.getParameters()],
+        signatures: [statement.getParameters()]
       }))
-    : [];
-};
+    : []
+}
 
 const readModuleTypes = (file: SourceFile): ModuleTypes => {
-  const declared = A.flatMap(file.getStatements(), declaredFunctions);
-  const direct = A.filter(declared, ({ statement }) => statement.isExported());
+  const declared = A.flatMap(file.getStatements(), declaredFunctions)
+  const direct = A.filter(declared, ({ statement }) => statement.isExported())
   const listed = A.flatMap(file.getExportDeclarations(), (declaration) =>
     A.map(declaration.getNamedExports(), (specifier) => ({
       name: specifier.getAliasNode()?.getText() ?? specifier.getName(),
-      local: declaration.hasModuleSpecifier() ? O.none<string>() : O.some(specifier.getName()),
+      local: declaration.hasModuleSpecifier() ? O.none<string>() : O.some(specifier.getName())
     }))
-  );
+  )
   const aliased = A.flatMap(listed, ({ name, local }) =>
     A.map(
       A.filter(declared, (candidate) => O.contains(local, candidate.name)),
       (candidate) => ({ ...candidate, name })
     )
-  );
+  )
   const functions = A.map(
     R.values(
       A.groupBy(
@@ -138,7 +140,7 @@ const readModuleTypes = (file: SourceFile): ModuleTypes => {
       )
     ),
     (overloads) => ({ ...A.headNonEmpty(overloads), signatures: A.flatMap(overloads, (one) => one.signatures) })
-  );
+  )
   return {
     exported: HashSet.fromIterable(
       A.appendAll(
@@ -146,116 +148,113 @@ const readModuleTypes = (file: SourceFile): ModuleTypes => {
         A.map(listed, (one) => one.name)
       )
     ),
-    functions: A.filter(functions, (one) => A.isReadonlyArrayNonEmpty(one.signatures)),
-  };
-};
+    functions: A.filter(functions, (one) => A.isReadonlyArrayNonEmpty(one.signatures))
+  }
+}
 
 const membersOfType = (type: TypeNode | undefined): ReadonlyArray<readonly [name: string, optional: boolean]> => {
   if (Node.isTypeLiteral(type)) {
-    return A.map(type.getProperties(), (property) => [property.getName(), property.hasQuestionToken()]);
+    return A.map(type.getProperties(), (property) => [property.getName(), property.hasQuestionToken()])
   }
   return Node.isUnionTypeNode(type) || Node.isIntersectionTypeNode(type)
     ? A.flatMap(type.getTypeNodes(), membersOfType)
-    : [];
-};
+    : []
+}
 
 const parameterName = (parameter: ParameterDeclaration): string =>
-  Node.isIdentifier(parameter.getNameNode()) ? parameter.getName() : "options";
+  Node.isIdentifier(parameter.getNameNode()) ? parameter.getName() : "options"
 
 const argumentsOf = (one: DeclaredFunction): ReadonlyArray<readonly [name: string, optional: boolean]> =>
   A.flatMap(A.flatten(one.signatures), (parameter) => {
-    const name = parameterName(parameter);
+    const name = parameterName(parameter)
     return [
       [name, parameter.isOptional() && !parameter.isRestParameter()] as const,
-      ...A.map(
-        membersOfType(parameter.getTypeNode()),
-        ([member, optional]) => [`${name}.${member}`, optional] as const
-      ),
-    ];
-  });
+      ...A.map(membersOfType(parameter.getTypeNode()), ([member, optional]) => [`${name}.${member}`, optional] as const)
+    ]
+  })
 
 const newOptionalArguments = (earlier: DeclaredFunction, installed: DeclaredFunction): ReadonlyArray<string> => {
-  const known = HashSet.fromIterable(A.map(argumentsOf(earlier), ([name]) => name));
+  const known = HashSet.fromIterable(A.map(argumentsOf(earlier), ([name]) => name))
   const added = A.dedupe(
     A.map(
       A.filter(argumentsOf(installed), ([name, optional]) => optional && !HashSet.has(known, name)),
       ([name]) => name
     )
-  );
-  return A.filter(added, (name) => !A.some(added, Str.startsWith(`${name}.`)));
-};
+  )
+  return A.filter(added, (name) => !A.some(added, Str.startsWith(`${name}.`)))
+}
 
 const parameterText = (parameter: ParameterDeclaration): string => {
-  const name = parameterName(parameter);
+  const name = parameterName(parameter)
   if (parameter.isRestParameter()) {
-    return `...${name}`;
+    return `...${name}`
   }
-  return parameter.isOptional() ? `${name}?` : name;
-};
+  return parameter.isOptional() ? `${name}?` : name
+}
 
 const signatureText = (one: DeclaredFunction): string => {
   const longest = A.reduce(one.signatures, A.empty<ParameterDeclaration>(), (best, next) =>
     A.length(next) > A.length(best) ? A.fromIterable(next) : best
-  );
-  return `\`${one.name}(${A.join(A.map(longest, parameterText), ", ")})\``;
-};
+  )
+  return `\`${one.name}(${A.join(A.map(longest, parameterText), ", ")})\``
+}
 
 const isDeprecated = (one: DeclaredFunction): boolean =>
-  A.some(one.statement.getJsDocs(), (doc) => A.some(doc.getTags(), (tag) => tag.getTagName() === "deprecated"));
+  A.some(one.statement.getJsDocs(), (doc) => A.some(doc.getTags(), (tag) => tag.getTagName() === "deprecated"))
 
 const changeLine = (one: DeclaredFunction, added: ReadonlyArray<string>): string => {
-  const summary = A.last(one.statement.getJsDocs()).pipe(O.flatMap((doc) => jsDocSummary(doc.getDescription())));
+  const summary = A.last(one.statement.getJsDocs()).pipe(O.flatMap((doc) => jsDocSummary(doc.getDescription())))
   const options = A.isReadonlyArrayNonEmpty(added)
     ? [
         `new optional ${A.join(
           A.map(added, (name) => `\`${name}\``),
           ", "
-        )}`,
+        )}`
       ]
-    : [];
-  return `- ${A.join([signatureText(one), ...options, ...O.toArray(summary)], ": ")}`;
-};
+    : []
+  return `- ${A.join([signatureText(one), ...options, ...O.toArray(summary)], ": ")}`
+}
 
 const changesOfModule = (earlier: ModuleTypes, installed: ModuleTypes): ReadonlyArray<string> => {
-  const recased = HashSet.map(HashSet.difference(earlier.exported, installed.exported), Str.toLowerCase);
+  const recased = HashSet.map(HashSet.difference(earlier.exported, installed.exported), Str.toLowerCase)
   return A.getSomes(
     A.map(
       A.filter(installed.functions, (one) => !isDeprecated(one) && !HashSet.has(recased, Str.toLowerCase(one.name))),
       (one) => {
         if (!HashSet.has(earlier.exported, one.name)) {
-          return O.some(changeLine(one, []));
+          return O.some(changeLine(one, []))
         }
         return pipe(
           A.findFirst(earlier.functions, (candidate) => candidate.name === one.name),
           O.map((before) => newOptionalArguments(before, one)),
           O.filter(A.isReadonlyArrayNonEmpty),
           O.map((added) => changeLine(one, added))
-        );
+        )
       }
     )
-  );
-};
+  )
+}
 
 const typeReader = Effect.fnUntraced(function* (effectRoot: string) {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   const project = new Project({
     skipAddingFilesFromTsConfig: true,
     skipFileDependencyResolution: true,
-    compilerOptions: { noResolve: true, noLib: true, types: [] },
-  });
+    compilerOptions: { noResolve: true, noLib: true, types: [] }
+  })
   return (specifier: string) => {
-    const file = path.join(effectRoot, "dist", `${Str.replace("effect/", "")(specifier)}.d.ts`);
+    const file = path.join(effectRoot, "dist", `${Str.replace("effect/", "")(specifier)}.d.ts`)
     return Effect.try({
       try: () => readModuleTypes(project.addSourceFileAtPath(file)),
-      catch: (cause) => EffectIdiomsError.fromCause(cause, `could not read the types of ${specifier}`),
-    });
-  };
-});
+      catch: (cause) => EffectIdiomsError.fromCause(cause, `could not read the types of ${specifier}`)
+    })
+  }
+})
 
 const installedEffectRoot = Effect.fnUntraced(function* (repoRoot: string) {
-  const path = yield* Path.Path;
-  return path.join(repoRoot, "node_modules", "effect");
-});
+  const path = yield* Path.Path
+  return path.join(repoRoot, "node_modules", "effect")
+})
 
 /**
  * Compare an unpacked earlier `effect` package with the installed one and
@@ -277,14 +276,14 @@ const installedEffectRoot = Effect.fnUntraced(function* (repoRoot: string) {
  * @since 0.0.0
  */
 export const renderEffectChanges = Effect.fn("EffectChanges.render")(function* (repoRoot: string, earlierRoot: string) {
-  const installedRoot = yield* installedEffectRoot(repoRoot);
-  const earlier = yield* readEffectLeaves(earlierRoot);
-  const installed = yield* readEffectLeaves(installedRoot);
-  const readEarlier = yield* typeReader(earlierRoot);
-  const readInstalled = yield* typeReader(installedRoot);
+  const installedRoot = yield* installedEffectRoot(repoRoot)
+  const earlier = yield* readEffectLeaves(earlierRoot)
+  const installed = yield* readEffectLeaves(installedRoot)
+  const readEarlier = yield* typeReader(earlierRoot)
+  const readInstalled = yield* typeReader(installedRoot)
   const earlierByKey = HashMap.fromIterable(
     A.map(earlier.modules, ({ specifier }) => [moduleKey(specifier), specifier] as const)
-  );
+  )
   const shared = A.getSomes(
     A.map(
       A.sort(
@@ -293,18 +292,18 @@ export const renderEffectChanges = Effect.fn("EffectChanges.render")(function* (
       ),
       (specifier) => O.map(HashMap.get(earlierByKey, moduleKey(specifier)), (before) => [specifier, before] as const)
     )
-  );
+  )
   const sections = yield* Effect.forEach(
     shared,
     Effect.fnUntraced(function* ([specifier, before]) {
-      const earlierTypes = yield* readEarlier(before);
-      const installedTypes = yield* readInstalled(specifier);
-      const lines = changesOfModule(earlierTypes, installedTypes);
-      return A.isReadonlyArrayNonEmpty(lines) ? [`## ${specifier}`, "", ...lines, ""] : [];
+      const earlierTypes = yield* readEarlier(before)
+      const installedTypes = yield* readInstalled(specifier)
+      const lines = changesOfModule(earlierTypes, installedTypes)
+      return A.isReadonlyArrayNonEmpty(lines) ? [`## ${specifier}`, "", ...lines, ""] : []
     }),
     { concurrency: 1 }
-  );
-  const from = SemVer.format(earlier.version);
+  )
+  const from = SemVer.format(earlier.version)
   return A.join(
     [
       "# Recent changes in Effect",
@@ -313,13 +312,13 @@ export const renderEffectChanges = Effect.fn("EffectChanges.render")(function* (
       "",
       `Generated by \`bun run beep effect-idioms changes --write --from <unpacked effect ${from}>\`. Do not edit by hand.`,
       "",
-      ...A.flatten(sections),
+      ...A.flatten(sections)
     ],
     "\n"
-  );
-});
+  )
+})
 
-type ListedModule = { readonly specifier: string; readonly lines: ReadonlyArray<string> };
+type ListedModule = { readonly specifier: string; readonly lines: ReadonlyArray<string> }
 
 const listedModules = (list: string): ReadonlyArray<ListedModule> =>
   A.reduce(Str.split(list, "\n"), A.empty<ListedModule>(), (modules, line) =>
@@ -328,9 +327,9 @@ const listedModules = (list: string): ReadonlyArray<ListedModule> =>
       onNone: () =>
         A.isReadonlyArrayNonEmpty(modules) && Str.startsWith("- ")(line)
           ? A.modifyLastNonEmpty(modules, (module) => ({ ...module, lines: A.append(module.lines, line) }))
-          : modules,
+          : modules
     })
-  );
+  )
 
 /**
  * Every way a list of recent changes disagrees with the installed `effect`:
@@ -353,31 +352,31 @@ const listedModules = (list: string): ReadonlyArray<ListedModule> =>
  * @since 0.0.0
  */
 export const effectChangesProblems = Effect.fn("EffectChanges.problems")(function* (repoRoot: string, list: string) {
-  const installedRoot = yield* installedEffectRoot(repoRoot);
-  const { version, modules } = yield* readEffectLeaves(installedRoot);
-  const readInstalled = yield* typeReader(installedRoot);
-  const named = O.getOrElse(O.flatMap(Str.match(INSTALLED_VERSION)(list), A.get(1)), () => "no release");
-  const release = SemVer.format(version);
+  const installedRoot = yield* installedEffectRoot(repoRoot)
+  const { version, modules } = yield* readEffectLeaves(installedRoot)
+  const readInstalled = yield* typeReader(installedRoot)
+  const named = O.getOrElse(O.flatMap(Str.match(INSTALLED_VERSION)(list), A.get(1)), () => "no release")
+  const release = SemVer.format(version)
   const missing = yield* Effect.forEach(
     listedModules(list),
     Effect.fnUntraced(function* ({ specifier, lines }) {
       if (!A.some(modules, (module) => module.specifier === specifier)) {
-        return [`${specifier} is not installed`];
+        return [`${specifier} is not installed`]
       }
-      const { exported } = yield* readInstalled(specifier);
-      const names = A.getSomes(A.map(lines, (line) => O.flatMap(Str.match(LISTED_NAME)(line), A.get(1))));
+      const { exported } = yield* readInstalled(specifier)
+      const names = A.getSomes(A.map(lines, (line) => O.flatMap(Str.match(LISTED_NAME)(line), A.get(1))))
       return A.map(
         A.filter(names, (name) => !HashSet.has(exported, name)),
         (name) => `${specifier} does not export ${name}`
-      );
+      )
     }),
     { concurrency: 1 }
-  );
+  )
   return A.appendAll(
     named === release ? [] : [`the list names ${named}, but effect ${release} is installed`],
     A.flatten(missing)
-  );
-});
+  )
+})
 
 /**
  * The part of the list that covers the Effect modules a change uses.
@@ -398,15 +397,15 @@ export const effectChangesProblems = Effect.fn("EffectChanges.problems")(functio
  * @since 0.0.0
  */
 export const recentChangesFor: {
-  (code: string): (list: string) => string;
-  (list: string, code: string): string;
+  (code: string): (list: string) => string
+  (list: string, code: string): string
 } = dual(2, (list: string, code: string): string => {
   const specifiers = HashSet.fromIterable(
     A.map(A.fromIterable(Str.matchAll(/["'](effect\/[\w/-]+)["']/g)(code)), ([, name]) => name)
-  );
+  )
   const namespaces = HashSet.fromIterable(
     A.map(A.fromIterable(Str.matchAll(/\b([A-Z]\w*)\./g)(code)), ([, name = ""]) => REPO_ALIASES[name] ?? name)
-  );
+  )
   return A.join(
     A.map(
       A.filter(
@@ -418,5 +417,5 @@ export const recentChangesFor: {
       ({ specifier, lines }) => A.join([`## ${specifier}`, "", ...lines], "\n")
     ),
     "\n\n"
-  );
-});
+  )
+})

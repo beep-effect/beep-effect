@@ -5,11 +5,12 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Docgen/Doctest.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Docgen/Doctest.schemas")
 
 /**
  * Identifies a TypeScript fence and the JSDoc Example that owns it.
@@ -38,10 +39,10 @@ export class FenceLocation extends S.Opaque<FenceLocation, { readonly brand: uni
     startLine: S.Natural,
     endLine: S.Natural,
     enclosingSymbol: S.optionalKey(S.NonEmptyString),
-    exampleTitle: S.optionalKey(S.NonEmptyString),
+    exampleTitle: S.optionalKey(S.NonEmptyString)
   }).pipe(
     $I.annoteSchema("FenceLocation", {
-      description: "Source location and JSDoc ownership of one TypeScript fence.",
+      description: "Source location and JSDoc ownership of one TypeScript fence."
     })
   )
 ) {}
@@ -75,11 +76,11 @@ export class ScannedDoctestFence extends S.Opaque<ScannedDoctestFence, { readonl
     code: S.String,
     codeStartLine: S.Natural,
     infoString: S.String,
-    location: FenceLocation,
+    location: FenceLocation
   }).pipe(
     $I.annoteSchema("ScannedDoctestFence", {
       description:
-        "One JSDoc TypeScript fence as the doctest scan reads it: trimmed code, first code line, info string and location.",
+        "One JSDoc TypeScript fence as the doctest scan reads it: trimmed code, first code line, info string and location."
     })
   )
 ) {}
@@ -102,9 +103,9 @@ export class ScannedDoctestFence extends S.Opaque<ScannedDoctestFence, { readonl
  */
 export const FenceLanguage = LiteralKit(["ts", "typescript", "tsx"]).pipe(
   $I.annoteSchema("FenceLanguage", {
-    description: "Fence info-string languages the doctest analyzer recognises.",
+    description: "Fence info-string languages the doctest analyzer recognises."
   })
-);
+)
 
 /**
  * TypeScript fence language accepted by {@link FenceLanguage}.
@@ -113,7 +114,7 @@ export const FenceLanguage = LiteralKit(["ts", "typescript", "tsx"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type FenceLanguage = typeof FenceLanguage.Type;
+export type FenceLanguage = typeof FenceLanguage.Type
 
 /**
  * Records normalized metadata parsed from a TypeScript fence opener.
@@ -134,10 +135,10 @@ export class FenceInfo extends S.Opaque<FenceInfo, { readonly brand: unique symb
   S.Struct({
     lang: FenceLanguage,
     markerPresent: S.Boolean,
-    name: S.optionalKey(S.String),
+    name: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("FenceInfo", {
-      description: "Normalized language, runnable marker, and optional doctest name.",
+      description: "Normalized language, runnable marker, and optional doctest name."
     })
   )
 ) {}
@@ -168,12 +169,12 @@ export const ImpurityReason = LiteralKit([
   "database",
   "external-package-import",
   "relative-import",
-  "jsx-react",
+  "jsx-react"
 ]).pipe(
   $I.annoteSchema("ImpurityReason", {
-    description: "Stable reasons a fence is rejected by the purity classifier.",
+    description: "Stable reasons a fence is rejected by the purity classifier."
   })
-);
+)
 
 /**
  * Stable rejection reason decoded by {@link ImpurityReason}.
@@ -182,7 +183,7 @@ export const ImpurityReason = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type ImpurityReason = typeof ImpurityReason.Type;
+export type ImpurityReason = typeof ImpurityReason.Type
 
 /**
  * Marks a fence whose code is safe for the runtime doctest lane.
@@ -223,7 +224,7 @@ export class PureFence extends S.Opaque<PureFence, { readonly brand: unique symb
 export class ImpureFence extends S.Opaque<ImpureFence, { readonly brand: unique symbol }>()(
   S.TaggedStruct("impure", {
     reason: ImpurityReason,
-    evidence: S.NonEmptyString,
+    evidence: S.NonEmptyString
   }).pipe($I.annoteSchema("ImpureFence", { description: "Fence rejected with a stable reason and evidence." }))
 ) {}
 
@@ -245,7 +246,7 @@ export class ImpureFence extends S.Opaque<ImpureFence, { readonly brand: unique 
 export class TypeOnlyFence extends S.Opaque<TypeOnlyFence, { readonly brand: unique symbol }>()(
   S.TaggedStruct("typeOnly", {}).pipe(
     $I.annoteSchema("TypeOnlyFence", {
-      description: "Markable fence that becomes vacuous after TypeScript syntax is stripped.",
+      description: "Markable fence that becomes vacuous after TypeScript syntax is stripped."
     })
   )
 ) {}
@@ -268,16 +269,16 @@ export class TypeOnlyFence extends S.Opaque<TypeOnlyFence, { readonly brand: uni
  */
 export const PurityVerdict = S.Union([PureFence, ImpureFence, TypeOnlyFence]).pipe(
   $I.annoteSchema("PurityVerdict", {
-    description: "Pure, impure, or markable-but-vacuous classification.",
+    description: "Pure, impure, or markable-but-vacuous classification."
   })
-);
+)
 
 /**
  * @see {@link PurityVerdict} for the runtime schema and union members.
  * @category type-level
  * @since 0.0.0
  */
-export type PurityVerdict = typeof PurityVerdict.Type;
+export type PurityVerdict = typeof PurityVerdict.Type
 
 /**
  * Describes one safe conversion from a console observation to an inline assertion.
@@ -298,10 +299,10 @@ export class ConsoleRewrite extends S.Opaque<ConsoleRewrite, { readonly brand: u
   S.Struct({
     line: S.Natural,
     expression: S.NonEmptyString,
-    expectedExpression: S.NonEmptyString,
+    expectedExpression: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("ConsoleRewrite", {
-      description: "One console observation replaced by an inline doctest assertion.",
+      description: "One console observation replaced by an inline doctest assertion."
     })
   )
 ) {}
@@ -336,10 +337,10 @@ export class MarkPlan extends S.Opaque<MarkPlan, { readonly brand: unique symbol
     expectedInfoString: S.String,
     addMarker: S.Boolean,
     addName: S.optionalKey(S.NonEmptyString),
-    consoleRewrites: S.Array(ConsoleRewrite),
+    consoleRewrites: S.Array(ConsoleRewrite)
   }).pipe(
     $I.annoteSchema("MarkPlan", {
-      description: "Idempotent marker, name, and assertion edits for one fence.",
+      description: "Idempotent marker, name, and assertion edits for one fence."
     })
   )
 ) {}
@@ -368,12 +369,12 @@ export const DoctestFindingKind = LiteralKit([
   "missing-example-title",
   "unnameable-example-title",
   "marker-metadata-drift",
-  "console-rewrite",
+  "console-rewrite"
 ]).pipe(
   $I.annoteSchema("DoctestFindingKind", {
-    description: "Kinds of findings the doctest analyzer and verifier report.",
+    description: "Kinds of findings the doctest analyzer and verifier report."
   })
-);
+)
 
 /**
  * Finding identifier decoded by {@link DoctestFindingKind}.
@@ -382,7 +383,7 @@ export const DoctestFindingKind = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type DoctestFindingKind = typeof DoctestFindingKind.Type;
+export type DoctestFindingKind = typeof DoctestFindingKind.Type
 
 /**
  * Carries one doctest result with its source location, classification, and optional edit plan.
@@ -412,7 +413,7 @@ export class DoctestFinding extends S.Opaque<DoctestFinding, { readonly brand: u
     info: FenceInfo,
     verdict: PurityVerdict,
     message: S.NonEmptyString,
-    plan: S.optionalKey(MarkPlan),
+    plan: S.optionalKey(MarkPlan)
   }).pipe($I.annoteSchema("DoctestFinding", { description: "One actionable or informational fence result." }))
 ) {}
 
@@ -453,7 +454,7 @@ export class DoctestCounts extends S.Opaque<DoctestCounts, { readonly brand: uni
     unmarked: S.Natural,
     plannedMarkers: S.Natural,
     plannedConsoleRewrites: S.Natural,
-    findings: S.Natural,
+    findings: S.Natural
   }).pipe($I.annoteSchema("DoctestCounts", { description: "Aggregate counts for a doctest analysis." }))
 ) {}
 
@@ -477,10 +478,10 @@ export class DoctestCliConfig extends S.Opaque<DoctestCliConfig, { readonly bran
     write: S.Boolean,
     filter: S.optionalKey(S.NonEmptyString),
     include: S.Array(S.NonEmptyString),
-    json: S.Boolean,
+    json: S.Boolean
   }).pipe(
     $I.annoteSchema("DoctestCliConfig", {
-      description: "Decoded --write, --filter, --include, and --json command configuration.",
+      description: "Decoded --write, --filter, --include, and --json command configuration."
     })
   )
 ) {}
@@ -523,10 +524,10 @@ export class DoctestReport extends S.Opaque<DoctestReport, { readonly brand: uni
     config: DoctestCliConfig,
     counts: DoctestCounts,
     findings: S.Array(DoctestFinding),
-    changedFiles: S.Array(S.NonEmptyString),
+    changedFiles: S.Array(S.NonEmptyString)
   }).pipe(
     $I.annoteSchema("DoctestReport", {
-      description: "Machine-readable mark or verify result.",
+      description: "Machine-readable mark or verify result."
     })
   )
 ) {}
@@ -554,10 +555,10 @@ export class ExampleTypeFault extends S.Opaque<ExampleTypeFault, { readonly bran
     file: S.NonEmptyString,
     line: S.Natural,
     code: S.NonEmptyString,
-    message: S.String,
+    message: S.String
   }).pipe(
     $I.annoteSchema("ExampleTypeFault", {
-      description: "Compiler fault in a documentation example, at its line in the documented source file.",
+      description: "Compiler fault in a documentation example, at its line in the documented source file."
     })
   )
 ) {}
@@ -585,10 +586,10 @@ export class ExampleTypesReport extends S.Opaque<ExampleTypesReport, { readonly 
     schemaVersion: S.tag("example-types-report/v1"),
     packages: S.Natural,
     examples: S.Natural,
-    faults: S.Array(ExampleTypeFault),
+    faults: S.Array(ExampleTypeFault)
   }).pipe(
     $I.annoteSchema("ExampleTypesReport", {
-      description: "Result of type-checking the documentation examples: packages and examples read, and each fault.",
+      description: "Result of type-checking the documentation examples: packages and examples read, and each fault."
     })
   )
 ) {}

@@ -1,17 +1,18 @@
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
 /**
  * Tagged errors for the VersionSync command suite.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields";
-import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
-import { Err } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import { $RepoCliId } from "@beep/identity/packages"
+import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
+import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
+import { Err } from "@beep/utils"
 
-const $I = $RepoCliId.create("commands/VersionSync/VersionSync.errors");
+const $I = $RepoCliId.create("commands/VersionSync/VersionSync.errors")
 
 /**
  * Operational error during version sync (file read/write, parse failures).
@@ -35,11 +36,11 @@ export class VersionSyncError extends S.TaggedError<VersionSyncError, { readonly
   {
     message: S.String,
     file: S.String,
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<VersionSyncError>("VersionSyncError", {
     title: "Version Sync Error",
-    description: "Failed to read, resolve, or update a version pin",
+    description: "Failed to read, resolve, or update a version pin"
   })
 ) {
   /**
@@ -48,22 +49,22 @@ export class VersionSyncError extends S.TaggedError<VersionSyncError, { readonly
    * @category constructors
    */
   static readonly new: {
-    (cause: unknown, message: string, file: string): VersionSyncError;
-    (message: string, file: string): (cause: unknown) => VersionSyncError;
+    (cause: unknown, message: string, file: string): VersionSyncError
+    (message: string, file: string): (cause: unknown) => VersionSyncError
   } = dual(3, (cause: unknown, message: string, file: string) =>
     VersionSyncError.make({
       cause,
       message,
-      file,
+      file
     })
-  );
+  )
 
   static readonly mapError = Err.mapCauseError<VersionSyncError, [message: string, file: string]>(
     (cause, message, file) =>
       VersionSyncError.make({
         cause,
         file,
-        message: messageWithCause(message, cause),
+        message: messageWithCause(message, cause)
       })
-  );
+  )
 }

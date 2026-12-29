@@ -6,8 +6,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import * as O from "effect/Option";
+import * as A from "effect/Array"
+import * as O from "effect/Option"
+
+import type { ObjectClass } from "./Config.ts"
 import {
   BypassActor,
   CreateAllowList,
@@ -21,9 +23,8 @@ import {
   SecretsConfig,
   StackConfig,
   UnmanagedObject,
-  VariableSpec,
-} from "./Config.ts";
-import type { ObjectClass } from "./Config.ts";
+  VariableSpec
+} from "./Config.ts"
 
 /**
  * The stage that deploys from CI. Every other stage is a plan-only preview of
@@ -40,34 +41,34 @@ import type { ObjectClass } from "./Config.ts";
  * @category constants
  * @since 0.0.0
  */
-export const productionStage = "prod";
+export const productionStage = "prod"
 
-const githubActionsAppId = 15368;
+const githubActionsAppId = 15368
 
-const bypassListRepositoryAdminRoleId = 5;
+const bypassListRepositoryAdminRoleId = 5
 
 // decision: oidc-state-role-variable
-const sharedAlchemyStateRoleArn = "arn:aws:iam::832907639880:role/beep-alchemy-state-rw";
+const sharedAlchemyStateRoleArn = "arn:aws:iam::832907639880:role/beep-alchemy-state-rw"
 
-const check = (context: string) => RequiredCheck.make({ context, integrationId: githubActionsAppId });
+const check = (context: string) => RequiredCheck.make({ context, integrationId: githubActionsAppId })
 
 const label = (name: string, color: string, description: O.Option<string>) =>
-  LabelSpec.make({ name, color, description });
+  LabelSpec.make({ name, color, description })
 
-const stateRoleVariable = VariableSpec.make({ name: "ALCHEMY_STATE_ROLE_ARN", value: sharedAlchemyStateRoleArn });
+const stateRoleVariable = VariableSpec.make({ name: "ALCHEMY_STATE_ROLE_ARN", value: sharedAlchemyStateRoleArn })
 
-const minutesBetweenFleetRunnerReads = 5;
+const minutesBetweenFleetRunnerReads = 5
 
 const mainOnly = (name: string, variables: ReadonlyArray<VariableSpec>) =>
-  EnvironmentSpec.make({ name, branches: ["main"], variables });
+  EnvironmentSpec.make({ name, branches: ["main"], variables })
 
 const unmanaged = (objectClass: ObjectClass, reason: string) => (name: string) =>
-  UnmanagedObject.make({ objectClass, name, reason });
+  UnmanagedObject.make({ objectClass, name, reason })
 
 const vercelEnvironment = unmanaged(
   "environment",
   "Created by the Vercel GitHub App for deployment statuses; Vercel owns it, and the OIP stack (P4) decides its fate."
-);
+)
 
 /**
  * The stack configuration. Every value equals the live object it adopts, so a
@@ -120,8 +121,8 @@ export const productionConfig: StackConfig = StackConfig.make({
       "shadcn-ui",
       "turborepo",
       "typescript",
-      "vertical-slice-architecture",
-    ],
+      "vertical-slice-architecture"
+    ]
   }),
   mainRuleset: MainRuleset.make({
     name: "main",
@@ -129,7 +130,7 @@ export const productionConfig: StackConfig = StackConfig.make({
     include: ["~DEFAULT_BRANCH"],
     exclude: [],
     bypassActors: [
-      BypassActor.make({ actorType: "RepositoryRole", actorId: bypassListRepositoryAdminRoleId, bypassMode: "always" }),
+      BypassActor.make({ actorType: "RepositoryRole", actorId: bypassListRepositoryAdminRoleId, bypassMode: "always" })
     ],
     deletion: true,
     nonFastForward: true,
@@ -140,10 +141,10 @@ export const productionConfig: StackConfig = StackConfig.make({
       requireLastPushApproval: false,
       requiredReviewThreadResolution: true,
       requireExtraApprovalForUnattributedChanges: true,
-      allowedMergeMethods: ["merge", "squash", "rebase"],
+      allowedMergeMethods: ["merge", "squash", "rebase"]
     }),
     checks: [check("Gate"), check("Secret Scanning"), check("Security")],
-    strictRequiredStatusChecksPolicy: false,
+    strictRequiredStatusChecksPolicy: false
   }),
   environments: [
     mainOnly("beep-effect-web-prod", [stateRoleVariable]),
@@ -154,12 +155,12 @@ export const productionConfig: StackConfig = StackConfig.make({
       name: "fleet-watch-gap",
       branches: ["main"],
       variables: [],
-      waitTimerMinutes: O.some(minutesBetweenFleetRunnerReads),
-    }),
+      waitTimerMinutes: O.some(minutesBetweenFleetRunnerReads)
+    })
   ],
   variables: [
     VariableSpec.make({ name: "KNOWLEDGE_MINT_APP_CLIENT_ID", value: "Iv23liz4xPSwPCH0qfJR" }),
-    VariableSpec.make({ name: "KNOWLEDGE_MINT_APP_SLUG", value: "beep-knowledge-mint" }),
+    VariableSpec.make({ name: "KNOWLEDGE_MINT_APP_SLUG", value: "beep-knowledge-mint" })
   ],
   labels: [
     label("aardvark", "ededed", O.none()),
@@ -199,7 +200,7 @@ export const productionConfig: StackConfig = StackConfig.make({
       "B60205",
       O.some("Declared unblocker for a red-main episode; orchestrator applies, one PR per episode")
     ),
-    label("wontfix", "ffffff", O.some("This will not be worked on")),
+    label("wontfix", "ffffff", O.some("This will not be worked on"))
   ],
   unmanaged: [
     unmanaged(
@@ -216,7 +217,7 @@ export const productionConfig: StackConfig = StackConfig.make({
         "web_commit_signoff_required",
         "security_and_analysis",
         "description",
-        "visibility",
+        "visibility"
       ],
       unmanaged(
         "repository-setting",
@@ -250,7 +251,7 @@ export const productionConfig: StackConfig = StackConfig.make({
         "vercel-oip-web-preview",
         "vercel-oip-web-production",
         "vercel-todox-preview",
-        "vercel-todox-production",
+        "vercel-todox-production"
       ],
       vercelEnvironment
     ),
@@ -289,7 +290,7 @@ export const productionConfig: StackConfig = StackConfig.make({
         "turbo-cache-write/TURBO_R2_WRITE_ACCESS_KEY_ID",
         "turbo-cache-write/TURBO_R2_WRITE_SECRET_ACCESS_KEY",
         "TURBO_CACHE_READ_TOKEN",
-        "turbo-cache-write/TURBO_CACHE_WRITE_TOKEN",
+        "turbo-cache-write/TURBO_CACHE_WRITE_TOKEN"
       ],
       unmanaged("secret", "Produced by the turbo cache stack; not duplicated here.")
     ),
@@ -309,9 +310,9 @@ export const productionConfig: StackConfig = StackConfig.make({
     ...A.map(
       ["enabled", "allowed_actions", "sha_pinning_required", "default_workflow_permissions"],
       unmanaged("actions-permission", "No @alchemy.run/github resource (verified gap in the P0 matrix).")
-    ),
-  ],
-});
+    )
+  ]
+})
 
 /**
  * The logical ids that may take the create path on `prod`, written out:
@@ -371,9 +372,9 @@ export const productionCreateAllowList: CreateAllowList = CreateAllowList.make({
     "Label-size-S",
     "Label-size-XL",
     "Label-unblocks-main",
-    "Label-wontfix",
-  ],
-});
+    "Label-wontfix"
+  ]
+})
 
 /**
  * The secrets the workstation-only `InfraGithubSecrets` stack owns, each
@@ -398,7 +399,7 @@ export const productionSecretsConfig: SecretsConfig = SecretsConfig.make({
     SecretSpec.make({
       environment: "fleet-watch",
       name: "FLEET_WATCH_APP_PRIVATE_KEY",
-      reference: "op://BEEP_SECRETS/beep-fleet-watch GitHub App/private_key",
-    }),
-  ],
-});
+      reference: "op://BEEP_SECRETS/beep-fleet-watch GitHub App/private_key"
+    })
+  ]
+})

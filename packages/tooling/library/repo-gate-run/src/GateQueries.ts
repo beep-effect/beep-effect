@@ -1,3 +1,12 @@
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * The query services behind the planned `gate` command family: show a run's
  * record, and show one item of it in full. Services only; the command tree
@@ -6,34 +15,26 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { formatDuration } from "@beep/gate-report/Format";
-import { GateRecord } from "@beep/gate-report/GateRecord";
-import { Item } from "@beep/gate-report/Item";
-import { Position } from "@beep/gate-report/Scalars";
-import { ItemOutcome } from "@beep/gate-report/Vocabulary";
-import { $RepoGateRunId } from "@beep/identity/packages";
+import { formatDuration } from "@beep/gate-report/Format"
+import { GateRecord } from "@beep/gate-report/GateRecord"
+import { Item } from "@beep/gate-report/Item"
+import { Position } from "@beep/gate-report/Scalars"
+import { ItemOutcome } from "@beep/gate-report/Vocabulary"
+import { $RepoGateRunId } from "@beep/identity/packages"
 import {
   GateName,
   RecordLocation,
   RecordTarget,
   RepoRelativeDir,
   RunId,
-  recordLocation,
-} from "@beep/repo-gate-record/GatePaths";
-import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { GateRecordReadError } from "@beep/repo-gate-record/GateRecordFile";
-import type { GateRecordStoreShape } from "@beep/repo-gate-record/GateRecordStore";
+  recordLocation
+} from "@beep/repo-gate-record/GatePaths"
+import type { GateRecordReadError } from "@beep/repo-gate-record/GateRecordFile"
+import type { GateRecordStoreShape } from "@beep/repo-gate-record/GateRecordStore"
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $RepoGateRunId.create("GateQueries");
+const $I = $RepoGateRunId.create("GateQueries")
 
 /**
  * **Example** (Address the newest root run)
@@ -49,18 +50,18 @@ const $I = $RepoGateRunId.create("GateQueries");
  */
 export const RunScope = S.TaggedUnion({
   PackageRun: { packageDir: RepoRelativeDir },
-  RootRun: { runId: S.OptionFromOptionalKey(RunId).pipe(S.withConstructorDefault(Effect.succeedNone)) },
+  RootRun: { runId: S.OptionFromOptionalKey(RunId).pipe(S.withConstructorDefault(Effect.succeedNone)) }
 }).pipe(
   $I.annoteSchema("RunScope", {
-    description: "A package's latest run, or a root run by id (the newest when none is given).",
+    description: "A package's latest run, or a root run by id (the newest when none is given)."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RunScope = typeof RunScope.Type;
+export type RunScope = typeof RunScope.Type
 
 /**
  * **Example** (Ask for a package's test run)
@@ -78,10 +79,10 @@ export type RunScope = typeof RunScope.Type;
 export class RunQuery extends S.Opaque<RunQuery, { readonly brand: unique symbol }>()(
   S.Struct({
     gate: GateName,
-    scope: RunScope,
+    scope: RunScope
   }).pipe(
     $I.annoteSchema("RunQuery", {
-      description: "A run to show: its gate and scope.",
+      description: "A run to show: its gate and scope."
     })
   )
 ) {}
@@ -103,18 +104,18 @@ export class RunQuery extends S.Opaque<RunQuery, { readonly brand: unique symbol
  */
 export const ItemSelector = S.TaggedUnion({
   ByPosition: { position: Position },
-  ByText: { text: S.NonEmptyString },
+  ByText: { text: S.NonEmptyString }
 }).pipe(
   $I.annoteSchema("ItemSelector", {
-    description: "An item by its one-based position among listed items, or by text in its title or unit.",
+    description: "An item by its one-based position among listed items, or by text in its title or unit."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ItemSelector = typeof ItemSelector.Type;
+export type ItemSelector = typeof ItemSelector.Type
 
 /**
  * **Example** (Ask for the first item of a run)
@@ -135,10 +136,10 @@ export type ItemSelector = typeof ItemSelector.Type;
 export class ItemQuery extends S.Opaque<ItemQuery, { readonly brand: unique symbol }>()(
   S.Struct({
     run: RunQuery,
-    selector: ItemSelector,
+    selector: ItemSelector
   }).pipe(
     $I.annoteSchema("ItemQuery", {
-      description: "An item to show: its run and its selector.",
+      description: "An item to show: its run and its selector."
     })
   )
 ) {}
@@ -171,10 +172,10 @@ export class ItemQuery extends S.Opaque<ItemQuery, { readonly brand: unique symb
 export class RunView extends S.Opaque<RunView, { readonly brand: unique symbol }>()(
   S.Struct({
     location: RecordLocation,
-    record: GateRecord,
+    record: GateRecord
   }).pipe(
     $I.annoteSchema("RunView", {
-      description: "A shown run: its record and log location and its record.",
+      description: "A shown run: its record and log location and its record."
     })
   )
 ) {}
@@ -209,10 +210,10 @@ export class ItemView extends S.Opaque<ItemView, { readonly brand: unique symbol
     location: RecordLocation,
     runId: S.String,
     item: Item,
-    lines: S.Array(S.String),
+    lines: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("ItemView", {
-      description: "A shown item: its run's location and id, the item and its full text.",
+      description: "A shown item: its run's location and id, the item and its full text."
     })
   )
 ) {}
@@ -231,15 +232,15 @@ export class ItemView extends S.Opaque<ItemView, { readonly brand: unique symbol
  */
 export const QueryMiss = LiteralKit(["no-runs", "no-item"]).pipe(
   $I.annoteSchema("QueryMiss", {
-    description: "Why a gate query found nothing: no root runs, or no matching item.",
+    description: "Why a gate query found nothing: no root runs, or no matching item."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type QueryMiss = typeof QueryMiss.Type;
+export type QueryMiss = typeof QueryMiss.Type
 
 /**
  * **Example** (Build the error)
@@ -259,20 +260,20 @@ export class GateQueryError extends S.TaggedError<GateQueryError, { readonly bra
   "GateQueryError",
   { miss: QueryMiss, message: S.String },
   $I.annoteError<GateQueryError>("GateQueryError", {
-    description: "A gate query found nothing to show: no root runs, or no matching item.",
+    description: "A gate query found nothing to show: no root runs, or no matching item."
   })
 ) {}
 
-const titleOf = (item: Item): string => A.join(A.append(item.path, item.name), " > ");
+const titleOf = (item: Item): string => A.join(A.append(item.path, item.name), " > ")
 
 const section = (label: string, text: O.Option<string>): ReadonlyArray<string> =>
   O.match(text, {
     onNone: () => [],
-    onSome: (value) => [`${label}:`, ...A.map(Str.split(value, "\n"), (line) => `  ${line}`)],
-  });
+    onSome: (value) => [`${label}:`, ...A.map(Str.split(value, "\n"), (line) => `  ${line}`)]
+  })
 
 const field = (label: string, value: O.Option<string>): ReadonlyArray<string> =>
-  A.fromOption(O.map(value, (text) => `${label}: ${text}`));
+  A.fromOption(O.map(value, (text) => `${label}: ${text}`))
 
 /**
  * An item's full text: its unit and title, outcome, location, code, rule,
@@ -326,8 +327,8 @@ export const itemLines = (item: Item): ReadonlyArray<string> => [
   ...section(
     "stack",
     O.flatMap(item.detail, (detail) => detail.stack)
-  ),
-];
+  )
+]
 
 /**
  * The items a run lists, in record order: the failing and warning ones, as
@@ -356,7 +357,7 @@ export const itemLines = (item: Item): ReadonlyArray<string> => [
  * @since 0.0.0
  */
 export const listedItems = (record: GateRecord): ReadonlyArray<Item> =>
-  A.filter(record.report.items, (item) => ItemOutcome.is.failed(item.outcome) || ItemOutcome.is.warned(item.outcome));
+  A.filter(record.report.items, (item) => ItemOutcome.is.failed(item.outcome) || ItemOutcome.is.warned(item.outcome))
 
 const select = (record: GateRecord, selector: ItemSelector): O.Option<Item> =>
   ItemSelector.match(selector, {
@@ -364,8 +365,8 @@ const select = (record: GateRecord, selector: ItemSelector): O.Option<Item> =>
     ByText: (byText) =>
       A.findFirst(listedItems(record), (item) =>
         A.some([titleOf(item), item.unit], (text) => Str.includes(byText.text)(text))
-      ),
-  });
+      )
+  })
 
 /**
  * The query services' operations.
@@ -389,8 +390,8 @@ const select = (record: GateRecord, selector: ItemSelector): O.Option<Item> =>
  * @since 0.0.0
  */
 export interface GateQueriesShape {
-  readonly showItem: (query: ItemQuery) => Effect.Effect<ItemView, GateRecordReadError | GateQueryError>;
-  readonly showRun: (query: RunQuery) => Effect.Effect<RunView, GateRecordReadError | GateQueryError>;
+  readonly showItem: (query: ItemQuery) => Effect.Effect<ItemView, GateRecordReadError | GateQueryError>
+  readonly showRun: (query: RunQuery) => Effect.Effect<RunView, GateRecordReadError | GateQueryError>
 }
 
 const makeQueries = (store: GateRecordStoreShape): GateQueriesShape => {
@@ -410,28 +411,28 @@ const makeQueries = (store: GateRecordStoreShape): GateQueriesShape => {
                     GateQueryError.make({ miss: "no-runs", message: `the ${query.gate} gate has no root runs` })
                   )
                 )
-              ),
+              )
           }),
           Effect.map((runId) => RecordTarget.cases.RootTarget.make({ gate: query.gate, runId }))
-        ),
-    });
+        )
+    })
 
   const showRun = Effect.fn("GateQueries.showRun")(function* (query: RunQuery) {
-    const target = yield* targetOf(query);
-    const record = yield* store.readRecord(target);
-    return RunView.make({ location: recordLocation(target), record });
-  });
+    const target = yield* targetOf(query)
+    const record = yield* store.readRecord(target)
+    return RunView.make({ location: recordLocation(target), record })
+  })
 
   const showItem = Effect.fn("GateQueries.showItem")(function* (query: ItemQuery) {
-    const view = yield* showRun(query.run);
+    const view = yield* showRun(query.run)
     const item = yield* Effect.fromOption(select(view.record, query.selector)).pipe(
       Effect.mapError(() => GateQueryError.make({ miss: "no-item", message: "no listed item matches the selector" }))
-    );
-    return ItemView.make({ location: view.location, runId: view.record.report.runId, item, lines: itemLines(item) });
-  });
+    )
+    return ItemView.make({ location: view.location, runId: view.record.report.runId, item, lines: itemLines(item) })
+  })
 
-  return { showRun, showItem };
-};
+  return { showRun, showItem }
+}
 
 /**
  * The query services.
@@ -468,5 +469,5 @@ export class GateQueries extends Context.Service<GateQueries, GateQueriesShape>(
   static readonly layer: Layer.Layer<GateQueries, never, GateRecordStore> = Layer.effect(
     GateQueries,
     GateRecordStore.use((store) => Effect.succeed(GateQueries.of(makeQueries(store))))
-  );
+  )
 }

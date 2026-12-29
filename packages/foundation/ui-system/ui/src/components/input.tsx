@@ -4,11 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Input as InputPrimitive } from "@base-ui/react/input";
-import { cva } from "class-variance-authority";
-import { cn } from "../lib/index.ts";
-import type { VariantProps } from "class-variance-authority";
-import type * as React from "react";
+import { Input as InputPrimitive } from "@base-ui/react/input"
+import type { VariantProps } from "class-variance-authority"
+import { cva } from "class-variance-authority"
+import type * as React from "react"
+
+import { cn } from "../lib/index.ts"
 
 /**
  * Class factory for the input's base styling and typeface.
@@ -36,14 +37,14 @@ const inputVariants = cva(
     variants: {
       font: {
         sans: "",
-        mono: "font-mono text-xs",
-      },
+        mono: "font-mono text-xs"
+      }
     },
     defaultVariants: {
-      font: "sans",
-    },
+      font: "sans"
+    }
   }
-);
+)
 
 /**
  * Input component.
@@ -76,11 +77,11 @@ function Input({
       {...(style !== undefined ? { style } : {})}
       {...props}
     />
-  );
+  )
 }
 
 /**
  * @category components
  * @since 0.0.0
  */
-export { Input, inputVariants };
+export { Input, inputVariants }

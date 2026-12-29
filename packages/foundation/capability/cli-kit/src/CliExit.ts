@@ -1,18 +1,20 @@
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as MutableRef from "effect/MutableRef"
+import * as S from "effect/Schema"
+
 /**
  * The findings exit code a handler that succeeds can still set, read by `CliRuntime.main` when the run ends.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as MutableRef from "effect/MutableRef";
-import * as S from "effect/Schema";
-import { isExitCode } from "./internal/isExitCode.ts";
+import { $CliKitId } from "@beep/identity/packages"
 
-const $I = $CliKitId.create("CliExit");
+import { isExitCode } from "./internal/isExitCode.ts"
+
+const $I = $CliKitId.create("CliExit")
 
 class InvalidExitCodeError extends S.TaggedError<InvalidExitCodeError, { readonly brand: unique symbol }>(
   $I`InvalidExitCodeError`
@@ -21,12 +23,12 @@ class InvalidExitCodeError extends S.TaggedError<InvalidExitCodeError, { readonl
   {
     message: S.String.pipe(
       $I.annoteKey("InvalidExitCodeError.message", {
-        description: "The invalid exit-code value and the required POSIX integer range.",
+        description: "The invalid exit-code value and the required POSIX integer range."
       })
-    ),
+    )
   },
   $I.annoteError<InvalidExitCodeError>("InvalidExitCodeError", {
-    description: "An exit code supplied to CliExit.set was not an integer in the POSIX range 0..255.",
+    description: "An exit code supplied to CliExit.set was not an integer in the POSIX range 0..255."
   })
 ) {}
 
@@ -71,7 +73,7 @@ export class CliExit extends Context.Service<
   CliExit,
   {
     /** The highest exit code recorded during the run; `0` until one is set. */
-    readonly code: MutableRef.MutableRef<number>;
+    readonly code: MutableRef.MutableRef<number>
   }
 >()($I`CliExit`) {
   /**
@@ -104,7 +106,7 @@ export class CliExit extends Context.Service<
    * @category layers
    * @since 0.0.0
    */
-  static readonly layer: Layer.Layer<CliExit> = Layer.fresh(Layer.sync(this, () => ({ code: MutableRef.make(0) })));
+  static readonly layer: Layer.Layer<CliExit> = Layer.fresh(Layer.sync(this, () => ({ code: MutableRef.make(0) })))
 
   /**
    * Record an exit code; the highest code set during the run wins.
@@ -147,11 +149,11 @@ export class CliExit extends Context.Service<
     if (!isExitCode(code)) {
       return yield* Effect.die(
         InvalidExitCodeError.make({
-          message: `CliExit.set: exit code must be an integer 0..255, received ${code}`,
+          message: `CliExit.set: exit code must be an integer 0..255, received ${code}`
         })
-      );
+      )
     }
-    const exit = yield* CliExit;
-    if (code > MutableRef.get(exit.code)) MutableRef.set(exit.code, code);
-  });
+    const exit = yield* CliExit
+    if (code > MutableRef.get(exit.code)) MutableRef.set(exit.code, code)
+  })
 }

@@ -1,3 +1,11 @@
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constFalse, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+
 /**
  * Where a package gate's record goes: the repository root (the nearest
  * ancestor holding `turbo.json`), the package directory relative to it and
@@ -7,17 +15,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoGateRecordId } from "@beep/identity/packages";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constFalse, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { RepoRelativeDir } from "./GatePaths.ts";
+import { $RepoGateRecordId } from "@beep/identity/packages"
 
-const $I = $RepoGateRecordId.create("PackageLocation");
+import { RepoRelativeDir } from "./GatePaths.ts"
+
+const $I = $RepoGateRecordId.create("PackageLocation")
 
 /**
  * The file that marks the repository root: Turbo's root configuration. A
@@ -36,12 +38,12 @@ const $I = $RepoGateRecordId.create("PackageLocation");
  * @category constants
  * @since 0.0.0
  */
-export const REPO_ROOT_MARKER = "turbo.json";
+export const REPO_ROOT_MARKER = "turbo.json"
 
 class ManifestName extends S.Opaque<ManifestName, { readonly brand: unique symbol }>()(
   S.Struct({ name: S.optionalKey(S.String) }).pipe(
     $I.annoteSchema("ManifestName", {
-      description: "The name field of the package manifest a gate run belongs to.",
+      description: "The name field of the package manifest a gate run belongs to."
     })
   )
 ) {}
@@ -49,14 +51,14 @@ class ManifestName extends S.Opaque<ManifestName, { readonly brand: unique symbo
 class TurboConfigHead extends S.Opaque<TurboConfigHead, { readonly brand: unique symbol }>()(
   S.Struct({ extends: S.String.pipe(S.Array, S.optionalKey) }).pipe(
     $I.annoteSchema("TurboConfigHead", {
-      description: "The extends field of a turbo.json, which tells a package configuration from the root one.",
+      description: "The extends field of a turbo.json, which tells a package configuration from the root one."
     })
   )
 ) {}
 
-const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(ManifestName));
-const decodeTurboConfigHead = S.decodeUnknownEffect(S.fromJsonString(TurboConfigHead));
-const isRepoRelativeDir = S.is(RepoRelativeDir);
+const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(ManifestName))
+const decodeTurboConfigHead = S.decodeUnknownEffect(S.fromJsonString(TurboConfigHead))
+const isRepoRelativeDir = S.is(RepoRelativeDir)
 
 /**
  * A located package: the repository root, the package directory relative to
@@ -82,10 +84,10 @@ export class PackageLocation extends S.Opaque<PackageLocation, { readonly brand:
   S.Struct({
     repoRoot: S.NonEmptyString,
     packageDir: RepoRelativeDir,
-    subject: S.NonEmptyString,
+    subject: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PackageLocation", {
-      description: "A package's repository root, its directory relative to that root, and its name.",
+      description: "A package's repository root, its directory relative to that root, and its name."
     })
   )
 ) {}
@@ -108,27 +110,27 @@ export class PackageLocation extends S.Opaque<PackageLocation, { readonly brand:
  */
 export const findRepoRoot: (dir: string) => Effect.Effect<O.Option<string>, never, FileSystem.FileSystem | Path.Path> =
   Effect.fnUntraced(function* (dir: string) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
     const marked = yield* fs.readFileString(path.join(dir, REPO_ROOT_MARKER)).pipe(
       Effect.flatMap(decodeTurboConfigHead),
       Effect.map((config) => config.extends === undefined),
       Effect.orElseSucceed(constFalse)
-    );
-    if (marked) return O.some(dir);
-    const parent = path.dirname(dir);
-    return parent === dir ? O.none() : yield* findRepoRoot(parent);
-  });
+    )
+    if (marked) return O.some(dir)
+    const parent = path.dirname(dir)
+    return parent === dir ? O.none() : yield* findRepoRoot(parent)
+  })
 
 const packageName = Effect.fnUntraced(function* (dir: string, fallback: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   return yield* fs.readFileString(path.join(dir, "package.json")).pipe(
     Effect.flatMap(decodeManifest),
     Effect.map((manifest) => O.getOrElse(O.fromUndefinedOr(manifest.name), () => fallback)),
     Effect.orElseSucceed(() => fallback)
-  );
-});
+  )
+})
 
 /**
  * Locate the package a directory is: none when no ancestor is a repository
@@ -147,12 +149,12 @@ const packageName = Effect.fnUntraced(function* (dir: string, fallback: string) 
  * @since 0.0.0
  */
 export const locatePackage = Effect.fn("PackageLocation.locatePackage")(function* (dir: string) {
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot(dir);
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot(dir)
   const packageDir = O.filter(
     O.map(repoRoot, (repo) => path.relative(repo, dir)),
     isRepoRelativeDir
-  );
+  )
   return yield* pipe(
     O.all({ repoRoot, packageDir }),
     O.match({
@@ -160,10 +162,10 @@ export const locatePackage = Effect.fn("PackageLocation.locatePackage")(function
       onSome: ({ repoRoot, packageDir }) =>
         Effect.asSome(
           Effect.map(packageName(dir, packageDir), (subject) => PackageLocation.make({ repoRoot, packageDir, subject }))
-        ),
+        )
     })
-  );
-});
+  )
+})
 
 /**
  * The input fingerprint of a run: Turbo's task hash (`TURBO_HASH`) when
@@ -183,9 +185,9 @@ export const locatePackage = Effect.fn("PackageLocation.locatePackage")(function
  * @since 0.0.0
  */
 export const inputFingerprint = Effect.fn("PackageLocation.inputFingerprint")(function* (runId: string) {
-  const hash = yield* Config.option(Config.NonEmptyString("TURBO_HASH"));
+  const hash = yield* Config.option(Config.NonEmptyString("TURBO_HASH"))
   return pipe(
     O.map(hash, (value) => `turbo:${value}`),
     O.getOrElse(() => `local:${runId}`)
-  );
-});
+  )
+})

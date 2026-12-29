@@ -1,3 +1,12 @@
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 /**
  * The CI-job adapter: a workflow run read as a gate report, from
  * `GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs` alone.
@@ -19,24 +28,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { classifyOutcome, failureCount, tally } from "@beep/gate-report/Classify";
-import { GateReport, Unit } from "@beep/gate-report/GateReport";
-import { Item, ItemDetail } from "@beep/gate-report/Item";
-import { ItemKey } from "@beep/gate-report/ItemKey";
-import { Text } from "@beep/gate-report/Scalars";
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { GithubJobTime } from "./JobShape.ts";
-import type { FailureKind, ItemOutcome } from "@beep/gate-report/Vocabulary";
+import { classifyOutcome, failureCount, tally } from "@beep/gate-report/Classify"
+import { GateReport, Unit } from "@beep/gate-report/GateReport"
+import { Item, ItemDetail } from "@beep/gate-report/Item"
+import { ItemKey } from "@beep/gate-report/ItemKey"
+import { Text } from "@beep/gate-report/Scalars"
+import type { FailureKind, ItemOutcome } from "@beep/gate-report/Vocabulary"
+import { $RepoCliId } from "@beep/identity/packages"
 
-const $I = $RepoCliId.create("commands/Ci/CiJobAdapter");
+import { GithubJobTime } from "./JobShape.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiJobAdapter")
 
 /**
  * The gate name a workflow run is recorded under.
@@ -52,7 +54,7 @@ const $I = $RepoCliId.create("commands/Ci/CiJobAdapter");
  * @category constants
  * @since 0.0.0
  */
-export const CI_RUN_GATE = "run";
+export const CI_RUN_GATE = "run"
 
 /**
  * **Example** (A failed step)
@@ -73,7 +75,7 @@ export class CiRunStep extends S.Opaque<CiRunStep, { readonly brand: unique symb
     name: Text,
     status: S.String,
     conclusion: S.OptionFromNullOr(S.String),
-    number: S.Int,
+    number: S.Int
   }).pipe($I.annoteSchema("CiRunStep", { description: "One step of a workflow job, as the REST job list returns it." }))
 ) {}
 
@@ -106,7 +108,7 @@ export class CiRunJob extends S.Opaque<CiRunJob, { readonly brand: unique symbol
     conclusion: S.OptionFromNullOr(S.String),
     started_at: GithubJobTime,
     completed_at: GithubJobTime,
-    steps: CiRunStep.pipe(S.Array, S.OptionFromOptionalNullOr),
+    steps: CiRunStep.pipe(S.Array, S.OptionFromOptionalNullOr)
   }).pipe($I.annoteSchema("CiRunJob", { description: "One job of a workflow run, as the REST job list returns it." }))
 ) {}
 
@@ -136,7 +138,7 @@ export class CiRunView extends S.Opaque<CiRunView, { readonly brand: unique symb
     workflow: Text,
     headSha: Text,
     branch: S.OptionFromOptionalKey(Text),
-    createdAt: S.String,
+    createdAt: S.String
   }).pipe(
     $I.annoteSchema("CiRunView", { description: "A workflow run's id, attempt, workflow, head, branch and creation." })
   )
@@ -170,10 +172,10 @@ export class CiRunGateInput extends S.Opaque<CiRunGateInput, { readonly brand: u
   S.Struct({
     run: CiRunView,
     jobs: S.Array(CiRunJob),
-    details: S.HashMap(S.Int, S.String).pipe(S.withConstructorDefault(Effect.succeed(HashMap.empty<number, string>()))),
+    details: S.HashMap(S.Int, S.String).pipe(S.withConstructorDefault(Effect.succeed(HashMap.empty<number, string>())))
   }).pipe(
     $I.annoteSchema("CiRunGateInput", {
-      description: "A workflow run, its jobs, and the failure detail of each job that has one.",
+      description: "A workflow run, its jobs, and the failure detail of each job that has one."
     })
   )
 ) {}
@@ -214,7 +216,7 @@ export class CiWorkflowRun extends S.Opaque<CiWorkflowRun, { readonly brand: uni
     status: S.NullOr(S.String),
     conclusion: S.OptionFromNullOr(S.String),
     created_at: S.String,
-    run_attempt: S.optionalKey(S.Int),
+    run_attempt: S.optionalKey(S.Int)
   }).pipe($I.annoteSchema("CiWorkflowRun", { description: "One workflow run as the REST run endpoints return it." }))
 ) {}
 
@@ -236,11 +238,11 @@ export class CiWorkflowRunsPage extends S.Opaque<CiWorkflowRunsPage, { readonly 
   )
 ) {}
 
-type StepReading = { readonly outcome: ItemOutcome; readonly failureKind: O.Option<FailureKind> };
+type StepReading = { readonly outcome: ItemOutcome; readonly failureKind: O.Option<FailureKind> }
 
-const passed: StepReading = { outcome: "passed", failureKind: O.none() };
-const skipped: StepReading = { outcome: "skipped", failureKind: O.none() };
-const failed: StepReading = { outcome: "failed", failureKind: O.none() };
+const passed: StepReading = { outcome: "passed", failureKind: O.none() }
+const skipped: StepReading = { outcome: "skipped", failureKind: O.none() }
+const failed: StepReading = { outcome: "failed", failureKind: O.none() }
 
 const STEP_READINGS: Readonly<Record<string, StepReading>> = {
   success: passed,
@@ -248,10 +250,10 @@ const STEP_READINGS: Readonly<Record<string, StepReading>> = {
   skipped,
   neutral: skipped,
   timed_out: { outcome: "failed", failureKind: O.some("timeout") },
-  cancelled: { outcome: "failed", failureKind: O.some("unhandled") },
-};
+  cancelled: { outcome: "failed", failureKind: O.some("unhandled") }
+}
 
-const RED_JOB_CONCLUSIONS = ["failure", "timed_out", "cancelled"];
+const RED_JOB_CONCLUSIONS = ["failure", "timed_out", "cancelled"]
 
 /**
  * Whether a job concluded red: `failure`, `timed_out` or `cancelled`.
@@ -271,20 +273,20 @@ const RED_JOB_CONCLUSIONS = ["failure", "timed_out", "cancelled"];
  * @category predicates
  * @since 0.0.0
  */
-export const ciJobIsRed = (job: CiRunJob): boolean => O.isSome(redConclusion(job));
+export const ciJobIsRed = (job: CiRunJob): boolean => O.isSome(redConclusion(job))
 
 const redConclusion = (job: CiRunJob): O.Option<string> =>
-  O.filter(job.conclusion, (conclusion) => A.contains(RED_JOB_CONCLUSIONS, conclusion));
+  O.filter(job.conclusion, (conclusion) => A.contains(RED_JOB_CONCLUSIONS, conclusion))
 
-const readingOf = (conclusion: string): StepReading => O.getOrElse(R.get(STEP_READINGS, conclusion), () => failed);
+const readingOf = (conclusion: string): StepReading => O.getOrElse(R.get(STEP_READINGS, conclusion), () => failed)
 
 const detailOf = (detail: O.Option<string>, fallback: string): O.Option<ItemDetail> =>
-  ItemDetail.makeOption({ message: O.getOrElse(detail, () => fallback) });
+  ItemDetail.makeOption({ message: O.getOrElse(detail, () => fallback) })
 
 const stepItem =
   (job: CiRunJob, detail: O.Option<string>) =>
   (step: CiRunStep): Item => {
-    const reading = O.match(step.conclusion, { onNone: () => skipped, onSome: readingOf });
+    const reading = O.match(step.conclusion, { onNone: () => skipped, onSome: readingOf })
     return Item.make({
       key: ItemKey.cases.TestKey.make({ file: job.name, fullName: step.name }),
       unit: job.name,
@@ -295,9 +297,9 @@ const stepItem =
       detail: O.flatMap(
         O.filter(step.conclusion, () => reading.outcome === "failed"),
         (failedAs) => detailOf(detail, `step ${failedAs}`)
-      ),
-    });
-  };
+      )
+    })
+  }
 
 const jobFault = (job: CiRunJob, detail: O.Option<string>, message: string): Item =>
   Item.make({
@@ -306,8 +308,8 @@ const jobFault = (job: CiRunJob, detail: O.Option<string>, message: string): Ite
     path: [],
     name: "job",
     outcome: "failed",
-    detail: detailOf(detail, message),
-  });
+    detail: detailOf(detail, message)
+  })
 
 const jobSkip = (job: CiRunJob): Item =>
   Item.make({
@@ -315,30 +317,30 @@ const jobSkip = (job: CiRunJob): Item =>
     unit: job.name,
     path: [],
     name: "job",
-    outcome: "skipped",
-  });
+    outcome: "skipped"
+  })
 
 const stepless = (job: CiRunJob, detail: O.Option<string>): ReadonlyArray<Item> => {
-  const state = O.getOrElse(job.conclusion, () => job.status);
+  const state = O.getOrElse(job.conclusion, () => job.status)
   return state === "skipped" || (O.isNone(job.conclusion) && job.status !== "completed")
     ? [jobSkip(job)]
-    : [jobFault(job, detail, `job ${state} with no steps`)];
-};
+    : [jobFault(job, detail, `job ${state} with no steps`)]
+}
 
 const jobItems = (job: CiRunJob, detail: O.Option<string>): ReadonlyArray<Item> => {
-  const steps = A.map(O.getOrElse(job.steps, A.empty<CiRunStep>), stepItem(job, detail));
+  const steps = A.map(O.getOrElse(job.steps, A.empty<CiRunStep>), stepItem(job, detail))
   if (A.isReadonlyArrayEmpty(steps)) {
-    return stepless(job, detail);
+    return stepless(job, detail)
   }
-  const anyFailed = A.some(steps, (item) => item.outcome === "failed");
+  const anyFailed = A.some(steps, (item) => item.outcome === "failed")
   return O.match(
     O.filter(redConclusion(job), () => !anyFailed),
     {
       onNone: () => steps,
-      onSome: (conclusion) => A.append(steps, jobFault(job, detail, `job ${conclusion} with no failed step`)),
+      onSome: (conclusion) => A.append(steps, jobFault(job, detail, `job ${conclusion} with no failed step`))
     }
-  );
-};
+  )
+}
 
 /**
  * Read a workflow run as a gate report.
@@ -369,9 +371,9 @@ const jobItems = (job: CiRunJob, detail: O.Option<string>): ReadonlyArray<Item> 
  * @since 0.0.0
  */
 export const ciRunGateReport = (input: CiRunGateInput): GateReport => {
-  const items = A.flatMap(input.jobs, (job) => jobItems(job, HashMap.get(input.details, job.id)));
-  const totals = tally({ items, collected: items.length, durationMs: 0 });
-  const reason = failureCount(totals) > 0 ? "failed" : "passed";
+  const items = A.flatMap(input.jobs, (job) => jobItems(job, HashMap.get(input.details, job.id)))
+  const totals = tally({ items, collected: items.length, durationMs: 0 })
+  const reason = failureCount(totals) > 0 ? "failed" : "passed"
   return GateReport.make({
     gate: CI_RUN_GATE,
     subject: `${input.run.workflow} #${input.run.id}`,
@@ -390,6 +392,6 @@ export const ciRunGateReport = (input: CiRunGateInput): GateReport => {
     outcome: classifyOutcome({ reason, totals, policy: O.none() }),
     units: A.map(input.jobs, (job) => Unit.make({ id: job.name, kind: "job" })),
     items,
-    totals,
-  });
-};
+    totals
+  })
+}

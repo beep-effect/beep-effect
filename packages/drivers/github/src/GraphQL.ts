@@ -1,3 +1,12 @@
+import * as A from "effect/Array"
+import type * as Effect from "effect/Effect"
+import { dual, identity, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * Typed GitHub GraphQL: named documents whose response schema decides the
  * decoded type, and the error a failed GraphQL call raises.
@@ -12,19 +21,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import { dual, identity, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { retryAfterMillisFrom } from "./internal/headers.ts";
-import type * as Effect from "effect/Effect";
+import { $GithubId } from "@beep/identity/packages"
+import * as O from "@beep/utils/Option"
 
-const $I = $GithubId.create("GraphQL");
+import { retryAfterMillisFrom } from "./internal/headers.ts"
+
+const $I = $GithubId.create("GraphQL")
 
 /**
  * **Example** (Retain a GitHub error classification)
@@ -47,9 +49,9 @@ export class GraphQLErrorEntry extends S.Opaque<GraphQLErrorEntry, { readonly br
     /** GitHub's own classification, e.g. `"NOT_FOUND"` or `"FORBIDDEN"`. */
     type: S.optionalKey(S.String).pipe(
       $I.annoteKey("GraphQLErrorEntry.type", {
-        description: 'GitHub\'s own classification, e.g. `"NOT_FOUND"` or `"FORBIDDEN"`.',
+        description: 'GitHub\'s own classification, e.g. `"NOT_FOUND"` or `"FORBIDDEN"`.'
       })
-    ),
+    )
   }).pipe($I.annoteSchema("GraphQLErrorEntry", { description: "One entry from a GraphQL response's `errors` array." }))
 ) {}
 
@@ -96,12 +98,12 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
       "unauthorized",
       "rateLimited",
       "transport",
-      "decode",
+      "decode"
     ]).pipe($I.annoteKey("GitHubGraphQLError.kind", { description: "Structural routing, mirroring `GitHubError`'s." })),
     /** The document's name, e.g. `"linkedIssues"` — never the literal `"graphql"`. */
     operation: S.String.pipe(
       $I.annoteKey("GitHubGraphQLError.operation", {
-        description: 'The document\'s name, e.g. `"linkedIssues"` — never the literal `"graphql"`.',
+        description: 'The document\'s name, e.g. `"linkedIssues"` — never the literal `"graphql"`.'
       })
     ),
     /** Human-readable cause, for logs. */
@@ -115,13 +117,13 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
     /** A server-advised delay in milliseconds, read only by the retry schedule. */
     retryAfterMillis: S.optionalKey(S.Int).pipe(
       $I.annoteKey("GitHubGraphQLError.retryAfterMillis", {
-        description: "A server-advised delay in milliseconds, read only by the retry schedule.",
+        description: "A server-advised delay in milliseconds, read only by the retry schedule."
       })
     ),
     /** The underlying throwable, when one exists. */
     cause: S.optionalKey(S.Defect()).pipe(
       $I.annoteKey("GitHubGraphQLError.cause", { description: "The underlying throwable, when one exists." })
-    ),
+    )
   },
   $I.annoteError<GitHubGraphQLError>("GitHubGraphQLError", { description: "A GraphQL call failed." })
 ) {
@@ -141,7 +143,7 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
    * @since 0.0.0
    */
   override get message(): string {
-    return `${this.operation} failed: ${this.reason}`;
+    return `${this.operation} failed: ${this.reason}`
   }
 
   /**
@@ -160,7 +162,7 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
    * @since 0.0.0
    */
   get retryable(): boolean {
-    return this.kind === "transport" || this.kind === "rateLimited";
+    return this.kind === "transport" || this.kind === "rateLimited"
   }
 
   /**
@@ -184,8 +186,8 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
       operation,
       reason,
       errors: [],
-      ...O.getSomesStruct({ cause: O.fromUndefinedOr(cause) }),
-    });
+      ...O.getSomesStruct({ cause: O.fromUndefinedOr(cause) })
+    })
   }
 
   /**
@@ -212,50 +214,50 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
    * @since 0.0.0
    */
   static readonly fromThrowable: {
-    (operation: string, error: unknown, nowMillis: number): GitHubGraphQLError;
-    (error: unknown, nowMillis: number): (operation: string) => GitHubGraphQLError;
+    (operation: string, error: unknown, nowMillis: number): GitHubGraphQLError
+    (error: unknown, nowMillis: number): (operation: string) => GitHubGraphQLError
   } = dual(3, (operation: string, error: unknown, nowMillis: number): GitHubGraphQLError => {
-    const record = asRecord(error);
-    const entries = readEntries(record?.errors);
-    const reason = reasonOf(entries, record, error);
-    const retryAfterMillis = retryAfterMillisFrom(headersOf(record), nowMillis);
+    const record = asRecord(error)
+    const entries = readEntries(record?.errors)
+    const reason = reasonOf(entries, record, error)
+    const retryAfterMillis = retryAfterMillisFrom(headersOf(record), nowMillis)
     return GitHubGraphQLError.make({
       kind: classify(statusOf(record), entries, reason, retryAfterMillis),
       operation,
       reason,
       errors: entries,
       ...O.getSomesStruct({ retryAfterMillis: O.fromUndefinedOr(retryAfterMillis) }),
-      cause: error,
-    });
-  });
+      cause: error
+    })
+  })
 }
 
-type GraphQLErrorKind = GitHubGraphQLError["kind"];
+type GraphQLErrorKind = GitHubGraphQLError["kind"]
 
-const asRecord = (value: unknown): Record<string, unknown> | undefined => (P.isObject(value) ? value : undefined);
+const asRecord = (value: unknown): Record<string, unknown> | undefined => (P.isObject(value) ? value : undefined)
 
 const describeThrowable = (value: unknown): string =>
   Result.getOrElse(
     Result.try(() => String(value)),
     () => "Unable to describe GitHub GraphQL failure"
-  );
+  )
 
 const statusOf = (record: Record<string, unknown> | undefined): number | undefined =>
-  P.isNumber(record?.status) ? record.status : undefined;
+  P.isNumber(record?.status) ? record.status : undefined
 
 const headersOf = (record: Record<string, unknown> | undefined): Record<string, unknown> | undefined =>
-  asRecord(record?.headers) ?? asRecord(asRecord(record?.response)?.headers);
+  asRecord(record?.headers) ?? asRecord(asRecord(record?.response)?.headers)
 
 const messageOf: {
-  (record: Record<string, unknown> | undefined, error: unknown): string;
-  (error: unknown): (record: Record<string, unknown> | undefined) => string;
+  (record: Record<string, unknown> | undefined, error: unknown): string
+  (error: unknown): (record: Record<string, unknown> | undefined) => string
 } = dual(2, (record: Record<string, unknown> | undefined, error: unknown): string =>
   P.isString(record?.message) ? record.message : describeThrowable(error)
-);
+)
 
 const reasonOf: {
-  (entries: ReadonlyArray<GraphQLErrorEntry>, record: Record<string, unknown> | undefined, error: unknown): string;
-  (record: Record<string, unknown> | undefined, error: unknown): (entries: ReadonlyArray<GraphQLErrorEntry>) => string;
+  (entries: ReadonlyArray<GraphQLErrorEntry>, record: Record<string, unknown> | undefined, error: unknown): string
+  (record: Record<string, unknown> | undefined, error: unknown): (entries: ReadonlyArray<GraphQLErrorEntry>) => string
 } = dual(
   3,
   (entries: ReadonlyArray<GraphQLErrorEntry>, record: Record<string, unknown> | undefined, error: unknown): string =>
@@ -266,54 +268,52 @@ const reasonOf: {
           A.join("; ")
         )
       : messageOf(record, error)
-);
+)
 
 const readEntries = (value: unknown): ReadonlyArray<GraphQLErrorEntry> => {
-  if (!A.isArray(value)) return [];
-  const entries: Array<GraphQLErrorEntry> = [];
+  if (!A.isArray(value)) return []
+  const entries: Array<GraphQLErrorEntry> = []
   for (const raw of value) {
-    const record = asRecord(raw);
-    if (record === undefined) continue;
-    const message = P.isString(record.message) ? record.message : describeThrowable(raw);
-    const type = P.isString(record.type) ? record.type : undefined;
-    entries.push(GraphQLErrorEntry.make({ message, ...O.getSomesStruct({ type: O.fromUndefinedOr(type) }) }));
+    const record = asRecord(raw)
+    if (record === undefined) continue
+    const message = P.isString(record.message) ? record.message : describeThrowable(raw)
+    const type = P.isString(record.type) ? record.type : undefined
+    entries.push(GraphQLErrorEntry.make({ message, ...O.getSomesStruct({ type: O.fromUndefinedOr(type) }) }))
   }
-  return entries;
-};
+  return entries
+}
 
 const ENTRY_KINDS_BY_PRECEDENCE: ReadonlyArray<readonly [ReadonlyArray<string>, GraphQLErrorKind]> = [
   [["NOT_FOUND"], "notFound"],
   [["FORBIDDEN", "UNAUTHORIZED"], "unauthorized"],
-  [["RATE_LIMITED"], "rateLimited"],
-];
+  [["RATE_LIMITED"], "rateLimited"]
+]
 
 const entryKind = (entries: ReadonlyArray<GraphQLErrorEntry>): O.Option<GraphQLErrorKind> =>
   pipe(
     ENTRY_KINDS_BY_PRECEDENCE,
     A.findFirst(([types]) => A.some(entries, (entry) => entry.type !== undefined && A.contains(types, entry.type))),
     O.map(([, kind]) => kind)
-  );
+  )
 
-const isServerFailure = (status: number): boolean => status >= 500;
+const isServerFailure = (status: number): boolean => status >= 500
 
 const statusKind: {
-  (status: number, retryAfterMillis: number | undefined): GraphQLErrorKind;
-  (retryAfterMillis: number | undefined): (status: number) => GraphQLErrorKind;
-} = dual(
-  2,
-  (status: number, retryAfterMillis: number | undefined): GraphQLErrorKind =>
-    Match.value(status).pipe(
-      Match.when(404, (): GraphQLErrorKind => "notFound"),
-      Match.when(401, (): GraphQLErrorKind => "unauthorized"),
-      Match.when(429, (): GraphQLErrorKind => "rateLimited"),
-      Match.when(403, (): GraphQLErrorKind => (retryAfterMillis === undefined ? "unauthorized" : "rateLimited")),
-      Match.when(isServerFailure, (): GraphQLErrorKind => "transport"),
-      Match.orElse((): GraphQLErrorKind => "rejected")
-    )
-);
+  (status: number, retryAfterMillis: number | undefined): GraphQLErrorKind
+  (retryAfterMillis: number | undefined): (status: number) => GraphQLErrorKind
+} = dual(2, (status: number, retryAfterMillis: number | undefined): GraphQLErrorKind =>
+  Match.value(status).pipe(
+    Match.when(404, (): GraphQLErrorKind => "notFound"),
+    Match.when(401, (): GraphQLErrorKind => "unauthorized"),
+    Match.when(429, (): GraphQLErrorKind => "rateLimited"),
+    Match.when(403, (): GraphQLErrorKind => (retryAfterMillis === undefined ? "unauthorized" : "rateLimited")),
+    Match.when(isServerFailure, (): GraphQLErrorKind => "transport"),
+    Match.orElse((): GraphQLErrorKind => "rejected")
+  )
+)
 
 const statuslessKind = (entries: ReadonlyArray<GraphQLErrorEntry>): GraphQLErrorKind =>
-  A.isReadonlyArrayNonEmpty(entries) ? "rejected" : "transport";
+  A.isReadonlyArrayNonEmpty(entries) ? "rejected" : "transport"
 
 const classify: {
   (
@@ -321,12 +321,12 @@ const classify: {
     entries: ReadonlyArray<GraphQLErrorEntry>,
     reason: string,
     retryAfterMillis: number | undefined
-  ): GraphQLErrorKind;
+  ): GraphQLErrorKind
   (
     entries: ReadonlyArray<GraphQLErrorEntry>,
     reason: string,
     retryAfterMillis: number | undefined
-  ): (status: number | undefined) => GraphQLErrorKind;
+  ): (status: number | undefined) => GraphQLErrorKind
 } = dual(
   4,
   (
@@ -335,12 +335,12 @@ const classify: {
     reason: string,
     retryAfterMillis: number | undefined
   ): GraphQLErrorKind => {
-    if (Str.includes("already exists")(Str.toLowerCase(reason))) return "alreadyExists";
+    if (Str.includes("already exists")(Str.toLowerCase(reason))) return "alreadyExists"
     return O.getOrElse(entryKind(entries), () =>
       status === undefined ? statuslessKind(entries) : statusKind(status, retryAfterMillis)
-    );
+    )
   }
-);
+)
 
 /**
  * A named GraphQL document, its variables, and how to read its answer.
@@ -402,7 +402,7 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * @category getters
    * @since 0.0.0
    */
-  readonly name: string;
+  readonly name: string
   /**
    * The document text sent to GitHub.
    *
@@ -423,7 +423,7 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * @category getters
    * @since 0.0.0
    */
-  readonly document: string;
+  readonly document: string
   /**
    * Decodes the raw `data` payload into the domain value.
    *
@@ -446,7 +446,7 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * @category decoding
    * @since 0.0.0
    */
-  readonly decode: (raw: unknown) => Effect.Effect<A, S.SchemaError>;
+  readonly decode: (raw: unknown) => Effect.Effect<A, S.SchemaError>
   /**
    * Turns the caller's variables into the wire object.
    *
@@ -474,7 +474,7 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * @category encoding
    * @since 0.0.0
    */
-  readonly encodeVariables: (variables: V) => Record<string, unknown>;
+  readonly encodeVariables: (variables: V) => Record<string, unknown>
 
   private constructor(
     name: string,
@@ -482,10 +482,10 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
     decode: (raw: unknown) => Effect.Effect<A, S.SchemaError>,
     encodeVariables: (variables: V) => Record<string, unknown>
   ) {
-    this.name = name;
-    this.document = document;
-    this.decode = decode;
-    this.encodeVariables = encodeVariables;
+    this.name = name
+    this.document = document
+    this.decode = decode
+    this.encodeVariables = encodeVariables
   }
 
   /**
@@ -515,14 +515,14 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * @since 0.0.0
    */
   static make<A, I>(options: {
-    readonly name: string;
-    readonly document: string;
-    readonly response: S.Codec<A, I>;
+    readonly name: string
+    readonly document: string
+    readonly response: S.Codec<A, I>
   }): <V extends Record<string, unknown>>(
     encodeVariables?: (variables: V) => Record<string, unknown>
   ) => GraphQLDocument<A, V> {
-    const decode = S.decodeUnknownEffect(options.response);
+    const decode = S.decodeUnknownEffect(options.response)
     return <V extends Record<string, unknown>>(encodeVariables?: (variables: V) => Record<string, unknown>) =>
-      new GraphQLDocument<A, V>(options.name, options.document, decode, encodeVariables ?? identity);
+      new GraphQLDocument<A, V>(options.name, options.document, decode, encodeVariables ?? identity)
   }
 }

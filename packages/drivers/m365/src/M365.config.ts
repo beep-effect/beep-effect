@@ -5,16 +5,17 @@
  * @since 0.0.0
  */
 
-import { $M365Id } from "@beep/identity";
-import { LiteralKit, URLStr } from "@beep/schema";
-import { O } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import * as Str from "effect/String";
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as Str from "effect/String"
 
-const $I = $M365Id.create("M365.config");
+import { $M365Id } from "@beep/identity"
+import { LiteralKit, URLStr } from "@beep/schema"
+import { O } from "@beep/utils"
+
+const $I = $M365Id.create("M365.config")
 
 /**
  * Microsoft Graph base URL pinned to the stable `v1.0` endpoint.
@@ -35,7 +36,7 @@ const $I = $M365Id.create("M365.config");
  * @category constants
  * @since 0.0.0
  */
-export const GRAPH_API_BASE_URL = "https://graph.microsoft.com/v1.0";
+export const GRAPH_API_BASE_URL = "https://graph.microsoft.com/v1.0"
 
 /**
  * Default Microsoft identity platform authority host.
@@ -52,7 +53,7 @@ export const GRAPH_API_BASE_URL = "https://graph.microsoft.com/v1.0";
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_AUTHORITY_HOST = "https://login.microsoftonline.com";
+export const DEFAULT_AUTHORITY_HOST = "https://login.microsoftonline.com"
 
 /**
  * Default throttle-retry budget honored on `429` / `503` responses.
@@ -69,7 +70,7 @@ export const DEFAULT_AUTHORITY_HOST = "https://login.microsoftonline.com";
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_MAX_RETRIES = 3;
+export const DEFAULT_MAX_RETRIES = 3
 
 /**
  * Delegated Graph read scopes requested in v1.
@@ -89,7 +90,7 @@ export const DEFAULT_MAX_RETRIES = 3;
  * @category constants
  * @since 0.0.0
  */
-export const M365_READ_SCOPES = ["offline_access", "User.Read", "Mail.Read", "Calendars.Read"] as const;
+export const M365_READ_SCOPES = ["offline_access", "User.Read", "Mail.Read", "Calendars.Read"] as const
 
 /**
  * Decoded delegated scopes; arbitrary and write scopes are rejected.
@@ -106,19 +107,19 @@ export const M365_READ_SCOPES = ["offline_access", "User.Read", "Mail.Read", "Ca
  */
 export const M365DelegatedReadScope = LiteralKit(["offline_access", "User.Read", "Mail.Read", "Calendars.Read"]).pipe(
   $I.annoteSchema("M365DelegatedReadScope", { description: "The approved delegated read scopes." })
-);
+)
 /**
  * A scope admitted by the delegated read-only configuration.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type M365DelegatedReadScope = typeof M365DelegatedReadScope.Type;
+export type M365DelegatedReadScope = typeof M365DelegatedReadScope.Type
 
-const normalizeBaseUrl = Str.replace(/\/+$/, "");
-const makeNormalizedUrl = (value: string): URLStr => URLStr.make(normalizeBaseUrl(value));
+const normalizeBaseUrl = Str.replace(/\/+$/, "")
+const makeNormalizedUrl = (value: string): URLStr => URLStr.make(normalizeBaseUrl(value))
 const isNormalizedConfigUrl = (value: unknown): value is URLStr =>
-  URLStr.is(value) && Str.Equivalence(normalizeBaseUrl(value), value);
+  URLStr.is(value) && Str.Equivalence(normalizeBaseUrl(value), value)
 
 const normalizedConfigUrlFilter = S.makeFilter(
   isNormalizedConfigUrl,
@@ -126,41 +127,41 @@ const normalizedConfigUrlFilter = S.makeFilter(
     title: "M365 normalized configuration URL",
     description: "A valid Microsoft 365 configuration URL without trailing slash separators.",
     message: "Microsoft 365 configuration URLs must be valid and normalized without trailing slash separators.",
-    arbitraryConstraint: { patterns: [{ source: "^https://[a-z]{1,12}\\.example(?:/[a-z0-9]{1,12})?$", flags: "" }] },
+    arbitraryConstraint: { patterns: [{ source: "^https://[a-z]{1,12}\\.example(?:/[a-z0-9]{1,12})?$", flags: "" }] }
   })
-);
+)
 
 const M365ConfigUrl = S.String.pipe(
   S.decodeTo(S.String.check(normalizedConfigUrlFilter), {
     decode: SchemaGetter.transform(normalizeBaseUrl),
-    encode: SchemaGetter.transform(normalizeBaseUrl),
+    encode: SchemaGetter.transform(normalizeBaseUrl)
   }),
   $I.annoteSchema("M365ConfigUrl", {
-    description: "Normalized Microsoft 365 configuration URL with trailing slash separators removed.",
+    description: "Normalized Microsoft 365 configuration URL with trailing slash separators removed."
   })
-);
+)
 
-const m365ConfigInputGraphBaseUrlDefault = makeNormalizedUrl(GRAPH_API_BASE_URL);
-const m365ConfigInputMaxRetriesDefault = S.Natural.make(DEFAULT_MAX_RETRIES);
+const m365ConfigInputGraphBaseUrlDefault = makeNormalizedUrl(GRAPH_API_BASE_URL)
+const m365ConfigInputMaxRetriesDefault = S.Natural.make(DEFAULT_MAX_RETRIES)
 const m365EndpointFields = {
   authority: S.OptionFromOptionalKey(M365ConfigUrl).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-    description: "Full normalized authority URL; defaults to `${DEFAULT_AUTHORITY_HOST}/${tenantId}` when omitted.",
+    description: "Full normalized authority URL; defaults to `${DEFAULT_AUTHORITY_HOST}/${tenantId}` when omitted."
   }),
   graphBaseUrl: M365ConfigUrl.pipe(
     S.withConstructorDefault(Effect.succeed(m365ConfigInputGraphBaseUrlDefault)),
     S.annotateKey({
-      description: "Graph base URL override; defaults to the pinned v1.0 endpoint.",
+      description: "Graph base URL override; defaults to the pinned v1.0 endpoint."
     }),
     S.withDecodingDefaultTypeKey(Effect.succeed(m365ConfigInputGraphBaseUrlDefault))
   ),
   maxRetries: S.Natural.pipe(
     S.withConstructorDefault(Effect.succeed(m365ConfigInputMaxRetriesDefault)),
     S.annotateKey({
-      description: "Throttle-retry budget honored on 429/503; defaults to DEFAULT_MAX_RETRIES.",
+      description: "Throttle-retry budget honored on 429/503; defaults to DEFAULT_MAX_RETRIES."
     }),
     S.withDecodingDefaultTypeKey(Effect.succeed(m365ConfigInputMaxRetriesDefault))
-  ),
-};
+  )
+}
 
 /**
  * **Details**
@@ -195,27 +196,27 @@ const m365EndpointFields = {
 export class M365ConfigInput extends S.Opaque<M365ConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({
     tenantId: S.NonEmptyString.annotateKey({
-      description: "Entra tenant id (a GUID, `common`, `organizations`, or `consumers`).",
+      description: "Entra tenant id (a GUID, `common`, `organizations`, or `consumers`)."
     }),
     clientId: S.NonEmptyString.annotateKey({
-      description: "Entra application (public client) id used for the delegated lane.",
+      description: "Entra application (public client) id used for the delegated lane."
     }),
     ...m365EndpointFields,
     scopes: S.Array(M365DelegatedReadScope).pipe(
       S.withConstructorDefault(Effect.succeed(M365_READ_SCOPES)),
       S.annotateKey({
-        description: "Requested delegated scopes; defaults to M365_READ_SCOPES. Unapproved scopes are rejected.",
+        description: "Requested delegated scopes; defaults to M365_READ_SCOPES. Unapproved scopes are rejected."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(M365_READ_SCOPES))
     ),
     tokenCachePath: S.OptionFromOptionalKey(S.NonEmptyString)
       .pipe(S.withConstructorDefault(Effect.succeedNone))
       .annotateKey({
-        description: "Filesystem path for the encrypted MSAL token cache; in-memory cache when omitted.",
-      }),
+        description: "Filesystem path for the encrypted MSAL token cache; in-memory cache when omitted."
+      })
   }).pipe(
     $I.annoteSchema("M365ConfigInput", {
-      description: "Runtime configuration accepted by the Microsoft 365 Graph driver layers.",
+      description: "Runtime configuration accepted by the Microsoft 365 Graph driver layers."
     })
   )
 ) {}
@@ -248,11 +249,11 @@ export class ResolvedM365Config extends S.Opaque<ResolvedM365Config, { readonly 
     graphBaseUrl: URLStr.annotateKey({ description: "Resolved Graph base URL (normalized, no trailing slash)." }),
     maxRetries: S.Natural.annotateKey({ description: "Resolved throttle-retry budget." }),
     tokenCachePath: S.Option(S.NonEmptyString).annotateKey({
-      description: "Resolved encrypted token-cache path, if persistence is configured.",
-    }),
+      description: "Resolved encrypted token-cache path, if persistence is configured."
+    })
   }).pipe(
     $I.annoteSchema("ResolvedM365Config", {
-      description: "Resolved Microsoft 365 driver configuration with defaults applied.",
+      description: "Resolved Microsoft 365 driver configuration with defaults applied."
     })
   )
 ) {}
@@ -287,8 +288,8 @@ export const resolveM365Config = (input: M365ConfigInput): ResolvedM365Config =>
     scopes: input.scopes,
     graphBaseUrl: makeNormalizedUrl(input.graphBaseUrl),
     maxRetries: input.maxRetries,
-    tokenCachePath: input.tokenCachePath,
-  });
+    tokenCachePath: input.tokenCachePath
+  })
 
 /**
  * **Details**
@@ -315,14 +316,14 @@ export const resolveM365Config = (input: M365ConfigInput): ResolvedM365Config =>
 export class M365CertificateCredential extends S.Opaque<M365CertificateCredential, { readonly brand: unique symbol }>()(
   S.TaggedStruct("M365CertificateCredential", {
     privateKey: S.NonEmptyString.pipe(S.RedactedFromValue).annotateKey({
-      description: "PEM private key of the registered certificate; redacted.",
+      description: "PEM private key of the registered certificate; redacted."
     }),
     thumbprintSha256: S.NonEmptyString.annotateKey({
-      description: "Hex SHA-256 thumbprint of the registered certificate.",
-    }),
+      description: "Hex SHA-256 thumbprint of the registered certificate."
+    })
   }).pipe(
     $I.annoteSchema("M365CertificateCredential", {
-      description: "Certificate credential for the Microsoft 365 app-only lane.",
+      description: "Certificate credential for the Microsoft 365 app-only lane."
     })
   )
 ) {}
@@ -351,11 +352,11 @@ export class M365ClientSecretCredential extends S.Opaque<
 >()(
   S.TaggedStruct("M365ClientSecretCredential", {
     clientSecret: S.NonEmptyString.pipe(S.RedactedFromValue).annotateKey({
-      description: "Entra client secret; redacted. Dev/test fallback only.",
-    }),
+      description: "Entra client secret; redacted. Dev/test fallback only."
+    })
   }).pipe(
     $I.annoteSchema("M365ClientSecretCredential", {
-      description: "Client-secret credential for the Microsoft 365 app-only lane (dev/test fallback).",
+      description: "Client-secret credential for the Microsoft 365 app-only lane (dev/test fallback)."
     })
   )
 ) {}
@@ -376,9 +377,9 @@ export class M365ClientSecretCredential extends S.Opaque<
 export const M365AppOnlyCredential = S.Union([M365CertificateCredential, M365ClientSecretCredential]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("M365AppOnlyCredential", {
-    description: "Credential accepted by the Microsoft 365 app-only lane; the certificate is primary.",
+    description: "Credential accepted by the Microsoft 365 app-only lane; the certificate is primary."
   })
-);
+)
 
 /**
  * **Example** (Type a credential)
@@ -393,7 +394,7 @@ export const M365AppOnlyCredential = S.Union([M365CertificateCredential, M365Cli
  * @category models
  * @since 0.0.0
  */
-export type M365AppOnlyCredential = typeof M365AppOnlyCredential.Type;
+export type M365AppOnlyCredential = typeof M365AppOnlyCredential.Type
 
 /**
  * **Details**
@@ -426,18 +427,18 @@ export type M365AppOnlyCredential = typeof M365AppOnlyCredential.Type;
 export class M365AppOnlyConfigInput extends S.Opaque<M365AppOnlyConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({
     tenantId: S.NonEmptyString.annotateKey({
-      description: "Entra tenant id (a GUID or verified domain); multi-tenant aliases are not valid for app-only.",
+      description: "Entra tenant id (a GUID or verified domain); multi-tenant aliases are not valid for app-only."
     }),
     clientId: S.NonEmptyString.annotateKey({
-      description: "Entra application (confidential client) id.",
+      description: "Entra application (confidential client) id."
     }),
     credential: M365AppOnlyCredential.annotateKey({
-      description: "Certificate (production) or client-secret (dev/test) credential.",
+      description: "Certificate (production) or client-secret (dev/test) credential."
     }),
-    ...m365EndpointFields,
+    ...m365EndpointFields
   }).pipe(
     $I.annoteSchema("M365AppOnlyConfigInput", {
-      description: "Runtime configuration for the Microsoft 365 app-only (confidential client) lane.",
+      description: "Runtime configuration for the Microsoft 365 app-only (confidential client) lane."
     })
   )
 ) {}
@@ -469,7 +470,7 @@ export const resolveM365AppOnlyAuthority = (input: M365AppOnlyConfigInput): URLS
     input.authority,
     O.map(makeNormalizedUrl),
     O.getOrElse(() => makeNormalizedUrl(`${DEFAULT_AUTHORITY_HOST}/${input.tenantId}`))
-  );
+  )
 
 /**
  * The single scope the app-only lane requests: the `/.default` scope of the
@@ -486,4 +487,4 @@ export const resolveM365AppOnlyAuthority = (input: M365AppOnlyConfigInput): URLS
  * @category constructors
  * @since 0.0.0
  */
-export const m365AppOnlyScope = (graphBaseUrl: string): string => `${new URL(graphBaseUrl).origin}/.default`;
+export const m365AppOnlyScope = (graphBaseUrl: string): string => `${new URL(graphBaseUrl).origin}/.default`

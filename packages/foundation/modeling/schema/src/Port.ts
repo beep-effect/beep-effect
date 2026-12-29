@@ -5,26 +5,27 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import { $SchemaId } from "./internal/SchemaId.ts";
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("Port");
+import { $SchemaId } from "./internal/SchemaId.ts"
 
-const portMinimum = 1;
-const portMaximum = 65_535;
+const $I = $SchemaId.create("Port")
+
+const portMinimum = 1
+const portMaximum = 65_535
 
 const PortRange = S.isBetween(
   {
     minimum: portMinimum,
-    maximum: portMaximum,
+    maximum: portMaximum
   },
   $I.annote("PortRangeCheck", {
     title: "Port Range",
     description: "A transport-layer port number in the inclusive range 1 through 65535.",
     expected: "a transport protocol port number",
-    message: "Expected a valid transport port number between 1 and 65535",
+    message: "Expected a valid transport port number between 1 and 65535"
   })
-);
+)
 
 /**
  * Branded schema for usable transport-layer port numbers.
@@ -53,9 +54,9 @@ const PortRange = S.isBetween(
 export const Port = S.Int.check(PortRange).pipe(
   S.brand("Port"),
   $I.annoteSchema("Port", {
-    description: "A branded transport-layer port number in the inclusive range 1 through 65535.",
+    description: "A branded transport-layer port number in the inclusive range 1 through 65535."
   })
-);
+)
 
 /**
  * Type-level value inferred from {@link Port}.
@@ -77,4 +78,4 @@ export const Port = S.Int.check(PortRange).pipe(
  * @category models
  * @since 0.0.0
  */
-export type Port = typeof Port.Type;
+export type Port = typeof Port.Type

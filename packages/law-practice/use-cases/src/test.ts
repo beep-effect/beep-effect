@@ -73,5 +73,5 @@ export {
   AnswerLogMemory,
   ReviewItemStoreMemory,
   reviewItemStoreMemoryFrom,
-  VerdictLogMemory,
-} from "./internal/logMemory.ts";
+  VerdictLogMemory
+} from "./internal/logMemory.ts"

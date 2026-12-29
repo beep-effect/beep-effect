@@ -1,3 +1,5 @@
+import * as O from "effect/Option"
+
 /**
  * Instrument declarations owned by `@beep/observability`: the generic
  * attribute keys every package's telemetry may carry.
@@ -11,16 +13,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $ObservabilityId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as O from "effect/Option";
-import { IdentitySource, PackageFamily, SignalKind, TelemetryTier } from "./catalog/Catalog.literals.ts";
-import { AttributeKey, InstrumentDeclarations, MetricInstrument } from "./catalog/Catalog.models.ts";
-import { AttributeKeyName, MetricName, PackageName, UcumUnit } from "./catalog/Catalog.names.ts";
+import { $ObservabilityId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $ObservabilityId.create("Observability.instruments");
+import { IdentitySource, PackageFamily, SignalKind, TelemetryTier } from "./catalog/Catalog.literals.ts"
+import { AttributeKey, InstrumentDeclarations, MetricInstrument } from "./catalog/Catalog.models.ts"
+import { AttributeKeyName, MetricName, PackageName, UcumUnit } from "./catalog/Catalog.names.ts"
 
-const owner = PackageName.make("@beep/observability");
+const $I = $ObservabilityId.create("Observability.instruments")
+
+const owner = PackageName.make("@beep/observability")
 
 /**
  * Why an emitter refused a telemetry record or attribute, the value of the
@@ -53,18 +55,18 @@ export const TelemetryRefusalTag = LiteralKit([
   "spool-evict-failed",
   "spool-write-failed",
   "spool-tier-refused",
-  "spool-segment-invalid",
+  "spool-segment-invalid"
 ]).pipe(
   $I.annoteSchema("TelemetryRefusalTag", {
-    description: "Reason an emitter refused a telemetry record or attribute.",
+    description: "Reason an emitter refused a telemetry record or attribute."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TelemetryRefusalTag = typeof TelemetryRefusalTag.Type;
+export type TelemetryRefusalTag = typeof TelemetryRefusalTag.Type
 
 /**
  * Attribute key that labels {@link TelemetryRefused} with a
@@ -81,7 +83,7 @@ export type TelemetryRefusalTag = typeof TelemetryRefusalTag.Type;
  * @category constants
  * @since 0.0.0
  */
-export const SchemaFailureTagKey = AttributeKeyName.make("beep.schema_failure_tag");
+export const SchemaFailureTagKey = AttributeKeyName.make("beep.schema_failure_tag")
 
 /**
  * Coarse duration class a shape-only span carries instead of its exact
@@ -114,18 +116,18 @@ export const TelemetryDurationBucket = LiteralKit([
   "2.5s",
   "5s",
   "10s",
-  "over-10s",
+  "over-10s"
 ]).pipe(
   $I.annoteSchema("TelemetryDurationBucket", {
-    description: "Coarse duration class named by its upper bound, carried instead of an exact duration.",
+    description: "Coarse duration class named by its upper bound, carried instead of an exact duration."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TelemetryDurationBucket = typeof TelemetryDurationBucket.Type;
+export type TelemetryDurationBucket = typeof TelemetryDurationBucket.Type
 
 /**
  * Attribute key that carries a {@link TelemetryDurationBucket} on a span or a
@@ -142,7 +144,7 @@ export type TelemetryDurationBucket = typeof TelemetryDurationBucket.Type;
  * @category constants
  * @since 0.0.0
  */
-export const DurationBucketKey = AttributeKeyName.make("beep.duration_bucket");
+export const DurationBucketKey = AttributeKeyName.make("beep.duration_bucket")
 
 /**
  * Counter of telemetry an emitter refused, labelled by
@@ -172,8 +174,8 @@ export const TelemetryRefused = MetricInstrument.make({
   minTier: "shape-only",
   description: "Telemetry an emitter refused, by schema failure tag.",
   kind: "counter",
-  unit: UcumUnit.make("{attribute}"),
-});
+  unit: UcumUnit.make("{attribute}")
+})
 
 /**
  * Kernel declarations: `beep.package`, `beep.family`, `beep.privacy_tier`,
@@ -201,7 +203,7 @@ export const ObservabilityInstruments = InstrumentDeclarations.make({
       cardinality: "bounded",
       minTier: "shape-only",
       owner,
-      description: "Scoped name of the package that emitted the record.",
+      description: "Scoped name of the package that emitted the record."
     }),
     AttributeKey.make({
       key: AttributeKeyName.make("beep.family"),
@@ -211,7 +213,7 @@ export const ObservabilityInstruments = InstrumentDeclarations.make({
       minTier: "shape-only",
       values: O.some(PackageFamily.literals),
       owner,
-      description: "Package family of the emitting package, derived from its path.",
+      description: "Package family of the emitting package, derived from its path."
     }),
     AttributeKey.make({
       key: AttributeKeyName.make("beep.privacy_tier"),
@@ -221,7 +223,7 @@ export const ObservabilityInstruments = InstrumentDeclarations.make({
       minTier: "shape-only",
       values: O.some(TelemetryTier.literals),
       owner,
-      description: "Effective privacy tier the record was emitted at.",
+      description: "Effective privacy tier the record was emitted at."
     }),
     AttributeKey.make({
       key: AttributeKeyName.make("beep.identity_source"),
@@ -231,7 +233,7 @@ export const ObservabilityInstruments = InstrumentDeclarations.make({
       minTier: "shape-only",
       values: O.some(IdentitySource.literals),
       owner,
-      description: "Whether the emitter identity was vouched for or self-claimed.",
+      description: "Whether the emitter identity was vouched for or self-claimed."
     }),
     AttributeKey.make({
       key: AttributeKeyName.make("beep.outcome"),
@@ -241,7 +243,7 @@ export const ObservabilityInstruments = InstrumentDeclarations.make({
       minTier: "shape-only",
       values: O.some(["started", "completed", "failed", "interrupted"]),
       owner,
-      description: "Workflow lifecycle outcome stamped by observeWorkflow on its outcomes counter.",
+      description: "Workflow lifecycle outcome stamped by observeWorkflow on its outcomes counter."
     }),
     AttributeKey.make({
       key: SchemaFailureTagKey,
@@ -251,7 +253,7 @@ export const ObservabilityInstruments = InstrumentDeclarations.make({
       minTier: "shape-only",
       values: O.some(TelemetryRefusalTag.literals),
       owner,
-      description: "Reason an emitter refused telemetry, labelling the refusal counter.",
+      description: "Reason an emitter refused telemetry, labelling the refusal counter."
     }),
     AttributeKey.make({
       key: DurationBucketKey,
@@ -261,8 +263,8 @@ export const ObservabilityInstruments = InstrumentDeclarations.make({
       minTier: "shape-only",
       values: O.some(TelemetryDurationBucket.literals),
       owner,
-      description: "Coarse duration class of a span or metric point, carried instead of an exact duration.",
-    }),
+      description: "Coarse duration class of a span or metric point, carried instead of an exact duration."
+    })
   ],
-  instruments: [TelemetryRefused],
-});
+  instruments: [TelemetryRefused]
+})

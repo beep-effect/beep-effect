@@ -1,11 +1,47 @@
 {
   "name": "@beep/lint-rules",
   "version": "0.1.0",
-  "description": "Repository oxlint plugins for code and documentation",
-  "license": "Apache-2.0",
   "private": true,
+  "description": "Repository oxlint plugins for code and documentation",
+  "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/tooling/policy-pack/lint-rules",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:beep-effect/beep-effect.git",
+    "directory": "packages/tooling/policy-pack/lint-rules"
+  },
+  "files": [
+    "src/**/*.ts",
+    "docs/**/*.md",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map"
+  ],
   "type": "module",
+  "sideEffects": [],
+  "exports": {
+    "./package.json": "./package.json",
+    ".": "./src/rules/index.ts",
+    "./oxlint": "./src/rules/index.ts",
+    "./oxlint-docs": "./src/rules/docs.index.ts",
+    "./comment-grammar": "./src/rules/comment-grammar.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      "./package.json": "./package.json",
+      ".": "./dist/rules/index.js"
+    },
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p test/tsconfig.json --noEmit",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run",
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage",
@@ -14,13 +50,7 @@
     "lint:fix": "bun run beep:lint:fix",
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
-    "test:property": "bun run beep:test",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:lint": "oxfmt --check .",
-    "beep:lint:fix": "oxfmt --write .",
-    "beep:test": "bunx --bun vitest run",
-    "beep:check:tests": "tsrs -p test/tsconfig.json --noEmit"
+    "test:property": "bun run beep:test"
   },
   "devDependencies": {
     "@beep/identity": "workspace:^",
@@ -38,38 +68,8 @@
     "oxc-parser": "catalog:",
     "oxlint": "catalog:"
   },
-  "exports": {
-    "./package.json": "./package.json",
-    ".": "./src/rules/index.ts",
-    "./oxlint": "./src/rules/index.ts",
-    "./oxlint-docs": "./src/rules/docs.index.ts",
-    "./comment-grammar": "./src/rules/comment-grammar.ts"
-  },
-  "files": [
-    "src/**/*.ts",
-    "docs/**/*.md",
-    "dist/**/*.js",
-    "dist/**/*.js.map",
-    "dist/**/*.d.ts",
-    "dist/**/*.d.ts.map"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git@github.com:beep-effect/beep-effect.git",
-    "directory": "packages/tooling/policy-pack/lint-rules"
-  },
   "beep": {
     "family": "tooling",
     "kind": "policy-pack"
-  },
-  "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/tooling/policy-pack/lint-rules",
-  "sideEffects": [],
-  "publishConfig": {
-    "access": "public",
-    "provenance": true,
-    "exports": {
-      "./package.json": "./package.json",
-      ".": "./dist/rules/index.js"
-    }
   }
 }

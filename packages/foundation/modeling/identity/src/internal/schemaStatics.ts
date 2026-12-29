@@ -4,10 +4,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import { defect } from "../Defect.ts";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
+import { defect } from "../Defect.ts"
 
 // This module is initialized by Id.ts before its identity composers exist.
 class SchemaStaticPreservationError extends S.TaggedError<
@@ -18,7 +19,7 @@ class SchemaStaticPreservationError extends S.TaggedError<
   { message: S.String },
   {
     title: "Schema static preservation error",
-    description: "A rebuilt schema rejected a custom static property descriptor.",
+    description: "A rebuilt schema rejected a custom static property descriptor."
   }
 ) {}
 
@@ -28,7 +29,7 @@ class SchemaStaticPreservationError extends S.TaggedError<
  * @category models
  * @since 0.0.0
  */
-export type Preserved<Schema extends S.Top> = Schema["Rebuild"] & Omit<Schema, keyof Schema["Rebuild"] | keyof S.Top>;
+export type Preserved<Schema extends S.Top> = Schema["Rebuild"] & Omit<Schema, keyof Schema["Rebuild"] | keyof S.Top>
 
 const SCHEMA_PROTOCOL_KEYS: ReadonlyArray<PropertyKey> = [
   "~effect/Schema/Schema",
@@ -40,8 +41,8 @@ const SCHEMA_PROTOCOL_KEYS: ReadonlyArray<PropertyKey> = [
   "makeEffect",
   "makeOption",
   "pipe",
-  "rebuild",
-];
+  "rebuild"
+]
 
 /**
  * Copy additional own property descriptors without replacing rebuilt members.
@@ -71,28 +72,28 @@ export const preserve: {
   <Annotated extends S.Top, Schema extends S.Top>(
     source: Schema & (Annotated extends Schema["Rebuild"] ? unknown : never),
     annotated: Annotated
-  ): Preserved<Schema>;
+  ): Preserved<Schema>
   <Annotated extends S.Top>(
     annotated: Annotated
   ): <Schema extends S.Top>(
     source: Schema & (Annotated extends Schema["Rebuild"] ? unknown : never)
-  ) => Preserved<Schema>;
+  ) => Preserved<Schema>
 } = dual(2, <Schema extends S.Top>(source: Schema, annotated: Schema["Rebuild"]): Preserved<Schema> => {
   for (const key of Reflect.ownKeys(source)) {
     if (A.contains(SCHEMA_PROTOCOL_KEYS, key) || Reflect.getOwnPropertyDescriptor(annotated, key) !== undefined) {
-      continue;
+      continue
     }
 
-    const descriptor = Reflect.getOwnPropertyDescriptor(source, key);
+    const descriptor = Reflect.getOwnPropertyDescriptor(source, key)
 
     if (descriptor !== undefined && !Reflect.defineProperty(annotated, key, descriptor)) {
       defect(
         SchemaStaticPreservationError.make({
-          message: "Cannot preserve a custom static on the rebuilt schema.",
+          message: "Cannot preserve a custom static on the rebuilt schema."
         })
-      );
+      )
     }
   }
 
-  return annotated as Preserved<Schema>;
-});
+  return annotated as Preserved<Schema>
+})

@@ -11,12 +11,14 @@
  * @since 0.0.0
  */
 
-import { FileProcessingOperationError } from "@beep/file-processing/Operation";
-import { O } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as Match from "effect/Match";
-import type { ExportArchiveOperation } from "@beep/file-processing/Operation";
-import type { LibpffError } from "./Libpff.errors.ts";
+import { dual } from "effect/Function"
+import * as Match from "effect/Match"
+
+import type { ExportArchiveOperation } from "@beep/file-processing/Operation"
+import { FileProcessingOperationError } from "@beep/file-processing/Operation"
+import { O } from "@beep/utils"
+
+import type { LibpffError } from "./Libpff.errors.ts"
 
 /**
  * Engine name reported by every archive export result and operation error.
@@ -32,7 +34,7 @@ import type { LibpffError } from "./Libpff.errors.ts";
  * @category constants
  * @since 0.0.0
  */
-export const LIBPFF_ENGINE_NAME = "libpff";
+export const LIBPFF_ENGINE_NAME = "libpff"
 
 /**
  * Message reported when a live pffexport runtime cannot be reached.
@@ -48,18 +50,18 @@ export const LIBPFF_ENGINE_NAME = "libpff";
  * @category constants
  * @since 0.0.0
  */
-export const LIBPFF_ENGINE_UNAVAILABLE_MESSAGE = "pffexport is not available on this host.";
+export const LIBPFF_ENGINE_UNAVAILABLE_MESSAGE = "pffexport is not available on this host."
 
-const timeoutMessage = "pffexport timed out while exporting the archive.";
-const exportFailedMessage = "pffexport failed while exporting the archive.";
-const outputLimitMessage = "libpff export exceeded the configured materialization limit.";
+const timeoutMessage = "pffexport timed out while exporting the archive."
+const exportFailedMessage = "pffexport failed while exporting the archive."
+const outputLimitMessage = "libpff export exceeded the configured materialization limit."
 
 const operationErrorContext = (operation: ExportArchiveOperation) => ({
   artifactId: operation.source.id,
   engine: LIBPFF_ENGINE_NAME,
   format: operation.format,
-  operationId: operation.operationId,
-});
+  operationId: operation.operationId
+})
 
 /**
  * Translate a technical {@link LibpffError} into a file-processing operation error.
@@ -110,47 +112,45 @@ const operationErrorContext = (operation: ExportArchiveOperation) => ({
  * @since 0.0.0
  */
 export const libpffOperationError: {
-  (error: LibpffError): (operation: ExportArchiveOperation) => FileProcessingOperationError;
-  (operation: ExportArchiveOperation, error: LibpffError): FileProcessingOperationError;
-} = dual(
-  2,
-  (operation: ExportArchiveOperation, error: LibpffError): FileProcessingOperationError =>
-    Match.value(error.reason).pipe(
-      Match.when("engine-unavailable", () =>
-        FileProcessingOperationError.fromReason("engine-unavailable", {
-          ...operationErrorContext(operation),
-          message: LIBPFF_ENGINE_UNAVAILABLE_MESSAGE,
+  (error: LibpffError): (operation: ExportArchiveOperation) => FileProcessingOperationError
+  (operation: ExportArchiveOperation, error: LibpffError): FileProcessingOperationError
+} = dual(2, (operation: ExportArchiveOperation, error: LibpffError): FileProcessingOperationError =>
+  Match.value(error.reason).pipe(
+    Match.when("engine-unavailable", () =>
+      FileProcessingOperationError.fromReason("engine-unavailable", {
+        ...operationErrorContext(operation),
+        message: LIBPFF_ENGINE_UNAVAILABLE_MESSAGE
+      })
+    ),
+    Match.when("timeout", () =>
+      FileProcessingOperationError.fromReason("operation-timed-out", {
+        ...operationErrorContext(operation),
+        message: timeoutMessage
+      })
+    ),
+    Match.when("output-limit", () =>
+      FileProcessingOperationError.fromReason("output-limit-exceeded", {
+        ...operationErrorContext(operation),
+        message: outputLimitMessage
+      })
+    ),
+    Match.whenOr("config", "process", () =>
+      FileProcessingOperationError.fromReason("archive-export-failed", {
+        ...operationErrorContext(operation),
+        message: exportFailedMessage,
+        ...O.getSomesStruct({
+          details: O.liftPredicate(
+            {
+              ...O.getSomesStruct({
+                exitCode: O.map(error.exitCode, (exitCode) => `${exitCode}`),
+                processClassification: error.processClassification
+              })
+            },
+            (details) => details.exitCode !== undefined || details.processClassification !== undefined
+          )
         })
-      ),
-      Match.when("timeout", () =>
-        FileProcessingOperationError.fromReason("operation-timed-out", {
-          ...operationErrorContext(operation),
-          message: timeoutMessage,
-        })
-      ),
-      Match.when("output-limit", () =>
-        FileProcessingOperationError.fromReason("output-limit-exceeded", {
-          ...operationErrorContext(operation),
-          message: outputLimitMessage,
-        })
-      ),
-      Match.whenOr("config", "process", () =>
-        FileProcessingOperationError.fromReason("archive-export-failed", {
-          ...operationErrorContext(operation),
-          message: exportFailedMessage,
-          ...O.getSomesStruct({
-            details: O.liftPredicate(
-              {
-                ...O.getSomesStruct({
-                  exitCode: O.map(error.exitCode, (exitCode) => `${exitCode}`),
-                  processClassification: error.processClassification,
-                }),
-              },
-              (details) => details.exitCode !== undefined || details.processClassification !== undefined
-            ),
-          }),
-        })
-      ),
-      Match.exhaustive
-    )
-);
+      })
+    ),
+    Match.exhaustive
+  )
+)

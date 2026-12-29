@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import type { ThemeComponents } from "../types.ts";
+import type { ThemeComponents } from "../types.ts"
 
 /**
  * Alert theme theme value.
@@ -24,8 +24,8 @@ export const alertTheme: ThemeComponents = {
   MuiAlert: {
     styleOverrides: {
       root: {
-        "--Icon-color": "currentColor",
-      },
-    },
-  },
-};
+        "--Icon-color": "currentColor"
+      }
+    }
+  }
+}

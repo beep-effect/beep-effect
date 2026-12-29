@@ -5,19 +5,21 @@
  * @since 0.0.0
  */
 
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { findRepoRoot } from "@beep/repo-utils";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import { checkSkills } from "./Skills.check.ts";
-import { SkillsCommandError } from "./Skills.errors.ts";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { findRepoRoot } from "@beep/repo-utils"
+
+import { checkSkills } from "./Skills.check.ts"
+import { SkillsCommandError } from "./Skills.errors.ts"
 
 const reportFailure = Effect.fn("Skills.reportFailure")(function* (error: { readonly message: string }) {
-  yield* Console.error(`skills:check: ${error.message}`);
-  return yield* failWithReportedExit(`skills:check: ${error.message}`);
-});
+  yield* Console.error(`skills:check: ${error.message}`)
+  return yield* failWithReportedExit(`skills:check: ${error.message}`)
+})
 
 const skillsCheckCommand = Command.make(
   "check",
@@ -25,7 +27,7 @@ const skillsCheckCommand = Command.make(
     write: Flag.Boolean("write").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Renew skills-lock.json, the Codex rows and the .agents/skills link from the skill files")
-    ),
+    )
   },
   Effect.fn(function* ({ write }) {
     yield* findRepoRoot().pipe(
@@ -34,11 +36,11 @@ const skillsCheckCommand = Command.make(
       Effect.catchTags({
         SkillFrontmatterError: reportFailure,
         SkillsDriftError: reportFailure,
-        SkillsCommandError: reportFailure,
+        SkillsCommandError: reportFailure
       })
-    );
+    )
   })
-).pipe(Command.withDescription("Check every skill file against skills-lock.json, its front matter and the mirrors"));
+).pipe(Command.withDescription("Check every skill file against skills-lock.json, its front matter and the mirrors"))
 
 /**
  * Skills command group.
@@ -61,4 +63,4 @@ export const skillsCommand = Command.make("skills", {}, () =>
 ).pipe(
   Command.withDescription("Manage repo-local Claude and Codex skill mirrors"),
   Command.withSubcommands([skillsCheckCommand])
-);
+)

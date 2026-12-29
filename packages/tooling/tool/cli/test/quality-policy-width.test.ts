@@ -1,22 +1,23 @@
-import { QualityProfileDetectionInput } from "@beep/repo-cli/commands/Quality";
+import { describe, expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { QualityProfileDetectionInput } from "@beep/repo-cli/commands/Quality"
 import {
   detectQualityProfileForTesting,
   resolveQualityConcurrencyPlan,
-  rootLintPolicyStagesForTesting,
-} from "@beep/repo-cli/test/Quality";
-import { describe, expect, it } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+  rootLintPolicyStagesForTesting
+} from "@beep/repo-cli/test/Quality"
 
-const decodeWidth = S.decodeUnknownOption(S.FiniteFromString);
+const decodeWidth = S.decodeUnknownOption(S.FiniteFromString)
 const profiles = [
   { name: "ci", ci: true, cpus: 8, memory: 32 },
   { name: "current", ci: false, cpus: 8, memory: 16 },
   { name: "workstation", ci: false, cpus: 64, memory: 128 },
-  { name: "one-cpu-budget", ci: false, cpus: 2, memory: 8 },
-];
+  { name: "one-cpu-budget", ci: false, cpus: 2, memory: 8 }
+]
 
 describe("changed-scope policy width", () => {
   for (const profile of profiles) {
@@ -24,39 +25,39 @@ describe("changed-scope policy width", () => {
       QualityProfileDetectionInput.make({
         ci: profile.ci,
         cpuCount: profile.cpus,
-        totalMemoryBytes: profile.memory * 1024 * 1024 * 1024,
+        totalMemoryBytes: profile.memory * 1024 * 1024 * 1024
       })
-    );
+    )
     for (const override of profile.ci ? [undefined, "2", "3", "4"] : [undefined, "1", "2", "3", "4", "8", "16"]) {
-      const plan = resolveQualityConcurrencyPlan(detection, { BEEP_QUALITY_CHECK_CONCURRENCY: override });
+      const plan = resolveQualityConcurrencyPlan(detection, { BEEP_QUALITY_CHECK_CONCURRENCY: override })
       it(`${profile.name}, override ${override ?? "none"}: bounds each stage and preserves selection`, () => {
-        const stages = rootLintPolicyStagesForTesting("/repo", { base: "review-base", hosted: profile.ci, plan });
-        const steps = A.flatten(stages);
-        const medium = O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:policy:medium"));
+        const stages = rootLintPolicyStagesForTesting("/repo", { base: "review-base", hosted: profile.ci, plan })
+        const steps = A.flatten(stages)
+        const medium = O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:policy:medium"))
         const width = (args: ReadonlyArray<string>) =>
           A.findFirst(args, Str.startsWith("--concurrency=")).pipe(
             O.map(Str.slice("--concurrency=".length)),
             O.flatMap(decodeWidth),
             O.getOrThrow
-          );
+          )
         for (const stage of stages) {
           expect(
             A.reduce(stage, 0, (sum, step) => sum + (step.args[0] === "turbo" ? width(step.args) : 0))
-          ).toBeLessThanOrEqual(plan.policyLint);
+          ).toBeLessThanOrEqual(plan.policyLint)
         }
-        expect(width(medium.args)).toBe(plan.policyLint);
-        expect(medium.args).not.toContain("--affected");
-        expect(medium.args).not.toContain("--filter");
-        const full = rootLintPolicyStagesForTesting("/repo", { hosted: true, plan });
+        expect(width(medium.args)).toBe(plan.policyLint)
+        expect(medium.args).not.toContain("--affected")
+        expect(medium.args).not.toContain("--filter")
+        const full = rootLintPolicyStagesForTesting("/repo", { hosted: true, plan })
         expect(A.map(full, (stage) => A.map(stage, (step) => step.label))).toEqual([
           ["lint:policy:cheap"],
           ["lint:policy:medium"],
-          ["lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"],
-        ]);
-        const fullSteps = A.flatten(full);
-        const fullMedium = O.getOrThrow(A.findFirst(fullSteps, (step) => step.label === "lint:policy:medium"));
-        expect(width(fullMedium.args)).toBe(plan.policyLint);
-      });
+          ["lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"]
+        ])
+        const fullSteps = A.flatten(full)
+        const fullMedium = O.getOrThrow(A.findFirst(fullSteps, (step) => step.label === "lint:policy:medium"))
+        expect(width(fullMedium.args)).toBe(plan.policyLint)
+      })
     }
   }
-});
+})

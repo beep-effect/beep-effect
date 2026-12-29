@@ -27,14 +27,14 @@
  * @since 0.0.0
  */
 
-export { REDACTED, Redaction, SECRET_FLAGS } from "./Redaction.ts";
+export { REDACTED, Redaction, SECRET_FLAGS } from "./Redaction.ts"
 export {
   CommandFailedError,
   CommandOutput,
   CommandOutputError,
   DEFAULT_MAX_OUTPUT_BYTES,
   Run,
-  RunOptions,
-} from "./Run.ts";
-export { ScriptedSpawner } from "./ScriptedSpawner.ts";
-export type { ScriptResult, SpawnRecord, SpawnScript } from "./ScriptedSpawner.ts";
+  RunOptions
+} from "./Run.ts"
+export { ScriptedSpawner } from "./ScriptedSpawner.ts"
+export type { ScriptResult, SpawnRecord, SpawnScript } from "./ScriptedSpawner.ts"

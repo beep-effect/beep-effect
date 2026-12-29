@@ -5,10 +5,11 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Docgen/Doctest.errors");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/Docgen/Doctest.errors")
 
 /**
  * Reports a failure to discover, parse, classify, or validate a doctest fence.
@@ -36,10 +37,10 @@ export class DoctestAnalysisError extends S.TaggedError<DoctestAnalysisError, { 
   {
     message: S.NonEmptyString,
     file: S.optionalKey(S.NonEmptyString),
-    line: S.optionalKey(S.Natural),
+    line: S.optionalKey(S.Natural)
   },
   $I.annoteError<DoctestAnalysisError>("DoctestAnalysisError", {
-    description: "Fence discovery, parsing, or classification failed.",
+    description: "Fence discovery, parsing, or classification failed."
   })
 ) {}
 
@@ -69,9 +70,9 @@ export class DoctestRewriteError extends S.TaggedError<DoctestRewriteError, { re
   {
     message: S.NonEmptyString,
     file: S.NonEmptyString,
-    line: S.optionalKey(S.Natural),
+    line: S.optionalKey(S.Natural)
   },
   $I.annoteError<DoctestRewriteError>("DoctestRewriteError", {
-    description: "A planned rewrite could not be applied to the exact analyzed source.",
+    description: "A planned rewrite could not be applied to the exact analyzed source."
   })
 ) {}

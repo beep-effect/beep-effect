@@ -22,15 +22,16 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { A, O, Str } from "@beep/utils";
-import { dual, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as S from "effect/Schema";
-import * as Tuple from "effect/Tuple";
+import { dual, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as S from "effect/Schema"
+import * as Tuple from "effect/Tuple"
 
-const $I = $RepoCliKitId.create("cli/TurboCache");
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { A, O, Str } from "@beep/utils"
+
+const $I = $RepoCliKitId.create("cli/TurboCache")
 
 /**
  * **Details**
@@ -52,15 +53,15 @@ const $I = $RepoCliKitId.create("cli/TurboCache");
  */
 export const TurboCacheMode = LiteralKit(["local:rw", "local:rw,remote:r", "local:rw,remote:rw"]).pipe(
   $I.annoteSchema("TurboCacheMode", {
-    description: "Cache postures the repo CLI is willing to hand to Turbo.",
+    description: "Cache postures the repo CLI is willing to hand to Turbo."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TurboCacheMode = typeof TurboCacheMode.Type;
+export type TurboCacheMode = typeof TurboCacheMode.Type
 
 /**
  * **Example** (List the remote-read quad)
@@ -76,22 +77,22 @@ export type TurboCacheMode = typeof TurboCacheMode.Type;
  */
 export const TurboCacheEnvName = LiteralKit(["TURBO_API", "TURBO_TOKEN", "TURBO_TEAM", "TURBO_CACHE"]).pipe(
   $I.annoteSchema("TurboCacheEnvName", {
-    description: "Environment variable names that together enable Turbo remote cache reads.",
+    description: "Environment variable names that together enable Turbo remote cache reads."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TurboCacheEnvName = typeof TurboCacheEnvName.Type;
+export type TurboCacheEnvName = typeof TurboCacheEnvName.Type
 
 const hostCacheReferenceFields = {
   TURBO_API: S.String.check(S.isPattern(/^http:\/\/127\.0\.0\.1:\d{4,5}$/u)),
   TURBO_TOKEN: S.String.check(S.isStartingWith("op://")),
   TURBO_REMOTE_CACHE_SIGNATURE_KEY: S.optionalKey(S.String.check(S.isStartingWith("op://"))),
-  TURBO_TEAM: S.String.check(S.isTrimmed(), S.isNonEmpty()),
-};
+  TURBO_TEAM: S.String.check(S.isTrimmed(), S.isNonEmpty())
+}
 
 /**
  * Reference-only cache configuration installed on an enrolled trusted host.
@@ -118,18 +119,18 @@ export const HostTurboCacheReferences = S.Union([
   S.Struct({
     ...hostCacheReferenceFields,
     TURBO_CACHE: S.tag("local:rw,remote:r"),
-    BEEP_TURBO_TRUSTED_WRITER: S.optionalKey(S.tag("false")),
+    BEEP_TURBO_TRUSTED_WRITER: S.optionalKey(S.tag("false"))
   }),
   S.Struct({
     ...hostCacheReferenceFields,
     TURBO_CACHE: S.tag("local:rw,remote:rw"),
-    BEEP_TURBO_TRUSTED_WRITER: S.tag("true"),
-  }),
+    BEEP_TURBO_TRUSTED_WRITER: S.tag("true")
+  })
 ]).pipe(
   $I.annoteSchema("HostTurboCacheReferences", {
-    description: "Loopback-only remote cache configuration containing secret references and an explicit write posture.",
+    description: "Loopback-only remote cache configuration containing secret references and an explicit write posture."
   })
-);
+)
 
 /**
  * Reference-only cache configuration installed on an enrolled trusted host.
@@ -137,7 +138,7 @@ export const HostTurboCacheReferences = S.Union([
  * @category models
  * @since 0.0.0
  */
-export type HostTurboCacheReferences = typeof HostTurboCacheReferences.Type;
+export type HostTurboCacheReferences = typeof HostTurboCacheReferences.Type
 
 const TurboEnvironmentVariableName = S.String.check(
   S.isPattern(
@@ -145,14 +146,14 @@ const TurboEnvironmentVariableName = S.String.check(
     $I.annote("TurboEnvironmentVariableNamePatternCheck", {
       title: "Environment Variable Name Pattern",
       description: "Environment variable names use a portable shell identifier form.",
-      message: "Expected an environment variable name matching ^[A-Za-z_][A-Za-z0-9_]*$",
+      message: "Expected an environment variable name matching ^[A-Za-z_][A-Za-z0-9_]*$"
     })
   )
 ).pipe(
   $I.annoteSchema("TurboEnvironmentVariableName", {
-    description: "A portable shell environment variable name.",
+    description: "A portable shell environment variable name."
   })
-);
+)
 
 /**
  * **Details**
@@ -178,10 +179,10 @@ export class TurboEnvironmentHealthWarning extends S.Opaque<
   { readonly brand: unique symbol }
 >()(
   S.Struct({
-    variableName: TurboEnvironmentVariableName,
+    variableName: TurboEnvironmentVariableName
   }).pipe(
     $I.annoteSchema("TurboEnvironmentHealthWarning", {
-      description: "A checkout .env variable whose 1Password reference failed a value-suppressed health check.",
+      description: "A checkout .env variable whose 1Password reference failed a value-suppressed health check."
     })
   )
 ) {}
@@ -219,8 +220,8 @@ export const turboCachePullRequestPosture = {
   TURBO_TOKEN: undefined,
   TURBO_TEAM: undefined,
   TURBO_REMOTE_CACHE_SIGNATURE_KEY: undefined,
-  TURBO_CACHE: TurboCacheMode.Enum["local:rw"],
-} satisfies Readonly<Record<TurboCacheEnvName | TurboCacheSecretEnvName, string | undefined>>;
+  TURBO_CACHE: TurboCacheMode.Enum["local:rw"]
+} satisfies Readonly<Record<TurboCacheEnvName | TurboCacheSecretEnvName, string | undefined>>
 
 /**
  * **Details**
@@ -243,18 +244,18 @@ export const TurboCacheSecretEnvName = LiteralKit([
   "TURBO_API",
   "TURBO_TOKEN",
   "TURBO_TEAM",
-  "TURBO_REMOTE_CACHE_SIGNATURE_KEY",
+  "TURBO_REMOTE_CACHE_SIGNATURE_KEY"
 ]).pipe(
   $I.annoteSchema("TurboCacheSecretEnvName", {
-    description: "Turbo credential environment variables whose references a secret session may resolve.",
+    description: "Turbo credential environment variables whose references a secret session may resolve."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TurboCacheSecretEnvName = typeof TurboCacheSecretEnvName.Type;
+export type TurboCacheSecretEnvName = typeof TurboCacheSecretEnvName.Type
 
 /**
  * Whether a configured value is already usable or is still a 1Password
@@ -273,9 +274,9 @@ export type TurboCacheSecretEnvName = typeof TurboCacheSecretEnvName.Type;
  */
 export const TurboCacheValueSource = LiteralKit(["literal", "secret-reference"]).pipe(
   $I.annoteSchema("TurboCacheValueSource", {
-    description: "Whether a configured Turbo cache value is literal or an unresolved op:// reference.",
+    description: "Whether a configured Turbo cache value is literal or an unresolved op:// reference."
   })
-);
+)
 
 /**
  * Whether a configured value is already usable or is still a 1Password
@@ -284,7 +285,7 @@ export const TurboCacheValueSource = LiteralKit(["literal", "secret-reference"])
  * @category models
  * @since 0.0.0
  */
-export type TurboCacheValueSource = typeof TurboCacheValueSource.Type;
+export type TurboCacheValueSource = typeof TurboCacheValueSource.Type
 
 /**
  * **Example** (Check the CI reason)
@@ -300,15 +301,15 @@ export type TurboCacheValueSource = typeof TurboCacheValueSource.Type;
  */
 export const TurboCacheCallerReason = LiteralKit(["ci", "explicit-cache-arg"]).pipe(
   $I.annoteSchema("TurboCacheCallerReason", {
-    description: "Why the caller, not the repo CLI, owns the Turbo cache flags for an invocation.",
+    description: "Why the caller, not the repo CLI, owns the Turbo cache flags for an invocation."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TurboCacheCallerReason = typeof TurboCacheCallerReason.Type;
+export type TurboCacheCallerReason = typeof TurboCacheCallerReason.Type
 
 /**
  * **Example** (Check the incomplete-config reason)
@@ -324,15 +325,15 @@ export type TurboCacheCallerReason = typeof TurboCacheCallerReason.Type;
  */
 export const TurboCacheFallbackReason = LiteralKit(["incomplete-remote-config", "unsupported-cache-mode"]).pipe(
   $I.annoteSchema("TurboCacheFallbackReason", {
-    description: "Why a checkout fell back to the local-only Turbo cache posture.",
+    description: "Why a checkout fell back to the local-only Turbo cache posture."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TurboCacheFallbackReason = typeof TurboCacheFallbackReason.Type;
+export type TurboCacheFallbackReason = typeof TurboCacheFallbackReason.Type
 
 /**
  * **Details**
@@ -369,11 +370,11 @@ export class TurboCacheEnvironment extends S.Opaque<TurboCacheEnvironment, { rea
     cache: S.optionalKey(S.String),
     trustedWriter: S.optionalKey(S.Boolean),
     cacheDir: S.optionalKey(S.String),
-    home: S.optionalKey(S.String),
+    home: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("TurboCacheEnvironment", {
       description:
-        "The Turbo remote-read configuration a checkout actually carries, plus the ambient cache directory inputs.",
+        "The Turbo remote-read configuration a checkout actually carries, plus the ambient cache directory inputs."
     })
   )
 ) {}
@@ -392,15 +393,15 @@ export class TurboCacheEnvironment extends S.Opaque<TurboCacheEnvironment, { rea
  */
 export const TurboCachePlanTag = LiteralKit(["caller-controlled", "local-only", "remote-read", "remote-write"]).pipe(
   $I.annoteSchema("TurboCachePlanTag", {
-    description: "Tags of the resolved local Turbo cache plan.",
+    description: "Tags of the resolved local Turbo cache plan."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TurboCachePlanTag = typeof TurboCachePlanTag.Type;
+export type TurboCachePlanTag = typeof TurboCachePlanTag.Type
 
 /**
  * **Example** (Describe a caller-controlled plan)
@@ -420,11 +421,11 @@ export class CallerControlledTurboCache extends S.Opaque<
 >()(
   S.TaggedStruct("caller-controlled", {
     reason: TurboCacheCallerReason,
-    cacheDir: S.optionalKey(S.String),
+    cacheDir: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("CallerControlledTurboCache", {
       description:
-        "The caller already controls the Turbo cache mode, so the CLI injects no mode flag; an explicit cache argument still keeps the shared workstation directory, CI keeps nothing.",
+        "The caller already controls the Turbo cache mode, so the CLI injects no mode flag; an explicit cache argument still keeps the shared workstation directory, CI keeps nothing."
     })
   )
 ) {}
@@ -446,10 +447,10 @@ export class LocalOnlyTurboCache extends S.Opaque<LocalOnlyTurboCache, { readonl
   S.TaggedStruct("local-only", {
     reason: TurboCacheFallbackReason,
     missing: S.Array(TurboCacheEnvName),
-    cacheDir: S.optionalKey(S.String),
+    cacheDir: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("LocalOnlyTurboCache", {
-      description: "The checkout is not provably configured for remote reads, so Turbo stays local-only.",
+      description: "The checkout is not provably configured for remote reads, so Turbo stays local-only."
     })
   )
 ) {}
@@ -480,10 +481,10 @@ export class RemoteReadTurboCache extends S.Opaque<RemoteReadTurboCache, { reado
   S.TaggedStruct("remote-read", {
     mode: S.tag("local:rw,remote:r"),
     requiresSecretSession: S.Boolean,
-    cacheDir: S.optionalKey(S.String),
+    cacheDir: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("RemoteReadTurboCache", {
-      description: "The checkout carries a complete, sanctioned Turbo remote-read configuration.",
+      description: "The checkout carries a complete, sanctioned Turbo remote-read configuration."
     })
   )
 ) {}
@@ -510,10 +511,10 @@ export class RemoteWriteTurboCache extends S.Opaque<RemoteWriteTurboCache, { rea
   S.TaggedStruct("remote-write", {
     mode: S.tag("local:rw,remote:rw"),
     requiresSecretSession: S.Boolean,
-    cacheDir: S.optionalKey(S.String),
+    cacheDir: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("RemoteWriteTurboCache", {
-      description: "An explicitly enrolled host may read and populate the shared remote cache.",
+      description: "An explicitly enrolled host may read and populate the shared remote cache."
     })
   )
 ) {}
@@ -541,25 +542,25 @@ export const TurboCachePlan = TurboCachePlanTag.mapMembers(
     () => CallerControlledTurboCache,
     () => LocalOnlyTurboCache,
     () => RemoteReadTurboCache,
-    () => RemoteWriteTurboCache,
+    () => RemoteWriteTurboCache
   ])
 ).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("TurboCachePlan", {
-    description: "The resolved local Turbo cache decision for one invocation.",
+    description: "The resolved local Turbo cache decision for one invocation."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TurboCachePlan = typeof TurboCachePlan.Type;
+export type TurboCachePlan = typeof TurboCachePlan.Type
 
-type TurboCacheResolutionOptions = { readonly args: ReadonlyArray<string>; readonly ci: boolean };
+type TurboCacheResolutionOptions = { readonly args: ReadonlyArray<string>; readonly ci: boolean }
 
-const CACHE_ARG_PREFIX = "--cache=";
-const CACHE_DIR_ARG_PREFIX = "--cache-dir=";
+const CACHE_ARG_PREFIX = "--cache="
+const CACHE_DIR_ARG_PREFIX = "--cache-dir="
 
 /**
  * The home-relative directory every workstation checkout shares as its Turbo cache.
@@ -581,8 +582,8 @@ const CACHE_DIR_ARG_PREFIX = "--cache-dir=";
  * @category constants
  * @since 0.0.0
  */
-export const SHARED_TURBO_CACHE_DIR_SUFFIX = ".cache/beep/turbo";
-const REMOTE_CACHE_MODE_SEGMENT = "remote:";
+export const SHARED_TURBO_CACHE_DIR_SUFFIX = ".cache/beep/turbo"
+const REMOTE_CACHE_MODE_SEGMENT = "remote:"
 
 /**
  * Whether an argument already controls Turbo caching.
@@ -614,7 +615,7 @@ export const isTurboCacheControlArg = (arg: string): boolean =>
   Str.startsWith("--remote-only=")(arg) ||
   arg === "--remote-cache-read-only" ||
   Str.startsWith("--remote-cache-read-only=")(arg) ||
-  Str.startsWith(CACHE_ARG_PREFIX)(arg);
+  Str.startsWith(CACHE_ARG_PREFIX)(arg)
 
 /**
  * Whether an argument already names the Turbo cache directory.
@@ -633,7 +634,7 @@ export const isTurboCacheControlArg = (arg: string): boolean =>
  * @since 0.0.0
  */
 export const isTurboCacheDirArg = (arg: string): boolean =>
-  arg === "--cache-dir" || Str.startsWith(CACHE_DIR_ARG_PREFIX)(arg);
+  arg === "--cache-dir" || Str.startsWith(CACHE_DIR_ARG_PREFIX)(arg)
 
 /**
  * The shared cache directory a workstation invocation should use, when the CLI owns it.
@@ -663,26 +664,24 @@ export const isTurboCacheDirArg = (arg: string): boolean =>
  * @since 0.0.0
  */
 export const sharedTurboCacheDir: {
-  (args: ReadonlyArray<string>): (environment: TurboCacheEnvironment) => O.Option<string>;
-  (environment: TurboCacheEnvironment, args: ReadonlyArray<string>): O.Option<string>;
-} = dual(
-  2,
-  (environment: TurboCacheEnvironment, args: ReadonlyArray<string>): O.Option<string> =>
-    O.isSome(O.fromUndefinedOr(environment.cacheDir)) || A.some(args, isTurboCacheDirArg)
-      ? O.none()
-      : pipe(
-          O.fromUndefinedOr(environment.home),
-          O.map((home) => `${Str.replace(/\/+$/, "")(home)}/${SHARED_TURBO_CACHE_DIR_SUFFIX}`)
-        )
-);
+  (args: ReadonlyArray<string>): (environment: TurboCacheEnvironment) => O.Option<string>
+  (environment: TurboCacheEnvironment, args: ReadonlyArray<string>): O.Option<string>
+} = dual(2, (environment: TurboCacheEnvironment, args: ReadonlyArray<string>): O.Option<string> =>
+  O.isSome(O.fromUndefinedOr(environment.cacheDir)) || A.some(args, isTurboCacheDirArg)
+    ? O.none()
+    : pipe(
+        O.fromUndefinedOr(environment.home),
+        O.map((home) => `${Str.replace(/\/+$/, "")(home)}/${SHARED_TURBO_CACHE_DIR_SUFFIX}`)
+      )
+)
 
 const isRemoteTurboCacheArg = (arg: string): boolean =>
-  Str.startsWith(CACHE_ARG_PREFIX)(arg) && Str.includes(REMOTE_CACHE_MODE_SEGMENT)(arg);
+  Str.startsWith(CACHE_ARG_PREFIX)(arg) && Str.includes(REMOTE_CACHE_MODE_SEGMENT)(arg)
 
 const isConfigured = (value: string | undefined): boolean =>
-  pipe(O.fromUndefinedOr(value), O.map(Str.trim), O.exists(Str.isNonEmpty));
+  pipe(O.fromUndefinedOr(value), O.map(Str.trim), O.exists(Str.isNonEmpty))
 
-const isSecretReference = (source: TurboCacheValueSource | undefined): boolean => source === "secret-reference";
+const isSecretReference = (source: TurboCacheValueSource | undefined): boolean => source === "secret-reference"
 
 /**
  * Classify a configured value by whether it still needs resolving.
@@ -710,7 +709,7 @@ const isSecretReference = (source: TurboCacheValueSource | undefined): boolean =
  * @since 0.0.0
  */
 export const turboCacheValueSourceFor = (unresolvedSecretReference: boolean): TurboCacheValueSource =>
-  unresolvedSecretReference ? "secret-reference" : "literal";
+  unresolvedSecretReference ? "secret-reference" : "literal"
 
 /**
  * Whether this checkout's cache credentials still need `op run` to resolve.
@@ -740,18 +739,18 @@ export const turboCacheEnvironmentNeedsSecretSession = (environment: TurboCacheE
   isSecretReference(environment.api) ||
   isSecretReference(environment.token) ||
   isSecretReference(environment.team) ||
-  isSecretReference(environment.signatureKey);
+  isSecretReference(environment.signatureKey)
 
 const missingTurboCacheEnvNames = (environment: TurboCacheEnvironment): ReadonlyArray<TurboCacheEnvName> => {
   const configured = {
     TURBO_API: environment.api !== undefined,
     TURBO_TOKEN: environment.token !== undefined,
     TURBO_TEAM: environment.team !== undefined,
-    TURBO_CACHE: isConfigured(environment.cache),
-  } satisfies Record<TurboCacheEnvName, boolean>;
+    TURBO_CACHE: isConfigured(environment.cache)
+  } satisfies Record<TurboCacheEnvName, boolean>
 
-  return A.filter(TurboCacheEnvName.literals, (name) => !configured[name]);
-};
+  return A.filter(TurboCacheEnvName.literals, (name) => !configured[name])
+}
 
 const requestedTurboCacheMode = (environment: TurboCacheEnvironment): O.Option<TurboCacheMode> =>
   pipe(
@@ -762,7 +761,7 @@ const requestedTurboCacheMode = (environment: TurboCacheEnvironment): O.Option<T
         TurboCacheMode.is["local:rw,remote:r"](mode) ||
         (TurboCacheMode.is["local:rw,remote:rw"](mode) && environment.trustedWriter === true)
     )
-  );
+  )
 
 /**
  * Resolve the cache plan for one Turbo invocation.
@@ -810,21 +809,21 @@ const requestedTurboCacheMode = (environment: TurboCacheEnvironment): O.Option<T
  * @since 0.0.0
  */
 export const resolveTurboCachePlan: {
-  (options: TurboCacheResolutionOptions): (environment: TurboCacheEnvironment) => TurboCachePlan;
-  (environment: TurboCacheEnvironment, options: TurboCacheResolutionOptions): TurboCachePlan;
+  (options: TurboCacheResolutionOptions): (environment: TurboCacheEnvironment) => TurboCachePlan
+  (environment: TurboCacheEnvironment, options: TurboCacheResolutionOptions): TurboCachePlan
 } = dual(2, (environment: TurboCacheEnvironment, options: TurboCacheResolutionOptions): TurboCachePlan => {
   if (options.ci) {
-    return CallerControlledTurboCache.make({ reason: "ci" });
+    return CallerControlledTurboCache.make({ reason: "ci" })
   }
 
-  const cacheDir = O.getSomesStruct({ cacheDir: sharedTurboCacheDir(environment, options.args) });
+  const cacheDir = O.getSomesStruct({ cacheDir: sharedTurboCacheDir(environment, options.args) })
   if (A.some(options.args, isTurboCacheControlArg)) {
-    return CallerControlledTurboCache.make({ reason: "explicit-cache-arg", ...cacheDir });
+    return CallerControlledTurboCache.make({ reason: "explicit-cache-arg", ...cacheDir })
   }
 
-  const missing = missingTurboCacheEnvNames(environment);
+  const missing = missingTurboCacheEnvNames(environment)
   if (!A.isReadonlyArrayEmpty(missing)) {
-    return LocalOnlyTurboCache.make({ reason: "incomplete-remote-config", missing, ...cacheDir });
+    return LocalOnlyTurboCache.make({ reason: "incomplete-remote-config", missing, ...cacheDir })
   }
 
   return pipe(
@@ -835,16 +834,16 @@ export const resolveTurboCachePlan: {
         mode === TurboCacheMode.Enum["local:rw,remote:rw"]
           ? RemoteWriteTurboCache.make({
               requiresSecretSession: turboCacheEnvironmentNeedsSecretSession(environment),
-              ...cacheDir,
+              ...cacheDir
             })
           : RemoteReadTurboCache.make({
               mode: TurboCacheMode.Enum["local:rw,remote:r"],
               requiresSecretSession: turboCacheEnvironmentNeedsSecretSession(environment),
-              ...cacheDir,
-            }),
+              ...cacheDir
+            })
     })
-  );
-});
+  )
+})
 
 /**
  * The cache arguments a plan contributes to a Turbo invocation.
@@ -877,24 +876,24 @@ export const turboCachePlanArgs = (plan: TurboCachePlan): ReadonlyArray<string> 
     Match.discriminator("_tag")("caller-controlled", ({ cacheDir }) => cacheDirArgs(cacheDir)),
     Match.discriminator("_tag")("local-only", ({ cacheDir }) => [
       `${CACHE_ARG_PREFIX}${TurboCacheMode.Enum["local:rw"]}`,
-      ...cacheDirArgs(cacheDir),
+      ...cacheDirArgs(cacheDir)
     ]),
     Match.discriminator("_tag")("remote-read", ({ mode, cacheDir }) => [
       `${CACHE_ARG_PREFIX}${mode}`,
-      ...cacheDirArgs(cacheDir),
+      ...cacheDirArgs(cacheDir)
     ]),
     Match.discriminator("_tag")("remote-write", ({ mode, cacheDir }) => [
       `${CACHE_ARG_PREFIX}${mode}`,
-      ...cacheDirArgs(cacheDir),
+      ...cacheDirArgs(cacheDir)
     ]),
     Match.exhaustive
-  );
+  )
 
 const cacheDirArgs = (cacheDir: string | undefined): ReadonlyArray<string> =>
   pipe(
     O.fromUndefinedOr(cacheDir),
     O.match({ onNone: A.empty<string>, onSome: (dir) => [`${CACHE_DIR_ARG_PREFIX}${dir}`] })
-  );
+  )
 
 /**
  * Whether a plan's Turbo invocation must run under `op run` to be usable.
@@ -914,18 +913,18 @@ const cacheDirArgs = (cacheDir: string | undefined): ReadonlyArray<string> =>
  * @since 0.0.0
  */
 export const turboCachePlanNeedsSecretSession = (plan: TurboCachePlan): boolean =>
-  (plan._tag === "remote-read" || plan._tag === "remote-write") && plan.requiresSecretSession;
+  (plan._tag === "remote-read" || plan._tag === "remote-write") && plan.requiresSecretSession
 
 const CacheModeOption = LiteralKit(["--cache", "--remote-only", "--remote-cache-read-only"]).pipe(
   $I.annoteSchema("CacheModeOption", {
-    description: "Native cache mode options that a strict local-only fallback replaces.",
+    description: "Native cache mode options that a strict local-only fallback replaces."
   })
-);
-const isCacheModeOption = S.is(CacheModeOption);
+)
+const isCacheModeOption = S.is(CacheModeOption)
 const CacheModeBoolean = LiteralKit(["true", "false"]).pipe(
   $I.annoteSchema("CacheModeBoolean", { description: "Explicit boolean values accepted by legacy native cache flags." })
-);
-const isCacheModeBoolean = S.is(CacheModeBoolean);
+)
+const isCacheModeBoolean = S.is(CacheModeBoolean)
 
 /**
  * Force native cache access to local-only while preserving task arguments.
@@ -946,22 +945,22 @@ const isCacheModeBoolean = S.is(CacheModeBoolean);
  * @since 0.0.0
  */
 export const forceLocalTurboCacheArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> => {
-  const split = A.findFirstIndex(args, (arg) => arg === "--").pipe(O.getOrElse(() => A.length(args)));
-  const [selection, forwarded] = A.splitAt(args, split);
+  const split = A.findFirstIndex(args, (arg) => arg === "--").pipe(O.getOrElse(() => A.length(args)))
+  const [selection, forwarded] = A.splitAt(args, split)
   const retained = A.filter(selection, (arg, index) => {
-    const previous = A.get(selection, index - 1);
+    const previous = A.get(selection, index - 1)
     return !A.some(
       [
         isCacheModeOption(arg),
         A.some(CacheModeOption.literals, (name) => Str.startsWith(`${name}=`)(arg)),
         O.contains(previous, "--cache"),
-        isCacheModeBoolean(arg) && O.exists(previous, (name) => name !== "--cache" && isCacheModeOption(name)),
+        isCacheModeBoolean(arg) && O.exists(previous, (name) => name !== "--cache" && isCacheModeOption(name))
       ],
       (removed) => removed
-    );
-  });
-  return [...retained, "--cache=local:rw", ...forwarded];
-};
+    )
+  })
+  return [...retained, "--cache=local:rw", ...forwarded]
+}
 
 /**
  * Downgrade already-built Turbo arguments to the local-only cache posture.
@@ -988,7 +987,7 @@ export const forceLocalTurboCacheArgs = (args: ReadonlyArray<string>): ReadonlyA
  * @since 0.0.0
  */
 export const localOnlyTurboCacheArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
-  A.map(args, (arg) => (isRemoteTurboCacheArg(arg) ? `${CACHE_ARG_PREFIX}${TurboCacheMode.Enum["local:rw"]}` : arg));
+  A.map(args, (arg) => (isRemoteTurboCacheArg(arg) ? `${CACHE_ARG_PREFIX}${TurboCacheMode.Enum["local:rw"]}` : arg))
 
 /**
  * Whether arguments already carry a remote cache posture.
@@ -1012,4 +1011,4 @@ export const localOnlyTurboCacheArgs = (args: ReadonlyArray<string>): ReadonlyAr
  * @category predicates
  * @since 0.0.0
  */
-export const hasRemoteTurboCacheArgs = (args: ReadonlyArray<string>): boolean => A.some(args, isRemoteTurboCacheArg);
+export const hasRemoteTurboCacheArgs = (args: ReadonlyArray<string>): boolean => A.some(args, isRemoteTurboCacheArg)

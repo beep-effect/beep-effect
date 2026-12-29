@@ -13,19 +13,21 @@
  * @since 0.0.0
  */
 
-import { $M365McpId } from "@beep/identity/packages";
-import { GraphMessage } from "@beep/m365";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import { dual, flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { OutboxAttachmentDigest } from "./OutboxAttachmentSource.ts";
-import type { GraphRecipient } from "@beep/m365";
+import * as A from "effect/Array"
+import { dual, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $M365McpId.create("OutboxSendGuard");
+import { $M365McpId } from "@beep/identity/packages"
+import type { GraphRecipient } from "@beep/m365"
+import { GraphMessage } from "@beep/m365"
+import { LiteralKit } from "@beep/schema"
+
+import { OutboxAttachmentDigest } from "./OutboxAttachmentSource.ts"
+
+const $I = $M365McpId.create("OutboxSendGuard")
 
 /**
  * What the caller expects a send to deliver.
@@ -53,15 +55,15 @@ export class OutboxSendExpectation extends S.Opaque<OutboxSendExpectation, { rea
   S.Struct({
     attachments: S.Array(OutboxAttachmentDigest).annotateKey({
       description:
-        "Every attachment the message must carry: its name, size and sha256 exactly as create_draft or get_draft returned them.",
+        "Every attachment the message must carry: its name, size and sha256 exactly as create_draft or get_draft returned them."
     }),
     bcc: S.Array(S.String).annotateKey({ description: "Every blind-carbon-copy address; empty when there is none." }),
     cc: S.Array(S.String).annotateKey({ description: "Every carbon-copy address; empty when there is none." }),
     subject: S.String.annotateKey({ description: "The subject, compared after trimming." }),
-    to: S.Array(S.String).annotateKey({ description: "Every primary recipient address." }),
+    to: S.Array(S.String).annotateKey({ description: "Every primary recipient address." })
   }).pipe(
     $I.annoteSchema("OutboxSendExpectation", {
-      description: "The exact recipients, subject and attachments a send is expected to deliver.",
+      description: "The exact recipients, subject and attachments a send is expected to deliver."
     })
   )
 ) {}
@@ -97,13 +99,13 @@ export const OutboxSendMismatchField = LiteralKit([
   "bcc",
   "subject",
   "attachments",
-  "attachment-digest",
+  "attachment-digest"
 ]).pipe(
   $I.annoteSchema("OutboxSendMismatchField", {
     description:
-      "A reason a send is refused: a mismatched draft field, an unrecorded draft, or an unversioned Graph send operation.",
+      "A reason a send is refused: a mismatched draft field, an unrecorded draft, or an unversioned Graph send operation."
   })
-);
+)
 
 /**
  * **Example** (Type a mismatch field)
@@ -118,7 +120,7 @@ export const OutboxSendMismatchField = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type OutboxSendMismatchField = typeof OutboxSendMismatchField.Type;
+export type OutboxSendMismatchField = typeof OutboxSendMismatchField.Type
 
 /**
  * **Example** (Construct a mismatch)
@@ -137,11 +139,11 @@ export type OutboxSendMismatchField = typeof OutboxSendMismatchField.Type;
 export class OutboxSendMismatch extends S.Opaque<OutboxSendMismatch, { readonly brand: unique symbol }>()(
   S.Struct({
     fields: S.NonEmptyArray(OutboxSendMismatchField).annotateKey({
-      description: "The differing fields, in a fixed order, each at most once.",
-    }),
+      description: "The differing fields, in a fixed order, each at most once."
+    })
   }).pipe(
     $I.annoteSchema("OutboxSendMismatch", {
-      description: "Refusal of the send guard, naming the fields in which the stored draft differs.",
+      description: "Refusal of the send guard, naming the fields in which the stored draft differs."
     })
   )
 ) {}
@@ -174,16 +176,16 @@ export class OutboxSendCheck extends S.Opaque<OutboxSendCheck, { readonly brand:
     draft: GraphMessage.annotateKey({ description: "The draft as Graph stores it." }),
     expect: OutboxSendExpectation.annotateKey({ description: "What the caller expects to send." }),
     stored: S.Array(OutboxAttachmentDigest).annotateKey({
-      description: "Name, byte length and digest of each stored attachment, computed from the stored bytes.",
-    }),
+      description: "Name, byte length and digest of each stored attachment, computed from the stored bytes."
+    })
   }).pipe($I.annoteSchema("OutboxSendCheck", { description: "Input of the send guard." }))
 ) {}
 
-const sortStrings = A.sort(Order.String);
+const sortStrings = A.sort(Order.String)
 
-const normalizeAddress = flow(Str.trim, Str.toLowerCase);
+const normalizeAddress = flow(Str.trim, Str.toLowerCase)
 
-const addressSet = flow(A.map(normalizeAddress), A.dedupe, sortStrings);
+const addressSet = flow(A.map(normalizeAddress), A.dedupe, sortStrings)
 
 /**
  * The addresses of a stored recipient list.
@@ -222,24 +224,24 @@ export const storedRecipientAddresses: (recipients: O.Option<ReadonlyArray<Graph
         O.getOrElse(() => "")
       )
     )
-  );
+  )
 
 const sameStrings = (left: ReadonlyArray<string>, right: ReadonlyArray<string>): boolean =>
-  A.length(left) === A.length(right) && A.every(left, (value, index) => value === right[index]);
+  A.length(left) === A.length(right) && A.every(left, (value, index) => value === right[index])
 
 const sameAddressSet = (stored: O.Option<ReadonlyArray<GraphRecipient>>, expected: ReadonlyArray<string>): boolean =>
-  sameStrings(pipe(stored, storedRecipientAddresses, addressSet), addressSet(expected));
+  sameStrings(pipe(stored, storedRecipientAddresses, addressSet), addressSet(expected))
 
-const sizeAndName = (attachment: OutboxAttachmentDigest): string => `${attachment.size}\u0000${attachment.name}`;
+const sizeAndName = (attachment: OutboxAttachmentDigest): string => `${attachment.size}\u0000${attachment.name}`
 
 const sizeNameAndDigest = (attachment: OutboxAttachmentDigest): string =>
-  `${sizeAndName(attachment)}\u0000${attachment.sha256}`;
+  `${sizeAndName(attachment)}\u0000${attachment.sha256}`
 
 const sameMultiset = (
   left: ReadonlyArray<OutboxAttachmentDigest>,
   right: ReadonlyArray<OutboxAttachmentDigest>,
   key: (attachment: OutboxAttachmentDigest) => string
-): boolean => sameStrings(sortStrings(A.map(left, key)), sortStrings(A.map(right, key)));
+): boolean => sameStrings(sortStrings(A.map(left, key)), sortStrings(A.map(right, key)))
 
 /**
  * Whether two attachment lists hold the same names, sizes and digests,
@@ -263,11 +265,11 @@ const sameMultiset = (
  * @since 0.0.0
  */
 export const sameAttachments: {
-  (right: ReadonlyArray<OutboxAttachmentDigest>): (left: ReadonlyArray<OutboxAttachmentDigest>) => boolean;
-  (left: ReadonlyArray<OutboxAttachmentDigest>, right: ReadonlyArray<OutboxAttachmentDigest>): boolean;
+  (right: ReadonlyArray<OutboxAttachmentDigest>): (left: ReadonlyArray<OutboxAttachmentDigest>) => boolean
+  (left: ReadonlyArray<OutboxAttachmentDigest>, right: ReadonlyArray<OutboxAttachmentDigest>): boolean
 } = dual(2, (left: ReadonlyArray<OutboxAttachmentDigest>, right: ReadonlyArray<OutboxAttachmentDigest>): boolean =>
   sameMultiset(left, right, sizeNameAndDigest)
-);
+)
 
 /**
  * Whether a stored attachment list holds every attachment of another list,
@@ -291,19 +293,19 @@ export const sameAttachments: {
  * @since 0.0.0
  */
 export const holdsAttachments: {
-  (expected: ReadonlyArray<OutboxAttachmentDigest>): (stored: ReadonlyArray<OutboxAttachmentDigest>) => boolean;
-  (stored: ReadonlyArray<OutboxAttachmentDigest>, expected: ReadonlyArray<OutboxAttachmentDigest>): boolean;
+  (expected: ReadonlyArray<OutboxAttachmentDigest>): (stored: ReadonlyArray<OutboxAttachmentDigest>) => boolean
+  (stored: ReadonlyArray<OutboxAttachmentDigest>, expected: ReadonlyArray<OutboxAttachmentDigest>): boolean
 } = dual(
   2,
   (stored: ReadonlyArray<OutboxAttachmentDigest>, expected: ReadonlyArray<OutboxAttachmentDigest>): boolean => {
     const copiesIn = (attachments: ReadonlyArray<OutboxAttachmentDigest>, key: string): number =>
-      A.length(A.filter(attachments, (attachment) => sizeNameAndDigest(attachment) === key));
+      A.length(A.filter(attachments, (attachment) => sizeNameAndDigest(attachment) === key))
     return A.every(expected, (attachment) => {
-      const key = sizeNameAndDigest(attachment);
-      return copiesIn(stored, key) >= copiesIn(expected, key);
-    });
+      const key = sizeNameAndDigest(attachment)
+      return copiesIn(stored, key) >= copiesIn(expected, key)
+    })
   }
-);
+)
 
 /**
  * Compare a stored draft with what the caller expects to send.
@@ -344,8 +346,8 @@ export const holdsAttachments: {
  * @since 0.0.0
  */
 export const checkSendExpectation = (check: OutboxSendCheck): O.Option<OutboxSendMismatch> => {
-  const { draft, expect, stored } = check;
-  const sameNamesAndSizes = sameMultiset(stored, expect.attachments, sizeAndName);
+  const { draft, expect, stored } = check
+  const sameNamesAndSizes = sameMultiset(stored, expect.attachments, sizeAndName)
   const differs: ReadonlyArray<readonly [OutboxSendMismatchField, boolean]> = [
     ["not-a-draft", !O.contains(draft.isDraft, true)],
     ["to", !sameAddressSet(draft.toRecipients, expect.to)],
@@ -358,15 +360,15 @@ export const checkSendExpectation = (check: OutboxSendCheck): O.Option<OutboxSen
           draft.subject,
           O.getOrElse(() => "")
         )
-      ) !== Str.trim(expect.subject),
+      ) !== Str.trim(expect.subject)
     ],
     ["attachments", !sameNamesAndSizes],
-    ["attachment-digest", sameNamesAndSizes && !sameAttachments(stored, expect.attachments)],
-  ];
+    ["attachment-digest", sameNamesAndSizes && !sameAttachments(stored, expect.attachments)]
+  ]
   const fields = pipe(
     A.filter(differs, ([, isDifferent]) => isDifferent),
     A.map(([field]) => field)
-  );
+  )
 
-  return A.isReadonlyArrayNonEmpty(fields) ? O.some(OutboxSendMismatch.make({ fields })) : O.none();
-};
+  return A.isReadonlyArrayNonEmpty(fields) ? O.some(OutboxSendMismatch.make({ fields })) : O.none()
+}

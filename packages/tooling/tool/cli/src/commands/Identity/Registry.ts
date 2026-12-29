@@ -23,45 +23,47 @@
  * @since 0.0.0
  */
 
-import { IdentityAuthority } from "@beep/identity/Authority";
-import { $RepoCliId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constant, dual, flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { IdentityAuthority } from "@beep/identity/Authority"
+import type { Term } from "@beep/identity/Term"
 import {
   CodeId,
   RegistryProjection,
   RegistryShard,
   RegistryTable,
-  registryConflictMessage,
   SnapshotViolation,
+  TermSnapshot,
+  registryConflictMessage,
   snapshotViolationMessage,
   snapshotViolations,
-  TermSnapshot,
-  termSetViolations,
-} from "@beep/identity/Term";
-import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json";
-import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constant, dual, flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CreatePackageIdentityRegistration } from "../CreatePackage/internal/IdentityRegistration.ts";
-import type { Term } from "@beep/identity/Term";
+  termSetViolations
+} from "@beep/identity/Term"
+import { $RepoCliId } from "@beep/identity/packages"
+import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces"
+import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $RepoCliId.create("commands/Identity/Registry");
+import { CreatePackageIdentityRegistration } from "../CreatePackage/internal/IdentityRegistration.ts"
 
-const SHARD_DIRECTORY = "registry/namespaces";
-const SNAPSHOT_FILE = "registry/term-snapshot.json";
-const DATA_FILE = "src/internal/generated/Registry.data.ts";
-const PROJECTION_FILE = "src/internal/generated/RegistryTerms.ts";
-const JSON_LINE_WIDTH = 80;
+const $I = $RepoCliId.create("commands/Identity/Registry")
+
+const SHARD_DIRECTORY = "registry/namespaces"
+const SNAPSHOT_FILE = "registry/term-snapshot.json"
+const DATA_FILE = "src/internal/generated/Registry.data.ts"
+const PROJECTION_FILE = "src/internal/generated/RegistryTerms.ts"
+const JSON_LINE_WIDTH = 80
 /**
  * The ref whose merge base with `HEAD` is the base of a run that names none with `--base`.
  *
@@ -76,13 +78,13 @@ const JSON_LINE_WIDTH = 80;
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_BASE_REF = "origin/main";
+export const DEFAULT_BASE_REF = "origin/main"
 
 const writeCommand = (ref: O.Option<string>): string =>
-  `\`bun run beep identity registry --write${O.match(ref, { onNone: () => "", onSome: (named) => ` --base ${named}` })}\``;
+  `\`bun run beep identity registry --write${O.match(ref, { onNone: () => "", onSome: (named) => ` --base ${named}` })}\``
 const PROJECTION_REMEDY =
-  "After renaming the package, put its new name in the RegistryProjection literal (`@beep/identity/Term`) and in the shard's `projection`, then move its bindings with `bun run beep identity rebind @beep/<old package> @beep/<new package>`; otherwise drop the shard's `projection`.";
-const WRITE_HINT = `Run ${writeCommand(O.none())} to regenerate.`;
+  "After renaming the package, put its new name in the RegistryProjection literal (`@beep/identity/Term`) and in the shard's `projection`, then move its bindings with `bun run beep identity rebind @beep/<old package> @beep/<new package>`; otherwise drop the shard's `projection`."
+const WRITE_HINT = `Run ${writeCommand(O.none())} to regenerate.`
 
 /**
  * **Example** (Check a finding kind)
@@ -109,19 +111,19 @@ export const IdentityRegistryIssueKind = LiteralKit([
   "release-regressed",
   "release-overstated",
   "since-misstated",
-  "binding-dangling",
+  "binding-dangling"
 ]).pipe(
   $I.annoteSchema("IdentityRegistryIssueKind", {
     description:
-      "Identity registry finding kind: a shard that fails to decode, a conflict between shards, a regenerated snapshot that breaks the committed one, a generated artifact that differs from regeneration, or a break of the base ref's published term set (a term or namespace removed without a deprecation, a namespace prefix changed, a deprecation removed or changed, a deprecated term revived, a binding reassigned), a snapshot release below its base or below the release its changes call for, a snapshot release above the one its changes call for, an added binding or deprecation that records another release, or a binding whose code names no module of the checkout.",
+      "Identity registry finding kind: a shard that fails to decode, a conflict between shards, a regenerated snapshot that breaks the committed one, a generated artifact that differs from regeneration, or a break of the base ref's published term set (a term or namespace removed without a deprecation, a namespace prefix changed, a deprecation removed or changed, a deprecated term revived, a binding reassigned), a snapshot release below its base or below the release its changes call for, a snapshot release above the one its changes call for, an added binding or deprecation that records another release, or a binding whose code names no module of the checkout."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type IdentityRegistryIssueKind = typeof IdentityRegistryIssueKind.Type;
+export type IdentityRegistryIssueKind = typeof IdentityRegistryIssueKind.Type
 
 /**
  * One identity registry finding: its kind, the file it is about and what is wrong.
@@ -146,10 +148,10 @@ export class IdentityRegistryIssue extends S.Opaque<IdentityRegistryIssue, { rea
   S.Struct({
     kind: IdentityRegistryIssueKind,
     subject: S.String.annotateKey({ description: "Repository-relative file the finding is about." }),
-    detail: S.String.annotateKey({ description: "What is wrong and how to repair it." }),
+    detail: S.String.annotateKey({ description: "What is wrong and how to repair it." })
   }).pipe(
     $I.annoteSchema("IdentityRegistryIssue", {
-      description: "Identity registry finding: kind, subject file and remediation detail.",
+      description: "Identity registry finding: kind, subject file and remediation detail."
     })
   )
 ) {}
@@ -172,7 +174,7 @@ export class IdentityRegistryIssue extends S.Opaque<IdentityRegistryIssue, { rea
 export class RegistrySourceFile extends S.Opaque<RegistrySourceFile, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.String.annotateKey({ description: "Repository-relative path of the file." }),
-    content: S.String.annotateKey({ description: "UTF-8 text of the file." }),
+    content: S.String.annotateKey({ description: "UTF-8 text of the file." })
   }).pipe($I.annoteSchema("RegistrySourceFile", { description: "A file the registry generator reads or writes." }))
 ) {}
 
@@ -194,10 +196,10 @@ export class RegistrySourceFile extends S.Opaque<RegistrySourceFile, { readonly 
 export class RegistryProjectionTarget extends S.Opaque<RegistryProjectionTarget, { readonly brand: unique symbol }>()(
   S.Struct({
     projection: RegistryProjection,
-    path: S.String.annotateKey({ description: "Repository-relative path of the generated projection module." }),
+    path: S.String.annotateKey({ description: "Repository-relative path of the generated projection module." })
   }).pipe(
     $I.annoteSchema("RegistryProjectionTarget", {
-      description: "A package the registry projects bindings into and the module it writes there.",
+      description: "A package the registry projects bindings into and the module it writes there."
     })
   )
 ) {
@@ -216,7 +218,7 @@ export class RegistryProjectionTarget extends S.Opaque<RegistryProjectionTarget,
    * @since 0.0.0
    */
   static readonly of = (projection: RegistryProjection, packageDir: string): RegistryProjectionTarget =>
-    RegistryProjectionTarget.make({ projection, path: `${packageDir}/${PROJECTION_FILE}` });
+    RegistryProjectionTarget.make({ projection, path: `${packageDir}/${PROJECTION_FILE}` })
 }
 
 /**
@@ -240,8 +242,8 @@ export class RegistryLayout extends S.Opaque<RegistryLayout, { readonly brand: u
     snapshot: S.String.annotateKey({ description: "Repository-relative path of the term snapshot." }),
     data: S.String.annotateKey({ description: "Repository-relative path of the generated data module." }),
     projections: S.Array(RegistryProjectionTarget).annotateKey({
-      description: "Projection modules the checkout carries, one per package present in it.",
-    }),
+      description: "Projection modules the checkout carries, one per package present in it."
+    })
   }).pipe($I.annoteSchema("RegistryLayout", { description: "Paths of the identity registry files in a checkout." }))
 ) {
   /**
@@ -266,8 +268,8 @@ export class RegistryLayout extends S.Opaque<RegistryLayout, { readonly brand: u
       shards: `${identityDir}/${SHARD_DIRECTORY}`,
       snapshot: `${identityDir}/${SNAPSHOT_FILE}`,
       data: `${identityDir}/${DATA_FILE}`,
-      projections,
-    });
+      projections
+    })
 }
 
 /**
@@ -289,49 +291,49 @@ export class IdentityRegistryGeneratorError extends S.TaggedError<
   "IdentityRegistryGeneratorError",
   { message: S.String, cause: S.optionalKey(S.Defect({ includeStack: true })) },
   $I.annoteError<IdentityRegistryGeneratorError>("IdentityRegistryGeneratorError", {
-    description: "The identity registry generator could not read or write its files.",
+    description: "The identity registry generator could not read or write its files."
   })
 ) {}
 
-const quote: (value: string) => string = flow(S.encodeResult(S.fromJsonString(S.String)), Result.getOrThrow);
+const quote: (value: string) => string = flow(S.encodeResult(S.fromJsonString(S.String)), Result.getOrThrow)
 
-const SCALAR_MEMBER_LINE = /^ *(?:"(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]*|true|false|null),?$/;
-const ARRAY_CLOSE_LINE = /^ *\],?$/;
+const SCALAR_MEMBER_LINE = /^ *(?:"(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]*|true|false|null),?$/
+const ARRAY_CLOSE_LINE = /^ *\],?$/
 
 const inlineArray = (pending: A.NonEmptyReadonlyArray<string>, close: string): string =>
   `${A.headNonEmpty(pending)}${A.join(
     A.map(A.tailNonEmpty(pending), (member) => Str.replace(/,$/, "")(Str.trim(member))),
     ", "
-  )}${Str.trim(close)}`;
+  )}${Str.trim(close)}`
 
-type CollapseState = { readonly output: ReadonlyArray<string>; readonly pending: ReadonlyArray<string> };
+type CollapseState = { readonly output: ReadonlyArray<string>; readonly pending: ReadonlyArray<string> }
 
 const closeArray = (output: ReadonlyArray<string>, pending: A.NonEmptyReadonlyArray<string>, close: string) => {
-  const inline = inlineArray(pending, close);
+  const inline = inlineArray(pending, close)
   return Str.length(inline) <= JSON_LINE_WIDTH
     ? A.append(output, inline)
-    : A.appendAll(output, A.append(pending, close));
-};
+    : A.appendAll(output, A.append(pending, close))
+}
 
 const openOrKeep = (output: ReadonlyArray<string>, line: string): CollapseState =>
-  Str.endsWith("[")(line) ? { output, pending: [line] } : { output: A.append(output, line), pending: [] };
+  Str.endsWith("[")(line) ? { output, pending: [line] } : { output: A.append(output, line), pending: [] }
 
 const collapseStep = ({ output, pending }: CollapseState, line: string): CollapseState => {
   if (!A.isReadonlyArrayNonEmpty(pending)) {
-    return openOrKeep(output, line);
+    return openOrKeep(output, line)
   }
   if (SCALAR_MEMBER_LINE.test(line)) {
-    return { output, pending: A.append(pending, line) };
+    return { output, pending: A.append(pending, line) }
   }
   return ARRAY_CLOSE_LINE.test(line)
     ? { output: closeArray(output, pending, line), pending: [] }
-    : openOrKeep(A.appendAll(output, pending), line);
-};
+    : openOrKeep(A.appendAll(output, pending), line)
+}
 
 const collapseScalarArrays = (text: string): string => {
-  const { output, pending } = A.reduce(Str.split("\n")(text), { output: [], pending: [] }, collapseStep);
-  return A.join(A.appendAll(output, pending), "\n");
-};
+  const { output, pending } = A.reduce(Str.split("\n")(text), { output: [], pending: [] }, collapseStep)
+  return A.join(A.appendAll(output, pending), "\n")
+}
 
 /**
  * Render a JSON value in the registry’s canonical layout.
@@ -361,24 +363,24 @@ const collapseScalarArrays = (text: string): string => {
  * @category formatting
  * @since 0.0.0
  */
-export const renderRegistryJson = (value: unknown): string => collapseScalarArrays(formatJsonValue(value));
+export const renderRegistryJson = (value: unknown): string => collapseScalarArrays(formatJsonValue(value))
 
-const isIdentifier = (value: string): boolean => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value);
+const isIdentifier = (value: string): boolean => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value)
 
-const objectKey = (value: string): string => (isIdentifier(value) ? value : quote(value));
+const objectKey = (value: string): string => (isIdentifier(value) ? value : quote(value))
 
-const authorityReference = "${IdentityAuthority}";
+const authorityReference = "${IdentityAuthority}"
 
 const iriLiteral = (iri: string): string =>
   Str.startsWith(IdentityAuthority)(iri)
     ? `\`${authorityReference}${Str.slice(Str.length(IdentityAuthority))(iri)}\``
-    : quote(iri);
+    : quote(iri)
 
 const sortedEntries = <Value>(entries: ReadonlyArray<readonly [string, Value]>) =>
   A.sort(
     entries,
     Order.mapInput(Order.String, ([key]: readonly [string, Value]) => key)
-  );
+  )
 
 /**
  * The `VocabShape` view of a table: each prefix with its namespace IRI and its live locals.
@@ -418,14 +420,14 @@ export const registryVocabOf = (
             term.namespace === namespace.prefix ? Result.succeed(term.local) : Result.failVoid
           ),
           Order.String
-        ),
-      },
+        )
+      }
     ])
-  );
+  )
 
 const renderVocabEntry = ([prefix, entry]: readonly [
   string,
-  { readonly iri: string; readonly terms: ReadonlyArray<string> },
+  { readonly iri: string; readonly terms: ReadonlyArray<string> }
 ]): string =>
   `  ${objectKey(prefix)}: {
     iri: ${iriLiteral(entry.iri)},
@@ -433,10 +435,10 @@ const renderVocabEntry = ([prefix, entry]: readonly [
       A.map(entry.terms, (term) => `\n      ${quote(term)},`),
       ""
     )}${A.isReadonlyArrayEmpty(entry.terms) ? "" : "\n    "}],
-  },`;
+  },`
 
 const renderBindings = (table: RegistryTable): ReadonlyArray<string> => {
-  const termByIri = R.fromEntries(A.map(table.terms, (term) => [term.iri, term] as const));
+  const termByIri = R.fromEntries(A.map(table.terms, (term) => [term.iri, term] as const))
   return A.flatMap(table.bindings, (binding) =>
     pipe(
       R.get(termByIri, binding.term),
@@ -446,20 +448,20 @@ const renderBindings = (table: RegistryTable): ReadonlyArray<string> => {
       ),
       O.toArray
     )
-  );
-};
+  )
+}
 
 const renderDeprecations = (table: RegistryTable): ReadonlyArray<string> =>
   A.map(table.deprecations, (deprecation) =>
     O.match(deprecation.replacement, {
       onNone: () => `  ${quote(deprecation.term)}: { since: ${quote(deprecation.since)} },`,
       onSome: (replacement) =>
-        `  ${quote(deprecation.term)}: { since: ${quote(deprecation.since)}, replacement: ${iriLiteral(replacement)} },`,
+        `  ${quote(deprecation.term)}: { since: ${quote(deprecation.since)}, replacement: ${iriLiteral(replacement)} },`
     })
-  );
+  )
 
 const recordBody = (rows: ReadonlyArray<string>): string =>
-  A.isReadonlyArrayEmpty(rows) ? "{}" : A.join(A.flatten([["{"], rows, ["}"]]), "\n");
+  A.isReadonlyArrayEmpty(rows) ? "{}" : A.join(A.flatten([["{"], rows, ["}"]]), "\n")
 
 /**
  * Render the generated `Registry.data.ts` module for a table.
@@ -500,12 +502,12 @@ const recordBody = (rows: ReadonlyArray<string>): string =>
  * @since 0.0.0
  */
 export const renderRegistryData = (table: RegistryTable): string => {
-  const vocab = A.map(sortedEntries(R.toEntries(registryVocabOf(table))), renderVocabEntry);
-  const bindings = renderBindings(table);
-  const deprecations = renderDeprecations(table);
+  const vocab = A.map(sortedEntries(R.toEntries(registryVocabOf(table))), renderVocabEntry)
+  const bindings = renderBindings(table)
+  const deprecations = renderDeprecations(table)
   const authority = A.some(A.flatten([vocab, bindings, deprecations]), Str.includes(authorityReference))
     ? `import { IdentityAuthority } from "../../Authority.ts";\n\n`
-    : "";
+    : ""
   return `/**
  * Generated by \`bun run beep identity registry --write\` from the source shards in
  * \`registry/namespaces/\`. Do not edit by hand.
@@ -542,10 +544,10 @@ export const RegistryBindings = ${recordBody(bindings)} as const satisfies Reado
 export const RegistryDeprecations = ${recordBody(deprecations)} as const satisfies Readonly<
   Record<string, { readonly since: string; readonly replacement?: string }>
 >;
-`;
-};
+`
+}
 
-const encodeSnapshot = flow(S.encodeResult(TermSnapshot), Result.getOrThrow);
+const encodeSnapshot = flow(S.encodeResult(TermSnapshot), Result.getOrThrow)
 
 /**
  * Render a term snapshot as the committed `term-snapshot.json` text.
@@ -564,20 +566,20 @@ const encodeSnapshot = flow(S.encodeResult(TermSnapshot), Result.getOrThrow);
  * @category formatting
  * @since 0.0.0
  */
-export const renderTermSnapshot = (snapshot: TermSnapshot): string => renderRegistryJson(encodeSnapshot(snapshot));
+export const renderTermSnapshot = (snapshot: TermSnapshot): string => renderRegistryJson(encodeSnapshot(snapshot))
 
 const renderProjectionRow = (term: Term, code: string): string => `  ${quote(code)}: {
     identifier: ${quote(code)},
     iri: ${quote(term.iri)},
     curie: ${quote(`${term.namespace}:${term.local}`)},
-  },`;
+  },`
 
 const PROJECTION_HEADER = `/**
  * Generated by \`bun run beep identity registry --write\` from the identity registry shards that
  * project into this package. Do not edit by hand.
-`;
+`
 
-const isGeneratedProjection: (content: string) => boolean = Str.startsWith(PROJECTION_HEADER);
+const isGeneratedProjection: (content: string) => boolean = Str.startsWith(PROJECTION_HEADER)
 
 /**
  * Render the projection module of one package: every binding of the given namespaces as plain literals.
@@ -613,10 +615,10 @@ const isGeneratedProjection: (content: string) => boolean = Str.startsWith(PROJE
  * @since 0.0.0
  */
 export const renderRegistryProjection: {
-  (prefixes: ReadonlyArray<string>): (table: RegistryTable) => string;
-  (table: RegistryTable, prefixes: ReadonlyArray<string>): string;
+  (prefixes: ReadonlyArray<string>): (table: RegistryTable) => string
+  (table: RegistryTable, prefixes: ReadonlyArray<string>): string
 } = dual(2, (table: RegistryTable, prefixes: ReadonlyArray<string>): string => {
-  const termByIri = R.fromEntries(A.map(table.terms, (term) => [term.iri, term] as const));
+  const termByIri = R.fromEntries(A.map(table.terms, (term) => [term.iri, term] as const))
   const rows = A.flatMap(table.bindings, (binding) =>
     pipe(
       R.get(termByIri, binding.term),
@@ -624,7 +626,7 @@ export const renderRegistryProjection: {
       O.map((term) => renderProjectionRow(term, binding.code)),
       O.toArray
     )
-  );
+  )
   return `${PROJECTION_HEADER} *
  * @packageDocumentation
  * @since 0.0.0
@@ -639,14 +641,14 @@ export const renderRegistryProjection: {
 export const RegistryTerms = ${recordBody(rows)} as const satisfies Readonly<
   Record<string, { readonly identifier: string; readonly iri: string; readonly curie: string }>
 >;
-`;
-});
+`
+})
 
-const decodeShard = S.decodeUnknownResult(S.fromJsonString(RegistryShard));
-const decodeSnapshot = S.decodeUnknownResult(S.fromJsonString(TermSnapshot));
+const decodeShard = S.decodeUnknownResult(S.fromJsonString(RegistryShard))
+const decodeSnapshot = S.decodeUnknownResult(S.fromJsonString(TermSnapshot))
 
 const shardIssue = (path: string, detail: string): IdentityRegistryIssue =>
-  IdentityRegistryIssue.make({ kind: "registry-shard-invalid", subject: path, detail });
+  IdentityRegistryIssue.make({ kind: "registry-shard-invalid", subject: path, detail })
 
 /**
  * Decode one shard file, refusing a file that is not named after its prefix.
@@ -678,7 +680,7 @@ export const decodeShardFile = (file: RegistrySourceFile): Result.Result<Registr
         ? Result.succeed(shard)
         : Result.fail(shardIssue(file.path, `A shard file is named after its prefix: ${shard.namespace.prefix}.json.`))
     )
-  );
+  )
 
 /**
  * **Details**
@@ -709,11 +711,11 @@ export class BaseSnapshot extends S.Opaque<BaseSnapshot, { readonly brand: uniqu
       .pipe(S.withConstructorDefault(Effect.succeedNone))
       .annotateKey({ description: "The ref `--base` named; none for the default base." }),
     resolved: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(true))).annotateKey({
-      description: "Whether a base commit was found; false when the checkout has no default base.",
-    }),
+      description: "Whether a base commit was found; false when the checkout has no default base."
+    })
   }).pipe(
     $I.annoteSchema("BaseSnapshot", {
-      description: "The term snapshot of a base ref and the ref that was named.",
+      description: "The term snapshot of a base ref and the ref that was named."
     })
   )
 ) {}
@@ -735,25 +737,23 @@ export class BaseSnapshot extends S.Opaque<BaseSnapshot, { readonly brand: uniqu
  * @since 0.0.0
  */
 export const decodeBaseSnapshot: {
-  (text: O.Option<string>): (subject: string) => Result.Result<TermSnapshot, IdentityRegistryIssue>;
-  (subject: string, text: O.Option<string>): Result.Result<TermSnapshot, IdentityRegistryIssue>;
-} = dual(
-  2,
-  (subject: string, text: O.Option<string>): Result.Result<TermSnapshot, IdentityRegistryIssue> =>
-    O.match(text, {
-      onNone: () => Result.succeed(TermSnapshot.empty),
-      onSome: flow(
-        decodeSnapshot,
-        Result.mapError((error) =>
-          IdentityRegistryIssue.make({
-            kind: "registry-generated-drift",
-            subject,
-            detail: `The base ref's snapshot does not decode: ${error.message}`,
-          })
-        )
-      ),
-    })
-);
+  (text: O.Option<string>): (subject: string) => Result.Result<TermSnapshot, IdentityRegistryIssue>
+  (subject: string, text: O.Option<string>): Result.Result<TermSnapshot, IdentityRegistryIssue>
+} = dual(2, (subject: string, text: O.Option<string>): Result.Result<TermSnapshot, IdentityRegistryIssue> =>
+  O.match(text, {
+    onNone: () => Result.succeed(TermSnapshot.empty),
+    onSome: flow(
+      decodeSnapshot,
+      Result.mapError((error) =>
+        IdentityRegistryIssue.make({
+          kind: "registry-generated-drift",
+          subject,
+          detail: `The base ref's snapshot does not decode: ${error.message}`
+        })
+      )
+    )
+  })
+)
 
 /**
  * The inputs of one registry plan: the layout, the shard files, the committed snapshot text and the base.
@@ -778,12 +778,12 @@ export class RegistryPlanInput extends S.Opaque<RegistryPlanInput, { readonly br
     committed: S.Option(S.String).annotateKey({ description: "The committed snapshot text, when one exists." }),
     base: S.Option(BaseSnapshot)
       .pipe(S.withConstructorDefault(Effect.succeedNone))
-      .annotateKey({ description: "The base a writer releases the change against; none for a check." }),
+      .annotateKey({ description: "The base a writer releases the change against; none for a check." })
   }).pipe($I.annoteSchema("RegistryPlanInput", { description: "The inputs of one identity registry plan." }))
 ) {}
 
 const publishedBase = (input: RegistryPlanInput): O.Option<BaseSnapshot> =>
-  O.filter(input.base, (base) => TermSnapshot.isPublished(base.snapshot));
+  O.filter(input.base, (base) => TermSnapshot.isPublished(base.snapshot))
 
 /**
  * **Details**
@@ -809,9 +809,9 @@ const publishedBase = (input: RegistryPlanInput): O.Option<BaseSnapshot> =>
 export const ReleasePolicy = LiteralKit(["succeed", "keep"]).pipe(
   $I.annoteSchema("ReleasePolicy", {
     description:
-      "How a regeneration releases its change: succeed the previous snapshot, or keep the release of a registry no base has published.",
+      "How a regeneration releases its change: succeed the previous snapshot, or keep the release of a registry no base has published."
   })
-);
+)
 
 /**
  * Keeps an unpublished edit series on one release until a published base requires succession.
@@ -819,7 +819,7 @@ export const ReleasePolicy = LiteralKit(["succeed", "keep"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type ReleasePolicy = typeof ReleasePolicy.Type;
+export type ReleasePolicy = typeof ReleasePolicy.Type
 
 /**
  * The release policy of a run over `base`: `keep` for a writer whose base commit publishes no term set.
@@ -841,7 +841,7 @@ export type ReleasePolicy = typeof ReleasePolicy.Type;
  * @since 0.0.0
  */
 export const releasePolicy = (base: O.Option<BaseSnapshot>): ReleasePolicy =>
-  O.exists(base, ({ resolved, snapshot }) => resolved && !TermSnapshot.isPublished(snapshot)) ? "keep" : "succeed";
+  O.exists(base, ({ resolved, snapshot }) => resolved && !TermSnapshot.isPublished(snapshot)) ? "keep" : "succeed"
 
 /**
  * Regenerate the snapshot of `table` after `previous`, under a {@link ReleasePolicy}.
@@ -866,15 +866,13 @@ export const releasePolicy = (base: O.Option<BaseSnapshot>): ReleasePolicy =>
  * @since 0.0.0
  */
 export const regeneratedSnapshot: {
-  (policy: ReleasePolicy, previous: TermSnapshot): (table: RegistryTable) => TermSnapshot;
-  (table: RegistryTable, policy: ReleasePolicy, previous: TermSnapshot): TermSnapshot;
-} = dual(
-  3,
-  (table: RegistryTable, policy: ReleasePolicy, previous: TermSnapshot): TermSnapshot =>
-    ReleasePolicy.is.keep(policy)
-      ? RegistryTable.snapshotKeeping(table, previous)
-      : RegistryTable.snapshot(table, previous)
-);
+  (policy: ReleasePolicy, previous: TermSnapshot): (table: RegistryTable) => TermSnapshot
+  (table: RegistryTable, policy: ReleasePolicy, previous: TermSnapshot): TermSnapshot
+} = dual(3, (table: RegistryTable, policy: ReleasePolicy, previous: TermSnapshot): TermSnapshot =>
+  ReleasePolicy.is.keep(policy)
+    ? RegistryTable.snapshotKeeping(table, previous)
+    : RegistryTable.snapshot(table, previous)
+)
 
 /**
  * The previous snapshot of a regeneration: the base's when the base publishes a term set, else the committed one.
@@ -918,12 +916,12 @@ export const previousSnapshot = (input: RegistryPlanInput): Result.Result<TermSn
             IdentityRegistryIssue.make({
               kind: "registry-generated-drift",
               subject: input.layout.snapshot,
-              detail: `The committed snapshot does not decode, so its release history is unknown: ${error.message}`,
+              detail: `The committed snapshot does not decode, so its release history is unknown: ${error.message}`
             })
           )
-        ),
-      }),
-  });
+        )
+      })
+  })
 
 /**
  * One registry plan: the regenerated snapshot, every artifact generated from the same table, and the
@@ -954,46 +952,46 @@ export class RegistryPlan extends S.Opaque<RegistryPlan, { readonly brand: uniqu
   S.Struct({
     snapshot: TermSnapshot,
     artifacts: S.Array(RegistrySourceFile).annotateKey({
-      description: "The generated files: the data module, the snapshot and every projection module.",
+      description: "The generated files: the data module, the snapshot and every projection module."
     }),
     retired: S.Array(S.String).annotateKey({
-      description: "Repository-relative paths of the projection modules no shard targets.",
-    }),
+      description: "Repository-relative paths of the projection modules no shard targets."
+    })
   }).pipe(
     $I.annoteSchema("RegistryPlan", {
-      description: "The regenerated snapshot, the artifacts and the retired projection modules of one plan.",
+      description: "The regenerated snapshot, the artifacts and the retired projection modules of one plan."
     })
   )
 ) {}
 
 type RemedyContext = {
-  readonly where: string;
-  readonly layout: RegistryLayout;
-  readonly ref: O.Option<string>;
-};
+  readonly where: string
+  readonly layout: RegistryLayout
+  readonly ref: O.Option<string>
+}
 
 const REMOVAL_REMEDY =
-  "Restore the IRI, or retire it with `bun run beep identity deprecate`, the only writer of a term's deprecation.";
+  "Restore the IRI, or retire it with `bun run beep identity deprecate`, the only writer of a term's deprecation."
 const NAMESPACE_REMOVAL_REMEDY =
-  "Restore the namespace's shard, or retire it by hand: `identity deprecate` retires terms only. In a remaining shard, add a deprecation of the namespace IRI and of each live term of the removed shard, at the release of the change (`replacement: \"\"` names that shard's namespace as the namespace IRI's successor), then regenerate.";
-const PREFIX_REMEDY = "Restore the namespace's prefix from the base ref.";
-const DEPRECATION_REMEDY = "Restore the deprecation row from the base ref; deprecations are append-only.";
-const REVIVED_REMEDY = "Remove the term again; a deprecated IRI is never published again.";
+  "Restore the namespace's shard, or retire it by hand: `identity deprecate` retires terms only. In a remaining shard, add a deprecation of the namespace IRI and of each live term of the removed shard, at the release of the change (`replacement: \"\"` names that shard's namespace as the namespace IRI's successor), then regenerate."
+const PREFIX_REMEDY = "Restore the namespace's prefix from the base ref."
+const DEPRECATION_REMEDY = "Restore the deprecation row from the base ref; deprecations are append-only."
+const REVIVED_REMEDY = "Remove the term again; a deprecated IRI is never published again."
 const BINDING_REMEDY =
-  "Restore the binding's term and `since` from the base ref; move a renamed module with `bun run beep identity rebind`.";
+  "Restore the binding's term and `since` from the base ref; move a renamed module with `bun run beep identity rebind`."
 
 const mergeStep = ({ ref }: RemedyContext): string =>
-  `Merge ${O.getOrElse(ref, () => DEFAULT_BASE_REF)} if it is not merged yet`;
+  `Merge ${O.getOrElse(ref, () => DEFAULT_BASE_REF)} if it is not merged yet`
 const releaseRemedy = (context: RemedyContext): string =>
-  `${mergeStep(context)}, set every \`since\` reported as since-misstated, then run ${writeCommand(context.ref)}.`;
+  `${mergeStep(context)}, set every \`since\` reported as since-misstated, then run ${writeCommand(context.ref)}.`
 const sinceRemedy = (context: RemedyContext): string =>
-  `${mergeStep(context)}, set that \`since\` in its shard under ${context.layout.shards} to the release of the change, then run ${writeCommand(context.ref)}.`;
+  `${mergeStep(context)}, set that \`since\` in its shard under ${context.layout.shards} to the release of the change, then run ${writeCommand(context.ref)}.`
 
 const baseBreaks: {
   readonly [Tag in SnapshotViolation["_tag"]]: readonly [
     kind: IdentityRegistryIssueKind,
-    remedy: (context: RemedyContext) => string,
-  ];
+    remedy: (context: RemedyContext) => string
+  ]
 } = {
   TermRemoved: ["term-removed-without-deprecation", constant(REMOVAL_REMEDY)],
   NamespaceDropped: ["term-removed-without-deprecation", constant(NAMESPACE_REMOVAL_REMEDY)],
@@ -1008,32 +1006,32 @@ const baseBreaks: {
   ReleaseUnderstated: ["release-regressed", releaseRemedy],
   ReleaseOverstated: ["release-overstated", releaseRemedy],
   BindingSinceMisstated: ["since-misstated", sinceRemedy],
-  DeprecationSinceMisstated: ["since-misstated", sinceRemedy],
-};
+  DeprecationSinceMisstated: ["since-misstated", sinceRemedy]
+}
 
 const violationDetail = (context: RemedyContext, violation: SnapshotViolation): string =>
-  `${context.where}: ${snapshotViolationMessage(violation)} ${baseBreaks[violation._tag][1](context)}`;
+  `${context.where}: ${snapshotViolationMessage(violation)} ${baseBreaks[violation._tag][1](context)}`
 
-const AGAINST_BASE = "Against the base ref";
-const AGAINST_COMMITTED = "Against the committed snapshot";
+const AGAINST_BASE = "Against the base ref"
+const AGAINST_COMMITTED = "Against the committed snapshot"
 
 const breakIssue =
   (input: RegistryPlanInput) =>
   (violation: SnapshotViolation): IdentityRegistryIssue => {
-    const { base, layout } = input;
-    const ref = O.flatMap(base, (found) => found.ref);
+    const { base, layout } = input
+    const ref = O.flatMap(base, (found) => found.ref)
     const detail = O.match(base, {
       onNone: () =>
         `${AGAINST_COMMITTED}: ${snapshotViolationMessage(violation)} Run ${writeCommand(ref)}, which judges the change against its base ref.`,
       onSome: ({ snapshot }) =>
         TermSnapshot.isPublished(snapshot)
           ? violationDetail({ where: AGAINST_BASE, layout, ref }, violation)
-          : `${violationDetail({ where: AGAINST_COMMITTED, layout, ref }, violation)} If no branch published it either, remove ${layout.snapshot} and run ${writeCommand(ref)}.`,
-    });
-    return IdentityRegistryIssue.make({ kind: "registry-snapshot-break", subject: layout.snapshot, detail });
-  };
+          : `${violationDetail({ where: AGAINST_COMMITTED, layout, ref }, violation)} If no branch published it either, remove ${layout.snapshot} and run ${writeCommand(ref)}.`
+    })
+    return IdentityRegistryIssue.make({ kind: "registry-snapshot-break", subject: layout.snapshot, detail })
+  }
 
-const isSinceViolation = SnapshotViolation.isAnyOf(["BindingSinceMisstated", "DeprecationSinceMisstated"]);
+const isSinceViolation = SnapshotViolation.isAnyOf(["BindingSinceMisstated", "DeprecationSinceMisstated"])
 
 const sinceIssues = (input: RegistryPlanInput, previous: TermSnapshot, next: TermSnapshot) =>
   O.match(publishedBase(input), {
@@ -1043,10 +1041,10 @@ const sinceIssues = (input: RegistryPlanInput, previous: TermSnapshot, next: Ter
         IdentityRegistryIssue.make({
           kind: "since-misstated",
           subject: input.layout.snapshot,
-          detail: `${AGAINST_BASE}: ${snapshotViolationMessage(violation)} Set that \`since\` in its shard under ${input.layout.shards} to the release of the change, then run the same command again.`,
+          detail: `${AGAINST_BASE}: ${snapshotViolationMessage(violation)} Set that \`since\` in its shard under ${input.layout.shards} to the release of the change, then run the same command again.`
         })
-      ),
-  });
+      )
+  })
 
 /**
  * Build the table from shard files and render every generated artifact, or return every finding.
@@ -1088,18 +1086,18 @@ const sinceIssues = (input: RegistryPlanInput, previous: TermSnapshot, next: Ter
 export const planRegistryArtifacts = (
   input: RegistryPlanInput
 ): Result.Result<RegistryPlan, A.NonEmptyReadonlyArray<IdentityRegistryIssue>> => {
-  const { layout, shardFiles } = input;
+  const { layout, shardFiles } = input
   if (A.isReadonlyArrayEmpty(shardFiles)) {
-    return Result.fail([shardIssue(layout.shards, "The registry has no source shard.")]);
+    return Result.fail([shardIssue(layout.shards, "The registry has no source shard.")])
   }
-  const decoded = A.map(shardFiles, decodeShardFile);
-  const invalid = A.getFailures(decoded);
+  const decoded = A.map(shardFiles, decodeShardFile)
+  const invalid = A.getFailures(decoded)
   if (A.isReadonlyArrayNonEmpty(invalid)) {
-    return Result.fail(invalid);
+    return Result.fail(invalid)
   }
-  const previous = previousSnapshot(input);
+  const previous = previousSnapshot(input)
   if (Result.isFailure(previous)) {
-    return Result.fail([previous.failure]);
+    return Result.fail([previous.failure])
   }
   return pipe(
     RegistryTable.fromShards(A.getSuccesses(decoded)),
@@ -1108,12 +1106,12 @@ export const planRegistryArtifacts = (
         IdentityRegistryIssue.make({
           kind: "registry-conflict",
           subject: layout.shards,
-          detail: registryConflictMessage(conflict),
+          detail: registryConflictMessage(conflict)
         })
       )
     ),
     Result.flatMap((table) => {
-      const shards = A.getSuccesses(decoded);
+      const shards = A.getSuccesses(decoded)
       const projectionIssues = A.filterMap(shards, (shard) =>
         O.match(shard.projection, {
           onNone: () => Result.failVoid,
@@ -1125,27 +1123,27 @@ export const planRegistryArtifacts = (
                     `${layout.shards}/${shard.namespace.prefix}.json`,
                     `The shard projects into ${projection}, which this checkout does not have. ${PROJECTION_REMEDY}`
                   )
-                ),
+                )
         })
-      );
+      )
       if (A.isReadonlyArrayNonEmpty(projectionIssues)) {
-        return Result.fail(projectionIssues);
+        return Result.fail(projectionIssues)
       }
       const [projections, retired] = A.partition(layout.projections, (target) => {
         const prefixes = A.filterMap(shards, (shard) =>
           O.contains(shard.projection, target.projection) ? Result.succeed(shard.namespace.prefix) : Result.failVoid
-        );
+        )
         return A.isReadonlyArrayNonEmpty(prefixes)
           ? Result.succeed(
               RegistrySourceFile.make({ path: target.path, content: renderRegistryProjection(table, prefixes) })
             )
-          : Result.fail(target.path);
-      });
-      const next = regeneratedSnapshot(table, releasePolicy(input.base), previous.success);
+          : Result.fail(target.path)
+      })
+      const next = regeneratedSnapshot(table, releasePolicy(input.base), previous.success)
       const breaks = A.appendAll(
         A.map(termSetViolations(previous.success, next), breakIssue(input)),
         sinceIssues(input, previous.success, next)
-      );
+      )
       return A.isReadonlyArrayNonEmpty(breaks)
         ? Result.fail(breaks)
         : Result.succeed(
@@ -1154,17 +1152,17 @@ export const planRegistryArtifacts = (
               artifacts: [
                 RegistrySourceFile.make({ path: layout.data, content: renderRegistryData(table) }),
                 RegistrySourceFile.make({ path: layout.snapshot, content: renderTermSnapshot(next) }),
-                ...projections,
+                ...projections
               ],
-              retired,
+              retired
             })
-          );
+          )
     })
-  );
-};
+  )
+}
 
 const driftIssue = (subject: string, detail: string): IdentityRegistryIssue =>
-  IdentityRegistryIssue.make({ kind: "registry-generated-drift", subject, detail: `${detail} ${WRITE_HINT}` });
+  IdentityRegistryIssue.make({ kind: "registry-generated-drift", subject, detail: `${detail} ${WRITE_HINT}` })
 
 /**
  * The drift findings of a plan against the files on disk.
@@ -1195,28 +1193,26 @@ const driftIssue = (subject: string, detail: string): IdentityRegistryIssue =>
  * @since 0.0.0
  */
 export const driftIssues: {
-  (current: (path: string) => O.Option<string>): (plan: RegistryPlan) => ReadonlyArray<IdentityRegistryIssue>;
-  (plan: RegistryPlan, current: (path: string) => O.Option<string>): ReadonlyArray<IdentityRegistryIssue>;
-} = dual(
-  2,
-  (plan: RegistryPlan, current: (path: string) => O.Option<string>): ReadonlyArray<IdentityRegistryIssue> =>
-    A.appendAll(
-      A.filterMap(plan.artifacts, (artifact) =>
-        O.match(current(artifact.path), {
-          onNone: () => Result.succeed(driftIssue(artifact.path, "The generated artifact is missing.")),
-          onSome: (content) =>
-            content === artifact.content
-              ? Result.failVoid
-              : Result.succeed(driftIssue(artifact.path, "The generated artifact differs from regeneration.")),
-        })
-      ),
-      A.filterMap(plan.retired, (retired) =>
-        O.exists(current(retired), isGeneratedProjection)
-          ? Result.succeed(driftIssue(retired, "No shard projects into this package any more."))
-          : Result.failVoid
-      )
+  (current: (path: string) => O.Option<string>): (plan: RegistryPlan) => ReadonlyArray<IdentityRegistryIssue>
+  (plan: RegistryPlan, current: (path: string) => O.Option<string>): ReadonlyArray<IdentityRegistryIssue>
+} = dual(2, (plan: RegistryPlan, current: (path: string) => O.Option<string>): ReadonlyArray<IdentityRegistryIssue> =>
+  A.appendAll(
+    A.filterMap(plan.artifacts, (artifact) =>
+      O.match(current(artifact.path), {
+        onNone: () => Result.succeed(driftIssue(artifact.path, "The generated artifact is missing.")),
+        onSome: (content) =>
+          content === artifact.content
+            ? Result.failVoid
+            : Result.succeed(driftIssue(artifact.path, "The generated artifact differs from regeneration."))
+      })
+    ),
+    A.filterMap(plan.retired, (retired) =>
+      O.exists(current(retired), isGeneratedProjection)
+        ? Result.succeed(driftIssue(retired, "No shard projects into this package any more."))
+        : Result.failVoid
     )
-);
+  )
+)
 
 /**
  * The findings of a head snapshot against the snapshot of a base ref (law L0-3).
@@ -1258,58 +1254,56 @@ export const driftIssues: {
  * @since 0.0.0
  */
 export const baseSnapshotIssues: {
-  (head: TermSnapshot, layout: RegistryLayout): (base: BaseSnapshot) => ReadonlyArray<IdentityRegistryIssue>;
-  (base: BaseSnapshot, head: TermSnapshot, layout: RegistryLayout): ReadonlyArray<IdentityRegistryIssue>;
-} = dual(
-  3,
-  (base: BaseSnapshot, head: TermSnapshot, layout: RegistryLayout): ReadonlyArray<IdentityRegistryIssue> =>
-    A.map(snapshotViolations(base.snapshot, head), (violation) =>
-      IdentityRegistryIssue.make({
-        kind: baseBreaks[violation._tag][0],
-        subject: layout.snapshot,
-        detail: violationDetail({ where: AGAINST_BASE, layout, ref: base.ref }, violation),
-      })
-    )
-);
+  (head: TermSnapshot, layout: RegistryLayout): (base: BaseSnapshot) => ReadonlyArray<IdentityRegistryIssue>
+  (base: BaseSnapshot, head: TermSnapshot, layout: RegistryLayout): ReadonlyArray<IdentityRegistryIssue>
+} = dual(3, (base: BaseSnapshot, head: TermSnapshot, layout: RegistryLayout): ReadonlyArray<IdentityRegistryIssue> =>
+  A.map(snapshotViolations(base.snapshot, head), (violation) =>
+    IdentityRegistryIssue.make({
+      kind: baseBreaks[violation._tag][0],
+      subject: layout.snapshot,
+      detail: violationDetail({ where: AGAINST_BASE, layout, ref: base.ref }, violation)
+    })
+  )
+)
 
-const ioError = (message: string) => (cause: unknown) => IdentityRegistryGeneratorError.make({ message, cause });
+const ioError = (message: string) => (cause: unknown) => IdentityRegistryGeneratorError.make({ message, cause })
 
 const readOptional = Effect.fn("IdentityRegistry.readOptional")(function* (repoRoot: string, file: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const absolute = path.join(repoRoot, file);
-  const exists = yield* fs.exists(absolute).pipe(Effect.mapError(ioError(`Cannot stat ${file}.`)));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const absolute = path.join(repoRoot, file)
+  const exists = yield* fs.exists(absolute).pipe(Effect.mapError(ioError(`Cannot stat ${file}.`)))
   if (!exists) {
-    return O.none<string>();
+    return O.none<string>()
   }
-  const content = yield* fs.readFileString(absolute).pipe(Effect.mapError(ioError(`Cannot read ${file}.`)));
-  return O.some(content);
-});
+  const content = yield* fs.readFileString(absolute).pipe(Effect.mapError(ioError(`Cannot read ${file}.`)))
+  return O.some(content)
+})
 
-const isCodeId = S.is(CodeId);
+const isCodeId = S.is(CodeId)
 
 const codeParts = (code: string): O.Option<readonly [packageName: string, modulePath: string]> => {
-  const [scope, name = "", ...segments] = Str.split("/")(code);
-  const modulePath = A.join(A.dropRight(segments, 1), "/");
-  return isCodeId(code) && modulePath !== "" ? O.some([`${scope}/${name}`, modulePath] as const) : O.none();
-};
+  const [scope, name = "", ...segments] = Str.split("/")(code)
+  const modulePath = A.join(A.dropRight(segments, 1), "/")
+  return isCodeId(code) && modulePath !== "" ? O.some([`${scope}/${name}`, modulePath] as const) : O.none()
+}
 
 const moduleCandidates = (modulePath: string): ReadonlyArray<string> => [
   `src/${modulePath}.ts`,
   `src/${modulePath}.tsx`,
-  `src/${modulePath}/index.ts`,
-];
+  `src/${modulePath}/index.ts`
+]
 
 const isRegularFile = Effect.fn("IdentityRegistry.isRegularFile")(function* (absolutePath: string) {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
   return yield* fs.stat(absolutePath).pipe(
     Effect.map((info) => info.type === "File"),
     Effect.catchTag("PlatformError", (error) =>
       A.contains(["NotFound", "BadResource"], error.reason._tag) ? Effect.succeed(false) : Effect.fail(error)
     ),
     Effect.mapError(ioError(`Cannot stat ${absolutePath}.`))
-  );
-});
+  )
+})
 
 /**
  * The code identities among `codes` that name no module of the checkout at `repoRoot`.
@@ -1347,10 +1341,10 @@ export const danglingBindingCodes = Effect.fn("IdentityRegistry.danglingBindingC
   repoRoot: string,
   codes: ReadonlyArray<string>
 ) {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   const workspaces = yield* workspaceDirectories(repoRoot).pipe(
     Effect.mapError(ioError("Cannot list the workspaces of the checkout."))
-  );
+  )
   const resolves = (code: string) =>
     O.match(
       O.flatMap(codeParts(code), ([packageName, modulePath]) =>
@@ -1361,11 +1355,11 @@ export const danglingBindingCodes = Effect.fn("IdentityRegistry.danglingBindingC
         onSome: ([directory, modulePath]) =>
           Effect.findFirst(moduleCandidates(modulePath), (candidate) =>
             isRegularFile(path.join(directory, candidate))
-          ).pipe(Effect.map(O.isSome)),
+          ).pipe(Effect.map(O.isSome))
       }
-    );
-  return yield* Effect.filter(codes, (code) => Effect.map(resolves(code), (found) => !found), { concurrency: 1 });
-});
+    )
+  return yield* Effect.filter(codes, (code) => Effect.map(resolves(code), (found) => !found), { concurrency: 1 })
+})
 
 /**
  * Resolve the registry layout of the checkout at `repoRoot` from the identity workspace.
@@ -1382,22 +1376,21 @@ export const danglingBindingCodes = Effect.fn("IdentityRegistry.danglingBindingC
  * @since 0.0.0
  */
 export const resolveRegistryLayout = Effect.fn("IdentityRegistry.resolveLayout")(function* (repoRoot: string) {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   const packagesFile = yield* CreatePackageIdentityRegistration.resolveIdentityPackagesFilePath(repoRoot).pipe(
     Effect.mapError(ioError("Cannot resolve the @beep/identity workspace."))
-  );
+  )
   const workspaces = yield* workspaceDirectories(repoRoot).pipe(
     Effect.mapError(ioError("Cannot list the workspaces of the checkout."))
-  );
+  )
   const projections = A.filterMap(RegistryProjection.literals, (projection) =>
     O.match(HashMap.get(workspaces, projection), {
       onNone: () => Result.failVoid,
-      onSome: (directory) =>
-        Result.succeed(RegistryProjectionTarget.of(projection, path.relative(repoRoot, directory))),
+      onSome: (directory) => Result.succeed(RegistryProjectionTarget.of(projection, path.relative(repoRoot, directory)))
     })
-  );
-  return RegistryLayout.of(path.dirname(path.dirname(packagesFile)), projections);
-});
+  )
+  return RegistryLayout.of(path.dirname(path.dirname(packagesFile)), projections)
+})
 
 /**
  * Whether the checkout carries an identity registry at all: shards or a generated data module.
@@ -1417,12 +1410,12 @@ export const registryPresent = Effect.fn("IdentityRegistry.present")(function* (
   repoRoot: string,
   layout: RegistryLayout
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const probe = (relative: string) =>
-    fs.exists(path.join(repoRoot, relative)).pipe(Effect.mapError(ioError(`Cannot stat ${relative}.`)));
-  return (yield* probe(layout.shards)) || (yield* probe(layout.data));
-});
+    fs.exists(path.join(repoRoot, relative)).pipe(Effect.mapError(ioError(`Cannot stat ${relative}.`)))
+  return (yield* probe(layout.shards)) || (yield* probe(layout.data))
+})
 
 /**
  * Read the shard files of the checkout at `repoRoot`, in path order.
@@ -1442,26 +1435,26 @@ export const readShardFiles = Effect.fn("IdentityRegistry.readShardFiles")(funct
   repoRoot: string,
   layout: RegistryLayout
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const directory = path.join(repoRoot, layout.shards);
-  const exists = yield* fs.exists(directory).pipe(Effect.mapError(ioError(`Cannot stat ${layout.shards}.`)));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const directory = path.join(repoRoot, layout.shards)
+  const exists = yield* fs.exists(directory).pipe(Effect.mapError(ioError(`Cannot stat ${layout.shards}.`)))
   if (!exists) {
-    return A.empty<RegistrySourceFile>();
+    return A.empty<RegistrySourceFile>()
   }
-  const names = yield* fs.readDirectory(directory).pipe(Effect.mapError(ioError(`Cannot list ${layout.shards}.`)));
+  const names = yield* fs.readDirectory(directory).pipe(Effect.mapError(ioError(`Cannot list ${layout.shards}.`)))
   return yield* Effect.forEach(
     A.sort(A.filter(names, Str.endsWith(".json")), Order.String),
     (name) =>
       fs.readFileString(path.join(directory, name)).pipe(
         Effect.mapBoth({
           onFailure: ioError(`Cannot read ${layout.shards}/${name}.`),
-          onSuccess: (content) => RegistrySourceFile.make({ path: `${layout.shards}/${name}`, content }),
+          onSuccess: (content) => RegistrySourceFile.make({ path: `${layout.shards}/${name}`, content })
         })
       ),
     { concurrency: 1 }
-  );
-});
+  )
+})
 
 /**
  * Read the plan inputs of the checkout at `repoRoot`: its shards, its committed snapshot and the given base.
@@ -1483,10 +1476,10 @@ export const readRegistryPlanInput = Effect.fn("IdentityRegistry.readPlanInput")
   layout: RegistryLayout,
   base: O.Option<BaseSnapshot>
 ) {
-  const shardFiles = yield* readShardFiles(repoRoot, layout);
-  const committed = yield* readOptional(repoRoot, layout.snapshot);
-  return RegistryPlanInput.make({ layout, shardFiles, committed, base });
-});
+  const shardFiles = yield* readShardFiles(repoRoot, layout)
+  const committed = yield* readOptional(repoRoot, layout.snapshot)
+  return RegistryPlanInput.make({ layout, shardFiles, committed, base })
+})
 
 /**
  * Plan the registry artifacts of the checkout at `repoRoot` from its shards, its committed snapshot and the given base.
@@ -1517,27 +1510,27 @@ export const planRegistry = Effect.fn("IdentityRegistry.plan")(function* (
   base: O.Option<BaseSnapshot>,
   edits: ReadonlyArray<RegistrySourceFile> = A.empty()
 ) {
-  const input = yield* readRegistryPlanInput(repoRoot, layout, base);
+  const input = yield* readRegistryPlanInput(repoRoot, layout, base)
   const editIssues = A.filterMap(A.dedupe(A.map(edits, (edited) => edited.path)), (path) => {
-    const count = A.length(A.filter(edits, (edited) => edited.path === path));
+    const count = A.length(A.filter(edits, (edited) => edited.path === path))
     if (count > 1) {
-      return Result.succeed(shardIssue(path, `${count} edits name this shard; an edit names each shard once.`));
+      return Result.succeed(shardIssue(path, `${count} edits name this shard; an edit names each shard once.`))
     }
     return A.some(input.shardFiles, (file) => file.path === path)
       ? Result.failVoid
-      : Result.succeed(shardIssue(path, "The edit names no shard of the registry; an edit replaces a shard."));
-  });
+      : Result.succeed(shardIssue(path, "The edit names no shard of the registry; an edit replaces a shard."))
+  })
   if (A.isReadonlyArrayNonEmpty(editIssues)) {
-    return Result.fail(editIssues);
+    return Result.fail(editIssues)
   }
   const shardFiles = A.map(input.shardFiles, (file) =>
     pipe(
       A.findFirst(edits, (edited) => edited.path === file.path),
       O.getOrElse(() => file)
     )
-  );
-  return planRegistryArtifacts(RegistryPlanInput.make({ ...input, shardFiles }));
-});
+  )
+  return planRegistryArtifacts(RegistryPlanInput.make({ ...input, shardFiles }))
+})
 
 /**
  * Every registry finding of the checkout at `repoRoot`: invalid shards, conflicts, drift, and the breaks of
@@ -1573,11 +1566,11 @@ export const checkRegistry = Effect.fn("IdentityRegistry.check")(function* (
   layout: RegistryLayout,
   against: O.Option<BaseSnapshot> = O.none()
 ) {
-  const plan = yield* planRegistry(repoRoot, layout, O.none());
+  const plan = yield* planRegistry(repoRoot, layout, O.none())
   if (Result.isFailure(plan)) {
-    return plan.failure;
+    return plan.failure
   }
-  const { artifacts, retired, snapshot } = plan.success;
+  const { artifacts, retired, snapshot } = plan.success
   const current = yield* Effect.forEach(
     A.appendAll(
       A.map(artifacts, (artifact) => artifact.path),
@@ -1585,26 +1578,26 @@ export const checkRegistry = Effect.fn("IdentityRegistry.check")(function* (
     ),
     (file) => Effect.map(readOptional(repoRoot, file), (content) => [file, content] as const),
     { concurrency: 1 }
-  );
-  const byPath = R.fromEntries(current);
-  const drift = driftIssues(plan.success, (file) => O.flatten(R.get(byPath, file)));
+  )
+  const byPath = R.fromEntries(current)
+  const drift = driftIssues(plan.success, (file) => O.flatten(R.get(byPath, file)))
   const dangling = yield* danglingBindingCodes(
     repoRoot,
     A.map(snapshot.bindings, (binding) => binding.code)
-  );
+  )
   const danglingIssues = A.map(dangling, (code) =>
     IdentityRegistryIssue.make({
       kind: "binding-dangling",
       subject: layout.shards,
-      detail: `The binding code ${code} names no module of the checkout. Restore the module, or move the binding with \`bun run beep identity rebind\`.`,
+      detail: `The binding code ${code} names no module of the checkout. Restore the module, or move the binding with \`bun run beep identity rebind\`.`
     })
-  );
+  )
   const baseIssues = O.match(against, {
     onNone: A.empty<IdentityRegistryIssue>,
-    onSome: (base) => baseSnapshotIssues(base, snapshot, layout),
-  });
-  return A.appendAll(A.appendAll(drift, danglingIssues), baseIssues);
-});
+    onSome: (base) => baseSnapshotIssues(base, snapshot, layout)
+  })
+  return A.appendAll(A.appendAll(drift, danglingIssues), baseIssues)
+})
 
 /**
  * What one registry write changed: the files it wrote and the projection modules it removed.
@@ -1623,52 +1616,52 @@ export const checkRegistry = Effect.fn("IdentityRegistry.check")(function* (
 export class RegistryWrite extends S.Opaque<RegistryWrite, { readonly brand: unique symbol }>()(
   S.Struct({
     written: S.Array(S.String).annotateKey({ description: "Repository-relative paths whose bytes changed." }),
-    removed: S.Array(S.String).annotateKey({ description: "Repository-relative paths of removed projection modules." }),
+    removed: S.Array(S.String).annotateKey({ description: "Repository-relative paths of removed projection modules." })
   }).pipe($I.annoteSchema("RegistryWrite", { description: "The files one registry write changed and removed." }))
 ) {}
 
 const replaceFile = Effect.fn("IdentityRegistry.replaceFile")(function* (repoRoot: string, file: RegistrySourceFile) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const absolute = path.join(repoRoot, file.path);
-  const current = yield* readOptional(repoRoot, file.path);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const absolute = path.join(repoRoot, file.path)
+  const current = yield* readOptional(repoRoot, file.path)
   if (O.contains(current, file.content)) {
-    return false;
+    return false
   }
-  const directory = path.dirname(absolute);
+  const directory = path.dirname(absolute)
   yield* fs
     .makeDirectory(directory, { recursive: true })
-    .pipe(Effect.mapError(ioError(`Cannot create the directory of ${file.path}.`)));
+    .pipe(Effect.mapError(ioError(`Cannot create the directory of ${file.path}.`)))
   const staging = yield* fs
     .makeTempDirectory({ directory, prefix: `.${path.basename(absolute)}.staging-` })
-    .pipe(Effect.mapError(ioError(`Cannot stage ${file.path}.`)));
-  const staged = path.join(staging, path.basename(absolute));
+    .pipe(Effect.mapError(ioError(`Cannot stage ${file.path}.`)))
+  const staged = path.join(staging, path.basename(absolute))
   yield* fs
     .writeFileString(staged, file.content, { flag: "wx" })
     .pipe(
       Effect.andThen(fs.rename(staged, absolute)),
       Effect.ensuring(Effect.ignore(fs.remove(staging, { recursive: true, force: true }))),
       Effect.mapError(ioError(`Cannot write ${file.path}.`))
-    );
-  return true;
-});
+    )
+  return true
+})
 
 const removeRetired = Effect.fn("IdentityRegistry.removeRetired")(function* (repoRoot: string, retired: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const absolute = path.join(repoRoot, retired);
-  const current = yield* readOptional(repoRoot, retired);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const absolute = path.join(repoRoot, retired)
+  const current = yield* readOptional(repoRoot, retired)
   if (!O.exists(current, isGeneratedProjection)) {
-    return false;
+    return false
   }
-  yield* fs.remove(absolute).pipe(Effect.mapError(ioError(`Cannot remove ${retired}.`)));
-  return true;
-});
+  yield* fs.remove(absolute).pipe(Effect.mapError(ioError(`Cannot remove ${retired}.`)))
+  return true
+})
 
 const withRecovery =
   (recovery: string) =>
   (error: IdentityRegistryGeneratorError): IdentityRegistryGeneratorError =>
-    IdentityRegistryGeneratorError.make({ message: `${error.message} ${recovery}`, cause: error.cause });
+    IdentityRegistryGeneratorError.make({ message: `${error.message} ${recovery}`, cause: error.cause })
 
 /**
  * Write the registry artifacts of the checkout at `repoRoot`, or return the findings that block it.
@@ -1717,20 +1710,20 @@ export const writeRegistry = Effect.fn("IdentityRegistry.write")(function* (
   base: BaseSnapshot,
   edits: ReadonlyArray<RegistrySourceFile> = A.empty()
 ) {
-  const plan = yield* planRegistry(repoRoot, layout, O.some(base), edits);
+  const plan = yield* planRegistry(repoRoot, layout, O.some(base), edits)
   if (Result.isFailure(plan)) {
-    return Result.fail(plan.failure);
+    return Result.fail(plan.failure)
   }
-  const { artifacts, retired } = plan.success;
+  const { artifacts, retired } = plan.success
   const replaceAll = (files: ReadonlyArray<RegistrySourceFile>) =>
-    Effect.filter(files, (file) => replaceFile(repoRoot, file), { concurrency: 1 });
+    Effect.filter(files, (file) => replaceFile(repoRoot, file), { concurrency: 1 })
   const shards = yield* replaceAll(edits).pipe(
     Effect.mapError(withRecovery("Fix the error, then run the same command again to edit the shards that are left."))
-  );
+  )
   const generated = Effect.all(
     [replaceAll(artifacts), Effect.filter(retired, (file) => removeRetired(repoRoot, file), { concurrency: 1 })],
     { concurrency: 1 }
-  );
+  )
   const [regenerated, removed] = yield* A.isReadonlyArrayNonEmpty(edits)
     ? Effect.mapError(
         generated,
@@ -1741,14 +1734,14 @@ export const writeRegistry = Effect.fn("IdentityRegistry.write")(function* (
           )}), so do not run it again: fix the error, then run ${writeCommand(base.ref)}.`
         )
       )
-    : generated;
+    : generated
   return Result.succeed(
     RegistryWrite.make({
       written: A.map(A.appendAll(shards, regenerated), (file) => file.path),
-      removed,
+      removed
     })
-  );
-});
+  )
+})
 
 /**
  * One line per registry finding, in report order.
@@ -1767,4 +1760,4 @@ export const writeRegistry = Effect.fn("IdentityRegistry.write")(function* (
  * @category formatting
  * @since 0.0.0
  */
-export const issueLine = (issue: IdentityRegistryIssue): string => `${issue.subject} [${issue.kind}] ${issue.detail}`;
+export const issueLine = (issue: IdentityRegistryIssue): string => `${issue.subject} [${issue.kind}] ${issue.detail}`

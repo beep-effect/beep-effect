@@ -1,11 +1,12 @@
+import type * as React from "react"
+
 /**
  * Card primitive: a framed content container with standard and compact density.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { cn } from "../lib/index.ts";
-import type * as React from "react";
+import { cn } from "../lib/index.ts"
 
 /**
  * Framed content container with standard and compact density.
@@ -46,7 +47,7 @@ function Card({
       )}
       {...props}
     />
-  );
+  )
 }
 
 /**
@@ -105,7 +106,7 @@ function CardHeader({
       )}
       {...props}
     />
-  );
+  )
 }
 
 /**
@@ -131,7 +132,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
       className={cn("text-base leading-snug font-medium group-data-[size=sm]/card:text-sm", className)}
       {...props}
     />
-  );
+  )
 }
 
 /**
@@ -151,7 +152,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
  * @since 0.0.0
  */
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-description" className={cn("text-muted-foreground text-sm", className)} {...props} />;
+  return <div data-slot="card-description" className={cn("text-muted-foreground text-sm", className)} {...props} />
 }
 
 /**
@@ -182,7 +183,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
       className={cn("col-start-2 row-span-2 row-start-1 self-start justify-self-end", className)}
       {...props}
     />
-  );
+  )
 }
 
 /**
@@ -202,7 +203,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
  * @since 0.0.0
  */
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-content" className={cn("px-4 group-data-[size=sm]/card:px-3", className)} {...props} />;
+  return <div data-slot="card-content" className={cn("px-4 group-data-[size=sm]/card:px-3", className)} {...props} />
 }
 
 /**
@@ -234,11 +235,11 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
       className={cn("bg-muted/50 rounded-b-xl border-t p-4 group-data-[size=sm]/card:p-3 flex items-center", className)}
       {...props}
     />
-  );
+  )
 }
 
 /**
  * @category components
  * @since 0.0.0
  */
-export { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle };
+export { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }

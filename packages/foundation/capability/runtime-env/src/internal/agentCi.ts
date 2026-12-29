@@ -1,3 +1,10 @@
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 // Agent and CI detection from a pure env record. The agent table is transcribed, in order, from std-env 4.3.0
 // (dist/index.mjs); CI detection is deliberately narrower than std-env's provider table.
 /**
@@ -11,19 +18,14 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RuntimeEnvId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { Env } from "./types.ts";
+import { $RuntimeEnvId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $RuntimeEnvId.create("internal/agentCi");
+import type { Env } from "./types.ts"
 
-const CiNameBase = LiteralKit(["github-actions", "generic"]);
+const $I = $RuntimeEnvId.create("internal/agentCi")
+
+const CiNameBase = LiteralKit(["github-actions", "generic"])
 
 /**
  * Names the CI providers recognized by the environment detector.
@@ -46,15 +48,15 @@ export const CiName = CiNameBase.pipe(
     message: `Expected ${A.join(
       A.map(CiNameBase.literals, (name) => `"${name}"`),
       " | "
-    )}`,
+    )}`
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type CiName = typeof CiName.Type;
+export type CiName = typeof CiName.Type
 
 const AgentEnvKeyBase = LiteralKit([
   "CLAUDECODE",
@@ -70,8 +72,8 @@ const AgentEnvKeyBase = LiteralKit([
   "JUNIE_SHIM_PATH",
   "COPILOT_AGENT",
   "COPILOT_CLI",
-  "CURSOR_AGENT",
-]);
+  "CURSOR_AGENT"
+])
 
 /**
  * **Details**
@@ -97,26 +99,26 @@ const AgentEnvKeyBase = LiteralKit([
  */
 export const AgentEnvKey = AgentEnvKeyBase.pipe(
   $I.annoteSchema("AgentEnvKey", {
-    description: "An environment variable whose presence marks an AI agent in the std-env agent table.",
+    description: "An environment variable whose presence marks an AI agent in the std-env agent table."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type AgentEnvKey = typeof AgentEnvKey.Type;
+export type AgentEnvKey = typeof AgentEnvKey.Type
 
 type AgentRule =
   | readonly [name: string, keys: ReadonlyArray<AgentEnvKey>]
-  | readonly [name: string, test: (env: Env) => boolean];
+  | readonly [name: string, test: (env: Env) => boolean]
 
-const isSet = (value: string | undefined): value is string => value !== undefined && value !== "";
+const isSet = (value: string | undefined): value is string => value !== undefined && value !== ""
 
 const matches: {
-  (value: string | undefined, pattern: RegExp): boolean;
-  (pattern: RegExp): (value: string | undefined) => boolean;
-} = dual(2, (value: string | undefined, pattern: RegExp): boolean => isSet(value) && pattern.test(value));
+  (value: string | undefined, pattern: RegExp): boolean
+  (pattern: RegExp): (value: string | undefined) => boolean
+} = dual(2, (value: string | undefined, pattern: RegExp): boolean => isSet(value) && pattern.test(value))
 
 // std-env's order decides between two matching rows. `pi` and `devin` match a pattern on a variable every
 // shell sets, so they test the value rather than its presence.
@@ -135,14 +137,14 @@ const AGENT_RULES: ReadonlyArray<AgentRule> = [
   ["junie", ["JUNIE_DATA", "JUNIE_SHIM_PATH"]],
   ["copilot", ["COPILOT_AGENT", "COPILOT_CLI"]],
   ["devin", (env) => matches(env.EDITOR, /devin/)],
-  ["cursor", ["CURSOR_AGENT"]],
-];
+  ["cursor", ["CURSOR_AGENT"]]
+]
 
 // The family names a free-form AI_AGENT value is folded into: every table row, plus `kiro`, which the table
 // omits (see above) but which an agent can still announce through AI_AGENT.
-const AGENT_FAMILIES: ReadonlyArray<string> = [...A.map(AGENT_RULES, ([name]) => name), "kiro"];
+const AGENT_FAMILIES: ReadonlyArray<string> = [...A.map(AGENT_RULES, ([name]) => name), "kiro"]
 
-const COPILOT_ALIASES: ReadonlyArray<string> = ["github_copilot_vscode_agent", "github_copilot_cloud_agent"];
+const COPILOT_ALIASES: ReadonlyArray<string> = ["github_copilot_vscode_agent", "github_copilot_cloud_agent"]
 
 /** The family a lower-cased `AI_AGENT` value belongs to: equal to it, or starting with it then `-` or `_`. */
 const familyOf = (value: string): string =>
@@ -152,24 +154,24 @@ const familyOf = (value: string): string =>
       (family) => value === family || Str.startsWith(`${family}-`)(value) || Str.startsWith(`${family}_`)(value)
     ),
     () => value
-  );
+  )
 
 /** The agent `AI_AGENT` announces, folded into its family, or `None` when it is unset. */
 const announcedAgent = (env: Env): O.Option<string> =>
   O.map(O.liftPredicate(env.AI_AGENT, isSet), (raw) => {
-    const name = Str.toLowerCase(raw);
-    return A.contains(COPILOT_ALIASES, name) ? "copilot" : familyOf(name);
-  });
+    const name = Str.toLowerCase(raw)
+    return A.contains(COPILOT_ALIASES, name) ? "copilot" : familyOf(name)
+  })
 
 const ruleMatches = (env: Env, rule: AgentRule[1]): boolean =>
-  P.isFunction(rule) ? rule(env) : A.some(rule, (key) => isSet(env[key]));
+  P.isFunction(rule) ? rule(env) : A.some(rule, (key) => isSet(env[key]))
 
 /** The first std-env table row the environment matches. */
 const tableAgent = (env: Env): O.Option<string> =>
   O.map(
     A.findFirst(AGENT_RULES, ([, rule]) => ruleMatches(env, rule)),
     ([name]) => name
-  );
+  )
 
 /**
  * The name of the AI agent running this process, if any, as its family: `claude`, not the
@@ -193,20 +195,20 @@ const tableAgent = (env: Env): O.Option<string> =>
  * @category parsing
  * @since 0.0.0
  */
-export const detectAgent = (env: Env): O.Option<string> => O.orElse(announcedAgent(env), () => tableAgent(env));
+export const detectAgent = (env: Env): O.Option<string> => O.orElse(announcedAgent(env), () => tableAgent(env))
 
 // The spellings effect's Config.Boolean decodes to false (Schema.FalseLiterals in effect 4.0.5's Schema.ts).
 const CiFalsyValue = LiteralKit(["false", "no", "off", "0", "n"]).pipe(
   $I.annoteSchema("CiFalsyValue", {
-    description: "A lower-cased CI flag value that Config.Boolean reads as false.",
+    description: "A lower-cased CI flag value that Config.Boolean reads as false."
   })
-);
+)
 
-const isCiFalsyValue = S.is(CiFalsyValue);
+const isCiFalsyValue = S.is(CiFalsyValue)
 
 // "" is falsy, as in detectAgent and std-env: an empty variable is an unset one. Config.Boolean's false spellings
 // are falsy in any case; any other value, untrimmed, is a set variable and so truthy.
-const isTruthy = (value: string | undefined): boolean => isSet(value) && !isCiFalsyValue(Str.toLowerCase(value));
+const isTruthy = (value: string | undefined): boolean => isSet(value) && !isCiFalsyValue(Str.toLowerCase(value))
 
 /**
  * The CI this process runs in: `github-actions` when `GITHUB_ACTIONS` is truthy (even under `CI=false`, since the
@@ -231,10 +233,10 @@ const isTruthy = (value: string | undefined): boolean => isSet(value) && !isCiFa
  * @since 0.0.0
  */
 export const detectCi = (env: Env): O.Option<CiName> => {
-  if (isTruthy(env.GITHUB_ACTIONS)) return O.some("github-actions");
-  if (isTruthy(env.CI) || isTruthy(env.CONTINUOUS_INTEGRATION)) return O.some("generic");
-  return O.none();
-};
+  if (isTruthy(env.GITHUB_ACTIONS)) return O.some("github-actions")
+  if (isTruthy(env.CI) || isTruthy(env.CONTINUOUS_INTEGRATION)) return O.some("generic")
+  return O.none()
+}
 
 /**
  * Every environment variable name the detectors read.
@@ -258,5 +260,5 @@ export const agentCiKeys: ReadonlyArray<string> = [
   "EDITOR",
   "GITHUB_ACTIONS",
   "CI",
-  "CONTINUOUS_INTEGRATION",
-];
+  "CONTINUOUS_INTEGRATION"
+]

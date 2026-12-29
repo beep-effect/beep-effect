@@ -6,11 +6,12 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import { RunnerType } from "./RunnerPool.models.ts";
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("GitHubRunners.models");
+import { RunnerType } from "./RunnerPool.models.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("GitHubRunners.models")
 
 /**
  * Who a runner registers with: an org name (`Org`) or `owner/repo` (`Repo`).
@@ -30,10 +31,10 @@ const $I = $AlchemyGithubRunnersId.create("GitHubRunners.models");
 export class RunnerOwner extends S.Opaque<RunnerOwner, { readonly brand: unique symbol }>()(
   S.Struct({
     type: RunnerType,
-    owner: S.String.annotateKey({ description: "Org name, or owner/repo for repository runners." }),
+    owner: S.String.annotateKey({ description: "Org name, or owner/repo for repository runners." })
   }).pipe(
     $I.annoteSchema("RunnerOwner", {
-      description: "Who a runner registers with: an org name or owner/repo.",
+      description: "Who a runner registers with: an org name or owner/repo."
     })
   )
 ) {}
@@ -58,10 +59,10 @@ export class SelfHostedRunner extends S.Opaque<SelfHostedRunner, { readonly bran
     id: S.Int,
     name: S.String,
     status: S.String.annotateKey({ description: "online or offline." }),
-    busy: S.Boolean,
+    busy: S.Boolean
   }).pipe(
     $I.annoteSchema("SelfHostedRunner", {
-      description: "A self-hosted runner as GitHub reports it.",
+      description: "A self-hosted runner as GitHub reports it."
     })
   )
 ) {}
@@ -90,10 +91,10 @@ export class SelfHostedRunner extends S.Opaque<SelfHostedRunner, { readonly bran
 export class InstallationToken extends S.Opaque<InstallationToken, { readonly brand: unique symbol }>()(
   S.Struct({
     installationId: S.Int,
-    token: S.Redacted(S.String),
+    token: S.Redacted(S.String)
   }).pipe(
     $I.annoteSchema("InstallationToken", {
-      description: "An App installation access token.",
+      description: "An App installation access token."
     })
   )
 ) {}
@@ -118,10 +119,10 @@ export class InstallationToken extends S.Opaque<InstallationToken, { readonly br
 export class JitRunnerConfig extends S.Opaque<JitRunnerConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     runnerId: S.Int,
-    encodedJitConfig: S.Redacted(S.String),
+    encodedJitConfig: S.Redacted(S.String)
   }).pipe(
     $I.annoteSchema("JitRunnerConfig", {
-      description: "A just-in-time runner configuration.",
+      description: "A just-in-time runner configuration."
     })
   )
 ) {}
@@ -151,10 +152,10 @@ export class JitConfigRequest extends S.Opaque<JitConfigRequest, { readonly bran
     owner: RunnerOwner,
     name: S.String,
     runnerGroupId: S.Int,
-    labels: S.NonEmptyArray(S.String),
+    labels: S.NonEmptyArray(S.String)
   }).pipe(
     $I.annoteSchema("JitConfigRequest", {
-      description: "A request for a JIT runner configuration.",
+      description: "A request for a JIT runner configuration."
     })
   )
 ) {}

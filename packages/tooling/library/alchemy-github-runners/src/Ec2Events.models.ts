@@ -11,10 +11,11 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("Ec2Events.models");
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("Ec2Events.models")
 
 /**
  * `detail-type` of the Spot two-minute interruption warning.
@@ -30,7 +31,7 @@ const $I = $AlchemyGithubRunnersId.create("Ec2Events.models");
  * @category constants
  * @since 0.0.0
  */
-export const spotInterruptionWarningDetailType = "EC2 Spot Instance Interruption Warning";
+export const spotInterruptionWarningDetailType = "EC2 Spot Instance Interruption Warning"
 
 /**
  * `detail-type` of an EC2 instance state change.
@@ -46,7 +47,7 @@ export const spotInterruptionWarningDetailType = "EC2 Spot Instance Interruption
  * @category constants
  * @since 0.0.0
  */
-export const instanceStateChangeDetailType = "EC2 Instance State-change Notification";
+export const instanceStateChangeDetailType = "EC2 Instance State-change Notification"
 
 /**
  * A Spot interruption warning for one instance.
@@ -72,11 +73,11 @@ export class SpotInterruptionWarning extends S.Opaque<SpotInterruptionWarning, {
     "detail-type": S.tag(spotInterruptionWarningDetailType),
     detail: S.Struct({
       "instance-id": S.String,
-      "instance-action": S.String,
-    }),
+      "instance-action": S.String
+    })
   }).pipe(
     $I.annoteSchema("SpotInterruptionWarning", {
-      description: "A Spot interruption warning for one instance.",
+      description: "A Spot interruption warning for one instance."
     })
   )
 ) {}
@@ -111,11 +112,11 @@ export class InstanceStateChange extends S.Opaque<InstanceStateChange, { readonl
     "detail-type": S.tag(instanceStateChangeDetailType),
     detail: S.Struct({
       "instance-id": S.String,
-      state: S.String,
-    }),
+      state: S.String
+    })
   }).pipe(
     $I.annoteSchema("InstanceStateChange", {
-      description: "An EC2 instance state change.",
+      description: "An EC2 instance state change."
     })
   )
 ) {}
@@ -141,7 +142,7 @@ export class InstanceStateChange extends S.Opaque<InstanceStateChange, { readonl
  */
 export const TerminationEvent = S.Union([SpotInterruptionWarning, InstanceStateChange]).pipe(
   $I.annoteSchema("TerminationEvent", { description: "Either event the termination watcher handles." })
-);
+)
 
 /**
  * Runtime type for {@link TerminationEvent}.
@@ -149,4 +150,4 @@ export const TerminationEvent = S.Union([SpotInterruptionWarning, InstanceStateC
  * @category type-level
  * @since 0.0.0
  */
-export type TerminationEvent = typeof TerminationEvent.Type;
+export type TerminationEvent = typeof TerminationEvent.Type

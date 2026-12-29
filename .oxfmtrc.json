@@ -7,83 +7,40 @@
   "sortImports": {
     "ignoreCase": false,
     "newlinesBetween": true,
-    "internalPattern": [
-      "@/"
-    ],
+    "internalPattern": ["@/"],
     "customGroups": [
       {
         "groupName": "type-effect",
         "selector": "type",
-        "elementNamePattern": [
-          "effect",
-          "effect/**",
-          "@effect/**"
-        ]
+        "elementNamePattern": ["effect", "effect/**", "@effect/**"]
       },
       {
         "groupName": "effect",
-        "elementNamePattern": [
-          "effect",
-          "effect/**",
-          "@effect/**"
-        ]
+        "elementNamePattern": ["effect", "effect/**", "@effect/**"]
       },
       {
         "groupName": "type-beep",
         "selector": "type",
-        "elementNamePattern": [
-          "@beep/**"
-        ]
+        "elementNamePattern": ["@beep/**"]
       },
       {
         "groupName": "beep",
-        "elementNamePattern": [
-          "@beep/**"
-        ]
+        "elementNamePattern": ["@beep/**"]
       },
       {
         "groupName": "platform",
-        "elementNamePattern": [
-          "cloudflare:*",
-          "bun:*"
-        ]
+        "elementNamePattern": ["cloudflare:*", "bun:*"]
       }
     ],
     "groups": [
-      [
-        "type-builtin",
-        "value-builtin",
-        "platform"
-      ],
-      [
-        "type-effect",
-        "effect"
-      ],
-      [
-        "type-external",
-        "value-external"
-      ],
-      [
-        "type-beep",
-        "beep"
-      ],
-      [
-        "type-internal",
-        "value-internal"
-      ],
-      [
-        "type-parent",
-        "value-parent",
-        "type-sibling",
-        "value-sibling",
-        "type-index",
-        "value-index"
-      ],
+      ["type-builtin", "value-builtin", "platform"],
+      ["type-effect", "effect"],
+      ["type-external", "value-external"],
+      ["type-beep", "beep"],
+      ["type-internal", "value-internal"],
+      ["type-parent", "value-parent", "type-sibling", "value-sibling", "type-index", "value-index"],
       "unknown",
-      [
-        "side_effect_style",
-        "side_effect"
-      ]
+      ["side_effect_style", "side_effect"]
     ]
   },
   "sortPackageJson": {
@@ -91,25 +48,17 @@
   },
   "sortTailwindcss": {
     "stylesheet": "packages/foundation/ui-system/ui/src/styles/globals.css",
-    "functions": [
-      "cn",
-      "cva"
-    ]
+    "functions": ["cn", "cva"]
   },
   "overrides": [
     {
-      "files": [
-        "packages/foundation/ui-system/ui/src/components/**"
-      ],
+      "files": ["packages/foundation/ui-system/ui/src/components/**"],
       "options": {
         "sortTailwindcss": false
       }
     },
     {
-      "files": [
-        "packages/**/domain/src/**/*.rules.ts",
-        "packages/**/domain/src/**/*.transition.ts"
-      ],
+      "files": ["packages/**/domain/src/**/*.rules.ts", "packages/**/domain/src/**/*.transition.ts"],
       "options": {
         "experimentalOperatorPosition": "start"
       }

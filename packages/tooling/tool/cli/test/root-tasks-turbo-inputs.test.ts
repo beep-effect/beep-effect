@@ -1,51 +1,52 @@
-import { $RepoCliId } from "@beep/identity/packages";
-import { StepExec } from "@beep/repo-cli/test/PackageScripts";
-import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
-import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
-import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { NodeCrypto, NodeServices } from "@effect/platform-node";
-import { describe, expect, it } from "@effect/vitest";
-import { assertNone } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import * as Tuple from "effect/Tuple";
+import { NodeCrypto, NodeServices } from "@effect/platform-node"
+import { describe, expect, it } from "@effect/vitest"
+import { assertNone } from "@effect/vitest/utils"
+import * as Arbitrary from "effect/Arbitrary"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Tuple from "effect/Tuple"
 
-const $I = $RepoCliId.create("test/root-tasks-turbo-inputs");
-const nonInput = ".beep/c3-fixture-excluded.bin";
-const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
-const Strings = S.Array(S.String).pipe(S.withDecodingDefaultKey(Effect.succeed([])));
+import { $RepoCliId } from "@beep/identity/packages"
+import { StepExec } from "@beep/repo-cli/test/PackageScripts"
+import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
+import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns"
+import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+
+const $I = $RepoCliId.create("test/root-tasks-turbo-inputs")
+const nonInput = ".beep/c3-fixture-excluded.bin"
+const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)))
+const Strings = S.Array(S.String).pipe(S.withDecodingDefaultKey(Effect.succeed([])))
 
 const SupportedWorkspacePattern = S.String.check(
   S.isPattern(/^!?(?:apps|packages|tools)(?:\/(?:[\p{L}\p{N}_-][\p{L}\p{N}_.-]*|\*|\*\*))*$/u),
   S.isTrimmed()
 ).pipe(
   $I.annoteSchema("SupportedWorkspacePattern", {
-    description: "Workspace pattern confined to the scanner guard's existing root domains.",
+    description: "Workspace pattern confined to the scanner guard's existing root domains."
   })
-);
-const isSupportedWorkspacePattern = S.is(SupportedWorkspacePattern);
+)
+const isSupportedWorkspacePattern = S.is(SupportedWorkspacePattern)
 const workspaceRootDomains = (patterns: ReadonlyArray<string>) => {
-  const normalized = WorkspacePatterns.forMatching(patterns);
-  if (!A.every(normalized, isSupportedWorkspacePattern)) return O.none<ReadonlyArray<string>>();
+  const normalized = WorkspacePatterns.forMatching(patterns)
+  if (!A.every(normalized, isSupportedWorkspacePattern)) return O.none<ReadonlyArray<string>>()
   return O.some(
     A.sort(
       A.dedupe(A.map(normalized, (pattern) => Str.split(Str.replace(/^!/u, "")(pattern), "/")[0] ?? "")),
       Order.String
     )
-  );
-};
+  )
+}
 class RootTask extends S.Opaque<RootTask, { readonly brand: unique symbol }>()(
   S.Struct({
     cache: S.Boolean,
@@ -53,7 +54,7 @@ class RootTask extends S.Opaque<RootTask, { readonly brand: unique symbol }>()(
     outputs: Strings,
     dependsOn: Strings,
     env: Strings,
-    passThroughEnv: Strings,
+    passThroughEnv: Strings
   }).pipe($I.annoteSchema("RootTask", { description: "Root task declarations copied into the real Turbo fixture." }))
 ) {}
 class TaskSummary extends S.Opaque<TaskSummary, { readonly brand: unique symbol }>()(
@@ -61,10 +62,10 @@ class TaskSummary extends S.Opaque<TaskSummary, { readonly brand: unique symbol 
     taskId: S.String,
     hash: S.String,
     inputs: S.Record(S.String, S.String),
-    dependencies: S.Array(S.String),
+    dependencies: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("TaskSummary", {
-      description: "Observed hashes and input membership from Turbo, never synthesized hashes.",
+      description: "Observed hashes and input membership from Turbo, never synthesized hashes."
     })
   )
 ) {}
@@ -72,21 +73,21 @@ const Configuration = S.Struct({
   tasks: S.Record(S.String, S.Unknown),
   global: S.Unknown,
   futureFlags: S.Unknown,
-  agentGuidance: S.Boolean,
-});
-const Manifest = S.Struct({ scripts: S.Record(S.String, S.String) });
-const Summary = S.Struct({ tasks: S.Array(TaskSummary) });
-const decodeConfiguration = S.decodeEffect(S.fromJsonString(Configuration));
-const decodeManifest = S.decodeEffect(S.fromJsonString(Manifest));
-const decodeTask = S.decodeUnknownEffect(RootTask);
-const decodeSummary = S.decodeEffect(S.fromJsonString(Summary));
-const encodeTaskSummary = S.encodeEffect(S.fromJsonString(TaskSummary));
-const decodeTaskSummary = S.decodeEffect(S.fromJsonString(TaskSummary));
-const encodeRootTask = S.encodeEffect(S.fromJsonString(RootTask));
-const decodeRootTask = S.decodeEffect(S.fromJsonString(RootTask));
-const taskSummaryEquivalent = S.toEquivalence(TaskSummary);
-const rootTaskEquivalent = S.toEquivalence(RootTask);
-const fixtureArbitrary = Arbitrary.all([Arbitrary.schema(TaskSummary), Arbitrary.schema(RootTask)]);
+  agentGuidance: S.Boolean
+})
+const Manifest = S.Struct({ scripts: S.Record(S.String, S.String) })
+const Summary = S.Struct({ tasks: S.Array(TaskSummary) })
+const decodeConfiguration = S.decodeEffect(S.fromJsonString(Configuration))
+const decodeManifest = S.decodeEffect(S.fromJsonString(Manifest))
+const decodeTask = S.decodeUnknownEffect(RootTask)
+const decodeSummary = S.decodeEffect(S.fromJsonString(Summary))
+const encodeTaskSummary = S.encodeEffect(S.fromJsonString(TaskSummary))
+const decodeTaskSummary = S.decodeEffect(S.fromJsonString(TaskSummary))
+const encodeRootTask = S.encodeEffect(S.fromJsonString(RootTask))
+const decodeRootTask = S.decodeEffect(S.fromJsonString(RootTask))
+const taskSummaryEquivalent = S.toEquivalence(TaskSummary)
+const rootTaskEquivalent = S.toEquivalence(RootTask)
+const fixtureArbitrary = Arbitrary.all([Arbitrary.schema(TaskSummary), Arbitrary.schema(RootTask)])
 
 // One direct read per §2.2 row, including expanded Fallow rows. These are independent
 // probes, not strings derived from the input globs whose behavior we are testing.
@@ -97,8 +98,8 @@ const trackedDiscoveryTasks = LiteralKit([
   "lint:private-home-paths",
   "lint:no-tracked-python",
   "lint:decisions",
-  "lint:jsdoc-module-tags",
-]);
+  "lint:jsdoc-module-tags"
+])
 const nonReusableTasks: ReadonlyArray<string> = [
   ...trackedDiscoveryTasks.literals,
   "lint:identity-registry",
@@ -113,8 +114,8 @@ const nonReusableTasks: ReadonlyArray<string> = [
   "lint:package-scripts",
   "lint:package-test-typecheck",
   "lint:tsconfig-overlay",
-  "repo-sanity:versions",
-];
+  "repo-sanity:versions"
+]
 
 const directInputs: Readonly<Record<string, string>> = {
   "lint:package-scripts": "packages/fixture/vitest.config.ts",
@@ -145,98 +146,98 @@ const directInputs: Readonly<Record<string, string>> = {
   "repo-sanity:sherif": "packages/fixture/package.json",
   "repo-sanity:versions": "mise.toml",
   "repo-sanity:bun-audit": "osv-scanner.toml",
-  "fallow:boundaries:config-check": "ledgers/fallow.boundaries.generated.jsonc",
-};
+  "fallow:boundaries:config-check": "ledgers/fallow.boundaries.generated.jsonc"
+}
 
 const writeFile = Effect.fn("RootTasksFixture.writeFile")(function* (root: string, file: string, text: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const target = path.join(root, file);
-  yield* fs.makeDirectory(path.dirname(target), { recursive: true });
-  yield* fs.writeFileString(target, text);
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const target = path.join(root, file)
+  yield* fs.makeDirectory(path.dirname(target), { recursive: true })
+  yield* fs.writeFileString(target, text)
+})
 const writeJson = Effect.fn("RootTasksFixture.writeJson")(function* (root: string, file: string, value: unknown) {
-  yield* writeFile(root, file, `${yield* jsonStringifyPretty(value)}\n`);
-});
-const rootScriptName = Str.slice(3);
+  yield* writeFile(root, file, `${yield* jsonStringifyPretty(value)}\n`)
+})
+const rootScriptName = Str.slice(3)
 const rootTaskIsCached = (tasks: Readonly<Record<string, RootTask>>, id: string): boolean =>
-  O.exists(R.get(tasks, id), (task) => task.cache);
+  O.exists(R.get(tasks, id), (task) => task.cache)
 const isFallowEnvelope = (name: string): boolean =>
-  Str.startsWith("fallow:")(name) && name !== "fallow:boundaries:config-check";
+  Str.startsWith("fallow:")(name) && name !== "fallow:boundaries:config-check"
 const runsRepoCli = (script: string): boolean =>
-  Str.startsWith("bun run beep")(script) || Str.startsWith("beep-cli")(script);
+  Str.startsWith("bun run beep")(script) || Str.startsWith("beep-cli")(script)
 const expectedOutputs = (name: string): ReadonlyArray<string> => {
   if (isFallowEnvelope(name)) {
-    const lane = O.getOrThrow(A.get(Str.split(":")(name), 1));
-    const mode = Str.endsWith(":check")(name) ? "check" : "advisory";
-    return [`.beep/fallow/${lane}.${mode}.json`, `.beep/fallow/raw/${lane}.${mode}.*`];
+    const lane = O.getOrThrow(A.get(Str.split(":")(name), 1))
+    const mode = Str.endsWith(":check")(name) ? "check" : "advisory"
+    return [`.beep/fallow/${lane}.${mode}.json`, `.beep/fallow/raw/${lane}.${mode}.*`]
   }
-  return [];
-};
+  return []
+}
 // One row of the §2.2 contract: script presence, dependency edge, cache flag, env and outputs.
 const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Record<string, string>>): void => {
-  const name = rootScriptName(id);
-  expect(R.has(directInputs, name), id).toBe(true);
-  expect(R.has(scripts, name), id).toBe(true);
-  expect(task.dependsOn, id).toEqual([]);
-  expect(task.cache, id).toBe(!A.contains(nonReusableTasks, name));
+  const name = rootScriptName(id)
+  expect(R.has(directInputs, name), id).toBe(true)
+  expect(R.has(scripts, name), id).toBe(true)
+  expect(task.dependsOn, id).toEqual([])
+  expect(task.cache, id).toBe(!A.contains(nonReusableTasks, name))
   const environment = Match.value(name).pipe(
     Match.when(isFallowEnvelope, () => ["BEEP_PROOF_BASE"]),
     Match.when(S.is(trackedDiscoveryTasks), () => ["BEEP_CACHE_TOOLCHAIN_DIGEST"]),
     Match.orElse(() => [])
-  );
-  expect(task.env, id).toEqual(environment);
-  expect(task.passThroughEnv, id).toEqual([]);
-  expect(task.outputs, id).toEqual(expectedOutputs(name));
-};
+  )
+  expect(task.env, id).toEqual(environment)
+  expect(task.passThroughEnv, id).toEqual([])
+  expect(task.outputs, id).toEqual(expectedOutputs(name))
+}
 
 const REPO_CLI_SOURCES = [
   "packages/tooling/tool/cli/src/bin-main.ts",
-  "packages/tooling/library/repo-utils/src/c3-probe.ts",
-];
-const TOOLCHAIN_PINS = ["bun.lock"];
+  "packages/tooling/library/repo-utils/src/c3-probe.ts"
+]
+const TOOLCHAIN_PINS = ["bun.lock"]
 
 const fixture = Effect.fn("RootTasksFixture.make")(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repo = yield* findRepoRoot();
-  const readFileString1 = yield* fs.readFileString(path.join(repo, "turbo.json"));
-  const configuration = yield* decodeConfiguration(readFileString1);
-  expect(configuration.agentGuidance, "else Turbo writes an untracked AGENTS.md, an input of docs:links").toBe(false);
-  const readFileString2 = yield* fs.readFileString(path.join(repo, "package.json"));
-  const manifest = yield* decodeManifest(readFileString2);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repo = yield* findRepoRoot()
+  const readFileString1 = yield* fs.readFileString(path.join(repo, "turbo.json"))
+  const configuration = yield* decodeConfiguration(readFileString1)
+  expect(configuration.agentGuidance, "else Turbo writes an untracked AGENTS.md, an input of docs:links").toBe(false)
+  const readFileString2 = yield* fs.readFileString(path.join(repo, "package.json"))
+  const manifest = yield* decodeManifest(readFileString2)
   const rootEntries = yield* Effect.forEach(
     A.filter(R.toEntries(configuration.tasks), ([id]) => Str.startsWith("//#")(id)),
     Effect.fnUntraced(function* ([id, raw]) {
-      const decodedTask3 = yield* decodeTask(raw);
-      return Tuple.make(id, decodedTask3);
+      const decodedTask3 = yield* decodeTask(raw)
+      return Tuple.make(id, decodedTask3)
     }),
     { concurrency: 1 }
-  );
-  const tasks = R.fromEntries(rootEntries);
-  expect(A.length(rootEntries)).toBe(A.length(R.keys(directInputs)));
+  )
+  const tasks = R.fromEntries(rootEntries)
+  expect(A.length(rootEntries)).toBe(A.length(R.keys(directInputs)))
   for (const [id, task] of rootEntries) {
-    expectRootTaskContract(id, task, manifest.scripts);
+    expectRootTaskContract(id, task, manifest.scripts)
   }
-  const root = yield* fs.makeTempDirectoryScoped({ directory: "/tmp", prefix: "root-tasks-turbo-" });
-  yield* writeFile(root, ".gitignore", "node_modules\n.turbo\n");
+  const root = yield* fs.makeTempDirectoryScoped({ directory: "/tmp", prefix: "root-tasks-turbo-" })
+  yield* writeFile(root, ".gitignore", "node_modules\n.turbo\n")
   yield* writeJson(root, "package.json", {
     name: "root-tasks-fixture",
     private: true,
     packageManager: "bun@1.4.2",
     workspaces: ["packages/fixture"],
-    scripts: manifest.scripts,
-  });
+    scripts: manifest.scripts
+  })
   yield* Effect.forEach(A.dedupe([...R.values(directInputs), nonInput]), (file) => writeFile(root, file, "{}\n"), {
-    concurrency: 1,
-  });
-  yield* writeJson(root, "packages/fixture/package.json", { name: "@fixture/member" });
+    concurrency: 1
+  })
+  yield* writeJson(root, "packages/fixture/package.json", { name: "@fixture/member" })
   yield* Effect.forEach(A.appendAll(REPO_CLI_SOURCES, TOOLCHAIN_PINS), (file) => writeFile(root, file, "{}\n"), {
-    concurrency: 1,
-  });
-  yield* writeJson(root, "turbo.json", { ...configuration, tasks });
-  return { root, scripts: manifest.scripts, tasks, binary: path.join(repo, "node_modules/.bin/turbo") };
-});
+    concurrency: 1
+  })
+  yield* writeJson(root, "turbo.json", { ...configuration, tasks })
+  return { root, scripts: manifest.scripts, tasks, binary: path.join(repo, "node_modules/.bin/turbo") }
+})
 const dryRun = Effect.fn("RootTasksFixture.dryRun")(function* (
   root: string,
   binary: string,
@@ -250,25 +251,25 @@ const dryRun = Effect.fn("RootTasksFixture.dryRun")(function* (
     source: "stdout",
     timeout: "30 seconds",
     extendEnv: true,
-    env: { TURBO_TELEMETRY_DISABLED: "1", TURBO_UI: "stream", TURBO_SCM_BASE: "base", TURBO_SCM_HEAD: "HEAD" },
-  });
-  expect(result.exitCode, result.output).toBe(0);
-  expect(result.truncated).toBe(false);
-  return (yield* decodeSummary(result.output)).tasks;
-});
+    env: { TURBO_TELEMETRY_DISABLED: "1", TURBO_UI: "stream", TURBO_SCM_BASE: "base", TURBO_SCM_HEAD: "HEAD" }
+  })
+  expect(result.exitCode, result.output).toBe(0)
+  expect(result.truncated).toBe(false)
+  return (yield* decodeSummary(result.output)).tasks
+})
 const rowFor = (rows: ReadonlyArray<TaskSummary>, id: string) =>
-  O.getOrThrow(A.findFirst(rows, (row) => row.taskId === id));
+  O.getOrThrow(A.findFirst(rows, (row) => row.taskId === id))
 const mutate = Effect.fn("RootTasksFixture.mutate")(function* <E, R>(
   root: string,
   file: string,
   check: Effect.Effect<void, E, R>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const original = yield* fs.readFileString(path.join(root, file));
-  yield* writeFile(root, file, `${original}\n`);
-  yield* check.pipe(Effect.ensuring(writeFile(root, file, original).pipe(Effect.orDie)));
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const original = yield* fs.readFileString(path.join(root, file))
+  yield* writeFile(root, file, `${original}\n`)
+  yield* check.pipe(Effect.ensuring(writeFile(root, file, original).pipe(Effect.orDie)))
+})
 
 const git = Effect.fn("RootTasksFixture.git")(function* (root: string, args: ReadonlyArray<string>) {
   const result = yield* StepExec.runCaptured({
@@ -276,11 +277,11 @@ const git = Effect.fn("RootTasksFixture.git")(function* (root: string, args: Rea
     args,
     cwd: root,
     source: "stdout",
-    extendEnv: true,
-  });
-  expect(result.exitCode, result.output).toBe(0);
-  return result;
-});
+    extendEnv: true
+  })
+  expect(result.exitCode, result.output).toBe(0)
+  return result
+})
 const commit = (root: string) =>
   git(root, [
     "-c",
@@ -292,132 +293,132 @@ const commit = (root: string) =>
     "commit",
     "--no-verify",
     "-m",
-    "fixture",
-  ]);
+    "fixture"
+  ])
 const initializeGit = Effect.fn("RootTasksFixture.initializeGit")(function* (root: string) {
-  yield* git(root, ["init", "--initial-branch=main"]);
-  yield* writeFile(root, "README.md", "fixture base\n");
-  yield* git(root, ["add", "."]);
-  yield* commit(root);
-  yield* git(root, ["branch", "base"]);
-  yield* writeFile(root, "README.md", "fixture readme change\n");
-  yield* git(root, ["add", "README.md"]);
-  yield* commit(root);
-  expect((yield* git(root, ["status", "--porcelain"])).output).toBe("");
-});
+  yield* git(root, ["init", "--initial-branch=main"])
+  yield* writeFile(root, "README.md", "fixture base\n")
+  yield* git(root, ["add", "."])
+  yield* commit(root)
+  yield* git(root, ["branch", "base"])
+  yield* writeFile(root, "README.md", "fixture readme change\n")
+  yield* git(root, ["add", "README.md"])
+  yield* commit(root)
+  expect((yield* git(root, ["status", "--porcelain"])).output).toBe("")
+})
 const selectedIds = (rows: ReadonlyArray<TaskSummary>) =>
   A.sort(
     A.map(rows, (row) => row.taskId),
     Str.Order
-  );
+  )
 const withDependencies = (ids: ReadonlyArray<string>, rows: ReadonlyArray<TaskSummary>) =>
-  A.sort(A.dedupe([...ids, ...A.flatMap(ids, (id) => rowFor(rows, id).dependencies)]), Str.Order);
+  A.sort(A.dedupe([...ids, ...A.flatMap(ids, (id) => rowFor(rows, id).dependencies)]), Str.Order)
 
 describe("Stage C root task inputs", { concurrent: false }, () => {
   it.effect.prop(
     "round-trips the fixture's schema-derived rows through JSON",
     [fixtureArbitrary],
     Effect.fnUntraced(function* ([[summary, task]]) {
-      const encodedSummary = yield* encodeTaskSummary(summary);
-      const decodedSummary = yield* decodeTaskSummary(encodedSummary);
-      expect(taskSummaryEquivalent(decodedSummary, summary)).toBe(true);
-      const encodedTaskSummary = yield* encodeTaskSummary(decodedSummary);
-      expect(encodedTaskSummary).toBe(encodedSummary);
-      const encodedTask = yield* encodeRootTask(task);
-      const decodedTask = yield* decodeRootTask(encodedTask);
-      expect(rootTaskEquivalent(decodedTask, task)).toBe(true);
-      const encodedRootTask = yield* encodeRootTask(decodedTask);
-      expect(encodedRootTask).toBe(encodedTask);
+      const encodedSummary = yield* encodeTaskSummary(summary)
+      const decodedSummary = yield* decodeTaskSummary(encodedSummary)
+      expect(taskSummaryEquivalent(decodedSummary, summary)).toBe(true)
+      const encodedTaskSummary = yield* encodeTaskSummary(decodedSummary)
+      expect(encodedTaskSummary).toBe(encodedSummary)
+      const encodedTask = yield* encodeRootTask(task)
+      const decodedTask = yield* decodeRootTask(encodedTask)
+      expect(rootTaskEquivalent(decodedTask, task)).toBe(true)
+      const encodedRootTask = yield* encodeRootTask(decodedTask)
+      expect(encodedRootTask).toBe(encodedTask)
     }),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it("reads workspace roots from existing domains and refuses unsupported ones", () => {
     expect(workspaceRootDomains(["apps/existing", "packages/existing"])).toEqual(
       workspaceRootDomains(["apps/existing", "packages/existing", "packages/future", "apps/*"])
-    );
+    )
     for (const pattern of [
       "future-root/*",
       "docs/reports/*",
       "packages/../../outside",
       "packages/{..,safe}",
-      "packages/future\n",
+      "packages/future\n"
     ])
-      assertNone(workspaceRootDomains([pattern]));
-  });
+      assertNone(workspaceRootDomains([pattern]))
+  })
 
   it.layer(PlatformLayer, { timeout: "30 seconds" })("native Turbo fixtures", (it) => {
     it.effect(
       "hashes declared inputs and excludes non-inputs for every registered root task",
       Effect.fnUntraced(function* () {
-        const { root, tasks, binary } = yield* fixture();
-        const ids = R.keys(tasks);
-        const baseline = yield* dryRun(root, binary, ids, false);
-        expect(A.length(baseline)).toBe(A.length(ids));
+        const { root, tasks, binary } = yield* fixture()
+        const ids = R.keys(tasks)
+        const baseline = yield* dryRun(root, binary, ids, false)
+        expect(A.length(baseline)).toBe(A.length(ids))
         for (const [name, file] of R.toEntries(directInputs)) {
-          const id = `//#${name}`;
-          expect(R.has(rowFor(baseline, id).inputs, file), `${id}: ${file}`).toBe(true);
+          const id = `//#${name}`
+          expect(R.has(rowFor(baseline, id).inputs, file), `${id}: ${file}`).toBe(true)
           yield* mutate(
             root,
             file,
             Effect.gen(function* () {
-              const changed = yield* dryRun(root, binary, ids, false);
-              expect(rowFor(changed, id).hash, `${id}: ${file}`).not.toBe(rowFor(baseline, id).hash);
+              const changed = yield* dryRun(root, binary, ids, false)
+              expect(rowFor(changed, id).hash, `${id}: ${file}`).not.toBe(rowFor(baseline, id).hash)
             })
-          );
+          )
         }
         yield* mutate(
           root,
           nonInput,
           Effect.gen(function* () {
-            const changed = yield* dryRun(root, binary, ids, false);
+            const changed = yield* dryRun(root, binary, ids, false)
             for (const id of ids) {
-              expect(R.has(rowFor(baseline, id).inputs, nonInput), id).toBe(false);
-              expect(rowFor(changed, id).hash, id).toBe(rowFor(baseline, id).hash);
+              expect(R.has(rowFor(baseline, id).inputs, nonInput), id).toBe(false)
+              expect(rowFor(changed, id).hash, id).toBe(rowFor(baseline, id).hash)
             }
           })
-        );
-        const dryRun5 = yield* dryRun(root, binary, ids, false);
-        expect(dryRun5).toEqual(baseline);
+        )
+        const dryRun5 = yield* dryRun(root, binary, ids, false)
+        expect(dryRun5).toEqual(baseline)
       }),
       { timeout: 180_000 }
-    );
+    )
 
     it.effect(
       "ignores generated job artifacts in qualified root input boundaries",
       Effect.fnUntraced(function* () {
-        const { root, tasks, binary } = yield* fixture();
+        const { root, tasks, binary } = yield* fixture()
         const ids = A.map(
           A.filter(R.toEntries(tasks), ([, task]) => task.cache),
           ([id]) => id
-        );
-        const baseline = yield* dryRun(root, binary, ids, false);
+        )
+        const baseline = yield* dryRun(root, binary, ids, false)
         const artifacts = [
           "packages/fixture/node_modules/dependency/package.json",
           "packages/fixture/.beep/proof/proof.json",
           "packages/fixture/.turbo/run.json",
           "packages/fixture/dist/package.json",
           "packages/fixture/coverage/report.ts",
-          "apps/fixture/.next/package.json",
-        ];
-        yield* Effect.forEach(artifacts, (file) => writeFile(root, file, "{}\n"), { concurrency: 1 });
-        const changed = yield* dryRun(root, binary, ids, false);
+          "apps/fixture/.next/package.json"
+        ]
+        yield* Effect.forEach(artifacts, (file) => writeFile(root, file, "{}\n"), { concurrency: 1 })
+        const changed = yield* dryRun(root, binary, ids, false)
         for (const id of ids) {
-          expect(rowFor(changed, id).hash, id).toBe(rowFor(baseline, id).hash);
+          expect(rowFor(changed, id).hash, id).toBe(rowFor(baseline, id).hash)
           for (const file of artifacts) {
-            expect(R.has(rowFor(changed, id).inputs, file), `${id}: ${file}`).toBe(false);
+            expect(R.has(rowFor(changed, id).inputs, file), `${id}: ${file}`).toBe(false)
           }
         }
       }),
       { timeout: 60_000 }
-    );
+    )
 
     it.effect(
       "ignores gitignored Vitest runtime residue in the tasks whose scanners skip it",
       Effect.fnUntraced(function* () {
-        const { root, binary } = yield* fixture();
-        const residueRoot = "packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation";
-        yield* writeFile(root, ".gitignore", `node_modules\n.turbo\n/${residueRoot}/.runtime-*/\n`);
+        const { root, binary } = yield* fixture()
+        const residueRoot = "packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation"
+        yield* writeFile(root, ".gitignore", `node_modules\n.turbo\n/${residueRoot}/.runtime-*/\n`)
         const negated = [
           "//#fallow:boundaries:advisory",
           "//#fallow:boundaries:config-check",
@@ -428,126 +429,126 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#fallow:health:check",
           "//#fallow:security:advisory",
           "//#lint:identity-registry",
-          "//#lint:jsdoc-module-tags",
-        ];
-        const control = "//#lint:private-home-paths";
-        const ids = A.append(negated, control);
-        const baseline = yield* dryRun(root, binary, ids, false);
+          "//#lint:jsdoc-module-tags"
+        ]
+        const control = "//#lint:private-home-paths"
+        const ids = A.append(negated, control)
+        const baseline = yield* dryRun(root, binary, ids, false)
         const residue = A.map(
           ["runtime.test.ts", "diagnostic-reporter.ts", "result.json"],
           (name) => `${residueRoot}/.runtime-probe-killed/${name}`
-        );
+        )
         yield* Effect.forEach(residue, (file) => writeFile(root, file, "export const residue = 1;\n"), {
-          concurrency: 1,
-        });
-        const changed = yield* dryRun(root, binary, ids, false);
+          concurrency: 1
+        })
+        const changed = yield* dryRun(root, binary, ids, false)
         for (const id of negated) {
-          expect(rowFor(changed, id).hash, id).toBe(rowFor(baseline, id).hash);
+          expect(rowFor(changed, id).hash, id).toBe(rowFor(baseline, id).hash)
           for (const file of residue) {
-            expect(R.has(rowFor(changed, id).inputs, file), `${id}: ${file}`).toBe(false);
+            expect(R.has(rowFor(changed, id).inputs, file), `${id}: ${file}`).toBe(false)
           }
         }
-        expect(R.has(rowFor(changed, control).inputs, residue[0] ?? "")).toBe(true);
-        expect(rowFor(changed, control).hash).not.toBe(rowFor(baseline, control).hash);
+        expect(R.has(rowFor(changed, control).inputs, residue[0] ?? "")).toBe(true)
+        expect(rowFor(changed, control).hash).not.toBe(rowFor(baseline, control).hash)
       }),
       { timeout: 60_000 }
-    );
+    )
 
     it.effect(
       "keeps .turbo trees out of the typos inputs",
       Effect.fnUntraced(function* () {
-        const { root, binary } = yield* fixture();
+        const { root, binary } = yield* fixture()
         // typos honors `.gitignore` and skips hidden directories, so `.turbo` churn must not
         // put the uncached task back into the affected set.
-        const id = "//#lint:typos";
-        const control = "packages/fixture/c3-typos-probe.md";
-        const planted = ["packages/fixture/.turbo/x.md", ".turbo/x.md"];
+        const id = "//#lint:typos"
+        const control = "packages/fixture/c3-typos-probe.md"
+        const planted = ["packages/fixture/.turbo/x.md", ".turbo/x.md"]
         yield* Effect.forEach([control, ...planted], (file) => writeFile(root, file, "typo probe\n"), {
-          concurrency: 1,
-        });
-        const rows = yield* dryRun(root, binary, [id], false);
-        const row = rowFor(rows, id);
-        expect(R.has(row.inputs, control)).toBe(true);
-        for (const file of planted) expect(R.has(row.inputs, file), file).toBe(false);
+          concurrency: 1
+        })
+        const rows = yield* dryRun(root, binary, [id], false)
+        const row = rowFor(rows, id)
+        expect(R.has(row.inputs, control)).toBe(true)
+        for (const file of planted) expect(R.has(row.inputs, file), file).toBe(false)
       }),
       { timeout: 60_000 }
-    );
+    )
 
     it.effect(
       "retains nested authored source directories consumed by root scanners",
       Effect.fnUntraced(function* () {
-        const { root, binary } = yield* fixture();
-        const probes = [Tuple.make("//#lint:circular", "packages/tooling/tool/cli/src/build/cycle.ts")];
+        const { root, binary } = yield* fixture()
+        const probes = [Tuple.make("//#lint:circular", "packages/tooling/tool/cli/src/build/cycle.ts")]
         for (const [taskId, input] of probes) {
-          const baseline = yield* dryRun(root, binary, [taskId], false);
-          yield* writeFile(root, input, "authored source\n");
-          const changed = yield* dryRun(root, binary, [taskId], false);
-          expect(R.has(rowFor(changed, taskId).inputs, input), input).toBe(true);
-          expect(rowFor(changed, taskId).hash, input).not.toBe(rowFor(baseline, taskId).hash);
+          const baseline = yield* dryRun(root, binary, [taskId], false)
+          yield* writeFile(root, input, "authored source\n")
+          const changed = yield* dryRun(root, binary, [taskId], false)
+          expect(R.has(rowFor(changed, taskId).inputs, input), input).toBe(true)
+          expect(rowFor(changed, taskId).hash, input).not.toBe(rowFor(baseline, taskId).hash)
         }
       }),
       { timeout: 60_000 }
-    );
+    )
 
     it.effect(
       "replays every cached root task when the code or the pinned tool that scans for it changes",
       Effect.fnUntraced(function* () {
-        const { root, scripts, tasks, binary } = yield* fixture();
-        const cached = A.filter(R.keys(tasks), (id) => rootTaskIsCached(tasks, id));
-        const runsCli = A.filter(cached, (id) => O.exists(R.get(scripts, rootScriptName(id)), runsRepoCli));
-        expect(runsCli).toEqual(expect.arrayContaining(["//#fallow:health:check"]));
-        const baseline = yield* dryRun(root, binary, cached, false);
+        const { root, scripts, tasks, binary } = yield* fixture()
+        const cached = A.filter(R.keys(tasks), (id) => rootTaskIsCached(tasks, id))
+        const runsCli = A.filter(cached, (id) => O.exists(R.get(scripts, rootScriptName(id)), runsRepoCli))
+        expect(runsCli).toEqual(expect.arrayContaining(["//#fallow:health:check"]))
+        const baseline = yield* dryRun(root, binary, cached, false)
         const replayedBy = Effect.fnUntraced(function* (file: string, ids: ReadonlyArray<string>) {
           yield* mutate(
             root,
             file,
             Effect.gen(function* () {
-              const changed = yield* dryRun(root, binary, cached, false);
-              const reused = A.filter(ids, (id) => rowFor(changed, id).hash === rowFor(baseline, id).hash);
-              expect(reused, file).toEqual([]);
+              const changed = yield* dryRun(root, binary, cached, false)
+              const reused = A.filter(ids, (id) => rowFor(changed, id).hash === rowFor(baseline, id).hash)
+              expect(reused, file).toEqual([])
             })
-          );
-        });
-        yield* Effect.forEach(REPO_CLI_SOURCES, (file) => replayedBy(file, runsCli), { concurrency: 1 });
-        yield* Effect.forEach(TOOLCHAIN_PINS, (file) => replayedBy(file, cached), { concurrency: 1 });
+          )
+        })
+        yield* Effect.forEach(REPO_CLI_SOURCES, (file) => replayedBy(file, runsCli), { concurrency: 1 })
+        yield* Effect.forEach(TOOLCHAIN_PINS, (file) => replayedBy(file, cached), { concurrency: 1 })
       }),
       { timeout: 60_000 }
-    );
+    )
 
     it.effect(
       "selects root tasks under --affected from declared inputs only (Git fixture)",
       Effect.fnUntraced(function* () {
-        const { root, tasks, binary } = yield* fixture();
-        yield* initializeGit(root);
-        const ids = R.keys(tasks);
-        const baseline = yield* dryRun(root, binary, ids, false);
+        const { root, tasks, binary } = yield* fixture()
+        yield* initializeGit(root)
+        const ids = R.keys(tasks)
+        const baseline = yield* dryRun(root, binary, ids, false)
         const readmeIds = A.map(
           A.filter(baseline, (row) => R.has(row.inputs, "README.md")),
           (row) => row.taskId
-        );
-        expect(readmeIds).toEqual(expect.arrayContaining(["//#lint:typos"]));
-        const dryRun6 = yield* dryRun(root, binary, A.map(ids, Str.slice(3)), true);
-        expect(selectedIds(dryRun6)).toEqual(withDependencies(readmeIds, baseline));
+        )
+        expect(readmeIds).toEqual(expect.arrayContaining(["//#lint:typos"]))
+        const dryRun6 = yield* dryRun(root, binary, A.map(ids, Str.slice(3)), true)
+        expect(selectedIds(dryRun6)).toEqual(withDependencies(readmeIds, baseline))
         // Scope each independent row probe to that row and the whole-tree walkers.
         // Other production rows intentionally share source/config globs.
         const wholeTreeIds = A.map(
           A.filter(R.toEntries(tasks), ([, task]) => A.contains(task.inputs, "**/*")),
           ([id]) => id
-        );
+        )
         for (const [name, file] of R.toEntries(directInputs)) {
-          const requested = A.dedupe([`//#${name}`, ...wholeTreeIds]);
+          const requested = A.dedupe([`//#${name}`, ...wholeTreeIds])
           yield* mutate(
             root,
             file,
             Effect.gen(function* () {
-              const isolated = yield* dryRun(root, binary, [name], true);
+              const isolated = yield* dryRun(root, binary, [name], true)
               expect(selectedIds(isolated), `${name}: isolated ${file}`).toEqual(
                 withDependencies([`//#${name}`], baseline)
-              );
-              const selected = yield* dryRun(root, binary, A.map(requested, Str.slice(3)), true);
-              expect(selectedIds(selected), `${name}: ${file}`).toEqual(withDependencies(requested, baseline));
+              )
+              const selected = yield* dryRun(root, binary, A.map(requested, Str.slice(3)), true)
+              expect(selectedIds(selected), `${name}: ${file}`).toEqual(withDependencies(requested, baseline))
             })
-          );
+          )
         }
         // README is an input of the two whole-tree walkers. A non-input edit adds
         // no selection to that committed baseline; all other requested rows stay absent.
@@ -555,96 +556,96 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           root,
           nonInput,
           Effect.gen(function* () {
-            const dryRun7 = yield* dryRun(root, binary, A.map(ids, Str.slice(3)), true);
-            expect(selectedIds(dryRun7)).toEqual(withDependencies(readmeIds, baseline));
-            const narrow = A.filter(ids, (id) => !A.contains(readmeIds, id));
-            const dryRun8 = yield* dryRun(root, binary, A.map(narrow, Str.slice(3)), true);
-            expect(dryRun8).toEqual([]);
+            const dryRun7 = yield* dryRun(root, binary, A.map(ids, Str.slice(3)), true)
+            expect(selectedIds(dryRun7)).toEqual(withDependencies(readmeIds, baseline))
+            const narrow = A.filter(ids, (id) => !A.contains(readmeIds, id))
+            const dryRun8 = yield* dryRun(root, binary, A.map(narrow, Str.slice(3)), true)
+            expect(dryRun8).toEqual([])
           })
-        );
+        )
       }),
       { timeout: 180_000 }
-    );
+    )
 
     it.effect(
       "explicit root selectors bypass --affected for the same non-input edit",
       Effect.fnUntraced(function* () {
-        const { root, tasks, binary } = yield* fixture();
-        yield* initializeGit(root);
-        const ids = R.keys(tasks);
+        const { root, tasks, binary } = yield* fixture()
+        yield* initializeGit(root)
+        const ids = R.keys(tasks)
         yield* mutate(
           root,
           nonInput,
           Effect.gen(function* () {
-            const dryRun9 = yield* dryRun(root, binary, ids, true);
-            expect(selectedIds(dryRun9)).toEqual(A.sort(ids, Str.Order));
-            const bare = yield* dryRun(root, binary, A.map(ids, Str.slice(3)), true);
-            expect(selectedIds(bare)).not.toEqual(A.sort(ids, Str.Order));
+            const dryRun9 = yield* dryRun(root, binary, ids, true)
+            expect(selectedIds(dryRun9)).toEqual(A.sort(ids, Str.Order))
+            const bare = yield* dryRun(root, binary, A.map(ids, Str.slice(3)), true)
+            expect(selectedIds(bare)).not.toEqual(A.sort(ids, Str.Order))
           })
-        );
+        )
       }),
       { timeout: 180_000 }
-    );
+    )
 
     it.effect(
       "excludes loose Git objects from every registered root task hash",
       Effect.fnUntraced(function* () {
-        const { root, tasks, binary } = yield* fixture();
-        yield* initializeGit(root);
-        const ids = R.keys(tasks);
-        const baseline = yield* dryRun(root, binary, ids, false);
+        const { root, tasks, binary } = yield* fixture()
+        yield* initializeGit(root)
+        const ids = R.keys(tasks)
+        const baseline = yield* dryRun(root, binary, ids, false)
         // Non-input bytes are absent from the initial commit, so this creates a new object.
-        yield* writeFile(root, nonInput, "untracked object payload\n");
-        const candidate = yield* git(root, ["hash-object", "--", nonInput]);
-        const fs = yield* FileSystem.FileSystem;
-        const candidateHash = Str.trim(candidate.output);
+        yield* writeFile(root, nonInput, "untracked object payload\n")
+        const candidate = yield* git(root, ["hash-object", "--", nonInput])
+        const fs = yield* FileSystem.FileSystem
+        const candidateHash = Str.trim(candidate.output)
         const exists10 = yield* fs.exists(
           `${root}/.git/objects/${Str.slice(0, 2)(candidateHash)}/${Str.slice(2)(candidateHash)}`
-        );
-        expect(exists10).toBe(false);
+        )
+        expect(exists10).toBe(false)
         // Hash a new blob without adding any working-tree input or updating refs.
-        const object = yield* git(root, ["hash-object", "-w", "--", nonInput]);
-        const hash = Str.trim(object.output);
-        const exists11 = yield* fs.exists(`${root}/.git/objects/${Str.slice(0, 2)(hash)}/${Str.slice(2)(hash)}`);
-        expect(exists11).toBe(true);
-        yield* writeFile(root, "nested/.git/objects/ab/c3-probe", "nested git metadata");
-        const changed = yield* dryRun(root, binary, ids, false);
+        const object = yield* git(root, ["hash-object", "-w", "--", nonInput])
+        const hash = Str.trim(object.output)
+        const exists11 = yield* fs.exists(`${root}/.git/objects/${Str.slice(0, 2)(hash)}/${Str.slice(2)(hash)}`)
+        expect(exists11).toBe(true)
+        yield* writeFile(root, "nested/.git/objects/ab/c3-probe", "nested git metadata")
+        const changed = yield* dryRun(root, binary, ids, false)
         for (const id of ids) {
-          expect(rowFor(changed, id).hash, id).toBe(rowFor(baseline, id).hash);
+          expect(rowFor(changed, id).hash, id).toBe(rowFor(baseline, id).hash)
           expect(
             A.filter(
               R.keys(rowFor(changed, id).inputs),
               (file) => Str.startsWith(".git/")(file) || Str.includes("/.git/")(file)
             ),
             id
-          ).toEqual([]);
+          ).toEqual([])
         }
       }),
       { timeout: 180_000 }
-    );
-  });
-});
+    )
+  })
+})
 
 // Turbo's strict env mode hides every variable a task does not declare, so a tool under Turbo
 // sees the agent only through the global pass-through list. The list follows the one agent table
 // in @beep/runtime-env, plus `AI_AGENT` (the explicit override), `EDITOR` (the `devin` pattern
 // row; `PATH` always reaches tasks) and `AGENT` (the repo CLI exports it for Bun's quiet mode).
-const GlobalPassThrough = S.Struct({ global: S.Struct({ passThroughEnv: S.Array(S.String) }) });
-const decodeGlobalPassThrough = S.decodeEffect(S.fromJsonString(GlobalPassThrough));
+const GlobalPassThrough = S.Struct({ global: S.Struct({ passThroughEnv: S.Array(S.String) }) })
+const decodeGlobalPassThrough = S.decodeEffect(S.fromJsonString(GlobalPassThrough))
 
 describe("Agent signal through Turbo", () => {
   it.layer(PlatformLayer, { timeout: "30 seconds" })("tracked root configuration", (it) => {
     it.effect(
       "passes every agent key of @beep/runtime-env through to tasks",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const repo = yield* findRepoRoot();
-        const turboJson = yield* fs.readFileString(path.join(repo, "turbo.json"));
-        const { global } = yield* decodeGlobalPassThrough(turboJson);
-        const required = [...AgentEnvKey.literals, "AI_AGENT", "AGENT", "EDITOR"];
-        expect(A.filter(required, (key) => !A.contains(global.passThroughEnv, key))).toEqual([]);
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const repo = yield* findRepoRoot()
+        const turboJson = yield* fs.readFileString(path.join(repo, "turbo.json"))
+        const { global } = yield* decodeGlobalPassThrough(turboJson)
+        const required = [...AgentEnvKey.literals, "AI_AGENT", "AGENT", "EDITOR"]
+        expect(A.filter(required, (key) => !A.contains(global.passThroughEnv, key))).toEqual([])
       })
-    );
-  });
-});
+    )
+  })
+})

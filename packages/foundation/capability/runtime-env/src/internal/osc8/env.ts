@@ -1,3 +1,7 @@
+import { dual } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Str from "effect/String"
+
 // Ported from std-osc8 v0.2.0 (MIT, C. Spencer Beggs), src/env.ts. Pure: no process reads.
 /**
  * Truthiness of hyperlink and colour environment variables.
@@ -10,13 +14,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RuntimeEnvId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { dual } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Str from "effect/String";
+import { $RuntimeEnvId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $RuntimeEnvId.create("internal/osc8/env");
+const $I = $RuntimeEnvId.create("internal/osc8/env")
 
 /**
  * **Details**
@@ -39,18 +40,18 @@ const $I = $RuntimeEnvId.create("internal/osc8/env");
  */
 export const TruthySpec = LiteralKit(["default", "no-color"]).pipe(
   $I.annoteSchema("TruthySpec", {
-    description: "Truthy semantics for env-var detection: default flags or any non-empty NO_COLOR value.",
+    description: "Truthy semantics for env-var detection: default flags or any non-empty NO_COLOR value."
   })
-);
+)
 /**
  * Truthiness policy accepted by the {@link TruthySpec} schema.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type TruthySpec = typeof TruthySpec.Type;
+export type TruthySpec = typeof TruthySpec.Type
 
-const DEFAULT_FALSY = HashSet.make("0", "false", "off", "no");
+const DEFAULT_FALSY = HashSet.make("0", "false", "off", "no")
 
 /**
  * Evaluate whether an env-var value should be considered truthy.
@@ -77,11 +78,11 @@ const DEFAULT_FALSY = HashSet.make("0", "false", "off", "no");
  * @since 0.0.0
  */
 export const envIsTruthy: {
-  (): (value: string | undefined) => boolean;
-  (spec: TruthySpec | undefined): (value: string | undefined) => boolean;
-  (value: string | undefined, spec: TruthySpec | undefined): boolean;
+  (): (value: string | undefined) => boolean
+  (spec: TruthySpec | undefined): (value: string | undefined) => boolean
+  (value: string | undefined, spec: TruthySpec | undefined): boolean
 } = dual(2, (value: string | undefined, spec: TruthySpec = "default"): boolean => {
-  if (value === undefined || value === "") return false;
-  if (spec === "no-color") return true;
-  return !HashSet.has(DEFAULT_FALSY, Str.toLowerCase(value));
-});
+  if (value === undefined || value === "") return false
+  if (spec === "no-color") return true
+  return !HashSet.has(DEFAULT_FALSY, Str.toLowerCase(value))
+})

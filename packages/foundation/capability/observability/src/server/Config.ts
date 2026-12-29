@@ -1,14 +1,15 @@
+import * as LogLevel from "effect/LogLevel"
+import * as S from "effect/Schema"
+
 /**
  * Server observability configuration and resource conversion helpers.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $ObservabilityId } from "@beep/identity/packages";
-import * as LogLevel from "effect/LogLevel";
-import * as S from "effect/Schema";
+import { $ObservabilityId } from "@beep/identity/packages"
 
-const $I = $ObservabilityId.create("server/Config");
+const $I = $ObservabilityId.create("server/Config")
 
 /**
  * **Example** (Creating server observability config)
@@ -45,14 +46,14 @@ export class ServerObservabilityConfig extends S.Opaque<ServerObservabilityConfi
     otlpResourceAttributes: S.Record(S.String, S.String),
     devtoolsEnabled: S.Boolean,
     devtoolsUrl: S.String,
-    prometheusPrefix: S.String,
+    prometheusPrefix: S.String
   }).pipe(
     $I.annoteSchema("ServerObservabilityConfig", {
-      description: "Server-only observability configuration.",
+      description: "Server-only observability configuration."
     })
   )
 ) {
-  static readonly is = S.is(ServerObservabilityConfig);
+  static readonly is = S.is(ServerObservabilityConfig)
 }
 
 /**
@@ -87,6 +88,6 @@ export const toOtlpResource = (config: ServerObservabilityConfig) => ({
   serviceVersion: config.serviceVersion,
   attributes: {
     deployment_environment: config.environment,
-    ...config.otlpResourceAttributes,
-  },
-});
+    ...config.otlpResourceAttributes
+  }
+})

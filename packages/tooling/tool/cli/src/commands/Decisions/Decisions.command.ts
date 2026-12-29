@@ -6,36 +6,38 @@
  * @since 0.0.0
  */
 
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { printLines } from "@beep/repo-cli-kit/cli/Printer";
-import * as A from "effect/Array";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import { checkDecisions, decisionsFor } from "./Decisions.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { printLines } from "@beep/repo-cli-kit/cli/Printer"
+
+import { checkDecisions, decisionsFor } from "./Decisions.ts"
 
 const decisionsCheckCommand = Command.make(
   "check",
   {},
   Effect.fn(function* () {
-    const report = yield* checkDecisions(process.cwd());
+    const report = yield* checkDecisions(process.cwd())
     yield* printLines([
       ...report.problems,
       `decisions: ${report.decisions}`,
       `decisions with empty enforcedBy: ${report.unenforced}`,
       `decision pointers: ${report.pointers}`,
       `goal decisions: ${report.goalDecisions}`,
-      `problems: ${A.length(report.problems)}`,
-    ]);
+      `problems: ${A.length(report.problems)}`
+    ])
     if (A.isReadonlyArrayNonEmpty(report.problems)) {
-      return yield* failWithReportedExit("beep decisions check: failed.");
+      return yield* failWithReportedExit("beep decisions check: failed.")
     }
   })
 ).pipe(
   Command.withDescription(
     "Check the decision files of packages and goals, what they name, and every // decision: <slug> pointer"
   )
-);
+)
 
 const decisionsForCommand = Command.make(
   "for",
@@ -43,17 +45,17 @@ const decisionsForCommand = Command.make(
     paths: Argument.String("paths").pipe(
       Argument.atLeast(1),
       Argument.withDescription("Files, or path#declaration anchors, to list the governing decisions of")
-    ),
+    )
   },
   Effect.fn(function* ({ paths }) {
-    const matches = yield* decisionsFor(process.cwd(), paths);
+    const matches = yield* decisionsFor(process.cwd(), paths)
     yield* printLines(
       A.isReadonlyArrayNonEmpty(matches)
         ? A.map(matches, (match) => `${match.title}  ${match.file}`)
         : ["No package decision governs these paths."]
-    );
+    )
   })
-).pipe(Command.withDescription("Print the title and file of each package decision whose governs anchors name a path"));
+).pipe(Command.withDescription("Print the title and file of each package decision whose governs anchors name a path"))
 
 /**
  * `beep decisions` command group.
@@ -75,9 +77,9 @@ export const decisionsCommand = Command.make("decisions", {}, () =>
   printLines([
     "Package code-decision commands:",
     "- bun run beep decisions check",
-    "- bun run beep decisions for <path>[#declaration]...",
+    "- bun run beep decisions for <path>[#declaration]..."
   ])
 ).pipe(
   Command.withDescription("Package code decisions under <package>/decisions/ (check, for)"),
   Command.withSubcommands([decisionsCheckCommand, decisionsForCommand])
-) as Command.Command<"decisions", {}, {}, never, never>;
+) as Command.Command<"decisions", {}, {}, never, never>

@@ -1,3 +1,13 @@
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import type { PointerTable } from "@beep/gate-report/ConsoleDocument"
 /**
  * The repo's pointer table: the repo CLI commands a console's pointer line
  * names, as data, and the check that a pointer line names only those.
@@ -5,21 +15,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GatePointers } from "@beep/gate-report/ConsoleDocument";
-import { $RepoGateRunId } from "@beep/identity/packages";
-import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { PointerTable } from "@beep/gate-report/ConsoleDocument";
+import { GatePointers } from "@beep/gate-report/ConsoleDocument"
+import { $RepoGateRunId } from "@beep/identity/packages"
+import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $RepoGateRunId.create("RepoPointers");
+const $I = $RepoGateRunId.create("RepoPointers")
 
 /**
  * The prefix every pointer command carries: the repo CLI run from the
@@ -36,7 +37,7 @@ const $I = $RepoGateRunId.create("RepoPointers");
  * @category constants
  * @since 0.0.0
  */
-export const REPO_CLI_PREFIX = "bun run beep ";
+export const REPO_CLI_PREFIX = "bun run beep "
 
 /**
  * **Details**
@@ -58,15 +59,15 @@ export const REPO_CLI_PREFIX = "bun run beep ";
  */
 export const CommandStatus = LiteralKit(["live", "planned"]).pipe(
   $I.annoteSchema("CommandStatus", {
-    description: "Whether a repo CLI command exists today or is planned.",
+    description: "Whether a repo CLI command exists today or is planned."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CommandStatus = typeof CommandStatus.Type;
+export type CommandStatus = typeof CommandStatus.Type
 
 /**
  * **Example** (Build a command)
@@ -83,10 +84,10 @@ export type CommandStatus = typeof CommandStatus.Type;
 export class RepoCommand extends S.Opaque<RepoCommand, { readonly brand: unique symbol }>()(
   S.Struct({
     words: S.NonEmptyString.pipe(S.NonEmptyArray),
-    status: CommandStatus,
+    status: CommandStatus
   }).pipe(
     $I.annoteSchema("RepoCommand", {
-      description: "One repo CLI command: its words after the repo CLI prefix and whether it exists yet.",
+      description: "One repo CLI command: its words after the repo CLI prefix and whether it exists yet."
     })
   )
 ) {}
@@ -107,7 +108,7 @@ export class RepoCommand extends S.Opaque<RepoCommand, { readonly brand: unique 
  * @category projections
  * @since 0.0.0
  */
-export const commandText = (command: RepoCommand): string => `${REPO_CLI_PREFIX}${A.join(command.words, " ")}`;
+export const commandText = (command: RepoCommand): string => `${REPO_CLI_PREFIX}${A.join(command.words, " ")}`
 
 /**
  * **Example** (Build a gate's queries)
@@ -128,10 +129,10 @@ export const commandText = (command: RepoCommand): string => `${REPO_CLI_PREFIX}
 export class GateQueryCommands extends S.Opaque<GateQueryCommands, { readonly brand: unique symbol }>()(
   S.Struct({
     showRun: RepoCommand,
-    showItem: RepoCommand,
+    showItem: RepoCommand
   }).pipe(
     $I.annoteSchema("GateQueryCommands", {
-      description: "The repo CLI queries of one gate: show a run's record, show one item in full.",
+      description: "The repo CLI queries of one gate: show a run's record, show one item in full."
     })
   )
 ) {}
@@ -139,8 +140,8 @@ export class GateQueryCommands extends S.Opaque<GateQueryCommands, { readonly br
 const liveQueries = (gate: ContractGate): GateQueryCommands =>
   GateQueryCommands.make({
     showRun: RepoCommand.make({ words: ["gate", "show", gate], status: "live" }),
-    showItem: RepoCommand.make({ words: ["gate", "item", gate], status: "live" }),
-  });
+    showItem: RepoCommand.make({ words: ["gate", "item", gate], status: "live" })
+  })
 
 /**
  * The gates on the console contract in this goal: `test` and `check`.
@@ -158,15 +159,15 @@ const liveQueries = (gate: ContractGate): GateQueryCommands =>
  */
 export const ContractGate = LiteralKit(["test", "check"]).pipe(
   $I.annoteSchema("ContractGate", {
-    description: "The gates on the console contract: test and check.",
+    description: "The gates on the console contract: test and check."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ContractGate = typeof ContractGate.Type;
+export type ContractGate = typeof ContractGate.Type
 
 /**
  * The repo's query commands by gate, for the gates on the console contract.
@@ -184,8 +185,8 @@ export type ContractGate = typeof ContractGate.Type;
  */
 export const repoGateCommands: Readonly<Record<ContractGate, GateQueryCommands>> = {
   test: liveQueries("test"),
-  check: liveQueries("check"),
-};
+  check: liveQueries("check")
+}
 
 /**
  * The pointer table the console renders with: each gate's pointer line names
@@ -204,7 +205,7 @@ export const repoGateCommands: Readonly<Record<ContractGate, GateQueryCommands>>
  */
 export const repoPointerTable: PointerTable = R.map(repoGateCommands, (commands) =>
   GatePointers.make({ failure: commandText(commands.showRun) })
-);
+)
 
 /**
  * Every command the pointer table names, in table order.
@@ -222,13 +223,13 @@ export const repoPointerTable: PointerTable = R.map(repoGateCommands, (commands)
  */
 export const repoCommands: ReadonlyArray<RepoCommand> = A.flatMap(R.values(repoGateCommands), (commands) => [
   commands.showRun,
-  commands.showItem,
-]);
+  commands.showItem
+])
 
 const targetFlags: (target: RecordTarget) => ReadonlyArray<string> = RecordTarget.match({
   PackageTarget: (target) => ["--dir", target.packageDir],
-  RootTarget: (target) => ["--run", target.runId],
-});
+  RootTarget: (target) => ["--run", target.runId]
+})
 
 /**
  * The query commands for one record: `gate show` of that record, and
@@ -255,8 +256,8 @@ const targetFlags: (target: RecordTarget) => ReadonlyArray<string> = RecordTarge
 export const repoGateCommandsFor = (target: RecordTarget): GateQueryCommands =>
   GateQueryCommands.make({
     showRun: RepoCommand.make({ words: ["gate", "show", target.gate, ...targetFlags(target)], status: "live" }),
-    showItem: RepoCommand.make({ words: ["gate", "item", target.gate, "1", ...targetFlags(target)], status: "live" }),
-  });
+    showItem: RepoCommand.make({ words: ["gate", "item", target.gate, "1", ...targetFlags(target)], status: "live" })
+  })
 
 /**
  * The pointer table for one record: its gate's pointer line names the
@@ -279,7 +280,7 @@ export const repoGateCommandsFor = (target: RecordTarget): GateQueryCommands =>
  * @since 0.0.0
  */
 export const repoPointerTableFor = (target: RecordTarget): PointerTable =>
-  R.singleton(target.gate, GatePointers.make({ failure: commandText(repoGateCommandsFor(target).showRun) }));
+  R.singleton(target.gate, GatePointers.make({ failure: commandText(repoGateCommandsFor(target).showRun) }))
 
 /**
  * Why a pointer command was refused: it names an MCP tool, a tool outside the
@@ -298,15 +299,15 @@ export const repoPointerTableFor = (target: RecordTarget): PointerTable =>
  */
 export const PointerViolation = LiteralKit(["mcp-tool", "bare-tool", "documentation", "unknown-command"]).pipe(
   $I.annoteSchema("PointerViolation", {
-    description: "Why a pointer command was refused: an MCP tool, a bare tool, a document, or an unknown command.",
+    description: "Why a pointer command was refused: an MCP tool, a bare tool, a document, or an unknown command."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PointerViolation = typeof PointerViolation.Type;
+export type PointerViolation = typeof PointerViolation.Type
 
 /**
  * **Example** (Build the error)
@@ -326,37 +327,37 @@ export class PointerLineError extends S.TaggedError<PointerLineError, { readonly
   "PointerLineError",
   { violation: PointerViolation, command: S.String },
   $I.annoteError<PointerLineError>("PointerLineError", {
-    description: "A pointer line named something other than a repo CLI command the pointer table holds.",
+    description: "A pointer line named something other than a repo CLI command the pointer table holds."
   })
 ) {}
 
-const POINTER_PREFIX = "next: ";
+const POINTER_PREFIX = "next: "
 
 const DocumentationPointer = S.String.check(
   S.isPattern(/(?:^|\s)(?:https?:\/\/|docs\/|see\s)|\.md\b/u, {
     identifier: "DocumentationPointer",
     title: "Documentation Pointer",
-    description: "A pointer to a document: a URL, a docs path, a Markdown file or a 'see' reference.",
+    description: "A pointer to a document: a URL, a docs path, a Markdown file or a 'see' reference."
   })
-);
+)
 
 const McpToolName = S.String.check(
   S.isPattern(/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/u, {
     identifier: "McpToolName",
     title: "MCP Tool Name",
-    description: "A snake_case tool name, the shape upstream's MCP pointers used.",
+    description: "A snake_case tool name, the shape upstream's MCP pointers used."
   })
-);
+)
 
-const isDocumentation = S.is(DocumentationPointer);
-const isMcpTool = S.is(McpToolName);
+const isDocumentation = S.is(DocumentationPointer)
+const isMcpTool = S.is(McpToolName)
 
 const violationOf: (command: string) => PointerViolation = Match.type<string>().pipe(
   Match.when(isDocumentation, (): PointerViolation => "documentation"),
   Match.when(isMcpTool, (): PointerViolation => "mcp-tool"),
   Match.when(Str.startsWith(REPO_CLI_PREFIX), (): PointerViolation => "unknown-command"),
   Match.orElse((): PointerViolation => "bare-tool")
-);
+)
 
 const resolveCommand =
   (table: ReadonlyArray<RepoCommand>) =>
@@ -364,7 +365,7 @@ const resolveCommand =
     pipe(
       A.findFirst(table, (known) => commandText(known) === command),
       Result.fromOption(() => PointerLineError.make({ violation: violationOf(command), command }))
-    );
+    )
 
 /**
  * Check one console pointer line: every command it names must be a repo CLI
@@ -392,8 +393,8 @@ const resolveCommand =
  * @since 0.0.0
  */
 export const verifyPointerLine: {
-  (line: string, table: ReadonlyArray<RepoCommand>): Result.Result<ReadonlyArray<RepoCommand>, PointerLineError>;
-  (table: ReadonlyArray<RepoCommand>): (line: string) => Result.Result<ReadonlyArray<RepoCommand>, PointerLineError>;
+  (line: string, table: ReadonlyArray<RepoCommand>): Result.Result<ReadonlyArray<RepoCommand>, PointerLineError>
+  (table: ReadonlyArray<RepoCommand>): (line: string) => Result.Result<ReadonlyArray<RepoCommand>, PointerLineError>
 } = dual(
   2,
   (line: string, table: ReadonlyArray<RepoCommand>): Result.Result<ReadonlyArray<RepoCommand>, PointerLineError> =>
@@ -403,4 +404,4 @@ export const verifyPointerLine: {
       Result.fromOption(() => PointerLineError.make({ violation: violationOf(line), command: line })),
       Result.flatMap((commands) => Result.all(A.map(Str.split(commands, "; "), resolveCommand(table))))
     )
-);
+)

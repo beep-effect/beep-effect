@@ -5,20 +5,22 @@
  * @since 0.0.0
  */
 
-import { $OipWebId } from "@beep/identity/packages";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as HttpApi from "effect/http-api/HttpApi";
-import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
-import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
-import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
-import * as AtomHttpApi from "effect/reactivity/AtomHttpApi";
-import * as S from "effect/Schema";
-import { ContactResponseMessage, ContactSubmissionFormPayload } from "./ContactSubmission.model.ts";
+import * as S from "effect/Schema"
+import * as HttpApi from "effect/http-api/HttpApi"
+import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint"
+import * as HttpApiGroup from "effect/http-api/HttpApiGroup"
+import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+import * as AtomHttpApi from "effect/reactivity/AtomHttpApi"
 
-const $I = $OipWebId.create("contact/ContactSubmission.http");
+import { $OipWebId } from "@beep/identity/packages"
+
+import { ContactResponseMessage, ContactSubmissionFormPayload } from "./ContactSubmission.model.ts"
+
+const $I = $OipWebId.create("contact/ContactSubmission.http")
 
 const contactClientBaseUrl = (): string =>
-  globalThis.window === undefined ? "http://localhost" : globalThis.window.location.origin;
+  globalThis.window === undefined ? "http://localhost" : globalThis.window.location.origin
 
 /**
  * **Example** (Making accepted response body)
@@ -40,10 +42,10 @@ const contactClientBaseUrl = (): string =>
 export class ContactSubmissionAccepted extends S.Opaque<ContactSubmissionAccepted, { readonly brand: unique symbol }>()(
   S.Struct({
     message: ContactResponseMessage,
-    status: S.tag("accepted"),
+    status: S.tag("accepted")
   }).pipe(
     $I.annoteSchema("ContactSubmissionAccepted", {
-      description: "Accepted OIP contact response body.",
+      description: "Accepted OIP contact response body."
     })
   )
 ) {}
@@ -68,10 +70,10 @@ export class ContactSubmissionAccepted extends S.Opaque<ContactSubmissionAccepte
 export class ContactSubmissionRejected extends S.Opaque<ContactSubmissionRejected, { readonly brand: unique symbol }>()(
   S.Struct({
     message: ContactResponseMessage,
-    status: S.tag("rejected"),
+    status: S.tag("rejected")
   }).pipe(
     $I.annoteSchema("ContactSubmissionRejected", {
-      description: "Rejected OIP contact response body.",
+      description: "Rejected OIP contact response body."
     })
   )
 ) {}
@@ -98,9 +100,9 @@ export class ContactSubmissionRejected extends S.Opaque<ContactSubmissionRejecte
  */
 export const ContactSubmissionPayload = ContactSubmissionFormPayload.pipe(
   $I.annoteSchema("ContactSubmissionPayload", {
-    description: "Browser wire payload accepted by the OIP contact HTTP API.",
+    description: "Browser wire payload accepted by the OIP contact HTTP API."
   })
-);
+)
 
 /**
  * **Example** (Typing contact submission payload)
@@ -122,7 +124,7 @@ export const ContactSubmissionPayload = ContactSubmissionFormPayload.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ContactSubmissionPayload = typeof ContactSubmissionPayload.Type;
+export type ContactSubmissionPayload = typeof ContactSubmissionPayload.Type
 
 /**
  * HttpApi group for OIP contact intake endpoints, composed into {@link OipHttpApi}.
@@ -142,9 +144,9 @@ const OipContactHttpApiGroup = HttpApiGroup.make("contact").add(
   HttpApiEndpoint.post("submit", "/api/contact", {
     payload: ContactSubmissionPayload,
     success: ContactSubmissionAccepted.pipe(HttpApiSchema.status(202)),
-    error: ContactSubmissionRejected.pipe(HttpApiSchema.status(400)),
+    error: ContactSubmissionRejected.pipe(HttpApiSchema.status(400))
   })
-);
+)
 
 /**
  * Public OIP HttpApi contract.
@@ -160,7 +162,7 @@ const OipContactHttpApiGroup = HttpApiGroup.make("contact").add(
  * @category models
  * @since 0.0.0
  */
-export const OipHttpApi = HttpApi.make("OipHttpApi").add(OipContactHttpApiGroup);
+export const OipHttpApi = HttpApi.make("OipHttpApi").add(OipContactHttpApiGroup)
 
 /**
  * Atom-enabled HttpApi client for OIP browser workflows.
@@ -182,6 +184,6 @@ export class OipContactHttpApiClient extends AtomHttpApi.Service<OipContactHttpA
   {
     api: OipHttpApi,
     baseUrl: contactClientBaseUrl(),
-    httpClient: FetchHttpClient.layer,
+    httpClient: FetchHttpClient.layer
   }
 ) {}

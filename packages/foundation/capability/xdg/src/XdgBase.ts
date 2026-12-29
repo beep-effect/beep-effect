@@ -1,3 +1,9 @@
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import { constant, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
 /**
  * The XDG Base Directory variables with their spec defaults: a pure resolver
  * plus `Config` wrappers that read one base directory from the ambient
@@ -6,16 +12,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $XdgId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import { constant, flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
-import { AbsolutePosixPath, isAbsolutePosix } from "./Absolute.ts";
+import { $XdgId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $XdgId.create("XdgBase");
+import { AbsolutePosixPath, isAbsolutePosix } from "./Absolute.ts"
+
+const $I = $XdgId.create("XdgBase")
 
 /**
  * **Example** (Validate a base directory kind)
@@ -33,9 +35,9 @@ const $I = $XdgId.create("XdgBase");
  */
 export const XdgBaseKind = LiteralKit(["config", "data", "cache", "state", "runtime"]).pipe(
   $I.annoteSchema("XdgBaseKind", {
-    description: "The five XDG base directories: the four *_HOME kinds and the runtime directory.",
+    description: "The five XDG base directories: the four *_HOME kinds and the runtime directory."
   })
-);
+)
 
 /**
  * The decoded form of {@link (XdgBaseKind:variable)}.
@@ -44,39 +46,39 @@ export const XdgBaseKind = LiteralKit(["config", "data", "cache", "state", "runt
  * @category type-level
  * @since 0.0.0
  */
-export type XdgBaseKind = typeof XdgBaseKind.Type;
+export type XdgBaseKind = typeof XdgBaseKind.Type
 
 const variableOf = XdgBaseKind.match({
   config: constant("XDG_CONFIG_HOME"),
   data: constant("XDG_DATA_HOME"),
   cache: constant("XDG_CACHE_HOME"),
   state: constant("XDG_STATE_HOME"),
-  runtime: constant("XDG_RUNTIME_DIR"),
-});
+  runtime: constant("XDG_RUNTIME_DIR")
+})
 
 const defaultUnderHome = XdgBaseKind.match({
   config: constant(O.some(".config")),
   data: constant(O.some(".local/share")),
   cache: constant(O.some(".cache")),
   state: constant(O.some(".local/state")),
-  runtime: O.none<string>,
-});
+  runtime: O.none<string>
+})
 
 const systemdNormalizedHome = flow(
   Str.split("/"),
   A.filter((segment) => Str.isNonEmpty(segment) && segment !== "."),
   A.dropWhile((segment) => segment === ".."),
   A.join("/")
-);
+)
 
 const underHome = (home: string, suffix: string): string =>
   pipe(
     systemdNormalizedHome(home),
     O.liftPredicate(Str.isNonEmpty),
     O.match({ onNone: () => `/${suffix}`, onSome: (path) => `/${path}/${suffix}` })
-  );
+  )
 
-const absolute = (value: string | undefined): O.Option<string> => O.filter(O.fromUndefinedOr(value), isAbsolutePosix);
+const absolute = (value: string | undefined): O.Option<string> => O.filter(O.fromUndefinedOr(value), isAbsolutePosix)
 
 const resolve = (
   kind: XdgBaseKind,
@@ -84,13 +86,13 @@ const resolve = (
 ): O.Option<string> =>
   O.orElse(absolute(env.value), () =>
     O.flatMap(defaultUnderHome(kind), (suffix) => O.map(absolute(env.home), (home) => underHome(home, suffix)))
-  );
+  )
 
 const lenient = (name: string): Config.Config<string | undefined> =>
-  Config.option(Config.String(name)).pipe(Config.map(O.getOrUndefined));
+  Config.option(Config.String(name)).pipe(Config.map(O.getOrUndefined))
 
 const dir = (kind: XdgBaseKind): Config.Config<O.Option<string>> =>
-  Config.all({ value: lenient(variableOf(kind)), home: lenient("HOME") }).pipe(Config.map((env) => resolve(kind, env)));
+  Config.all({ value: lenient(variableOf(kind)), home: lenient("HOME") }).pipe(Config.map((env) => resolve(kind, env)))
 
 const requireUnderHome = (kind: XdgBaseKind, suffix: string): Config.Config<string> =>
   lenient(variableOf(kind)).pipe(
@@ -98,16 +100,16 @@ const requireUnderHome = (kind: XdgBaseKind, suffix: string): Config.Config<stri
     Config.flatMap(
       O.match({
         onNone: () => Config.schema(AbsolutePosixPath, "HOME").pipe(Config.map((home) => underHome(home, suffix))),
-        onSome: Config.succeed,
+        onSome: Config.succeed
       })
     )
-  );
+  )
 
 const require = (kind: XdgBaseKind): Config.Config<string> =>
   O.match(defaultUnderHome(kind), {
     onNone: () => Config.schema(AbsolutePosixPath, variableOf(kind)),
-    onSome: (suffix) => requireUnderHome(kind, suffix),
-  });
+    onSome: (suffix) => requireUnderHome(kind, suffix)
+  })
 
 /**
  * One XDG base directory, resolved the way the spec says.
@@ -154,7 +156,7 @@ export abstract class XdgBase {
    * @category utilities
    * @since 0.0.0
    */
-  static readonly variable: (kind: XdgBaseKind) => string = variableOf;
+  static readonly variable: (kind: XdgBaseKind) => string = variableOf
 
   /**
    * Resolve one base directory from a variable value and `$HOME`.
@@ -180,7 +182,7 @@ export abstract class XdgBase {
    * @category utilities
    * @since 0.0.0
    */
-  static readonly resolve = resolve;
+  static readonly resolve = resolve
 
   /**
    * Read one base directory through `Config`, absent when it cannot be resolved.
@@ -207,7 +209,7 @@ export abstract class XdgBase {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly dir = dir;
+  static readonly dir = dir
 
   /**
    * Read one base directory through `Config`, failing when it cannot be resolved.
@@ -233,5 +235,5 @@ export abstract class XdgBase {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly require = require;
+  static readonly require = require
 }

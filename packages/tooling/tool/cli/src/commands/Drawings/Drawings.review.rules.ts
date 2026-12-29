@@ -8,14 +8,26 @@
  * @since 0.0.0
  */
 
-import { O, Str } from "@beep/utils";
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as Order from "effect/Order";
-import * as Result from "effect/Result";
-import { isRequiredSeverity } from "./Drawings.inventory.schemas.ts";
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as Result from "effect/Result"
+
+import type { PdfAnnotation, TextBlock } from "@beep/pdf-tools"
+import type { Sha256Hex } from "@beep/schema"
+import { O, Str } from "@beep/utils"
+
+import { isRequiredSeverity } from "./Drawings.inventory.schemas.ts"
+import type {
+  DispositionEntry,
+  ReviewFindingStatus,
+  ReviewPageRef,
+  ReviewRound,
+  ReviewedPage,
+  SheetCandidate
+} from "./Drawings.review.schemas.ts"
 import {
   Disposition,
   FigureOverride,
@@ -24,18 +36,8 @@ import {
   ReviewFindingId,
   ReviewFindingRef,
   ReviewGuardVerdict,
-  SheetMatch,
-} from "./Drawings.review.schemas.ts";
-import type { PdfAnnotation, TextBlock } from "@beep/pdf-tools";
-import type { Sha256Hex } from "@beep/schema";
-import type {
-  DispositionEntry,
-  ReviewedPage,
-  ReviewFindingStatus,
-  ReviewPageRef,
-  ReviewRound,
-  SheetCandidate,
-} from "./Drawings.review.schemas.ts";
+  SheetMatch
+} from "./Drawings.review.schemas.ts"
 
 /**
  * Least share of a sheet's ink a reviewer page must cover to match it.
@@ -51,7 +53,7 @@ import type {
  * @category constants
  * @since 0.0.0
  */
-export const MATCH_MIN_COVERAGE = 0.98;
+export const MATCH_MIN_COVERAGE = 0.98
 
 /**
  * How far the winner's covered ink must lead the runner-up's, as a share of
@@ -69,7 +71,7 @@ export const MATCH_MIN_COVERAGE = 0.98;
  * @category constants
  * @since 0.0.0
  */
-export const MATCH_MARGIN = 0.1;
+export const MATCH_MARGIN = 0.1
 
 /**
  * Least share of the reviewer page's own ink the matched sheet must account
@@ -87,25 +89,25 @@ export const MATCH_MARGIN = 0.1;
  * @category constants
  * @since 0.0.0
  */
-export const MATCH_MIN_PAGE_SHARE = 0.2;
+export const MATCH_MIN_PAGE_SHARE = 0.2
 
-const ALL_SHEETS_MARK = /\(\s*all\s+sheets\s*\)/i;
-const WHITESPACE = /\s+/g;
-const OVERRIDE = /^(.+?)(?::(\d+))?=(\d+)$/;
-const IGNORED_ANNOTATIONS = HashSet.fromIterable(["Link", "Popup"]);
+const ALL_SHEETS_MARK = /\(\s*all\s+sheets\s*\)/i
+const WHITESPACE = /\s+/g
+const OVERRIDE = /^(.+?)(?::(\d+))?=(\d+)$/
+const IGNORED_ANNOTATIONS = HashSet.fromIterable(["Link", "Popup"])
 
-const fixed = (value: number): string => value.toFixed(3);
+const fixed = (value: number): string => value.toFixed(3)
 
 const byCoveredDescending = Order.flip(
   Order.mapInput(Order.Number, (candidate: SheetCandidate) => candidate.coverage.coveredPixels)
-);
+)
 
 const byCoverageDescending = Order.flip(
   Order.mapInput(Order.Number, (candidate: SheetCandidate) => candidate.coverage.coverage)
-);
+)
 
 const pageShare = (candidate: SheetCandidate): number =>
-  candidate.coverage.markedInkPixels === 0 ? 0 : candidate.coverage.coveredPixels / candidate.coverage.markedInkPixels;
+  candidate.coverage.markedInkPixels === 0 ? 0 : candidate.coverage.coveredPixels / candidate.coverage.markedInkPixels
 
 /**
  * Tie one reviewer page to one sheet of the sent set.
@@ -146,9 +148,9 @@ const pageShare = (candidate: SheetCandidate): number =>
  * @since 0.0.0
  */
 export const matchSheet = (input: {
-  readonly sheetSetSha256: Sha256Hex;
-  readonly candidates: ReadonlyArray<SheetCandidate>;
-  readonly override: O.Option<number>;
+  readonly sheetSetSha256: Sha256Hex
+  readonly candidates: ReadonlyArray<SheetCandidate>
+  readonly override: O.Option<number>
 }): Result.Result<SheetMatch, string> => {
   const make = (candidate: SheetCandidate, basis: SheetMatch["basis"]) =>
     SheetMatch.make({
@@ -156,47 +158,47 @@ export const matchSheet = (input: {
       figure: candidate.figure,
       page: candidate.page,
       coverage: candidate.coverage.coverage,
-      basis,
-    });
+      basis
+    })
   if (O.isSome(input.override)) {
-    const figure = input.override.value;
+    const figure = input.override.value
     return pipe(
       A.findFirst(input.candidates, (candidate) => candidate.figure === figure),
       O.match({
         onNone: () => Result.fail(`FIG. ${figure} is not a sheet of the sent set`),
-        onSome: (candidate) => Result.succeed(make(candidate, "operator")),
+        onSome: (candidate) => Result.succeed(make(candidate, "operator"))
       })
-    );
+    )
   }
   const qualifiers = pipe(
     input.candidates,
     A.filter((candidate) => candidate.coverage.coverage >= MATCH_MIN_COVERAGE),
     A.sort(byCoveredDescending)
-  );
+  )
   const best = pipe(
     A.sort(input.candidates, byCoverageDescending),
     A.head,
     O.match({
       onNone: () => "the sent set has no sheets",
-      onSome: (candidate) => `best is FIG. ${candidate.figure} at ${fixed(candidate.coverage.coverage)}`,
+      onSome: (candidate) => `best is FIG. ${candidate.figure} at ${fixed(candidate.coverage.coverage)}`
     })
-  );
-  const [winner, runnerUp] = qualifiers;
+  )
+  const [winner, runnerUp] = qualifiers
   if (winner === undefined) {
-    return Result.fail(`no sheet reaches ${MATCH_MIN_COVERAGE} ink coverage (${best})`);
+    return Result.fail(`no sheet reaches ${MATCH_MIN_COVERAGE} ink coverage (${best})`)
   }
   if (runnerUp !== undefined && runnerUp.coverage.coveredPixels > (1 - MATCH_MARGIN) * winner.coverage.coveredPixels) {
     return Result.fail(
       `FIG. ${winner.figure} and FIG. ${runnerUp.figure} both reach ${MATCH_MIN_COVERAGE} coverage with nearly the same ink (${winner.coverage.coveredPixels} and ${runnerUp.coverage.coveredPixels} pixels)`
-    );
+    )
   }
   if (pageShare(winner) < MATCH_MIN_PAGE_SHARE) {
     return Result.fail(
       `FIG. ${winner.figure} reaches ${fixed(winner.coverage.coverage)} coverage but accounts for only ${fixed(pageShare(winner))} of the page's ink; the page may show a sheet that was not sent`
-    );
+    )
   }
-  return Result.succeed(make(winner, "ink-coverage"));
-};
+  return Result.succeed(make(winner, "ink-coverage"))
+}
 
 /**
  * Parse an operator's `--figure <file>[:<page>]=<FIG.>`; the page defaults to 1.
@@ -216,16 +218,16 @@ export const matchSheet = (input: {
  * @since 0.0.0
  */
 export const parseFigureOverride = (text: string): Result.Result<FigureOverride, string> => {
-  const match = OVERRIDE.exec(Str.trim(text));
-  const file = match?.[1];
-  const figure = Number(match?.[3] ?? "0");
-  const page = Number(match?.[2] ?? "1");
+  const match = OVERRIDE.exec(Str.trim(text))
+  const file = match?.[1]
+  const figure = Number(match?.[3] ?? "0")
+  const page = Number(match?.[2] ?? "1")
   return file === undefined || figure < 1 || page < 1
     ? Result.fail(`"${text}" is not <file>[:<page>]=<FIG.> with a FIG. and page of at least 1`)
-    : Result.succeed(FigureOverride.make({ file, page, figure }));
-};
+    : Result.succeed(FigureOverride.make({ file, page, figure }))
+}
 
-const normalize = (text: string): string => Str.toLowerCase(Str.trim(Str.replace(WHITESPACE, " ")(text)));
+const normalize = (text: string): string => Str.toLowerCase(Str.trim(Str.replace(WHITESPACE, " ")(text)))
 
 /**
  * Whether a note says it applies to every sheet ("(all sheets)").
@@ -243,12 +245,12 @@ const normalize = (text: string): string => Str.toLowerCase(Str.trim(Str.replace
  * @category utilities
  * @since 0.0.0
  */
-export const isAllSheetsNote = (text: string): boolean => ALL_SHEETS_MARK.test(text);
+export const isAllSheetsNote = (text: string): boolean => ALL_SHEETS_MARK.test(text)
 
 const readingOrder = Order.combine(
   Order.mapInput(Order.Number, (note: MarkupNote) => note.rect.yMin),
   Order.mapInput(Order.Number, (note: MarkupNote) => note.rect.xMin)
-);
+)
 
 /**
  * The notes drawn into a reviewer page: every text block that is not also on
@@ -275,11 +277,11 @@ const readingOrder = Order.combine(
  * @since 0.0.0
  */
 export const textLayerNotes = (input: {
-  readonly pageBlocks: ReadonlyArray<TextBlock>;
-  readonly baseBlocks: ReadonlyArray<TextBlock>;
-  readonly source: ReviewPageRef;
+  readonly pageBlocks: ReadonlyArray<TextBlock>
+  readonly baseBlocks: ReadonlyArray<TextBlock>
+  readonly source: ReviewPageRef
 }): ReadonlyArray<MarkupNote> => {
-  const onSheet = HashSet.fromIterable(A.map(input.baseBlocks, (block) => normalize(block.text)));
+  const onSheet = HashSet.fromIterable(A.map(input.baseBlocks, (block) => normalize(block.text)))
   return pipe(
     input.pageBlocks,
     A.filter((block) => Str.isNonEmpty(normalize(block.text)) && !HashSet.has(onSheet, normalize(block.text))),
@@ -287,8 +289,8 @@ export const textLayerNotes = (input: {
       MarkupNote.make({ text: block.text, rect: block.rect, origin: "text-layer", source: input.source })
     ),
     A.sort(readingOrder)
-  );
-};
+  )
+}
 
 /**
  * The comments a reviewer attached to one page as annotation objects; links,
@@ -308,8 +310,8 @@ export const textLayerNotes = (input: {
  * @since 0.0.0
  */
 export const annotationNotes = (input: {
-  readonly annotations: ReadonlyArray<PdfAnnotation>;
-  readonly source: ReviewPageRef;
+  readonly annotations: ReadonlyArray<PdfAnnotation>
+  readonly source: ReviewPageRef
 }): ReadonlyArray<MarkupNote> =>
   pipe(
     input.annotations,
@@ -325,21 +327,21 @@ export const annotationNotes = (input: {
     ),
     A.getSomes,
     A.sort(readingOrder)
-  );
+  )
 
 type FindingDraft = {
-  readonly marked: boolean;
-  readonly figures: ReadonlyArray<number>;
-  readonly notes: A.NonEmptyReadonlyArray<MarkupNote>;
-};
+  readonly marked: boolean
+  readonly figures: ReadonlyArray<number>
+  readonly notes: A.NonEmptyReadonlyArray<MarkupNote>
+}
 
 type DraftState = {
-  readonly drafts: ReadonlyArray<FindingDraft>;
-  readonly byText: HashMap.HashMap<string, number>;
-};
+  readonly drafts: ReadonlyArray<FindingDraft>
+  readonly byText: HashMap.HashMap<string, number>
+}
 
 const addNote = (state: DraftState, entry: { readonly figure: number; readonly note: MarkupNote }): DraftState => {
-  const key = normalize(entry.note.text);
+  const key = normalize(entry.note.text)
   return pipe(
     HashMap.get(state.byText, key),
     O.match({
@@ -347,9 +349,9 @@ const addNote = (state: DraftState, entry: { readonly figure: number; readonly n
         drafts: A.append(state.drafts, {
           marked: isAllSheetsNote(entry.note.text),
           figures: [entry.figure],
-          notes: [entry.note],
+          notes: [entry.note]
         }),
-        byText: HashMap.set(state.byText, key, A.length(state.drafts)),
+        byText: HashMap.set(state.byText, key, A.length(state.drafts))
       }),
       onSome: (index) => ({
         ...state,
@@ -357,19 +359,19 @@ const addNote = (state: DraftState, entry: { readonly figure: number; readonly n
           A.modify(state.drafts, index, (draft) => ({
             ...draft,
             figures: A.contains(draft.figures, entry.figure) ? draft.figures : A.append(draft.figures, entry.figure),
-            notes: A.append(draft.notes, entry.note),
+            notes: A.append(draft.notes, entry.note)
           })),
           O.getOrElse(() => state.drafts)
-        ),
-      }),
+        )
+      })
     })
-  );
-};
+  )
+}
 
-const MAX_FINDINGS = 99;
+const MAX_FINDINGS = 99
 
 const coversEverySheet = (draft: FindingDraft, sheets: ReadonlyArray<number>): boolean =>
-  draft.marked || (A.length(sheets) > 1 && A.every(sheets, (sheet) => A.contains(draft.figures, sheet)));
+  draft.marked || (A.length(sheets) > 1 && A.every(sheets, (sheet) => A.contains(draft.figures, sheet)))
 
 /**
  * Turn ingested pages into numbered findings: one per distinct note text,
@@ -400,29 +402,29 @@ const coversEverySheet = (draft: FindingDraft, sheets: ReadonlyArray<number>): b
  * @since 0.0.0
  */
 export const buildFindings = (input: {
-  readonly round: number;
-  readonly sheets: ReadonlyArray<number>;
-  readonly pages: ReadonlyArray<ReviewedPage>;
+  readonly round: number
+  readonly sheets: ReadonlyArray<number>
+  readonly pages: ReadonlyArray<ReviewedPage>
 }): Result.Result<ReadonlyArray<ReviewFinding>, string> => {
-  const entries = A.flatMap(input.pages, (page) => A.map(page.notes, (note) => ({ figure: page.match.figure, note })));
-  const { drafts } = A.reduce(entries, { drafts: [], byText: HashMap.empty() } as DraftState, addNote);
+  const entries = A.flatMap(input.pages, (page) => A.map(page.notes, (note) => ({ figure: page.match.figure, note })))
+  const { drafts } = A.reduce(entries, { drafts: [], byText: HashMap.empty() } as DraftState, addNote)
   if (A.length(drafts) > MAX_FINDINGS) {
-    return Result.fail(`${A.length(drafts)} findings exceed the ${MAX_FINDINGS} a round can number`);
+    return Result.fail(`${A.length(drafts)} findings exceed the ${MAX_FINDINGS} a round can number`)
   }
   return Result.succeed(
     A.map(drafts, (draft, index) => {
-      const every = coversEverySheet(draft, input.sheets);
+      const every = coversEverySheet(draft, input.sheets)
       return ReviewFinding.make({
         id: ReviewFindingId.make(`A${input.round}-${Str.padStart(2, "0")(`${index + 1}`)}`),
         severity: "P1",
         scope: every ? "all-sheets" : "sheet",
         figures: every ? [] : A.sort(draft.figures, Order.Number),
         notes: draft.notes,
-        status: "open",
-      });
+        status: "open"
+      })
     })
-  );
-};
+  )
+}
 
 /**
  * Qualify a round-local finding id with the reviewed sheet set, for every use
@@ -447,23 +449,21 @@ export const buildFindings = (input: {
  * @since 0.0.0
  */
 export const reviewFindingRef: {
-  (sheetSetSha256: Sha256Hex): (id: ReviewFindingId) => ReviewFindingRef;
-  (id: ReviewFindingId, sheetSetSha256: Sha256Hex): ReviewFindingRef;
-} = dual(
-  2,
-  (id: ReviewFindingId, sheetSetSha256: Sha256Hex): ReviewFindingRef =>
-    ReviewFindingRef.make(`${id}@${Str.slice(0, 12)(sheetSetSha256)}`)
-);
+  (sheetSetSha256: Sha256Hex): (id: ReviewFindingId) => ReviewFindingRef
+  (id: ReviewFindingId, sheetSetSha256: Sha256Hex): ReviewFindingRef
+} = dual(2, (id: ReviewFindingId, sheetSetSha256: Sha256Hex): ReviewFindingRef =>
+  ReviewFindingRef.make(`${id}@${Str.slice(0, 12)(sheetSetSha256)}`)
+)
 
-const planned = (): ReviewFindingStatus => "planned";
+const planned = (): ReviewFindingStatus => "planned"
 
 const statusFor: (disposition: Disposition) => ReviewFindingStatus = Disposition.match({
   "spec-change": planned,
   "code-change": planned,
   decision: planned,
   clarify: (): ReviewFindingStatus => "clarify",
-  decline: (): ReviewFindingStatus => "declined",
-});
+  decline: (): ReviewFindingStatus => "declined"
+})
 
 /**
  * Apply a dispositions file to a round's findings.
@@ -488,19 +488,19 @@ const statusFor: (disposition: Disposition) => ReviewFindingStatus = Disposition
  * @since 0.0.0
  */
 export const applyDispositions = (input: {
-  readonly findings: ReadonlyArray<ReviewFinding>;
-  readonly entries: ReadonlyArray<DispositionEntry>;
+  readonly findings: ReadonlyArray<ReviewFinding>
+  readonly entries: ReadonlyArray<DispositionEntry>
 }): Result.Result<ReadonlyArray<ReviewFinding>, string> => {
-  const known = HashSet.fromIterable(A.map(input.findings, (finding) => finding.id));
-  const byId = HashMap.fromIterable(A.map(input.entries, (entry) => [entry.id, entry] as const));
+  const known = HashSet.fromIterable(A.map(input.findings, (finding) => finding.id))
+  const byId = HashMap.fromIterable(A.map(input.entries, (entry) => [entry.id, entry] as const))
   const counts = A.reduce(input.entries, HashMap.empty<string, number>(), (seen, entry) =>
     HashMap.set(seen, entry.id, O.getOrElse(HashMap.get(seen, entry.id), () => 0) + 1)
-  );
+  )
   const repeated = pipe(
     A.fromIterable(counts),
     A.filter(([, count]) => count > 1),
     A.map(([id]) => id)
-  );
+  )
   const problems = [
     ...pipe(
       input.findings,
@@ -512,10 +512,10 @@ export const applyDispositions = (input: {
       A.filter((entry) => !HashSet.has(known, entry.id)),
       A.map((entry) => `${entry.id} is not a finding of this round`)
     ),
-    ...A.map(repeated, (id) => `${id} is disposed of more than once`),
-  ];
+    ...A.map(repeated, (id) => `${id} is disposed of more than once`)
+  ]
   if (A.isReadonlyArrayNonEmpty(problems)) {
-    return Result.fail(A.join(problems, "\n"));
+    return Result.fail(A.join(problems, "\n"))
   }
   return Result.succeed(
     A.map(input.findings, (finding) =>
@@ -529,13 +529,13 @@ export const applyDispositions = (input: {
               severity: entry.severity,
               lens: O.some(entry.lens),
               disposition: O.some(entry.disposition),
-              status: finding.status === "resolved" ? "resolved" : statusFor(entry.disposition),
-            }),
+              status: finding.status === "resolved" ? "resolved" : statusFor(entry.disposition)
+            })
         })
       )
     )
-  );
-};
+  )
+}
 
 /**
  * Required (P0, P1) findings that are neither resolved nor declined.
@@ -557,7 +557,7 @@ export const openRequiredFindings = (findings: ReadonlyArray<ReviewFinding>): Re
   A.filter(
     findings,
     (finding) => isRequiredSeverity(finding.severity) && finding.status !== "resolved" && finding.status !== "declined"
-  );
+  )
 
 /**
  * Decide whether an approval for a sheet set may be printed (`statement`) or
@@ -590,28 +590,26 @@ export const openRequiredFindings = (findings: ReadonlyArray<ReviewFinding>): Re
  * @since 0.0.0
  */
 export const statementGuard = (input: {
-  readonly sheetSetSha256: Sha256Hex;
-  readonly specSha256: O.Option<Sha256Hex>;
+  readonly sheetSetSha256: Sha256Hex
+  readonly specSha256: O.Option<Sha256Hex>
   readonly rounds: ReadonlyArray<{
-    readonly round: ReviewRound;
-    readonly findings: O.Option<ReadonlyArray<ReviewFinding>>;
-  }>;
+    readonly round: ReviewRound
+    readonly findings: O.Option<ReadonlyArray<ReviewFinding>>
+  }>
 }): ReviewGuardVerdict => {
   const refs = (round: ReviewRound, findings: ReadonlyArray<ReviewFinding>) =>
     A.join(
       A.map(findings, (finding) => reviewFindingRef(finding.id, round.reviewedSheetSetSha256)),
       ", "
-    );
+    )
   const where = (round: ReviewRound): string => {
-    const set = Str.slice(0, 12)(round.reviewedSheetSetSha256);
+    const set = Str.slice(0, 12)(round.reviewedSheetSetSha256)
     if (round.reviewedSheetSetSha256 === input.sheetSetSha256) {
-      return "this sheet set";
+      return "this sheet set"
     }
-    const sameSpec = O.isSome(input.specSha256) && O.contains(round.reviewedSpecSha256, input.specSha256.value);
-    return sameSpec
-      ? `sheet set ${set}, rendered from this set's spec`
-      : `sheet set ${set}, another set of this matter`;
-  };
+    const sameSpec = O.isSome(input.specSha256) && O.contains(round.reviewedSpecSha256, input.specSha256.value)
+    return sameSpec ? `sheet set ${set}, rendered from this set's spec` : `sheet set ${set}, another set of this matter`
+  }
   const refusals = A.map(input.rounds, ({ round, findings }) =>
     O.match(findings, {
       onNone: () =>
@@ -619,19 +617,19 @@ export const statementGuard = (input: {
           `review round ${round.round} on ${where(round)} has not been ingested; its findings are unknown, not zero`
         ),
       onSome: (all) => {
-        const open = openRequiredFindings(all);
+        const open = openRequiredFindings(all)
         return A.isReadonlyArrayEmpty(open)
           ? O.none<string>()
           : O.some(
               `review round ${round.round} has ${A.length(open)} open required finding(s) on ${where(round)}: ${refs(round, open)}`
-            );
-      },
+            )
+      }
     })
-  );
-  return ReviewGuardVerdict.make({ refusals: A.getSomes(refusals), warnings: [] });
-};
+  )
+  return ReviewGuardVerdict.make({ refusals: A.getSomes(refusals), warnings: [] })
+}
 
-const cell = (text: string): string => Str.replace(/\r?\n/g, "<br>")(Str.replace(/\|/g, "\\|")(text));
+const cell = (text: string): string => Str.replace(/\r?\n/g, "<br>")(Str.replace(/\|/g, "\\|")(text))
 
 const dispositionText: (disposition: Disposition) => string = Disposition.match({
   "spec-change": ({ pointer, summary }) => `spec change at ${pointer}: ${summary}`,
@@ -639,8 +637,8 @@ const dispositionText: (disposition: Disposition) => string = Disposition.match(
   decision: ({ decisionRow, reverses }) =>
     `decision ${decisionRow}${O.match(reverses, { onNone: () => "", onSome: (row) => ` (reverses ${row})` })}`,
   clarify: ({ question }) => `asked the attorney: ${question}`,
-  decline: ({ reason }) => `declined: ${reason}`,
-});
+  decline: ({ reason }) => `declined: ${reason}`
+})
 
 const requestText = (finding: ReviewFinding): string =>
   pipe(
@@ -648,7 +646,7 @@ const requestText = (finding: ReviewFinding): string =>
     A.map((note) => note.text),
     A.dedupeWith((left, right) => normalize(left) === normalize(right)),
     A.join(" / ")
-  );
+  )
 
 /**
  * FIG.s a finding applies to, for one table cell or status line: "all", or
@@ -673,7 +671,7 @@ export const findingFigures = (finding: Pick<ReviewFinding, "scope" | "figures">
     : A.join(
         A.map(finding.figures, (figure) => `${figure}`),
         ", "
-      );
+      )
 
 /**
  * The reviewer-requests section a judge pack carries when it checks a
@@ -695,9 +693,9 @@ export const findingFigures = (finding: Pick<ReviewFinding, "scope" | "figures">
  * @since 0.0.0
  */
 export const reviewerRequestsSection = (input: {
-  readonly round: number;
-  readonly sheetSetSha256: Sha256Hex;
-  readonly findings: ReadonlyArray<ReviewFinding>;
+  readonly round: number
+  readonly sheetSetSha256: Sha256Hex
+  readonly findings: ReadonlyArray<ReviewFinding>
 }): string =>
   A.join(
     [
@@ -715,7 +713,7 @@ export const reviewerRequestsSection = (input: {
           `| ${reviewFindingRef(finding.id, input.sheetSetSha256)} | ${findingFigures(finding)} | ${cell(requestText(finding))} | ${cell(
             O.match(finding.disposition, { onNone: () => "not planned yet", onSome: dispositionText })
           )} |`
-      ),
+      )
     ],
     "\n"
-  );
+  )

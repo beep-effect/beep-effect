@@ -9,20 +9,22 @@
  * @since 0.0.0
  */
 
-import { $RepoWorkspacesId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Glob from "effect/Glob";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { DependencyMap, mergedDependencies } from "./internal/manifestFields.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Glob from "effect/Glob"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoWorkspacesId.create("WorkspacePackage");
+import { $RepoWorkspacesId } from "@beep/identity/packages"
 
-const EMPTY_MANIFEST: Readonly<Record<string, unknown>> = R.fromEntries([]);
+import { DependencyMap, mergedDependencies } from "./internal/manifestFields.ts"
+
+const $I = $RepoWorkspacesId.create("WorkspacePackage")
+
+const EMPTY_MANIFEST: Readonly<Record<string, unknown>> = R.fromEntries([])
 
 /**
  * Projects the publication settings workspace tooling uses to choose a registry,
@@ -50,7 +52,7 @@ export class PublishConfig extends S.Opaque<PublishConfig, { readonly brand: uni
     /** Scoped-package visibility. Its presence overrides `private`. */
     access: S.optionalKey(S.Literals(["public", "restricted"])).pipe(
       $I.annoteKey("PublishConfig.access", {
-        description: "Scoped-package visibility. Its presence overrides `private`.",
+        description: "Scoped-package visibility. Its presence overrides `private`."
       })
     ),
     /** The registry to publish to. */
@@ -70,13 +72,13 @@ export class PublishConfig extends S.Opaque<PublishConfig, { readonly brand: uni
     linkDirectory: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("PublishConfig.linkDirectory", {
         description:
-          "Whether workspace links point into `directory` during local development — pnpm symlinks the publish directory instead of the package root, so siblings resolve the built artifact they would install from the registry. Meaningful only alongside `directory`.",
+          "Whether workspace links point into `directory` during local development — pnpm symlinks the publish directory instead of the package root, so siblings resolve the built artifact they would install from the registry. Meaningful only alongside `directory`."
       })
     ),
     /** The dist-tag to publish under. */
     tag: S.optionalKey(S.String).pipe(
       $I.annoteKey("PublishConfig.tag", { description: "The dist-tag to publish under." })
-    ),
+    )
   }).pipe($I.annoteSchema("PublishConfig", { description: "The `publishConfig` fields workspace tooling reads." }))
 ) {}
 
@@ -91,7 +93,7 @@ export declare namespace PublishConfig {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof PublishConfig.Encoded;
+  export type Encoded = typeof PublishConfig.Encoded
 }
 
 /**
@@ -145,7 +147,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
     version: S.optionalKey(S.String).pipe(
       $I.annoteKey("WorkspacePackage.version", {
         description:
-          "The raw `version` string — deliberately not semver-validated — or absent when the manifest declares none.",
+          "The raw `version` string — deliberately not semver-validated — or absent when the manifest declares none."
       })
     ),
     /** Absolute path to the package directory. */
@@ -155,13 +157,13 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
     /** Absolute path to the package's `package.json`. */
     packageJsonPath: S.NonEmptyString.pipe(
       $I.annoteKey("WorkspacePackage.packageJsonPath", {
-        description: "Absolute path to the package's `package.json`.",
+        description: "Absolute path to the package's `package.json`."
       })
     ),
     /** POSIX path relative to the workspace root; `"."` for the root package. */
     relativePath: S.String.pipe(
       $I.annoteKey("WorkspacePackage.relativePath", {
-        description: 'POSIX path relative to the workspace root; `"."` for the root package.',
+        description: 'POSIX path relative to the workspace root; `"."` for the root package.'
       })
     ),
     /**
@@ -177,7 +179,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
      */
     workspaceRoot: S.NonEmptyString.pipe(
       $I.annoteKey("WorkspacePackage.workspaceRoot", {
-        description: "Absolute path to the workspace root this package was discovered under.",
+        description: "Absolute path to the workspace root this package was discovered under."
       })
     ),
     /** Whether the package is marked private. */
@@ -220,15 +222,15 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
     manifestRecord: S.Record(S.String, S.Unknown).pipe(
       $I.annoteKey("WorkspacePackage.manifestRecord", {
         description:
-          "The package's `package.json` as read — tolerant access to every field outside the typed discovery slice (`scripts`, `exports`, …) without a second file read.",
+          "The package's `package.json` as read — tolerant access to every field outside the typed discovery slice (`scripts`, `exports`, …) without a second file read."
       }),
       S.withDecodingDefaultKey(Effect.succeed(EMPTY_MANIFEST)),
       S.withConstructorDefault(Effect.succeed(EMPTY_MANIFEST))
-    ),
+    )
   },
   $I.annote("WorkspacePackage", {
     description:
-      "A single package inside a workspace: the discovery-relevant slice of its `package.json` plus its filesystem location.",
+      "A single package inside a workspace: the discovery-relevant slice of its `package.json` plus its filesystem location."
   })
 ) {
   /**
@@ -254,7 +256,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   get isRootWorkspace(): boolean {
-    return this.relativePath === ".";
+    return this.relativePath === "."
   }
 
   /**
@@ -281,7 +283,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   get isPublic(): boolean {
-    return !this.private;
+    return !this.private
   }
 
   /**
@@ -308,8 +310,8 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   get scope(): O.Option<string> {
-    const match = /^(@[^/]+)\//.exec(this.name);
-    return O.fromUndefinedOr(match?.[1]);
+    const match = /^(@[^/]+)\//.exec(this.name)
+    return O.fromUndefinedOr(match?.[1])
   }
 
   /**
@@ -335,11 +337,11 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   get unscopedName(): string {
-    if (!Str.startsWith("@")(this.name)) return this.name;
+    if (!Str.startsWith("@")(this.name)) return this.name
     return O.match(Str.indexOf("/")(this.name), {
       onNone: () => this.name,
-      onSome: (slash) => Str.slice(slash + 1)(this.name),
-    });
+      onSome: (slash) => Str.slice(slash + 1)(this.name)
+    })
   }
 
   /**
@@ -373,7 +375,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   get allDependencies(): Record<string, string> {
-    return mergedDependencies(this);
+    return mergedDependencies(this)
   }
 
   /**
@@ -401,7 +403,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   hasDependency(name: string): boolean {
-    return R.has(this.dependencies, name);
+    return R.has(this.dependencies, name)
   }
 
   /**
@@ -429,7 +431,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   hasDevDependency(name: string): boolean {
-    return R.has(this.devDependencies, name);
+    return R.has(this.devDependencies, name)
   }
 
   /**
@@ -457,7 +459,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   hasPeerDependency(name: string): boolean {
-    return R.has(this.peerDependencies, name);
+    return R.has(this.peerDependencies, name)
   }
 
   /**
@@ -485,7 +487,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   hasOptionalDependency(name: string): boolean {
-    return R.has(this.optionalDependencies, name);
+    return R.has(this.optionalDependencies, name)
   }
 
   /**
@@ -518,7 +520,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
       this.hasDevDependency(name) ||
       this.hasPeerDependency(name) ||
       this.hasOptionalDependency(name)
-    );
+    )
   }
 
   /**
@@ -551,7 +553,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
       O.orElse(() => R.get(this.devDependencies, name)),
       O.orElse(() => R.get(this.peerDependencies, name)),
       O.orElse(() => R.get(this.optionalDependencies, name))
-    );
+    )
   }
 
   /**
@@ -584,7 +586,7 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * @since 0.0.0
    */
   matchesDependency(pattern: Glob.Glob | string): boolean {
-    const compiled = P.isString(pattern) ? Glob.make(pattern) : pattern;
-    return A.some(R.keys(this.allDependencies), (dependency) => Glob.match(compiled, dependency));
+    const compiled = P.isString(pattern) ? Glob.make(pattern) : pattern
+    return A.some(R.keys(this.allDependencies), (dependency) => Glob.match(compiled, dependency))
   }
 }

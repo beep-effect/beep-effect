@@ -1,3 +1,9 @@
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+
+import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 /**
  * The `test` gate of one package on the repo CLI task path: run the
  * package's test script with its output captured, then print the console
@@ -10,51 +16,47 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GateEvent } from "@beep/gate-report/GateEvent";
-import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
-import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
-import { inputFingerprint } from "@beep/repo-gate-record/PackageLocation";
-import { makeRunId } from "@beep/repo-gate-record/RunId";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import { requirePackage } from "./GateCheck.ts";
+import { GateEvent } from "@beep/gate-report/GateEvent"
+import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
+import type { PackageLocation } from "@beep/repo-gate-record/PackageLocation"
+import { inputFingerprint } from "@beep/repo-gate-record/PackageLocation"
+import { makeRunId } from "@beep/repo-gate-record/RunId"
+import type { ConsoleSettings } from "@beep/repo-gate-run/GateConsole"
+
+import type { runCheckGate } from "./GateCheck.ts"
+import { requirePackage } from "./GateCheck.ts"
+import type { CapturedRun } from "./GateRuntime.ts"
 import {
-  captureRun,
-  consoleSettings,
   EventRun,
-  exitWithTool,
   GateServicesConfig,
   GateToolExit,
+  captureRun,
+  consoleSettings,
+  exitWithTool,
   recordEventRun,
-  renderStoredRecord,
-} from "./GateRuntime.ts";
-import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
-import type { PackageLocation } from "@beep/repo-gate-record/PackageLocation";
-import type { ConsoleSettings } from "@beep/repo-gate-run/GateConsole";
-import type { runCheckGate } from "./GateCheck.ts";
-import type { CapturedRun } from "./GateRuntime.ts";
+  renderStoredRecord
+} from "./GateRuntime.ts"
 
 const freshRecord = Effect.fnUntraced(function* (
   location: PackageLocation,
   target: RecordTarget,
   startedAt: DateTime.Utc
 ) {
-  const store = yield* GateRecordStore.make(location.repoRoot);
-  const record = yield* Effect.option(store.readRecord(target));
-  return O.filter(record, (found) => DateTime.isGreaterThanOrEqualTo(found.generatedAt, startedAt));
-});
+  const store = yield* GateRecordStore.make(location.repoRoot)
+  const record = yield* Effect.option(store.readRecord(target))
+  return O.filter(record, (found) => DateTime.isGreaterThanOrEqualTo(found.generatedAt, startedAt))
+})
 
 const recordCapturedRun = Effect.fnUntraced(function* (input: {
-  readonly location: PackageLocation;
-  readonly target: RecordTarget;
-  readonly settings: ConsoleSettings;
-  readonly startedAt: DateTime.Utc;
-  readonly captured: CapturedRun;
+  readonly location: PackageLocation
+  readonly target: RecordTarget
+  readonly settings: ConsoleSettings
+  readonly startedAt: DateTime.Utc
+  readonly captured: CapturedRun
 }) {
-  const runId = yield* makeRunId;
-  const finishedAt = yield* DateTime.now;
+  const runId = yield* makeRunId
+  const finishedAt = yield* DateTime.now
   const events = [
     GateEvent.cases.RunStarted.make({
       runId,
@@ -62,24 +64,24 @@ const recordCapturedRun = Effect.fnUntraced(function* (input: {
       subject: input.location.subject,
       itemKind: "test",
       startedAt: input.startedAt,
-      inputFingerprint: yield* inputFingerprint(runId),
+      inputFingerprint: yield* inputFingerprint(runId)
     }),
     GateEvent.cases.RunFinished.make({
       durationMs: Duration.toMillis(DateTime.distance(input.startedAt, finishedAt)),
       reason: input.captured.exitCode === 0 ? "passed" : "failed",
-      exitCode: O.some(input.captured.exitCode),
-    }),
-  ];
+      exitCode: O.some(input.captured.exitCode)
+    })
+  ]
   yield* recordEventRun(GateServicesConfig.make({ repoRoot: input.location.repoRoot, settings: input.settings }))(
     EventRun.make({
       target: input.target,
       events,
       exitCode: input.captured.exitCode,
       output: input.captured.output,
-      subject: O.some(input.location.subject),
+      subject: O.some(input.location.subject)
     })
-  );
-});
+  )
+})
 
 /**
  * Run the `test` gate of the package in `dir`, print its console and fail
@@ -114,20 +116,20 @@ export const runTestGate = Effect.fn("Gate.runTestGate")(function* (
   args: ReadonlyArray<string>,
   flags: AudienceFlagInput
 ) {
-  const location = yield* requirePackage(dir);
-  const settings = yield* consoleSettings(flags);
-  const target = RecordTarget.cases.PackageTarget.make({ packageDir: location.packageDir, gate: "test" });
-  const startedAt = yield* DateTime.now;
-  const captured = yield* captureRun({ command: "bun", args: ["run", script, ...args], cwd: dir });
-  const fresh = yield* freshRecord(location, target, startedAt);
+  const location = yield* requirePackage(dir)
+  const settings = yield* consoleSettings(flags)
+  const target = RecordTarget.cases.PackageTarget.make({ packageDir: location.packageDir, gate: "test" })
+  const startedAt = yield* DateTime.now
+  const captured = yield* captureRun({ command: "bun", args: ["run", script, ...args], cwd: dir })
+  const fresh = yield* freshRecord(location, target, startedAt)
   yield* O.match(fresh, {
     onSome: () => Effect.asVoid(renderStoredRecord(location.repoRoot, target, settings)),
-    onNone: () => recordCapturedRun({ location, target, settings, startedAt, captured }),
-  });
+    onNone: () => recordCapturedRun({ location, target, settings, startedAt, captured })
+  })
   return yield* exitWithTool(
     GateToolExit.make({ gate: "test", subject: location.subject, exitCode: captured.exitCode })
-  );
-});
+  )
+})
 
 /**
  * Every way a package gate on the task path can fail: the tool's own
@@ -138,4 +140,4 @@ export const runTestGate = Effect.fn("Gate.runTestGate")(function* (
  */
 export type PackageGateError =
   | Effect.Error<ReturnType<typeof runTestGate>>
-  | Effect.Error<ReturnType<typeof runCheckGate>>;
+  | Effect.Error<ReturnType<typeof runCheckGate>>

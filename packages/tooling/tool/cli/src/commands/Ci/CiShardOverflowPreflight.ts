@@ -32,26 +32,28 @@
  * @since 0.0.0
  */
 
-import { Repo } from "@beep/github/Repo";
-import { $RepoCliId } from "@beep/identity/packages";
-import { findRepoRoot } from "@beep/repo-utils";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
-import { SHARD_OVERFLOW_RUNNER_GROUP } from "./CiShardOverflow.ts";
-import { ghApiJson, withCiGithub } from "./WorkflowJobs.ts";
-import type { GitHubClient } from "@beep/github/GitHubClient";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
 
-const $I = $RepoCliId.create("commands/Ci/CiShardOverflowPreflight");
+import type { GitHubClient } from "@beep/github/GitHubClient"
+import { Repo } from "@beep/github/Repo"
+import { $RepoCliId } from "@beep/identity/packages"
+import { findRepoRoot } from "@beep/repo-utils"
+import { LiteralKit } from "@beep/schema"
+
+import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
+import { SHARD_OVERFLOW_RUNNER_GROUP } from "./CiShardOverflow.ts"
+import { ghApiJson, withCiGithub } from "./WorkflowJobs.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiShardOverflowPreflight")
 
 /**
  * **Details**
@@ -91,18 +93,18 @@ export const ShardOverflowPreflightProblem = LiteralKit([
   "visibility-not-selected",
   "wrong-repositories",
   "public-repositories-refused",
-  "missing-webhook",
+  "missing-webhook"
 ]).pipe(
   $I.annoteSchema("ShardOverflowPreflightProblem", {
-    description: "Why the shard overflow pool is not safe, or not ready, to switch on.",
+    description: "Why the shard overflow pool is not safe, or not ready, to switch on."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type ShardOverflowPreflightProblem = typeof ShardOverflowPreflightProblem.Type;
+export type ShardOverflowPreflightProblem = typeof ShardOverflowPreflightProblem.Type
 
 /**
  * One organization runner group, as `GET /orgs/{org}/actions/runner-groups` lists it.
@@ -133,10 +135,10 @@ export class ShardOverflowRunnerGroup extends S.Opaque<ShardOverflowRunnerGroup,
     visibility: S.String,
     allows_public_repositories: S.Boolean,
     restricted_to_workflows: S.Boolean,
-    selected_workflows: S.Array(S.String),
+    selected_workflows: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("ShardOverflowRunnerGroup", {
-      description: "An organization runner group's name, visibility and workflow restriction.",
+      description: "An organization runner group's name, visibility and workflow restriction."
     })
   )
 ) {}
@@ -167,10 +169,10 @@ export class ShardOverflowRepositoryHook extends S.Opaque<
   S.Struct({
     active: S.Boolean,
     events: S.Array(S.String),
-    url: S.String,
+    url: S.String
   }).pipe(
     $I.annoteSchema("ShardOverflowRepositoryHook", {
-      description: "A repository webhook's active flag, events and payload URL.",
+      description: "A repository webhook's active flag, events and payload URL."
     })
   )
 ) {}
@@ -219,10 +221,10 @@ export class ShardOverflowPreflightFacts extends S.Opaque<
     group: S.Option(ShardOverflowRunnerGroup),
     repositories: S.Array(S.String),
     hooks: S.Array(ShardOverflowRepositoryHook),
-    webhookUrl: S.String,
+    webhookUrl: S.String
   }).pipe(
     $I.annoteSchema("ShardOverflowPreflightFacts", {
-      description: "The overflow runner group, its repositories and the repository webhooks, as read.",
+      description: "The overflow runner group, its repositories and the repository webhooks, as read."
     })
   )
 ) {}
@@ -245,7 +247,7 @@ export class ShardOverflowPreflightFacts extends S.Opaque<
  * @since 0.0.0
  */
 export const shardOverflowAllowedWorkflow = (repository: string): string =>
-  `${repository}/.github/workflows/shard-overflow.yml@refs/heads/main`;
+  `${repository}/.github/workflows/shard-overflow.yml@refs/heads/main`
 
 /**
  * The one other repository whose jobs may run on the overflow pool, and its workflows the group admits.
@@ -269,8 +271,8 @@ export const shardOverflowAllowedWorkflow = (repository: string): string =>
  * @since 0.0.0
  */
 export const shardOverflowPartner: {
-  readonly repository: string;
-  readonly workflows: ReadonlyArray<string>;
+  readonly repository: string
+  readonly workflows: ReadonlyArray<string>
 } = {
   repository: "beep-effect/inventory-import",
   workflows: [
@@ -280,9 +282,9 @@ export const shardOverflowPartner: {
     "beep-effect/inventory-import/.github/workflows/fleet-fallow.yml@refs/heads/main",
     "beep-effect/inventory-import/.github/workflows/fleet-hold.yml@refs/heads/main",
     "beep-effect/inventory-import/.github/workflows/fleet-proofs-nightly.yml@refs/heads/main",
-    "beep-effect/inventory-import/.github/workflows/fleet-reference.yml@refs/heads/main",
-  ],
-};
+    "beep-effect/inventory-import/.github/workflows/fleet-reference.yml@refs/heads/main"
+  ]
+}
 
 /**
  * Every workflow the overflow runner group must admit, and nothing else.
@@ -303,7 +305,7 @@ export const shardOverflowPartner: {
  * @since 0.0.0
  */
 export const shardOverflowAllowedWorkflows = (repository: string): ReadonlyArray<string> =>
-  A.prepend(shardOverflowPartner.workflows, shardOverflowAllowedWorkflow(repository));
+  A.prepend(shardOverflowPartner.workflows, shardOverflowAllowedWorkflow(repository))
 
 /**
  * Every repository the overflow runner group must admit, and nothing else.
@@ -324,36 +326,36 @@ export const shardOverflowAllowedWorkflows = (repository: string): ReadonlyArray
  */
 export const shardOverflowAllowedRepositories = (repository: string): ReadonlyArray<string> => [
   repository,
-  shardOverflowPartner.repository,
-];
+  shardOverflowPartner.repository
+]
 
 const hasExactlyTheSameMembers =
   (expected: ReadonlyArray<string>) =>
   (entries: ReadonlyArray<string>): boolean => {
-    const want = HashSet.fromIterable(expected);
-    const got = HashSet.fromIterable(entries);
-    return HashSet.size(got) === HashSet.size(want) && HashSet.isSubset(got, want);
-  };
+    const want = HashSet.fromIterable(expected)
+    const got = HashSet.fromIterable(entries)
+    return HashSet.size(got) === HashSet.size(want) && HashSet.isSubset(got, want)
+  }
 
 const groupFails =
   (failing: (group: ShardOverflowRunnerGroup, facts: ShardOverflowPreflightFacts) => boolean) =>
   (facts: ShardOverflowPreflightFacts): boolean =>
-    O.exists(facts.group, (group) => failing(group, facts));
+    O.exists(facts.group, (group) => failing(group, facts))
 
 // A Lambda function URL is printed with its root path ("/"), and GitHub keeps
 // whichever spelling the operator entered: both name the same endpoint.
-const withoutTrailingSlash = Str.replace(/\/$/u, "");
+const withoutTrailingSlash = Str.replace(/\/$/u, "")
 
 // The fleet's endpoint is a Lambda function URL. The Pulumi overflow pool's API Gateway webhook is still a live
 // repository hook during the overlap, so a URL of any other shape never counts, even when a hook matches it.
 const isFleetFunctionUrl = (url: string): boolean =>
-  /^https:\/\/[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws\/?$/u.test(url);
+  /^https:\/\/[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws\/?$/u.test(url)
 
 const deliversJobsTo = (webhookUrl: string) => (hook: ShardOverflowRepositoryHook) =>
   hook.active &&
   isFleetFunctionUrl(webhookUrl) &&
   withoutTrailingSlash(hook.url) === withoutTrailingSlash(webhookUrl) &&
-  A.contains(hook.events, "workflow_job");
+  A.contains(hook.events, "workflow_job")
 
 const preflightGates: ReadonlyArray<
   readonly [ShardOverflowPreflightProblem, (facts: ShardOverflowPreflightFacts) => boolean]
@@ -366,7 +368,7 @@ const preflightGates: ReadonlyArray<
       (group, facts) =>
         group.restricted_to_workflows &&
         !hasExactlyTheSameMembers(shardOverflowAllowedWorkflows(facts.repository))(group.selected_workflows)
-    ),
+    )
   ],
   ["visibility-not-selected", groupFails((group) => group.visibility !== "selected")],
   [
@@ -375,11 +377,11 @@ const preflightGates: ReadonlyArray<
       (group, facts) =>
         group.visibility === "selected" &&
         !hasExactlyTheSameMembers(shardOverflowAllowedRepositories(facts.repository))(facts.repositories)
-    ),
+    )
   ],
   ["public-repositories-refused", groupFails((group) => !group.allows_public_repositories)],
-  ["missing-webhook", (facts) => !A.some(facts.hooks, deliversJobsTo(facts.webhookUrl))],
-];
+  ["missing-webhook", (facts) => !A.some(facts.hooks, deliversJobsTo(facts.webhookUrl))]
+]
 
 /**
  * Every reason the overflow pool may not be switched on; empty when it may.
@@ -428,26 +430,26 @@ export const decideShardOverflowPreflight = (
     preflightGates,
     A.filter(([, fails]) => fails(facts)),
     A.map(([problem]) => problem)
-  );
+  )
 
-const RunnerGroupsPage = S.Struct({ runner_groups: S.Array(ShardOverflowRunnerGroup) });
-const GroupRepositoriesPage = S.Struct({ repositories: S.Array(S.Struct({ full_name: S.String })) });
+const RunnerGroupsPage = S.Struct({ runner_groups: S.Array(ShardOverflowRunnerGroup) })
+const GroupRepositoriesPage = S.Struct({ repositories: S.Array(S.Struct({ full_name: S.String })) })
 const RepositoryHooks = S.Array(
   S.Struct({ active: S.Boolean, events: S.Array(S.String), config: S.Struct({ url: S.optionalKey(S.String) }) })
-);
-const decodeRunnerGroupsPage = S.decodeUnknownEffect(RunnerGroupsPage);
-const decodeGroupRepositoriesPage = S.decodeUnknownEffect(GroupRepositoriesPage);
-const decodeRepositoryHooks = S.decodeUnknownEffect(RepositoryHooks);
-const noRepositories = { repositories: [] };
+)
+const decodeRunnerGroupsPage = S.decodeUnknownEffect(RunnerGroupsPage)
+const decodeGroupRepositoriesPage = S.decodeUnknownEffect(GroupRepositoriesPage)
+const decodeRepositoryHooks = S.decodeUnknownEffect(RepositoryHooks)
+const noRepositories = { repositories: [] }
 
 const readGroupRepositories = (group: O.Option<ShardOverflowRunnerGroup>) =>
   O.match(
     O.filter(group, (found) => found.visibility === "selected"),
     {
       onNone: () => Effect.succeed<unknown>(noRepositories),
-      onSome: (found) => ghApiJson(`orgs/{owner}/actions/runner-groups/${found.id}/repositories?per_page=100`),
+      onSome: (found) => ghApiJson(`orgs/{owner}/actions/runner-groups/${found.id}/repositories?per_page=100`)
     }
-  );
+  )
 
 /**
  * Read the runner group, its repositories and the repository webhooks through the GitHub API.
@@ -477,20 +479,20 @@ const readGroupRepositories = (group: O.Option<ShardOverflowRunnerGroup>) =>
 export const readShardOverflowPreflightFacts = Effect.fn("Ci.readShardOverflowPreflightFacts")(function* (
   webhookUrl: string
 ): Effect.fn.Return<ShardOverflowPreflightFacts, CiCommandError, GitHubClient | Repo> {
-  const ref = yield* Repo;
-  const groupsJson = yield* ghApiJson("orgs/{owner}/actions/runner-groups?per_page=100");
+  const ref = yield* Repo
+  const groupsJson = yield* ghApiJson("orgs/{owner}/actions/runner-groups?per_page=100")
   const groups = yield* decodeRunnerGroupsPage(groupsJson).pipe(
     CiCommandError.mapError("shard-overflow-preflight: the runner group listing did not decode")
-  );
-  const group = A.findFirst(groups.runner_groups, (candidate) => candidate.name === SHARD_OVERFLOW_RUNNER_GROUP);
-  const repositoriesJson = yield* readGroupRepositories(group);
+  )
+  const group = A.findFirst(groups.runner_groups, (candidate) => candidate.name === SHARD_OVERFLOW_RUNNER_GROUP)
+  const repositoriesJson = yield* readGroupRepositories(group)
   const repositories = yield* decodeGroupRepositoriesPage(repositoriesJson).pipe(
     CiCommandError.mapError("shard-overflow-preflight: the runner group's repository listing did not decode")
-  );
-  const hooksJson = yield* ghApiJson("repos/{owner}/{repo}/hooks?per_page=100");
+  )
+  const hooksJson = yield* ghApiJson("repos/{owner}/{repo}/hooks?per_page=100")
   const hooks = yield* decodeRepositoryHooks(hooksJson).pipe(
     CiCommandError.mapError("shard-overflow-preflight: the repository webhook listing did not decode")
-  );
+  )
   return ShardOverflowPreflightFacts.make({
     repository: `${ref.owner}/${ref.repo}`,
     group,
@@ -499,14 +501,14 @@ export const readShardOverflowPreflightFacts = Effect.fn("Ci.readShardOverflowPr
       ShardOverflowRepositoryHook.make({
         active: hook.active,
         events: hook.events,
-        url: O.getOrElse(O.fromUndefinedOr(hook.config.url), () => ""),
+        url: O.getOrElse(O.fromUndefinedOr(hook.config.url), () => "")
       })
     ),
-    webhookUrl,
-  });
-});
+    webhookUrl
+  })
+})
 
-const listed = (entries: ReadonlyArray<string>): string => A.join(entries, ", ");
+const listed = (entries: ReadonlyArray<string>): string => A.join(entries, ", ")
 
 const problemLines: { readonly [Problem in ShardOverflowPreflightProblem]: (repository: string) => string } = {
   "missing-group": () => `no organization runner group is named ${SHARD_OVERFLOW_RUNNER_GROUP}`,
@@ -520,11 +522,11 @@ const problemLines: { readonly [Problem in ShardOverflowPreflightProblem]: (repo
     `the runner group must admit exactly these ${A.length(shardOverflowAllowedRepositories(repository))} repositories, no more and no fewer: ${listed(shardOverflowAllowedRepositories(repository))}`,
   "public-repositories-refused": () =>
     "the runner group refuses public repositories, so routed shards would never get a runner",
-  "missing-webhook": () => "no active repository webhook delivers workflow_job events to the given --webhook-url",
-};
+  "missing-webhook": () => "no active repository webhook delivers workflow_job events to the given --webhook-url"
+}
 
 const reportProblem = (repository: string) => (problem: ShardOverflowPreflightProblem) =>
-  Console.error(`shard-overflow-preflight: ${problem}: ${problemLines[problem](repository)}`);
+  Console.error(`shard-overflow-preflight: ${problem}: ${problemLines[problem](repository)}`)
 
 /**
  * Read, decide and report: fails unless every check passes.
@@ -544,18 +546,18 @@ const reportProblem = (repository: string) => (problem: ShardOverflowPreflightPr
  * @since 0.0.0
  */
 export const runShardOverflowPreflight = Effect.fn("Ci.runShardOverflowPreflight")(function* (webhookUrl: string) {
-  const facts = yield* readShardOverflowPreflightFacts(webhookUrl);
-  const problems = decideShardOverflowPreflight(facts);
-  yield* Effect.forEach(problems, reportProblem(facts.repository), { concurrency: 1, discard: true });
+  const facts = yield* readShardOverflowPreflightFacts(webhookUrl)
+  const problems = decideShardOverflowPreflight(facts)
+  yield* Effect.forEach(problems, reportProblem(facts.repository), { concurrency: 1, discard: true })
   if (A.isReadonlyArrayNonEmpty(problems)) {
     return yield* CiCommandError.make({
-      message: `shard-overflow-preflight: ${A.length(problems)} problem(s); do not switch BEEP_SHARD_OVERFLOW on`,
-    });
+      message: `shard-overflow-preflight: ${A.length(problems)} problem(s); do not switch BEEP_SHARD_OVERFLOW on`
+    })
   }
   yield* Console.log(
     `shard-overflow-preflight: ok; ${SHARD_OVERFLOW_RUNNER_GROUP} admits only ${listed(shardOverflowAllowedWorkflows(facts.repository))} for ${listed(shardOverflowAllowedRepositories(facts.repository))}, and an active workflow_job webhook delivers to ${webhookUrl}`
-  );
-});
+  )
+})
 
 /**
  * `beep ci shard-overflow-preflight --webhook-url <url>`: fail unless the overflow pool is safe to switch on.
@@ -578,7 +580,7 @@ export const ciShardOverflowPreflightCommand = Command.make(
       Flag.withDescription(
         "The runner fleet's webhook function URL (CiRunners stack output webhookUrl; deploy-ci-runners.yml prints it as webhookUrl=<url>)"
       )
-    ),
+    )
   },
   ({ webhookUrl }) =>
     findRepoRoot().pipe(
@@ -586,4 +588,4 @@ export const ciShardOverflowPreflightCommand = Command.make(
       Effect.flatMap((cwd) => runShardOverflowPreflight(webhookUrl).pipe(withCiGithub(cwd))),
       Effect.catchTag("CiCommandError", reportCiCommandError)
     )
-).pipe(Command.withDescription("Check the overflow runner group and webhook before switching shard overflow on"));
+).pipe(Command.withDescription("Check the overflow runner group and webhook before switching shard overflow on"))

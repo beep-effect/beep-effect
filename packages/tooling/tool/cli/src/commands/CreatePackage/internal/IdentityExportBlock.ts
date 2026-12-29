@@ -5,8 +5,8 @@
  * @since 0.0.0
  */
 
-import { doctestFenceInfo } from "@beep/repo-utils/JSDoc/DoctestSource";
-import { Str, Text } from "@beep/utils";
+import { doctestFenceInfo } from "@beep/repo-utils/JSDoc/DoctestSource"
+import { Str, Text } from "@beep/utils"
 
 /**
  * Build the identity composer accessor name for a package.
@@ -25,7 +25,7 @@ import { Str, Text } from "@beep/utils";
  * @category utilities
  * @since 0.0.0
  */
-export const toIdentityAccessorName = (packageName: string): string => `$${Str.pascalCase(packageName)}Id`;
+export const toIdentityAccessorName = (packageName: string): string => `$${Str.pascalCase(packageName)}Id`
 
 /**
  * Pure-annotation comment that lets bundlers drop an unused identity leaf.
@@ -41,7 +41,7 @@ export const toIdentityAccessorName = (packageName: string): string => `$${Str.p
  * @category configuration
  * @since 0.0.0
  */
-export const PURE_ANNOTATION = "/*#__PURE__*/";
+export const PURE_ANNOTATION = "/*#__PURE__*/"
 
 /**
  * Render the initializer of one registry leaf: an independent, pure-annotated
@@ -61,8 +61,7 @@ export const PURE_ANNOTATION = "/*#__PURE__*/";
  * @category utilities
  * @since 0.0.0
  */
-export const identityLeafInitializer = (packageName: string): string =>
-  `${PURE_ANNOTATION} $I.create("${packageName}")`;
+export const identityLeafInitializer = (packageName: string): string => `${PURE_ANNOTATION} $I.create("${packageName}")`
 
 /**
  * Render the typed identity composer export block for a package.
@@ -82,9 +81,9 @@ export const identityLeafInitializer = (packageName: string): string =>
  * @since 0.0.0
  */
 export const typedIdentityExportBlock = (packageName: string): string => {
-  const accessorName = toIdentityAccessorName(packageName);
-  const exampleName = Str.pascalCase(packageName);
-  const fence = "\u0060\u0060\u0060";
+  const accessorName = toIdentityAccessorName(packageName)
+  const exampleName = Str.pascalCase(packageName)
+  const fence = "\u0060\u0060\u0060"
   return Text.joinLines([
     "",
     "/**",
@@ -102,6 +101,6 @@ export const typedIdentityExportBlock = (packageName: string): string => {
     " * @category configuration",
     " * @since 0.0.0",
     " */",
-    `export const ${accessorName}: Identity.IdentityComposer<"@beep/${packageName}"> = ${identityLeafInitializer(packageName)};`,
-  ]);
-};
+    `export const ${accessorName}: Identity.IdentityComposer<"@beep/${packageName}"> = ${identityLeafInitializer(packageName)};`
+  ])
+}

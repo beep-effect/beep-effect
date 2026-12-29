@@ -1,3 +1,7 @@
+import * as O from "effect/Option"
+import type * as Path from "effect/Path"
+import * as S from "effect/Schema"
+
 /**
  * The OS-native application directories for macOS and Windows, resolved purely
  * from a platform, a namespace and an environment.
@@ -5,13 +9,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $XdgId } from "@beep/identity/packages";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import type * as Path from "effect/Path";
-import type { XdgPaths, XdgPlatform } from "./Xdg.ts";
+import { $XdgId } from "@beep/identity/packages"
 
-const $I = $XdgId.create("NativeDirs");
+import type { XdgPaths, XdgPlatform } from "./Xdg.ts"
+
+const $I = $XdgId.create("NativeDirs")
 
 /**
  * **Details**
@@ -44,7 +46,7 @@ export class NativeDirs extends S.Opaque<NativeDirs, { readonly brand: unique sy
     /** Where persistent-but-regenerable state lives. */
     state: S.String.pipe(
       $I.annoteKey("NativeDirs.state", { description: "Where persistent-but-regenerable state lives." })
-    ),
+    )
   }).pipe($I.annoteSchema("NativeDirs", { description: "The OS-native application directories for one namespace." }))
 ) {
   /**
@@ -88,34 +90,34 @@ export class NativeDirs extends S.Opaque<NativeDirs, { readonly brand: unique sy
    * @since 0.0.0
    */
   static resolve(input: {
-    readonly platform: XdgPlatform;
-    readonly namespace: string;
-    readonly paths: XdgPaths;
-    readonly path: Path.Path;
+    readonly platform: XdgPlatform
+    readonly namespace: string
+    readonly paths: XdgPaths
+    readonly path: Path.Path
   }): O.Option<NativeDirs> {
-    const { platform, namespace, paths, path } = input;
+    const { platform, namespace, paths, path } = input
 
     if (platform === "darwin") {
-      const appSupport = path.join(paths.home, "Library", "Application Support", namespace);
+      const appSupport = path.join(paths.home, "Library", "Application Support", namespace)
       return NativeDirs.makeOption({
         config: appSupport,
         data: appSupport,
         cache: path.join(paths.home, "Library", "Caches", namespace),
-        state: appSupport,
-      });
+        state: appSupport
+      })
     }
 
     if (platform === "win32") {
-      const roaming = paths.appData ?? path.join(paths.home, "AppData", "Roaming");
-      const local = paths.localAppData ?? path.join(paths.home, "AppData", "Local");
+      const roaming = paths.appData ?? path.join(paths.home, "AppData", "Roaming")
+      const local = paths.localAppData ?? path.join(paths.home, "AppData", "Local")
       return NativeDirs.makeOption({
         config: path.join(roaming, namespace),
         data: path.join(roaming, namespace),
         cache: path.join(local, namespace, "Cache"),
-        state: path.join(local, namespace),
-      });
+        state: path.join(local, namespace)
+      })
     }
 
-    return O.none();
+    return O.none()
   }
 }

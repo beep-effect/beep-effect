@@ -19,22 +19,24 @@
  * @since 0.0.0
  */
 
-import { $JsoncId } from "@beep/identity/packages";
-import { ContentHash, DomainTag } from "@beep/schema/ContentHash";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { constVoid } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { JsoncFingerprint } from "./JsoncFingerprint.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type { JsoncCanonicalizeError, JsoncDigest } from "./JsoncFingerprint.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { constVoid } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import type * as Digest from "effect/crypto/Digest"
 
-const $I = $JsoncId.create("Mint");
+import { $JsoncId } from "@beep/identity/packages"
+import { ContentHash, DomainTag } from "@beep/schema/ContentHash"
 
-const prefixHex = (hex: string): ContentHash => ContentHash.make(`sha256:${hex}`);
+import type { JsoncCanonicalizeError, JsoncDigest } from "./JsoncFingerprint.ts"
+import { JsoncFingerprint } from "./JsoncFingerprint.ts"
+
+const $I = $JsoncId.create("Mint")
+
+const prefixHex = (hex: string): ContentHash => ContentHash.make(`sha256:${hex}`)
 
 /**
  * Mint a {@link ContentHash}: the SHA-256 of the canonical JSON of
@@ -72,9 +74,9 @@ export const mintContentHash = Effect.fn("Mint.mintContentHash")(function* (
   domainTag: DomainTag,
   preimage: ReadonlyArray<unknown>
 ): Effect.fn.Return<ContentHash, JsoncCanonicalizeError, Digest.Digest> {
-  const hex = yield* JsoncFingerprint.hash(A.prepend(preimage, domainTag));
-  return prefixHex(hex);
-});
+  const hex = yield* JsoncFingerprint.hash(A.prepend(preimage, domainTag))
+  return prefixHex(hex)
+})
 
 /**
  * {@link mintContentHash} over a caller-supplied synchronous SHA-256: the same
@@ -106,7 +108,7 @@ export const mintContentHash = Effect.fn("Mint.mintContentHash")(function* (
 export const mintContentHashResult =
   (digest: JsoncDigest) =>
   (domainTag: DomainTag, preimage: ReadonlyArray<unknown>): Result.Result<ContentHash, JsoncCanonicalizeError> =>
-    Result.map(JsoncFingerprint.hashResult(A.prepend(preimage, domainTag), digest), prefixHex);
+    Result.map(JsoncFingerprint.hashResult(A.prepend(preimage, domainTag), digest), prefixHex)
 
 /**
  * A golden vector's recorded hash differs from the hash its preimage mints
@@ -134,10 +136,10 @@ export class PreimageGoldenMismatch extends S.TaggedError<PreimageGoldenMismatch
   {
     domainTag: DomainTag,
     expected: ContentHash,
-    actual: ContentHash,
+    actual: ContentHash
   },
   $I.annoteError<PreimageGoldenMismatch>("PreimageGoldenMismatch", {
-    description: "A preimage's committed golden hash differs from the hash it mints; bump the domain tag.",
+    description: "A preimage's committed golden hash differs from the hash it mints; bump the domain tag."
   })
 ) {
   /**
@@ -156,7 +158,7 @@ export class PreimageGoldenMismatch extends S.TaggedError<PreimageGoldenMismatch
    * ```
    */
   override get message(): string {
-    return `Preimage ${this.domainTag} mints ${this.actual}, but its golden vector records ${this.expected}; a changed preimage needs a new domain tag`;
+    return `Preimage ${this.domainTag} mints ${this.actual}, but its golden vector records ${this.expected}; a changed preimage needs a new domain tag`
   }
 }
 
@@ -184,7 +186,7 @@ export class DuplicateDomainTag extends S.TaggedError<DuplicateDomainTag, { read
   "DuplicateDomainTag",
   { domainTag: DomainTag },
   $I.annoteError<DuplicateDomainTag>("DuplicateDomainTag", {
-    description: "A domain tag declared by more than one preimage.",
+    description: "A domain tag declared by more than one preimage."
   })
 ) {
   /**
@@ -201,7 +203,7 @@ export class DuplicateDomainTag extends S.TaggedError<DuplicateDomainTag, { read
    * ```
    */
   override get message(): string {
-    return `Domain tag ${this.domainTag} is declared by more than one preimage`;
+    return `Domain tag ${this.domainTag} is declared by more than one preimage`
   }
 }
 
@@ -236,10 +238,10 @@ export class PreimageGoldenNotCanonical extends S.TaggedError<
   {
     domainTag: DomainTag,
     recorded: S.String,
-    canonical: S.String,
+    canonical: S.String
   },
   $I.annoteError<PreimageGoldenNotCanonical>("PreimageGoldenNotCanonical", {
-    description: "A golden vector's recorded preimage differs from its canonical encoded form.",
+    description: "A golden vector's recorded preimage differs from its canonical encoded form."
   })
 ) {
   /**
@@ -257,7 +259,7 @@ export class PreimageGoldenNotCanonical extends S.TaggedError<
    * ```
    */
   override get message(): string {
-    return `Preimage ${this.domainTag} records the golden preimage ${this.recorded}, but its canonical encoded form is ${this.canonical}`;
+    return `Preimage ${this.domainTag} records the golden preimage ${this.recorded}, but its canonical encoded form is ${this.canonical}`
   }
 }
 
@@ -273,7 +275,7 @@ export type PreimageGoldenError =
   | PreimageGoldenMismatch
   | PreimageGoldenNotCanonical
   | S.SchemaError
-  | JsoncCanonicalizeError;
+  | JsoncCanonicalizeError
 
 /**
  * Why minting through a {@link Preimage} failed: the value did not encode
@@ -282,7 +284,7 @@ export type PreimageGoldenError =
  * @category errors
  * @since 0.0.0
  */
-export type PreimageMintError = S.SchemaError | JsoncCanonicalizeError;
+export type PreimageMintError = S.SchemaError | JsoncCanonicalizeError
 
 /**
  * One versioned preimage: its domain tag, the schema that encodes a value to
@@ -327,11 +329,11 @@ export type PreimageMintError = S.SchemaError | JsoncCanonicalizeError;
  */
 export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
   /** The versioned domain tag hashed first. */
-  readonly domainTag: DomainTag;
+  readonly domainTag: DomainTag
   /** The schema between the decoded preimage and its plain JSON elements. */
-  readonly schema: S.Codec<Value, Encoded>;
+  readonly schema: S.Codec<Value, Encoded>
   /** The committed golden vector: a canonical encoded preimage and the hash it mints. */
-  readonly golden: { readonly preimage: Encoded; readonly hash: ContentHash };
+  readonly golden: { readonly preimage: Encoded; readonly hash: ContentHash }
 
   /**
    * Build a preimage declaration; {@link definePreimage} is the public entry.
@@ -339,13 +341,13 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
    * @param definition - The domain tag, the schema and the golden vector.
    */
   constructor(definition: {
-    readonly domainTag: DomainTag;
-    readonly schema: S.Codec<Value, Encoded>;
-    readonly golden: { readonly preimage: Encoded; readonly hash: ContentHash };
+    readonly domainTag: DomainTag
+    readonly schema: S.Codec<Value, Encoded>
+    readonly golden: { readonly preimage: Encoded; readonly hash: ContentHash }
   }) {
-    this.domainTag = definition.domainTag;
-    this.schema = definition.schema;
-    this.golden = definition.golden;
+    this.domainTag = definition.domainTag
+    this.schema = definition.schema
+    this.golden = definition.golden
   }
 
   /**
@@ -376,7 +378,7 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
   readonly mint = Effect.fn("Preimage.mint")(
     (value: Value): Effect.Effect<ContentHash, PreimageMintError, Digest.Digest> =>
       S.encodeEffect(this.schema)(value).pipe(Effect.flatMap((encoded) => mintContentHash(this.domainTag, encoded)))
-  );
+  )
 
   /**
    * Mint the content hash of a value through a caller-supplied synchronous
@@ -411,7 +413,7 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
     (value: Value): Result.Result<ContentHash, PreimageMintError> =>
       S.encodeResult(this.schema)(value).pipe(
         Result.flatMap((encoded) => mintContentHashResult(digest)(this.domainTag, encoded))
-      );
+      )
 
   /**
    * Check the golden vector through a caller-supplied synchronous SHA-256:
@@ -447,7 +449,7 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
       Result.flatMap(this.requireCanonical),
       Result.flatMap((encoded) => mintContentHashResult(digest)(this.domainTag, encoded)),
       Result.flatMap(this.compareGolden)
-    );
+    )
 
   /**
    * Check the golden vector through the `Digest.Digest` service.
@@ -481,26 +483,26 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
         Effect.flatMap((encoded) => mintContentHash(this.domainTag, encoded)),
         Effect.flatMap((actual) => Effect.fromResult(this.compareGolden(actual)))
       )
-  );
+  )
 
   private readonly requireCanonical = (
     encoded: Encoded
   ): Result.Result<Encoded, PreimageGoldenNotCanonical | JsoncCanonicalizeError> =>
     Result.all([
       JsoncFingerprint.canonicalizeResult(encoded),
-      JsoncFingerprint.canonicalizeResult(this.golden.preimage),
+      JsoncFingerprint.canonicalizeResult(this.golden.preimage)
     ]).pipe(
       Result.flatMap(([canonical, recorded]) =>
         canonical === recorded
           ? Result.succeed(encoded)
           : Result.fail(PreimageGoldenNotCanonical.make({ domainTag: this.domainTag, recorded, canonical }))
       )
-    );
+    )
 
   private readonly compareGolden = (actual: ContentHash): Result.Result<void, PreimageGoldenMismatch> =>
     actual === this.golden.hash
       ? Result.void
-      : Result.fail(PreimageGoldenMismatch.make({ domainTag: this.domainTag, expected: this.golden.hash, actual }));
+      : Result.fail(PreimageGoldenMismatch.make({ domainTag: this.domainTag, expected: this.golden.hash, actual }))
 }
 
 /**
@@ -541,7 +543,7 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
  */
 export const definePreimage = <Value, Encoded extends ReadonlyArray<unknown>>(
   definition: ConstructorParameters<typeof Preimage<Value, Encoded>>[0]
-): Preimage<Value, Encoded> => new Preimage(definition);
+): Preimage<Value, Encoded> => new Preimage(definition)
 
 /**
  * Type-level companions of {@link Preimage}.
@@ -557,7 +559,7 @@ export declare namespace Preimage {
    * @category type-level
    * @since 0.0.0
    */
-  export type Any = Pick<Preimage<never, ReadonlyArray<unknown>>, "domainTag" | "verifyGolden" | "verifyGoldenResult">;
+  export type Any = Pick<Preimage<never, ReadonlyArray<unknown>>, "domainTag" | "verifyGolden" | "verifyGoldenResult">
 }
 
 /**
@@ -590,10 +592,10 @@ export declare namespace Preimage {
  */
 export class PreimageRegistry {
   /** The declarations, keyed by domain tag. */
-  readonly preimages: HashMap.HashMap<DomainTag, Preimage.Any>;
+  readonly preimages: HashMap.HashMap<DomainTag, Preimage.Any>
 
   private constructor(preimages: HashMap.HashMap<DomainTag, Preimage.Any>) {
-    this.preimages = preimages;
+    this.preimages = preimages
   }
 
   /**
@@ -612,11 +614,11 @@ export class PreimageRegistry {
    * @returns The registry, or the first {@link DuplicateDomainTag}.
    */
   static make(preimages: Iterable<Preimage.Any>): Result.Result<PreimageRegistry, DuplicateDomainTag> {
-    const declared = A.fromIterable(preimages);
+    const declared = A.fromIterable(preimages)
     const isRepeat = (preimage: Preimage.Any, index: number): boolean =>
       A.findFirstIndex(declared, (other) => other.domainTag === preimage.domainTag).pipe(
         O.exists((first) => first !== index)
-      );
+      )
     return O.match(A.findFirst(declared, isRepeat), {
       onNone: () =>
         Result.succeed(
@@ -624,8 +626,8 @@ export class PreimageRegistry {
             HashMap.fromIterable(A.map(declared, (preimage) => [preimage.domainTag, preimage] as const))
           )
         ),
-      onSome: (repeat) => Result.fail(DuplicateDomainTag.make({ domainTag: repeat.domainTag })),
-    });
+      onSome: (repeat) => Result.fail(DuplicateDomainTag.make({ domainTag: repeat.domainTag }))
+    })
   }
 
   /**
@@ -647,7 +649,7 @@ export class PreimageRegistry {
    * @param domainTag - The tag to look up.
    */
   get(domainTag: DomainTag): O.Option<Preimage.Any> {
-    return HashMap.get(this.preimages, domainTag);
+    return HashMap.get(this.preimages, domainTag)
   }
 
   /**
@@ -675,7 +677,7 @@ export class PreimageRegistry {
       A.map((preimage) => preimage.verifyGoldenResult(digest)),
       Result.all,
       Result.map(constVoid)
-    );
+    )
   }
 
   /**
@@ -698,7 +700,7 @@ export class PreimageRegistry {
     (): Effect.Effect<void, PreimageGoldenError, Digest.Digest> =>
       Effect.forEach(HashMap.values(this.preimages), (preimage) => preimage.verifyGolden(), {
         concurrency: 1,
-        discard: true,
+        discard: true
       })
-  );
+  )
 }

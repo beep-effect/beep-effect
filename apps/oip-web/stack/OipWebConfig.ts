@@ -7,19 +7,20 @@
  * @since 0.0.0
  */
 
-import { EnvVarValueSource } from "@beep/alchemy-vercel/EnvVar";
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $OipWebId.create("stack/OipWebConfig");
+import { EnvVarValueSource } from "@beep/alchemy-vercel/EnvVar"
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import * as O from "@beep/utils/Option"
+
+const $I = $OipWebId.create("stack/OipWebConfig")
 
 /**
  * The two stages that own live oip.law objects. Every other stage is a
@@ -39,9 +40,9 @@ const $I = $OipWebId.create("stack/OipWebConfig");
  */
 export const LiveStage = LiteralKit(["prod", "staging"]).pipe(
   $I.annoteSchema("LiveStage", {
-    description: "Alchemy stage that owns live oip.law objects; replaces the Pulumi stacks production and staging.",
+    description: "Alchemy stage that owns live oip.law objects; replaces the Pulumi stacks production and staging."
   })
-);
+)
 
 /**
  * Type-level member of {@link LiveStage}.
@@ -49,7 +50,7 @@ export const LiveStage = LiteralKit(["prod", "staging"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type LiveStage = typeof LiveStage.Type;
+export type LiveStage = typeof LiveStage.Type
 
 const OipHostname = LiteralKit([
   "oip.law",
@@ -57,14 +58,14 @@ const OipHostname = LiteralKit([
   "opip.law",
   "www.opip.law",
   "staging.oip.law",
-  "staging.opip.law",
+  "staging.opip.law"
 ]).pipe(
   $I.annoteSchema("OipHostname", {
-    description: "Hostname served by an oip.law Vercel project.",
+    description: "Hostname served by an oip.law Vercel project."
   })
-);
+)
 
-type OipHostname = typeof OipHostname.Type;
+type OipHostname = typeof OipHostname.Type
 
 /**
  * Cloudflare zones that carry the oip.law DNS records.
@@ -82,9 +83,9 @@ type OipHostname = typeof OipHostname.Type;
  */
 export const OipZone = LiteralKit(["oip.law", "opip.law"]).pipe(
   $I.annoteSchema("OipZone", {
-    description: "Cloudflare zone holding an oip.law DNS record.",
+    description: "Cloudflare zone holding an oip.law DNS record."
   })
-);
+)
 
 /**
  * Type-level member of {@link OipZone}.
@@ -92,7 +93,7 @@ export const OipZone = LiteralKit(["oip.law", "opip.law"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type OipZone = typeof OipZone.Type;
+export type OipZone = typeof OipZone.Type
 
 /**
  * DNS record types the stack writes: an apex `A` record to Vercel's anycast
@@ -111,17 +112,17 @@ export type OipZone = typeof OipZone.Type;
  */
 export const OipRecordType = LiteralKit(["A", "CNAME"]).pipe(
   $I.annoteSchema("OipRecordType", {
-    description: "DNS record type pointing an oip.law hostname at Vercel.",
+    description: "DNS record type pointing an oip.law hostname at Vercel."
   })
-);
+)
 
 const OipRedirectStatus = LiteralKit([307, 308]).pipe(
   $I.annoteSchema("OipRedirectStatus", {
-    description: "Live-domain redirect status: production uses 308 and staging uses 307.",
+    description: "Live-domain redirect status: production uses 308 and staging uses 307."
   })
-);
+)
 
-type OipRedirectStatus = typeof OipRedirectStatus.Type;
+type OipRedirectStatus = typeof OipRedirectStatus.Type
 
 /**
  * Vercel project names that hold live deployments. Only a live stage may name one.
@@ -139,9 +140,9 @@ type OipRedirectStatus = typeof OipRedirectStatus.Type;
  */
 export const LiveProjectName = LiteralKit(["oip-web", "oip-web-staging"]).pipe(
   $I.annoteSchema("LiveProjectName", {
-    description: "Name of a Vercel project that serves oip.law today.",
+    description: "Name of a Vercel project that serves oip.law today."
   })
-);
+)
 
 /**
  * Bucket names that belong to a live stage, today's Pulumi buckets included.
@@ -162,12 +163,12 @@ export const ReservedBucketName = LiteralKit([
   "oip-law-web-assets-prod",
   "oip-law-web-assets-staging",
   "assets.oip.law",
-  "staging-assets.oip.law",
+  "staging-assets.oip.law"
 ]).pipe(
   $I.annoteSchema("ReservedBucketName", {
-    description: "S3 bucket name owned by a live oip.law stage or by the retiring Pulumi stacks.",
+    description: "S3 bucket name owned by a live oip.law stage or by the retiring Pulumi stacks."
   })
-);
+)
 
 /**
  * Vercel team that owns the oip.law projects (`kriegclouds-projects`). The id
@@ -176,7 +177,7 @@ export const ReservedBucketName = LiteralKit([
  * @category constants
  * @since 0.0.0
  */
-export const vercelTeamId = "team_0UZv1AlMu4u7ClZIEX4tpwy2";
+export const vercelTeamId = "team_0UZv1AlMu4u7ClZIEX4tpwy2"
 
 /**
  * Cloudflare zone id of each {@link OipZone}. Zone ids are not secret.
@@ -187,7 +188,7 @@ export const vercelTeamId = "team_0UZv1AlMu4u7ClZIEX4tpwy2";
 export const zoneIds: HashMap.HashMap<OipZone, string> = HashMap.make(
   [OipZone.Enum["oip.law"], "144f81bdbe12b3a7530cdcc8d56b13cc"],
   [OipZone.Enum["opip.law"], "0d26e874202f4579081926dc38b3bf80"]
-);
+)
 
 /**
  * One hostname a stage attaches to its project, with the DNS record that
@@ -218,7 +219,7 @@ export class OipDomain extends S.Opaque<OipDomain, { readonly brand: unique symb
     zone: OipZone,
     record: OipRecordType,
     redirect: S.optionalKey(OipHostname),
-    redirectStatusCode: S.optionalKey(OipRedirectStatus),
+    redirectStatusCode: S.optionalKey(OipRedirectStatus)
   })
     .check(
       S.makeFilter(
@@ -238,7 +239,7 @@ export class OipDomain extends S.Opaque<OipDomain, { readonly brand: unique symb
     )
     .pipe(
       $I.annoteSchema("OipDomain", {
-        description: "Hostname attached to a stage's Vercel project, with its Cloudflare DNS record.",
+        description: "Hostname attached to a stage's Vercel project, with its Cloudflare DNS record."
       })
     )
 ) {}
@@ -247,11 +248,11 @@ const NameSegment = S.String.check(
   S.isPattern(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, {
     identifier: "OipPhysicalName",
     title: "Physical name",
-    description: "3 to 63 lowercase letters, digits and hyphens, starting and ending with a letter or digit.",
+    description: "3 to 63 lowercase letters, digits and hyphens, starting and ending with a letter or digit."
   })
-);
+)
 
-const isLive = (config: { readonly live: boolean }) => config.live;
+const isLive = (config: { readonly live: boolean }) => config.live
 
 /**
  * Everything one stage of the stack owns.
@@ -294,7 +295,7 @@ export class OipWebStackConfig extends S.Opaque<OipWebStackConfig, { readonly br
     hubSpotAccountId: S.NonEmptyString.annotateKey({ description: "HubSpot portal id; public, not a secret." }),
     hubSpotServiceKey: S.optionalKey(
       EnvVarValueSource.annotateKey({ description: "Deploy-time source of the HubSpot private-app token." })
-    ),
+    )
   })
     .check(
       S.makeFilter(
@@ -317,7 +318,7 @@ export class OipWebStackConfig extends S.Opaque<OipWebStackConfig, { readonly br
           "a live stage, and only a live stage, reads the HubSpot secret"
       ),
       S.makeFilter((config) => {
-        const names = HashSet.fromIterable(A.map(config.domains, (domain) => domain.name));
+        const names = HashSet.fromIterable(A.map(config.domains, (domain) => domain.name))
         return (
           (HashSet.size(names) === A.length(config.domains) &&
             A.every(config.domains, (domain) =>
@@ -326,40 +327,40 @@ export class OipWebStackConfig extends S.Opaque<OipWebStackConfig, { readonly br
                 O.match({
                   onNone: () => true,
                   onSome: (target) =>
-                    A.some(config.domains, (other) => other.name === target && other.redirect === undefined),
+                    A.some(config.domains, (other) => other.name === target && other.redirect === undefined)
                 })
               )
             )) ||
           "domains are unique and redirect only to a served, non-redirecting domain of the same stage"
-        );
+        )
       })
     )
     .pipe(
       $I.annoteSchema("OipWebStackConfig", {
-        description: "Vercel project, environment variables, domains, DNS records and assets bucket of one stage.",
+        description: "Vercel project, environment variables, domains, DNS records and assets bucket of one stage."
       })
     )
 ) {}
 
-const hubSpotServiceKeyConfig = "CRM_HUBSPOT_SERVICE_KEY";
+const hubSpotServiceKeyConfig = "CRM_HUBSPOT_SERVICE_KEY"
 
-const hubSpotAccountId = "246203876";
+const hubSpotAccountId = "246203876"
 
-type OipDomainInput = typeof OipDomain.Encoded;
+type OipDomainInput = typeof OipDomain.Encoded
 
-const apex = (zone: OipZone): OipDomainInput => ({ name: zone, zone, record: OipRecordType.Enum.A });
+const apex = (zone: OipZone): OipDomainInput => ({ name: zone, zone, record: OipRecordType.Enum.A })
 
 const subdomain = (name: OipHostname, zone: OipZone): OipDomainInput => ({
   name,
   zone,
-  record: OipRecordType.Enum.CNAME,
-});
+  record: OipRecordType.Enum.CNAME
+})
 
 const redirecting = (domain: OipDomainInput, to: OipHostname, status: OipRedirectStatus): OipDomainInput => ({
   ...domain,
   redirect: to,
-  redirectStatusCode: status,
-});
+  redirectStatusCode: status
+})
 
 /**
  * Raw configuration of each live stage, as recorded in the Pulumi stacks it
@@ -385,10 +386,10 @@ export const liveStageConfig = {
         subdomain(OipHostname.Enum["www.opip.law"], OipZone.Enum["opip.law"]),
         OipHostname.Enum["oip.law"],
         308
-      ),
+      )
     ],
     hubSpotAccountId,
-    hubSpotServiceKey: { config: hubSpotServiceKeyConfig },
+    hubSpotServiceKey: { config: hubSpotServiceKeyConfig }
   },
   staging: {
     live: true,
@@ -400,26 +401,26 @@ export const liveStageConfig = {
         subdomain(OipHostname.Enum["staging.opip.law"], OipZone.Enum["opip.law"]),
         OipHostname.Enum["staging.oip.law"],
         307
-      ),
+      )
     ],
     hubSpotAccountId,
-    hubSpotServiceKey: { config: hubSpotServiceKeyConfig },
-  },
-} as const satisfies Record<LiveStage, typeof OipWebStackConfig.Encoded>;
+    hubSpotServiceKey: { config: hubSpotServiceKeyConfig }
+  }
+} as const satisfies Record<LiveStage, typeof OipWebStackConfig.Encoded>
 
 const stageSegment: (stage: string) => string = flow(
   Str.toLowerCase,
   Str.replaceAll("_", "-"),
   Str.replace(/[^a-z0-9-]/g, "")
-);
+)
 
 const personalStageConfig = (stage: string) => ({
   live: false,
   projectName: `oip-web-${stageSegment(stage)}`,
   assetsBucketName: `oip-law-web-assets-${stageSegment(stage)}`,
   domains: [],
-  hubSpotAccountId,
-});
+  hubSpotAccountId
+})
 
 /**
  * Decode the configuration of a stage: the recorded live configuration for
@@ -445,9 +446,9 @@ const personalStageConfig = (stage: string) => ({
  * @since 0.0.0
  */
 export const configForStage = Effect.fn("OipWeb.configForStage")(function* (stage: string) {
-  const raw = S.is(LiveStage)(stage) ? liveStageConfig[stage] : personalStageConfig(stage);
-  return yield* S.decodeEffect(OipWebStackConfig)(raw);
-});
+  const raw = S.is(LiveStage)(stage) ? liveStageConfig[stage] : personalStageConfig(stage)
+  return yield* S.decodeEffect(OipWebStackConfig)(raw)
+})
 
 /**
  * Zone id of a domain's Cloudflare zone.
@@ -469,4 +470,4 @@ export const zoneIdOf = (domain: Pick<OipDomain, "zone">): string =>
   pipe(
     HashMap.get(zoneIds, domain.zone),
     O.getOrElse(() => "")
-  );
+  )

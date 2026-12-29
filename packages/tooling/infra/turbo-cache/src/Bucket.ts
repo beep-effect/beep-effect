@@ -4,8 +4,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import { makeBucketBinding } from "@alchemy.run/cloudflare/R2/BucketBinding";
+import * as Cloudflare from "@alchemy.run/cloudflare"
+import { makeBucketBinding } from "@alchemy.run/cloudflare/R2/BucketBinding"
 
 /**
  * Binds an R2 bucket to the hosting Worker as a read-write client.
@@ -35,4 +35,4 @@ import { makeBucketBinding } from "@alchemy.run/cloudflare/R2/BucketBinding";
  * @category layers
  * @since 0.0.0
  */
-export const bindReadWriteBucket = makeBucketBinding({ makeClient: Cloudflare.R2.makeReadWrite });
+export const bindReadWriteBucket = makeBucketBinding({ makeClient: Cloudflare.R2.makeReadWrite })

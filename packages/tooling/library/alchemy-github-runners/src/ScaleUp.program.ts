@@ -14,50 +14,52 @@
  * @since 0.0.0
  */
 
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Clock from "effect/Clock";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { FleetLaunchRequest, FleetOverride } from "./Ec2Fleet.models.ts";
-import { Ec2Fleet } from "./Ec2Fleet.service.ts";
-import { GitHubRunners } from "./GitHubApp.service.ts";
-import { JitConfigRequest, RunnerOwner } from "./GitHubRunners.models.ts";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import { installationTokenFor, ownerOf } from "./internal/Installation.ts";
-import { MessageQueue } from "./MessageQueue.service.ts";
-import { AwsFault, AwsThrottlingCode } from "./RunnerFleet.errors.ts";
-import { RunnerFilter, RunnerTag, runnerApplicationTagValue } from "./RunnerInstance.models.ts";
-import { ActionRequestMessage } from "./RunnerMessages.models.ts";
-import { CapacityType } from "./RunnerPool.models.ts";
-import { PoolRuntimeConfig } from "./RunnerRuntime.models.ts";
-import { runnerGroupCacheName } from "./SsmParameters.models.ts";
-import { ParameterWrite, SsmStore } from "./SsmStore.service.ts";
-import type { FleetLaunchResult } from "./Ec2Fleet.models.ts";
-import type { InstallationToken } from "./GitHubRunners.models.ts";
-import type { AwsApiError, GitHubApiError } from "./RunnerFleet.errors.ts";
-import type { QueuedActionRequest } from "./RunnerMessages.models.ts";
-import type { AllocationStrategy } from "./RunnerPool.models.ts";
+import * as A from "effect/Array"
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $AlchemyGithubRunnersId.create("ScaleUp.program");
+import { LiteralKit } from "@beep/schema"
 
-const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage));
+import type { FleetLaunchResult } from "./Ec2Fleet.models.ts"
+import { FleetLaunchRequest, FleetOverride } from "./Ec2Fleet.models.ts"
+import { Ec2Fleet } from "./Ec2Fleet.service.ts"
+import { GitHubRunners } from "./GitHubApp.service.ts"
+import type { InstallationToken } from "./GitHubRunners.models.ts"
+import { JitConfigRequest, RunnerOwner } from "./GitHubRunners.models.ts"
+import { MessageQueue } from "./MessageQueue.service.ts"
+import type { AwsApiError, GitHubApiError } from "./RunnerFleet.errors.ts"
+import { AwsFault, AwsThrottlingCode } from "./RunnerFleet.errors.ts"
+import { RunnerFilter, RunnerTag, runnerApplicationTagValue } from "./RunnerInstance.models.ts"
+import type { QueuedActionRequest } from "./RunnerMessages.models.ts"
+import { ActionRequestMessage } from "./RunnerMessages.models.ts"
+import type { AllocationStrategy } from "./RunnerPool.models.ts"
+import { CapacityType } from "./RunnerPool.models.ts"
+import { PoolRuntimeConfig } from "./RunnerRuntime.models.ts"
+import { runnerGroupCacheName } from "./SsmParameters.models.ts"
+import { ParameterWrite, SsmStore } from "./SsmStore.service.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+import { installationTokenFor, ownerOf } from "./internal/Installation.ts"
+
+const $I = $AlchemyGithubRunnersId.create("ScaleUp.program")
+
+const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage))
 
 const spotStrategies: ReadonlyArray<AllocationStrategy> = [
   "lowest-price",
   "diversified",
   "capacity-optimized",
   "capacity-optimized-prioritized",
-  "price-capacity-optimized",
-];
-const onDemandStrategies: ReadonlyArray<AllocationStrategy> = ["lowest-price", "prioritized"];
+  "price-capacity-optimized"
+]
+const onDemandStrategies: ReadonlyArray<AllocationStrategy> = ["lowest-price", "prioritized"]
 
 /**
  * The allocation strategy `CreateFleet` accepts for a capacity type; an
@@ -78,13 +80,11 @@ const onDemandStrategies: ReadonlyArray<AllocationStrategy> = ["lowest-price", "
  * @since 0.0.0
  */
 export const sanitizeAllocationStrategy: {
-  (capacityType: CapacityType): (strategy: AllocationStrategy) => AllocationStrategy;
-  (strategy: AllocationStrategy, capacityType: CapacityType): AllocationStrategy;
-} = dual(
-  2,
-  (strategy: AllocationStrategy, capacityType: CapacityType): AllocationStrategy =>
-    A.contains(capacityType === "spot" ? spotStrategies : onDemandStrategies, strategy) ? strategy : "lowest-price"
-);
+  (capacityType: CapacityType): (strategy: AllocationStrategy) => AllocationStrategy
+  (strategy: AllocationStrategy, capacityType: CapacityType): AllocationStrategy
+} = dual(2, (strategy: AllocationStrategy, capacityType: CapacityType): AllocationStrategy =>
+  A.contains(capacityType === "spot" ? spotStrategies : onDemandStrategies, strategy) ? strategy : "lowest-price"
+)
 
 /**
  * What one launch attempt asks for.
@@ -106,7 +106,7 @@ export class FleetLaunchInput extends S.Opaque<FleetLaunchInput, { readonly bran
     owner: RunnerOwner,
     count: S.Int.check(S.isGreaterThanOrEqualTo(1)),
     capacityType: CapacityType,
-    imageId: S.Option(S.String),
+    imageId: S.Option(S.String)
   }).pipe($I.annoteSchema("FleetLaunchInput", { description: "What one launch attempt asks for." }))
 ) {}
 
@@ -135,19 +135,19 @@ export class FleetLaunchInput extends S.Opaque<FleetLaunchInput, { readonly bran
  * @since 0.0.0
  */
 export const fleetLaunchRequest = (input: FleetLaunchInput): FleetLaunchRequest => {
-  const { config } = input;
-  const allocationStrategy = sanitizeAllocationStrategy(config.pool.allocationStrategy, input.capacityType);
-  const prioritized = allocationStrategy === "prioritized" || allocationStrategy === "capacity-optimized-prioritized";
+  const { config } = input
+  const allocationStrategy = sanitizeAllocationStrategy(config.pool.allocationStrategy, input.capacityType)
+  const prioritized = allocationStrategy === "prioritized" || allocationStrategy === "capacity-optimized-prioritized"
   const overrides = A.flatMap(config.subnetIds, (subnetId) =>
     A.map(config.pool.instanceTypes, (instanceType, index) =>
       FleetOverride.make({
         subnetId,
         instanceType,
         imageId: input.imageId,
-        priority: prioritized ? O.some(index) : O.none(),
+        priority: prioritized ? O.some(index) : O.none()
       })
     )
-  );
+  )
   return FleetLaunchRequest.make({
     launchTemplate: config.launchTemplate,
     overrides: A.isReadonlyArrayNonEmpty(overrides)
@@ -157,8 +157,8 @@ export const fleetLaunchRequest = (input: FleetLaunchInput): FleetLaunchRequest 
             subnetId: config.subnetIds[0],
             instanceType: config.pool.instanceTypes[0],
             imageId: input.imageId,
-            priority: O.none(),
-          }),
+            priority: O.none()
+          })
         ],
     capacityType: input.capacityType,
     allocationStrategy,
@@ -170,10 +170,10 @@ export const fleetLaunchRequest = (input: FleetLaunchInput): FleetLaunchRequest 
       [RunnerTag.type]: input.owner.type,
       [RunnerTag.owner]: input.owner.owner,
       [RunnerTag.tokenPath]: config.tokenPath,
-      [RunnerTag.runnerNamePrefix]: config.pool.runnerNamePrefix,
-    },
-  });
-};
+      [RunnerTag.runnerNamePrefix]: config.pool.runnerNamePrefix
+    }
+  })
+}
 
 /**
  * Outcome of one launch attempt: what started and how much of the shortfall
@@ -194,12 +194,12 @@ export class LaunchOutcome extends S.Opaque<LaunchOutcome, { readonly brand: uni
   S.Struct({
     instanceIds: S.Array(S.String),
     retryable: S.Int,
-    nonRetryable: S.Int,
+    nonRetryable: S.Int
   }).pipe($I.annoteSchema("LaunchOutcome", { description: "Outcome of one launch attempt." }))
 ) {}
 
 const failedLaunch = (count: number, retryable: boolean): LaunchOutcome =>
-  LaunchOutcome.make({ instanceIds: [], retryable: retryable ? count : 0, nonRetryable: retryable ? 0 : count });
+  LaunchOutcome.make({ instanceIds: [], retryable: retryable ? count : 0, nonRetryable: retryable ? 0 : count })
 
 /**
  * Launches `count` runners, failing over the shortfall to on-demand when a
@@ -231,35 +231,35 @@ const failedLaunch = (count: number, retryable: boolean): LaunchOutcome =>
 export const launchRunners: (input: FleetLaunchInput) => Effect.Effect<LaunchOutcome, never, Ec2Fleet> = Effect.fn(
   "ScaleUp.launchRunners"
 )(function* (input) {
-  const ec2 = yield* Ec2Fleet;
-  const attempt = yield* ec2.createFleet(fleetLaunchRequest(input)).pipe(Effect.result);
+  const ec2 = yield* Ec2Fleet
+  const attempt = yield* ec2.createFleet(fleetLaunchRequest(input)).pipe(Effect.result)
   if (attempt._tag === "Failure") {
     // A request-level quota or capacity error (`MaxSpotInstanceCountExceeded`, `InsufficientInstanceCapacity`, ...) is
     // retryable exactly as the same code is per instance: the group's messages return as batch item failures only.
-    const scaleError = O.exists(attempt.failure.code, (code) => A.contains(input.config.scaleErrors, code));
-    return failedLaunch(input.count, attempt.failure.retryable || scaleError);
+    const scaleError = O.exists(attempt.failure.code, (code) => A.contains(input.config.scaleErrors, code))
+    return failedLaunch(input.count, attempt.failure.retryable || scaleError)
   }
-  const fleet: FleetLaunchResult = attempt.success;
-  const missing = input.count - fleet.instanceIds.length;
+  const fleet: FleetLaunchResult = attempt.success
+  const missing = input.count - fleet.instanceIds.length
   if (missing <= 0) {
-    return LaunchOutcome.make({ instanceIds: fleet.instanceIds, retryable: 0, nonRetryable: 0 });
+    return LaunchOutcome.make({ instanceIds: fleet.instanceIds, retryable: 0, nonRetryable: 0 })
   }
   const failover =
     input.capacityType === "spot" &&
-    A.some(fleet.errorCodes, (code) => A.contains(input.config.pool.onDemandFailoverErrors, code));
+    A.some(fleet.errorCodes, (code) => A.contains(input.config.pool.onDemandFailoverErrors, code))
   if (failover) {
     const onDemand = yield* launchRunners(
       FleetLaunchInput.make({ ...input, count: missing, capacityType: "on-demand" })
-    );
-    return LaunchOutcome.make({ ...onDemand, instanceIds: A.appendAll(fleet.instanceIds, onDemand.instanceIds) });
+    )
+    return LaunchOutcome.make({ ...onDemand, instanceIds: A.appendAll(fleet.instanceIds, onDemand.instanceIds) })
   }
-  const retryable = A.some(fleet.errorCodes, (code) => A.contains(input.config.scaleErrors, code));
+  const retryable = A.some(fleet.errorCodes, (code) => A.contains(input.config.scaleErrors, code))
   return LaunchOutcome.make({
     instanceIds: fleet.instanceIds,
     retryable: retryable ? missing : 0,
-    nonRetryable: retryable ? 0 : missing,
-  });
-});
+    nonRetryable: retryable ? 0 : missing
+  })
+})
 
 const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function* (
   config: PoolRuntimeConfig,
@@ -267,28 +267,28 @@ const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function*
   owner: RunnerOwner
 ) {
   if (owner.type !== "Org") {
-    return 1;
+    return 1
   }
-  const ssm = yield* SsmStore;
-  const cacheName = runnerGroupCacheName(config.configPath, config.pool.runnerGroup);
-  const cached = yield* ssm.get(cacheName).pipe(Effect.orElseSucceed(O.none));
-  const parsed = O.flatMap(cached, (value) => O.liftThrowable(() => Number.parseInt(Redacted.value(value), 10))());
+  const ssm = yield* SsmStore
+  const cacheName = runnerGroupCacheName(config.configPath, config.pool.runnerGroup)
+  const cached = yield* ssm.get(cacheName).pipe(Effect.orElseSucceed(O.none))
+  const parsed = O.flatMap(cached, (value) => O.liftThrowable(() => Number.parseInt(Redacted.value(value), 10))())
   if (O.isSome(parsed) && Number.isInteger(parsed.value)) {
-    return parsed.value;
+    return parsed.value
   }
-  const github = yield* GitHubRunners;
-  const groupId = yield* github.runnerGroupId(token, owner.owner, config.pool.runnerGroup);
+  const github = yield* GitHubRunners
+  const groupId = yield* github.runnerGroupId(token, owner.owner, config.pool.runnerGroup)
   yield* ssm.put(
     ParameterWrite.make({
       name: cacheName,
       value: Redacted.make(String(groupId)),
       secure: false,
       tier: "Standard",
-      tags: {},
+      tags: {}
     })
-  );
-  return groupId;
-});
+  )
+  return groupId
+})
 
 /**
  * A step of configuring one launched runner, or of cleaning one up.
@@ -312,8 +312,8 @@ export const ConfigureOperation = LiteralKit([
   "putToken",
   "deleteToken",
   "deleteRunner",
-  "terminate",
-]).pipe($I.annoteSchema("ConfigureOperation", { description: "A step of configuring or cleaning up one runner." }));
+  "terminate"
+]).pipe($I.annoteSchema("ConfigureOperation", { description: "A step of configuring or cleaning up one runner." }))
 
 /**
  * Runtime type for {@link ConfigureOperation}.
@@ -321,7 +321,7 @@ export const ConfigureOperation = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type ConfigureOperation = typeof ConfigureOperation.Type;
+export type ConfigureOperation = typeof ConfigureOperation.Type
 
 /**
  * Whether sending a failed request again can succeed.
@@ -346,7 +346,7 @@ export type ConfigureOperation = typeof ConfigureOperation.Type;
  */
 export const FailureClass = LiteralKit(["deterministic", "transient"]).pipe(
   $I.annoteSchema("FailureClass", { description: "Whether sending a failed request again can succeed." })
-);
+)
 
 /**
  * Runtime type for {@link FailureClass}.
@@ -354,14 +354,14 @@ export const FailureClass = LiteralKit(["deterministic", "transient"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type FailureClass = typeof FailureClass.Type;
+export type FailureClass = typeof FailureClass.Type
 
 const statusClass = (status: number): O.Option<FailureClass> =>
   status === 429 || status >= 500
     ? O.some("transient")
     : status >= 400 && status < 500
       ? O.some("deterministic")
-      : O.none();
+      : O.none()
 
 /**
  * Classifies a failed runner-configuration step by whether a resend can
@@ -411,9 +411,9 @@ export const classifyFailure =
       ? FailureClass.Enum.transient
       : error._tag === "AwsApiError"
         ? classifyAws(error)
-        : classifyGitHub(error);
+        : classifyGitHub(error)
 
-const isConflictStatus = (status: O.Option<number>): boolean => O.exists(status, (value) => value === 409);
+const isConflictStatus = (status: O.Option<number>): boolean => O.exists(status, (value) => value === 409)
 
 // A create resent after a lost response conflicts with its own first attempt. Only these two steps create under a name
 // that is unique to the instance, so only their conflicts mean "it landed".
@@ -421,12 +421,12 @@ const isLandedCreate = (operation: ConfigureOperation, error: AwsApiError | GitH
   error._tag === "AwsApiError"
     ? ConfigureOperation.is.putToken(operation) &&
       (O.exists(error.code, (code) => code === "ParameterAlreadyExists") || isConflictStatus(error.status))
-    : ConfigureOperation.is.generateJitConfig(operation) && isConflictStatus(error.status);
+    : ConfigureOperation.is.generateJitConfig(operation) && isConflictStatus(error.status)
 
 const byStatus = (status: O.Option<number>): FailureClass =>
-  O.getOrElse(O.flatMap(status, statusClass), () => FailureClass.Enum.transient);
+  O.getOrElse(O.flatMap(status, statusClass), () => FailureClass.Enum.transient)
 
-const isThrottlingCode = S.is(AwsThrottlingCode);
+const isThrottlingCode = S.is(AwsThrottlingCode)
 
 // A throttling code wins over everything (AWS throttles with HTTP 400); then the layer's fault reading, which already
 // weighed the status; only an unread fault falls back to the bare status.
@@ -436,12 +436,12 @@ const classifyAws = (error: AwsApiError): FailureClass =>
     : AwsFault.match(error.fault, {
         client: () => FailureClass.Enum.deterministic,
         transient: () => FailureClass.Enum.transient,
-        unknown: () => byStatus(error.status),
-      });
+        unknown: () => byStatus(error.status)
+      })
 
 // A primary or secondary rate limit is throttling even when GitHub answers 403.
 const classifyGitHub = (error: GitHubApiError): FailureClass =>
-  error.rateLimited ? FailureClass.Enum.transient : byStatus(error.status);
+  error.rateLimited ? FailureClass.Enum.transient : byStatus(error.status)
 
 /**
  * One launched runner whose configuration failed: the step, its
@@ -483,38 +483,38 @@ export class ConfigureFailure extends S.Opaque<ConfigureFailure, { readonly bran
     status: S.Option(S.Int),
     code: S.Option(S.String),
     message: S.String.annotateKey({
-      description: "The provider's message, with known secrets and long tokens masked.",
+      description: "The provider's message, with known secrets and long tokens masked."
     }),
     runnerId: S.Option(S.Int).annotateKey({ description: "The GitHub runner JIT created before the failure." }),
     tokenParameter: S.Option(S.String).annotateKey({
-      description: "The token parameter that may have been written before the failure.",
-    }),
+      description: "The token parameter that may have been written before the failure."
+    })
   }).pipe($I.annoteSchema("ConfigureFailure", { description: "One launched runner whose configuration failed." }))
 ) {}
 
-const maxLoggedMessage = 512;
+const maxLoggedMessage = 512
 // JIT configs and registration tokens are long base64 or base62 runs; mask any such run a provider echoes back.
-const tokenLike = /[A-Za-z0-9+/=_-]{40,}/gu;
+const tokenLike = /[A-Za-z0-9+/=_-]{40,}/gu
 
 // Masks every known secret value and any token-like run, then bounds the length; never logs a value verbatim.
 const scrubMessage = (message: string, secrets: ReadonlyArray<Redacted.Redacted<string>>): string =>
   pipe(
     A.reduce(secrets, message, (text, secret) => {
-      const value = Redacted.value(secret);
-      return Str.isNonEmpty(value) ? Str.replaceAll(value, "<redacted>")(text) : text;
+      const value = Redacted.value(secret)
+      return Str.isNonEmpty(value) ? Str.replaceAll(value, "<redacted>")(text) : text
     }),
     Str.replaceAll(tokenLike, "<redacted>"),
     Str.slice(0, maxLoggedMessage)
-  );
+  )
 
 const failureOf = (
   instanceId: string,
   operation: ConfigureOperation,
   error: AwsApiError | GitHubApiError,
   created: {
-    readonly secrets?: ReadonlyArray<Redacted.Redacted<string>>;
-    readonly runnerId?: number;
-    readonly tokenParameter?: string;
+    readonly secrets?: ReadonlyArray<Redacted.Redacted<string>>
+    readonly runnerId?: number
+    readonly tokenParameter?: string
   } = {}
 ): ConfigureFailure =>
   ConfigureFailure.make({
@@ -525,8 +525,8 @@ const failureOf = (
     code: error.code,
     message: scrubMessage(error.message, created.secrets ?? []),
     runnerId: O.fromUndefinedOr(created.runnerId),
-    tokenParameter: O.fromUndefinedOr(created.tokenParameter),
-  });
+    tokenParameter: O.fromUndefinedOr(created.tokenParameter)
+  })
 
 const failureAnnotations = (failure: ConfigureFailure) => ({
   instanceId: failure.instanceId,
@@ -534,13 +534,11 @@ const failureAnnotations = (failure: ConfigureFailure) => ({
   failureClass: failure.failureClass,
   status: O.getOrNull(failure.status),
   code: O.getOrNull(failure.code),
-  providerMessage: failure.message,
-});
+  providerMessage: failure.message
+})
 
 const logConfigureFailure = (failure: ConfigureFailure) =>
-  Effect.logWarning("scale-up: runner configuration step failed").pipe(
-    Effect.annotateLogs(failureAnnotations(failure))
-  );
+  Effect.logWarning("scale-up: runner configuration step failed").pipe(Effect.annotateLogs(failureAnnotations(failure)))
 
 // Configures each instance in order and returns its failures, each logged once; one failure never stops the others.
 const collectFailures = <R>(
@@ -558,7 +556,7 @@ const collectFailures = <R>(
       { concurrency: 1 }
     ),
     A.getSomes
-  );
+  )
 
 // A step that failed for the whole group fails every instance of it, each logged once.
 const failEvery = (
@@ -566,7 +564,7 @@ const failEvery = (
   operation: ConfigureOperation,
   error: AwsApiError | GitHubApiError
 ): Effect.Effect<ReadonlyArray<ConfigureFailure>> =>
-  collectFailures(instanceIds, (instanceId) => Effect.fail(failureOf(instanceId, operation, error)));
+  collectFailures(instanceIds, (instanceId) => Effect.fail(failureOf(instanceId, operation, error)))
 
 /**
  * Writes the start configuration of each launched instance into SSM and
@@ -601,16 +599,16 @@ const failEvery = (
  * @since 0.0.0
  */
 export const configureRunners = Effect.fn("ScaleUp.configureRunners")(function* (input: {
-  readonly config: PoolRuntimeConfig;
-  readonly token: InstallationToken;
-  readonly owner: RunnerOwner;
-  readonly instanceIds: ReadonlyArray<string>;
+  readonly config: PoolRuntimeConfig
+  readonly token: InstallationToken
+  readonly owner: RunnerOwner
+  readonly instanceIds: ReadonlyArray<string>
 }) {
-  const { config, owner, token } = input;
-  const ssm = yield* SsmStore;
-  const ec2 = yield* Ec2Fleet;
-  const github = yield* GitHubRunners;
-  const tokenParameterOf = (instanceId: string) => `${config.tokenPath}/${instanceId}`;
+  const { config, owner, token } = input
+  const ssm = yield* SsmStore
+  const ec2 = yield* Ec2Fleet
+  const github = yield* GitHubRunners
+  const tokenParameterOf = (instanceId: string) => `${config.tokenPath}/${instanceId}`
   const putToken = (instanceId: string, value: Redacted.Redacted<string>) =>
     ssm.put(
       ParameterWrite.make({
@@ -618,14 +616,14 @@ export const configureRunners = Effect.fn("ScaleUp.configureRunners")(function* 
         value,
         secure: true,
         tier: "Advanced",
-        tags: { InstanceId: instanceId },
+        tags: { InstanceId: instanceId }
       })
-    );
+    )
 
   if (config.pool.ephemeral && config.pool.jitConfig) {
-    const groupId = yield* resolveRunnerGroupId(config, token, owner).pipe(Effect.result);
+    const groupId = yield* resolveRunnerGroupId(config, token, owner).pipe(Effect.result)
     if (groupId._tag === "Failure") {
-      return yield* failEvery(input.instanceIds, "resolveRunnerGroup", groupId.failure);
+      return yield* failEvery(input.instanceIds, "resolveRunnerGroup", groupId.failure)
     }
     return yield* collectFailures(
       input.instanceIds,
@@ -637,30 +635,30 @@ export const configureRunners = Effect.fn("ScaleUp.configureRunners")(function* 
               owner,
               name: `${config.pool.runnerNamePrefix}${instanceId}`,
               runnerGroupId: groupId.success,
-              labels: config.pool.labels,
+              labels: config.pool.labels
             })
           )
-          .pipe(Effect.mapError((error) => failureOf(instanceId, "generateJitConfig", error)));
+          .pipe(Effect.mapError((error) => failureOf(instanceId, "generateJitConfig", error)))
         // Scale-down reads the tag to deregister the runner; without it the runner is still usable, so only log it.
         yield* ec2
           .tag(instanceId, { [RunnerTag.githubRunnerId]: String(jit.runnerId) })
-          .pipe(Effect.catch((error) => logConfigureFailure(failureOf(instanceId, "tagInstance", error))));
+          .pipe(Effect.catch((error) => logConfigureFailure(failureOf(instanceId, "tagInstance", error))))
         yield* putToken(instanceId, jit.encodedJitConfig).pipe(
           Effect.mapError((error) =>
             failureOf(instanceId, "putToken", error, {
               secrets: [jit.encodedJitConfig],
               runnerId: jit.runnerId,
-              tokenParameter: tokenParameterOf(instanceId),
+              tokenParameter: tokenParameterOf(instanceId)
             })
           )
-        );
+        )
       })
-    );
+    )
   }
 
-  const registration = yield* github.registrationToken(token, owner).pipe(Effect.result);
+  const registration = yield* github.registrationToken(token, owner).pipe(Effect.result)
   if (registration._tag === "Failure") {
-    return yield* failEvery(input.instanceIds, "registrationToken", registration.failure);
+    return yield* failEvery(input.instanceIds, "registrationToken", registration.failure)
   }
   const args = Redacted.make(
     A.join(
@@ -669,22 +667,22 @@ export const configureRunners = Effect.fn("ScaleUp.configureRunners")(function* 
         O.some(`--token ${Redacted.value(registration.success)}`),
         O.some(`--labels ${A.join(config.pool.labels, ",")}`),
         owner.type === "Org" ? O.some(`--runnergroup ${config.pool.runnerGroup}`) : O.none(),
-        config.pool.ephemeral ? O.some("--ephemeral") : O.none(),
+        config.pool.ephemeral ? O.some("--ephemeral") : O.none()
       ]),
       " "
     )
-  );
+  )
   return yield* collectFailures(input.instanceIds, (instanceId) =>
     putToken(instanceId, args).pipe(
       Effect.mapError((error) =>
         failureOf(instanceId, "putToken", error, {
           secrets: [args, registration.success],
-          tokenParameter: tokenParameterOf(instanceId),
+          tokenParameter: tokenParameterOf(instanceId)
         })
       )
     )
-  );
-});
+  )
+})
 
 /**
  * Removes what a failed runner configuration left behind, in order: the
@@ -711,33 +709,33 @@ export const configureRunners = Effect.fn("ScaleUp.configureRunners")(function* 
  * @since 0.0.0
  */
 export const cleanUpFailedRunner = Effect.fn("ScaleUp.cleanUpFailedRunner")(function* (input: {
-  readonly token: InstallationToken;
-  readonly owner: RunnerOwner;
-  readonly failure: ConfigureFailure;
+  readonly token: InstallationToken
+  readonly owner: RunnerOwner
+  readonly failure: ConfigureFailure
 }) {
-  const { failure } = input;
-  const ssm = yield* SsmStore;
-  const github = yield* GitHubRunners;
-  const ec2 = yield* Ec2Fleet;
+  const { failure } = input
+  const ssm = yield* SsmStore
+  const github = yield* GitHubRunners
+  const ec2 = yield* Ec2Fleet
   const logCleanupFailure =
     (operation: ConfigureOperation, extra: Readonly<Record<string, unknown>>) =>
     (error: AwsApiError | GitHubApiError) =>
       Effect.logWarning("scale-up: cleaning up a runner whose configuration failed failed").pipe(
         Effect.annotateLogs({ ...failureAnnotations(failureOf(failure.instanceId, operation, error)), ...extra })
-      );
+      )
   yield* O.match(failure.tokenParameter, {
     onNone: () => Effect.void,
-    onSome: (name) => ssm.delete(name).pipe(Effect.catch(logCleanupFailure("deleteToken", { tokenParameter: name }))),
-  });
+    onSome: (name) => ssm.delete(name).pipe(Effect.catch(logCleanupFailure("deleteToken", { tokenParameter: name })))
+  })
   yield* O.match(failure.runnerId, {
     onNone: () => Effect.void,
     onSome: (runnerId) =>
       github
         .deleteRunner(input.token, input.owner, runnerId)
-        .pipe(Effect.catch(logCleanupFailure("deleteRunner", { runnerId }))),
-  });
-  yield* ec2.terminate(failure.instanceId).pipe(Effect.catch(logCleanupFailure("terminate", {})));
-});
+        .pipe(Effect.catch(logCleanupFailure("deleteRunner", { runnerId })))
+  })
+  yield* ec2.terminate(failure.instanceId).pipe(Effect.catch(logCleanupFailure("terminate", {})))
+})
 
 /**
  * What one job-retry publish did.
@@ -755,7 +753,7 @@ export const cleanUpFailedRunner = Effect.fn("ScaleUp.cleanUpFailedRunner")(func
  */
 export const JobRetryOutcome = LiteralKit(["published", "no-retry-policy", "retries-exhausted"]).pipe(
   $I.annoteSchema("JobRetryOutcome", { description: "What one job-retry publish did." })
-);
+)
 
 /**
  * Runtime type for {@link JobRetryOutcome}.
@@ -763,7 +761,7 @@ export const JobRetryOutcome = LiteralKit(["published", "no-retry-policy", "retr
  * @category type-level
  * @since 0.0.0
  */
-export type JobRetryOutcome = typeof JobRetryOutcome.Type;
+export type JobRetryOutcome = typeof JobRetryOutcome.Type
 
 /**
  * Publishes a handled message to the job-retry queue when the pool has a
@@ -790,29 +788,29 @@ export type JobRetryOutcome = typeof JobRetryOutcome.Type;
  * @since 0.0.0
  */
 export const publishJobRetry = Effect.fn("ScaleUp.publishJobRetry")(function* (input: {
-  readonly config: PoolRuntimeConfig;
-  readonly message: ActionRequestMessage;
+  readonly config: PoolRuntimeConfig
+  readonly message: ActionRequestMessage
 }) {
-  const policy = input.config.pool.jobRetry;
-  const queueUrl = input.config.jobRetryQueueUrl;
+  const policy = input.config.pool.jobRetry
+  const queueUrl = input.config.jobRetryQueueUrl
   if (O.isNone(policy) || O.isNone(queueUrl)) {
-    return JobRetryOutcome.Enum["no-retry-policy"];
+    return JobRetryOutcome.Enum["no-retry-policy"]
   }
   const counter = O.match(O.fromUndefinedOr(input.message.retryCounter), {
     onNone: () => 0,
-    onSome: (current) => current + 1,
-  });
+    onSome: (current) => current + 1
+  })
   if (counter >= policy.value.maxAttempts) {
-    return JobRetryOutcome.Enum["retries-exhausted"];
+    return JobRetryOutcome.Enum["retries-exhausted"]
   }
-  const delay = Math.min(policy.value.delaySeconds * policy.value.delayBackoff ** counter, 900);
-  const queue = yield* MessageQueue;
+  const delay = Math.min(policy.value.delaySeconds * policy.value.delayBackoff ** counter, 900)
+  const queue = yield* MessageQueue
   const body = yield* encodeActionRequest(ActionRequestMessage.make({ ...input.message, retryCounter: counter })).pipe(
     Effect.orDie
-  );
-  yield* queue.send({ queueUrl: queueUrl.value, body, delaySeconds: O.some(Math.floor(delay)) });
-  return JobRetryOutcome.Enum.published;
-});
+  )
+  yield* queue.send({ queueUrl: queueUrl.value, body, delaySeconds: O.some(Math.floor(delay)) })
+  return JobRetryOutcome.Enum.published
+})
 
 /**
  * What happened to a message scale-up dead-lettered after a failed runner
@@ -839,9 +837,9 @@ export const publishJobRetry = Effect.fn("ScaleUp.publishJobRetry")(function* (i
  */
 export const DeadLetterOutcome = LiteralKit(["sent", "no-dlq", "send-failed"]).pipe(
   $I.annoteSchema("DeadLetterOutcome", {
-    description: "What happened to a message scale-up dead-lettered after a failed runner configuration.",
+    description: "What happened to a message scale-up dead-lettered after a failed runner configuration."
   })
-);
+)
 
 /**
  * Runtime type for {@link DeadLetterOutcome}.
@@ -849,7 +847,7 @@ export const DeadLetterOutcome = LiteralKit(["sent", "no-dlq", "send-failed"]).p
  * @category type-level
  * @since 0.0.0
  */
-export type DeadLetterOutcome = typeof DeadLetterOutcome.Type;
+export type DeadLetterOutcome = typeof DeadLetterOutcome.Type
 
 /**
  * Why scale-up dead-lettered a message instead of retrying it.
@@ -877,8 +875,8 @@ export const DeadLetterReason = LiteralKit([
   "deterministic",
   "no-retry-policy",
   "retries-exhausted",
-  "retry-publish-failed",
-]).pipe($I.annoteSchema("DeadLetterReason", { description: "Why scale-up dead-lettered a message." }));
+  "retry-publish-failed"
+]).pipe($I.annoteSchema("DeadLetterReason", { description: "Why scale-up dead-lettered a message." }))
 
 /**
  * Runtime type for {@link DeadLetterReason}.
@@ -886,7 +884,7 @@ export const DeadLetterReason = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type DeadLetterReason = typeof DeadLetterReason.Type;
+export type DeadLetterReason = typeof DeadLetterReason.Type
 
 // Acknowledges a message whose runner configuration failed with no retry worth making: the message goes to the
 // build DLQ instead of back to a queue, logged as an error. A failed DLQ send is logged and the message dropped.
@@ -896,8 +894,8 @@ const deadLetter = Effect.fn("ScaleUp.deadLetter")(function* (
   failure: ConfigureFailure,
   reason: DeadLetterReason
 ) {
-  const queue = yield* MessageQueue;
-  const body = yield* encodeActionRequest(request.message).pipe(Effect.orDie);
+  const queue = yield* MessageQueue
+  const body = yield* encodeActionRequest(request.message).pipe(Effect.orDie)
   const outcome = yield* O.match(config.buildDlqUrl, {
     onNone: () => Effect.succeed(DeadLetterOutcome.Enum["no-dlq"]),
     onSome: (queueUrl) =>
@@ -911,13 +909,13 @@ const deadLetter = Effect.fn("ScaleUp.deadLetter")(function* (
               repository: `${request.message.repositoryOwner}/${request.message.repositoryName}`,
               reason,
               code: O.getOrNull(error.code),
-              status: O.getOrNull(error.status),
+              status: O.getOrNull(error.status)
             }),
             Effect.as(DeadLetterOutcome.Enum["send-failed"])
           )
         )
-      ),
-  });
+      )
+  })
   yield* Effect.logError(
     "scale-up: dead-lettering the message; a redelivery would relaunch an instance with no backoff"
   ).pipe(
@@ -926,19 +924,16 @@ const deadLetter = Effect.fn("ScaleUp.deadLetter")(function* (
       messageId: request.messageId,
       jobId: request.message.id,
       reason,
-      deadLetter: outcome,
+      deadLetter: outcome
     })
-  );
-  return outcome;
-});
+  )
+  return outcome
+})
 
-const byRetryCounter = Order.mapInput(
-  Order.Number,
-  (request: QueuedActionRequest) => request.message.retryCounter ?? 0
-);
+const byRetryCounter = Order.mapInput(Order.Number, (request: QueuedActionRequest) => request.message.retryCounter ?? 0)
 
 const messageIdsOf = (requests: ReadonlyArray<QueuedActionRequest>) =>
-  HashSet.fromIterable(A.map(requests, ({ messageId }) => messageId));
+  HashSet.fromIterable(A.map(requests, ({ messageId }) => messageId))
 
 // Publishes a job-retry re-check; a failed publish is logged and never fails the batch.
 const publishRetryLogged = (config: PoolRuntimeConfig, request: QueuedActionRequest) =>
@@ -951,21 +946,21 @@ const publishRetryLogged = (config: PoolRuntimeConfig, request: QueuedActionRequ
           jobId: request.message.id,
           code: O.getOrNull(error.code),
           status: O.getOrNull(error.status),
-          providerMessage: scrubMessage(error.message, []),
+          providerMessage: scrubMessage(error.message, [])
         }),
         Effect.as(O.none<JobRetryOutcome>())
       )
     )
-  );
+  )
 
 const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
   config: PoolRuntimeConfig,
   owner: RunnerOwner,
   messages: A.NonEmptyReadonlyArray<QueuedActionRequest>
 ) {
-  const github = yield* GitHubRunners;
-  const ssm = yield* SsmStore;
-  const token = yield* installationTokenFor(owner, messages[0].message.installationId);
+  const github = yield* GitHubRunners
+  const ssm = yield* SsmStore
+  const token = yield* installationTokenFor(owner, messages[0].message.installationId)
 
   const stillQueued = yield* Effect.filter(messages, ({ message }) =>
     config.pool.jobQueuedCheck
@@ -973,22 +968,22 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
           .isJobQueued(token, { owner: message.repositoryOwner, repo: message.repositoryName, jobId: message.id })
           .pipe(Effect.orElseSucceed(() => true))
       : Effect.succeed(true)
-  );
+  )
   if (A.isReadonlyArrayEmpty(stillQueued)) {
-    return [];
+    return []
   }
 
   const ownerFilter = RunnerFilter.make({
     environment: O.some(config.environment),
     type: O.some(owner.type),
-    owner: O.some(owner.owner),
-  });
-  const current = config.pool.maximumCount === -1 ? 0 : yield* countRunners(config, ownerFilter);
-  const wanted = stillQueued.length;
+    owner: O.some(owner.owner)
+  })
+  const current = config.pool.maximumCount === -1 ? 0 : yield* countRunners(config, ownerFilter)
+  const wanted = stillQueued.length
   const allowed =
-    config.pool.maximumCount === -1 ? wanted : Math.max(0, Math.min(wanted, config.pool.maximumCount - current));
-  const skipped = wanted - allowed;
-  const overCap = config.pool.ephemeral ? A.take(stillQueued, skipped) : [];
+    config.pool.maximumCount === -1 ? wanted : Math.max(0, Math.min(wanted, config.pool.maximumCount - current))
+  const skipped = wanted - allowed
+  const overCap = config.pool.ephemeral ? A.take(stillQueued, skipped) : []
   yield* Effect.forEach(
     overCap,
     (request) =>
@@ -999,27 +994,27 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
           environment: config.environment,
           retryCounter: request.message.retryCounter ?? 0,
           runners: current,
-          maximumCount: config.pool.maximumCount,
+          maximumCount: config.pool.maximumCount
         })
       ),
     { concurrency: 1, discard: true }
-  );
+  )
   const publishRetries = (requests: ReadonlyArray<QueuedActionRequest>) =>
-    Effect.forEach(requests, (request) => publishRetryLogged(config, request), { concurrency: 1, discard: true });
+    Effect.forEach(requests, (request) => publishRetryLogged(config, request), { concurrency: 1, discard: true })
   const handledExcept = (excluded: ReadonlyArray<QueuedActionRequest>) => {
-    const ids = messageIdsOf(excluded);
-    return A.filter(stillQueued, ({ messageId }) => !HashSet.has(ids, messageId));
-  };
+    const ids = messageIdsOf(excluded)
+    return A.filter(stillQueued, ({ messageId }) => !HashSet.has(ids, messageId))
+  }
 
   if (allowed <= 0) {
-    yield* publishRetries(handledExcept(overCap));
-    return A.map(overCap, ({ messageId }) => messageId);
+    yield* publishRetries(handledExcept(overCap))
+    return A.map(overCap, ({ messageId }) => messageId)
   }
 
   const imageId = yield* O.match(config.amiIdParameterName, {
     onNone: () => Effect.succeedNone,
-    onSome: (name) => ssm.get(name).pipe(Effect.map(O.map(Redacted.value))),
-  }).pipe(Effect.result);
+    onSome: (name) => ssm.get(name).pipe(Effect.map(O.map(Redacted.value)))
+  }).pipe(Effect.result)
   const launched: LaunchOutcome =
     imageId._tag === "Failure"
       ? failedLaunch(allowed, imageId.failure.retryable)
@@ -1029,30 +1024,30 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
             owner,
             count: allowed,
             capacityType: config.pool.capacityType,
-            imageId: imageId.success,
+            imageId: imageId.success
           })
-        );
+        )
 
   const failures = A.isReadonlyArrayNonEmpty(launched.instanceIds)
     ? yield* configureRunners({ config, token, owner, instanceIds: launched.instanceIds })
-    : [];
+    : []
   yield* Effect.forEach(failures, (failure) => cleanUpFailedRunner({ token, owner, failure }), {
     concurrency: 1,
-    discard: true,
-  });
+    discard: true
+  })
 
   // The launch's messages, in order: a retryable shortfall first, then one per deterministic failure, then one per
   // transient failure; the rest (launched runners and a non-retryable shortfall) keep the job-retry re-check.
-  const launchable = A.drop(stillQueued, skipped);
-  const launchRetry = A.take(launchable, launched.retryable);
-  const afterRetry = A.drop(launchable, launched.retryable);
-  const deterministicFailures = A.filter(failures, (failure) => FailureClass.is.deterministic(failure.failureClass));
-  const transientFailures = A.filter(failures, (failure) => FailureClass.is.transient(failure.failureClass));
-  const deterministic = A.zip(A.take(afterRetry, deterministicFailures.length), deterministicFailures);
+  const launchable = A.drop(stillQueued, skipped)
+  const launchRetry = A.take(launchable, launched.retryable)
+  const afterRetry = A.drop(launchable, launched.retryable)
+  const deterministicFailures = A.filter(failures, (failure) => FailureClass.is.deterministic(failure.failureClass))
+  const transientFailures = A.filter(failures, (failure) => FailureClass.is.transient(failure.failureClass))
+  const deterministic = A.zip(A.take(afterRetry, deterministicFailures.length), deterministicFailures)
   const transient = A.zip(
     A.take(A.drop(afterRetry, deterministicFailures.length), transientFailures.length),
     transientFailures
-  );
+  )
 
   // A transient failure retries through job-retry, which re-checks the job and backs off with the retry counter.
   // With no retry left it is dead-lettered like a deterministic one: a redelivery would relaunch on SQS's fixed
@@ -1069,13 +1064,13 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
                 published: () => O.none(),
                 "no-retry-policy": () => O.some([request, failure, DeadLetterReason.Enum["no-retry-policy"]] as const),
                 "retries-exhausted": () =>
-                  O.some([request, failure, DeadLetterReason.Enum["retries-exhausted"]] as const),
-              }),
+                  O.some([request, failure, DeadLetterReason.Enum["retries-exhausted"]] as const)
+              })
           })
         )
       ),
     { concurrency: 1 }
-  );
+  )
   yield* Effect.forEach(
     A.appendAll(
       A.map(deterministic, ([request, failure]) => [request, failure, DeadLetterReason.Enum.deterministic] as const),
@@ -1083,7 +1078,7 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
     ),
     ([request, failure, reason]) => deadLetter(config, request, failure, reason),
     { concurrency: 1, discard: true }
-  );
+  )
   yield* publishRetries(
     handledExcept(
       A.appendAll(
@@ -1094,17 +1089,17 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
         )
       )
     )
-  );
-  return A.map(A.appendAll(overCap, launchRetry), ({ messageId }) => messageId);
-});
+  )
+  return A.map(A.appendAll(overCap, launchRetry), ({ messageId }) => messageId)
+})
 
 // A runner's JIT config parameter lives from its configuration until the runner reads and deletes it at boot, and
 // Parameter Store reads are consistent where EC2's tag-filtered DescribeInstances lags a fresh launch. So a pool's
 // launched runners are those EC2 shows plus those with a recent unconsumed JIT config EC2 does not show yet. Older
 // parameters are left to the housekeeper: a runner that never booted within the window is not in flight.
-const inFlightWindowMillis = 15 * 60 * 1000;
+const inFlightWindowMillis = 15 * 60 * 1000
 
-const instanceIdOf = (parameterName: string): string => A.lastNonEmpty(Str.split("/")(parameterName));
+const instanceIdOf = (parameterName: string): string => A.lastNonEmpty(Str.split("/")(parameterName))
 
 // Either read failing fails the group, so no launch happens and every message of the group goes back for retry.
 // Parameter Store is read FIRST, EC2 second. A runner whose JIT config is gone at the first read has already booted,
@@ -1115,20 +1110,20 @@ const instanceIdOf = (parameterName: string): string => A.lastNonEmpty(Str.split
 // invocations the overshoot accumulates, ceilinged by the account's Spot vCPU quota. The CI runners cutover decision
 // records the residual and its tripwire.
 const countRunners = Effect.fnUntraced(function* (config: PoolRuntimeConfig, filter: RunnerFilter) {
-  const ec2 = yield* Ec2Fleet;
-  const ssm = yield* SsmStore;
-  const tokens = yield* ssm.listByPath(config.tokenPath);
-  const visible = yield* ec2.listRunners(filter);
-  const now = yield* Clock.currentTimeMillis;
-  const seen = HashSet.fromIterable(A.map(visible, (runner) => runner.instanceId));
+  const ec2 = yield* Ec2Fleet
+  const ssm = yield* SsmStore
+  const tokens = yield* ssm.listByPath(config.tokenPath)
+  const visible = yield* ec2.listRunners(filter)
+  const now = yield* Clock.currentTimeMillis
+  const seen = HashSet.fromIterable(A.map(visible, (runner) => runner.instanceId))
   const inFlight = A.filter(
     tokens,
     (token) =>
       O.exists(token.lastModified, (modified) => now - modified <= inFlightWindowMillis) &&
       !HashSet.has(seen, instanceIdOf(token.name))
-  );
-  return A.length(visible) + A.length(inFlight);
-});
+  )
+  return A.length(visible) + A.length(inFlight)
+})
 
 /**
  * Handles one build-queue batch and returns the SQS message ids to report as
@@ -1179,22 +1174,22 @@ const countRunners = Effect.fnUntraced(function* (config: PoolRuntimeConfig, fil
  * @since 0.0.0
  */
 export const handleScaleUp = Effect.fn("ScaleUp.handle")(function* (input: {
-  readonly config: PoolRuntimeConfig;
-  readonly batch: ReadonlyArray<QueuedActionRequest>;
+  readonly config: PoolRuntimeConfig
+  readonly batch: ReadonlyArray<QueuedActionRequest>
 }) {
-  const { config } = input;
-  const sorted = A.sort(input.batch, byRetryCounter);
-  const unsupported = A.filter(sorted, ({ message }) => config.pool.ephemeral && message.eventType !== "workflow_job");
+  const { config } = input
+  const sorted = A.sort(input.batch, byRetryCounter)
+  const unsupported = A.filter(sorted, ({ message }) => config.pool.ephemeral && message.eventType !== "workflow_job")
   const eligible = A.filter(
     sorted,
     ({ message }) =>
       !(config.pool.ephemeral && message.eventType !== "workflow_job") &&
       !(config.runnerType === "Org" && message.repoOwnerType !== "Organization")
-  );
+  )
   const groups = A.groupBy(
     eligible,
     ({ message }) => ownerOf({ runnerType: config.runnerType, message: message }).owner
-  );
+  )
   const retried = yield* Effect.forEach(
     R.values(groups),
     (group) =>
@@ -1202,11 +1197,11 @@ export const handleScaleUp = Effect.fn("ScaleUp.handle")(function* (input: {
         Effect.orElseSucceed(() => A.map(group, ({ messageId }) => messageId))
       ),
     { concurrency: 1 }
-  );
+  )
   return A.dedupe(
     A.appendAll(
       A.map(unsupported, ({ messageId }) => messageId),
       A.flatten(retried)
     )
-  );
-});
+  )
+})

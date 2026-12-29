@@ -1,3 +1,9 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { identity } from "effect/Function"
+import * as S from "effect/Schema"
+
+import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 /**
  * Who a gate's console is for, and which projection that audience gets:
  * an agent and a CI job get the plain agent projection, a person the
@@ -6,16 +12,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoGateRunId } from "@beep/identity/packages";
-import { Audience, AudienceKind } from "@beep/runtime-env/Audience";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { identity } from "effect/Function";
-import * as S from "effect/Schema";
-import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
+import { $RepoGateRunId } from "@beep/identity/packages"
+import { Audience, AudienceKind } from "@beep/runtime-env/Audience"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $RepoGateRunId.create("GateAudience");
+const $I = $RepoGateRunId.create("GateAudience")
 
 /**
  * The two consoles this package renders: the plain, bounded agent projection
@@ -34,15 +35,15 @@ const $I = $RepoGateRunId.create("GateAudience");
  */
 export const ProjectionKind = LiteralKit(["agent", "terminal"]).pipe(
   $I.annoteSchema("ProjectionKind", {
-    description: "The console a gate renders: the plain agent projection or the coloured terminal projection.",
+    description: "The console a gate renders: the plain agent projection or the coloured terminal projection."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ProjectionKind = typeof ProjectionKind.Type;
+export type ProjectionKind = typeof ProjectionKind.Type
 
 /**
  * The projection an audience gets: a person gets the terminal projection;
@@ -63,8 +64,8 @@ export type ProjectionKind = typeof ProjectionKind.Type;
 export const projectionFor: (kind: AudienceKind) => ProjectionKind = AudienceKind.match({
   human: (): ProjectionKind => "terminal",
   agent: (): ProjectionKind => "agent",
-  ci: (): ProjectionKind => "agent",
-});
+  ci: (): ProjectionKind => "agent"
+})
 
 /**
  * **Example** (Build the error)
@@ -84,14 +85,14 @@ export class AudienceFlagConflict extends S.TaggedError<AudienceFlagConflict, { 
   "AudienceFlagConflict",
   { given: S.Array(AudienceKind) },
   $I.annoteError<AudienceFlagConflict>("AudienceFlagConflict", {
-    description: "More than one audience flag occurrence was given to a gate run.",
+    description: "More than one audience flag occurrence was given to a gate run."
   })
 ) {}
 
 const flaggedKinds = (flags: AudienceFlagInput): ReadonlyArray<AudienceKind> => [
   ...flags.audience,
-  ...A.flatMap(AudienceKind.literals, (kind) => A.map(A.filter(flags[kind], identity), (): AudienceKind => kind)),
-];
+  ...A.flatMap(AudienceKind.literals, (kind) => A.map(A.filter(flags[kind], identity), (): AudienceKind => kind))
+]
 
 /**
  * The audience a gate renders for: the one audience flag given, else the
@@ -119,8 +120,8 @@ const flaggedKinds = (flags: AudienceFlagInput): ReadonlyArray<AudienceKind> => 
  * @since 0.0.0
  */
 export const selectAudience = Effect.fn("GateAudience.selectAudience")(function* (flags: AudienceFlagInput) {
-  const given = flaggedKinds(flags);
-  if (given.length > 1) return yield* AudienceFlagConflict.make({ given });
-  const ambient = yield* Audience;
-  return A.match(given, { onEmpty: () => ambient.kind, onNonEmpty: A.headNonEmpty });
-});
+  const given = flaggedKinds(flags)
+  if (given.length > 1) return yield* AudienceFlagConflict.make({ given })
+  const ambient = yield* Audience
+  return A.match(given, { onEmpty: () => ambient.kind, onNonEmpty: A.headNonEmpty })
+})

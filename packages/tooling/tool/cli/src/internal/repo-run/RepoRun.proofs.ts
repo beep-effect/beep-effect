@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $RepoCliId.create("internal/repo-run/RepoRun.proofs");
+const $I = $RepoCliId.create("internal/repo-run/RepoRun.proofs")
 
 /**
  * GitHub check mode handled by `beep quality github-checks`.
@@ -32,8 +32,8 @@ export const GITHUB_CHECK_MODE_VALUES = [
   "secrets",
   "security",
   "sast",
-  "pre-push",
-] as const;
+  "pre-push"
+] as const
 
 /**
  * @category models
@@ -41,12 +41,12 @@ export const GITHUB_CHECK_MODE_VALUES = [
  */
 export const GithubCheckMode = LiteralKit(GITHUB_CHECK_MODE_VALUES).pipe(
   $I.annoteSchema("GithubCheckMode", {
-    description: "GitHub verification mode handled by the repo-cli quality command group.",
+    description: "GitHub verification mode handled by the repo-cli quality command group."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubCheckMode = typeof GithubCheckMode.Type;
+export type GithubCheckMode = typeof GithubCheckMode.Type

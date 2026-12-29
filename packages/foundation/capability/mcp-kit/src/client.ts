@@ -17,34 +17,36 @@
  * @since 0.0.0
  */
 
-import { $McpKitId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as McpSchema from "effect/ai/McpSchema";
-import * as Deferred from "effect/Deferred";
-import * as Effect from "effect/Effect";
-import * as Sse from "effect/encoding/Sse";
-import { dual } from "effect/Function";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Rpc from "effect/rpc/Rpc";
-import * as RpcClient from "effect/rpc/RpcClient";
-import * as RpcGroup from "effect/rpc/RpcGroup";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { MCP_PROTOCOL_VERSION, VERSION } from "./Version.ts";
-import type { HttpClientError } from "effect/http/HttpClientError";
-import type * as RpcClientError from "effect/rpc/RpcClientError";
-import type * as RpcMessage from "effect/rpc/RpcMessage";
-import type * as RpcSerialization from "effect/rpc/RpcSerialization";
-import type * as Scope from "effect/Scope";
+import * as A from "effect/Array"
+import * as Deferred from "effect/Deferred"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import type * as Scope from "effect/Scope"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as McpSchema from "effect/ai/McpSchema"
+import * as Sse from "effect/encoding/Sse"
+import * as HttpClient from "effect/http/HttpClient"
+import type { HttpClientError } from "effect/http/HttpClientError"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
+import * as Rpc from "effect/rpc/Rpc"
+import * as RpcClient from "effect/rpc/RpcClient"
+import type * as RpcClientError from "effect/rpc/RpcClientError"
+import * as RpcGroup from "effect/rpc/RpcGroup"
+import type * as RpcMessage from "effect/rpc/RpcMessage"
+import type * as RpcSerialization from "effect/rpc/RpcSerialization"
 
-const $I = $McpKitId.create("client");
+import { $McpKitId } from "@beep/identity/packages"
+
+import { MCP_PROTOCOL_VERSION, VERSION } from "./Version.ts"
+
+const $I = $McpKitId.create("client")
 
 /**
  * HTTP header carrying the protocol revision of a stateless request.
@@ -61,7 +63,7 @@ const $I = $McpKitId.create("client");
  * @category constants
  * @since 0.0.0
  */
-export const MCP_PROTOCOL_VERSION_HEADER = "MCP-Protocol-Version";
+export const MCP_PROTOCOL_VERSION_HEADER = "MCP-Protocol-Version"
 
 /**
  * HTTP header mirroring the JSON-RPC method of a stateless request.
@@ -78,7 +80,7 @@ export const MCP_PROTOCOL_VERSION_HEADER = "MCP-Protocol-Version";
  * @category constants
  * @since 0.0.0
  */
-export const MCP_METHOD_HEADER = "Mcp-Method";
+export const MCP_METHOD_HEADER = "Mcp-Method"
 
 /**
  * HTTP header mirroring the routing name of a stateless request: `params.name`
@@ -96,7 +98,7 @@ export const MCP_METHOD_HEADER = "Mcp-Method";
  * @category constants
  * @since 0.0.0
  */
-export const MCP_NAME_HEADER = "Mcp-Name";
+export const MCP_NAME_HEADER = "Mcp-Name"
 
 /**
  * Request `_meta` key carrying the protocol revision (must equal the header).
@@ -114,7 +116,7 @@ export const MCP_NAME_HEADER = "Mcp-Name";
  * @category constants
  * @since 0.0.0
  */
-export const PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion";
+export const PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion"
 
 /**
  * Request `_meta` key carrying the client capabilities object.
@@ -131,7 +133,7 @@ export const PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersio
  * @category constants
  * @since 0.0.0
  */
-export const CLIENT_CAPABILITIES_META_KEY = "io.modelcontextprotocol/clientCapabilities";
+export const CLIENT_CAPABILITIES_META_KEY = "io.modelcontextprotocol/clientCapabilities"
 
 /**
  * Request `_meta` key carrying the client implementation info.
@@ -148,7 +150,7 @@ export const CLIENT_CAPABILITIES_META_KEY = "io.modelcontextprotocol/clientCapab
  * @category constants
  * @since 0.0.0
  */
-export const CLIENT_INFO_META_KEY = "io.modelcontextprotocol/clientInfo";
+export const CLIENT_INFO_META_KEY = "io.modelcontextprotocol/clientInfo"
 
 /**
  * JSON-RPC error code a host answers when the claimed protocol revision is
@@ -168,7 +170,7 @@ export const CLIENT_INFO_META_KEY = "io.modelcontextprotocol/clientInfo";
  * @category constants
  * @since 0.0.0
  */
-export const UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE = -32022;
+export const UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE = -32022
 
 /**
  * Result `_meta` key under which a stateless server reports its implementation info.
@@ -186,16 +188,16 @@ export const UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE = -32022;
  * @category constants
  * @since 0.0.0
  */
-export const SERVER_INFO_META_KEY = "io.modelcontextprotocol/serverInfo";
+export const SERVER_INFO_META_KEY = "io.modelcontextprotocol/serverInfo"
 
-type JsonObject = Readonly<Record<string, unknown>>;
+type JsonObject = Readonly<Record<string, unknown>>
 
-const isJsonObject = (value: unknown): value is JsonObject => P.isObject(value) && !A.isArray(value);
+const isJsonObject = (value: unknown): value is JsonObject => P.isObject(value) && !A.isArray(value)
 
-type ImplementationInput = (typeof McpSchema.Implementation)["~type.make.in"];
-type ClientCapabilitiesInput = (typeof McpSchema.ClientCapabilities)["~type.make.in"];
+type ImplementationInput = (typeof McpSchema.Implementation)["~type.make.in"]
+type ClientCapabilitiesInput = (typeof McpSchema.ClientCapabilities)["~type.make.in"]
 
-const defaultClientInfo: ImplementationInput = { name: "@beep/mcp-kit/client", version: VERSION };
+const defaultClientInfo: ImplementationInput = { name: "@beep/mcp-kit/client", version: VERSION }
 
 /**
  * Identity a kit client presents on every request: protocol revision,
@@ -228,10 +230,10 @@ export class McpClientOptions extends S.Opaque<McpClientOptions, { readonly bran
     clientCapabilities: McpSchema.ClientCapabilities.pipe(
       S.withConstructorDefault(Effect.succeed<ClientCapabilitiesInput>({})),
       S.annotateKey({ description: "Client capabilities sent in request metadata." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("McpClientOptions", {
-      description: "Identity a kit MCP client presents on every stateless request.",
+      description: "Identity a kit MCP client presents on every stateless request."
     })
   )
 ) {}
@@ -255,7 +257,7 @@ export class JsonRpcError extends S.Opaque<JsonRpcError, { readonly brand: uniqu
   S.Struct({
     code: S.Int,
     message: S.String,
-    data: S.optionalKey(S.Unknown),
+    data: S.optionalKey(S.Unknown)
   }).pipe($I.annoteSchema("JsonRpcError", { description: "JSON-RPC error object." }))
 ) {}
 
@@ -275,13 +277,13 @@ export class JsonRpcError extends S.Opaque<JsonRpcError, { readonly brand: uniqu
  */
 export const JsonRpcId = S.Union([S.String, S.Finite]).pipe(
   $I.annoteSchema("JsonRpcId", { description: "JSON-RPC request id: a string or a finite number." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type JsonRpcId = typeof JsonRpcId.Type;
+export type JsonRpcId = typeof JsonRpcId.Type
 
 /**
  * One JSON-RPC message (request, notification, result or error response).
@@ -308,7 +310,7 @@ export class JsonRpcMessage extends S.Opaque<JsonRpcMessage, { readonly brand: u
     method: S.optionalKey(S.String),
     params: S.optionalKey(S.Unknown),
     result: S.optionalKey(S.Unknown),
-    error: S.optionalKey(JsonRpcError),
+    error: S.optionalKey(JsonRpcError)
   }).pipe($I.annoteSchema("JsonRpcMessage", { description: "One JSON-RPC 2.0 message." }))
 ) {}
 
@@ -329,7 +331,7 @@ export class JsonRpcMessage extends S.Opaque<JsonRpcMessage, { readonly brand: u
  * @category models
  * @since 0.0.0
  */
-export const JsonRpcMessageFromLine = S.fromJsonString(JsonRpcMessage);
+export const JsonRpcMessageFromLine = S.fromJsonString(JsonRpcMessage)
 
 /**
  * `server/discover` result: the stateless replacement for `initialize`.
@@ -354,7 +356,7 @@ export class McpDiscoverResult extends S.Class<McpDiscoverResult, { readonly bra
     supportedVersions: S.Array(S.String),
     capabilities: McpSchema.ServerCapabilities,
     instructions: S.optionalKey(S.String),
-    _meta: S.optionalKey(S.Record(S.String, S.Unknown)),
+    _meta: S.optionalKey(S.Record(S.String, S.Unknown))
   },
   $I.annote("McpDiscoverResult", { description: "Result of the stateless server/discover request." })
 ) {
@@ -363,12 +365,12 @@ export class McpDiscoverResult extends S.Class<McpDiscoverResult, { readonly bra
    * {@link SERVER_INFO_META_KEY}.
    */
   get serverInfo(): O.Option<McpSchema.Implementation> {
-    return O.filter(O.fromNullishOr(this._meta?.[SERVER_INFO_META_KEY]), isImplementation);
+    return O.filter(O.fromNullishOr(this._meta?.[SERVER_INFO_META_KEY]), isImplementation)
   }
 }
 
-const McpErrorSchema = McpSchema.McpError;
-const isImplementation = S.is(McpSchema.Implementation);
+const McpErrorSchema = McpSchema.McpError
+const isImplementation = S.is(McpSchema.Implementation)
 
 /**
  * `server/discover` request.
@@ -387,7 +389,7 @@ const isImplementation = S.is(McpSchema.Implementation);
  */
 export class ServerDiscover extends Rpc.make("server/discover", {
   success: McpDiscoverResult,
-  error: McpErrorSchema,
+  error: McpErrorSchema
 }) {}
 
 /**
@@ -408,7 +410,7 @@ export class ServerDiscover extends Rpc.make("server/discover", {
 export class ToolsList extends Rpc.make("tools/list", {
   payload: { cursor: S.optionalKey(S.String) },
   success: McpSchema.ListToolsResult,
-  error: McpErrorSchema,
+  error: McpErrorSchema
 }) {}
 
 /**
@@ -429,7 +431,7 @@ export class ToolsList extends Rpc.make("tools/list", {
 export class ToolsCall extends Rpc.make("tools/call", {
   payload: { name: S.String, arguments: S.optionalKey(S.Record(S.String, S.Unknown)) },
   success: McpSchema.CallToolResult,
-  error: McpErrorSchema,
+  error: McpErrorSchema
 }) {}
 
 /**
@@ -450,7 +452,7 @@ export class ToolsCall extends Rpc.make("tools/call", {
 export class PromptsList extends Rpc.make("prompts/list", {
   payload: { cursor: S.optionalKey(S.String) },
   success: McpSchema.ListPromptsResult,
-  error: McpErrorSchema,
+  error: McpErrorSchema
 }) {}
 
 /**
@@ -471,7 +473,7 @@ export class PromptsList extends Rpc.make("prompts/list", {
 export class PromptsGet extends Rpc.make("prompts/get", {
   payload: { name: S.String, arguments: S.optionalKey(S.Record(S.String, S.String)) },
   success: McpSchema.GetPromptResult,
-  error: McpErrorSchema,
+  error: McpErrorSchema
 }) {}
 
 /**
@@ -492,7 +494,7 @@ export class PromptsGet extends Rpc.make("prompts/get", {
 export class ResourcesRead extends Rpc.make("resources/read", {
   payload: { uri: S.String },
   success: McpSchema.ReadResourceResult,
-  error: McpErrorSchema,
+  error: McpErrorSchema
 }) {}
 
 /**
@@ -522,8 +524,8 @@ export class McpClientRpcs extends RpcGroup.make(
   ResourcesRead
 ) {}
 
-const encodeClientCapabilities = S.encodeEffect(McpSchema.ClientCapabilities);
-const encodeImplementation = S.encodeEffect(McpSchema.Implementation);
+const encodeClientCapabilities = S.encodeEffect(McpSchema.ClientCapabilities)
+const encodeImplementation = S.encodeEffect(McpSchema.Implementation)
 
 /**
  * The `_meta` object a request must carry for `options`.
@@ -551,14 +553,14 @@ const encodeImplementation = S.encodeEffect(McpSchema.Implementation);
 export const requestMetadata = (options: McpClientOptions): Effect.Effect<JsonObject, S.SchemaError> =>
   Effect.map(
     Effect.all([encodeClientCapabilities(options.clientCapabilities), encodeImplementation(options.clientInfo)], {
-      concurrency: 1,
+      concurrency: 1
     }),
     ([clientCapabilities, clientInfo]) => ({
       [PROTOCOL_VERSION_META_KEY]: options.protocolVersion,
       [CLIENT_CAPABILITIES_META_KEY]: clientCapabilities,
-      [CLIENT_INFO_META_KEY]: clientInfo,
+      [CLIENT_INFO_META_KEY]: clientInfo
     })
-  );
+  )
 
 /**
  * Merges request metadata under `params._meta`; keys the caller already set
@@ -578,13 +580,13 @@ export const requestMetadata = (options: McpClientOptions): Effect.Effect<JsonOb
  * @since 0.0.0
  */
 export const withRequestMetadata: {
-  (metadata: JsonObject): (params: unknown) => JsonObject;
-  (params: unknown, metadata: JsonObject): JsonObject;
+  (metadata: JsonObject): (params: unknown) => JsonObject
+  (params: unknown, metadata: JsonObject): JsonObject
 } = dual(2, (params: unknown, metadata: JsonObject): JsonObject => {
-  const base = isJsonObject(params) ? params : {};
-  const existing = isJsonObject(base._meta) ? base._meta : {};
-  return { ...base, _meta: { ...metadata, ...existing } };
-});
+  const base = isJsonObject(params) ? params : {}
+  const existing = isJsonObject(base._meta) ? base._meta : {}
+  return { ...base, _meta: { ...metadata, ...existing } }
+})
 
 /**
  * The routing name a stateless request mirrors into `Mcp-Name`: `params.name`
@@ -609,11 +611,11 @@ export const routingName = (message: JsonRpcMessage): O.Option<string> => {
       ? "name"
       : message.method === "resources/read"
         ? "uri"
-        : undefined;
+        : undefined
   return key === undefined || !isJsonObject(message.params)
     ? O.none()
-    : O.filter(O.fromNullishOr(message.params[key]), P.isString);
-};
+    : O.filter(O.fromNullishOr(message.params[key]), P.isString)
+}
 
 const claimedProtocolVersion = (message: JsonRpcMessage): string =>
   O.getOrElse(
@@ -621,7 +623,7 @@ const claimedProtocolVersion = (message: JsonRpcMessage): string =>
       ? O.filter(O.fromNullishOr(message.params._meta[PROTOCOL_VERSION_META_KEY]), P.isString)
       : O.none<string>(),
     () => MCP_PROTOCOL_VERSION
-  );
+  )
 
 /**
  * The HTTP headers a stateless request carries besides content negotiation:
@@ -644,8 +646,8 @@ const claimedProtocolVersion = (message: JsonRpcMessage): string =>
 export const routingHeaders = (message: JsonRpcMessage): Readonly<Record<string, string>> => ({
   [MCP_PROTOCOL_VERSION_HEADER]: claimedProtocolVersion(message),
   ...O.getOrUndefined(O.map(O.fromUndefinedOr(message.method), (method) => ({ [MCP_METHOD_HEADER]: method }))),
-  ...O.getOrUndefined(O.map(routingName(message), (name) => ({ [MCP_NAME_HEADER]: name }))),
-});
+  ...O.getOrUndefined(O.map(routingName(message), (name) => ({ [MCP_NAME_HEADER]: name })))
+})
 
 /**
  * Splits a `text/event-stream` body into its `data:` payloads. Events are
@@ -666,25 +668,25 @@ export const routingHeaders = (message: JsonRpcMessage): Readonly<Record<string,
  * @since 0.0.0
  */
 export const parseServerSentEvents = (text: string): ReadonlyArray<string> => {
-  const payloads: Array<string> = [];
+  const payloads: Array<string> = []
   const parser = Sse.makeParser(
     (event) => {
-      if (event._tag === "Event" && Str.isNonEmpty(event.data)) payloads.push(event.data);
+      if (event._tag === "Event" && Str.isNonEmpty(event.data)) payloads.push(event.data)
     },
     { maxEventSize: Number.POSITIVE_INFINITY }
-  );
-  parser.feed(text);
-  parser.feed("\n\n");
-  return payloads;
-};
+  )
+  parser.feed(text)
+  parser.feed("\n\n")
+  return payloads
+}
 
-const decodeJsonRpcMessages = S.decodeUnknownEffect(S.Array(JsonRpcMessage));
+const decodeJsonRpcMessages = S.decodeUnknownEffect(S.Array(JsonRpcMessage))
 const decodeJsonText: (text: string) => Effect.Effect<unknown, S.SchemaError> = S.decodeEffect(
   S.fromJsonString(S.Unknown)
-);
-const decodeMessageLine = S.decodeEffect(JsonRpcMessageFromLine);
-const encodeMessageLine = S.encodeEffect(JsonRpcMessageFromLine);
-const encodeJsonRpcError = S.encodeEffect(JsonRpcError);
+)
+const decodeMessageLine = S.decodeEffect(JsonRpcMessageFromLine)
+const encodeMessageLine = S.encodeEffect(JsonRpcMessageFromLine)
+const encodeJsonRpcError = S.encodeEffect(JsonRpcError)
 
 /**
  * Decodes the JSON-RPC messages of an HTTP body: a JSON object or array, or
@@ -706,20 +708,18 @@ const encodeJsonRpcError = S.encodeEffect(JsonRpcError);
  * @since 0.0.0
  */
 export const decodeHttpMessages: {
-  (contentType: string): (body: string) => Effect.Effect<ReadonlyArray<JsonRpcMessage>, S.SchemaError>;
-  (body: string, contentType: string): Effect.Effect<ReadonlyArray<JsonRpcMessage>, S.SchemaError>;
-} = dual(
-  2,
-  (body: string, contentType: string): Effect.Effect<ReadonlyArray<JsonRpcMessage>, S.SchemaError> =>
-    Str.isEmpty(Str.trim(body))
-      ? Effect.succeed([])
-      : Effect.flatMap(
-          Str.startsWith("text/event-stream")(contentType)
-            ? Effect.forEach(parseServerSentEvents(body), decodeJsonText, { concurrency: 1 })
-            : Effect.map(decodeJsonText(body), (parsed) => (A.isArray(parsed) ? parsed : [parsed])),
-          decodeJsonRpcMessages
-        )
-);
+  (contentType: string): (body: string) => Effect.Effect<ReadonlyArray<JsonRpcMessage>, S.SchemaError>
+  (body: string, contentType: string): Effect.Effect<ReadonlyArray<JsonRpcMessage>, S.SchemaError>
+} = dual(2, (body: string, contentType: string): Effect.Effect<ReadonlyArray<JsonRpcMessage>, S.SchemaError> =>
+  Str.isEmpty(Str.trim(body))
+    ? Effect.succeed([])
+    : Effect.flatMap(
+        Str.startsWith("text/event-stream")(contentType)
+          ? Effect.forEach(parseServerSentEvents(body), decodeJsonText, { concurrency: 1 })
+          : Effect.map(decodeJsonText(body), (parsed) => (A.isArray(parsed) ? parsed : [parsed])),
+        decodeJsonRpcMessages
+      )
+)
 
 /**
  * One HTTP exchange with a stateless host: the status and every JSON-RPC
@@ -741,7 +741,7 @@ export const decodeHttpMessages: {
 export class McpHttpExchange extends S.Opaque<McpHttpExchange, { readonly brand: unique symbol }>()(
   S.Struct({
     status: S.Int,
-    messages: S.Array(JsonRpcMessage),
+    messages: S.Array(JsonRpcMessage)
   }).pipe($I.annoteSchema("McpHttpExchange", { description: "Status and decoded messages of one MCP HTTP exchange." }))
 ) {}
 
@@ -782,28 +782,28 @@ export const postJsonRpc = Effect.fn("McpKit.client.postJsonRpc")(function* (
   body: unknown,
   headers: Readonly<Record<string, string>>
 ) {
-  const client = yield* HttpClient.HttpClient;
+  const client = yield* HttpClient.HttpClient
   const response = yield* client.execute(
     HttpClientRequest.post(url).pipe(
       HttpClientRequest.setHeaders({
         ...headers,
         accept: "application/json, text/event-stream",
-        "content-type": "application/json",
+        "content-type": "application/json"
       }),
       HttpClientRequest.bodyJsonUnsafe(body)
     )
-  );
-  const text = yield* response.text;
-  const messages = yield* decodeHttpMessages(text, response.headers["content-type"] ?? "").pipe(Effect.orDie);
-  return McpHttpExchange.make({ status: response.status, messages });
-});
+  )
+  const text = yield* response.text
+  const messages = yield* decodeHttpMessages(text, response.headers["content-type"] ?? "").pipe(Effect.orDie)
+  return McpHttpExchange.make({ status: response.status, messages })
+})
 
-const requestKey = (id: string | number): string => `${typeof id}:${id}`;
+const requestKey = (id: string | number): string => `${typeof id}:${id}`
 
 const isResponse = (message: JsonRpcMessage): message is JsonRpcMessage & { readonly id: string | number } =>
-  message.method === undefined && (P.isString(message.id) || P.isNumber(message.id));
+  message.method === undefined && (P.isString(message.id) || P.isNumber(message.id))
 
-type ResponseExit = RpcMessage.ResponseExitEncoded["exit"];
+type ResponseExit = RpcMessage.ResponseExitEncoded["exit"]
 
 const responseExit = (
   requestId: string | number,
@@ -819,13 +819,13 @@ const responseExit = (
           ? Effect.succeed({ _tag: "Success", value: message.result })
           : Effect.map(encodeJsonRpcError(message.error), (error) => ({
               _tag: "Failure",
-              cause: [{ _tag: "Fail", error }],
-            })),
+              cause: [{ _tag: "Fail", error }]
+            }))
     }),
     (exit) => ({ _tag: "Exit", requestId, exit })
-  );
+  )
 
-const codecFor = S.toCodecJson as RpcSerialization.CodecFor;
+const codecFor = S.toCodecJson as RpcSerialization.CodecFor
 
 /**
  * Options of {@link layerProtocolHttp}: the endpoint URL, the client identity
@@ -849,11 +849,11 @@ export class McpHttpProtocolOptions extends S.Opaque<McpHttpProtocolOptions, { r
   S.Struct({
     url: S.String.annotateKey({ description: "Streamable HTTP endpoint the requests are posted to." }),
     client: S.optionalKey(McpClientOptions).annotateKey({
-      description: "Identity presented on every request; defaults to McpClientOptions.make({}).",
+      description: "Identity presented on every request; defaults to McpClientOptions.make({})."
     }),
     headers: S.optionalKey(S.Record(S.String, S.String)).annotateKey({
-      description: "Extra headers on every POST, for example origin or authorization.",
-    }),
+      description: "Extra headers on every POST, for example origin or authorization."
+    })
   }).pipe(
     $I.annoteSchema("McpHttpProtocolOptions", { description: "Options of the streamable HTTP client protocol layer." })
   )
@@ -888,12 +888,12 @@ export const layerProtocolHttp = (
 ): Layer.Layer<RpcClient.Protocol, never, HttpClient.HttpClient> =>
   Layer.effect(RpcClient.Protocol)(
     Effect.gen(function* () {
-      const httpClient = yield* HttpClient.HttpClient;
-      const metadata = yield* Effect.orDie(requestMetadata(options.client ?? McpClientOptions.make({})));
+      const httpClient = yield* HttpClient.HttpClient
+      const metadata = yield* Effect.orDie(requestMetadata(options.client ?? McpClientOptions.make({})))
       const post = (message: JsonRpcMessage) =>
         postJsonRpc(options.url, message, { ...options.headers, ...routingHeaders(message) }).pipe(
           Effect.provideService(HttpClient.HttpClient, httpClient)
-        );
+        )
       return yield* RpcClient.Protocol.make((writeResponse) =>
         Effect.succeed({
           send: (clientId, message) =>
@@ -903,7 +903,7 @@ export const layerProtocolHttp = (
                   JsonRpcMessage.make({
                     id: request.id,
                     method: request.tag,
-                    params: withRequestMetadata(request.payload, metadata),
+                    params: withRequestMetadata(request.payload, metadata)
                   })
                 ).pipe(
                   Effect.flatMap((exchange) =>
@@ -926,7 +926,7 @@ export const layerProtocolHttp = (
                 post(
                   JsonRpcMessage.make({
                     method: "notifications/cancelled",
-                    params: withRequestMetadata({ requestId: interrupt.requestId }, metadata),
+                    params: withRequestMetadata({ requestId: interrupt.requestId }, metadata)
                   })
                 ).pipe(Effect.ignore)
               ),
@@ -934,11 +934,11 @@ export const layerProtocolHttp = (
             ),
           supportsAck: false,
           supportsTransferables: false,
-          codecFor,
+          codecFor
         })
-      );
+      )
     })
-  );
+  )
 
 /**
  * Newline-delimited JSON transport: one JSON-RPC message per line in each
@@ -963,15 +963,15 @@ export interface McpNdjsonTransport {
   /**
    * Identity presented on every request; defaults to `McpClientOptions.make({})`.
    */
-  readonly client?: McpClientOptions | undefined;
+  readonly client?: McpClientOptions | undefined
   /**
    * Lines the host emits, already split and without newlines.
    */
-  readonly lines: Stream.Stream<string>;
+  readonly lines: Stream.Stream<string>
   /**
    * Writes one line (without its trailing newline) toward the host.
    */
-  readonly write: (line: string) => Effect.Effect<void>;
+  readonly write: (line: string) => Effect.Effect<void>
 }
 
 /**
@@ -996,7 +996,7 @@ export interface McpNdjsonTransport {
  * @since 0.0.0
  */
 export const decodeLines = <E, R>(bytes: Stream.Stream<Uint8Array, E, R>): Stream.Stream<string, E, R> =>
-  bytes.pipe(Stream.decodeText(), Stream.splitLines);
+  bytes.pipe(Stream.decodeText(), Stream.splitLines)
 
 /**
  * `RpcClient.Protocol` over newline-delimited JSON: each request is written
@@ -1028,70 +1028,70 @@ export const decodeLines = <E, R>(bytes: Stream.Stream<Uint8Array, E, R>): Strea
 export const layerProtocolNdjson = (transport: McpNdjsonTransport): Layer.Layer<RpcClient.Protocol> =>
   Layer.effect(RpcClient.Protocol)(
     Effect.gen(function* () {
-      const metadata = yield* Effect.orDie(requestMetadata(transport.client ?? McpClientOptions.make({})));
-      const pending = MutableHashMap.empty<string, Deferred.Deferred<JsonRpcMessage>>();
+      const metadata = yield* Effect.orDie(requestMetadata(transport.client ?? McpClientOptions.make({})))
+      const pending = MutableHashMap.empty<string, Deferred.Deferred<JsonRpcMessage>>()
       const route = Effect.fnUntraced(function* (line: string) {
         if (Str.isEmpty(Str.trim(line))) {
-          return;
+          return
         }
-        const message = yield* Effect.option(decodeMessageLine(line));
+        const message = yield* Effect.option(decodeMessageLine(line))
         if (O.isNone(message) || !isResponse(message.value)) {
-          return;
+          return
         }
-        const key = requestKey(message.value.id);
-        const waiter = MutableHashMap.get(pending, key);
+        const key = requestKey(message.value.id)
+        const waiter = MutableHashMap.get(pending, key)
         if (O.isSome(waiter)) {
-          MutableHashMap.remove(pending, key);
-          yield* Deferred.succeed(waiter.value, message.value);
+          MutableHashMap.remove(pending, key)
+          yield* Deferred.succeed(waiter.value, message.value)
         }
-      });
-      yield* transport.lines.pipe(Stream.runForEach(route), Effect.forkScoped);
+      })
+      yield* transport.lines.pipe(Stream.runForEach(route), Effect.forkScoped)
       const writeMessage = (message: JsonRpcMessage) =>
-        Effect.flatMap(Effect.orDie(encodeMessageLine(message)), transport.write);
+        Effect.flatMap(Effect.orDie(encodeMessageLine(message)), transport.write)
       return yield* RpcClient.Protocol.make((writeResponse) =>
         Effect.succeed({
           send: (clientId, message) =>
             Match.value(message).pipe(
               Match.tag("Request", (request) => {
-                const key = requestKey(request.id);
+                const key = requestKey(request.id)
                 return Effect.gen(function* () {
-                  const waiter = yield* Deferred.make<JsonRpcMessage>();
-                  MutableHashMap.set(pending, key, waiter);
+                  const waiter = yield* Deferred.make<JsonRpcMessage>()
+                  MutableHashMap.set(pending, key, waiter)
                   yield* writeMessage(
                     JsonRpcMessage.make({
                       id: request.id,
                       method: request.tag,
-                      params: withRequestMetadata(request.payload, metadata),
+                      params: withRequestMetadata(request.payload, metadata)
                     })
-                  );
-                  const response = yield* Deferred.await(waiter);
-                  const exit = yield* Effect.orDie(responseExit(request.id, O.some(response), ""));
-                  yield* writeResponse(clientId, exit);
-                }).pipe(Effect.ensuring(Effect.sync(() => MutableHashMap.remove(pending, key))));
+                  )
+                  const response = yield* Deferred.await(waiter)
+                  const exit = yield* Effect.orDie(responseExit(request.id, O.some(response), ""))
+                  yield* writeResponse(clientId, exit)
+                }).pipe(Effect.ensuring(Effect.sync(() => MutableHashMap.remove(pending, key))))
               }),
               Match.tag("Interrupt", (interrupt) => {
-                const key = requestKey(interrupt.requestId);
-                const waiter = MutableHashMap.get(pending, key);
-                MutableHashMap.remove(pending, key);
+                const key = requestKey(interrupt.requestId)
+                const waiter = MutableHashMap.get(pending, key)
+                MutableHashMap.remove(pending, key)
                 return Effect.andThen(
                   O.match(waiter, { onNone: () => Effect.void, onSome: Deferred.interrupt }),
                   writeMessage(
                     JsonRpcMessage.make({
                       method: "notifications/cancelled",
-                      params: withRequestMetadata({ requestId: interrupt.requestId }, metadata),
+                      params: withRequestMetadata({ requestId: interrupt.requestId }, metadata)
                     })
                   )
-                );
+                )
               }),
               Match.orElse(() => Effect.void)
             ),
           supportsAck: false,
           supportsTransferables: false,
-          codecFor,
+          codecFor
         })
-      );
+      )
     })
-  );
+  )
 
 /**
  * Typed request client over {@link McpClientRpcs}.
@@ -1109,7 +1109,7 @@ export const layerProtocolNdjson = (transport: McpNdjsonTransport): Layer.Layer<
  * @category models
  * @since 0.0.0
  */
-export type McpRpcClient = RpcClient.RpcClient<RpcGroup.Rpcs<typeof McpClientRpcs>, RpcClientError.RpcClientError>;
+export type McpRpcClient = RpcClient.RpcClient<RpcGroup.Rpcs<typeof McpClientRpcs>, RpcClientError.RpcClientError>
 
 /**
  * A connected kit client: the typed RPC client plus the `server/discover`
@@ -1132,11 +1132,11 @@ export interface McpClientConnection {
   /**
    * What the host advertised in reply to `server/discover`.
    */
-  readonly discovery: McpDiscoverResult;
+  readonly discovery: McpDiscoverResult
   /**
    * Typed request client over {@link McpClientRpcs}.
    */
-  readonly rpc: McpRpcClient;
+  readonly rpc: McpRpcClient
 }
 
 /**
@@ -1185,10 +1185,10 @@ export const connect: Effect.Effect<
   McpSchema.McpError | RpcClientError.RpcClientError,
   RpcClient.Protocol | Scope.Scope
 > = Effect.gen(function* () {
-  const rpc = yield* RpcClient.make(McpClientRpcs);
-  const discovery = yield* rpc["server/discover"]();
-  return { rpc, discovery };
-});
+  const rpc = yield* RpcClient.make(McpClientRpcs)
+  const discovery = yield* rpc["server/discover"]()
+  return { rpc, discovery }
+})
 
 /**
  * Error type of the HTTP primitive, re-exported for callers that map it.
@@ -1206,4 +1206,4 @@ export const connect: Effect.Effect<
  * @category models
  * @since 0.0.0
  */
-export type McpHttpError = HttpClientError;
+export type McpHttpError = HttpClientError

@@ -1,30 +1,32 @@
+import { describe, expect } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Str from "effect/String"
+
 import {
-  isSchemaIdiomHintPath,
   SCHEMA_IDIOM_TELLS,
   SCHEMA_INDEX_DIRECTORY,
   SCHEMA_PRIMITIVE_HEADS,
   SchemaIdiomHintInput,
-  schemaIdiomHints,
-} from "@beep/repo-cli/commands/SchemaIdioms";
-import { findRepoRoot } from "@beep/repo-utils";
-import { it } from "@beep/test-runner";
-import { describe, expect } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Str from "effect/String";
-import { NodeTestLayer } from "./support/CommandTest.ts";
+  isSchemaIdiomHintPath,
+  schemaIdiomHints
+} from "@beep/repo-cli/commands/SchemaIdioms"
+import { findRepoRoot } from "@beep/repo-utils"
+import { it } from "@beep/test-runner"
+
+import { NodeTestLayer } from "./support/CommandTest.ts"
 
 const indexLists = (text: string, name: string): boolean =>
-  A.some(Str.split(text, "\n"), (line) => Str.startsWith(`- S.${name} `)(line) || Str.startsWith(`- S.${name}:`)(line));
+  A.some(Str.split(text, "\n"), (line) => Str.startsWith(`- S.${name} `)(line) || Str.startsWith(`- S.${name}:`)(line))
 
-const IMPORT = 'import * as S from "effect/Schema";';
+const IMPORT = 'import * as S from "effect/Schema";'
 
-const TRANSFORMATION_IMPORT = 'import * as T from "effect/SchemaTransformation";';
+const TRANSFORMATION_IMPORT = 'import * as T from "effect/SchemaTransformation";'
 
-const lines = (...rows: ReadonlyArray<string>): string => A.join([IMPORT, ...rows, ""], "\n");
+const lines = (...rows: ReadonlyArray<string>): string => A.join([IMPORT, ...rows, ""], "\n")
 
 const hintsOf = (
   text: string,
@@ -38,7 +40,7 @@ const hintsOf = (
         O.map(hint.schemaIdentifier, (name) => ` (${name})`),
         () => ""
       )} ${hint.kind} ${hint.wire}`
-  );
+  )
 
 const OPUS_O3_REDUCED = A.join(
   [
@@ -85,10 +87,10 @@ const OPUS_O3_REDUCED = A.join(
     "  dashboardUrl: HttpsUrl,",
     "  maintenanceUntil: S.OptionFromOptionalKey(S.DateTimeUtcFromString),",
     "}) {}",
-    "",
+    ""
   ],
   "\n"
-);
+)
 
 const CODEX_C1_REDUCED = A.join(
   [
@@ -108,10 +110,10 @@ const CODEX_C1_REDUCED = A.join(
     "  dashboardUrl: S.URLFromString,",
     "  maintenanceUntil: S.OptionFromOptionalKey(S.DateTimeUtcFromString),",
     "});",
-    "",
+    ""
   ],
   "\n"
-);
+)
 
 const DUPLICATE_LINE = lines(
   "export const Wire = S.Struct({",
@@ -120,12 +122,12 @@ const DUPLICATE_LINE = lines(
   "/* Added documentation:",
   "timeoutMs: S.Number,",
   "*/"
-);
+)
 
 describe("schema idiom hints", () => {
   it("hints the named byte-size schema of a builder output and not its bare address field", () => {
-    expect(hintsOf(OPUS_O3_REDUCED)).toEqual(["L37 diskFreeBytes (DiskFreeBytes) byte-size number"]);
-  });
+    expect(hintsOf(OPUS_O3_REDUCED)).toEqual(["L37 diskFreeBytes (DiskFreeBytes) byte-size number"])
+  })
 
   it("reads a network address only from host and ip names or a network-qualified address", () => {
     expect(
@@ -155,13 +157,13 @@ describe("schema idiom hints", () => {
       "L6 sourceIp network-address string",
       "L7 upstreamHostname network-address string",
       "L8 serverIPAddress network-address string",
-      "L9 primaryBindAddress network-address string",
-    ]);
-  });
+      "L9 primaryBindAddress network-address string"
+    ])
+  })
 
   it("stays silent on a builder output that already uses shipped codecs", () => {
-    expect(hintsOf(CODEX_C1_REDUCED)).toEqual([]);
-  });
+    expect(hintsOf(CODEX_C1_REDUCED)).toEqual([])
+  })
 
   it("reads each tell kind over its primitive heads", () => {
     expect(
@@ -191,9 +193,9 @@ describe("schema idiom hints", () => {
       "L9 homepageUrl url string",
       "L10 host network-address string",
       "L11 listenPort port number",
-      "L12 agentVersion version string",
-    ]);
-  });
+      "L12 agentVersion version string"
+    ])
+  })
 
   it("a name tell over a primitive of another decoded type is not hinted", () => {
     expect(
@@ -208,8 +210,8 @@ describe("schema idiom hints", () => {
           "});"
         )
       )
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it("lower-case words ending in a tell suffix are not hinted", () => {
     expect(
@@ -227,8 +229,8 @@ describe("schema idiom hints", () => {
           "});"
         )
       )
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it("an interface member is not a schema field", () => {
     expect(
@@ -239,12 +241,12 @@ describe("schema idiom hints", () => {
           "export const defaults = { timeoutMs: 5000, port: Number(8080) };"
         )
       )
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it("hints only properties of a schema field container's fields argument", () => {
-    expect(hintsOf(lines("export const codecRegistry = {", "  version: S.String,", "};"))).toEqual([]);
-    expect(hintsOf(lines("export const Wire = S.String.annotate({", "  version: S.String,", "});"))).toEqual([]);
+    expect(hintsOf(lines("export const codecRegistry = {", "  version: S.String,", "};"))).toEqual([])
+    expect(hintsOf(lines("export const Wire = S.String.annotate({", "  version: S.String,", "});"))).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -252,8 +254,8 @@ describe("schema idiom hints", () => {
           "export const defaults = { timeoutMs: S.Number.make(5000) };"
         )
       )
-    ).toEqual(["L2 timeoutMs duration number"]);
-    expect(hintsOf(lines("export const Wire = S.Struct({ timeoutMs: S.Number.make(5000) });"))).toEqual([]);
+    ).toEqual(["L2 timeoutMs duration number"])
+    expect(hintsOf(lines("export const Wire = S.Struct({ timeoutMs: S.Number.make(5000) });"))).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -262,8 +264,8 @@ describe("schema idiom hints", () => {
           "export const Optional = S.Struct?.({ listenPort: S.Int });"
         )
       )
-    ).toEqual(["L2 timeoutMs duration number"]);
-  });
+    ).toEqual(["L2 timeoutMs duration number"])
+  })
 
   it("reads the fields argument of each recognized container", () => {
     expect(
@@ -287,14 +289,14 @@ describe("schema idiom hints", () => {
       "L5 retryDelay duration number",
       "L6 homeUrl url string",
       "L8 agentVersion version string",
-      "L10 host network-address string",
-    ]);
-  });
+      "L10 host network-address string"
+    ])
+  })
 
   it("does not trust a namespace alias or const bound more than once in the file", () => {
     expect(
       hintsOf(lines("export function makeDefaults(S: { Number: number }) {", "  return { timeoutMs: S.Number };", "}"))
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -304,7 +306,7 @@ describe("schema idiom hints", () => {
           "}"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -315,10 +317,10 @@ describe("schema idiom hints", () => {
           "}"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(lines("export const Wire = S.Struct({ timeoutMs: S.Number });", "try { run() } catch (S) { report(S) }"))
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -327,7 +329,7 @@ describe("schema idiom hints", () => {
           "{ let Timeout = 1; use(Timeout) }"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -337,17 +339,17 @@ describe("schema idiom hints", () => {
           "function Timeout2Fn({ Timeout }: { Timeout: number }) { return Timeout }"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(lines("export const Wire = S.Struct({ timeoutMs: S.Number });", "const [S2, ...S] = pair;"))
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
           "export const make = (S: { Struct: (f: unknown) => unknown; Number: unknown }) => S.Struct({ timeoutMs: S.Number });"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -356,12 +358,12 @@ describe("schema idiom hints", () => {
           "export const Wire = S.Struct({ timeoutMs: Timeout });"
         )
       )
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it("a second binding of the alias in any declaration form untrusts it", () => {
-    const wire = "export const Wire = S.Struct({ timeoutMs: S.Number });";
-    expect(hintsOf(lines(wire, 'declare module "effect/Schema" {}'))).toEqual(["L2 timeoutMs duration number"]);
+    const wire = "export const Wire = S.Struct({ timeoutMs: S.Number });"
+    expect(hintsOf(lines(wire, 'declare module "effect/Schema" {}'))).toEqual(["L2 timeoutMs duration number"])
     expect(
       A.map(
         [
@@ -378,12 +380,12 @@ describe("schema idiom hints", () => {
           'import * as S from "./other";',
           'import S = require("./other");',
           "enum S { A }",
-          "namespace S {}",
+          "namespace S {}"
         ],
         (rebinding) => hintsOf(lines(wire, rebinding))
       )
-    ).toEqual([[], [], [], [], [], [], [], ["L2 timeoutMs duration number"], [], [], [], [], [], []]);
-  });
+    ).toEqual([[], [], [], [], [], [], [], ["L2 timeoutMs duration number"], [], [], [], [], [], []])
+  })
 
   it("a field whose value is no schema expression, or whose key is no name, is not hinted", () => {
     expect(
@@ -393,8 +395,8 @@ describe("schema idiom hints", () => {
           "export const Wire = S.Struct({ timeoutMs: S.Number, retryMs: flag ? S.Number : S.String, 1: S.Number });"
         )
       )
-    ).toEqual(["L3 timeoutMs duration number"]);
-  });
+    ).toEqual(["L3 timeoutMs duration number"])
+  })
 
   it("hints an alias and const bound exactly once", () => {
     expect(
@@ -407,8 +409,8 @@ describe("schema idiom hints", () => {
           "}"
         )
       )
-    ).toEqual(["L3 timeoutMs (Timeout) duration number"]);
-  });
+    ).toEqual(["L3 timeoutMs (Timeout) duration number"])
+  })
 
   it("follows one identifier hop through method calls and optional wrappers", () => {
     expect(
@@ -437,9 +439,9 @@ describe("schema idiom hints", () => {
       "L10 remoteAddress network-address string",
       "L11 homeUrl url string",
       "L12 listenPort port number",
-      "L13 waitMs (Timeout) duration number",
-    ]);
-  });
+      "L13 waitMs (Timeout) duration number"
+    ])
+  })
 
   it("a converted const stays converted inside an optional wrapper", () => {
     const converted = (field: string) =>
@@ -447,12 +449,12 @@ describe("schema idiom hints", () => {
         TRANSFORMATION_IMPORT,
         "const Timeout = S.Number.pipe(S.decodeTo(S.Duration, T.durationFromMillis));",
         `export const Wire = S.Struct({ timeoutMs: ${field} });`
-      );
-    expect(hintsOf(converted("S.optionalKey(Timeout)"))).toEqual([]);
-    expect(hintsOf(converted("S.NullOr(Timeout)"))).toEqual([]);
-    expect(hintsOf(converted("S.OptionFromOptionalKey(Timeout)"))).toEqual([]);
-    expect(hintsOf(converted("Timeout.pipe(S.optionalKey)"))).toEqual([]);
-  });
+      )
+    expect(hintsOf(converted("S.optionalKey(Timeout)"))).toEqual([])
+    expect(hintsOf(converted("S.NullOr(Timeout)"))).toEqual([])
+    expect(hintsOf(converted("S.OptionFromOptionalKey(Timeout)"))).toEqual([])
+    expect(hintsOf(converted("Timeout.pipe(S.optionalKey)"))).toEqual([])
+  })
 
   it("keeps a primitive only through an allow-listed pipe", () => {
     expect(
@@ -463,8 +465,8 @@ describe("schema idiom hints", () => {
           "export const Wire = S.Struct({ timeoutMs: S.Number.pipe(convert) });"
         )
       )
-    ).toEqual([]);
-    expect(hintsOf(lines("export const Wire = S.Struct({ timeoutMs: S.Number.pipe(S.Array) });"))).toEqual([]);
+    ).toEqual([])
+    expect(hintsOf(lines("export const Wire = S.Struct({ timeoutMs: S.Number.pipe(S.Array) });"))).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -482,7 +484,7 @@ describe("schema idiom hints", () => {
           "});"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -499,9 +501,9 @@ describe("schema idiom hints", () => {
       "L4 timeoutMs duration number",
       "L5 delayMs duration number",
       "L6 ttl duration number",
-      "L7 waitMs duration number",
-    ]);
-  });
+      "L7 waitMs duration number"
+    ])
+  })
 
   it("an annotation helper keeps a primitive only on a $-prefixed identity composer bound once", () => {
     expect(
@@ -511,14 +513,14 @@ describe("schema idiom hints", () => {
           'export const Wire = S.Struct({timeoutMs: S.Number.pipe(helper.annoteSchema("Timeout"))});'
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
           "const helper = {annote: () => (_: typeof S.Number) => S.DurationFromMillis}; export const Wire=S.Struct({timeoutMs:S.Number.pipe(helper.annote())});"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -527,10 +529,10 @@ describe("schema idiom hints", () => {
           "export const make = ($I: unknown) => $I;"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(lines('export const Wire = S.Struct({ timeoutMs: S.Number.pipe($Undeclared.annoteSchema("T")) });'))
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -538,8 +540,8 @@ describe("schema idiom hints", () => {
           'export const Wire = S.Struct({ timeoutMs: S.Number.pipe($I.annoteSchema("T")) });'
         )
       )
-    ).toEqual(["L3 timeoutMs duration number"]);
-  });
+    ).toEqual(["L3 timeoutMs duration number"])
+  })
 
   it("a field overridden later in its object literal is not hinted", () => {
     expect(
@@ -549,7 +551,7 @@ describe("schema idiom hints", () => {
           "export const Wire = S.Struct({timeoutMs: S.Number, ...fields});"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -557,25 +559,25 @@ describe("schema idiom hints", () => {
           "export const Wire = S.Struct({timeoutMs: S.Number, [key]: S.DurationFromMillis});"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(lines("export const Wire = S.Struct({timeoutMs: S.Number, timeoutMs: S.DurationFromMillis});"))
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(lines('export const Wire = S.Struct({ "timeoutMs": S.Number, timeoutMs: S.DurationFromMillis });'))
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(lines('export const Wire = S.Struct({ timeoutMs: S.Number, ["timeoutMs"]: S.DurationFromMillis });'))
-    ).toEqual([]);
-    expect(hintsOf(lines('export const Wire = S.Struct({ ["other"]: S.String, listenPort: S.Int });'))).toEqual([]);
+    ).toEqual([])
+    expect(hintsOf(lines('export const Wire = S.Struct({ ["other"]: S.String, listenPort: S.Int });'))).toEqual([])
     expect(
       hintsOf(
         lines(
           "const fields = {timeoutMs: S.DurationFromMillis}; export const Wire = S.Struct({...fields, timeoutMs:S.Number});"
         )
       )
-    ).toEqual(["L2 timeoutMs duration number"]);
-  });
+    ).toEqual(["L2 timeoutMs duration number"])
+  })
 
   it("a container whose fields are rewritten hints none of them", () => {
     expect(
@@ -584,24 +586,24 @@ describe("schema idiom hints", () => {
           "export const Wire = S.Struct({timeoutMs: S.Number}).mapFields(() => ({timeoutMs: S.DurationFromMillis}));"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
           'export const Wire = S.Struct({timeoutMs: S.Number})["mapFields"](() => ({timeoutMs: S.DurationFromMillis}));'
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines('export const Wire = S.Struct({timeoutMs: S.Number})["pipe"](S.fieldsAssign({timeoutMs: S.Duration}));')
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines("export const Wire = S.Struct({ timeoutMs: S.Number }).pipe(S.fieldsAssign({ timeoutMs: S.Duration }));")
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -609,7 +611,7 @@ describe("schema idiom hints", () => {
           "export const Wire = pipe(S.Struct({ timeoutMs: S.Number }), S.fieldsAssign({ timeoutMs: S.Duration }));"
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -617,7 +619,7 @@ describe("schema idiom hints", () => {
           'export const Wire = S.Struct({ timeoutMs: S.Number }).pipe($I.annoteSchema("Wire")).mapFields(rewrite);'
         )
       )
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf(
         lines(
@@ -634,9 +636,9 @@ describe("schema idiom hints", () => {
       "L4 timeoutMs duration number",
       "L6 listenPort port number",
       "L7 sizeBytes byte-size number",
-      "L8 retryDelay duration number",
-    ]);
-  });
+      "L8 retryDelay duration number"
+    ])
+  })
 
   it("an identifier naming a rich value inside a check or annotation does not suppress the hint", () => {
     expect(
@@ -646,11 +648,11 @@ describe("schema idiom hints", () => {
           "export const Wire = S.Struct({ timeoutMs: S.Number.check(S.isLessThan(maximumDuration)) });"
         )
       )
-    ).toEqual(["L3 timeoutMs duration number"]);
+    ).toEqual(["L3 timeoutMs duration number"])
     expect(
       hintsOf(lines("export const Wire = S.Struct({ sizeBytes: S.Number.annotate({ codec: ByteSizeCodec }) });"))
-    ).toEqual(["L2 sizeBytes byte-size number"]);
-  });
+    ).toEqual(["L2 sizeBytes byte-size number"])
+  })
 
   it("does not follow an imported identifier or a second hop", () => {
     expect(
@@ -663,13 +665,13 @@ describe("schema idiom hints", () => {
             "const Outer = Inner;",
             "const Wrapped = S.optionalKey(Inner);",
             "export const Wire = S.Struct({ timeoutMs: Millis, delayMs: Outer, retryDelay: Unknown, waitMs: Wrapped });",
-            "",
+            ""
           ],
           "\n"
         )
       )
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it("leaves schemas that already convert or use a rich codec alone", () => {
     expect(
@@ -712,24 +714,24 @@ describe("schema idiom hints", () => {
           "// const Commented = S.Struct({ timeoutMs: S.Number })"
         )
       )
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it("hints only fields inside a written fragment that occurs once", () => {
-    const text = lines("export const Wire = S.Struct({", "  timeoutMs: S.Number,", "  listenPort: S.Int,", "});");
-    expect(hintsOf(text, "src/Fixture.ts", O.some(["  listenPort: S.Int,\n"]))).toEqual(["L4 listenPort port number"]);
-    expect(hintsOf(text, "src/Fixture.ts", O.some(["listenPort: S"]))).toEqual([]);
+    const text = lines("export const Wire = S.Struct({", "  timeoutMs: S.Number,", "  listenPort: S.Int,", "});")
+    expect(hintsOf(text, "src/Fixture.ts", O.some(["  listenPort: S.Int,\n"]))).toEqual(["L4 listenPort port number"])
+    expect(hintsOf(text, "src/Fixture.ts", O.some(["listenPort: S"]))).toEqual([])
     expect(hintsOf(text, "src/Fixture.ts", O.some(["absent", "  timeoutMs: S.Number,"]))).toEqual([
-      "L3 timeoutMs duration number",
-    ]);
-  });
+      "L3 timeoutMs duration number"
+    ])
+  })
 
   it("a comment-only edit that repeats a field line hints nothing", () => {
-    expect(hintsOf(DUPLICATE_LINE)).toEqual(["L3 timeoutMs duration number"]);
+    expect(hintsOf(DUPLICATE_LINE)).toEqual(["L3 timeoutMs duration number"])
     expect(
       hintsOf(DUPLICATE_LINE, "src/Fixture.ts", O.some(["/* Added documentation:\ntimeoutMs: S.Number,\n*/"]))
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it("a written fragment that occurs twice scopes nothing", () => {
     const text = lines(
@@ -739,49 +741,49 @@ describe("schema idiom hints", () => {
       "export const B = S.Struct({",
       "  timeoutMs: S.Number,",
       "});"
-    );
-    expect(hintsOf(text)).toEqual(["L3 timeoutMs duration number", "L6 timeoutMs duration number"]);
-    expect(hintsOf(text, "src/Fixture.ts", O.some(["  timeoutMs: S.Number,"]))).toEqual([]);
-  });
+    )
+    expect(hintsOf(text)).toEqual(["L3 timeoutMs duration number", "L6 timeoutMs duration number"])
+    expect(hintsOf(text, "src/Fixture.ts", O.some(["  timeoutMs: S.Number,"]))).toEqual([])
+  })
 
   it("a namespace import of another module named S is not hinted", () => {
     expect(
       hintsOf('import * as S from "./MySchema.ts";\nexport const Wire = S.Struct({ timeoutMs: S.Number });\n')
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       hintsOf('import type * as S from "effect/Schema";\nexport const Wire = S.Struct({ timeoutMs: S.Number });\n')
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it("named imports from effect/Schema are not hinted", () => {
     expect(
       hintsOf('import { Number, Struct } from "effect/Schema";\nexport const Wire = Struct({ timeoutMs: Number });\n')
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it("a file that does not parse is not hinted", () => {
     expect(hintsOf(lines("export const Wire = S.Struct({ timeoutMs: S.Number });", "const y = a ?? b || c;"))).toEqual(
       []
-    );
-  });
+    )
+  })
 
   it("parses tsx files", () => {
     expect(
       hintsOf(lines("export const W = S.Struct({ port: S.Int });", "export const C = () => <div />;"), "src/W.tsx")
-    ).toEqual(["L2 port port number"]);
-  });
+    ).toEqual(["L2 port port number"])
+  })
 
   it("skips generated, declaration, test and non-TypeScript paths", () => {
-    const text = lines("export const W = S.Struct({ port: S.Int });");
-    expect(hintsOf(text, "src/Wire.gen.ts")).toEqual([]);
-    expect(hintsOf(text, "src/Wire.mts")).toEqual(["L2 port port number"]);
-    expect(hintsOf(text, "src/Wire.cts")).toEqual(["L2 port port number"]);
+    const text = lines("export const W = S.Struct({ port: S.Int });")
+    expect(hintsOf(text, "src/Wire.gen.ts")).toEqual([])
+    expect(hintsOf(text, "src/Wire.mts")).toEqual(["L2 port port number"])
+    expect(hintsOf(text, "src/Wire.cts")).toEqual(["L2 port port number"])
     expect(A.map(["src/a.ts", "src/a.tsx", "src/a.mts", "src/a.cts"], isSchemaIdiomHintPath)).toEqual([
       true,
       true,
       true,
-      true,
-    ]);
+      true
+    ])
     expect(
       A.map(
         [
@@ -794,36 +796,36 @@ describe("schema idiom hints", () => {
           "src/a.test.mts",
           "src/a.gen.cts",
           "src/a.md",
-          "pkg/__tests__/a.ts",
+          "pkg/__tests__/a.ts"
         ],
         isSchemaIdiomHintPath
       )
-    ).toEqual([false, false, false, false, false, false, false, false, false, false]);
-  });
-});
+    ).toEqual([false, false, false, false, false, false, false, false, false, false])
+  })
+})
 
 it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
   it.effect("every suggested schema and primitive head exists in the generated index", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const read = (slice: string) => fs.readFileString(path.join(repoRoot, SCHEMA_INDEX_DIRECTORY, `${slice}.md`));
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const read = (slice: string) => fs.readFileString(path.join(repoRoot, SCHEMA_INDEX_DIRECTORY, `${slice}.md`))
       const slices = yield* Effect.forEach(
         ["wire-string", "wire-number", "wire-bigint", "wire-date", "wire-other"],
         read,
         { concurrency: 1 }
-      );
-      const whole = A.join(slices, "\n");
-      const shipped = A.flatMap(SCHEMA_IDIOM_TELLS, (tell) => tell.shipped);
-      expect(A.filter(shipped, (name) => !indexLists(whole, name))).toEqual([]);
+      )
+      const whole = A.join(slices, "\n")
+      const shipped = A.flatMap(SCHEMA_IDIOM_TELLS, (tell) => tell.shipped)
+      expect(A.filter(shipped, (name) => !indexLists(whole, name))).toEqual([])
       const heads = yield* Effect.forEach(
         SCHEMA_PRIMITIVE_HEADS,
         (head) =>
           Effect.map(read(`wire-${head.wire}`), (text) => (indexLists(text, head.name) ? O.none() : O.some(head.name))),
         { concurrency: 1 }
-      );
-      expect(A.getSomes(heads)).toEqual([]);
+      )
+      expect(A.getSomes(heads)).toEqual([])
     })
-  );
-});
+  )
+})

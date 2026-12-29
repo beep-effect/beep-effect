@@ -1,3 +1,15 @@
+import * as A from "effect/Array"
+import * as Bool from "effect/Boolean"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, identity, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
 /**
  * App-namespaced XDG directories: the five-rung precedence per kind, the
  * runtime directory, the config and data search paths, and on-demand creation.
@@ -5,28 +17,18 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $XdgId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { getSomesStruct } from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Bool from "effect/Boolean";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, identity, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { AbsolutePath } from "./Absolute.ts";
-import { NativeDirs } from "./NativeDirs.ts";
-import { currentPlatform, Xdg } from "./Xdg.ts";
-import type { XdgPaths, XdgPlatform } from "./Xdg.ts";
+import { $XdgId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import { getSomesStruct } from "@beep/utils/Option"
 
-const UnknownJson = S.fromJsonString(S.Unknown);
+import { AbsolutePath } from "./Absolute.ts"
+import { NativeDirs } from "./NativeDirs.ts"
+import type { XdgPaths, XdgPlatform } from "./Xdg.ts"
+import { Xdg, currentPlatform } from "./Xdg.ts"
 
-const $I = $XdgId.create("AppDirs");
+const UnknownJson = S.fromJsonString(S.Unknown)
+
+const $I = $XdgId.create("AppDirs")
 
 /**
  * Indicates that an application namespace is not a single non-empty path component.
@@ -54,12 +56,12 @@ export class AppDirsNamespaceError extends S.TaggedError<AppDirsNamespaceError, 
   {
     message: S.String.pipe(
       $I.annoteKey("AppDirsNamespaceError.message", {
-        description: "Explains why the namespace cannot name an application directory.",
+        description: "Explains why the namespace cannot name an application directory."
       })
-    ),
+    )
   },
   $I.annoteError<AppDirsNamespaceError>("AppDirsNamespaceError", {
-    description: "An invalid application directory namespace.",
+    description: "An invalid application directory namespace."
   })
 ) {}
 
@@ -79,7 +81,7 @@ export class AppDirsNamespaceError extends S.TaggedError<AppDirsNamespaceError, 
  */
 export const AppDirKind = LiteralKit(["config", "data", "cache", "state", "runtime"]).pipe(
   $I.annoteSchema("AppDirKind", { description: "The four directory kinds XDG separates, plus the runtime directory." })
-);
+)
 
 /**
  * The decoded form of {@link (AppDirKind:variable)}.
@@ -88,7 +90,7 @@ export const AppDirKind = LiteralKit(["config", "data", "cache", "state", "runti
  * @category type-level
  * @since 0.0.0
  */
-export type AppDirKind = typeof AppDirKind.Type;
+export type AppDirKind = typeof AppDirKind.Type
 
 /**
  * **Details**
@@ -122,10 +124,10 @@ export class AppDirsError extends S.TaggedError<AppDirsError, { readonly brand: 
     /** The underlying failure, preserved structurally. */
     cause: S.Defect({ includeStack: true }).pipe(
       $I.annoteKey("AppDirsError.cause", { description: "The underlying failure, preserved structurally." })
-    ),
+    )
   },
   $I.annoteError<AppDirsError>("AppDirsError", {
-    description: "Indicates that an application directory could not be created.",
+    description: "Indicates that an application directory could not be created."
   })
 ) {
   /**
@@ -143,7 +145,7 @@ export class AppDirsError extends S.TaggedError<AppDirsError, { readonly brand: 
    * @since 0.0.0
    */
   override get message(): string {
-    return `Failed to create the ${this.directory} directory at "${this.path}"`;
+    return `Failed to create the ${this.directory} directory at "${this.path}"`
   }
 }
 
@@ -176,14 +178,14 @@ export class AppDirsOverrideError extends S.TaggedError<AppDirsOverrideError, { 
     /** Which directory kind carried the relative override. */
     directory: AppDirKind.pipe(
       $I.annoteKey("AppDirsOverrideError.directory", {
-        description: "Which directory kind carried the relative override.",
+        description: "Which directory kind carried the relative override."
       })
     ),
     /** The rejected override value. */
-    path: S.String.pipe($I.annoteKey("AppDirsOverrideError.path", { description: "The rejected override value." })),
+    path: S.String.pipe($I.annoteKey("AppDirsOverrideError.path", { description: "The rejected override value." }))
   },
   $I.annoteError<AppDirsOverrideError>("AppDirsOverrideError", {
-    description: "Indicates that a per-kind directory override is not an absolute path.",
+    description: "Indicates that a per-kind directory override is not an absolute path."
   })
 ) {
   /**
@@ -201,7 +203,7 @@ export class AppDirsOverrideError extends S.TaggedError<AppDirsOverrideError, { 
    * @since 0.0.0
    */
   override get message(): string {
-    return `AppDirs.layer: the ${this.directory} override must be an absolute path, received ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(this.path), identity)}`;
+    return `AppDirs.layer: the ${this.directory} override must be an absolute path, received ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(this.path), identity)}`
   }
 }
 
@@ -258,19 +260,19 @@ export class ResolvedAppDirs extends S.Opaque<ResolvedAppDirs, { readonly brand:
      */
     configSearchPath: S.Array(S.String).pipe(
       $I.annoteKey("ResolvedAppDirs.configSearchPath", {
-        description: "Where to **look** for configuration, in priority order.",
+        description: "Where to **look** for configuration, in priority order."
       })
     ),
     /** Where to look for data files, in priority order. */
     dataSearchPath: S.Array(S.String).pipe(
       $I.annoteKey("ResolvedAppDirs.dataSearchPath", {
-        description: "Where to look for data files, in priority order.",
+        description: "Where to look for data files, in priority order."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("ResolvedAppDirs", { description: "The fully resolved, app-namespaced directories." }))
 ) {}
 
-const isAbsoluteOverride = S.is(AbsolutePath);
+const isAbsoluteOverride = S.is(AbsolutePath)
 
 /**
  * **Gotchas**
@@ -314,12 +316,12 @@ export class AppDirOverrides extends S.Opaque<AppDirOverrides, { readonly brand:
     /** The runtime directory path, absolute and used verbatim. */
     runtime: S.optionalKey(AbsolutePath).pipe(
       $I.annoteKey("AppDirOverrides.runtime", {
-        description: "The runtime directory path, absolute and used verbatim.",
+        description: "The runtime directory path, absolute and used verbatim."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("AppDirOverrides", {
-      description: "Per-kind absolute directory overrides. Each wins outright over every other rung.",
+      description: "Per-kind absolute directory overrides. Each wins outright over every other rung."
     })
   )
 ) {}
@@ -365,7 +367,7 @@ export class AppDirsOptions extends S.Opaque<AppDirsOptions, { readonly brand: u
      */
     namespace: S.String.pipe(
       $I.annoteKey("AppDirsOptions.namespace", {
-        description: "The application namespace — one path component, validated as a defect during layer construction.",
+        description: "The application namespace — one path component, validated as a defect during layer construction."
       })
     ),
     /**
@@ -378,7 +380,7 @@ export class AppDirsOptions extends S.Opaque<AppDirsOptions, { readonly brand: u
      */
     native: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("AppDirsOptions.native", {
-        description: "Use the OS-native directories where the platform has them. Defaults to false.",
+        description: "Use the OS-native directories where the platform has them. Defaults to false."
       })
     ),
     /**
@@ -390,63 +392,56 @@ export class AppDirsOptions extends S.Opaque<AppDirsOptions, { readonly brand: u
      */
     fallbackDir: S.optionalKey(S.String).pipe(
       $I.annoteKey("AppDirsOptions.fallbackDir", {
-        description: "A single dot-directory under HOME that all four kinds collapse to.",
+        description: "A single dot-directory under HOME that all four kinds collapse to."
       })
     ),
     /** Per-kind absolute overrides, checked at layer construction. */
     dirs: S.optionalKey(AppDirOverrides).pipe(
       $I.annoteKey("AppDirsOptions.dirs", {
-        description: "Per-kind absolute overrides, checked at layer construction.",
+        description: "Per-kind absolute overrides, checked at layer construction."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("AppDirsOptions", {
-      description: "Options for resolving application directories through the five-level precedence.",
+      description: "Options for resolving application directories through the five-level precedence."
     })
   )
 ) {}
 
 const resolveDir = (input: {
-  readonly override: string | undefined;
-  readonly xdgHome: string | undefined;
-  readonly native: O.Option<string>;
-  readonly options: typeof AppDirsOptions.Encoded;
-  readonly home: string;
-  readonly path: Path.Path;
+  readonly override: string | undefined
+  readonly xdgHome: string | undefined
+  readonly native: O.Option<string>
+  readonly options: typeof AppDirsOptions.Encoded
+  readonly home: string
+  readonly path: Path.Path
 }): string => {
-  const { override, xdgHome, native, options, home, path } = input;
-  if (override !== undefined) return override;
-  if (xdgHome !== undefined) return path.join(xdgHome, options.namespace);
-  if (O.isSome(native)) return native.value;
-  if (options.fallbackDir !== undefined) return path.join(home, options.fallbackDir);
-  return path.join(home, `.${options.namespace}`);
-};
+  const { override, xdgHome, native, options, home, path } = input
+  if (override !== undefined) return override
+  if (xdgHome !== undefined) return path.join(xdgHome, options.namespace)
+  if (O.isSome(native)) return native.value
+  if (options.fallbackDir !== undefined) return path.join(home, options.fallbackDir)
+  return path.join(home, `.${options.namespace}`)
+}
 
 const searchPath: {
-  (own: string, systemDirs: ReadonlyArray<string>, namespace: string, path: Path.Path): Array<string>;
-  (systemDirs: ReadonlyArray<string>, namespace: string, path: Path.Path): (own: string) => Array<string>;
-} = dual(
-  4,
-  (own: string, systemDirs: ReadonlyArray<string>, namespace: string, path: Path.Path): Array<string> => [
-    own,
-    ...A.map(systemDirs, (dir) => path.join(dir, namespace)),
-  ]
-);
+  (own: string, systemDirs: ReadonlyArray<string>, namespace: string, path: Path.Path): Array<string>
+  (systemDirs: ReadonlyArray<string>, namespace: string, path: Path.Path): (own: string) => Array<string>
+} = dual(4, (own: string, systemDirs: ReadonlyArray<string>, namespace: string, path: Path.Path): Array<string> => [
+  own,
+  ...A.map(systemDirs, (dir) => path.join(dir, namespace))
+])
 
-type LadderKind = Exclude<AppDirKind, "runtime">;
+type LadderKind = Exclude<AppDirKind, "runtime">
 
 const runtimeDirOf = (options: typeof AppDirsOptions.Encoded, paths: XdgPaths, path: Path.Path): O.Option<string> =>
   O.orElse(O.fromUndefinedOr(options.dirs?.runtime), () =>
     O.map(O.fromUndefinedOr(paths.runtimeDir), (dir) => path.join(dir, options.namespace))
-  );
+  )
 
 const resolveAll: {
-  (options: typeof AppDirsOptions.Encoded, paths: XdgPaths, platform: XdgPlatform, path: Path.Path): ResolvedAppDirs;
-  (
-    paths: XdgPaths,
-    platform: XdgPlatform,
-    path: Path.Path
-  ): (options: typeof AppDirsOptions.Encoded) => ResolvedAppDirs;
+  (options: typeof AppDirsOptions.Encoded, paths: XdgPaths, platform: XdgPlatform, path: Path.Path): ResolvedAppDirs
+  (paths: XdgPaths, platform: XdgPlatform, path: Path.Path): (options: typeof AppDirsOptions.Encoded) => ResolvedAppDirs
 } = dual(
   4,
   (
@@ -457,14 +452,14 @@ const resolveAll: {
   ): ResolvedAppDirs => {
     const native = Bool.match(options.native === true, {
       onTrue: () => NativeDirs.resolve({ platform, namespace: options.namespace, paths, path }),
-      onFalse: O.none<NativeDirs>,
-    });
+      onFalse: O.none<NativeDirs>
+    })
     const xdgHomes = {
       config: paths.configHome,
       data: paths.dataHome,
       cache: paths.cacheHome,
-      state: paths.stateHome,
-    } satisfies Record<LadderKind, string | undefined>;
+      state: paths.stateHome
+    } satisfies Record<LadderKind, string | undefined>
 
     const forKind = (kind: LadderKind): string =>
       resolveDir({
@@ -473,12 +468,12 @@ const resolveAll: {
         native: O.map(native, (dirs) => dirs[kind]),
         options,
         home: paths.home,
-        path,
-      });
+        path
+      })
 
-    const config = forKind("config");
-    const data = forKind("data");
-    const runtime = runtimeDirOf(options, paths, path);
+    const config = forKind("config")
+    const data = forKind("data")
+    const runtime = runtimeDirOf(options, paths, path)
 
     return ResolvedAppDirs.make({
       config,
@@ -487,51 +482,51 @@ const resolveAll: {
       state: forKind("state"),
       ...getSomesStruct({ runtime }),
       configSearchPath: searchPath(config, paths.configDirs, options.namespace, path),
-      dataSearchPath: searchPath(data, paths.dataDirs, options.namespace, path),
-    });
+      dataSearchPath: searchPath(data, paths.dataDirs, options.namespace, path)
+    })
   }
-);
+)
 
 const NonEmptyNamespace = S.String.check(
   S.isNonEmpty(
     $I.annote("NonEmptyNamespaceCheck", {
       description: "An application namespace contains at least one character.",
-      message: "Non-empty namespace",
+      message: "Non-empty namespace"
     })
   )
-).pipe($I.annoteSchema("NonEmptyNamespace", { description: "A namespace with at least one character." }));
+).pipe($I.annoteSchema("NonEmptyNamespace", { description: "A namespace with at least one character." }))
 
 const NamespaceComponent = S.String.check(
   S.isPattern(
     /^[^/\\]*$/,
     $I.annote("NamespaceSeparatorsCheck", {
       description: "A namespace contains neither forward slashes nor backslashes.",
-      message: "Namespace without separators",
+      message: "Namespace without separators"
     })
   ),
   S.makeFilter(
     (value) => value !== "." && value !== "..",
     $I.annote("NamespaceTraversalCheck", {
       description: "A namespace is neither the current nor parent directory component.",
-      message: "Namespace without traversal",
+      message: "Namespace without traversal"
     })
   )
-).pipe($I.annoteSchema("NamespaceComponent", { description: "A namespace confined to one path component." }));
+).pipe($I.annoteSchema("NamespaceComponent", { description: "A namespace confined to one path component." }))
 
-const isNonEmptyNamespace = S.is(NonEmptyNamespace);
-const isNamespaceComponent = S.is(NamespaceComponent);
+const isNonEmptyNamespace = S.is(NonEmptyNamespace)
+const isNamespaceComponent = S.is(NamespaceComponent)
 
 const badNamespace = (namespace: string): AppDirsNamespaceError | undefined => {
   if (!isNonEmptyNamespace(namespace)) {
-    return AppDirsNamespaceError.make({ message: "AppDirs.layer: `namespace` must not be empty" });
+    return AppDirsNamespaceError.make({ message: "AppDirs.layer: `namespace` must not be empty" })
   }
   if (!isNamespaceComponent(namespace)) {
     return AppDirsNamespaceError.make({
-      message: `AppDirs.layer: \`namespace\` must be a single path component, received ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(namespace), identity)}`,
-    });
+      message: `AppDirs.layer: \`namespace\` must be a single path component, received ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(namespace), identity)}`
+    })
   }
-  return undefined;
-};
+  return undefined
+}
 
 const badOverride = (dirs: typeof AppDirOverrides.Encoded | undefined): AppDirsOverrideError | undefined =>
   pipe(
@@ -544,7 +539,7 @@ const badOverride = (dirs: typeof AppDirOverrides.Encoded | undefined): AppDirsO
       )
     ),
     O.getOrUndefined
-  );
+  )
 
 /**
  * App-namespaced XDG directories, with on-demand creation.
@@ -581,15 +576,15 @@ export class AppDirs extends Context.Service<
   AppDirs,
   {
     /** The resolved directories. Reading them cannot fail. */
-    readonly dirs: ResolvedAppDirs;
+    readonly dirs: ResolvedAppDirs
     /** Create every directory that exists in the resolution, and return them all. */
-    readonly ensure: Effect.Effect<ResolvedAppDirs, AppDirsError>;
+    readonly ensure: Effect.Effect<ResolvedAppDirs, AppDirsError>
     /** Create the cache directory if it does not exist, and return it. */
-    readonly ensureCache: Effect.Effect<string, AppDirsError>;
+    readonly ensureCache: Effect.Effect<string, AppDirsError>
     /** Create the config directory if it does not exist, and return it. */
-    readonly ensureConfig: Effect.Effect<string, AppDirsError>;
+    readonly ensureConfig: Effect.Effect<string, AppDirsError>
     /** Create the data directory if it does not exist, and return it. */
-    readonly ensureData: Effect.Effect<string, AppDirsError>;
+    readonly ensureData: Effect.Effect<string, AppDirsError>
     /**
      * Create the runtime directory if there is one, and return it.
      *
@@ -598,11 +593,11 @@ export class AppDirs extends Context.Service<
      * `Option.none()` when no runtime directory is configured — nothing is created
      * and nothing fails.
      */
-    readonly ensureRuntime: Effect.Effect<O.Option<string>, AppDirsError>;
+    readonly ensureRuntime: Effect.Effect<O.Option<string>, AppDirsError>
     /** Create the state directory if it does not exist, and return it. */
-    readonly ensureState: Effect.Effect<string, AppDirsError>;
+    readonly ensureState: Effect.Effect<string, AppDirsError>
     /** The namespace these directories were resolved for. */
-    readonly namespace: string;
+    readonly namespace: string
   }
 >()($I`AppDirs`) {
   /**
@@ -634,32 +629,30 @@ export class AppDirs extends Context.Service<
     return Layer.effect(
       AppDirs,
       Effect.gen(function* () {
-        const invalid = badNamespace(options.namespace) ?? badOverride(options.dirs);
-        if (invalid !== undefined) return yield* Effect.die(invalid);
+        const invalid = badNamespace(options.namespace) ?? badOverride(options.dirs)
+        if (invalid !== undefined) return yield* Effect.die(invalid)
 
-        const paths = yield* Xdg;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const platform = yield* currentPlatform;
+        const paths = yield* Xdg
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const platform = yield* currentPlatform
 
-        const dirs = resolveAll(options, paths, platform, path);
+        const dirs = resolveAll(options, paths, platform, path)
 
         const makeDir: {
-          (kind: AppDirKind, target: string): Effect.Effect<string, AppDirsError>;
-          (target: string): (kind: AppDirKind) => Effect.Effect<string, AppDirsError>;
-        } = dual(
-          2,
-          (kind: AppDirKind, target: string): Effect.Effect<string, AppDirsError> =>
-            fs.makeDirectory(target, { recursive: true }).pipe(
-              Effect.mapError((cause) => AppDirsError.make({ directory: kind, path: target, cause })),
-              Effect.as(target)
-            )
-        );
+          (kind: AppDirKind, target: string): Effect.Effect<string, AppDirsError>
+          (target: string): (kind: AppDirKind) => Effect.Effect<string, AppDirsError>
+        } = dual(2, (kind: AppDirKind, target: string): Effect.Effect<string, AppDirsError> =>
+          fs.makeDirectory(target, { recursive: true }).pipe(
+            Effect.mapError((cause) => AppDirsError.make({ directory: kind, path: target, cause })),
+            Effect.as(target)
+          )
+        )
 
-        const runtimeDir = dirs.runtime;
+        const runtimeDir = dirs.runtime
         const ensureRuntime: Effect.Effect<O.Option<string>, AppDirsError> = (
           runtimeDir === undefined ? Effect.succeedNone : Effect.asSome(makeDir("runtime", runtimeDir))
-        ).pipe(Effect.withSpan("AppDirs.ensureRuntime"));
+        ).pipe(Effect.withSpan("AppDirs.ensureRuntime"))
 
         return {
           namespace: options.namespace,
@@ -670,15 +663,15 @@ export class AppDirs extends Context.Service<
           ensureState: makeDir("state", dirs.state).pipe(Effect.withSpan("AppDirs.ensureState")),
           ensureRuntime,
           ensure: Effect.gen(function* () {
-            yield* makeDir("config", dirs.config);
-            yield* makeDir("data", dirs.data);
-            yield* makeDir("cache", dirs.cache);
-            yield* makeDir("state", dirs.state);
-            if (dirs.runtime !== undefined) yield* makeDir("runtime", dirs.runtime);
-            return dirs;
-          }).pipe(Effect.withSpan("AppDirs.ensure")),
-        };
+            yield* makeDir("config", dirs.config)
+            yield* makeDir("data", dirs.data)
+            yield* makeDir("cache", dirs.cache)
+            yield* makeDir("state", dirs.state)
+            if (dirs.runtime !== undefined) yield* makeDir("runtime", dirs.runtime)
+            return dirs
+          }).pipe(Effect.withSpan("AppDirs.ensure"))
+        }
       })
-    );
+    )
   }
 }

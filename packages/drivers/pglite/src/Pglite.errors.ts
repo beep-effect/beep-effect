@@ -5,12 +5,13 @@
  * @since 0.0.0
  */
 
-import { $PgliteId } from "@beep/identity";
-import { defectDiagnostics, optionalDefectMessage } from "@beep/schema/SchemaUtils/defectDiagnostics";
-import { optionalDefect } from "@beep/schema/SchemaUtils/optionalDefect";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $PgliteId.create("Pglite.errors");
+import { $PgliteId } from "@beep/identity"
+import { defectDiagnostics, optionalDefectMessage } from "@beep/schema/SchemaUtils/defectDiagnostics"
+import { optionalDefect } from "@beep/schema/SchemaUtils/optionalDefect"
+
+const $I = $PgliteId.create("Pglite.errors")
 
 /**
  * Technical failure raised by the `@beep/pglite` driver boundary.
@@ -38,13 +39,13 @@ export class PgliteError extends S.TaggedError<PgliteError, { readonly brand: un
   "PgliteError",
   {
     operation: S.NonEmptyString.annotateKey({
-      description: "Driver operation that failed.",
+      description: "Driver operation that failed."
     }),
     cause: optionalDefect("Original native or third-party defect when one was available."),
-    message: optionalDefectMessage("Non-empty message extracted from the originating failure."),
+    message: optionalDefectMessage("Non-empty message extracted from the originating failure.")
   },
   $I.annoteError<PgliteError>("PgliteError", {
-    description: "Technical PGlite driver failure scoped to a driver operation.",
+    description: "Technical PGlite driver failure scoped to a driver operation."
   })
 ) {
   /**
@@ -63,5 +64,5 @@ export class PgliteError extends S.TaggedError<PgliteError, { readonly brand: un
    * @since 0.0.0
    */
   static readonly fromUnknown = (operation: string, cause?: unknown): PgliteError =>
-    PgliteError.make({ operation, ...defectDiagnostics(cause) });
+    PgliteError.make({ operation, ...defectDiagnostics(cause) })
 }

@@ -6,26 +6,28 @@
  * @since 0.0.0
  */
 
-import { $PracticeServiceId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { $PracticeServiceId } from "@beep/identity/packages"
+import type { DocketJournalEntry } from "@beep/law-practice-server/DocketIntake"
 import {
-  applyDocketUndo,
   DocketRunId,
+  applyDocketUndo,
   dryRunDocketUndo,
   latestDocketRun,
   planDocketUndo,
   readDocketJournal,
   readDocketStateFile,
-  summarizeDocketRuns,
-} from "@beep/law-practice-server/DocketIntake";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { PracticeServiceCommandError } from "../Errors.ts";
-import type { DocketJournalEntry } from "@beep/law-practice-server/DocketIntake";
-import type { DocketIntakeAppConfig } from "./Config.ts";
+  summarizeDocketRuns
+} from "@beep/law-practice-server/DocketIntake"
 
-const $I = $PracticeServiceId.create("docket/Undo");
+import { PracticeServiceCommandError } from "../Errors.ts"
+import type { DocketIntakeAppConfig } from "./Config.ts"
+
+const $I = $PracticeServiceId.create("docket/Undo")
 
 /**
  * **Example** (Check run selectors)
@@ -43,9 +45,9 @@ const $I = $PracticeServiceId.create("docket/Undo");
  */
 export const DocketRunSelector = S.Union([S.Literal("latest"), DocketRunId]).pipe(
   $I.annoteSchema("DocketRunSelector", {
-    description: "Run to undo: a run id, or `latest` for the newest run in the journal.",
+    description: "Run to undo: a run id, or `latest` for the newest run in the journal."
   })
-);
+)
 
 /**
  * **Example** (Type a selector)
@@ -60,9 +62,9 @@ export const DocketRunSelector = S.Union([S.Literal("latest"), DocketRunId]).pip
  * @category models
  * @since 0.0.0
  */
-export type DocketRunSelector = typeof DocketRunSelector.Type;
+export type DocketRunSelector = typeof DocketRunSelector.Type
 
-const isRunId = S.is(DocketRunId);
+const isRunId = S.is(DocketRunId)
 
 const resolveRun = (
   entries: ReadonlyArray<DocketJournalEntry>,
@@ -72,14 +74,14 @@ const resolveRun = (
     isRunId(selector)
       ? O.liftPredicate(selector, (runId) => A.some(entries, (entry) => entry.runId === runId))
       : latestDocketRun(entries)
-  ).pipe(Effect.mapError(() => PracticeServiceCommandError.failed(`no run ${selector} in the journal`)));
+  ).pipe(Effect.mapError(() => PracticeServiceCommandError.failed(`no run ${selector} in the journal`)))
 
 const planRun = Effect.fnUntraced(function* (config: DocketIntakeAppConfig, selector: DocketRunSelector) {
-  const entries = yield* readDocketJournal(config.stateDirectory);
-  const runId = yield* resolveRun(entries, selector);
-  const state = yield* readDocketStateFile(config.stateDirectory);
-  return { plan: yield* planDocketUndo({ entries, mailbox: config.mailbox, runId, state }), state };
-});
+  const entries = yield* readDocketJournal(config.stateDirectory)
+  const runId = yield* resolveRun(entries, selector)
+  const state = yield* readDocketStateFile(config.stateDirectory)
+  return { plan: yield* planDocketUndo({ entries, mailbox: config.mailbox, runId, state }), state }
+})
 
 /**
  * Plan the undo of one run and report what it would do, writing nothing and
@@ -100,9 +102,9 @@ export const undoDryRun = Effect.fn("DocketIntakeApp.undoDryRun")(function* (
   config: DocketIntakeAppConfig,
   selector: DocketRunSelector
 ) {
-  const { plan, state } = yield* planRun(config, selector);
-  return dryRunDocketUndo(plan, state);
-});
+  const { plan, state } = yield* planRun(config, selector)
+  return dryRunDocketUndo(plan, state)
+})
 
 /**
  * Undo one run: delete its provisional entries, unmark its messages and
@@ -123,17 +125,17 @@ export const undoRun = Effect.fn("DocketIntakeApp.undoRun")(function* (
   config: DocketIntakeAppConfig,
   selector: DocketRunSelector
 ) {
-  const { plan } = yield* planRun(config, selector);
-  const report = yield* applyDocketUndo({ mailbox: config.mailbox, plan });
+  const { plan } = yield* planRun(config, selector)
+  const report = yield* applyDocketUndo({ mailbox: config.mailbox, plan })
   yield* Effect.logInfo("docket intake run undone", {
     deleted: report.deleted,
     gone: report.gone,
     kept: report.kept,
     runId: report.runId,
-    unmarked: report.unmarked,
-  });
-  return report;
-});
+    unmarked: report.unmarked
+  })
+  return report
+})
 
 /**
  * The runs in the journal with their counts, newest first.
@@ -150,6 +152,6 @@ export const undoRun = Effect.fn("DocketIntakeApp.undoRun")(function* (
  * @since 0.0.0
  */
 export const listRuns = Effect.fn("DocketIntakeApp.listRuns")(function* (config: DocketIntakeAppConfig) {
-  const readDocketJournal1 = yield* readDocketJournal(config.stateDirectory);
-  return summarizeDocketRuns(readDocketJournal1);
-});
+  const readDocketJournal1 = yield* readDocketJournal(config.stateDirectory)
+  return summarizeDocketRuns(readDocketJournal1)
+})

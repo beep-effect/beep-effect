@@ -5,9 +5,10 @@
  * @since 0.0.0
  */
 /// <reference types="vite/client" />
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import appCss from "../styles/globals.css?url";
-import type { ReactNode } from "react";
+import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router"
+import type { ReactNode } from "react"
+
+import appCss from "../styles/globals.css?url"
 
 /**
  * Root route with the document head and the global stylesheet.
@@ -28,19 +29,19 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "beep-effect" },
+      { title: "beep-effect" }
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [{ rel: "stylesheet", href: appCss }]
   }),
-  component: RootComponent,
-});
+  component: RootComponent
+})
 
 function RootComponent() {
   return (
     <Document>
       <Outlet />
     </Document>
-  );
+  )
 }
 
 function Document(props: Readonly<{ children: ReactNode }>) {
@@ -54,5 +55,5 @@ function Document(props: Readonly<{ children: ReactNode }>) {
         <Scripts />
       </body>
     </html>
-  );
+  )
 }

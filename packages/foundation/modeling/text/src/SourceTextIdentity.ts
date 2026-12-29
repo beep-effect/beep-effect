@@ -1,15 +1,16 @@
+import * as S from "effect/Schema"
+
 /**
  * Portable identity for one exact extracted source-text manifestation.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $TextId } from "@beep/identity/packages";
-import { PosixPath, Sha256PrefixedDigest } from "@beep/schema";
-import { WellFormedText } from "@beep/schema/WellFormedText";
-import * as S from "effect/Schema";
+import { $TextId } from "@beep/identity/packages"
+import { PosixPath, Sha256PrefixedDigest } from "@beep/schema"
+import { WellFormedText } from "@beep/schema/WellFormedText"
 
-const $I = $TextId.create("SourceTextIdentity");
+const $I = $TextId.create("SourceTextIdentity")
 
 /**
  * **Example** (Make empty SHA-256 digest)
@@ -29,9 +30,9 @@ const $I = $TextId.create("SourceTextIdentity");
 export const SourceTextDigest = Sha256PrefixedDigest.pipe(
   S.brand("SourceTextDigest"),
   $I.annoteSchema("SourceTextDigest", {
-    description: "A canonical SHA-256 digest using the sha256:<lowercase hex> representation.",
+    description: "A canonical SHA-256 digest using the sha256:<lowercase hex> representation."
   })
-);
+)
 
 /**
  * **Example** (Type annotate SourceTextDigest value)
@@ -48,7 +49,7 @@ export const SourceTextDigest = Sha256PrefixedDigest.pipe(
  * @category models
  * @since 0.0.0
  */
-export type SourceTextDigest = typeof SourceTextDigest.Type;
+export type SourceTextDigest = typeof SourceTextDigest.Type
 
 /**
  * POSIX locator of one source inside its scope, with no lone UTF-16 surrogate.
@@ -79,14 +80,14 @@ export const SourceTextLocator = PosixPath.check(
     $I.annote("WellFormedLocatorCheck", {
       title: "Well-Formed Locator",
       description: "Checks that a source locator contains only complete UTF-16 scalar sequences.",
-      message: "Expected a locator without lone UTF-16 surrogates.",
+      message: "Expected a locator without lone UTF-16 surrogates."
     })
   )
 ).pipe(
   $I.annoteSchema("SourceTextLocator", {
-    description: "A POSIX locator of one source inside its scope, with no lone UTF-16 surrogate.",
+    description: "A POSIX locator of one source inside its scope, with no lone UTF-16 surrogate."
   })
-);
+)
 
 /**
  * Type for {@link SourceTextLocator}.
@@ -103,7 +104,7 @@ export const SourceTextLocator = PosixPath.check(
  * @category models
  * @since 0.0.0
  */
-export type SourceTextLocator = typeof SourceTextLocator.Type;
+export type SourceTextLocator = typeof SourceTextLocator.Type
 
 /**
  * Pinned extractor implementation that produced the source text.
@@ -123,18 +124,18 @@ export type SourceTextLocator = typeof SourceTextLocator.Type;
 export class SourceTextExtractor extends S.Opaque<SourceTextExtractor, { readonly brand: unique symbol }>()(
   S.Struct({
     name: WellFormedText.annotateKey({
-      description: "Stable extractor implementation name.",
+      description: "Stable extractor implementation name."
     }),
     version: WellFormedText.annotateKey({
-      description: "Pinned extractor implementation version.",
-    }),
+      description: "Pinned extractor implementation version."
+    })
   }).pipe(
     $I.annoteSchema("SourceTextExtractor", {
-      description: "The named and versioned extractor that produced an exact source-text manifestation.",
+      description: "The named and versioned extractor that produced an exact source-text manifestation."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeEffect(SourceTextExtractor);
+  static readonly decodeEffect = S.decodeEffect(SourceTextExtractor)
 }
 
 /**
@@ -179,28 +180,28 @@ export class SourceTextExtractor extends S.Opaque<SourceTextExtractor, { readonl
 export class SourceTextIdentity extends S.Opaque<SourceTextIdentity, { readonly brand: unique symbol }>()(
   S.Struct({
     scopeRef: WellFormedText.annotateKey({
-      description: "Opaque matter or tenant scope reference used by the local resolver.",
+      description: "Opaque matter or tenant scope reference used by the local resolver."
     }),
     sourceRef: WellFormedText.annotateKey({
-      description: "Opaque stable reference for the logical source.",
+      description: "Opaque stable reference for the logical source."
     }),
     locator: SourceTextLocator.annotateKey({
-      description: "POSIX locator interpreted relative to the configured root for scopeRef.",
+      description: "POSIX locator interpreted relative to the configured root for scopeRef."
     }),
     sourceDigest: SourceTextDigest.annotateKey({
-      description: "Digest of the exact source artifact bytes.",
+      description: "Digest of the exact source artifact bytes."
     }),
     textDigest: SourceTextDigest.annotateKey({
-      description: "Digest of the exact extracted raw source text.",
+      description: "Digest of the exact extracted raw source text."
     }),
     extractor: SourceTextExtractor,
     normalizationVersion: WellFormedText.annotateKey({
-      description: "Version of the locator-only normalization contract.",
-    }),
+      description: "Version of the locator-only normalization contract."
+    })
   }).pipe(
     $I.annoteSchema("SourceTextIdentity", {
       description:
-        "Matter-scoped identity for an exact source artifact and extracted raw-text manifestation, including pinned extractor and normalization versions.",
+        "Matter-scoped identity for an exact source artifact and extracted raw-text manifestation, including pinned extractor and normalization versions."
     })
   )
 ) {}

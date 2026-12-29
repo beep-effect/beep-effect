@@ -7,11 +7,12 @@
  * @internal
  */
 
-import * as Effect from "effect/Effect";
-import { GitHubAppAuth } from "../GitHubApp.service.ts";
-import { RunnerOwner } from "../GitHubRunners.models.ts";
-import type { ActionRequestMessage } from "../RunnerMessages.models.ts";
-import type { RunnerType } from "../RunnerPool.models.ts";
+import * as Effect from "effect/Effect"
+
+import { GitHubAppAuth } from "../GitHubApp.service.ts"
+import { RunnerOwner } from "../GitHubRunners.models.ts"
+import type { ActionRequestMessage } from "../RunnerMessages.models.ts"
+import type { RunnerType } from "../RunnerPool.models.ts"
 
 /**
  * The owner a message's runner registers with.
@@ -20,15 +21,15 @@ import type { RunnerType } from "../RunnerPool.models.ts";
  */
 export const ownerOf = ({
   runnerType,
-  message,
+  message
 }: {
-  readonly runnerType: RunnerType;
-  readonly message: ActionRequestMessage;
+  readonly runnerType: RunnerType
+  readonly message: ActionRequestMessage
 }): RunnerOwner =>
   RunnerOwner.make({
     type: runnerType,
-    owner: runnerType === "Org" ? message.repositoryOwner : `${message.repositoryOwner}/${message.repositoryName}`,
-  });
+    owner: runnerType === "Org" ? message.repositoryOwner : `${message.repositoryOwner}/${message.repositoryName}`
+  })
 
 /**
  * An installation token for an owner, preferring the delivery's installation
@@ -40,11 +41,11 @@ export const installationTokenFor = Effect.fn("ScaleUp.installationTokenFor")(fu
   owner: RunnerOwner,
   installationId: number
 ) {
-  const app = yield* GitHubAppAuth;
+  const app = yield* GitHubAppAuth
   if (installationId === 0) {
-    return yield* app.installationFor(owner).pipe(Effect.flatMap(app.installationToken));
+    return yield* app.installationFor(owner).pipe(Effect.flatMap(app.installationToken))
   }
   return yield* app
     .installationToken(installationId)
-    .pipe(Effect.catch(() => app.installationFor(owner).pipe(Effect.flatMap(app.installationToken))));
-});
+    .pipe(Effect.catch(() => app.installationFor(owner).pipe(Effect.flatMap(app.installationToken))))
+})

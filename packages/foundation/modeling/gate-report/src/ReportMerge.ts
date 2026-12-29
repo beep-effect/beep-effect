@@ -6,32 +6,30 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import { classifyOutcome, tally } from "./Classify.ts";
-import { GateReport } from "./GateReport.ts";
-import { fingerprint } from "./ItemKey.ts";
-import { PolicyRenderState } from "./Policy.ts";
-import { StrayOutput } from "./StrayOutput.ts";
-import { worstReason } from "./Vocabulary.ts";
-import type { Unit } from "./GateReport.ts";
-import type { Item } from "./Item.ts";
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+
+import { classifyOutcome, tally } from "./Classify.ts"
+import type { Unit } from "./GateReport.ts"
+import { GateReport } from "./GateReport.ts"
+import type { Item } from "./Item.ts"
+import { fingerprint } from "./ItemKey.ts"
+import { PolicyRenderState } from "./Policy.ts"
+import { StrayOutput } from "./StrayOutput.ts"
+import { worstReason } from "./Vocabulary.ts"
 
 const mergeUnitsKeepingFirstRunsCopyOfTheSharedPackageUnit = (
   earlier: ReadonlyArray<Unit>,
   later: ReadonlyArray<Unit>
-): ReadonlyArray<Unit> => A.dedupeWith(A.appendAll(earlier, later), (left, right) => left.id === right.id);
+): ReadonlyArray<Unit> => A.dedupeWith(A.appendAll(earlier, later), (left, right) => left.id === right.id)
 
 const mergeItems = (earlier: ReadonlyArray<Item>, later: ReadonlyArray<Item>): ReadonlyArray<Item> => {
-  const laterOf = (item: Item) => A.findFirst(later, (next) => fingerprint(next.key) === fingerprint(item.key));
-  const replaced = A.map(earlier, (item) => O.getOrElse(laterOf(item), () => item));
-  const added = A.filter(
-    later,
-    (item) => !A.some(earlier, (prior) => fingerprint(prior.key) === fingerprint(item.key))
-  );
-  return A.appendAll(replaced, added);
-};
+  const laterOf = (item: Item) => A.findFirst(later, (next) => fingerprint(next.key) === fingerprint(item.key))
+  const replaced = A.map(earlier, (item) => O.getOrElse(laterOf(item), () => item))
+  const added = A.filter(later, (item) => !A.some(earlier, (prior) => fingerprint(prior.key) === fingerprint(item.key)))
+  return A.appendAll(replaced, added)
+}
 
 const mergePolicy = (
   earlier: O.Option<PolicyRenderState>,
@@ -43,7 +41,7 @@ const mergePolicy = (
     O.liftPredicate(A.isReadonlyArrayNonEmpty),
     O.flatMap((breaches) => PolicyRenderState.makeOption({ breaches })),
     O.orElse(() => O.orElse(earlier, () => later))
-  );
+  )
 
 const mergeStrayOutput = (earlier: O.Option<StrayOutput>, later: O.Option<StrayOutput>): O.Option<StrayOutput> =>
   O.match(earlier, {
@@ -57,17 +55,17 @@ const mergeStrayOutput = (earlier: O.Option<StrayOutput>, later: O.Option<StrayO
             stdout: first.stdout + second.stdout,
             stderr: first.stderr + second.stderr,
             bytes: first.bytes + second.bytes,
-            samples: A.appendAll(first.samples, second.samples),
-          }),
-      }),
-  });
+            samples: A.appendAll(first.samples, second.samples)
+          })
+      })
+  })
 
 const merge = (earlier: GateReport, later: GateReport): GateReport => {
-  const items = mergeItems(earlier.items, later.items);
-  const durationMs = earlier.durationMs + later.durationMs;
-  const reason = worstReason([earlier.reason, later.reason]);
-  const totals = tally({ items, collected: earlier.totals.collected + later.totals.collected, durationMs });
-  const policy = mergePolicy(earlier.policy, later.policy);
+  const items = mergeItems(earlier.items, later.items)
+  const durationMs = earlier.durationMs + later.durationMs
+  const reason = worstReason([earlier.reason, later.reason])
+  const totals = tally({ items, collected: earlier.totals.collected + later.totals.collected, durationMs })
+  const policy = mergePolicy(earlier.policy, later.policy)
   return GateReport.make({
     ...earlier,
     durationMs,
@@ -77,9 +75,9 @@ const merge = (earlier: GateReport, later: GateReport): GateReport => {
     items,
     totals,
     policy,
-    strayOutput: mergeStrayOutput(earlier.strayOutput, later.strayOutput),
-  });
-};
+    strayOutput: mergeStrayOutput(earlier.strayOutput, later.strayOutput)
+  })
+}
 
 /**
  * Fold a later run of the same gate and subject into an earlier one.
@@ -119,6 +117,6 @@ const merge = (earlier: GateReport, later: GateReport): GateReport => {
  * @since 0.0.0
  */
 export const mergeReports: {
-  (later: GateReport): (earlier: GateReport) => GateReport;
-  (earlier: GateReport, later: GateReport): GateReport;
-} = dual(2, merge);
+  (later: GateReport): (earlier: GateReport) => GateReport
+  (earlier: GateReport, later: GateReport): GateReport
+} = dual(2, merge)

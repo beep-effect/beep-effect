@@ -5,24 +5,26 @@
  * @internal
  */
 
-import * as AwsCredentials from "@distilled.cloud/aws/Credentials";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as Layer from "effect/Layer";
-import * as ManagedRuntime from "effect/ManagedRuntime";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { ec2FleetLive, messageQueueLive, runnerBinariesLive, ssmStoreLive } from "../../Aws.layer.ts";
-import { GitHubLiveOptions, gitHubAppAuthLive, gitHubRunnersLive } from "../../GitHubApp.layer.ts";
-import { RuntimeConfigError } from "../../RunnerFleet.errors.ts";
-import { runtimeConfigEnvName } from "../../RunnerRuntime.models.ts";
-import { $AlchemyGithubRunnersId } from "../AlchemyGithubRunnersId.ts";
-import type { PoolRuntimeConfig, TerminationWatcherRuntimeConfig } from "../../RunnerRuntime.models.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as ManagedRuntime from "effect/ManagedRuntime"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
 
-const $I = $AlchemyGithubRunnersId.create("internal/lambda/Runtime");
+import * as AwsCredentials from "@distilled.cloud/aws/Credentials"
+
+import { ec2FleetLive, messageQueueLive, runnerBinariesLive, ssmStoreLive } from "../../Aws.layer.ts"
+import { GitHubLiveOptions, gitHubAppAuthLive, gitHubRunnersLive } from "../../GitHubApp.layer.ts"
+import { RuntimeConfigError } from "../../RunnerFleet.errors.ts"
+import type { PoolRuntimeConfig, TerminationWatcherRuntimeConfig } from "../../RunnerRuntime.models.ts"
+import { runtimeConfigEnvName } from "../../RunnerRuntime.models.ts"
+import { $AlchemyGithubRunnersId } from "../AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("internal/lambda/Runtime")
 
 /**
  * Decodes the Lambda's runtime config from its environment.
@@ -30,17 +32,17 @@ const $I = $AlchemyGithubRunnersId.create("internal/lambda/Runtime");
  * @internal
  */
 export const loadRuntimeConfig = Effect.fn("LambdaRuntime.loadRuntimeConfig")(function* <
-  SC extends S.Codec<unknown, unknown, never, never>,
+  SC extends S.Codec<unknown, unknown, never, never>
 >(schema: SC) {
   const raw = yield* Config.String(runtimeConfigEnvName).pipe(
     Effect.mapError(() => RuntimeConfigError.make({ message: `${runtimeConfigEnvName} is not set` }))
-  );
+  )
   return yield* S.decodeEffect(S.fromJsonString(schema))(raw).pipe(
     Effect.mapError((error) => RuntimeConfigError.make({ message: error.message }))
-  );
-});
+  )
+})
 
-const platform = Layer.mergeAll(FetchHttpClient.layer, AwsCredentials.fromEnv());
+const platform = Layer.mergeAll(FetchHttpClient.layer, AwsCredentials.fromEnv())
 
 /**
  * AWS services backed by distilled, with Lambda credentials from the environment.
@@ -49,7 +51,7 @@ const platform = Layer.mergeAll(FetchHttpClient.layer, AwsCredentials.fromEnv())
  */
 export const awsLive = Layer.mergeAll(ec2FleetLive, ssmStoreLive, messageQueueLive, runnerBinariesLive).pipe(
   Layer.provideMerge(platform)
-);
+)
 
 /**
  * Every service a GitHub-facing Lambda needs.
@@ -60,10 +62,10 @@ export const fleetLive = ({ app, ghesApiUrl }: PoolRuntimeConfig | TerminationWa
   const options = GitHubLiveOptions.make({
     app,
     apiBaseUrl: O.getOrElse(ghesApiUrl, () => "https://api.github.com"),
-    userAgent: "beep-alchemy-github-runners",
-  });
-  return Layer.mergeAll(gitHubAppAuthLive(options), gitHubRunnersLive(options)).pipe(Layer.provideMerge(awsLive));
-};
+    userAgent: "beep-alchemy-github-runners"
+  })
+  return Layer.mergeAll(gitHubAppAuthLive(options), gitHubRunnersLive(options)).pipe(Layer.provideMerge(awsLive))
+}
 
 /**
  * An SQS event as Lambda delivers it.
@@ -72,7 +74,7 @@ export const fleetLive = ({ app, ghesApiUrl }: PoolRuntimeConfig | TerminationWa
  */
 export class SqsEvent extends S.Opaque<SqsEvent, { readonly brand: unique symbol }>()(
   S.Struct({
-    Records: S.Array(S.Struct({ messageId: S.String, body: S.String, eventSource: S.optionalKey(S.String) })),
+    Records: S.Array(S.Struct({ messageId: S.String, body: S.String, eventSource: S.optionalKey(S.String) }))
   }).pipe($I.annoteSchema("SqsEvent", { description: "An SQS event as Lambda delivers it." }))
 ) {}
 
@@ -85,7 +87,7 @@ export class FunctionUrlEvent extends S.Opaque<FunctionUrlEvent, { readonly bran
   S.Struct({
     headers: S.optionalKey(S.Record(S.String, S.UndefinedOr(S.String))),
     body: S.optionalKey(S.String),
-    isBase64Encoded: S.optionalKey(S.Boolean),
+    isBase64Encoded: S.optionalKey(S.Boolean)
   }).pipe($I.annoteSchema("FunctionUrlEvent", { description: "A function-URL (payload 2.0) request." }))
 ) {}
 
@@ -96,12 +98,12 @@ export class FunctionUrlEvent extends S.Opaque<FunctionUrlEvent, { readonly bran
  * @internal
  */
 export interface LambdaDefinition<SC extends S.Codec<unknown, unknown, never, never>, ROut, Out, E> {
-  readonly config: SC;
+  readonly config: SC
   /** Where the runtime config is read from; the process environment unless set (tests). */
-  readonly configProvider?: ConfigProvider.ConfigProvider | undefined;
-  readonly fallback: (event: unknown) => Out;
-  readonly layer: (config: SC["Type"]) => Layer.Layer<ROut>;
-  readonly run: (config: SC["Type"], event: unknown) => Effect.Effect<Out, E, ROut>;
+  readonly configProvider?: ConfigProvider.ConfigProvider | undefined
+  readonly fallback: (event: unknown) => Out
+  readonly layer: (config: SC["Type"]) => Layer.Layer<ROut>
+  readonly run: (config: SC["Type"], event: unknown) => Effect.Effect<Out, E, ROut>
 }
 
 /**
@@ -111,7 +113,7 @@ export interface LambdaDefinition<SC extends S.Codec<unknown, unknown, never, ne
  */
 export const defineLambda = <SC extends S.Codec<unknown, unknown, never, never>, ROut, Out, E>(
   definition: LambdaDefinition<SC, ROut, Out, E>
-): LambdaDefinition<SC, ROut, Out, E> => definition;
+): LambdaDefinition<SC, ROut, Out, E> => definition
 
 /**
  * Builds the Lambda handler from a definition.
@@ -125,16 +127,16 @@ export const lambdaHandler = <SC extends S.Codec<unknown, unknown, never, never>
     Effect.provideService(ConfigProvider.ConfigProvider, options.configProvider ?? ConfigProvider.fromEnv()),
     Effect.result,
     Effect.runSync
-  );
+  )
   if (loaded._tag === "Failure") {
-    const failure = loaded.failure;
+    const failure = loaded.failure
     return (event) =>
       Effect.runPromise(
         Effect.logError("runtime config unusable", failure.message).pipe(Effect.as(options.fallback(event)))
-      );
+      )
   }
-  const config = loaded.success;
-  const runtime = ManagedRuntime.make(options.layer(config));
+  const config = loaded.success
+  const runtime = ManagedRuntime.make(options.layer(config))
   return (event) =>
     runtime.runPromise(
       options
@@ -144,8 +146,8 @@ export const lambdaHandler = <SC extends S.Codec<unknown, unknown, never, never>
             Effect.logError("handler failed", cause).pipe(Effect.as(options.fallback(event)))
           )
         )
-    );
-};
+    )
+}
 
 /**
  * An SQS partial batch response: the records SQS must redeliver.
@@ -153,8 +155,8 @@ export const lambdaHandler = <SC extends S.Codec<unknown, unknown, never, never>
  * @internal
  */
 export const batchItemFailures = (messageIds: ReadonlyArray<string>) => ({
-  batchItemFailures: A.map(messageIds, (itemIdentifier) => ({ itemIdentifier })),
-});
+  batchItemFailures: A.map(messageIds, (itemIdentifier) => ({ itemIdentifier }))
+})
 
 /**
  * Runs `handle` on each record and reports the records that failed, so SQS
@@ -179,9 +181,9 @@ export const processRecords = Effect.fn("LambdaRuntime.processRecords")(function
         )
       ),
     { concurrency: 1 }
-  );
-  return batchItemFailures(A.getSomes(failed));
-});
+  )
+  return batchItemFailures(A.getSomes(failed))
+})
 
 /**
  * Every record of an SQS event, for a fallback that must fail the whole batch.
@@ -191,5 +193,5 @@ export const processRecords = Effect.fn("LambdaRuntime.processRecords")(function
 export const allMessageIds = (raw: unknown): ReadonlyArray<string> =>
   O.match(S.decodeUnknownOption(SqsEvent)(raw), {
     onNone: () => [],
-    onSome: (event) => A.map(event.Records, (record) => record.messageId),
-  });
+    onSome: (event) => A.map(event.Records, (record) => record.messageId)
+  })

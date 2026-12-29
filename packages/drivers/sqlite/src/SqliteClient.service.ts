@@ -16,12 +16,13 @@
  * @since 0.0.0
  */
 
-import * as Sqlite from "@effect/sql-sqlite-bun/SqliteClient";
-import * as Effect from "effect/Effect";
-import { SqliteError } from "./Sqlite.errors.ts";
-import type * as Reactivity from "effect/reactivity/Reactivity";
-import type * as Scope from "effect/Scope";
-import type * as SqlClient from "effect/sql/SqlClient";
+import * as Sqlite from "@effect/sql-sqlite-bun/SqliteClient"
+import * as Effect from "effect/Effect"
+import type * as Scope from "effect/Scope"
+import type * as Reactivity from "effect/reactivity/Reactivity"
+import type * as SqlClient from "effect/sql/SqlClient"
+
+import { SqliteError } from "./Sqlite.errors.ts"
 
 /**
  * Acquire a managed Bun SQLite client, normalizing connection failures into a
@@ -42,4 +43,4 @@ import type * as SqlClient from "effect/sql/SqlClient";
 export const make = (
   options: Sqlite.SqliteClientConfig
 ): Effect.Effect<Sqlite.SqliteClient & SqlClient.SqlClient, SqliteError, Scope.Scope | Reactivity.Reactivity> =>
-  Sqlite.make(options).pipe(Effect.mapError((cause) => SqliteError.fromUnknown("connect", cause)));
+  Sqlite.make(options).pipe(Effect.mapError((cause) => SqliteError.fromUnknown("connect", cause)))

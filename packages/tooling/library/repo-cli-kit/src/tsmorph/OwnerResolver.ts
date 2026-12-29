@@ -5,31 +5,33 @@
  * @since 0.0.0
  */
 
-import { toPosixPath } from "@beep/repo-utils/schemas/TypeScriptSourceExclusions";
-import { A, Str } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import { workspaceDirectories } from "../RepoWorkspaces.ts";
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+
+import { toPosixPath } from "@beep/repo-utils/schemas/TypeScriptSourceExclusions"
+import { A, Str } from "@beep/utils"
+
+import { workspaceDirectories } from "../RepoWorkspaces.ts"
 
 type WorkspaceOwnerFallback = {
-  readonly prefix: string;
-  readonly owner: string;
-};
+  readonly prefix: string
+  readonly owner: string
+}
 
 type WorkspaceOwnerResolverInput = {
-  readonly root: string;
-  readonly fallbackOwner: string;
-  readonly fallbackPrefixes?: ReadonlyArray<WorkspaceOwnerFallback>;
-  readonly swallowWorkspaceErrors?: boolean;
-};
+  readonly root: string
+  readonly fallbackOwner: string
+  readonly fallbackPrefixes?: ReadonlyArray<WorkspaceOwnerFallback>
+  readonly swallowWorkspaceErrors?: boolean
+}
 
 const byWorkspacePathLengthDescending: Order.Order<readonly [string, string]> = Order.mapInput(
   Order.Number,
   (entry) => -entry[1].length
-);
+)
 
 /**
  * Create a resolver from absolute source file paths to owning workspace names.
@@ -59,30 +61,30 @@ export const createWorkspaceOwnerResolver = Effect.fn("TSMorph.createWorkspaceOw
           Effect.option,
           Effect.map(O.getOrElse(() => HashMap.empty<string, string>()))
         )
-      : yield* workspaceDirectories(input.root);
+      : yield* workspaceDirectories(input.root)
   const workspaceEntries = pipe(
     HashMap.toEntries(workspaces),
     A.map(([packageName, absolutePath]) => [packageName, toPosixPath(absolutePath)] as const),
     A.sort(byWorkspacePathLengthDescending)
-  );
-  const cwd = toPosixPath(input.root);
-  const fallbackPrefixes = input.fallbackPrefixes ?? [];
+  )
+  const cwd = toPosixPath(input.root)
+  const fallbackPrefixes = input.fallbackPrefixes ?? []
 
   return (absoluteFilePath: string): string => {
-    const normalized = toPosixPath(absoluteFilePath);
-    const relativePath = toPosixPath(Str.replace(`${cwd}/`, "")(normalized));
+    const normalized = toPosixPath(absoluteFilePath)
+    const relativePath = toPosixPath(Str.replace(`${cwd}/`, "")(normalized))
     const workspaceMatch = A.findFirst(
       workspaceEntries,
       ([, workspacePath]) => normalized === workspacePath || Str.startsWith(`${workspacePath}/`)(normalized)
-    );
+    )
     if (O.isSome(workspaceMatch)) {
-      return workspaceMatch.value[0];
+      return workspaceMatch.value[0]
     }
 
-    const fallbackMatch = A.findFirst(fallbackPrefixes, (fallback) => Str.startsWith(fallback.prefix)(relativePath));
+    const fallbackMatch = A.findFirst(fallbackPrefixes, (fallback) => Str.startsWith(fallback.prefix)(relativePath))
     return O.match(fallbackMatch, {
       onNone: () => input.fallbackOwner,
-      onSome: (fallback) => fallback.owner,
-    });
-  };
-});
+      onSome: (fallback) => fallback.owner
+    })
+  }
+})

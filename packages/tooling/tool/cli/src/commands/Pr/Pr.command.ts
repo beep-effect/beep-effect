@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import * as Command from "effect/cli/Command";
-import { bodyCommand } from "./Body.command.ts";
-import { listCommand } from "./List.command.ts";
-import { mergeCommand } from "./Merge.command.ts";
-import { openCommand } from "./Open.command.ts";
-import { readyCommand } from "./Ready.command.ts";
-import { replyCommand } from "./Reply.command.ts";
-import { threadsCommand } from "./Threads.command.ts";
+import * as Command from "effect/cli/Command"
+
+import { bodyCommand } from "./Body.command.ts"
+import { listCommand } from "./List.command.ts"
+import { mergeCommand } from "./Merge.command.ts"
+import { openCommand } from "./Open.command.ts"
+import { readyCommand } from "./Ready.command.ts"
+import { replyCommand } from "./Reply.command.ts"
+import { threadsCommand } from "./Threads.command.ts"
 
 /**
  * Carries one pull request from its opening to its merge.
@@ -37,6 +38,6 @@ export const prCommand = Command.make("pr").pipe(
     threadsCommand,
     replyCommand,
     listCommand,
-    mergeCommand,
+    mergeCommand
   ])
-);
+)

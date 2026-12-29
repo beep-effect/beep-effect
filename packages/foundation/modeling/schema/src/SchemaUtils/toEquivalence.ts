@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import type * as Equivalence from "effect/Equivalence";
+import type * as Equivalence from "effect/Equivalence"
 
 /**
  * Equivalence thunk for `S.overrideToEquivalence` that treats every pair of
@@ -39,4 +39,4 @@ import type * as Equivalence from "effect/Equivalence";
  * @category utilities
  * @since 0.0.0
  */
-export const alwaysEquivalent = (): Equivalence.Equivalence<unknown> => () => true;
+export const alwaysEquivalent = (): Equivalence.Equivalence<unknown> => () => true

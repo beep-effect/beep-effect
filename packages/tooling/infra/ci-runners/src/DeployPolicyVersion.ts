@@ -1,16 +1,18 @@
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 /**
  * Which CiRunners deploy role policy version a generator run writes, stated
  * explicitly so a run can never silently write the step-0 document.
  *
  * @since 0.0.0
  */
-import { Fn, LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts";
+import { Fn, LiteralKit } from "@beep/schema"
 
-const $I = $InfraCiRunnersId.create("DeployPolicyVersion");
+import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts"
+
+const $I = $InfraCiRunnersId.create("DeployPolicyVersion")
 
 /**
  * Which deploy role policy a generator run writes: `v1`, the step-0 document
@@ -30,13 +32,13 @@ const $I = $InfraCiRunnersId.create("DeployPolicyVersion");
  */
 export const DeployPolicyVersion = LiteralKit(["v1", "v2"]).pipe(
   $I.annoteSchema("DeployPolicyVersion", { description: "The deploy role policy version a generator run writes." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DeployPolicyVersion = typeof DeployPolicyVersion.Type;
+export type DeployPolicyVersion = typeof DeployPolicyVersion.Type
 
 /**
  * What a generator run states: the fleet VPC ARN, if given, and whether it
@@ -61,11 +63,11 @@ export class DeployPolicyVersionRequest extends S.Opaque<
 >()(
   S.Struct({
     vpcArn: S.Option(S.String),
-    beforeVpc: S.Boolean,
+    beforeVpc: S.Boolean
   }).pipe(
     $I.annoteSchema("DeployPolicyVersionRequest", {
       description:
-        "The fleet VPC ARN a deploy role policy generator run names, and whether it targets the pre-VPC document.",
+        "The fleet VPC ARN a deploy role policy generator run names, and whether it targets the pre-VPC document."
     })
   )
 ) {}
@@ -95,7 +97,7 @@ export class DeployPolicyVersionUnstated extends S.TaggedError<
   $I.annoteError<DeployPolicyVersionUnstated>("DeployPolicyVersionUnstated", {
     title: "Deploy policy version unstated",
     description:
-      "A deploy role policy generator run named neither or both of the fleet VPC ARN and the pre-VPC opt-out.",
+      "A deploy role policy generator run named neither or both of the fleet VPC ARN and the pre-VPC opt-out."
   })
 ) {}
 
@@ -118,13 +120,13 @@ export class DeployPolicyVersionUnstated extends S.TaggedError<
 export const DeployPolicyVersionSelection = Fn({
   input: DeployPolicyVersionRequest,
   output: DeployPolicyVersion,
-  error: DeployPolicyVersionUnstated,
+  error: DeployPolicyVersionUnstated
 }).pipe(
   $I.annoteSchema("DeployPolicyVersionSelection", {
     description:
-      "Selects the deploy role policy version a generator run writes, refusing an unstated or contradictory run.",
+      "Selects the deploy role policy version a generator run writes, refusing an unstated or contradictory run."
   })
-);
+)
 
 /**
  * The version a generator run writes, stated explicitly. A run with the fleet
@@ -158,12 +160,12 @@ export const deployPolicyVersion = DeployPolicyVersionSelection.implementEffect(
         ? Effect.succeed(DeployPolicyVersion.Enum.v1)
         : Effect.fail(
             DeployPolicyVersionUnstated.make({
-              reason: "no --vpc-arn: pass the fleet VPC ARN for v2, or --before-vpc for the step-0 v1 document",
+              reason: "no --vpc-arn: pass the fleet VPC ARN for v2, or --before-vpc for the step-0 v1 document"
             })
           ),
     onSome: () =>
       request.beforeVpc
         ? Effect.fail(DeployPolicyVersionUnstated.make({ reason: "--vpc-arn and --before-vpc together" }))
-        : Effect.succeed(DeployPolicyVersion.Enum.v2),
+        : Effect.succeed(DeployPolicyVersion.Enum.v2)
   })
-);
+)

@@ -15,14 +15,15 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as Str from "effect/String";
-import { characterAt, lineEnd } from "./SourceText.ts";
+import * as A from "effect/Array"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as Str from "effect/String"
 
-type Reading<Value> = Result.Result<Value, string>;
+import { characterAt, lineEnd } from "./SourceText.ts"
+
+type Reading<Value> = Result.Result<Value, string>
 
 const attributes = HashSet.fromIterable(
   Str.split(" ")(
@@ -33,98 +34,98 @@ const attributes = HashSet.fromIterable(
       "reverse rfind rglob rindex rjust rpartition rstrip search setdefault sort span split splitlines start " +
       "startswith stem strip sub subn suffix title update upper values write write_text writelines zfill"
   )
-);
+)
 
 const runsCode = HashSet.fromIterable(
   Str.split(" ")(
     "breakpoint class classmethod compile delattr dir eval exec getattr globals help import input locals memoryview " +
       "object property setattr staticmethod super type vars"
   )
-);
+)
 
-const COOKIE = /^(?:[^\n]*\n)?[ \t\f]*#[^\n]*coding[:=]/;
-const NAME = /[A-Za-z_]\w*/y;
-const STRING_PREFIX = /^(?:[bfrtu]|[bft]r|r[bft])$/i;
-const STRING_SPECIAL = /["'\\\n]/g;
-const IMPORT = /^import (?:json|pathlib|re)(?: as \w+)?(?:, ?(?:json|pathlib|re)(?: as \w+)?)*$/;
-const FROM_IMPORT = /^from (?:json|pathlib|re) import (\w+(?:, ?\w+)*)$/;
-const FIELD = /\{([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\([\w., ]*\))?=?)(?:![ars])?(?::[\w<>^+., %-]*)?\}/;
-const NAMES = /(\.\s*)?([A-Za-z_]\w*)/g;
+const COOKIE = /^(?:[^\n]*\n)?[ \t\f]*#[^\n]*coding[:=]/
+const NAME = /[A-Za-z_]\w*/y
+const STRING_PREFIX = /^(?:[bfrtu]|[bft]r|r[bft])$/i
+const STRING_SPECIAL = /["'\\\n]/g
+const IMPORT = /^import (?:json|pathlib|re)(?: as \w+)?(?:, ?(?:json|pathlib|re)(?: as \w+)?)*$/
+const FROM_IMPORT = /^from (?:json|pathlib|re) import (\w+(?:, ?\w+)*)$/
+const FIELD = /\{([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\([\w., ]*\))?=?)(?:![ars])?(?::[\w<>^+., %-]*)?\}/
+const NAMES = /(\.\s*)?([A-Za-z_]\w*)/g
 
 const stringEnd = (source: string, from: number, quote: string): O.Option<number> => {
-  STRING_SPECIAL.lastIndex = from;
-  let found = STRING_SPECIAL.exec(source);
+  STRING_SPECIAL.lastIndex = from
+  let found = STRING_SPECIAL.exec(source)
   while (found !== null) {
-    if (Str.startsWith(quote, found.index)(source)) return O.some(found.index);
-    if (found[0] === "\n" && quote.length === 1) return O.none();
-    if (found[0] === "\\") STRING_SPECIAL.lastIndex = found.index + 2;
-    found = STRING_SPECIAL.exec(source);
+    if (Str.startsWith(quote, found.index)(source)) return O.some(found.index)
+    if (found[0] === "\n" && quote.length === 1) return O.none()
+    if (found[0] === "\\") STRING_SPECIAL.lastIndex = found.index + 2
+    found = STRING_SPECIAL.exec(source)
   }
-  return O.none();
-};
+  return O.none()
+}
 
 const interpolated = (text: string): Reading<string> => {
-  const fields = Str.split(FIELD)(text);
-  const parts = A.filter(fields, (_, index) => index % 2 === 1);
-  const isReadable = A.every(fields, (field, index) => index % 2 === 1 || !/[{}]/.test(field));
+  const fields = Str.split(FIELD)(text)
+  const parts = A.filter(fields, (_, index) => index % 2 === 1)
+  const isReadable = A.every(fields, (field, index) => index % 2 === 1 || !/[{}]/.test(field))
   return isReadable
     ? Result.map(codeOf(A.join(parts, "\n")), (code) => `(${code})`)
-    : Result.fail("an f-string that interpolates more than a name, an attribute or a simple call");
-};
+    : Result.fail("an f-string that interpolates more than a name, an attribute or a simple call")
+}
 
 interface Token {
-  readonly code: string;
-  readonly next: number;
+  readonly code: string
+  readonly next: number
 }
 
 const stringToken = (source: string, at: number, quoteAt: number): Reading<Token> => {
-  const mark = characterAt(quoteAt)(source);
-  const triple = Str.repeat(3)(mark);
-  const quote = Str.startsWith(triple, quoteAt)(source) ? triple : mark;
-  const start = quoteAt + quote.length;
+  const mark = characterAt(quoteAt)(source)
+  const triple = Str.repeat(3)(mark)
+  const quote = Str.startsWith(triple, quoteAt)(source) ? triple : mark
+  const start = quoteAt + quote.length
   return Result.flatMap(
     Result.fromOption(stringEnd(source, start, quote), () => "a string that never closes"),
     (end) => {
       const text = /[ft]/i.test(Str.slice(at, quoteAt)(source))
         ? interpolated(Str.slice(start, end)(source))
-        : Result.succeed('""');
-      return Result.map(text, (code) => ({ code, next: end + quote.length }));
+        : Result.succeed('""')
+      return Result.map(text, (code) => ({ code, next: end + quote.length }))
     }
-  );
-};
+  )
+}
 
 const markToken = (source: string, at: number): Reading<Token> => {
-  const character = characterAt(at)(source);
-  if (Str.startsWith("\\\n", at)(source)) return Result.succeed({ code: " ", next: at + 2 });
-  if (character === "#") return Result.succeed({ code: "", next: lineEnd(at)(source) });
+  const character = characterAt(at)(source)
+  if (Str.startsWith("\\\n", at)(source)) return Result.succeed({ code: " ", next: at + 2 })
+  if (character === "#") return Result.succeed({ code: "", next: lineEnd(at)(source) })
   return /[^\n\t -~]/.test(character)
     ? Result.fail("a character outside plain ASCII in the code")
-    : Result.succeed({ code: character, next: at + 1 });
-};
+    : Result.succeed({ code: character, next: at + 1 })
+}
 
 const nameAt = (source: string, at: number): string => {
-  NAME.lastIndex = at;
-  return O.match(O.fromNullishOr(NAME.exec(source)), { onNone: () => "", onSome: ([name]) => name });
-};
+  NAME.lastIndex = at
+  return O.match(O.fromNullishOr(NAME.exec(source)), { onNone: () => "", onSome: ([name]) => name })
+}
 
 const tokenAt = (source: string, at: number): Reading<Token> => {
-  const name = nameAt(source, at);
-  const quoteAt = STRING_PREFIX.test(name) ? at + name.length : at;
-  if (/["']/.test(characterAt(quoteAt)(source))) return stringToken(source, at, quoteAt);
-  return name === "" ? markToken(source, at) : Result.succeed({ code: name, next: at + name.length });
-};
+  const name = nameAt(source, at)
+  const quoteAt = STRING_PREFIX.test(name) ? at + name.length : at
+  if (/["']/.test(characterAt(quoteAt)(source))) return stringToken(source, at, quoteAt)
+  return name === "" ? markToken(source, at) : Result.succeed({ code: name, next: at + name.length })
+}
 
 function codeOf(source: string): Reading<string> {
   return Result.gen(function* () {
-    let at = 0;
-    let code = "";
+    let at = 0
+    let code = ""
     while (at < source.length) {
-      const token = yield* tokenAt(source, at);
-      code += token.code;
-      at = token.next;
+      const token = yield* tokenAt(source, at)
+      code += token.code
+      at = token.next
     }
-    return code;
-  });
+    return code
+  })
 }
 
 const isHeader = (statement: string): boolean =>
@@ -133,14 +134,14 @@ const isHeader = (statement: string): boolean =>
   IMPORT.test(statement) ||
   O.exists(O.fromNullishOr(FROM_IMPORT.exec(statement)), ([, names = ""]) =>
     A.every(Str.split(/, ?/)(names), (name) => HashSet.has(attributes, name))
-  );
+  )
 
 const refusedName = (code: string): O.Option<string> =>
   A.findFirst(Str.matchAll(NAMES)(code), ([, dot, name = ""]) =>
     Str.includes("__")(name) || (dot === undefined ? HashSet.has(runsCode, name) : !HashSet.has(attributes, name))
       ? O.some(name)
       : O.none()
-  );
+  )
 
 /**
  * What a Python script holds that could start a program, or none when it can
@@ -153,14 +154,14 @@ const refusedName = (code: string): O.Option<string> =>
  * @since 0.0.0
  */
 export const pythonDoubt = (script: string): O.Option<string> => {
-  if (COOKIE.test(script)) return O.some("a Python script that names its own encoding");
-  if (Str.includes("\r")(script)) return O.some("a Python script with a carriage return, which ends a comment");
+  if (COOKIE.test(script)) return O.some("a Python script that names its own encoding")
+  if (Str.includes("\r")(script)) return O.some("a Python script with a carriage return, which ends a comment")
   return Result.match(codeOf(script), {
     onFailure: (part) => O.some(`a Python script with ${part}`),
     onSuccess: (code) =>
       O.map(
         refusedName(A.join(A.dropWhile(A.map(Str.split(/[\n;]/)(code), Str.trim), isHeader), "\n")),
         (name) => `a Python script that uses \`${name}\`, which may start a program`
-      ),
-  });
-};
+      )
+  })
+}

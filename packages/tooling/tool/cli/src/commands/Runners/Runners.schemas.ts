@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as Struct from "effect/Struct";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Struct from "effect/Struct"
 
-const $I = $RepoCliId.create("commands/Runners/Runners.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Runners/Runners.schemas")
 
 /**
  * Public AL2023 parameter the runner image bakes from.
@@ -28,8 +29,7 @@ const $I = $RepoCliId.create("commands/Runners/Runners.schemas");
  * @category configuration
  * @since 0.0.0
  */
-export const DEFAULT_RUNNER_BASE_AMI_PARAMETER =
-  "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64";
+export const DEFAULT_RUNNER_BASE_AMI_PARAMETER = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 
 /**
  * Repository file whose production stage pins the runner image.
@@ -50,7 +50,7 @@ export const DEFAULT_RUNNER_BASE_AMI_PARAMETER =
  * @category configuration
  * @since 0.0.0
  */
-export const RUNNER_IMAGE_PIN_FILE = "packages/tooling/infra/ci-runners/src/Config.ts";
+export const RUNNER_IMAGE_PIN_FILE = "packages/tooling/infra/ci-runners/src/Config.ts"
 
 /**
  * Bake receipt describing the image the production stage pins.
@@ -66,7 +66,7 @@ export const RUNNER_IMAGE_PIN_FILE = "packages/tooling/infra/ci-runners/src/Conf
  * @category configuration
  * @since 0.0.0
  */
-export const RUNNER_IMAGE_MANIFEST_FILE = "packages/tooling/infra/ci-runners/runner-image.json";
+export const RUNNER_IMAGE_MANIFEST_FILE = "packages/tooling/infra/ci-runners/runner-image.json"
 
 /**
  * Execution modes accepted by `runners bake`.
@@ -84,7 +84,7 @@ export const RUNNER_IMAGE_MANIFEST_FILE = "packages/tooling/infra/ci-runners/run
  */
 export const BakeMode = LiteralKit(["bake", "check", "plan"]).pipe(
   $I.annoteSchema("BakeMode", { description: "Planning, freshness-check, or image-creation runner bake mode." })
-);
+)
 
 /**
  * **Example** (Use a bake mode type)
@@ -99,20 +99,20 @@ export const BakeMode = LiteralKit(["bake", "check", "plan"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type BakeMode = typeof BakeMode.Type;
+export type BakeMode = typeof BakeMode.Type
 
 const defaultBaseAmiParameter = S.NonEmptyString.pipe(
   S.withConstructorDefault(Effect.succeed(DEFAULT_RUNNER_BASE_AMI_PARAMETER)),
   S.withDecodingDefaultKey(Effect.succeed(DEFAULT_RUNNER_BASE_AMI_PARAMETER))
-);
+)
 const defaultInstanceType = S.NonEmptyString.pipe(
   S.withConstructorDefault(Effect.succeed("r7a.2xlarge")),
   S.withDecodingDefaultKey(Effect.succeed("r7a.2xlarge"))
-);
+)
 const defaultTags = S.Record(S.String, S.String).pipe(
   S.withConstructorDefault(Effect.succeed({})),
   S.withDecodingDefaultKey(Effect.succeed({}))
-);
+)
 
 /**
  * Fully resolved operator configuration for one AMI bake.
@@ -148,10 +148,10 @@ export class BakeConfig extends S.Opaque<BakeConfig, { readonly brand: unique sy
     bakeTimestamp: S.Int.check(S.isGreaterThanOrEqualTo(0)),
     baseAmiSsmParameter: defaultBaseAmiParameter,
     instanceType: defaultInstanceType,
-    tags: defaultTags,
+    tags: defaultTags
   }).pipe(
     $I.annoteSchema("BakeConfig", {
-      description: "Resolved AWS placement and tagging configuration for a temporary runner AMI bake instance.",
+      description: "Resolved AWS placement and tagging configuration for a temporary runner AMI bake instance."
     })
   )
 ) {}
@@ -193,10 +193,10 @@ export class BakeReport extends S.Opaque<BakeReport, { readonly brand: unique sy
     priorPin: S.OptionFromOptionalKey(S.NonEmptyString),
     pinFile: S.NonEmptyString,
     startedAt: S.NonEmptyString,
-    completedAt: S.NonEmptyString,
+    completedAt: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("BakeReport", {
-      description: "Machine-readable provenance and activation recipe for a successfully baked runner AMI.",
+      description: "Machine-readable provenance and activation recipe for a successfully baked runner AMI."
     })
   )
 ) {}
@@ -215,15 +215,15 @@ export class BakeReport extends S.Opaque<BakeReport, { readonly brand: unique sy
  * @category codecs
  * @since 0.0.0
  */
-export const BakeReportJson = JsonStringCodec(BakeReport);
+export const BakeReportJson = JsonStringCodec(BakeReport)
 
 const BakeManifest = S.Struct(
   Struct.pick(BakeReport.fields, ["amiId", "lockfileSha256", "bunArchiveSha256", "bunVersion"])
 ).pipe(
   $I.annoteSchema("BakeManifest", {
-    description: "Freshness fields shared by a complete bake report and an observed existing-image manifest.",
+    description: "Freshness fields shared by a complete bake report and an observed existing-image manifest."
   })
-);
+)
 
 /**
  * Read the freshness subset of a bake report or an observed image manifest.
@@ -244,7 +244,7 @@ const BakeManifest = S.Struct(
  * @category codecs
  * @since 0.0.0
  */
-export const BakeManifestJson = JsonStringCodec(BakeManifest);
+export const BakeManifestJson = JsonStringCodec(BakeManifest)
 
 /**
  * One subprocess invocation shown by `bake --plan`.
@@ -264,7 +264,7 @@ export const BakeManifestJson = JsonStringCodec(BakeManifest);
 export class BakePlanStep extends S.Opaque<BakePlanStep, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.NonEmptyString,
-    argv: S.Array(S.String),
+    argv: S.Array(S.String)
   }).pipe($I.annoteSchema("BakePlanStep", { description: "Named argv-only operation in the runner bake plan." }))
 ) {}
 
@@ -300,7 +300,7 @@ export class BakePlan extends S.Opaque<BakePlan, { readonly brand: unique symbol
     gitRevision: S.NonEmptyString,
     requiredFlags: S.Array(S.NonEmptyString),
     invariants: S.Array(S.NonEmptyString),
-    steps: S.Array(BakePlanStep),
+    steps: S.Array(BakePlanStep)
   }).pipe($I.annoteSchema("BakePlan", { description: "AWS-free execution plan for the runner AMI bake workflow." }))
 ) {}
 
@@ -318,7 +318,7 @@ export class BakePlan extends S.Opaque<BakePlan, { readonly brand: unique symbol
  * @category codecs
  * @since 0.0.0
  */
-export const BakePlanJson = JsonStringCodec(BakePlan);
+export const BakePlanJson = JsonStringCodec(BakePlan)
 
 /**
  * Result of comparing the active AMI tags with the repository staleness key.
@@ -362,10 +362,10 @@ export class BakeCheckReport extends S.Opaque<BakeCheckReport, { readonly brand:
     lockfileMatches: S.Boolean,
     bunArchiveMatches: S.Boolean,
     bunVersionMatches: S.Boolean,
-    fresh: S.Boolean,
+    fresh: S.Boolean
   }).pipe(
     $I.annoteSchema("BakeCheckReport", {
-      description: "Lockfile, Bun release archive, and Bun version freshness result for the live runner AMI pin.",
+      description: "Lockfile, Bun release archive, and Bun version freshness result for the live runner AMI pin."
     })
   )
 ) {}
@@ -384,7 +384,7 @@ export class BakeCheckReport extends S.Opaque<BakeCheckReport, { readonly brand:
  * @category codecs
  * @since 0.0.0
  */
-export const BakeCheckReportJson = JsonStringCodec(BakeCheckReport);
+export const BakeCheckReportJson = JsonStringCodec(BakeCheckReport)
 
 /**
  * Internal wire shape returned by `aws ssm get-parameter`.

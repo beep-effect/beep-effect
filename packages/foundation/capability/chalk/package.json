@@ -1,38 +1,14 @@
 {
   "name": "@beep/chalk",
   "version": "0.0.2",
-  "description": "🖍 Terminal string styling done right",
-  "license": "MIT",
   "private": true,
-  "type": "module",
+  "description": "🖍 Terminal string styling done right",
   "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/capability/chalk",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git@github.com:beep-effect/beep-effect.git",
     "directory": "packages/foundation/capability/chalk"
-  },
-  "scripts": {
-    "build": "bun run beep:build",
-    "check": "beep-cli gate run check",
-    "coverage": "bunx vitest run --coverage",
-    "lint": "bun run beep:lint",
-    "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
-    "lint:fix": "bun run beep:lint:fix",
-    "package-test-typecheck": "beep-cli quality test-tsgo-package",
-    "test": "bun run beep:test",
-    "test:property": "bun run beep:test",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:lint": "oxfmt --check .",
-    "beep:lint:fix": "oxfmt --write .",
-    "beep:test": "bunx --bun vitest run",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
-  },
-  "exports": {
-    "./package.json": "./package.json",
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts"
   },
   "files": [
     "src/**/*.ts",
@@ -41,16 +17,40 @@
     "dist/**/*.d.ts",
     "dist/**/*.d.ts.map"
   ],
+  "type": "module",
   "sideEffects": [],
+  "exports": {
+    "./package.json": "./package.json",
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./internal/*": "./src/internal/*.ts"
+  },
   "publishConfig": {
-    "access": "public",
-    "provenance": true,
     "exports": {
       "./package.json": "./package.json",
       ".": "./dist/index.js",
       "./*": "./dist/*.js",
       "./internal/*": null
-    }
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run",
+    "build": "bun run beep:build",
+    "check": "beep-cli gate run check",
+    "coverage": "bunx vitest run --coverage",
+    "lint": "bun run beep:lint",
+    "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
+    "lint:fix": "bun run beep:lint:fix",
+    "package-test-typecheck": "beep-cli quality test-tsgo-package",
+    "test": "bun run beep:test",
+    "test:property": "bun run beep:test"
   },
   "dependencies": {
     "@beep/identity": "workspace:^",

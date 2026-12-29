@@ -1,3 +1,14 @@
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
 /**
  * Hand one deployed cache token to a receiving command without printing it.
  * The token is read from the stack's state (the `Random` record Alchemy keeps)
@@ -9,32 +20,23 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $InfraTurboCacheId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import { CachePolicy, PrincipalName, TeamSlug, tokenHolders } from "./CachePolicy.ts";
-import { foundationId, tokenId, workerId } from "./TurboCache.ts";
+import { $InfraTurboCacheId } from "@beep/identity/packages"
 
-const $I = $InfraTurboCacheId.create("TokenHandoff");
+import { CachePolicy, PrincipalName, TeamSlug, tokenHolders } from "./CachePolicy.ts"
+import { foundationId, tokenId, workerId } from "./TurboCache.ts"
+
+const $I = $InfraTurboCacheId.create("TokenHandoff")
 
 const TokenRecord = S.Struct({
   attr: S.Struct({ text: S.Redacted(S.NonEmptyString) }),
   resourceType: S.tag("Alchemy.Random"),
-  status: S.Literals(["created", "updated"]),
-});
+  status: S.Literals(["created", "updated"])
+})
 
 const WorkerRecord = S.Struct({
   attr: S.Struct({ url: S.NonEmptyString }),
-  status: S.Literals(["created", "updated"]),
-});
+  status: S.Literals(["created", "updated"])
+})
 
 /**
  * A token handoff that did not deliver a credential. The message never
@@ -58,7 +60,7 @@ export class TokenHandoffError extends S.TaggedError<TokenHandoffError, { readon
   "TokenHandoffError",
   { message: S.String },
   $I.annoteError<TokenHandoffError>("TokenHandoffError", {
-    description: "A token handoff that did not deliver a credential.",
+    description: "A token handoff that did not deliver a credential."
   })
 ) {}
 
@@ -85,7 +87,7 @@ export class TokenHandoffOptions extends S.Opaque<TokenHandoffOptions, { readonl
     team: TeamSlug,
     principal: PrincipalName,
     command: S.NonEmptyString,
-    args: S.Array(S.String),
+    args: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("TokenHandoffOptions", { description: "Who receives which cache token, through which command." })
   )
@@ -114,9 +116,9 @@ export class TokenHandoffResult extends S.Opaque<TokenHandoffResult, { readonly 
 ) {}
 
 const holderOf = (policy: CachePolicy, team: TeamSlug, principal: PrincipalName) =>
-  A.findFirst(tokenHolders(policy), (holder) => holder.team === team && holder.principal.name === principal);
+  A.findFirst(tokenHolders(policy), (holder) => holder.team === team && holder.principal.name === principal)
 
-const failure = (message: string) => TokenHandoffError.make({ message });
+const failure = (message: string) => TokenHandoffError.make({ message })
 
 /**
  * Read a principal's token from state and send it to a receiver's stdin.
@@ -158,59 +160,59 @@ export const handoffToken = Effect.fn("TurboCache.handoffToken")(function* (
   read: (fqn: string) => Effect.Effect<unknown, TokenHandoffError>,
   options: TokenHandoffOptions
 ) {
-  const holder = holderOf(options.policy, options.team, options.principal);
+  const holder = holderOf(options.policy, options.team, options.principal)
   if (O.isNone(holder) || options.command.length === 0) {
     return yield* failure(
       "The team, principal or receiving command is invalid. Only principals the cache policy lists can receive a token. Fix: pass a configured team and principal and `-- <command>`."
-    );
+    )
   }
-  const { principal } = holder.value;
+  const { principal } = holder.value
 
-  const tokenState = yield* read(`${foundationId(options)}/${tokenId(options, { team: options.team, principal })}`);
-  const tokenRecord = S.decodeUnknownOption(TokenRecord)(tokenState);
-  const workerState = yield* read(workerId(options));
-  const workerRecord = S.decodeUnknownOption(WorkerRecord)(workerState);
+  const tokenState = yield* read(`${foundationId(options)}/${tokenId(options, { team: options.team, principal })}`)
+  const tokenRecord = S.decodeUnknownOption(TokenRecord)(tokenState)
+  const workerState = yield* read(workerId(options))
+  const workerRecord = S.decodeUnknownOption(WorkerRecord)(workerState)
 
   if (O.isNone(tokenRecord) || O.isNone(workerRecord)) {
     return yield* failure(
       "The cache has no completed deployment of this token in state. A handoff never regenerates a token. Fix: deploy the stack (raise the principal's rotation to mint a new token), then retry."
-    );
+    )
   }
 
   const origin = yield* Effect.try({
     catch: () =>
       failure("The deployed cache URL in state is invalid. Fix: inspect the Worker record with `alchemy state read`."),
-    try: () => new URL(workerRecord.value.attr.url).origin,
-  });
+    try: () => new URL(workerRecord.value.attr.url).origin
+  })
 
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const token = tokenRecord.value.attr.text;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+  const token = tokenRecord.value.attr.text
   const receiverFailed = failure(
     "The credential receiver failed. Its output is suppressed to prevent credential disclosure. Fix: verify the receiving command."
-  );
+  )
 
   const code = yield* spawner
     .exitCode(
       ChildProcess.make(options.command, [...options.args], {
         stderr: "ignore",
         stdin: Stream.sync(() => new TextEncoder().encode(Redacted.value(token))),
-        stdout: "ignore",
+        stdout: "ignore"
       })
     )
-    .pipe(Effect.mapError(() => receiverFailed));
+    .pipe(Effect.mapError(() => receiverFailed))
 
   if (code !== 0) {
-    return yield* receiverFailed;
+    return yield* receiverFailed
   }
 
-  return TokenHandoffResult.make({ TURBO_API: origin, TURBO_TEAM: options.team });
-});
+  return TokenHandoffResult.make({ TURBO_API: origin, TURBO_TEAM: options.team })
+})
 
 const SourceFailure = S.Struct({
   _tag: S.optionalKey(S.String),
   message: S.String,
-  name: S.optionalKey(S.String),
-});
+  name: S.optionalKey(S.String)
+})
 
 /**
  * Turn a state-read failure into a {@link TokenHandoffError} that keeps the
@@ -234,15 +236,15 @@ const SourceFailure = S.Struct({
  * @since 0.0.0
  */
 export const stateReadFailure = (cause: Cause.Cause<unknown>): TokenHandoffError => {
-  const source = cause.pipe(Cause.squash, S.decodeUnknownOption(SourceFailure));
+  const source = cause.pipe(Cause.squash, S.decodeUnknownOption(SourceFailure))
   const detail = O.match(source, {
     onNone: () => "UnknownFailure: No tagged source message is available.",
-    onSome: (value) => `${value._tag ?? value.name ?? "UnknownFailure"}: ${value.message}`,
-  });
+    onSome: (value) => `${value._tag ?? value.name ?? "UnknownFailure"}: ${value.message}`
+  })
   const fix = O.exists(source, (value) => P.isTagged(value, "CredentialsUnavailable"))
     ? "export AWS credentials for the state store (aws-vault `export-credentials`), then retry"
-    : "verify the state store and stage; a missing or outdated store is an operator bootstrap, never a handoff retry";
+    : "verify the state store and stage; a missing or outdated store is an operator bootstrap, never a handoff retry"
   return failure(
     `The token handoff failed before sending a credential. ${detail} State provisioning remains disabled. Fix: ${fix}.`
-  );
-};
+  )
+}

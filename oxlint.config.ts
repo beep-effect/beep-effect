@@ -1,4 +1,4 @@
-import type { OxlintConfig } from "oxlint";
+import type { OxlintConfig } from "oxlint"
 
 const paths = [
   { name: "@iarna/toml", message: "Use `effect/encoding/Toml`." },
@@ -11,17 +11,17 @@ const paths = [
   { name: "eventemitter3", message: "Use `effect/PubSub`." },
   {
     name: "fast-glob",
-    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them.",
+    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them."
   },
   { name: "fast-xml-parser", message: "Use `effect/encoding/Xml`." },
   { name: "fp-ts", message: "Use `effect/Effect`, `effect/Result` and `effect/Option`." },
   {
     name: "glob",
-    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them.",
+    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them."
   },
   {
     name: "immer",
-    message: "Use `effect/Struct` and the `effect/Array` and `effect/Record` updaters for immutable updates.",
+    message: "Use `effect/Struct` and the `effect/Array` and `effect/Record` updaters for immutable updates."
   },
   { name: "immutable", message: "Use `effect/HashMap`, `effect/HashSet` and `effect/Chunk`." },
   { name: "io-ts", message: "Use `effect/Schema`; the repo's schema home is `@beep/schema`." },
@@ -30,21 +30,21 @@ const paths = [
   {
     name: "lodash",
     message:
-      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
   },
   {
     name: "lodash-es",
     message:
-      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
   },
   { name: "luxon", message: "Use `effect/DateTime` and `effect/Duration`." },
   {
     name: "micromatch",
-    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them.",
+    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them."
   },
   {
     name: "minimatch",
-    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them.",
+    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them."
   },
   { name: "moment", message: "Use `effect/DateTime` and `effect/Duration`." },
   { name: "nanoid", message: "Use `effect/crypto/SecureRandom`." },
@@ -56,12 +56,12 @@ const paths = [
   { name: "papaparse", message: "Use `effect/encoding/Csv`." },
   {
     name: "picomatch",
-    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them.",
+    message: "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them."
   },
   {
     name: "ramda",
     message:
-      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
   },
   { name: "rxjs", message: "Use `effect/Stream` and `effect/PubSub`." },
   { name: "semver", message: "Use `effect/SemVer` and `effect/SemVerRange`." },
@@ -72,17 +72,17 @@ const paths = [
   {
     name: "uuid",
     message:
-      "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+      "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
   },
   { name: "valibot", message: "Use `effect/Schema`; the repo's schema home is `@beep/schema`." },
   { name: "ws", message: "Use `effect/socket/Socket`." },
   { name: "yup", message: "Use `effect/Schema`; the repo's schema home is `@beep/schema`." },
-  { name: "zod", message: "Use `effect/Schema`; the repo's schema home is `@beep/schema`." },
-];
+  { name: "zod", message: "Use `effect/Schema`; the repo's schema home is `@beep/schema`." }
+]
 const patterns = [
   {
     regex: "^effect(?:/[a-z][a-z-]*)*$",
-    message: 'Import the module itself, such as "effect/Effect" or "effect/http/HttpClient".',
+    message: 'Import the module itself, such as "effect/Effect" or "effect/http/HttpClient".'
   },
   { group: ["date-fns/**"], message: "Use `effect/DateTime` and `effect/Duration`." },
   { group: ["fp-ts/**"], message: "Use `effect/Effect`, `effect/Result` and `effect/Option`." },
@@ -90,48 +90,48 @@ const patterns = [
   {
     group: ["lodash/**"],
     message:
-      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
   },
   {
     group: ["lodash-es/**"],
     message:
-      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
   },
   {
     group: ["ramda/**"],
     message:
-      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+      "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
   },
   { group: ["rxjs/**"], message: "Use `effect/Stream` and `effect/PubSub`." },
   {
     group: ["uuid/**"],
     message:
-      "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+      "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
   },
-  { group: ["zod/**"], message: "Use `effect/Schema`; the repo's schema home is `@beep/schema`." },
-];
+  { group: ["zod/**"], message: "Use `effect/Schema`; the repo's schema home is `@beep/schema`." }
+]
 const testImports = [
   {
     name: "vitest",
     allowImportNames: ["vi"],
-    message: 'Import from "@effect/vitest". Only vi may come from "vitest".',
+    message: 'Import from "@effect/vitest". Only vi may come from "vitest".'
   },
-  { name: "fast-check", message: 'Import "effect/testing/FastCheck".' },
-];
+  { name: "fast-check", message: 'Import "effect/testing/FastCheck".' }
+]
 const packageSource = {
   group: ["**/../**/src", "**/../**/src/**", "!**/../**/fixtures/**/src", "!**/../**/fixtures/**/src/**"],
-  message: "Import package source through its @beep/* alias.",
-};
+  message: "Import package source through its @beep/* alias."
+}
 const archive = {
   regex: "^(?:fflate|saxes|fast-xml-validator)(?:/|$)",
-  message: "Use effect/encoding/Zip and effect/encoding/Xml in production source.",
-};
+  message: "Use effect/encoding/Zip and effect/encoding/Xml in production source."
+}
 const restricted = (
   modules = paths,
   groups: Array<(typeof patterns)[number]> = patterns
 ): NonNullable<OxlintConfig["rules"]> => ({
-  "no-restricted-imports": ["error", { paths: modules, patterns: groups }],
-});
+  "no-restricted-imports": ["error", { paths: modules, patterns: groups }]
+})
 
 const config: OxlintConfig = {
   plugins: ["nextjs", "oxc", "typescript", "unicorn", "import", "react", "jsx-a11y"],
@@ -142,7 +142,7 @@ const config: OxlintConfig = {
     style: "off",
     pedantic: "off",
     restriction: "off",
-    nursery: "off",
+    nursery: "off"
   },
   jsPlugins: ["./packages/tooling/policy-pack/lint-rules/src/rules/index.ts"],
   ignorePatterns: [
@@ -168,7 +168,7 @@ const config: OxlintConfig = {
     "docs/generated/**",
     "goals/**",
     ".semgrep/**",
-    "explorations/**",
+    "explorations/**"
   ],
   rules: {
     "sort-imports": ["error", { ignoreDeclarationSort: true, ignoreCase: false }],
@@ -200,7 +200,7 @@ const config: OxlintConfig = {
     "unicorn/prefer-array-flat-map": "error",
     "typescript/consistent-type-imports": [
       "error",
-      { disallowTypeAnnotations: false, fixStyle: "separate-type-imports" },
+      { disallowTypeAnnotations: false, fixStyle: "separate-type-imports" }
     ],
     "arrow-body-style": ["error", "as-needed"],
     "one-var": ["error", "never"],
@@ -261,27 +261,37 @@ const config: OxlintConfig = {
     "oxc/approx-constant": "error",
     "oxc/misrefactored-assign-op": "error",
     "unicorn/no-this-assignment": "error",
-    ...restricted(),
+    ...restricted()
   },
   overrides: [
-    { files: ["**/fixtures/**", "**/__golden__/**", "**/__snapshots__/**", "**/generated/**", "**/*.generated.*", "**/*.gen.*"], rules: { "sort-imports": "off" } },
+    {
+      files: [
+        "**/fixtures/**",
+        "**/__golden__/**",
+        "**/__snapshots__/**",
+        "**/generated/**",
+        "**/*.generated.*",
+        "**/*.gen.*"
+      ],
+      rules: { "sort-imports": "off" }
+    },
     { files: ["**/*.{js,jsx,mjs,cjs}"], rules: { "no-redeclare": "error" } },
     {
       files: ["packages/tooling/tool/cli/src/commands/Git/internal/InertCommand.ts"],
-      rules: { "oxc/only-used-in-recursion": "off" },
+      rules: { "oxc/only-used-in-recursion": "off" }
     },
     {
       files: ["**/test/**/*.{ts,tsx,mts,cts}", "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
-      rules: restricted([...paths, ...testImports]),
+      rules: restricted([...paths, ...testImports])
     },
     {
       files: ["**/packages/**/test/**/*.{ts,tsx}"],
-      rules: restricted([...paths, ...testImports], [...patterns, packageSource]),
+      rules: restricted([...paths, ...testImports], [...patterns, packageSource])
     },
     {
       files: ["**/{packages,apps}/**/src/**"],
       excludeFiles: ["**/test/**", "**/*.test.*", "**/*.spec.*", "**/*.test-kit.*"],
-      rules: restricted(paths, [...patterns, archive]),
+      rules: restricted(paths, [...patterns, archive])
     },
     {
       files: ["**/{apps,packages}/**/*.{ts,tsx}"],
@@ -293,7 +303,7 @@ const config: OxlintConfig = {
         "**/*.{test,spec}.{ts,tsx}",
         "**/*.stories.tsx",
         "**/*.d.ts",
-        "**/*.generated.{ts,tsx}",
+        "**/*.generated.{ts,tsx}"
       ],
       rules: {
         "beep/no-direct-effect-gen-return": "error",
@@ -313,9 +323,9 @@ const config: OxlintConfig = {
               { name: "ReferenceError", message: "Use S.TaggedError from effect/Schema." },
               { name: "SyntaxError", message: "Use S.TaggedError from effect/Schema." },
               { name: "TypeError", message: "Use S.TaggedError from effect/Schema." },
-              { name: "URIError", message: "Use S.TaggedError from effect/Schema." },
-            ],
-          },
+              { name: "URIError", message: "Use S.TaggedError from effect/Schema." }
+            ]
+          }
         ],
         "no-restricted-properties": [
           "error",
@@ -333,9 +343,9 @@ const config: OxlintConfig = {
           { object: "Array", property: "of", message: "Use effect/Array." },
           { object: "Date", property: "UTC", message: "Use effect/DateTime or effect/Clock." },
           { object: "Date", property: "now", message: "Use effect/DateTime or effect/Clock." },
-          { object: "Date", property: "parse", message: "Use effect/DateTime or effect/Clock." },
-        ],
-      },
+          { object: "Date", property: "parse", message: "Use effect/DateTime or effect/Clock." }
+        ]
+      }
     },
     {
       files: [
@@ -369,9 +379,9 @@ const config: OxlintConfig = {
         "packages/tooling/tool/cli/**",
         "tools/tsgo-shim/**",
         "vitest.setup.ts",
-        "vitest.shared.ts",
+        "vitest.shared.ts"
       ],
-      rules: { "beep/no-comments": "warn" },
+      rules: { "beep/no-comments": "warn" }
     },
     {
       files: ["**/.claude/**", "**/generated/**", "**/*.gen.*"],
@@ -387,8 +397,8 @@ const config: OxlintConfig = {
         "beep/no-inline-schema-compile": "off",
         "beep/no-direct-effect-gen-return": "off",
         "no-restricted-globals": "off",
-        "no-restricted-properties": "off",
-      },
+        "no-restricted-properties": "off"
+      }
     },
     {
       files: [
@@ -405,17 +415,17 @@ const config: OxlintConfig = {
         "**/seed/**",
         "**/seeds/**",
         "**/bin.ts",
-        "**/bin-main.ts",
+        "**/bin-main.ts"
       ],
-      rules: { "no-console": "off" },
+      rules: { "no-console": "off" }
     },
     {
       files: ["packages/foundation/capability/observability/test/fixtures/browser/optional-node.d.ts"],
-      rules: { "no-var": "off" },
+      rules: { "no-var": "off" }
     },
     {
       files: ["**/ui/src/themes/components/{date-picker,data-grid,tree-view}.ts", "**/ui/src/themes/theme.ts"],
-      rules: { "import/no-empty-named-blocks": "off" },
+      rules: { "import/no-empty-named-blocks": "off" }
     },
     {
       files: [
@@ -423,47 +433,47 @@ const config: OxlintConfig = {
         "packages/tooling/library/repo-workspaces/src/internal/enumerate.ts",
         "packages/foundation/capability/cli-kit/src/internal/displayWidth.ts",
         "packages/tooling/tool/cli/src/commands/Ci/CiOperational.schemas.ts",
-        "packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts",
+        "packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts"
       ],
-      rules: { "typescript/no-inferrable-types": "off" },
+      rules: { "typescript/no-inferrable-types": "off" }
     },
     {
       files: ["packages/foundation/capability/cli-kit/src/internal/displayWidth.ts"],
-      rules: { "no-misleading-character-class": "off" },
+      rules: { "no-misleading-character-class": "off" }
     },
     {
       files: ["packages/tooling/tool/corpus-restore/src/internal/RestorationTransformations.ts"],
-      rules: { "no-lone-blocks": "off" },
+      rules: { "no-lone-blocks": "off" }
     },
     {
       files: [
         "packages/tooling/test-kit/test-runner/src/internal/volume.ts",
-        "packages/drivers/duckdb/src/DuckDb.service.ts",
+        "packages/drivers/duckdb/src/DuckDb.service.ts"
       ],
-      rules: { "prefer-const": "off" },
+      rules: { "prefer-const": "off" }
     },
     {
       files: [
         "packages/foundation/capability/cli-kit/test/internal/renderMarkdown.coverage.test.ts",
         "packages/foundation/capability/cli-kit/test/Render.markdown.oracle.test.ts",
         "packages/foundation/capability/cli-kit/test/CliLinks.test.ts",
-        "packages/foundation/ui-system/ui/test/url.test.ts",
+        "packages/foundation/ui-system/ui/test/url.test.ts"
       ],
-      rules: { "no-script-url": "off" },
+      rules: { "no-script-url": "off" }
     },
     {
       files: [
         "packages/tooling/tool/cli/src/commands/Drawings/Drawings.intake.ts",
-        "packages/tooling/tool/cli/test/pr-merge-decision.test.ts",
+        "packages/tooling/tool/cli/test/pr-merge-decision.test.ts"
       ],
-      rules: { "prefer-template": "off" },
+      rules: { "prefer-template": "off" }
     },
     { files: ["packages/drivers/github/test/GitHubApp.test.ts"], rules: { "no-inner-declarations": "off" } },
     {
       files: ["packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"],
-      rules: { "no-unused-private-class-members": "off" },
-    },
-  ],
-};
+      rules: { "no-unused-private-class-members": "off" }
+    }
+  ]
+}
 
-export default config;
+export default config

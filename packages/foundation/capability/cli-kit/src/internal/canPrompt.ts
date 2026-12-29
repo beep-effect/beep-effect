@@ -1,7 +1,8 @@
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import type { TerminalEnvShape } from "@beep/runtime-env";
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+
+import type { TerminalEnvShape } from "@beep/runtime-env"
 
 /**
  * Whether the terminal facts let a run prompt: a terminal on standard input and on standard output, and a `TERM` that
@@ -35,4 +36,4 @@ export const canPrompt = (terminal: TerminalEnvShape): Effect.Effect<boolean> =>
         Config.option(Config.String("TERM")).pipe(Effect.orElseSucceed(O.none<string>)),
         (term) => !(O.isSome(term) && term.value === "dumb")
       )
-    : Effect.succeed(false);
+    : Effect.succeed(false)

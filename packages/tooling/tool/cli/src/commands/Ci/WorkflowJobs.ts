@@ -13,38 +13,40 @@
  * @since 0.0.0
  */
 
-import { GitHubClient } from "@beep/github/GitHubClient";
-import { Repo } from "@beep/github/Repo";
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { A, O, Str } from "@beep/utils";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as Random from "effect/Random";
-import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as Order from "effect/Order"
+import * as P from "effect/Predicate"
+import * as Random from "effect/Random"
+import * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { GitHubClient } from "@beep/github/GitHubClient"
+import type { GitHubError } from "@beep/github/GitHubError"
+import { Repo } from "@beep/github/Repo"
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { A, O, Str } from "@beep/utils"
+
 import {
   GithubClientRequest,
   layerGithubClientFor,
   layerGithubRepoFor,
-  selectGithubIdentity,
-} from "../../internal/github/GithubIdentity.ts";
-import { CiCommandError } from "./Ci.errors.ts";
-import { GithubJobRecord, GithubJobStepRecord } from "./JobShape.ts";
-import type { GitHubError } from "@beep/github/GitHubError";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+  selectGithubIdentity
+} from "../../internal/github/GithubIdentity.ts"
+import { CiCommandError } from "./Ci.errors.ts"
+import { GithubJobRecord, GithubJobStepRecord } from "./JobShape.ts"
 
-const $I = $RepoCliId.create("commands/Ci/WorkflowJobs");
+const $I = $RepoCliId.create("commands/Ci/WorkflowJobs")
 
-const ciWorkflowJobLabelsDefault = A.empty();
-const ciWorkflowJobStepsDefault = A.empty();
+const ciWorkflowJobLabelsDefault = A.empty()
+const ciWorkflowJobStepsDefault = A.empty()
 /**
  * **Details**
  *
@@ -103,15 +105,15 @@ export class CiWorkflowJob extends S.Opaque<CiWorkflowJob, { readonly brand: uni
         started_at: S.NullOr(S.String).pipe(
           S.withConstructorDefault(Effect.succeed(null)),
           S.withDecodingDefaultTypeKey(Effect.succeed(null))
-        ),
+        )
       })
     ).pipe(
       S.withConstructorDefault(Effect.succeed(ciWorkflowJobStepsDefault)),
       S.withDecodingDefaultTypeKey(Effect.succeed(ciWorkflowJobStepsDefault))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CiWorkflowJob", {
-      description: "One hosted job as returned by the GitHub Actions jobs REST endpoint.",
+      description: "One hosted job as returned by the GitHub Actions jobs REST endpoint."
     })
   )
 ) {}
@@ -138,15 +140,15 @@ export class CiWorkflowPartialRead extends S.Opaque<CiWorkflowPartialRead, { rea
   S.Struct({
     attempt: S.Int.check(S.isGreaterThanOrEqualTo(0)),
     message: S.String,
-    runId: S.Finite,
+    runId: S.Finite
   }).pipe(
     $I.annoteSchema("CiWorkflowPartialRead", {
-      description: "One per-attempt jobs read that failed after every transient retry.",
+      description: "One per-attempt jobs read that failed after every transient retry."
     })
   )
 ) {}
 
-const partialReadsDefault: ReadonlyArray<CiWorkflowPartialRead> = [];
+const partialReadsDefault: ReadonlyArray<CiWorkflowPartialRead> = []
 
 /**
  * **Details**
@@ -175,10 +177,10 @@ export class CiWorkflowRunAttemptJobs extends S.Opaque<CiWorkflowRunAttemptJobs,
     partialReads: S.Array(CiWorkflowPartialRead).pipe(
       S.withConstructorDefault(Effect.succeed(partialReadsDefault)),
       S.withDecodingDefaultTypeKey(Effect.succeed(partialReadsDefault))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CiWorkflowRunAttemptJobs", {
-      description: "Union of a workflow run's per-attempt job listings with every failed attempt read named.",
+      description: "Union of a workflow run's per-attempt job listings with every failed attempt read named."
     })
   )
 ) {}
@@ -201,16 +203,16 @@ export class CiWorkflowJobsPage extends S.Opaque<CiWorkflowJobsPage, { readonly 
     total_count: S.Finite.pipe(
       S.withConstructorDefault(Effect.succeed(0)),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CiWorkflowJobsPage", {
-      description: "One page of jobs returned by the GitHub Actions jobs REST endpoint.",
+      description: "One page of jobs returned by the GitHub Actions jobs REST endpoint."
     })
   )
 ) {}
 
 const epochMillis = (value: string | null): O.Option<number> =>
-  pipe(O.fromNullishOr(value), O.filter(Str.isNonEmpty), O.flatMap(DateTime.make), O.map(DateTime.toEpochMillis));
+  pipe(O.fromNullishOr(value), O.filter(Str.isNonEmpty), O.flatMap(DateTime.make), O.map(DateTime.toEpochMillis))
 
 /**
  * Seconds between two Actions timestamps, refusing garbled records.
@@ -236,16 +238,14 @@ const epochMillis = (value: string | null): O.Option<number> =>
  * @since 0.0.0
  */
 export const ciTimestampSpanSeconds: {
-  (to: string | null): (from: string | null) => O.Option<number>;
-  (from: string | null, to: string | null): O.Option<number>;
-} = dual(
-  2,
-  (from: string | null, to: string | null): O.Option<number> =>
-    pipe(
-      O.zipWith(epochMillis(from), epochMillis(to), (start, end) => (end - start) / 1_000),
-      O.filter((seconds) => seconds >= 0)
-    )
-);
+  (to: string | null): (from: string | null) => O.Option<number>
+  (from: string | null, to: string | null): O.Option<number>
+} = dual(2, (from: string | null, to: string | null): O.Option<number> =>
+  pipe(
+    O.zipWith(epochMillis(from), epochMillis(to), (start, end) => (end - start) / 1_000),
+    O.filter((seconds) => seconds >= 0)
+  )
+)
 
 /**
  * The shortest kill limit the readers of cancelled jobs recognize, in seconds.
@@ -262,7 +262,7 @@ export const ciTimestampSpanSeconds: {
  * @since 0.0.0
  */
 // decision: every-job-but-a-deploy-is-killed-at-seven-minutes
-export const CI_RECOGNIZED_KILL_LIMIT_SECONDS = 300;
+export const CI_RECOGNIZED_KILL_LIMIT_SECONDS = 300
 
 /**
  * Whether a cancelled job or run lasted long enough for a kill limit to have ended it.
@@ -289,11 +289,11 @@ export const CI_RECOGNIZED_KILL_LIMIT_SECONDS = 300;
  * @since 0.0.0
  */
 export const ciRanToAKillLimit: {
-  (completedAt: string | null): (startedAt: string | null) => boolean;
-  (startedAt: string | null, completedAt: string | null): boolean;
+  (completedAt: string | null): (startedAt: string | null) => boolean
+  (startedAt: string | null, completedAt: string | null): boolean
 } = dual(2, (startedAt: string | null, completedAt: string | null): boolean =>
   O.exists(ciTimestampSpanSeconds(startedAt, completedAt), (seconds) => seconds >= CI_RECOGNIZED_KILL_LIMIT_SECONDS)
-);
+)
 
 /**
  * Project an Actions REST job row onto the record the job-shape classes read.
@@ -328,10 +328,10 @@ export const ciWorkflowJobShapeRecord = (job: CiWorkflowJob): GithubJobRecord =>
     databaseId: job.id,
     name: job.name,
     status: job.status,
-    steps: A.map(job.steps, (step) => GithubJobStepRecord.make({ conclusion: step.conclusion, name: step.name })),
-  });
+    steps: A.map(job.steps, (step) => GithubJobStepRecord.make({ conclusion: step.conclusion, name: step.name }))
+  })
 
-const numberOrder = Order.Number;
+const numberOrder = Order.Number
 
 /**
  * The median of a sample: the mean of the two middle values when their number is even.
@@ -351,61 +351,61 @@ const numberOrder = Order.Number;
  */
 export const ciMedianOf = (values: ReadonlyArray<number>): O.Option<number> =>
   pipe(A.sort(values, numberOrder), (sorted) => {
-    const length = A.length(sorted);
+    const length = A.length(sorted)
     if (length === 0) {
-      return O.none();
+      return O.none()
     }
-    const middle = Math.floor(length / 2);
+    const middle = Math.floor(length / 2)
     return length % 2 === 0
       ? O.zipWith(
           O.fromNullishOr(sorted[middle - 1]),
           O.fromNullishOr(sorted[middle]),
           (left, right) => (left + right) / 2
         )
-      : O.fromNullishOr(sorted[middle]);
-  });
+      : O.fromNullishOr(sorted[middle])
+  })
 
-const decodeCiWorkflowJobsValue = S.decodeUnknownEffect(CiWorkflowJobsPage);
+const decodeCiWorkflowJobsValue = S.decodeUnknownEffect(CiWorkflowJobsPage)
 
-const GH_API_TRANSIENT_RETRY_COUNT = 4;
+const GH_API_TRANSIENT_RETRY_COUNT = 4
 
 const GhApiTransientKind = LiteralKit(["transport", "secondary-rate-limit"]).pipe(
   $I.annoteSchema("GhApiTransientKind", {
-    description: "Which transient class a failed GitHub API read belongs to; each class has its own backoff base.",
+    description: "Which transient class a failed GitHub API read belongs to; each class has its own backoff base."
   })
-);
-type GhApiTransientKind = typeof GhApiTransientKind.Type;
+)
+type GhApiTransientKind = typeof GhApiTransientKind.Type
 
 const GH_API_TRANSIENT_BASE_DELAY: Record<GhApiTransientKind, Duration.Duration> = {
   transport: Duration.millis(250),
-  "secondary-rate-limit": Duration.minutes(1),
-};
+  "secondary-rate-limit": Duration.minutes(1)
+}
 
-const GH_API_TRANSPORT_STATUSES: ReadonlyArray<number> = [502, 503, 504];
+const GH_API_TRANSPORT_STATUSES: ReadonlyArray<number> = [502, 503, 504]
 const GH_API_TRANSPORT_REASON_PATTERNS: ReadonlyArray<RegExp> = [
   /bad record MAC/iu,
   /connection reset/iu,
   /unexpected EOF/iu,
-  /\btimed out\b|\btimeout\b/iu,
-];
+  /\btimed out\b|\btimeout\b/iu
+]
 
-const GH_API_SECONDARY_RATE_LIMIT_PATTERN = /secondary rate limit/iu;
-const GH_API_RATE_LIMIT_STATUSES: ReadonlyArray<number> = [403, 429];
+const GH_API_SECONDARY_RATE_LIMIT_PATTERN = /secondary rate limit/iu
+const GH_API_RATE_LIMIT_STATUSES: ReadonlyArray<number> = [403, 429]
 
 const hasStatusIn = (error: GitHubError, statuses: ReadonlyArray<number>): boolean =>
-  O.exists(O.fromUndefinedOr(error.status), (status) => A.contains(statuses, status));
+  O.exists(O.fromUndefinedOr(error.status), (status) => A.contains(statuses, status))
 
 const isTransportFailure = (error: GitHubError): boolean =>
   error.status === undefined ||
   hasStatusIn(error, GH_API_TRANSPORT_STATUSES) ||
-  A.some(GH_API_TRANSPORT_REASON_PATTERNS, (pattern) => pattern.test(error.reason));
+  A.some(GH_API_TRANSPORT_REASON_PATTERNS, (pattern) => pattern.test(error.reason))
 
 const classifyGithubApiTransient = (error: GitHubError): O.Option<GhApiTransientKind> =>
   hasStatusIn(error, GH_API_RATE_LIMIT_STATUSES) && GH_API_SECONDARY_RATE_LIMIT_PATTERN.test(error.reason)
     ? O.some("secondary-rate-limit")
     : isTransportFailure(error)
       ? O.some("transport")
-      : O.none();
+      : O.none()
 
 /**
  * The ` (HTTP <status>)` a failed GitHub API call reports, or nothing when the call never got a status.
@@ -427,11 +427,11 @@ const classifyGithubApiTransient = (error: GitHubError): O.Option<GhApiTransient
 export const githubStatusSuffix = (error: GitHubError): string =>
   O.match(O.fromUndefinedOr(error.status), {
     onNone: () => "",
-    onSome: (status) => ` (HTTP ${status})`,
-  });
+    onSome: (status) => ` (HTTP ${status})`
+  })
 
 const githubApiFailure = (endpoint: string, error: GitHubError): string =>
-  `GitHub API ${endpoint} failed${githubStatusSuffix(error)}: ${error.reason}`;
+  `GitHub API ${endpoint} failed${githubStatusSuffix(error)}: ${error.reason}`
 
 class CiGhApiTransientExit extends S.TaggedError<CiGhApiTransientExit, { readonly brand: unique symbol }>(
   $I`CiGhApiTransientExit`
@@ -439,43 +439,43 @@ class CiGhApiTransientExit extends S.TaggedError<CiGhApiTransientExit, { readonl
   "CiGhApiTransientExit",
   { endpoint: S.String, kind: GhApiTransientKind, failure: S.String },
   $I.annoteError<CiGhApiTransientExit>("CiGhApiTransientExit", {
-    description: "A failed GitHub API read classified as a transient transport or secondary-rate-limit failure.",
+    description: "A failed GitHub API read classified as a transient transport or secondary-rate-limit failure."
   })
 ) {}
 
-const isCiGhApiTransientExit = P.isTagged("CiGhApiTransientExit");
+const isCiGhApiTransientExit = P.isTagged("CiGhApiTransientExit")
 
 const ghApiTransientBaseDelay = (error: CiCommandError | CiGhApiTransientExit): Duration.Duration =>
-  isCiGhApiTransientExit(error) ? GH_API_TRANSIENT_BASE_DELAY[error.kind] : GH_API_TRANSIENT_BASE_DELAY.transport;
+  isCiGhApiTransientExit(error) ? GH_API_TRANSIENT_BASE_DELAY[error.kind] : GH_API_TRANSIENT_BASE_DELAY.transport
 
 const ghApiTransientRetrySchedule: Schedule.Schedule<Duration.Duration, CiCommandError | CiGhApiTransientExit> =
   Schedule.fromStepWithMetadata(
     Effect.succeed((meta: Schedule.InputMetadata<CiCommandError | CiGhApiTransientExit>) => {
       const delay = Duration.millis(
         meta.input.pipe(ghApiTransientBaseDelay, Duration.toMillis) * 2 ** (meta.attempt - 1)
-      );
-      return Effect.succeed<[Duration.Duration, Duration.Duration]>([delay, delay]);
+      )
+      return Effect.succeed<[Duration.Duration, Duration.Duration]>([delay, delay])
     })
   ).pipe(
     Schedule.modifyDelay(({ duration }) =>
       Effect.map(Random.next, (random) => Duration.millis(Duration.toMillis(duration) * (1 + 0.2 * random)))
     )
-  );
+  )
 
 const ghApiJsonAttempt = Effect.fn("Ci.ghApiAttempt")(function* (
   endpoint: string
 ): Effect.fn.Return<unknown, CiCommandError | CiGhApiTransientExit, GitHubClient | Repo> {
-  const client = yield* GitHubClient;
-  const { owner, repo } = yield* Repo;
+  const client = yield* GitHubClient
+  const { owner, repo } = yield* Repo
   return yield* client.requestDecoded(`GET /${endpoint}`, { owner, repo }, S.Unknown).pipe(
     Effect.mapError((error) =>
       O.match(classifyGithubApiTransient(error), {
         onNone: () => CiCommandError.make({ message: githubApiFailure(endpoint, error) }),
-        onSome: (kind) => CiGhApiTransientExit.make({ endpoint, kind, failure: githubApiFailure(endpoint, error) }),
+        onSome: (kind) => CiGhApiTransientExit.make({ endpoint, kind, failure: githubApiFailure(endpoint, error) })
       })
     )
-  );
-});
+  )
+})
 
 /**
  * Read one GitHub REST endpoint as JSON, retrying transient transport and
@@ -514,15 +514,15 @@ export const ghApiJson = Effect.fn("Ci.ghApi")(function* (
     Effect.retry({
       schedule: ghApiTransientRetrySchedule,
       times: GH_API_TRANSIENT_RETRY_COUNT,
-      while: isCiGhApiTransientExit,
+      while: isCiGhApiTransientExit
     }),
     Effect.catchTag("CiGhApiTransientExit", (exit) =>
       CiCommandError.make({
-        message: `${exit.failure} on every one of ${GH_API_TRANSIENT_RETRY_COUNT + 1} attempts (${exit.kind})`,
+        message: `${exit.failure} on every one of ${GH_API_TRANSIENT_RETRY_COUNT + 1} attempts (${exit.kind})`
       })
     )
-  );
-});
+  )
+})
 
 /**
  * The GitHub client and repository the Ci commands read through, resolved from `cwd`.
@@ -567,7 +567,7 @@ export const layerCiGithub = (
         CiCommandError.make({ message: error.message }).pipe(Effect.fail)
       )
     )
-  );
+  )
 
 /**
  * Run a program with {@link layerCiGithub} built for its own scope.
@@ -593,7 +593,7 @@ export const withCiGithub =
   ): Effect.Effect<A, E | CiCommandError, Exclude<R, GitHubClient | Repo> | ChildProcessSpawner.ChildProcessSpawner> =>
     Effect.flatMap(Layer.build(layerCiGithub(cwd)), (context) => Effect.provideContext(program, context)).pipe(
       Effect.scoped
-    );
+    )
 
 /**
  * The GitHub reads the workflow job collector makes.
@@ -611,7 +611,7 @@ export const withCiGithub =
  * @since 0.0.0
  */
 export interface CiWorkflowJobsClientShape {
-  readonly getJson: (endpoint: string) => Effect.Effect<unknown, CiCommandError>;
+  readonly getJson: (endpoint: string) => Effect.Effect<unknown, CiCommandError>
 }
 
 /**
@@ -649,16 +649,16 @@ export class CiWorkflowJobsClient extends Context.Service<CiWorkflowJobsClient, 
  * @since 0.0.0
  */
 export const makeCiWorkflowJobsClient = Effect.fn("CiWorkflowJobsClient.make")(function* () {
-  const context = yield* Effect.context<GitHubClient | Repo>();
+  const context = yield* Effect.context<GitHubClient | Repo>()
   return CiWorkflowJobsClient.of({
     getJson: Effect.fn("CiWorkflowJobsClient.getJson")((endpoint) =>
       ghApiJson(endpoint).pipe(Effect.provideContext(context))
-    ),
-  });
-});
+    )
+  })
+})
 
-const CI_WORKFLOW_JOBS_PAGE_SIZE = 100;
-const CI_WORKFLOW_JOBS_FALLBACK_PAGE_SIZE = 30;
+const CI_WORKFLOW_JOBS_PAGE_SIZE = 100
+const CI_WORKFLOW_JOBS_FALLBACK_PAGE_SIZE = 30
 
 const collectCiWorkflowJobPages = Effect.fn("Ci.collectCiWorkflowJobPages")(function* (
   runId: number,
@@ -667,27 +667,27 @@ const collectCiWorkflowJobPages = Effect.fn("Ci.collectCiWorkflowJobPages")(func
   pageNumber = 1,
   collected: ReadonlyArray<CiWorkflowJob> = A.empty()
 ): Effect.fn.Return<ReadonlyArray<CiWorkflowJob>, CiCommandError, CiWorkflowJobsClient> {
-  const github = yield* CiWorkflowJobsClient;
+  const github = yield* CiWorkflowJobsClient
   const json = yield* github.getJson(
     `repos/{owner}/{repo}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=${perPage}&page=${pageNumber}`
-  );
+  )
   const page = yield* decodeCiWorkflowJobsValue(json).pipe(
     CiCommandError.mapError(`Failed to decode jobs page ${pageNumber} for run ${runId}.`)
-  );
-  const jobs = A.appendAll(collected, page.jobs);
+  )
+  const jobs = A.appendAll(collected, page.jobs)
   if (A.length(jobs) >= page.total_count) {
-    return jobs;
+    return jobs
   }
   return yield* A.match(page.jobs, {
     onEmpty: () =>
       CiCommandError.make({
-        message: `Jobs pagination for run ${runId} ended after ${A.length(jobs)} of ${page.total_count} jobs.`,
+        message: `Jobs pagination for run ${runId} ended after ${A.length(jobs)} of ${page.total_count} jobs.`
       }),
-    onNonEmpty: () => collectCiWorkflowJobPages(runId, attempt, perPage, pageNumber + 1, jobs),
-  });
-});
+    onNonEmpty: () => collectCiWorkflowJobPages(runId, attempt, perPage, pageNumber + 1, jobs)
+  })
+})
 
-const workflowJobAttemptKey = (job: CiWorkflowJob): string => `${job.id}:${job.run_attempt}`;
+const workflowJobAttemptKey = (job: CiWorkflowJob): string => `${job.id}:${job.run_attempt}`
 
 /**
  * Read one workflow run's jobs attempt by attempt and union them.
@@ -726,7 +726,7 @@ export const collectCiWorkflowRunAttemptJobs = Effect.fn("Ci.collectCiWorkflowRu
   runId: number,
   runAttempt: number
 ): Effect.fn.Return<CiWorkflowRunAttemptJobs, never, CiWorkflowJobsClient> {
-  const attempts = A.makeBy(Math.max(1, Math.trunc(runAttempt)), (index) => index + 1);
+  const attempts = A.makeBy(Math.max(1, Math.trunc(runAttempt)), (index) => index + 1)
   const reads = yield* Effect.forEach(
     attempts,
     (attempt) =>
@@ -738,7 +738,7 @@ export const collectCiWorkflowRunAttemptJobs = Effect.fn("Ci.collectCiWorkflowRu
         )
       ),
     { concurrency: 1 }
-  );
+  )
   const union = A.reduce(
     A.flatMap(reads, (read) => read.jobs),
     { jobs: A.empty<CiWorkflowJob>(), seen: HashSet.empty<string>() },
@@ -747,15 +747,15 @@ export const collectCiWorkflowRunAttemptJobs = Effect.fn("Ci.collectCiWorkflowRu
         ? collected
         : {
             jobs: A.append(collected.jobs, job),
-            seen: HashSet.add(collected.seen, workflowJobAttemptKey(job)),
+            seen: HashSet.add(collected.seen, workflowJobAttemptKey(job))
           }
-  );
+  )
   return CiWorkflowRunAttemptJobs.make({
     jobs: union.jobs,
     partialReads: A.getSomes(
       A.map(reads, (read) =>
         O.map(read.failure, (message) => CiWorkflowPartialRead.make({ attempt: read.attempt, message, runId }))
       )
-    ),
-  });
-});
+    )
+  })
+})

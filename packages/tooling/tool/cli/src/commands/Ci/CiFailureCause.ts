@@ -1,3 +1,11 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * The causes a failing job's log names: what each failing Turbo task, repo CLI
  * step and ratchet printed about its own red.
@@ -21,18 +29,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { stripGithubLogEscapes, stripYeetMonitorLogDecoration } from "./FlakeClass.ts";
-import { replaceTestRuns } from "./TestRunLog.ts";
+import { $RepoCliId } from "@beep/identity/packages"
 
-const $I = $RepoCliId.create("commands/Ci/CiFailureCause");
+import { stripGithubLogEscapes, stripYeetMonitorLogDecoration } from "./FlakeClass.ts"
+import { replaceTestRuns } from "./TestRunLog.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiFailureCause")
 
 /**
  * **Example** (One failing task)
@@ -53,33 +55,33 @@ export class CiFailureCause extends S.Opaque<CiFailureCause, { readonly brand: u
     lines: S.NonEmptyArray(S.String),
     findings: S.Array(S.String),
     omitted: S.Natural.pipe(S.withConstructorDefault(Effect.succeed(0))),
-    attributed: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(true))),
+    attributed: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(true)))
   }).pipe(
     $I.annoteSchema("CiFailureCause", {
       description:
-        "The failing task, step or ratchet a job log names, the lines it printed, those of them that name an error or a source position, how many of its lines are already left out, and whether the log ties those lines to a failure: a finding list may be a report's, and a silent task has none.",
+        "The failing task, step or ratchet a job log names, the lines it printed, those of them that name an error or a source position, how many of its lines are already left out, and whether the log ties those lines to a failure: a finding list may be a report's, and a silent task has none."
     })
   )
 ) {}
 
-const TURBO_FAILED_PATTERN = /^\s*Failed:\s+(\S*#\S.*)$/u;
-const TURBO_BLOCK_END_PATTERN = /^(?:##\[error\])?command \(.*\) .* exited \(\d+\)$|^\s*Tasks:\s+\d/u;
-const TURBO_TASK_PATTERN = /^(.+)#([^#]+)$/u;
-const STEP_FAILED_PATTERN = /^\[beep-cli\] (\S+): failed in [\d.]+ms$/u;
-const STEP_FINISHED_PATTERN = /^\[beep-cli\] (\S+): (?:ok|failed) in [\d.]+ms$/u;
-const STEP_LAUNCHED_PATTERN = /^\[beep-cli\] (\S+): (?!running \d)/u;
-const STEP_DONE_PATTERN = /^\[beep-cli\] (\S+): done in [\d.]+ms$/u;
-const STEP_OUTPUT_PATTERN = /^\[beep-cli\] (\S+) output:$/u;
-const STEP_EXIT_PATTERN = /^\[beep-cli\] {3}(\S+): exit [1-9]\d*$/u;
-const GROUP_FAILED_PATTERN = /^\[beep-cli\] \S+: failed \d+ step\(s\)$/u;
-const STEP_GROUP_PATTERN = /^\[beep-cli\] \S+: running (\d+) streaming step\(s\)$/u;
-const FINDINGS_HEADING_PATTERN = /^\[([\w:-]+)\] .*:$/u;
-const ADVISORY_HEADING_PATTERN = /non-blocking|non-fatal|warning only|advisor(?:y|ies)\b/u;
-const VITEST_FAIL_PATTERN = /^\s*FAIL\s+\S/u;
-const SETUP_ERROR_PATTERN = /\berror TS\d+\b|^\s*(?:[A-Za-z]*Error|error): /u;
+const TURBO_FAILED_PATTERN = /^\s*Failed:\s+(\S*#\S.*)$/u
+const TURBO_BLOCK_END_PATTERN = /^(?:##\[error\])?command \(.*\) .* exited \(\d+\)$|^\s*Tasks:\s+\d/u
+const TURBO_TASK_PATTERN = /^(.+)#([^#]+)$/u
+const STEP_FAILED_PATTERN = /^\[beep-cli\] (\S+): failed in [\d.]+ms$/u
+const STEP_FINISHED_PATTERN = /^\[beep-cli\] (\S+): (?:ok|failed) in [\d.]+ms$/u
+const STEP_LAUNCHED_PATTERN = /^\[beep-cli\] (\S+): (?!running \d)/u
+const STEP_DONE_PATTERN = /^\[beep-cli\] (\S+): done in [\d.]+ms$/u
+const STEP_OUTPUT_PATTERN = /^\[beep-cli\] (\S+) output:$/u
+const STEP_EXIT_PATTERN = /^\[beep-cli\] {3}(\S+): exit [1-9]\d*$/u
+const GROUP_FAILED_PATTERN = /^\[beep-cli\] \S+: failed \d+ step\(s\)$/u
+const STEP_GROUP_PATTERN = /^\[beep-cli\] \S+: running (\d+) streaming step\(s\)$/u
+const FINDINGS_HEADING_PATTERN = /^\[([\w:-]+)\] .*:$/u
+const ADVISORY_HEADING_PATTERN = /non-blocking|non-fatal|warning only|advisor(?:y|ies)\b/u
+const VITEST_FAIL_PATTERN = /^\s*FAIL\s+\S/u
+const SETUP_ERROR_PATTERN = /\berror TS\d+\b|^\s*(?:[A-Za-z]*Error|error): /u
 const FINDING_PATTERN =
-  /\berror TS\d+\b|\bERROR\b|\b[A-Za-z]*(?:Error|error): |::error\b|^\s*(?:[✗×]|FAIL\b)|[\w@-]\.[a-z]+:\d+|^\s+- |^- \S+\//u;
-const RUN_FAILURES_PATTERN = /^\s*⎯+ (?:Failed (?:Suites|Tests) \d+|Unhandled [A-Za-z ]+) ⎯+$/u;
+  /\berror TS\d+\b|\bERROR\b|\b[A-Za-z]*(?:Error|error): |::error\b|^\s*(?:[✗×]|FAIL\b)|[\w@-]\.[a-z]+:\d+|^\s+- |^- \S+\//u
+const RUN_FAILURES_PATTERN = /^\s*⎯+ (?:Failed (?:Suites|Tests) \d+|Unhandled [A-Za-z ]+) ⎯+$/u
 const NOISE_PATTERNS: ReadonlyArray<RegExp> = [
   /^\s*$/u,
   /^\$ /u,
@@ -87,20 +89,20 @@ const NOISE_PATTERNS: ReadonlyArray<RegExp> = [
   /^error: script "[^"]+" exited with code \d+$/u,
   /^\[[\w:-]+\](?: [\w.]+=\S*)+$/u,
   /^\{"schemaVersion":/u,
-  /^\s*(?:❯|at)\s.*node_modules\//u,
-];
+  /^\s*(?:❯|at)\s.*node_modules\//u
+]
 
-const TITLED_ANNOTATION_PATTERN = /^::error file=([^,]+),line=(\d+)[^:]*?,title=(.*?)::(.*)$/u;
-const ANNOTATION_PATTERN = /^::error file=([^,]+),line=(\d+)[^:]*?::(.*)$/u;
-const REPEATED_POSITION_PATTERN = /^((?:\[[^\]]*\] )?)([^:\s]+):\d+: \2:/u;
+const TITLED_ANNOTATION_PATTERN = /^::error file=([^,]+),line=(\d+)[^:]*?,title=(.*?)::(.*)$/u
+const ANNOTATION_PATTERN = /^::error file=([^,]+),line=(\d+)[^:]*?::(.*)$/u
+const REPEATED_POSITION_PATTERN = /^((?:\[[^\]]*\] )?)([^:\s]+):\d+: \2:/u
 
 const readableAnnotation: (line: string) => string = flow(
   Str.replace(TITLED_ANNOTATION_PATTERN, "[$3] $1:$2: $4"),
   Str.replace(ANNOTATION_PATTERN, "$1:$2: $3"),
   Str.replace(REPEATED_POSITION_PATTERN, "$1$2:")
-);
+)
 
-const isNoise = (line: string): boolean => A.some(NOISE_PATTERNS, (pattern) => pattern.test(line));
+const isNoise = (line: string): boolean => A.some(NOISE_PATTERNS, (pattern) => pattern.test(line))
 
 const fromFirstTestFailure = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
   O.match(
@@ -109,26 +111,26 @@ const fromFirstTestFailure = (lines: ReadonlyArray<string>): ReadonlyArray<strin
       onNone: () => lines,
       onSome: (index) => [
         ...A.drop(lines, index),
-        ...A.filter(A.take(lines, index), (line) => SETUP_ERROR_PATTERN.test(line)),
-      ],
+        ...A.filter(A.take(lines, index), (line) => SETUP_ERROR_PATTERN.test(line))
+      ]
     }
-  );
+  )
 
-const FOLDED_RUN_MARK = "\u0000";
+const FOLDED_RUN_MARK = "\u0000"
 
 const foldTestRuns = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
   replaceTestRuns(lines, ({ failures }) =>
     A.isReadonlyArrayNonEmpty(failures) ? [`${FOLDED_RUN_MARK}${A.join(failures, "\n")}`] : A.empty<string>()
-  );
+  )
 
 const foldedRun = (line: string) =>
   O.map(Str.indexOf(FOLDED_RUN_MARK)(line), (mark) => ({
     task: Str.slice(0, mark)(line),
-    failures: Str.split(Str.slice(mark + FOLDED_RUN_MARK.length)(line), "\n"),
-  }));
+    failures: Str.split(Str.slice(mark + FOLDED_RUN_MARK.length)(line), "\n")
+  }))
 
 const unfolded = (line: string): ReadonlyArray<string> =>
-  O.match(foldedRun(line), { onNone: () => [line], onSome: ({ failures }) => failures });
+  O.match(foldedRun(line), { onNone: () => [line], onSome: ({ failures }) => failures })
 
 const testRunCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCause> =>
   pipe(
@@ -136,7 +138,7 @@ const testRunCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCau
     A.filter(({ failures }) => A.some(failures, (line) => RUN_FAILURES_PATTERN.test(line))),
     A.map(({ task, failures }) => causeOf(Str.isEmpty(task) ? "vitest" : Str.replace(/: $/u, "")(task), failures)),
     A.getSomes
-  );
+  )
 
 /**
  * A region without what its finished Vitest runs printed.
@@ -166,10 +168,10 @@ export const outsideTestRuns = (region: string): string =>
       finished ? [`... ${printed.length} lines of a finished test run not shown`] : printed
     ),
     "\n"
-  );
+  )
 
 const linesOf = (region: string): ReadonlyArray<string> =>
-  A.map(Str.split(stripGithubLogEscapes(region), /\r?\n/u), Str.trimEnd);
+  A.map(Str.split(stripGithubLogEscapes(region), /\r?\n/u), Str.trimEnd)
 
 const causeOf = (source: string, printed: ReadonlyArray<string>): O.Option<CiFailureCause> =>
   pipe(
@@ -178,89 +180,89 @@ const causeOf = (source: string, printed: ReadonlyArray<string>): O.Option<CiFai
     A.match({
       onEmpty: O.none<CiFailureCause>,
       onNonEmpty: (lines) =>
-        CiFailureCause.makeOption({ source, lines, findings: A.filter(lines, (line) => FINDING_PATTERN.test(line)) }),
+        CiFailureCause.makeOption({ source, lines, findings: A.filter(lines, (line) => FINDING_PATTERN.test(line)) })
     })
-  );
+  )
 
 const captured = (pattern: RegExp) => (line: string) =>
-  O.flatMap(Str.match(pattern)(line), (match) => O.fromNullishOr(match[1]));
+  O.flatMap(Str.match(pattern)(line), (match) => O.fromNullishOr(match[1]))
 
 const silentCause = (source: string): O.Option<CiFailureCause> =>
   CiFailureCause.makeOption({
     source,
     lines: ["printed nothing that names its failure"],
     findings: [],
-    attributed: false,
-  });
+    attributed: false
+  })
 
 const causeOrSilence = (source: string, printed: ReadonlyArray<string>): O.Option<CiFailureCause> =>
-  O.orElse(causeOf(source, printed), () => silentCause(source));
+  O.orElse(causeOf(source, printed), () => silentCause(source))
 
 const turboFailedTasks: (lines: ReadonlyArray<string>) => ReadonlyArray<string> = flow(
   A.map(flow(captured(TURBO_FAILED_PATTERN), O.map(Str.split(/,\s*/u)))),
   A.getSomes,
   A.flatten,
   A.dedupe
-);
+)
 
-const turboLabel: (task: string) => string = Str.replace(TURBO_TASK_PATTERN, "$1:$2");
+const turboLabel: (task: string) => string = Str.replace(TURBO_TASK_PATTERN, "$1:$2")
 
 const turboBlock = (lines: ReadonlyArray<string>, label: string): ReadonlyArray<string> =>
   O.match(
     A.findLastIndex(lines, (line) => line === label),
     {
       onNone: A.empty<string>,
-      onSome: (header) => A.takeWhile(A.drop(lines, header + 1), (line) => !TURBO_BLOCK_END_PATTERN.test(line)),
+      onSome: (header) => A.takeWhile(A.drop(lines, header + 1), (line) => !TURBO_BLOCK_END_PATTERN.test(line))
     }
-  );
+  )
 
 const turboCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCause> =>
   A.getSomes(
     A.map(turboFailedTasks(lines), (task) => {
-      const label = turboLabel(task);
-      const prefix = `${label}: `;
-      const streamed = A.map(A.filter(lines, Str.startsWith(prefix)), Str.slice(prefix.length));
-      return causeOrSilence(task, [...streamed, ...turboBlock(lines, label)]);
+      const label = turboLabel(task)
+      const prefix = `${label}: `
+      const streamed = A.map(A.filter(lines, Str.startsWith(prefix)), Str.slice(prefix.length))
+      return causeOrSilence(task, [...streamed, ...turboBlock(lines, label)])
     })
-  );
+  )
 
 const namesFrom = (pattern: RegExp): ((lines: ReadonlyArray<string>) => ReadonlyArray<string>) =>
-  flow(A.map(captured(pattern)), A.getSomes);
+  flow(A.map(captured(pattern)), A.getSomes)
 
 const namesOneOf =
   (pattern: RegExp, names: ReadonlyArray<string>) =>
   (line: string): boolean =>
-    O.exists(captured(pattern)(line), (name) => A.contains(names, name));
+    O.exists(captured(pattern)(line), (name) => A.contains(names, name))
 
 const namesInnerFailure = (groupedSteps: ReadonlyArray<string>) => {
-  const isGroupedExit = namesOneOf(STEP_EXIT_PATTERN, groupedSteps);
+  const isGroupedExit = namesOneOf(STEP_EXIT_PATTERN, groupedSteps)
   return (line: string): boolean =>
-    STEP_FAILED_PATTERN.test(line) || TURBO_FAILED_PATTERN.test(line) || isGroupedExit(line);
-};
+    STEP_FAILED_PATTERN.test(line) || TURBO_FAILED_PATTERN.test(line) || isGroupedExit(line)
+}
 
 const opensOutputOf =
   (step: string) =>
   (line: string): boolean =>
-    line === `[beep-cli] ${step} output:`;
+    line === `[beep-cli] ${step} output:`
 
 const groupedStepOutput = (before: ReadonlyArray<string>, step: string): ReadonlyArray<string> => {
   const block = pipe(
     A.findLastIndex(before, opensOutputOf(step)),
     O.map((start) => A.drop(before, start + 1)),
     O.getOrElse(A.empty<string>)
-  );
+  )
   const printed = O.match(
     A.findLastIndex(block, (line) => GROUP_FAILED_PATTERN.test(line)),
     { onNone: () => block, onSome: (summary) => A.take(block, summary) }
-  );
-  const inner = A.appendAll(namesFrom(STEP_DONE_PATTERN)(printed), namesFrom(STEP_FINISHED_PATTERN)(printed));
+  )
+  const inner = A.appendAll(namesFrom(STEP_DONE_PATTERN)(printed), namesFrom(STEP_FINISHED_PATTERN)(printed))
   return A.takeWhile(printed, (line) =>
     O.match(captured(STEP_OUTPUT_PATTERN)(line), {
       onNone: () => true,
-      onSome: (printing) => A.contains(inner, printing),
+      onSome: (printing) => A.contains(inner, printing)
     })
-  );
-};
+  )
+}
 
 const groupedStepCauses = (
   lines: ReadonlyArray<string>,
@@ -269,11 +271,11 @@ const groupedStepCauses = (
   A.getSomes(
     A.map(A.dedupe(A.filter(namesFrom(STEP_EXIT_PATTERN)(lines), (step) => A.contains(groupedSteps, step))), (step) =>
       O.flatMap(A.findLastIndex(lines, namesOneOf(STEP_EXIT_PATTERN, [step])), (exit) => {
-        const printed = groupedStepOutput(A.take(lines, exit), step);
-        return A.some(printed, namesInnerFailure(groupedSteps)) ? O.none() : causeOrSilence(step, printed);
+        const printed = groupedStepOutput(A.take(lines, exit), step)
+        return A.some(printed, namesInnerFailure(groupedSteps)) ? O.none() : causeOrSilence(step, printed)
       })
     )
-  );
+  )
 
 const stepsLaunchedAbreast = (lines: ReadonlyArray<string>, launch: number): ReadonlyArray<string> =>
   pipe(
@@ -288,37 +290,37 @@ const stepsLaunchedAbreast = (lines: ReadonlyArray<string>, launch: number): Rea
     ),
     O.map(namesFrom(STEP_LAUNCHED_PATTERN)),
     O.getOrElse(A.empty<string>)
-  );
+  )
 
 const printedSinceLaunch = (lines: ReadonlyArray<string>, launch: number): ReadonlyArray<string> => {
-  const abreast = stepsLaunchedAbreast(lines, launch);
-  const printed = A.drop(lines, launch + 1);
+  const abreast = stepsLaunchedAbreast(lines, launch)
+  const printed = A.drop(lines, launch + 1)
   return O.match(A.findLastIndex(printed, namesOneOf(STEP_FINISHED_PATTERN, abreast)), {
     onNone: () => A.dropWhile(printed, namesOneOf(STEP_LAUNCHED_PATTERN, abreast)),
-    onSome: (finished) => A.drop(printed, finished + 1),
-  });
-};
+    onSome: (finished) => A.drop(printed, finished + 1)
+  })
+}
 
 const printedByStep = (lines: ReadonlyArray<string>, launch: number, step: string): ReadonlyArray<string> => {
-  const printed = A.drop(lines, launch + 1);
+  const printed = A.drop(lines, launch + 1)
   return O.match(A.findFirstIndex(printed, opensOutputOf(step)), {
     onNone: () => printedSinceLaunch(lines, launch),
-    onSome: (heldBack) => A.drop(printed, heldBack + 1),
-  });
-};
+    onSome: (heldBack) => A.drop(printed, heldBack + 1)
+  })
+}
 
 const launchOf = (before: ReadonlyArray<string>, step: string): O.Option<number> => {
   const start = O.match(A.findLastIndex(before, namesOneOf(STEP_FINISHED_PATTERN, [step])), {
     onNone: () => 0,
-    onSome: (finished) => finished + 1,
-  });
-  const attempt = A.drop(before, start);
+    onSome: (finished) => finished + 1
+  })
+  const attempt = A.drop(before, start)
   return pipe(
     A.findFirstIndex(attempt, namesOneOf(STEP_LAUNCHED_PATTERN, [step])),
     O.orElse(() => A.findFirstIndex(attempt, Str.startsWith(`[beep-cli] ${step}: `))),
     O.map((launch) => start + launch)
-  );
-};
+  )
+}
 
 const stepCauses = (lines: ReadonlyArray<string>, groupedSteps: ReadonlyArray<string>): ReadonlyArray<CiFailureCause> =>
   A.getSomes(
@@ -326,20 +328,20 @@ const stepCauses = (lines: ReadonlyArray<string>, groupedSteps: ReadonlyArray<st
       pipe(
         captured(STEP_FAILED_PATTERN)(failedLine),
         O.flatMap((step) => {
-          const before = A.take(lines, index);
+          const before = A.take(lines, index)
           return O.flatMap(launchOf(before, step), (launch) => {
-            const printed = printedByStep(before, launch, step);
-            return A.some(printed, namesInnerFailure(groupedSteps)) ? O.none() : causeOrSilence(step, printed);
-          });
+            const printed = printedByStep(before, launch, step)
+            return A.some(printed, namesInnerFailure(groupedSteps)) ? O.none() : causeOrSilence(step, printed)
+          })
         })
       )
     )
-  );
+  )
 
-const isListed = (line: string): boolean => Str.startsWith("  - ")(line) || Str.startsWith("    ")(line);
+const isListed = (line: string): boolean => Str.startsWith("  - ")(line) || Str.startsWith("    ")(line)
 
 const listedAfter = (lines: ReadonlyArray<string>, heading: number): ReadonlyArray<string> =>
-  A.unfold(heading + 1, (next) => O.map(O.filter(A.get(lines, next), isListed), (line) => [line, next + 1] as const));
+  A.unfold(heading + 1, (next) => O.map(O.filter(A.get(lines, next), isListed), (line) => [line, next + 1] as const))
 
 const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCause> =>
   A.getSomes(
@@ -348,13 +350,13 @@ const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCaus
         captured(FINDINGS_HEADING_PATTERN)(line),
         O.filter(() => !ADVISORY_HEADING_PATTERN.test(line) && !STEP_OUTPUT_PATTERN.test(line)),
         O.flatMap((source) => {
-          const findings = listedAfter(lines, index);
-          return A.isReadonlyArrayNonEmpty(findings) ? causeOf(source, [line, ...findings]) : O.none();
+          const findings = listedAfter(lines, index)
+          return A.isReadonlyArrayNonEmpty(findings) ? causeOf(source, [line, ...findings]) : O.none()
         }),
         O.map((cause) => ({ ...cause, attributed: false }))
       )
     )
-  );
+  )
 
 /**
  * Read the causes a failing region names, the failing tasks first.
@@ -386,26 +388,22 @@ const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCaus
  * @since 0.0.0
  */
 export const ciFailureCauses = (region: string): ReadonlyArray<CiFailureCause> => {
-  const lines = foldTestRuns(linesOf(region));
-  const groupedSteps = namesFrom(STEP_DONE_PATTERN)(lines);
-  const running = [
-    ...turboCauses(lines),
-    ...groupedStepCauses(lines, groupedSteps),
-    ...stepCauses(lines, groupedSteps),
-  ];
-  const printed = HashSet.fromIterable(A.flatMap(running, (cause) => cause.lines));
+  const lines = foldTestRuns(linesOf(region))
+  const groupedSteps = namesFrom(STEP_DONE_PATTERN)(lines)
+  const running = [...turboCauses(lines), ...groupedStepCauses(lines, groupedSteps), ...stepCauses(lines, groupedSteps)]
+  const printed = HashSet.fromIterable(A.flatMap(running, (cause) => cause.lines))
   return [
     ...running,
     ...A.filter(
       [...testRunCauses(lines), ...listedCauses(lines)],
       (cause) => !A.every(cause.lines, (line) => HashSet.has(printed, line))
-    ),
-  ];
-};
+    )
+  ]
+}
 
-const STEP_START = "##[group]Run ";
-const CLEANUP_START = "Post job cleanup.";
-const TIMESTAMP_PATTERN = /^\uFEFF?\d{4}-\d{2}-\d{2}T[\d:.]+Z /u;
+const STEP_START = "##[group]Run "
+const CLEANUP_START = "Post job cleanup."
+const TIMESTAMP_PATTERN = /^\uFEFF?\d{4}-\d{2}-\d{2}T[\d:.]+Z /u
 
 /**
  * The output of the last step a job started before its cleanup.
@@ -433,12 +431,12 @@ const TIMESTAMP_PATTERN = /^\uFEFF?\d{4}-\d{2}-\d{2}T[\d:.]+Z /u;
  * @since 0.0.0
  */
 export const ciLastStepOutput = (raw: string): O.Option<string> => {
-  const lines = A.map(Str.split(raw, /\r?\n/u), Str.replace(TIMESTAMP_PATTERN, ""));
+  const lines = A.map(Str.split(raw, /\r?\n/u), Str.replace(TIMESTAMP_PATTERN, ""))
   const job = O.match(A.findFirstIndex(lines, Str.startsWith(CLEANUP_START)), {
     onNone: () => lines,
-    onSome: (end) => A.take(lines, end),
-  });
+    onSome: (end) => A.take(lines, end)
+  })
   return O.map(A.findLastIndex(job, Str.startsWith(STEP_START)), (start) =>
     stripYeetMonitorLogDecoration(A.join(A.drop(job, start), "\n"))
-  );
-};
+  )
+}

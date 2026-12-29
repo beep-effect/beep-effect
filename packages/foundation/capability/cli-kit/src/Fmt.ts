@@ -1,3 +1,8 @@
+import { dual, pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * Text formatting for terminal output: sanitising untrusted text (`sanitize`, `stripControls`), display width,
  * grapheme-safe truncation, durations, percentages and plurals.
@@ -5,15 +10,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import { dual, pipe } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { AnyNumber } from "./internal/declared.ts";
-import { displayWidth, graphemes, stripAnsi } from "./internal/displayWidth.ts";
+import { $CliKitId } from "@beep/identity/packages"
 
-const $I = $CliKitId.create("Fmt");
+import { AnyNumber } from "./internal/declared.ts"
+import { displayWidth, graphemes, stripAnsi } from "./internal/displayWidth.ts"
+
+const $I = $CliKitId.create("Fmt")
 
 /**
  * **Example** (Validate plain options)
@@ -34,7 +36,7 @@ export class TruncateOptions extends S.Opaque<TruncateOptions, { readonly brand:
     /** Marks the cut; `…` by default. Counted by display width. */
     ellipsis: S.optionalKey(S.String).pipe(
       $I.annoteKey("TruncateOptions.ellipsis", { description: "The ellipsis field of TruncateOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("TruncateOptions", { description: "Plain TruncateOptions data." }))
 ) {}
 /**
@@ -56,7 +58,7 @@ export declare namespace TruncateOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof TruncateOptions.Encoded;
+  export type Encoded = typeof TruncateOptions.Encoded
 }
 
 /**
@@ -85,7 +87,7 @@ export class PercentOptions extends S.Opaque<PercentOptions, { readonly brand: u
      */
     scale: S.optionalKey(S.Union([S.Literal(1), S.Literal(100)])).pipe(
       $I.annoteKey("PercentOptions.scale", { description: "The scale field of PercentOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("PercentOptions", { description: "Plain PercentOptions data." }))
 ) {}
 /**
@@ -107,10 +109,10 @@ export declare namespace PercentOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof PercentOptions.Encoded;
+  export type Encoded = typeof PercentOptions.Encoded
 }
 
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
 
 /**
  * Text made safe to lay out and print: complete ANSI and OSC sequences removed, every remaining control character
@@ -137,31 +139,31 @@ const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
  * @since 0.0.0
  */
 export const sanitize = (input: string): string =>
-  pipe(stripAnsi(input), Str.replace(/\t/g, " "), Str.replace(CONTROL, ""));
+  pipe(stripAnsi(input), Str.replace(/\t/g, " "), Str.replace(CONTROL, ""))
 
 const truncationLimit = (width: number): number =>
-  Number.isFinite(width) ? Math.floor(width) : width === Number.POSITIVE_INFINITY ? Number.POSITIVE_INFINITY : 0;
+  Number.isFinite(width) ? Math.floor(width) : width === Number.POSITIVE_INFINITY ? Number.POSITIVE_INFINITY : 0
 
 const takeGraphemes = (plain: string, budget: number): string => {
-  let out = "";
-  let used = 0;
+  let out = ""
+  let used = 0
   for (const grapheme of graphemes(plain)) {
-    const w = displayWidth(grapheme);
-    if (used + w > budget) break;
-    out += grapheme;
-    used += w;
+    const w = displayWidth(grapheme)
+    if (used + w > budget) break
+    out += grapheme
+    used += w
   }
-  return out;
-};
+  return out
+}
 
 // The single-line strict pass, in this order: OSC (ESC ] to BEL or ST), CSI (ESC [ parameters, intermediates and a
 // final byte), any other ESC and the one byte after it, then every remaining C0 control (line breaks and tab
 // included), DEL and C1 control.
-const OSC_SEQUENCE = /\u001B\][\s\S]*?(?:\u0007|\u001B\\)/gu;
-const CSI_SEQUENCE = /\u001B\[[0-?]*[ -/]*[@-~]/gu;
-const ESC_PAIR = /\u001B[@-Z\\-_]/gu;
-const ANY_CONTROL = /[\u0000-\u001F\u007F-\u009F]/gu;
-const INVISIBLE_FORMAT = /[\u00AD\u061C\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/gu;
+const OSC_SEQUENCE = /\u001B\][\s\S]*?(?:\u0007|\u001B\\)/gu
+const CSI_SEQUENCE = /\u001B\[[0-?]*[ -/]*[@-~]/gu
+const ESC_PAIR = /\u001B[@-Z\\-_]/gu
+const ANY_CONTROL = /[\u0000-\u001F\u007F-\u009F]/gu
+const INVISIBLE_FORMAT = /[\u00AD\u061C\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/gu
 
 /**
  * Text made safe to interpolate into one line of output: OSC, CSI and two-byte ESC sequences removed, then every
@@ -197,7 +199,7 @@ export const stripControls = (input: string): string =>
     Str.replace(ESC_PAIR, ""),
     Str.replace(ANY_CONTROL, ""),
     Str.replace(INVISIBLE_FORMAT, "")
-  );
+  )
 
 /**
  * Small, pure formatting primitives for terminal output.
@@ -237,7 +239,7 @@ export abstract class Fmt {
    * @category formatting
    * @since 0.0.0
    */
-  static readonly sanitize: (text: string) => string = sanitize;
+  static readonly sanitize: (text: string) => string = sanitize
 
   /**
    * Text made safe to interpolate into one line: OSC, CSI and two-byte ESC sequences removed, then every remaining
@@ -261,7 +263,7 @@ export abstract class Fmt {
    * @category formatting
    * @since 0.0.0
    */
-  static readonly stripControls: (text: string) => string = stripControls;
+  static readonly stripControls: (text: string) => string = stripControls
 
   /**
    * The display width of `text` in terminal columns: wide East Asian characters and emoji count two,
@@ -279,7 +281,7 @@ export abstract class Fmt {
    * @category formatting
    * @since 0.0.0
    */
-  static readonly width = (text: string): number => displayWidth(text);
+  static readonly width = (text: string): number => displayWidth(text)
 
   /**
    * Cut `text` to at most `width` columns, ending in `ellipsis` when it was cut.
@@ -307,25 +309,25 @@ export abstract class Fmt {
    * @since 0.0.0
    */
   static readonly truncate: {
-    (text: string, width: number, options?: TruncateOptions.Encoded): string;
-    (width: number, options?: TruncateOptions.Encoded): (text: string) => string;
+    (text: string, width: number, options?: TruncateOptions.Encoded): string
+    (width: number, options?: TruncateOptions.Encoded): (text: string) => string
   } = dual(
     (args) => P.isString(args[0]),
     (text: string, width: number, options?: TruncateOptions.Encoded): string => {
-      const limit = truncationLimit(width);
-      if (limit <= 0) return "";
-      if (displayWidth(text) <= limit) return text;
+      const limit = truncationLimit(width)
+      if (limit <= 0) return ""
+      if (displayWidth(text) <= limit) return text
 
-      const plain = stripAnsi(text);
-      const ellipsis = options?.ellipsis ?? "…";
-      const ellipsisWidth = displayWidth(ellipsis);
-      const useEllipsis = ellipsisWidth <= limit && ellipsis !== "";
-      const budget = useEllipsis ? limit - ellipsisWidth : limit;
+      const plain = stripAnsi(text)
+      const ellipsis = options?.ellipsis ?? "…"
+      const ellipsisWidth = displayWidth(ellipsis)
+      const useEllipsis = ellipsisWidth <= limit && ellipsis !== ""
+      const budget = useEllipsis ? limit - ellipsisWidth : limit
 
-      const out = takeGraphemes(plain, budget);
-      return useEllipsis ? `${out}${ellipsis}` : out;
+      const out = takeGraphemes(plain, budget)
+      return useEllipsis ? `${out}${ellipsis}` : out
     }
-  );
+  )
 
   /**
    * A duration in milliseconds as short human text: `250ms`, `1.2s`, `2s`, `1m 3s`, `2m`, `1h 2m`, `2h`.
@@ -351,21 +353,21 @@ export abstract class Fmt {
    * @since 0.0.0
    */
   static readonly duration = (ms: number): string => {
-    const value = Number.isFinite(ms) ? Math.max(0, ms) : 0;
-    const whole = Math.round(value);
-    if (whole < 1000) return `${whole}ms`;
-    const tenths = Math.round(value / 100);
-    if (tenths < 600) return `${Number((tenths / 10).toFixed(1))}s`;
-    const seconds = Math.round(value / 1000);
+    const value = Number.isFinite(ms) ? Math.max(0, ms) : 0
+    const whole = Math.round(value)
+    if (whole < 1000) return `${whole}ms`
+    const tenths = Math.round(value / 100)
+    if (tenths < 600) return `${Number((tenths / 10).toFixed(1))}s`
+    const seconds = Math.round(value / 1000)
     if (seconds >= 3600) {
-      const hours = Math.floor(seconds / 3600);
-      const remaining = Math.floor((seconds % 3600) / 60);
-      return remaining === 0 ? `${hours}h` : `${hours}h ${remaining}m`;
+      const hours = Math.floor(seconds / 3600)
+      const remaining = Math.floor((seconds % 3600) / 60)
+      return remaining === 0 ? `${hours}h` : `${hours}h ${remaining}m`
     }
-    const minutes = Math.floor(seconds / 60);
-    const rest = seconds % 60;
-    return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
-  };
+    const minutes = Math.floor(seconds / 60)
+    const rest = seconds % 60
+    return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`
+  }
 
   /**
    * A ratio from 0 to 1 as a percentage, or a number already from 0 to 100 with `scale: 100`: `83.3%`, `50%`,
@@ -390,16 +392,16 @@ export abstract class Fmt {
    * @since 0.0.0
    */
   static readonly percent: {
-    (n: number, options?: PercentOptions.Encoded): string;
-    (options?: PercentOptions.Encoded): (n: number) => string;
+    (n: number, options?: PercentOptions.Encoded): string
+    (options?: PercentOptions.Encoded): (n: number) => string
   } = dual(
     (args) => P.isNumber(args[0]),
     (n: number, options?: PercentOptions.Encoded): string => {
-      const digits = Math.min(10, Math.max(0, Math.floor(options?.digits ?? 1)));
-      const percent = options?.scale === 100 ? n : n * 100;
-      return `${Number(percent.toFixed(digits))}%`;
+      const digits = Math.min(10, Math.max(0, Math.floor(options?.digits ?? 1)))
+      const percent = options?.scale === 100 ? n : n * 100
+      return `${Number(percent.toFixed(digits))}%`
     }
-  );
+  )
 
   /**
    * A count with its noun: `1 test`, `2 tests`, `0 tests`.
@@ -419,10 +421,10 @@ export abstract class Fmt {
    * @since 0.0.0
    */
   static readonly plural: {
-    (n: number, singular: string, plural?: string): string;
-    (singular: string, plural?: string): (n: number) => string;
+    (n: number, singular: string, plural?: string): string
+    (singular: string, plural?: string): (n: number) => string
   } = dual(
     (args) => P.isNumber(args[0]),
     (n: number, singular: string, plural?: string): string => `${n} ${n === 1 ? singular : (plural ?? `${singular}s`)}`
-  );
+  )
 }

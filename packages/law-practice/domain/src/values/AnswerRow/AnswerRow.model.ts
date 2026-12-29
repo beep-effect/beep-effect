@@ -1,3 +1,6 @@
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 /**
  * Answer-row value objects: one append-only entry in the attorney's answer
  * log for a `question` review item.
@@ -5,15 +8,14 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { CalendarDate } from "../CalendarDate/index.ts";
-import { QuestionOptionId } from "../Question/index.ts";
-import { ReviewItemId } from "../ReviewItem/index.ts";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/AnswerRow/AnswerRow.model");
+import { CalendarDate } from "../CalendarDate/index.ts"
+import { QuestionOptionId } from "../Question/index.ts"
+import { ReviewItemId } from "../ReviewItem/index.ts"
+
+const $I = $LawPracticeDomainId.create("values/AnswerRow/AnswerRow.model")
 
 /**
  * **Details**
@@ -39,52 +41,52 @@ const $I = $LawPracticeDomainId.create("values/AnswerRow/AnswerRow.model");
  */
 export const AnswerState = LiteralKit(["decided", "pending-on-client", "keep-reminding", "withdrawn"]).pipe(
   $I.annoteSchema("AnswerState", {
-    description: "Where the attorney left a question: decided, pending on the client, keep reminding, or withdrawn.",
+    description: "Where the attorney left a question: decided, pending on the client, keep reminding, or withdrawn."
   })
-);
+)
 
 /**
  * @see {@link AnswerState} for the literal domain.
  * @category models
  * @since 0.0.0
  */
-export type AnswerState = typeof AnswerState.Type;
+export type AnswerState = typeof AnswerState.Type
 
 const AnswerRowFields = {
   itemId: ReviewItemId.annotateKey({
-    description: "Question review item this row answers.",
+    description: "Question review item this row answers."
   }),
   revision: S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" })).annotateKey({
-    description: "One-based revision for this item; each later answer row counts one higher.",
+    description: "One-based revision for this item; each later answer row counts one higher."
   }),
   recordedAt: S.DateTimeUtcFromMillis.annotateKey({
-    description: "When the answer was recorded, encoded as epoch milliseconds.",
+    description: "When the answer was recorded, encoded as epoch milliseconds."
   }),
   note: S.NonEmptyString.pipe(
     S.OptionFromOptionalKey,
     S.withConstructorDefault(Effect.succeedNone),
     S.annotateKey({
-      description: "Optional note the attorney typed with the answer; a note never writes.",
+      description: "Optional note the attorney typed with the answer; a note never writes."
     })
-  ),
-};
+  )
+}
 
 const AnswerRowDefinition = AnswerState.toTaggedUnion("state")({
   decided: {
     ...AnswerRowFields,
     optionId: QuestionOptionId.annotateKey({
-      description: "Option of the question the attorney chose.",
-    }),
+      description: "Option of the question the attorney chose."
+    })
   },
   "pending-on-client": {
     ...AnswerRowFields,
     resurfaceOn: CalendarDate.annotateKey({
-      description: "Day the question returns to the daily digest, encoded as YYYY-MM-DD.",
-    }),
+      description: "Day the question returns to the daily digest, encoded as YYYY-MM-DD."
+    })
   },
   "keep-reminding": AnswerRowFields,
-  withdrawn: AnswerRowFields,
-});
+  withdrawn: AnswerRowFields
+})
 
 /**
  * **Details**
@@ -124,17 +126,17 @@ const AnswerRowDefinition = AnswerState.toTaggedUnion("state")({
  */
 export const AnswerRow = AnswerRowDefinition.pipe(
   $I.annoteSchema("AnswerRow", {
-    description: "One append-only entry in the attorney's answer log for a question, discriminated on its state.",
+    description: "One append-only entry in the attorney's answer log for a question, discriminated on its state."
   }),
   S.toTaggedUnion("state")
-);
+)
 
 /**
  * @see {@link AnswerRow} for the tagged-union schema and its states.
  * @category value-objects
  * @since 0.0.0
  */
-export type AnswerRow = typeof AnswerRow.Type;
+export type AnswerRow = typeof AnswerRow.Type
 
 /**
  * **Example** (Type an encoded answer state)
@@ -164,5 +166,5 @@ export declare namespace AnswerRow {
    * @category value-objects
    * @since 0.0.0
    */
-  export type Encoded = typeof AnswerRow.Encoded;
+  export type Encoded = typeof AnswerRow.Encoded
 }

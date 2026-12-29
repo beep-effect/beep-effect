@@ -13,15 +13,16 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import { effectIdiomScanner } from "../EffectIdioms/EffectIdioms.hook.ts";
-import { idiomHookMain, idiomHookOutput } from "../IdiomHook/IdiomHook.ts";
-import { schemaIdiomScanner } from "../SchemaIdioms/SchemaIdioms.hook.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type * as FileSystem from "effect/FileSystem";
-import type * as O from "effect/Option";
-import type * as Stdio from "effect/Stdio";
-import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts";
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import type * as O from "effect/Option"
+import type * as Stdio from "effect/Stdio"
+import type * as Digest from "effect/crypto/Digest"
+
+import { effectIdiomScanner } from "../EffectIdioms/EffectIdioms.hook.ts"
+import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts"
+import { idiomHookMain, idiomHookOutput } from "../IdiomHook/IdiomHook.ts"
+import { schemaIdiomScanner } from "../SchemaIdioms/SchemaIdioms.hook.ts"
 
 /**
  * Environment variable naming the file that remembers which hints a session
@@ -38,7 +39,7 @@ import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts";
  * @category configuration
  * @since 0.0.0
  */
-export const IDIOM_HINTS_STATE_ENV = "BEEP_IDIOM_HINTS_STATE";
+export const IDIOM_HINTS_STATE_ENV = "BEEP_IDIOM_HINTS_STATE"
 
 /**
  * The scanners the combined hook runs, in message order.
@@ -55,7 +56,7 @@ export const IDIOM_HINTS_STATE_ENV = "BEEP_IDIOM_HINTS_STATE";
  * @category configuration
  * @since 0.0.0
  */
-export const IDIOM_HINT_SCANNERS: ReadonlyArray<IdiomScanner> = [schemaIdiomScanner, effectIdiomScanner];
+export const IDIOM_HINT_SCANNERS: ReadonlyArray<IdiomScanner> = [schemaIdiomScanner, effectIdiomScanner]
 
 /**
  * Compute the combined hook's stdout for one `PostToolUse` payload.
@@ -84,8 +85,8 @@ export const idiomHintsHookOutput = Effect.fn("IdiomHints.idiomHintsHookOutput")
   stdin: string,
   statePath: O.Option<string>
 ) {
-  return yield* idiomHookOutput(IDIOM_HINT_SCANNERS, stdin, statePath);
-});
+  return yield* idiomHookOutput(IDIOM_HINT_SCANNERS, stdin, statePath)
+})
 
 /**
  * The combined hook program: read the payload from stdin and the state file
@@ -105,4 +106,4 @@ export const idiomHintsHookOutput = Effect.fn("IdiomHints.idiomHintsHookOutput")
  * @since 0.0.0
  */
 export const idiomHintsHookMain: Effect.Effect<void, never, FileSystem.FileSystem | Stdio.Stdio | Digest.Digest> =
-  idiomHookMain(IDIOM_HINT_SCANNERS, IDIOM_HINTS_STATE_ENV);
+  idiomHookMain(IDIOM_HINT_SCANNERS, IDIOM_HINTS_STATE_ENV)

@@ -1,3 +1,19 @@
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constant, flow, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Digest from "effect/crypto/Digest"
+
+import type { GateReport } from "@beep/gate-report/GateReport"
 /**
  * Gate run history on the repo CLI's task path: where the store is, which
  * branch a run is recorded under, the history slot a gate run reads under
@@ -16,37 +32,22 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GateHistoryError, HistoryConfig } from "@beep/gate-report/History";
-import { Git } from "@beep/git/Git";
-import { $RepoCliId } from "@beep/identity/packages";
+import { GateHistoryError, HistoryConfig } from "@beep/gate-report/History"
+import { Git } from "@beep/git/Git"
+import { $RepoCliId } from "@beep/identity/packages"
 import {
+  STORE_DIRECTORY,
   repositoryKeyFromCommonDir,
   repositoryKeyFromOrigin,
-  STORE_DIRECTORY,
-  storeFileName,
-} from "@beep/repo-gate-run/GateHistoryLocation";
-import { HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord";
-import { GateHistorySqliteOptions, layerSqlite } from "@beep/repo-gate-run/GateHistorySqlite";
-import { GateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore";
-import { AppDirs } from "@beep/xdg/AppDirs";
-import { Xdg } from "@beep/xdg/Xdg";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Config from "effect/Config";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constant, flow, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { GateReport } from "@beep/gate-report/GateReport";
+  storeFileName
+} from "@beep/repo-gate-run/GateHistoryLocation"
+import { HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord"
+import { GateHistorySqliteOptions, layerSqlite } from "@beep/repo-gate-run/GateHistorySqlite"
+import { GateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore"
+import { AppDirs } from "@beep/xdg/AppDirs"
+import { Xdg } from "@beep/xdg/Xdg"
 
-const $I = $RepoCliId.create("commands/Gate/GateHistoryRuntime");
+const $I = $RepoCliId.create("commands/Gate/GateHistoryRuntime")
 
 /**
  * **Details**
@@ -73,19 +74,19 @@ export const HistorySetting = S.TaggedUnion({
   HistoryAt: {
     filename: S.NonEmptyString,
     config: HistoryConfig,
-    scope: S.OptionFromOptionalKey(HistoryScope).pipe(S.withConstructorDefault(Effect.succeedNone)),
-  },
+    scope: S.OptionFromOptionalKey(HistoryScope).pipe(S.withConstructorDefault(Effect.succeedNone))
+  }
 }).pipe(
   $I.annoteSchema("HistorySetting", {
-    description: "Whether a gate run keeps history: resolved automatically, off, or at a named file and scope.",
+    description: "Whether a gate run keeps history: resolved automatically, off, or at a named file and scope."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type HistorySetting = typeof HistorySetting.Type;
+export type HistorySetting = typeof HistorySetting.Type
 
 /**
  * A resolved history: the store's file and configuration, and the scope runs
@@ -113,89 +114,89 @@ export class GateHistoryTarget extends S.Opaque<GateHistoryTarget, { readonly br
   S.Struct({
     filename: S.NonEmptyString,
     config: HistoryConfig,
-    scope: HistoryScope,
+    scope: HistoryScope
   }).pipe(
     $I.annoteSchema("GateHistoryTarget", {
-      description: "The history store file and configuration a gate run uses, and the branch it records under.",
+      description: "The history store file and configuration a gate run uses, and the branch it records under."
     })
   )
 ) {}
 
-const OFF_VALUES = ["0", "off", "false", "no"];
+const OFF_VALUES = ["0", "off", "false", "no"]
 
 const envValue = (name: string): Effect.Effect<O.Option<string>> =>
   Config.option(Config.String(name)).pipe(
     Effect.map(flow(O.map(Str.trim), O.filter(Str.isNonEmpty))),
     Effect.orElseSucceed(O.none<string>)
-  );
+  )
 
 const repositoryKey = Effect.fnUntraced(function* (repoRoot: string) {
-  const git = yield* Git;
-  const origin = yield* git.remoteUrl(repoRoot).pipe(Effect.orElseSucceed(O.none<string>));
-  const fromOrigin = O.flatMap(origin, repositoryKeyFromOrigin);
-  if (O.isSome(fromOrigin)) return fromOrigin.value;
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const commonDir = yield* git.commonDir(repoRoot);
-  const real = yield* fs.realPath(path.resolve(repoRoot, commonDir));
-  const digest = yield* Layer.build(Digest.layerWebCrypto);
-  return yield* Effect.provideContext(repositoryKeyFromCommonDir(real), digest);
-});
+  const git = yield* Git
+  const origin = yield* git.remoteUrl(repoRoot).pipe(Effect.orElseSucceed(O.none<string>))
+  const fromOrigin = O.flatMap(origin, repositoryKeyFromOrigin)
+  if (O.isSome(fromOrigin)) return fromOrigin.value
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const commonDir = yield* git.commonDir(repoRoot)
+  const real = yield* fs.realPath(path.resolve(repoRoot, commonDir))
+  const digest = yield* Layer.build(Digest.layerWebCrypto)
+  return yield* Effect.provideContext(repositoryKeyFromCommonDir(real), digest)
+})
 
 const stateDirectory = Effect.fnUntraced(function* () {
-  const dirs = yield* Layer.build(AppDirs.layer({ namespace: "beep" }).pipe(Layer.provide(Xdg.layer)));
+  const dirs = yield* Layer.build(AppDirs.layer({ namespace: "beep" }).pipe(Layer.provide(Xdg.layer)))
   return yield* Effect.provideContext(
     Effect.flatMap(AppDirs, (appDirs) => appDirs.ensureState),
     dirs
-  );
-});
+  )
+})
 
 const autoFile = Effect.fnUntraced(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const vitest = yield* envValue("VITEST");
-  if (O.isSome(vitest)) return O.none<string>();
-  const named = yield* envValue("BEEP_GATE_HISTORY_FILE");
-  if (O.isSome(named)) return named;
-  const key = yield* repositoryKey(repoRoot);
-  const state = yield* stateDirectory();
-  const directory = path.join(state, STORE_DIRECTORY);
-  yield* fs.makeDirectory(directory, { recursive: true });
-  return O.some(path.join(directory, storeFileName(key)));
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const vitest = yield* envValue("VITEST")
+  if (O.isSome(vitest)) return O.none<string>()
+  const named = yield* envValue("BEEP_GATE_HISTORY_FILE")
+  if (O.isSome(named)) return named
+  const key = yield* repositoryKey(repoRoot)
+  const state = yield* stateDirectory()
+  const directory = path.join(state, STORE_DIRECTORY)
+  yield* fs.makeDirectory(directory, { recursive: true })
+  return O.some(path.join(directory, storeFileName(key)))
+})
 
 const checkoutScope = Effect.fnUntraced(function* (repoRoot: string) {
-  const git = yield* Git;
-  const head = yield* Effect.option(git.revParse(repoRoot, "HEAD"));
-  if (O.isNone(head)) return O.none<HistoryScope>();
-  const mergeBase = yield* Effect.option(git.mergeBase(repoRoot, "HEAD", "origin/main"));
-  const branch = yield* git.currentBranch(repoRoot).pipe(Effect.orElseSucceed(O.none<string>));
-  const recorded = O.getOrElse(branch, constant(`detached@${head.value}`));
-  return HistoryScope.makeOption({ branch: recorded, head, mergeBase });
-});
+  const git = yield* Git
+  const head = yield* Effect.option(git.revParse(repoRoot, "HEAD"))
+  if (O.isNone(head)) return O.none<HistoryScope>()
+  const mergeBase = yield* Effect.option(git.mergeBase(repoRoot, "HEAD", "origin/main"))
+  const branch = yield* git.currentBranch(repoRoot).pipe(Effect.orElseSucceed(O.none<string>))
+  const recorded = O.getOrElse(branch, constant(`detached@${head.value}`))
+  return HistoryScope.makeOption({ branch: recorded, head, mergeBase })
+})
 
 const autoTarget = Effect.fnUntraced(function* (repoRoot: string) {
-  const switched = yield* envValue("BEEP_GATE_HISTORY");
+  const switched = yield* envValue("BEEP_GATE_HISTORY")
   if (O.exists(switched, (value) => A.contains(OFF_VALUES, Str.toLowerCase(value)))) {
-    return O.none<GateHistoryTarget>();
+    return O.none<GateHistoryTarget>()
   }
-  const file = yield* autoFile(repoRoot);
-  if (O.isNone(file)) return O.none<GateHistoryTarget>();
-  const scope = yield* checkoutScope(repoRoot);
+  const file = yield* autoFile(repoRoot)
+  if (O.isNone(file)) return O.none<GateHistoryTarget>()
+  const scope = yield* checkoutScope(repoRoot)
   return O.map(scope, (found) =>
     GateHistoryTarget.make({ filename: file.value, config: HistoryConfig.make({}), scope: found })
-  );
-});
+  )
+})
 
 const namedTarget = Effect.fnUntraced(function* (
   repoRoot: string,
   setting: typeof HistorySetting.cases.HistoryAt.Type
 ) {
-  const scope = O.isSome(setting.scope) ? setting.scope : yield* checkoutScope(repoRoot);
+  const scope = O.isSome(setting.scope) ? setting.scope : yield* checkoutScope(repoRoot)
   return O.map(scope, (found) =>
     GateHistoryTarget.make({ filename: setting.filename, config: setting.config, scope: found })
-  );
-});
+  )
+})
 
 /**
  * Resolve where a gate run keeps history, if anywhere.
@@ -230,16 +231,16 @@ export const resolveHistoryTarget = Effect.fn("Gate.resolveHistoryTarget")(
     return yield* HistorySetting.match(setting, {
       HistoryAuto: () => autoTarget(repoRoot),
       HistoryOff: () => Effect.succeedNone,
-      HistoryAt: (named) => namedTarget(repoRoot, named),
-    });
+      HistoryAt: (named) => namedTarget(repoRoot, named)
+    })
   },
   (effect) => Effect.flatMap(Layer.build(Git.layer), (git) => Effect.provideContext(effect, git)),
   Effect.scoped,
   Effect.orElseSucceed(O.none<GateHistoryTarget>)
-);
+)
 
 const sqliteStoreFor = (target: GateHistoryTarget): Layer.Layer<GateHistoryStore> =>
-  layerSqlite(GateHistorySqliteOptions.make({ filename: target.filename, config: target.config }));
+  layerSqlite(GateHistorySqliteOptions.make({ filename: target.filename, config: target.config }))
 
 /**
  * Which history store backs a resolved target.
@@ -267,8 +268,8 @@ const sqliteStoreFor = (target: GateHistoryTarget): Layer.Layer<GateHistoryStore
  */
 export const HistoryStoreBackend: Context.Reference<(target: GateHistoryTarget) => Layer.Layer<GateHistoryStore>> =
   Context.Reference<(target: GateHistoryTarget) => Layer.Layer<GateHistoryStore>>($I`HistoryStoreBackend`, {
-    defaultValue: constant(sqliteStoreFor),
-  });
+    defaultValue: constant(sqliteStoreFor)
+  })
 
 /**
  * The history store for a resolved target, from {@link HistoryStoreBackend}:
@@ -292,9 +293,9 @@ export const HistoryStoreBackend: Context.Reference<(target: GateHistoryTarget) 
  * @since 0.0.0
  */
 export const historyStoreLayer = (target: GateHistoryTarget): Layer.Layer<GateHistoryStore> =>
-  Layer.unwrap(Effect.map(HistoryStoreBackend, (storeFor) => storeFor(target)));
+  Layer.unwrap(Effect.map(HistoryStoreBackend, (storeFor) => storeFor(target)))
 
-const isHistoryError = S.is(GateHistoryError);
+const isHistoryError = S.is(GateHistoryError)
 
 const failureLine = (cause: Cause.Cause<unknown>): string =>
   pipe(
@@ -302,9 +303,9 @@ const failureLine = (cause: Cause.Cause<unknown>): string =>
     O.filter(isHistoryError),
     O.match({
       onSome: (error) => `${error.reason}: ${error.message}`,
-      onNone: () => cause.pipe(Cause.pretty, Str.split("\n"), A.headNonEmpty),
+      onNone: () => cause.pipe(Cause.pretty, Str.split("\n"), A.headNonEmpty)
     })
-  );
+  )
 
 /**
  * Record a report in history after its console was printed.
@@ -334,8 +335,8 @@ const failureLine = (cause: Cause.Cause<unknown>): string =>
 export const ingestAfterConsole = (target: GateHistoryTarget) =>
   Effect.fn("Gate.ingestAfterConsole")(
     function* (report: GateReport) {
-      const store = yield* GateHistoryStore;
-      yield* store.ingest(report, target.scope);
+      const store = yield* GateHistoryStore
+      yield* store.ingest(report, target.scope)
     },
     Effect.catchCause((cause) => Console.error(`gate history: run not recorded: ${failureLine(cause)}`))
-  );
+  )

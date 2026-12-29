@@ -5,5 +5,5 @@
  * @since 0.0.0
  */
 
-export * from "@beep/repo-cli/commands/Laws/index";
-export * from "../commands/Laws/internal/TrackedTextFiles.ts";
+export * from "@beep/repo-cli/commands/Laws/index"
+export * from "../commands/Laws/internal/TrackedTextFiles.ts"

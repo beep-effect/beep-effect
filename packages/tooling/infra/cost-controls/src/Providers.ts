@@ -7,17 +7,20 @@
  * @since 0.0.0
  */
 
-import * as AWS from "@alchemy.run/aws";
-import { AwsAuth } from "@alchemy.run/aws/AuthProvider";
-import * as AwsCredentials from "@alchemy.run/aws/Credentials";
-import * as AwsEndpoint from "@alchemy.run/aws/Endpoint";
-import { providedOrDefault } from "@alchemy.run/aws/Environment";
-import * as AwsRegion from "@alchemy.run/aws/Region";
-import * as AwsExtras from "@beep/alchemy-aws-extras";
-import { CredentialsStoreLive } from "alchemy/Auth/Credentials";
-import * as Provider from "alchemy/Provider";
-import * as Layer from "effect/Layer";
-import { CostControlsRegion } from "./Config.ts";
+import * as Layer from "effect/Layer"
+
+import * as AWS from "@alchemy.run/aws"
+import { AwsAuth } from "@alchemy.run/aws/AuthProvider"
+import * as AwsCredentials from "@alchemy.run/aws/Credentials"
+import * as AwsEndpoint from "@alchemy.run/aws/Endpoint"
+import { providedOrDefault } from "@alchemy.run/aws/Environment"
+import * as AwsRegion from "@alchemy.run/aws/Region"
+import { CredentialsStoreLive } from "alchemy/Auth/Credentials"
+import * as Provider from "alchemy/Provider"
+
+import * as AwsExtras from "@beep/alchemy-aws-extras"
+
+import { CostControlsRegion } from "./Config.ts"
 
 const awsCollection = Layer.effect(
   AWS.Providers,
@@ -30,14 +33,14 @@ const awsCollection = Layer.effect(
       AWS.CostExplorer.AnomalySubscriptionProvider()
     )
   )
-);
+)
 
 const extrasCollection = Layer.effect(
   AwsExtras.Providers,
   Provider.collection([
     AwsExtras.CostAllocationTag.CostAllocationTag,
     AwsExtras.ComputeOptimizerEnrollment.ComputeOptimizerEnrollment,
-    AwsExtras.CostOptimizationHubEnrollment.CostOptimizationHubEnrollment,
+    AwsExtras.CostOptimizationHubEnrollment.CostOptimizationHubEnrollment
   ])
 ).pipe(
   Layer.provide(
@@ -47,7 +50,7 @@ const extrasCollection = Layer.effect(
       AwsExtras.CostOptimizationHubEnrollment.CostOptimizationHubEnrollmentProvider
     )
   )
-);
+)
 
 /**
  * Providers for every resource the stack declares, and nothing else.
@@ -84,4 +87,4 @@ export const providers = Layer.mergeAll(awsCollection, extrasCollection).pipe(
   Layer.provideMerge(AwsAuth),
   Layer.provideMerge(CredentialsStoreLive),
   Layer.orDie
-);
+)

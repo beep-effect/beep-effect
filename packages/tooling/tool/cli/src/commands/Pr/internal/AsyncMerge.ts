@@ -15,23 +15,25 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as Console from "effect/Console";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as O from "effect/Option";
-import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GithubAsyncMergeOutcome, GithubRest } from "../../../internal/github/GithubRest.ts";
-import type { GitHubError } from "@beep/github/GitHubError";
+import * as Console from "effect/Console"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as O from "effect/Option"
+import * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import type { GitHubError } from "@beep/github/GitHubError"
+import { $RepoCliId } from "@beep/identity/packages"
+
 import type {
   GithubAsyncMergeOutcome as AsyncOutcome,
-  GithubAsyncMergeRequest,
-} from "../../../internal/github/GithubRest.ts";
+  GithubAsyncMergeRequest
+} from "../../../internal/github/GithubRest.ts"
+import { GithubAsyncMergeOutcome, GithubRest } from "../../../internal/github/GithubRest.ts"
 
-const $I = $RepoCliId.create("commands/Pr/internal/AsyncMerge");
+const $I = $RepoCliId.create("commands/Pr/internal/AsyncMerge")
 
 /**
  * The name a log line or hold gives the endpoint every Yeet merge calls.
@@ -47,7 +49,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/AsyncMerge");
  * @category constants
  * @since 0.0.0
  */
-export const YEET_MERGE_ENDPOINT_NAME = "merge-async" as const;
+export const YEET_MERGE_ENDPOINT_NAME = "merge-async" as const
 
 /**
  * How long a Yeet merge waits for GitHub to settle an accepted request.
@@ -91,7 +93,7 @@ export class YeetAsyncMergePoll extends S.Opaque<YeetAsyncMergePoll, { readonly 
  * @category constants
  * @since 0.0.0
  */
-export const defaultYeetAsyncMergePoll = YeetAsyncMergePoll.make({ attempts: 60, interval: Duration.seconds(2) });
+export const defaultYeetAsyncMergePoll = YeetAsyncMergePoll.make({ attempts: 60, interval: Duration.seconds(2) })
 
 /**
  * **Details**
@@ -126,23 +128,23 @@ export const YeetMergeSettlement = S.TaggedUnion({
     sha: S.NonEmptyString,
     message: S.String,
     attached: S.Boolean,
-    bypassRules: S.Boolean,
+    bypassRules: S.Boolean
   },
   Failed: { message: S.String },
-  Unsettled: { message: S.String, uuid: S.Option(S.String) },
+  Unsettled: { message: S.String, uuid: S.Option(S.String) }
 }).pipe(
   $I.annoteSchema("YeetMergeSettlement", {
-    description: "How one Yeet merge ended: merged, failed with GitHub's sentence, or unsettled.",
+    description: "How one Yeet merge ended: merged, failed with GitHub's sentence, or unsettled."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type YeetMergeSettlement = typeof YeetMergeSettlement.Type;
+export type YeetMergeSettlement = typeof YeetMergeSettlement.Type
 
-const Settlement = YeetMergeSettlement.cases;
+const Settlement = YeetMergeSettlement.cases
 
 // Every non-pending outcome, as the settlement it ends a merge with.
 const settleOutcome = (outcome: AsyncOutcome, attached: boolean, bypassRules: boolean): YeetMergeSettlement =>
@@ -152,15 +154,15 @@ const settleOutcome = (outcome: AsyncOutcome, attached: boolean, bypassRules: bo
     Pending: ({ uuid, message }) =>
       Settlement.Unsettled.make({
         message: `still pending when the poll ran out: ${message}`,
-        uuid: O.some(uuid),
+        uuid: O.some(uuid)
       }),
     Enqueued: ({ uuid, message }) => Settlement.Unsettled.make({ message: `enqueued, not merged: ${message}`, uuid }),
     Expired: ({ uuid }) =>
       Settlement.Unsettled.make({
         message: "GitHub holds no result for the request (expired after 24 hours, or never this pull request's)",
-        uuid: O.some(uuid),
-      }),
-  });
+        uuid: O.some(uuid)
+      })
+  })
 
 // How an in-flight request (from a 409) differs from the one this caller asked for, if it does,
 // as the phrase that follows "in flight with": "head <sha>" or "an unreported head", then
@@ -172,16 +174,16 @@ const inFlightMismatch = (
 ): O.Option<string> => {
   const head = O.match(inFlight.expectedHeadSha, {
     onNone: () => "an unreported head",
-    onSome: (sha) => `head ${sha}`,
-  });
+    onSome: (sha) => `head ${sha}`
+  })
   const bypass = O.match(inFlight.bypassRules, {
     onNone: () => "an unreported bypass",
-    onSome: (bypassRules) => `bypass_rules ${bypassRules}`,
-  });
-  const sameHead = O.exists(inFlight.expectedHeadSha, (sha) => sha === request.sha);
-  const sameBypass = O.exists(inFlight.bypassRules, (bypassRules) => bypassRules === request.bypassRules);
-  return sameHead && sameBypass ? O.none() : O.some(`${head} and ${bypass}`);
-};
+    onSome: (bypassRules) => `bypass_rules ${bypassRules}`
+  })
+  const sameHead = O.exists(inFlight.expectedHeadSha, (sha) => sha === request.sha)
+  const sameBypass = O.exists(inFlight.bypassRules, (bypassRules) => bypassRules === request.bypassRules)
+  return sameHead && sameBypass ? O.none() : O.some(`${head} and ${bypass}`)
+}
 
 /**
  * Merge one pull request and wait for GitHub to settle it.
@@ -217,23 +219,21 @@ export const settleYeetMerge = Effect.fn("Yeet.settleMerge")(function* (
   request: GithubAsyncMergeRequest,
   poll: YeetAsyncMergePoll = defaultYeetAsyncMergePoll
 ): Effect.fn.Return<YeetMergeSettlement, GitHubError, GithubRest> {
-  const rest = yield* GithubRest;
-  const accepted = yield* rest.requestAsyncMerge(pullRequestNumber, request);
-  yield* Effect.annotateCurrentSpan({ pullRequestNumber, accepted: accepted._tag, bypassRules: request.bypassRules });
-  if (!GithubAsyncMergeOutcome.guards.Pending(accepted)) return settleOutcome(accepted, false, request.bypassRules);
+  const rest = yield* GithubRest
+  const accepted = yield* rest.requestAsyncMerge(pullRequestNumber, request)
+  yield* Effect.annotateCurrentSpan({ pullRequestNumber, accepted: accepted._tag, bypassRules: request.bypassRules })
+  if (!GithubAsyncMergeOutcome.guards.Pending(accepted)) return settleOutcome(accepted, false, request.bypassRules)
   if (accepted.inFlight) {
     // Attach only to a request this caller could have sent itself: the same pinned head and the
     // same bypass. Anything else is another session's merge, which this one must not report as its own.
-    const mismatch = inFlightMismatch(accepted, request);
+    const mismatch = inFlightMismatch(accepted, request)
     if (O.isSome(mismatch)) {
       return Settlement.Unsettled.make({
         message: `another merge request is in flight with ${mismatch.value}`,
-        uuid: O.some(accepted.uuid),
-      });
+        uuid: O.some(accepted.uuid)
+      })
     }
-    yield* Console.log(
-      `#${pullRequestNumber}: a merge request was already in flight (${accepted.uuid}); waiting on it`
-    );
+    yield* Console.log(`#${pullRequestNumber}: a merge request was already in flight (${accepted.uuid}); waiting on it`)
   }
   // GitHub holds the accepted request: a poll that cannot be read leaves it unsettled, never failed,
   // because the merge may still land.
@@ -241,23 +241,23 @@ export const settleYeetMerge = Effect.fn("Yeet.settleMerge")(function* (
     Effect.repeat({
       schedule: Schedule.spaced(poll.interval),
       times: poll.attempts,
-      while: GithubAsyncMergeOutcome.guards.Pending,
+      while: GithubAsyncMergeOutcome.guards.Pending
     }),
     Effect.map((final) => settleOutcome(final, accepted.inFlight, request.bypassRules)),
     Effect.catch((error) =>
       Effect.succeed(
         Settlement.Unsettled.make({
           message: `accepted, but its result could not be read: ${error.message}`,
-          uuid: O.some(accepted.uuid),
+          uuid: O.some(accepted.uuid)
         })
       )
     )
-  );
-});
+  )
+})
 
 // GitHub's rule sentences arrive multi-line ("Repository rule violations found\n\nA
 // conversation must be resolved..."); a hold detail and a log line are one line.
-const oneLine = flow(Str.replace(/\s+/gu, " "), Str.trim);
+const oneLine = flow(Str.replace(/\s+/gu, " "), Str.trim)
 
 /**
  * One line naming how a settled merge ended, for logs and hold details. GitHub's
@@ -290,5 +290,5 @@ export const renderYeetMergeSettlement = (settlement: YeetMergeSettlement): stri
       `${YEET_MERGE_ENDPOINT_NAME} unsettled: ${oneLine(message)}${O.getOrElse(
         O.map(uuid, (id) => ` (request ${id})`),
         () => ""
-      )}`,
-  });
+      )}`
+  })

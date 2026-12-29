@@ -5,13 +5,14 @@
  * @since 0.0.0
  */
 
-import { $CorpusRestoreId } from "@beep/identity/packages";
-import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
-import { Err } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
 
-const $I = $CorpusRestoreId.create("CorpusRestore.errors");
+import { $CorpusRestoreId } from "@beep/identity/packages"
+import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
+import { Err } from "@beep/utils"
+
+const $I = $CorpusRestoreId.create("CorpusRestore.errors")
 
 /**
  * **Example** (Create corpus command error)
@@ -32,10 +33,10 @@ export class CorpusCommandError extends S.TaggedError<CorpusCommandError, { read
   "CorpusCommandError",
   {
     message: S.String,
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<CorpusCommandError>("CorpusCommandError", {
-    description: "A failure raised while preparing or applying a corpus restore operation.",
+    description: "A failure raised while preparing or applying a corpus restore operation."
   })
 ) {
   /**
@@ -44,9 +45,9 @@ export class CorpusCommandError extends S.TaggedError<CorpusCommandError, { read
    * @category constructors
    */
   static readonly new: {
-    (cause: unknown, message: string): CorpusCommandError;
-    (message: string): (cause: unknown) => CorpusCommandError;
-  } = dual(2, (cause: unknown, message: string): CorpusCommandError => CorpusCommandError.make({ cause, message }));
+    (cause: unknown, message: string): CorpusCommandError
+    (message: string): (cause: unknown) => CorpusCommandError
+  } = dual(2, (cause: unknown, message: string): CorpusCommandError => CorpusCommandError.make({ cause, message }))
 
-  static readonly mapError = Err.mapToError(this.new);
+  static readonly mapError = Err.mapToError(this.new)
 }

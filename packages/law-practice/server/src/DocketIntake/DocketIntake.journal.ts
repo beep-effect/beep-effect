@@ -7,37 +7,39 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { Line } from "@beep/jsonl/Line";
-import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { Line } from "@beep/jsonl/Line"
+import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
+import type { DocketCalendarEntry, DocketWrittenEntry } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketCalendar,
   DocketIntakeError,
   DocketIntakeStore,
   DocketMailbox,
-  DocketPollReport,
-} from "@beep/law-practice-use-cases/DocketIntake";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { DocketCalendarEntry, DocketWrittenEntry } from "@beep/law-practice-use-cases/DocketIntake";
-import type { DocketFileStoreOptions } from "./DocketIntake.store.ts";
+  DocketPollReport
+} from "@beep/law-practice-use-cases/DocketIntake"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.journal");
+import type { DocketFileStoreOptions } from "./DocketIntake.store.ts"
 
-const JOURNAL_FILE = "journal.jsonl";
-const LINE_FEED = 0x0a;
+const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.journal")
+
+const JOURNAL_FILE = "journal.jsonl"
+const LINE_FEED = 0x0a
 
 /**
  * Id of one poll cycle, the unit `runs` lists and `undo` takes back.
@@ -66,7 +68,7 @@ const LINE_FEED = 0x0a;
 export const DocketRunId = S.String.check(S.isPattern(/^run-[+-]?\d{8,}T\d{9}Z$/)).pipe(
   S.brand("DocketRunId"),
   $I.annoteSchema("DocketRunId", { description: "Id of one docket intake poll cycle." })
-);
+)
 
 /**
  * **Example** (Type a run id)
@@ -81,9 +83,9 @@ export const DocketRunId = S.String.check(S.isPattern(/^run-[+-]?\d{8,}T\d{9}Z$/
  * @category models
  * @since 0.0.0
  */
-export type DocketRunId = typeof DocketRunId.Type;
+export type DocketRunId = typeof DocketRunId.Type
 
-const compactInstant = Str.replace(/[-:.]/g, "");
+const compactInstant = Str.replace(/[-:.]/g, "")
 
 /**
  * The run id of a cycle that starts at the given instant.
@@ -100,7 +102,7 @@ const compactInstant = Str.replace(/[-:.]/g, "");
  * @since 0.0.0
  */
 export const makeDocketRunId = (instant: DateTime.DateTime): DocketRunId =>
-  DocketRunId.make(`run-${instant.pipe(DateTime.toUtc, DateTime.formatIso, compactInstant)}`);
+  DocketRunId.make(`run-${instant.pipe(DateTime.toUtc, DateTime.formatIso, compactInstant)}`)
 
 /**
  * **Details**
@@ -138,8 +140,8 @@ export const DocketJournalKind = LiteralKit([
   "undo-event-gone",
   "undo-message-unmarked",
   "undo-message-gone",
-  "run-completed",
-]).pipe($I.annoteSchema("DocketJournalKind", { description: "What one docket intake journal line records." }));
+  "run-completed"
+]).pipe($I.annoteSchema("DocketJournalKind", { description: "What one docket intake journal line records." }))
 
 /**
  * **Example** (Type a journal kind)
@@ -154,10 +156,10 @@ export const DocketJournalKind = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type DocketJournalKind = typeof DocketJournalKind.Type;
+export type DocketJournalKind = typeof DocketJournalKind.Type
 
 const optionalKey = <Value extends S.Top>(value: Value, description: string) =>
-  S.OptionFromOptionalKey(value).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description });
+  S.OptionFromOptionalKey(value).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description })
 
 /**
  * One line of the write journal. It carries ids, a category and timestamps,
@@ -194,19 +196,19 @@ export class DocketJournalEntry extends S.Opaque<DocketJournalEntry, { readonly 
     receivedAt: optionalKey(S.NonEmptyString, "UTC receipt time of the message, on a message line."),
     idempotencyKey: optionalKey(S.NonEmptyString, "Idempotency key of a created event."),
     category: optionalKey(DocketCategory, "Docket category of a created event."),
-    counts: optionalKey(DocketPollReport, "Counts of the cycle, on a run-completed line."),
+    counts: optionalKey(DocketPollReport, "Counts of the cycle, on a run-completed line.")
   }).pipe($I.annoteSchema("DocketJournalEntry", { description: "One line of the docket intake write journal." }))
 ) {}
 
-const JournalLine = S.fromJsonString(DocketJournalEntry);
-const encodeJournalLine = S.encodeEffect(JournalLine);
-const encodeLine = (entry: DocketJournalEntry) => encodeJournalLine(entry);
-const decodeJournalLine = S.decodeUnknownEffect(JournalLine);
-const decodeLine = (line: string) => decodeJournalLine(line);
+const JournalLine = S.fromJsonString(DocketJournalEntry)
+const encodeJournalLine = S.encodeEffect(JournalLine)
+const encodeLine = (entry: DocketJournalEntry) => encodeJournalLine(entry)
+const decodeJournalLine = S.decodeUnknownEffect(JournalLine)
+const decodeLine = (line: string) => decodeJournalLine(line)
 
-const journalError = (cause: string) => () => DocketIntakeError.make({ cause, scope: "service", stage: "store" });
+const journalError = (cause: string) => () => DocketIntakeError.make({ cause, scope: "service", stage: "store" })
 
-const textEncoder = new TextEncoder();
+const textEncoder = new TextEncoder()
 
 /**
  * Service shape of the write journal.
@@ -225,13 +227,13 @@ const textEncoder = new TextEncoder();
  */
 export interface DocketIntakeJournalShape {
   /** Append lines to the journal and flush them to disk before succeeding. */
-  readonly append: (entries: ReadonlyArray<DocketJournalEntry>) => Effect.Effect<void, DocketIntakeError>;
+  readonly append: (entries: ReadonlyArray<DocketJournalEntry>) => Effect.Effect<void, DocketIntakeError>
   /** Mint the id of a new run from the current time; later writes are recorded under it. */
-  readonly beginRun: Effect.Effect<DocketRunId>;
+  readonly beginRun: Effect.Effect<DocketRunId>
   /** The id writes are recorded under now. */
-  readonly currentRun: Effect.Effect<DocketRunId>;
+  readonly currentRun: Effect.Effect<DocketRunId>
   /** Every line of the journal, oldest first. */
-  readonly entries: Effect.Effect<ReadonlyArray<DocketJournalEntry>, DocketIntakeError>;
+  readonly entries: Effect.Effect<ReadonlyArray<DocketJournalEntry>, DocketIntakeError>
 }
 
 /**
@@ -253,20 +255,20 @@ export class DocketIntakeJournal extends Context.Service<DocketIntakeJournal, Do
 ) {}
 
 const journalPath = Effect.fnUntraced(function* (directory: string) {
-  const path = yield* Path.Path;
-  return path.join(directory, JOURNAL_FILE);
-});
+  const path = yield* Path.Path
+  return path.join(directory, JOURNAL_FILE)
+})
 
 const repairTornTail = Effect.fnUntraced(function* (fs: FileSystem.FileSystem, file: string) {
   if (!(yield* fs.exists(file))) {
-    return;
+    return
   }
-  const bytes = yield* fs.readFile(file);
-  const complete = bytes.lastIndexOf(LINE_FEED) + 1;
+  const bytes = yield* fs.readFile(file)
+  const complete = bytes.lastIndexOf(LINE_FEED) + 1
   if (complete < bytes.length) {
-    yield* fs.truncate(file, complete);
+    yield* fs.truncate(file, complete)
   }
-});
+})
 
 /**
  * Build the file-backed write journal, `journal.jsonl` in the state
@@ -301,41 +303,41 @@ export const makeDocketFileJournalLayer = (
   Layer.effect(
     DocketIntakeJournal,
     Effect.gen(function* () {
-      yield* DocketIntakeStore;
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const file = yield* journalPath(options.directory);
+      yield* DocketIntakeStore
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const file = yield* journalPath(options.directory)
       yield* fs
         .makeDirectory(options.directory, { recursive: true })
-        .pipe(Effect.mapError(journalError("journal-directory")));
-      yield* repairTornTail(fs, file).pipe(Effect.mapError(journalError("journal-repair")));
+        .pipe(Effect.mapError(journalError("journal-directory")))
+      yield* repairTornTail(fs, file).pipe(Effect.mapError(journalError("journal-repair")))
       const read = readDocketJournal(options.directory).pipe(
         Effect.provideService(FileSystem.FileSystem, fs),
         Effect.provideService(Path.Path, path)
-      );
-      const mint = Effect.map(DateTime.now, makeDocketRunId);
-      const mint1 = yield* mint;
-      const run = yield* Ref.make(mint1);
+      )
+      const mint = Effect.map(DateTime.now, makeDocketRunId)
+      const mint1 = yield* mint
+      const run = yield* Ref.make(mint1)
 
       return DocketIntakeJournal.of({
         append: Effect.fn("DocketJournal.append")(function* (entries) {
           const lines = yield* Effect.forEach(entries, encodeLine, { concurrency: 1 }).pipe(
             Effect.mapError(journalError("journal-encode"))
-          );
+          )
           yield* Effect.scoped(
             Effect.gen(function* () {
-              const handle = yield* fs.open(file, { flag: "a" });
-              yield* handle.writeAll(textEncoder.encode(Line.frame(lines)));
-              yield* handle.sync;
+              const handle = yield* fs.open(file, { flag: "a" })
+              yield* handle.writeAll(textEncoder.encode(Line.frame(lines)))
+              yield* handle.sync
             })
-          ).pipe(Effect.mapError(journalError("journal-write")));
+          ).pipe(Effect.mapError(journalError("journal-write")))
         }),
         beginRun: Effect.tap(mint, (runId) => Ref.set(run, runId)),
         currentRun: Ref.get(run),
-        entries: read,
-      });
+        entries: read
+      })
     }).pipe(Effect.withSpan("DocketJournal.make"))
-  );
+  )
 
 /**
  * Read every line of a state directory's journal, oldest first, without
@@ -363,60 +365,60 @@ export const readDocketJournal: (
 ) => Effect.Effect<ReadonlyArray<DocketJournalEntry>, DocketIntakeError, FileSystem.FileSystem | Path.Path> = Effect.fn(
   "DocketJournal.read"
 )(function* (directory) {
-  const fs = yield* FileSystem.FileSystem;
-  const file = yield* journalPath(directory);
-  const exists = yield* fs.exists(file).pipe(Effect.mapError(journalError("journal-stat")));
+  const fs = yield* FileSystem.FileSystem
+  const file = yield* journalPath(directory)
+  const exists = yield* fs.exists(file).pipe(Effect.mapError(journalError("journal-stat")))
   if (!exists) {
-    return A.empty<DocketJournalEntry>();
+    return A.empty<DocketJournalEntry>()
   }
-  const contents = yield* fs.readFileString(file).pipe(Effect.mapError(journalError("journal-read")));
+  const contents = yield* fs.readFileString(file).pipe(Effect.mapError(journalError("journal-read")))
   const completeLinesBeforeUnfinishedTail = A.map(
     A.filter(Line.split(contents), (line) => line.terminated),
     (line) => line.text
-  );
+  )
   return yield* Effect.forEach(completeLinesBeforeUnfinishedTail, decodeLine, { concurrency: 1 }).pipe(
     Effect.mapError(journalError("journal-decode"))
-  );
-});
+  )
+})
 
 const recordWrite = Effect.fnUntraced(function* (
   journal: DocketIntakeJournalShape,
   fields: Omit<Parameters<typeof DocketJournalEntry.make>[0], "at" | "runId">
 ) {
-  const runId = yield* journal.currentRun;
-  const at = yield* DateTime.now;
-  yield* journal.append([DocketJournalEntry.make({ ...fields, at, runId })]).pipe(Effect.orDie);
-});
+  const runId = yield* journal.currentRun
+  const at = yield* DateTime.now
+  yield* journal.append([DocketJournalEntry.make({ ...fields, at, runId })]).pipe(Effect.orDie)
+})
 
 const isEventLine = (line: DocketJournalEntry) =>
-  line.kind === DocketJournalKind.Enum["event-created"] || line.kind === DocketJournalKind.Enum["event-adopted"];
+  line.kind === DocketJournalKind.Enum["event-created"] || line.kind === DocketJournalKind.Enum["event-adopted"]
 
 const adopt = Effect.fnUntraced(function* (journal: DocketIntakeJournalShape, key: string, found: DocketWrittenEntry) {
-  const lines = yield* journal.entries.pipe(Effect.orDie);
-  const known = A.some(lines, (line) => isEventLine(line) && O.contains(line.eventId, found.eventId));
-  const runId = yield* journal.currentRun;
+  const lines = yield* journal.entries.pipe(Effect.orDie)
+  const known = A.some(lines, (line) => isEventLine(line) && O.contains(line.eventId, found.eventId))
+  const runId = yield* journal.currentRun
   const inRun = A.some(
     lines,
     (line) =>
       (isEventLine(line) || line.kind === "event-reused") &&
       line.runId === runId &&
       O.contains(line.eventId, found.eventId)
-  );
+  )
   if (!inRun) {
     yield* recordWrite(journal, {
       eventId: O.some(found.eventId),
       idempotencyKey: O.some(key),
-      kind: known ? DocketJournalKind.Enum["event-reused"] : DocketJournalKind.Enum["event-adopted"],
-    });
+      kind: known ? DocketJournalKind.Enum["event-reused"] : DocketJournalKind.Enum["event-adopted"]
+    })
   }
-});
+})
 
 const createdLine = (entry: DocketCalendarEntry, written: DocketWrittenEntry) => ({
   category: O.some(entry.category),
   eventId: O.some(written.eventId),
   idempotencyKey: O.some(entry.key),
-  kind: DocketJournalKind.Enum["event-created"],
-});
+  kind: DocketJournalKind.Enum["event-created"]
+})
 
 /**
  * Calendar and mailbox ports that record every successful write in the
@@ -454,12 +456,12 @@ export const DocketJournalingPortsLive: Layer.Layer<
   DocketCalendar | DocketIntakeJournal | DocketMailbox
 > = Layer.effectContext(
   Effect.gen(function* () {
-    const calendar = yield* DocketCalendar;
-    const mailbox = yield* DocketMailbox;
-    const journal = yield* DocketIntakeJournal;
+    const calendar = yield* DocketCalendar
+    const mailbox = yield* DocketMailbox
+    const journal = yield* DocketIntakeJournal
 
     const created = (entry: DocketCalendarEntry) => (written: DocketWrittenEntry) =>
-      recordWrite(journal, createdLine(entry, written));
+      recordWrite(journal, createdLine(entry, written))
 
     return Context.make(
       DocketCalendar,
@@ -474,35 +476,35 @@ export const DocketJournalingPortsLive: Layer.Layer<
                   .pipe(Effect.flatMap(O.match({ onNone: () => Effect.fail(error), onSome: Effect.succeed })))
             ),
             Effect.tap(created(entry))
-          );
+          )
         }),
         findByKey: Effect.fn("DocketJournal.findByKey")(function* (key) {
-          const found = yield* calendar.findByKey(key);
+          const found = yield* calendar.findByKey(key)
           if (O.isSome(found)) {
-            yield* adopt(journal, key, found.value);
+            yield* adopt(journal, key, found.value)
           }
-          return found;
-        }),
+          return found
+        })
       })
     ).pipe(
       Context.add(
         DocketMailbox,
         DocketMailbox.of({
           markEntered: Effect.fn("DocketJournal.markEntered")(function* (message) {
-            yield* mailbox.markEntered(message);
+            yield* mailbox.markEntered(message)
             yield* recordWrite(journal, {
               kind: DocketJournalKind.Enum["message-marked"],
               messageId: O.some(message.messageId),
-              receivedAt: O.some(message.receivedAt),
-            });
+              receivedAt: O.some(message.receivedAt)
+            })
           }),
           receivedSince: mailbox.receivedSince,
-          sourceDocuments: mailbox.sourceDocuments,
+          sourceDocuments: mailbox.sourceDocuments
         })
       )
-    );
+    )
   })
-);
+)
 
 /**
  * Journal the end of the current run with its counts.
@@ -525,13 +527,13 @@ export const DocketJournalingPortsLive: Layer.Layer<
  * @since 0.0.0
  */
 export const recordDocketRunCompleted = Effect.fn("DocketJournal.runCompleted")(function* (report: DocketPollReport) {
-  const journal = yield* DocketIntakeJournal;
-  const runId = yield* journal.currentRun;
-  const at = yield* DateTime.now;
+  const journal = yield* DocketIntakeJournal
+  const runId = yield* journal.currentRun
+  const at = yield* DateTime.now
   yield* journal.append([
-    DocketJournalEntry.make({ at, counts: O.some(report), kind: DocketJournalKind.Enum["run-completed"], runId }),
-  ]);
-});
+    DocketJournalEntry.make({ at, counts: O.some(report), kind: DocketJournalKind.Enum["run-completed"], runId })
+  ])
+})
 
 /**
  * **Example** (Read a run summary)
@@ -557,17 +559,17 @@ export class DocketRunSummary extends S.Opaque<DocketRunSummary, { readonly bran
     messagesUnmarked: S.Natural.annotateKey({ description: "Messages an undo of the run unmarked." }),
     messagesGone: S.Natural.annotateKey({ description: "Messages an undo of the run found gone." }),
     eventsAdopted: S.Natural.annotateKey({
-      description: "Events the run found by key that no earlier journal line named.",
+      description: "Events the run found by key that no earlier journal line named."
     }),
-    completed: optionalKey(DocketPollReport, "Counts of the cycle; absent for a run journaled before they were."),
+    completed: optionalKey(DocketPollReport, "Counts of the cycle; absent for a run journaled before they were.")
   }).pipe($I.annoteSchema("DocketRunSummary", { description: "Counts of one docket intake run in the journal." }))
 ) {}
 
-const newestFirst = Order.flip(Order.mapInput(Str.Order, (summary: DocketRunSummary) => summary.runId));
+const newestFirst = Order.flip(Order.mapInput(Str.Order, (summary: DocketRunSummary) => summary.runId))
 
 const summarize = (lines: A.NonEmptyReadonlyArray<DocketJournalEntry>): DocketRunSummary => {
-  const first = A.headNonEmpty(lines);
-  const count = (kind: DocketJournalKind) => A.length(A.filter(lines, (line) => line.kind === kind));
+  const first = A.headNonEmpty(lines)
+  const count = (kind: DocketJournalKind) => A.length(A.filter(lines, (line) => line.kind === kind))
   return DocketRunSummary.make({
     completed: O.flatMap(
       A.findLast(lines, (line) => line.kind === DocketJournalKind.Enum["run-completed"]),
@@ -582,9 +584,9 @@ const summarize = (lines: A.NonEmptyReadonlyArray<DocketJournalEntry>): DocketRu
     messagesMarked: count("message-marked"),
     messagesUnmarked: count("undo-message-unmarked"),
     runId: first.runId,
-    startedAt: first.at,
-  });
-};
+    startedAt: first.at
+  })
+}
 
 /**
  * One summary per run in the journal, newest run first.
@@ -601,7 +603,7 @@ const summarize = (lines: A.NonEmptyReadonlyArray<DocketJournalEntry>): DocketRu
  * @since 0.0.0
  */
 export const summarizeDocketRuns = (entries: ReadonlyArray<DocketJournalEntry>): ReadonlyArray<DocketRunSummary> =>
-  A.sort(A.map(R.values(A.groupBy(entries, (entry) => entry.runId)), summarize), newestFirst);
+  A.sort(A.map(R.values(A.groupBy(entries, (entry) => entry.runId)), summarize), newestFirst)
 
 /**
  * The newest run in the journal, if it has any line.
@@ -628,4 +630,4 @@ export const summarizeDocketRuns = (entries: ReadonlyArray<DocketJournalEntry>):
  * @since 0.0.0
  */
 export const latestDocketRun = (entries: ReadonlyArray<DocketJournalEntry>): O.Option<DocketRunId> =>
-  O.map(A.head(summarizeDocketRuns(entries)), (summary) => summary.runId);
+  O.map(A.head(summarizeDocketRuns(entries)), (summary) => summary.runId)

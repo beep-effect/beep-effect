@@ -13,26 +13,27 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as MutableRef from "effect/MutableRef";
-import * as Result from "effect/Result";
-import * as Semaphore from "effect/Semaphore";
-import { ConnectionError, SqlError } from "effect/sql/SqlError";
-import { toSqlError } from "./classify.ts";
-import { ignoreNative } from "./native.ts";
+import * as Effect from "effect/Effect"
+import * as MutableRef from "effect/MutableRef"
+import * as Result from "effect/Result"
+import * as Semaphore from "effect/Semaphore"
+import { ConnectionError, SqlError } from "effect/sql/SqlError"
+
+import { toSqlError } from "./classify.ts"
+import { ignoreNative } from "./native.ts"
 
 type InterruptibleNative = {
-  readonly interrupt?: (() => void) | undefined;
-};
+  readonly interrupt?: (() => void) | undefined
+}
 
 const closedGateError = (operation: string): SqlError =>
   SqlError.make({
     reason: ConnectionError.make({
       cause: "closed",
       message: "DuckDB connection is closed: its layer scope has ended",
-      operation,
-    }),
-  });
+      operation
+    })
+  })
 
 /**
  * Serializes native operations on one DuckDB connection and cancels them
@@ -74,7 +75,7 @@ export class NativeGate {
    *
    * @since 0.0.0
    */
-  readonly run: <A>(operation: string, f: () => Promise<A>) => Effect.Effect<A, SqlError>;
+  readonly run: <A>(operation: string, f: () => Promise<A>) => Effect.Effect<A, SqlError>
 
   /**
    * Runs a teardown effect under the op lock, then closes the gate so later
@@ -82,52 +83,52 @@ export class NativeGate {
    *
    * @since 0.0.0
    */
-  readonly close: <A, E, R>(teardown: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+  readonly close: <A, E, R>(teardown: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
 
   constructor(native: InterruptibleNative) {
-    const lock = Semaphore.makeUnsafe(1);
-    const closed = MutableRef.make(false);
+    const lock = Semaphore.makeUnsafe(1)
+    const closed = MutableRef.make(false)
 
     this.close = <A, E, R>(teardown: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
-      lock.withPermit(teardown.pipe(Effect.ensuring(Effect.sync(() => MutableRef.set(closed, true)))));
+      lock.withPermit(teardown.pipe(Effect.ensuring(Effect.sync(() => MutableRef.set(closed, true)))))
 
     const runUnlocked = <A>(operation: string, f: () => Promise<A>): Effect.Effect<A, SqlError> =>
       Effect.callback<A, SqlError>((resume) => {
         if (MutableRef.get(closed)) {
-          resume(Effect.fail(closedGateError(operation)));
-          return;
+          resume(Effect.fail(closedGateError(operation)))
+          return
         }
-        let settled = false;
-        let cancelled = false;
-        const started = Result.try(f);
+        let settled = false
+        let cancelled = false
+        const started = Result.try(f)
         if (Result.isFailure(started)) {
-          resume(Effect.fail(toSqlError(started.failure, operation)));
-          return;
+          resume(Effect.fail(toSqlError(started.failure, operation)))
+          return
         }
         const done = started.success.then(
           (a) => {
-            settled = true;
+            settled = true
             if (!cancelled) {
-              resume(Effect.succeed(a));
+              resume(Effect.succeed(a))
             }
           },
           (cause: unknown) => {
-            settled = true;
+            settled = true
             if (!cancelled) {
-              resume(Effect.fail(toSqlError(cause, operation)));
+              resume(Effect.fail(toSqlError(cause, operation)))
             }
           }
-        );
+        )
         return Effect.suspend(() => {
-          cancelled = true;
+          cancelled = true
           if (!settled) {
-            ignoreNative(() => native.interrupt?.());
+            ignoreNative(() => native.interrupt?.())
           }
-          return Effect.promise(() => done);
-        });
-      });
+          return Effect.promise(() => done)
+        })
+      })
 
     this.run = <A>(operation: string, f: () => Promise<A>): Effect.Effect<A, SqlError> =>
-      lock.withPermit(runUnlocked(operation, f));
+      lock.withPermit(runUnlocked(operation, f))
   }
 }

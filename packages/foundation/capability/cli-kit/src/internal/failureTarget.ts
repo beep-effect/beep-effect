@@ -1,31 +1,33 @@
-import { CommandNeutralizer } from "@beep/github-commands";
-import { $CliKitId } from "@beep/identity/packages";
-import { Audience, TerminalEnv } from "@beep/runtime-env";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as MutableRef from "effect/MutableRef";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CliFailure } from "../CliFailure.ts";
-import { CliLinks } from "../CliLinks.ts";
-import { CliTheme } from "../CliTheme.ts";
-import { sanitize } from "../Fmt.ts";
-import { Glyphs } from "../Glyphs.ts";
-import { Render, RenderContext } from "../Render.ts";
-import { autoFormat } from "./autoFormat.ts";
-import { DisplayPath } from "./declared.ts";
-import type { AudienceShape } from "@beep/runtime-env";
-import type { Block, Document, Inline } from "../Doc.ts";
-import type { LinkTargetInput } from "../LinkTarget.ts";
-import type { Style, TokenName } from "../Token.ts";
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as MutableRef from "effect/MutableRef"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $CliKitId.create("internal/failureTarget");
+import { CommandNeutralizer } from "@beep/github-commands"
+import { $CliKitId } from "@beep/identity/packages"
+import type { AudienceShape } from "@beep/runtime-env"
+import { Audience, TerminalEnv } from "@beep/runtime-env"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import * as O from "@beep/utils/Option"
+
+import { CliFailure } from "../CliFailure.ts"
+import { CliLinks } from "../CliLinks.ts"
+import { CliTheme } from "../CliTheme.ts"
+import type { Block, Document, Inline } from "../Doc.ts"
+import { sanitize } from "../Fmt.ts"
+import { Glyphs } from "../Glyphs.ts"
+import type { LinkTargetInput } from "../LinkTarget.ts"
+import { Render, RenderContext } from "../Render.ts"
+import type { Style, TokenName } from "../Token.ts"
+import { autoFormat } from "./autoFormat.ts"
+import { DisplayPath } from "./declared.ts"
+
+const $I = $CliKitId.create("internal/failureTarget")
 
 /**
  * Where a failure report is written to: the context the renderer lays out for, and which renderer.
@@ -65,7 +67,7 @@ export class FailureTarget extends S.Opaque<FailureTarget, { readonly brand: uni
     /** Which stack frames a defect's report shows; `app` when absent. */
     stackFrames: S.optionalKey(S.Union([S.Literal("app"), S.Literal("all")])).pipe(
       $I.annoteKey("FailureTarget.stackFrames", { description: "The stackFrames field of FailureTarget." })
-    ),
+    )
   }).pipe($I.annoteSchema("FailureTarget", { description: "Plain FailureTarget data." }))
 ) {}
 /**
@@ -86,7 +88,7 @@ export declare namespace FailureTarget {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof FailureTarget.Encoded;
+  export type Encoded = typeof FailureTarget.Encoded
 }
 
 /**
@@ -122,7 +124,7 @@ export class FailureSettings extends S.Opaque<FailureSettings, { readonly brand:
     /** The stackFrames field. */
     stackFrames: S.optionalKey(S.Union([S.Literal("app"), S.Literal("all")])).pipe(
       $I.annoteKey("FailureSettings.stackFrames", { description: "The stackFrames field of FailureSettings." })
-    ),
+    )
   }).pipe($I.annoteSchema("FailureSettings", { description: "Plain FailureSettings data." }))
 ) {}
 /**
@@ -144,7 +146,7 @@ export declare namespace FailureSettings {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof FailureSettings.Encoded;
+  export type Encoded = typeof FailureSettings.Encoded
 }
 
 /**
@@ -172,7 +174,7 @@ export declare namespace FailureSettings {
  */
 export const FailureTargetCell = Context.Reference<
   MutableRef.MutableRef<FailureTarget.Encoded | undefined> | undefined
->($I`FailureTargetCell`, { defaultValue: () => undefined });
+>($I`FailureTargetCell`, { defaultValue: () => undefined })
 
 /**
  * What a report is rendered with when nothing is known about the terminal: plain text, no limit, no escapes.
@@ -200,11 +202,11 @@ export const fallbackTarget: FailureTarget.Encoded = {
     displayPath: (absolute) => absolute,
     // Nothing is known about the runner here, so the report refuses to emit a workflow command: a zero-width space
     // in front of a line that starts with `::` or `##` costs nothing anywhere else.
-    neutralizeWorkflowCommands: true,
+    neutralizeWorkflowCommands: true
   },
   format: "plain",
-  assumed: true,
-};
+  assumed: true
+}
 
 /**
  * The target for the services in the current context, or `undefined` when it lacks any of the four.
@@ -218,29 +220,29 @@ const build = Effect.fn("FailureTarget.build")(function* (
   audience?: AudienceShape,
   settings: FailureSettings.Encoded = {}
 ): Effect.fn.Return<FailureTarget.Encoded | undefined> {
-  const theme = yield* Effect.serviceOption(CliTheme);
-  const terminal = yield* Effect.serviceOption(TerminalEnv);
-  const current = yield* Effect.serviceOption(Audience);
-  const links = yield* Effect.serviceOption(CliLinks);
-  if (O.isNone(theme) || O.isNone(terminal) || O.isNone(links)) return undefined;
-  const shape = audience ?? (O.isSome(current) ? current.value : undefined);
-  if (shape === undefined) return undefined;
-  const { displayPath, stackFrames, spans, appModule } = settings;
+  const theme = yield* Effect.serviceOption(CliTheme)
+  const terminal = yield* Effect.serviceOption(TerminalEnv)
+  const current = yield* Effect.serviceOption(Audience)
+  const links = yield* Effect.serviceOption(CliLinks)
+  if (O.isNone(theme) || O.isNone(terminal) || O.isNone(links)) return undefined
+  const shape = audience ?? (O.isSome(current) ? current.value : undefined)
+  if (shape === undefined) return undefined
+  const { displayPath, stackFrames, spans, appModule } = settings
   const ctx = yield* Render.context("stderr", displayPath === undefined ? undefined : { displayPath }).pipe(
     Effect.provideService(CliTheme, theme.value),
     Effect.provideService(TerminalEnv, terminal.value),
     Effect.provideService(CliLinks, links.value),
     Effect.provideService(Audience, shape)
-  );
-  const format = yield* autoFormat(ctx.audience);
+  )
+  const format = yield* autoFormat(ctx.audience)
   return {
     ctx,
     format,
     ...O.getSomesStruct({ stackFrames: O.fromUndefinedOr(stackFrames) }),
     ...O.getSomesStruct({ spans: O.fromUndefinedOr(spans) }),
-    ...O.getSomesStruct({ appModule: O.fromUndefinedOr(appModule) }),
-  };
-});
+    ...O.getSomesStruct({ appModule: O.fromUndefinedOr(appModule) })
+  }
+})
 
 /**
  * Record the target for the services in context in the cell, if there is one. A no-op without a cell or services.
@@ -259,16 +261,16 @@ const build = Effect.fn("FailureTarget.build")(function* (
  * @since 0.0.0
  */
 export const refreshFailureTarget: {
-  (audience?: AudienceShape): Effect.Effect<void>;
-  (audience: AudienceShape | undefined, settings: FailureSettings.Encoded): Effect.Effect<void>;
-  (settings: FailureSettings.Encoded): (audience?: AudienceShape) => Effect.Effect<void>;
+  (audience?: AudienceShape): Effect.Effect<void>
+  (audience: AudienceShape | undefined, settings: FailureSettings.Encoded): Effect.Effect<void>
+  (settings: FailureSettings.Encoded): (audience?: AudienceShape) => Effect.Effect<void>
 } = dual(
   (args) => args.length === 0 || args.length >= 2 || args[0] === undefined || "kind" in args[0],
   Effect.fnUntraced(function* (audience?: AudienceShape, settings?: FailureSettings.Encoded) {
-    const cell = yield* FailureTargetCell;
-    if (cell === undefined) return;
+    const cell = yield* FailureTargetCell
+    if (cell === undefined) return
     // A rewrite for an audience flag keeps the settings the environment layer recorded.
-    const recorded = MutableRef.get(cell);
+    const recorded = MutableRef.get(cell)
     const target = yield* build(
       audience,
       settings ??
@@ -276,12 +278,12 @@ export const refreshFailureTarget: {
           displayPath: O.fromUndefinedOr(recorded?.ctx.displayPath),
           stackFrames: O.fromUndefinedOr(recorded?.stackFrames),
           spans: O.fromUndefinedOr(recorded?.spans),
-          appModule: O.fromUndefinedOr(recorded?.appModule),
+          appModule: O.fromUndefinedOr(recorded?.appModule)
         })
-    );
-    if (target !== undefined) MutableRef.set(cell, target);
+    )
+    if (target !== undefined) MutableRef.set(cell, target)
   })
-);
+)
 
 /**
  * The target a report is rendered with: the cell, else the services in context, else the plain fallback.
@@ -300,18 +302,18 @@ export const refreshFailureTarget: {
  * @since 0.0.0
  */
 export const currentTarget: Effect.Effect<FailureTarget.Encoded> = Effect.gen(function* () {
-  const cell = yield* FailureTargetCell;
-  const recorded = cell === undefined ? undefined : MutableRef.get(cell);
-  if (recorded !== undefined) return recorded;
-  return (yield* build()) ?? fallbackTarget;
-});
+  const cell = yield* FailureTargetCell
+  const recorded = cell === undefined ? undefined : MutableRef.get(cell)
+  if (recorded !== undefined) return recorded
+  return (yield* build()) ?? fallbackTarget
+})
 
 /** Content with its leading status mark (and the space after it) removed. */
 const dropStatus = (content: ReadonlyArray<Inline>): ReadonlyArray<Inline> => {
-  if (content[0]?._tag !== "StatusMark") return content;
-  const next = content[1];
-  return next?._tag === "Text" && next.value === " " ? content.slice(2) : content.slice(1);
-};
+  if (content[0]?._tag !== "StatusMark") return content
+  const next = content[1]
+  return next?._tag === "Text" && next.value === " " ? content.slice(2) : content.slice(1)
+}
 
 /**
  * A failure document without its status marks. A failure's status leads its first paragraph, or a schema failure's
@@ -319,10 +321,10 @@ const dropStatus = (content: ReadonlyArray<Inline>): ReadonlyArray<Inline> => {
  */
 const withoutStatus = (doc: Document): Document =>
   A.map(doc, (block): Block => {
-    if (block._tag === "Paragraph") return { ...block, content: dropStatus(block.content) };
-    if (block._tag === "Tree") return { ...block, root: { ...block.root, label: dropStatus(block.root.label) } };
-    return block;
-  });
+    if (block._tag === "Paragraph") return { ...block, content: dropStatus(block.content) }
+    if (block._tag === "Tree") return { ...block, root: { ...block.root, label: dropStatus(block.root.label) } }
+    return block
+  })
 
 /**
  * The lines of a failure report for a target, with or without the leading status.
@@ -346,13 +348,13 @@ export const linesOf: {
     target: FailureTarget.Encoded,
     status?: boolean,
     spans?: SpanSetting | undefined
-  ): (cause: Cause.Cause<unknown>) => ReadonlyArray<string>;
+  ): (cause: Cause.Cause<unknown>) => ReadonlyArray<string>
   (
     cause: Cause.Cause<unknown>,
     target: FailureTarget.Encoded,
     status?: boolean,
     spans?: SpanSetting | undefined
-  ): ReadonlyArray<string>;
+  ): ReadonlyArray<string>
 } = dual(
   (args) => Cause.isCause(args[0]),
   (
@@ -365,13 +367,13 @@ export const linesOf: {
       displayPath: target.ctx.displayPath,
       ...O.getSomesStruct({ stackFrames: O.fromUndefinedOr(target.stackFrames) }),
       ...O.getSomesStruct({ spans: O.fromUndefinedOr(spans) }),
-      ...O.getSomesStruct({ appModule: O.fromUndefinedOr(target.appModule) }),
-    });
-    const doc = status === false ? withoutStatus(full) : full;
-    const text = Render[target.format](doc, target.ctx);
-    return text === "" ? [] : Str.split(text, "\n");
+      ...O.getSomesStruct({ appModule: O.fromUndefinedOr(target.appModule) })
+    })
+    const doc = status === false ? withoutStatus(full) : full
+    const text = Render[target.format](doc, target.ctx)
+    return text === "" ? [] : Str.split(text, "\n")
   }
-);
+)
 
 /**
  * A consumer `render`'s lines, made safe: neutralized under GitHub Actions, and stripped of escapes for an agent.
@@ -402,12 +404,12 @@ export const guardConsumerLines = (lines: ReadonlyArray<string>): Effect.Effect<
   Effect.map(currentTarget, (target) => {
     // An agent or a CI gets no escape of any kind (the kit's own output for them is already escape-free); only a person
     // keeps what the consumer wrote.
-    const noEscapes = target.assumed !== true && (target.ctx.audience === "agent" || target.ctx.audience === "ci");
-    const stripped = noEscapes ? A.map(lines, sanitize) : lines;
+    const noEscapes = target.assumed !== true && (target.ctx.audience === "agent" || target.ctx.audience === "ci")
+    const stripped = noEscapes ? A.map(lines, sanitize) : lines
     return target.ctx.neutralizeWorkflowCommands === true
       ? A.flatMap(stripped, (line) => CommandNeutralizer.lines(line))
-      : stripped;
-  });
+      : stripped
+  })
 
 /**
  * The plain lines of a failure, for a caller with no services: what `CliRuntime.defaultRender` returns.
@@ -426,19 +428,19 @@ export const guardConsumerLines = (lines: ReadonlyArray<string>): Effect.Effect<
  * @since 0.0.0
  */
 export const plainFailureLines: {
-  (status?: boolean, spans?: SpanSetting): (cause: Cause.Cause<unknown>) => ReadonlyArray<string>;
-  (cause: Cause.Cause<unknown>, status?: boolean, spans?: SpanSetting): ReadonlyArray<string>;
+  (status?: boolean, spans?: SpanSetting): (cause: Cause.Cause<unknown>) => ReadonlyArray<string>
+  (cause: Cause.Cause<unknown>, status?: boolean, spans?: SpanSetting): ReadonlyArray<string>
 } = dual(
   (args) => Cause.isCause(args[0]),
   (cause: Cause.Cause<unknown>, status = true, spans?: SpanSetting): ReadonlyArray<string> =>
     linesOf(cause, fallbackTarget, status, spans)
-);
+)
 
 const SpanSetting = LiteralKit(["app", "all", "off"]).pipe(
   $I.annoteSchema("SpanSetting", { description: "The span trail visibility setting." })
-);
-type SpanSetting = typeof SpanSetting.Type;
-const isSpanSetting = S.is(SpanSetting);
+)
+type SpanSetting = typeof SpanSetting.Type
+const isSpanSetting = S.is(SpanSetting)
 
 /**
  * The span trail setting, as `CliLog`'s level is read: the explicit `spans` when given (the variable is then not read
@@ -459,31 +461,29 @@ const isSpanSetting = S.is(SpanSetting);
  * @since 0.0.0
  */
 export const readSpans: {
-  (
-    envVar: string | undefined
-  ): (explicit: SpanSetting | undefined) => Effect.Effect<{
-    readonly spans: SpanSetting | undefined;
-    readonly invalid: string | undefined;
-  }>;
+  (envVar: string | undefined): (explicit: SpanSetting | undefined) => Effect.Effect<{
+    readonly spans: SpanSetting | undefined
+    readonly invalid: string | undefined
+  }>
   (
     explicit: SpanSetting | undefined,
     envVar: string | undefined
   ): Effect.Effect<{
-    readonly spans: SpanSetting | undefined;
-    readonly invalid: string | undefined;
-  }>;
+    readonly spans: SpanSetting | undefined
+    readonly invalid: string | undefined
+  }>
 } = dual(
   2,
   Effect.fnUntraced(function* (explicit: SpanSetting | undefined, envVar: string | undefined) {
-    if (explicit !== undefined) return { spans: explicit, invalid: undefined };
-    if (envVar === undefined) return { spans: undefined, invalid: undefined };
-    const raw = yield* Config.option(Config.String(envVar)).pipe(Effect.orElseSucceed(O.none<string>));
-    if (O.isNone(raw) || raw.value === "") return { spans: undefined, invalid: undefined };
-    const value = Str.toLowerCase(raw.value);
-    if (isSpanSetting(value)) return { spans: value, invalid: undefined };
+    if (explicit !== undefined) return { spans: explicit, invalid: undefined }
+    if (envVar === undefined) return { spans: undefined, invalid: undefined }
+    const raw = yield* Config.option(Config.String(envVar)).pipe(Effect.orElseSucceed(O.none<string>))
+    if (O.isNone(raw) || raw.value === "") return { spans: undefined, invalid: undefined }
+    const value = Str.toLowerCase(raw.value)
+    if (isSpanSetting(value)) return { spans: value, invalid: undefined }
     return {
       spans: undefined,
-      invalid: `${envVar}=${raw.value} is not a span setting (${A.join(SpanSetting.literals, "|")}); ignoring it`,
-    };
+      invalid: `${envVar}=${raw.value} is not a span setting (${A.join(SpanSetting.literals, "|")}); ignoring it`
+    }
   })
-);
+)

@@ -5,11 +5,12 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual, flow } from "effect/Function";
-import * as O from "effect/Option";
-import { thunkFalse, thunkTrue } from "./thunk.ts";
-import type * as Order from "effect/Order";
+import * as A from "effect/Array"
+import { dual, flow } from "effect/Function"
+import * as O from "effect/Option"
+import type * as Order from "effect/Order"
+
+import { thunkFalse, thunkTrue } from "./thunk.ts"
 
 /**
  * Returns `true` when the array is non-empty, `false` otherwise.
@@ -40,9 +41,9 @@ import type * as Order from "effect/Order";
 export const matchToBoolean = flow(
   A.match({
     onNonEmpty: thunkTrue,
-    onEmpty: thunkFalse,
+    onEmpty: thunkFalse
   })
-);
+)
 /**
  * Like `Array.map`, with the result typed as `NonEmptyArray`.
  *
@@ -73,9 +74,9 @@ export const matchToBoolean = flow(
  * @since 0.0.0
  */
 export const mapNonEmpty: {
-  <T, U>(f: (a: T, i: number) => U): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyArray<U>;
-  <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyArray<U>;
-} = dual(2, <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyArray<U> => A.map(self, f));
+  <T, U>(f: (a: T, i: number) => U): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyArray<U>
+  <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyArray<U>
+} = dual(2, <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyArray<U> => A.map(self, f))
 
 /**
  * Like `Array.flatMap` but asserts the result as `NonEmptyArray`.
@@ -108,13 +109,13 @@ export const mapNonEmpty: {
  * @since 0.0.0
  */
 export const flatMapNonEmpty: {
-  <T, U>(f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyArray<U>;
-  <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>): A.NonEmptyArray<U>;
+  <T, U>(f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyArray<U>
+  <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>): A.NonEmptyArray<U>
 } = dual(
   2,
   <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>): A.NonEmptyArray<U> =>
     A.flatMap(self, f)
-);
+)
 
 /**
  * Like `Array.map`, with the result typed as `NonEmptyReadonlyArray`.
@@ -146,12 +147,11 @@ export const flatMapNonEmpty: {
  * @since 0.0.0
  */
 export const mapNonEmptyReadonly: {
-  <T, U>(f: (a: T, i: number) => U): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyReadonlyArray<U>;
-  <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyReadonlyArray<U>;
-} = dual(
-  2,
-  <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyReadonlyArray<U> => A.map(self, f)
-);
+  <T, U>(f: (a: T, i: number) => U): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyReadonlyArray<U>
+  <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyReadonlyArray<U>
+} = dual(2, <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyReadonlyArray<U> =>
+  A.map(self, f)
+)
 
 /**
  * Like `Array.flatMap` but asserts the result as `NonEmptyReadonlyArray`.
@@ -192,37 +192,37 @@ export const mapNonEmptyReadonly: {
 export const flatMapNonEmptyReadonly: {
   <T, U>(
     f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>
-  ): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyReadonlyArray<U>;
+  ): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyReadonlyArray<U>
   <T, U>(
     self: A.NonEmptyReadonlyArray<T>,
     f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>
-  ): A.NonEmptyReadonlyArray<U>;
+  ): A.NonEmptyReadonlyArray<U>
 } = dual(
   2,
   <T, U>(
     self: A.NonEmptyReadonlyArray<T>,
     f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>
   ): A.NonEmptyReadonlyArray<U> => A.flatMap(self, f)
-);
+)
 
 /**
  * Options accepted by the `fromIndex`-taking element-lookup helpers
  * (`indexOf`, `lastIndexOf`).
  */
 interface IndexLookupOptions {
-  readonly fromIndex?: number;
+  readonly fromIndex?: number
 }
 
 /** Shared dual call-signature for `indexOf`/`lastIndexOf`. */
 type IndexLookupSignature = {
-  <T>(value: T, options?: IndexLookupOptions): (self: ReadonlyArray<T>) => O.Option<number>;
-  <T>(self: ReadonlyArray<T>, value: T, options?: IndexLookupOptions): O.Option<number>;
-};
+  <T>(value: T, options?: IndexLookupOptions): (self: ReadonlyArray<T>) => O.Option<number>
+  <T>(self: ReadonlyArray<T>, value: T, options?: IndexLookupOptions): O.Option<number>
+}
 
-const hasArrayAndValueArgs = (args: IArguments): boolean => args.length >= 2 && A.isArray(args[0]);
+const hasArrayAndValueArgs = (args: IArguments): boolean => args.length >= 2 && A.isArray(args[0])
 
 /** Wraps a native `-1`-sentinel index lookup result as an `Option`. */
-const optionFromNativeIndex = (index: number): O.Option<number> => (index === -1 ? O.none() : O.some(index));
+const optionFromNativeIndex = (index: number): O.Option<number> => (index === -1 ? O.none() : O.some(index))
 
 /**
  * Finds the first index where `value` appears in `self`.
@@ -255,7 +255,7 @@ export const indexOf: IndexLookupSignature = dual(
   hasArrayAndValueArgs,
   <T>(self: ReadonlyArray<T>, value: T, options?: IndexLookupOptions): O.Option<number> =>
     optionFromNativeIndex(self.indexOf(value, options?.fromIndex))
-);
+)
 
 /**
  * Finds the last index where `value` appears in `self`.
@@ -290,7 +290,7 @@ export const lastIndexOf: IndexLookupSignature = dual(
     optionFromNativeIndex(
       options?.fromIndex === undefined ? self.lastIndexOf(value) : self.lastIndexOf(value, options.fromIndex)
     )
-);
+)
 
 /**
  * Returns an immutable copy of the selected range from `self`.
@@ -315,13 +315,13 @@ export const lastIndexOf: IndexLookupSignature = dual(
  * @since 0.0.0
  */
 export const slice: {
-  (options?: { readonly start?: number; readonly end?: number }): <T>(self: ReadonlyArray<T>) => Array<T>;
-  <T>(self: ReadonlyArray<T>, options?: { readonly start?: number; readonly end?: number }): Array<T>;
+  (options?: { readonly start?: number; readonly end?: number }): <T>(self: ReadonlyArray<T>) => Array<T>
+  <T>(self: ReadonlyArray<T>, options?: { readonly start?: number; readonly end?: number }): Array<T>
 } = dual(
   (args) => args.length >= 1 && A.isArray(args[0]),
   <T>(self: ReadonlyArray<T>, options?: { readonly start?: number; readonly end?: number }): Array<T> =>
     self.slice(options?.start, options?.end)
-);
+)
 
 /**
  * Materializes array entries as readonly `[index, value]` pairs.
@@ -341,7 +341,7 @@ export const slice: {
  * @since 0.0.0
  */
 export const entries = <T>(self: ReadonlyArray<T>): Array<readonly [number, T]> =>
-  A.map(self, (value, index) => [index, value] as const);
+  A.map(self, (value, index) => [index, value] as const)
 
 /**
  * Materializes the numeric indexes of `self`.
@@ -358,7 +358,7 @@ export const entries = <T>(self: ReadonlyArray<T>): Array<readonly [number, T]> 
  * @category getters
  * @since 0.0.0
  */
-export const keys = (self: ReadonlyArray<unknown>): Array<number> => A.makeBy(self.length, (index) => index);
+export const keys = (self: ReadonlyArray<unknown>): Array<number> => A.makeBy(self.length, (index) => index)
 
 /**
  * Returns a shallow immutable copy of the values in `self`.
@@ -378,7 +378,7 @@ export const keys = (self: ReadonlyArray<unknown>): Array<number> => A.makeBy(se
  * @category getters
  * @since 0.0.0
  */
-export const values = <T>(self: ReadonlyArray<T>): Array<T> => A.copy(self);
+export const values = <T>(self: ReadonlyArray<T>): Array<T> => A.copy(self)
 
 /**
  * Appends `value` to a mutable array and returns the same array reference.
@@ -405,12 +405,12 @@ export const values = <T>(self: ReadonlyArray<T>): Array<T> => A.copy(self);
  * @since 0.0.0
  */
 export const appendInPlace: {
-  <T>(value: T): (self: Array<T>) => Array<T>;
-  <T>(self: Array<T>, value: T): Array<T>;
+  <T>(value: T): (self: Array<T>) => Array<T>
+  <T>(self: Array<T>, value: T): Array<T>
 } = dual(2, <T>(self: Array<T>, value: T): Array<T> => {
-  self.push(value);
-  return self;
-});
+  self.push(value)
+  return self
+})
 
 /**
  * Appends all `values` to a mutable array and returns the same array reference.
@@ -435,14 +435,14 @@ export const appendInPlace: {
  * @since 0.0.0
  */
 export const appendAllInPlace: {
-  <T>(values: Iterable<T>): (self: Array<T>) => Array<T>;
-  <T>(self: Array<T>, values: Iterable<T>): Array<T>;
+  <T>(values: Iterable<T>): (self: Array<T>) => Array<T>
+  <T>(self: Array<T>, values: Iterable<T>): Array<T>
 } = dual(2, <T>(self: Array<T>, values: Iterable<T>): Array<T> => {
   for (const value of values) {
-    self.push(value);
+    self.push(value)
   }
-  return self;
-});
+  return self
+})
 
 /**
  * Sorts a mutable array in place using an explicit `Order`.
@@ -469,12 +469,12 @@ export const appendAllInPlace: {
  * @since 0.0.0
  */
 export const sortInPlace: {
-  <T>(order: Order.Order<T>): (self: Array<T>) => Array<T>;
-  <T>(self: Array<T>, order: Order.Order<T>): Array<T>;
+  <T>(order: Order.Order<T>): (self: Array<T>) => Array<T>
+  <T>(self: Array<T>, order: Order.Order<T>): Array<T>
 } = dual(2, <T>(self: Array<T>, order: Order.Order<T>): Array<T> => {
-  self.sort(order);
-  return self;
-});
+  self.sort(order)
+  return self
+})
 
 /**
  * Removes and inserts items in a mutable array and returns the removed values.
@@ -505,27 +505,27 @@ export const sortInPlace: {
  */
 export const spliceInPlace: {
   <T>(options: {
-    readonly start: number;
-    readonly deleteCount?: number;
-    readonly items?: ReadonlyArray<T>;
-  }): (self: Array<T>) => Array<T>;
+    readonly start: number
+    readonly deleteCount?: number
+    readonly items?: ReadonlyArray<T>
+  }): (self: Array<T>) => Array<T>
   <T>(
     self: Array<T>,
     options: { readonly start: number; readonly deleteCount?: number; readonly items?: ReadonlyArray<T> }
-  ): Array<T>;
+  ): Array<T>
 } = dual(
   2,
   <T>(
     self: Array<T>,
     options: { readonly start: number; readonly deleteCount?: number; readonly items?: ReadonlyArray<T> }
   ): Array<T> => {
-    const { start, deleteCount, items = [] } = options;
+    const { start, deleteCount, items = [] } = options
     if (deleteCount === undefined) {
-      return self.splice(start);
+      return self.splice(start)
     }
-    return self.splice(start, deleteCount, ...items);
+    return self.splice(start, deleteCount, ...items)
   }
-);
+)
 
 /**
  * **Example** (Re-export makeReadonly usage)
@@ -540,7 +540,7 @@ export const spliceInPlace: {
  * @category utilities
  * @since 0.0.0
  */
-export * from "effect/Array";
+export * from "effect/Array"
 
 /**
  * Normalizes a value-or-array into a `ReadonlyArray`.
@@ -568,7 +568,7 @@ export * from "effect/Array";
  * @category constructors
  * @since 0.0.0
  */
-export const makeReadonly = <T>(a: T | Array<T>): ReadonlyArray<T> => A.ensure(a);
+export const makeReadonly = <T>(a: T | Array<T>): ReadonlyArray<T> => A.ensure(a)
 /**
  * Converts an iterable into a `NonEmptyReadonlyArray`, or none when it yields
  * no element.
@@ -597,8 +597,8 @@ export const fromIterableNonEmpty = <const TArray>(
 ): O.Option<A.NonEmptyReadonlyArray<TArray>> =>
   A.match(A.fromIterable(collection), {
     onEmpty: O.none,
-    onNonEmpty: (items): O.Option<A.NonEmptyReadonlyArray<TArray>> => O.some(items),
-  });
+    onNonEmpty: (items): O.Option<A.NonEmptyReadonlyArray<TArray>> => O.some(items)
+  })
 
 /**
  * Creates an empty array.
@@ -621,4 +621,4 @@ export const fromIterableNonEmpty = <const TArray>(
  * @category constructors
  * @since 0.0.0
  */
-export const emptyReadonly: <A = never>() => ReadonlyArray<A> = () => [];
+export const emptyReadonly: <A = never>() => ReadonlyArray<A> = () => []

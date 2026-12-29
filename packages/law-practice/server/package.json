@@ -1,32 +1,24 @@
 {
   "name": "@beep/law-practice-server",
   "version": "0.0.0",
-  "description": "Live adapters for docket intake, matter access, archive search and review files.",
-  "license": "MIT",
   "private": true,
-  "type": "module",
+  "description": "Live adapters for docket intake, matter access, archive search and review files.",
   "homepage": "https://github.com/kriegcloud/beep-effect/tree/main/packages/law-practice/server",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git@github.com:kriegcloud/beep-effect.git",
     "directory": "packages/law-practice/server"
   },
-  "scripts": {
-    "build": "bun run beep:build",
-    "check": "beep-cli gate run check",
-    "coverage": "bunx --bun vitest run --coverage",
-    "lint": "bun run beep:lint",
-    "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
-    "lint:fix": "bun run beep:lint:fix",
-    "package-test-typecheck": "beep-cli quality test-tsgo-package",
-    "test": "bun run beep:test",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:lint": "oxfmt --check .",
-    "beep:lint:fix": "oxfmt --write .",
-    "beep:test": "bunx --bun vitest run --passWithNoTests",
-    "beep:check:tests": "tsrs -p test/tsconfig.json --noEmit"
-  },
+  "files": [
+    "src/**/*.ts",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map"
+  ],
+  "type": "module",
+  "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
     "./DocketIntake": "./src/DocketIntake/index.ts",
@@ -37,14 +29,22 @@
     "./ReviewFiles": "./src/ReviewFiles/index.ts",
     "./package.json": "./package.json"
   },
-  "files": [
-    "src/**/*.ts",
-    "dist/**/*.js",
-    "dist/**/*.js.map",
-    "dist/**/*.d.ts",
-    "dist/**/*.d.ts.map"
-  ],
-  "sideEffects": [],
+  "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p test/tsconfig.json --noEmit",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run --passWithNoTests",
+    "build": "bun run beep:build",
+    "check": "beep-cli gate run check",
+    "coverage": "bunx --bun vitest run --coverage",
+    "lint": "bun run beep:lint",
+    "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
+    "lint:fix": "bun run beep:lint:fix",
+    "package-test-typecheck": "beep-cli quality test-tsgo-package",
+    "test": "bun run beep:test"
+  },
   "dependencies": {
     "@beep/duckdb": "workspace:^",
     "@beep/file-processing": "workspace:^",

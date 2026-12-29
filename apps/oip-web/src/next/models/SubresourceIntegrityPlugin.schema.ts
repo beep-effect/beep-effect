@@ -4,10 +4,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $OipWebId.create("next/models/SubresourceIntegrityPlugin.schema");
+const $I = $OipWebId.create("next/models/SubresourceIntegrityPlugin.schema")
 
 /**
  * Supported subresource integrity hash algorithms.
@@ -25,8 +25,8 @@ const $I = $OipWebId.create("next/models/SubresourceIntegrityPlugin.schema");
  */
 export const SubresourceIntegrityAlgorithm = LiteralKit(["sha256", "sha384", "sha512"]).pipe(
   $I.annoteSchema("SubresourceIntegrityAlgorithm", {
-    description: "Subresource Integrity algorithm",
+    description: "Subresource Integrity algorithm"
   })
-);
+)
 
-type SubresourceIntegrityAlgorithm = typeof SubresourceIntegrityAlgorithm.Type;
+type SubresourceIntegrityAlgorithm = typeof SubresourceIntegrityAlgorithm.Type

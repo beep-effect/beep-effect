@@ -5,5 +5,5 @@
  * @since 0.0.0
  */
 
-export * from "./RatchetDiff.ts";
-export * from "./RatchetLifecycle.ts";
+export * from "./RatchetDiff.ts"
+export * from "./RatchetLifecycle.ts"

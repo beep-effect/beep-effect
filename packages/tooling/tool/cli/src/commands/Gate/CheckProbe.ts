@@ -6,21 +6,23 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { buildClosureCommand } from "@beep/repo-gate-run/ConsoleDefaults";
-import { thunkFalse } from "@beep/utils/thunk";
-import * as A from "effect/Array";
-import * as Cache from "effect/Cache";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
-import { Tsconfig } from "./Tsconfig.ts";
+import * as A from "effect/Array"
+import * as Cache from "effect/Cache"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Quality/CheckProbe");
+import { $RepoCliId } from "@beep/identity/packages"
+import { buildClosureCommand } from "@beep/repo-gate-run/ConsoleDefaults"
+import { thunkFalse } from "@beep/utils/thunk"
+
+import { Tsconfig } from "./Tsconfig.ts"
+
+const $I = $RepoCliId.create("commands/Quality/CheckProbe")
 
 /**
  * **Example** (Explain an unreadable tsconfig)
@@ -41,14 +43,14 @@ export class CheckProbeReadError extends S.TaggedError<CheckProbeReadError, { re
   "CheckProbeReadError",
   { message: S.String, cause: S.optionalKey(S.Defect({ includeStack: true })) },
   $I.annoteError<CheckProbeReadError>("CheckProbeReadError", {
-    description: "A tsconfig or package manifest the unbuilt-reference probe reads could not be read or resolved.",
+    description: "A tsconfig or package manifest the unbuilt-reference probe reads could not be read or resolved."
   })
 ) {}
 
 const readFailure =
   (message: string) =>
   (cause: unknown): CheckProbeReadError =>
-    CheckProbeReadError.make({ message, cause });
+    CheckProbeReadError.make({ message, cause })
 
 /**
  * **Details**
@@ -83,26 +85,26 @@ export class UnbuiltReferenceOutputs extends S.TaggedError<UnbuiltReferenceOutpu
     package: S.String,
     missing: S.Int,
     firstOutput: S.String,
-    buildCommand: S.String,
+    buildCommand: S.String
   },
   $I.annoteError<UnbuiltReferenceOutputs>("UnbuiltReferenceOutputs", {
     description:
-      "A package check stopped before its compiler because referenced projects have no declaration index on disk.",
+      "A package check stopped before its compiler because referenced projects have no declaration index on disk."
   })
 ) {
   /** Process exit code reported when this error reaches the runtime boundary. */
-  override readonly [Runtime.errorExitCode] = 1;
+  override readonly [Runtime.errorExitCode] = 1
 
   /** The probe already printed its one line; the runtime adds nothing. */
-  override readonly [Runtime.errorReported] = false;
+  override readonly [Runtime.errorReported] = false
 }
 
 // The base config emits declarations to `${configDir}/dist`; a referenced
 // project that sets no `outDir` of its own lands there.
-const DEFAULT_DECLARATION_OUT_DIR = "dist";
-const DECLARATION_INDEX_FILE = "index.d.ts";
-const SOURCE_DIR = "src";
-const SOURCE_INDEX_FILE = "index.ts";
+const DEFAULT_DECLARATION_OUT_DIR = "dist"
+const DECLARATION_INDEX_FILE = "index.d.ts"
+const SOURCE_DIR = "src"
+const SOURCE_INDEX_FILE = "index.ts"
 
 /**
  * A referenced project whose declaration index is absent, so a program that
@@ -128,11 +130,11 @@ export class MissingReferenceOutput extends S.Opaque<MissingReferenceOutput, { r
   S.Struct({
     package: S.String,
     reference: S.String,
-    declarationFile: S.String,
+    declarationFile: S.String
   }).pipe(
     $I.annoteSchema("MissingReferenceOutput", {
       description:
-        "A project referenced by a package whose declaration index (outDir/index.d.ts) does not exist on disk.",
+        "A project referenced by a package whose declaration index (outDir/index.d.ts) does not exist on disk."
     })
   )
 ) {}
@@ -140,12 +142,12 @@ export class MissingReferenceOutput extends S.Opaque<MissingReferenceOutput, { r
 class PackageManifestName extends S.Opaque<PackageManifestName, { readonly brand: unique symbol }>()(
   S.Struct({ name: S.optionalKey(S.String) }).pipe(
     $I.annoteSchema("PackageManifestName", {
-      description: "The name field of a workspace package manifest, read to address its build closure.",
+      description: "The name field of a workspace package manifest, read to address its build closure."
     })
   )
 ) {}
 
-const decodePackageManifestName = S.decodeUnknownEffect(S.fromJsonString(PackageManifestName));
+const decodePackageManifestName = S.decodeUnknownEffect(S.fromJsonString(PackageManifestName))
 
 /**
  * Read the `references` of a package's `tsconfig.json`, keeping each
@@ -169,43 +171,43 @@ const decodePackageManifestName = S.decodeUnknownEffect(S.fromJsonString(Package
 export const readTsconfigReferences = Effect.fn("CheckProbe.readTsconfigReferences")(function* (
   packageDir: string
 ): Effect.fn.Return<ReadonlyArray<{ readonly path: string }>, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
-  const path = yield* Path.Path;
-  const tsconfigPath = path.join(packageDir, "tsconfig.json");
+  const path = yield* Path.Path
+  const tsconfigPath = path.join(packageDir, "tsconfig.json")
   const tsconfig = yield* Tsconfig.load(tsconfigPath).pipe(
     Effect.mapError(readFailure(`Failed to read references from ${tsconfigPath}.`))
-  );
+  )
 
-  return A.map(tsconfig.references ?? A.empty(), (reference) => ({ path: reference.path }));
-});
+  return A.map(tsconfig.references ?? A.empty(), (reference) => ({ path: reference.path }))
+})
 
 const referencedTsconfigPath = Effect.fn("CheckProbe.referencedTsconfigPath")(function* (
   packageDir: string,
   reference: string
 ): Effect.fn.Return<string, never, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const resolved = path.resolve(packageDir, reference);
-  const stat = yield* fs.stat(resolved).pipe(Effect.option);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const resolved = path.resolve(packageDir, reference)
+  const stat = yield* fs.stat(resolved).pipe(Effect.option)
 
-  return O.isSome(stat) && stat.value.type === "Directory" ? path.join(resolved, "tsconfig.json") : resolved;
-});
+  return O.isSome(stat) && stat.value.type === "Directory" ? path.join(resolved, "tsconfig.json") : resolved
+})
 
 const referencedDeclarationIndex = Effect.fn("CheckProbe.referencedDeclarationIndex")(function* (
   tsconfigPath: string
 ): Effect.fn.Return<string, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const { compilerOptions } = yield* Tsconfig.resolve(tsconfigPath).pipe(
     Effect.mapError(readFailure(`Failed to resolve compilerOptions.outDir of referenced project ${tsconfigPath}.`))
-  );
-  const projectDir = path.dirname(tsconfigPath);
-  const outDir = path.resolve(projectDir, compilerOptions.outDir ?? DEFAULT_DECLARATION_OUT_DIR);
+  )
+  const projectDir = path.dirname(tsconfigPath)
+  const outDir = path.resolve(projectDir, compilerOptions.outDir ?? DEFAULT_DECLARATION_OUT_DIR)
   const sourceEntries = yield* fs
     .readDirectory(path.join(projectDir, SOURCE_DIR))
-    .pipe(Effect.orElseSucceed(() => [SOURCE_INDEX_FILE]));
+    .pipe(Effect.orElseSucceed(() => [SOURCE_INDEX_FILE]))
 
-  return A.contains(sourceEntries, SOURCE_INDEX_FILE) ? path.join(outDir, DECLARATION_INDEX_FILE) : outDir;
-});
+  return A.contains(sourceEntries, SOURCE_INDEX_FILE) ? path.join(outDir, DECLARATION_INDEX_FILE) : outDir
+})
 
 /**
  * Memo of each referenced tsconfig's declaration index, so a run that probes
@@ -214,7 +216,7 @@ const referencedDeclarationIndex = Effect.fn("CheckProbe.referencedDeclarationIn
  * @category models
  * @since 0.0.0
  */
-export type DeclarationIndexCache = Cache.Cache<string, string, CheckProbeReadError>;
+export type DeclarationIndexCache = Cache.Cache<string, string, CheckProbeReadError>
 
 /**
  * Make a {@link DeclarationIndexCache} for one probe run.
@@ -238,7 +240,7 @@ export type DeclarationIndexCache = Cache.Cache<string, string, CheckProbeReadEr
  * @since 0.0.0
  */
 export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, never, FileSystem.FileSystem | Path.Path> =
-  Cache.make({ lookup: referencedDeclarationIndex, capacity: Number.MAX_SAFE_INTEGER });
+  Cache.make({ lookup: referencedDeclarationIndex, capacity: Number.MAX_SAFE_INTEGER })
 
 /**
  * List the referenced projects of one package whose declaration index is
@@ -275,16 +277,16 @@ export const missingReferenceOutputs = Effect.fn("CheckProbe.missingReferenceOut
   pkg: { readonly name: string; readonly dir: string },
   declarationIndexes: DeclarationIndexCache
 ): Effect.fn.Return<ReadonlyArray<MissingReferenceOutput>, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const references = yield* readTsconfigReferences(pkg.dir);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const references = yield* readTsconfigReferences(pkg.dir)
 
   return yield* Effect.forEach(
     references,
     Effect.fnUntraced(function* (reference) {
-      const tsconfigPath = yield* referencedTsconfigPath(pkg.dir, reference.path);
-      const declarationFile = yield* Cache.get(declarationIndexes, tsconfigPath);
-      const exists = yield* fs.exists(declarationFile).pipe(Effect.orElseSucceed(thunkFalse));
+      const tsconfigPath = yield* referencedTsconfigPath(pkg.dir, reference.path)
+      const declarationFile = yield* Cache.get(declarationIndexes, tsconfigPath)
+      const exists = yield* fs.exists(declarationFile).pipe(Effect.orElseSucceed(thunkFalse))
 
       return exists
         ? A.empty<MissingReferenceOutput>()
@@ -292,13 +294,13 @@ export const missingReferenceOutputs = Effect.fn("CheckProbe.missingReferenceOut
             MissingReferenceOutput.make({
               package: pkg.name,
               reference: reference.path,
-              declarationFile: path.relative(relativeTo, declarationFile),
+              declarationFile: path.relative(relativeTo, declarationFile)
             })
-          );
+          )
     }),
     { concurrency: 1 }
-  ).pipe(Effect.map(A.flatten));
-});
+  ).pipe(Effect.map(A.flatten))
+})
 
 /**
  * The command that builds a package's upstream closure, as `package-verify`'s
@@ -317,23 +319,23 @@ export const missingReferenceOutputs = Effect.fn("CheckProbe.missingReferenceOut
  * @category utilities
  * @since 0.0.0
  */
-export const packageBuildClosureCommand = (packageName: string): string => buildClosureCommand(packageName);
+export const packageBuildClosureCommand = (packageName: string): string => buildClosureCommand(packageName)
 
 const readPackageName = Effect.fn("CheckProbe.readPackageName")(function* (
   packageDir: string
 ): Effect.fn.Return<string, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifestPath = path.join(packageDir, "package.json");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const manifestPath = path.join(packageDir, "package.json")
   const manifest = yield* fs
     .readFileString(manifestPath)
     .pipe(
       Effect.flatMap(decodePackageManifestName),
       Effect.mapError(readFailure(`Failed to read the package name from ${manifestPath}.`))
-    );
+    )
 
-  return O.getOrElse(O.fromUndefinedOr(manifest.name), () => packageDir);
-});
+  return O.getOrElse(O.fromUndefinedOr(manifest.name), () => packageDir)
+})
 
 /**
  * The one line a package check prints when referenced projects have no
@@ -361,7 +363,7 @@ const readPackageName = Effect.fn("CheckProbe.readPackageName")(function* (
 export const unbuiltReferenceLine =
   (name: string) =>
   (missing: A.NonEmptyReadonlyArray<MissingReferenceOutput>): string =>
-    `[beep-cli] ${name} check: unbuilt upstream declarations: ${A.length(missing)} missing (first: ${A.headNonEmpty(missing).declarationFile}); build them with: ${packageBuildClosureCommand(name)}`;
+    `[beep-cli] ${name} check: unbuilt upstream declarations: ${A.length(missing)} missing (first: ${A.headNonEmpty(missing).declarationFile}); build them with: ${packageBuildClosureCommand(name)}`
 
 /**
  * Stop a package check before its compiler when a referenced project has no
@@ -394,19 +396,19 @@ export const unbuiltReferenceLine =
 export const checkPackageReferencesBuilt = Effect.fn("CheckProbe.checkPackageReferencesBuilt")(function* (
   packageDir: string
 ): Effect.fn.Return<void, CheckProbeReadError | UnbuiltReferenceOutputs, FileSystem.FileSystem | Path.Path> {
-  const name = yield* readPackageName(packageDir);
-  const declarationIndexes = yield* makeDeclarationIndexCache;
-  const missing = yield* missingReferenceOutputs(packageDir, { name, dir: packageDir }, declarationIndexes);
+  const name = yield* readPackageName(packageDir)
+  const declarationIndexes = yield* makeDeclarationIndexCache
+  const missing = yield* missingReferenceOutputs(packageDir, { name, dir: packageDir }, declarationIndexes)
   if (A.isReadonlyArrayNonEmpty(missing)) {
-    const buildCommand = packageBuildClosureCommand(name);
-    const message = unbuiltReferenceLine(name)(missing);
-    yield* Console.error(message);
+    const buildCommand = packageBuildClosureCommand(name)
+    const message = unbuiltReferenceLine(name)(missing)
+    yield* Console.error(message)
     return yield* UnbuiltReferenceOutputs.make({
       message,
       package: name,
       missing: A.length(missing),
       firstOutput: A.headNonEmpty(missing).declarationFile,
-      buildCommand,
-    });
+      buildCommand
+    })
   }
-});
+})

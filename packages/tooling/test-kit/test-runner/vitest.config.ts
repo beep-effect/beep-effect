@@ -1,17 +1,19 @@
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as Str from "effect/String";
-import { defineConfig, mergeConfig } from "vitest/config";
-import shared from "../../../../vitest.shared.ts";
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as Str from "effect/String"
+
+import { defineConfig, mergeConfig } from "vitest/config"
+
+import shared from "../../../../vitest.shared.ts"
 
 // decision: errno-parity-runs-on-tmpfs
-const tmpfsTempDirectory = "/tmp";
+const tmpfsTempDirectory = "/tmp"
 
 const instrumentedFixture = Config.String("BEEP_INSTRUMENTED_IT_FIXTURE").pipe(
   Config.withDefault(""),
   Effect.map(Str.isNonEmpty),
   Effect.runSync
-);
+)
 
 /**
  * Vitest configuration for the test runner package.
@@ -33,7 +35,7 @@ export default mergeConfig(
       exclude: instrumentedFixture ? [] : ["test/fixtures/**"],
       isolate: false,
       maxWorkers: 1,
-      sequence: { concurrent: false },
-    },
+      sequence: { concurrent: false }
+    }
   })
-);
+)

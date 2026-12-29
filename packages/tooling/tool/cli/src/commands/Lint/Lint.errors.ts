@@ -1,18 +1,19 @@
+import * as Inspectable from "effect/Inspectable"
+import * as S from "effect/Schema"
+
 /**
  * Tagged errors for the Lint command suite.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { Err } from "@beep/utils";
-import * as Inspectable from "effect/Inspectable";
-import * as S from "effect/Schema";
+import { $RepoCliId } from "@beep/identity/packages"
+import { Err } from "@beep/utils"
 
-const $I = $RepoCliId.create("commands/Lint/Lint.errors");
+const $I = $RepoCliId.create("commands/Lint/Lint.errors")
 
 const messageWithCause = (message: string, cause: unknown): string =>
-  `${message}: ${Inspectable.toStringUnknown(cause, 0)}`;
+  `${message}: ${Inspectable.toStringUnknown(cause, 0)}`
 
 /**
  * **Example** (Create baseline error from cause)
@@ -36,10 +37,10 @@ export class TestTypecheckBaselineError extends S.TaggedError<
 >($I`TestTypecheckBaselineError`)(
   "TestTypecheckBaselineError",
   {
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<TestTypecheckBaselineError>("TestTypecheckBaselineError", {
-    description: "Raised when the committed test-typecheck blind-spot baseline cannot be read, decoded, or written.",
+    description: "Raised when the committed test-typecheck blind-spot baseline cannot be read, decoded, or written."
   })
 ) {
   /**
@@ -51,11 +52,11 @@ export class TestTypecheckBaselineError extends S.TaggedError<
    * @category constructors
    */
   static readonly new = (cause: unknown, message: string): TestTypecheckBaselineError =>
-    TestTypecheckBaselineError.make({ message: messageWithCause(message, cause) });
+    TestTypecheckBaselineError.make({ message: messageWithCause(message, cause) })
 
   static readonly mapError = Err.mapCauseError<TestTypecheckBaselineError, [message: string]>((cause, message) =>
     TestTypecheckBaselineError.new(cause, message)
-  );
+  )
 }
 
 /**
@@ -80,10 +81,10 @@ export class TsconfigOverlayReadError extends S.TaggedError<
 >($I`TsconfigOverlayReadError`)(
   "TsconfigOverlayReadError",
   {
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<TsconfigOverlayReadError>("TsconfigOverlayReadError", {
-    description: "Raised when a tsconfig.check.json overlay cannot be read or parsed as a JSONC object.",
+    description: "Raised when a tsconfig.check.json overlay cannot be read or parsed as a JSONC object."
   })
 ) {
   /**
@@ -96,7 +97,7 @@ export class TsconfigOverlayReadError extends S.TaggedError<
    * @since 0.0.0
    */
   static readonly new = (cause: unknown, message: string): TsconfigOverlayReadError =>
-    TsconfigOverlayReadError.make({ message: messageWithCause(message, cause) });
+    TsconfigOverlayReadError.make({ message: messageWithCause(message, cause) })
 
   /**
    * Wrap a raw failure in a {@link TsconfigOverlayReadError} carrying the given message.
@@ -118,5 +119,5 @@ export class TsconfigOverlayReadError extends S.TaggedError<
    */
   static readonly mapError = Err.mapCauseError<TsconfigOverlayReadError, [message: string]>((cause, message) =>
     TsconfigOverlayReadError.new(cause, message)
-  );
+  )
 }

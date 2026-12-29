@@ -21,7 +21,14 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as Str from "effect/String"
+
+import { $LawPracticeServerId } from "@beep/identity/packages"
 import {
   LegacyQuoteUnresolved,
   LegacyReviewItemImported,
@@ -29,56 +36,50 @@ import {
   ReviewItem,
   ReviewItemId,
   ReviewItemKind,
-  StoredReviewItem,
-} from "@beep/law-practice-domain";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import * as Str from "effect/String";
+  StoredReviewItem
+} from "@beep/law-practice-domain"
 
-const $I = $LawPracticeServerId.create("internal/ReviewItemLine");
+const $I = $LawPracticeServerId.create("internal/ReviewItemLine")
 
 const TextQuoteV1 = S.Struct({
   exact: S.String,
   prefix: S.optionalKey(S.String),
-  suffix: S.optionalKey(S.String),
-}).pipe($I.annoteSchema("TextQuoteV1", { description: "An untagged quote as review-item v1 stored it." }));
+  suffix: S.optionalKey(S.String)
+}).pipe($I.annoteSchema("TextQuoteV1", { description: "An untagged quote as review-item v1 stored it." }))
 
 const SourceRefV1 = S.Struct({
   boxFileId: S.String,
   page: S.optionalKey(S.Unknown),
   quote: TextQuoteV1,
-  crop: S.optionalKey(S.Unknown),
-}).pipe($I.annoteSchema("SourceRefV1", { description: "A source reference as review-item v1 stored it." }));
+  crop: S.optionalKey(S.Unknown)
+}).pipe($I.annoteSchema("SourceRefV1", { description: "A source reference as review-item v1 stored it." }))
 
 const QuestionFactV1 = S.Struct({ text: S.NonEmptyString, sourceRefs: S.Array(SourceRefV1) }).pipe(
   $I.annoteSchema("QuestionFactV1", { description: "A question fact as review-item v1 stored it." })
-);
+)
 
 const ReviewItemV1 = S.Struct({
   kind: ReviewItemKind,
   itemId: ReviewItemId,
   text: S.NonEmptyString,
   sourceRefs: S.Array(SourceRefV1),
-  facts: QuestionFactV1.pipe(S.Array, S.optionalKey),
+  facts: QuestionFactV1.pipe(S.Array, S.optionalKey)
 }).pipe(
   $I.annoteSchema("ReviewItemV1", {
-    description: "The fields of a review-item v1 row whose quotes changed shape, read with the frozen v1 codec.",
+    description: "The fields of a review-item v1 row whose quotes changed shape, read with the frozen v1 codec."
   })
-);
+)
 
-type SourceRefV1 = typeof SourceRefV1.Type;
+type SourceRefV1 = typeof SourceRefV1.Type
 
 type ProjectedRefs = {
-  readonly resolved: ReadonlyArray<SourceRefV1 & { readonly quote: { readonly _tag: "Quote" } }>;
-  readonly unresolved: ReadonlyArray<LegacyQuoteUnresolved>;
-};
+  readonly resolved: ReadonlyArray<SourceRefV1 & { readonly quote: { readonly _tag: "Quote" } }>
+  readonly unresolved: ReadonlyArray<LegacyQuoteUnresolved>
+}
 
-const decodeV1 = S.decodeUnknownEffect(ReviewItemV1);
-const decodeLocator = S.decodeUnknownEffect(LegacySourceLocator);
-const decodeCurrent = S.decodeUnknownEffect(ReviewItem);
+const decodeV1 = S.decodeUnknownEffect(ReviewItemV1)
+const decodeLocator = S.decodeUnknownEffect(LegacySourceLocator)
+const decodeCurrent = S.decodeUnknownEffect(ReviewItem)
 
 const projectRefs = Effect.fnUntraced(function* (
   itemId: ReviewItemId,
@@ -99,68 +100,68 @@ const projectRefs = Effect.fnUntraced(function* (
           exact: quote.exact,
           prefix: O.fromUndefinedOr(quote.prefix),
           suffix: O.fromUndefinedOr(quote.suffix),
-          locator: decoded,
+          locator: decoded
         })
       ),
     { concurrency: 1 }
-  );
+  )
   return {
     resolved: A.map(
       A.filter(refs, (ref) => Str.isNonEmpty(ref.quote.exact)),
       (ref) => ({ ...ref, quote: { _tag: "Quote" as const, ...ref.quote } })
     ),
-    unresolved,
-  };
-});
+    unresolved
+  }
+})
 
 const projectV1 = Effect.fnUntraced(function* (raw: S.JsonObject): Effect.fn.Return<StoredReviewItem, S.SchemaError> {
-  const v1 = yield* decodeV1(raw);
-  const top = yield* projectRefs(v1.itemId, "sourceRefs", v1.sourceRefs);
+  const v1 = yield* decodeV1(raw)
+  const top = yield* projectRefs(v1.itemId, "sourceRefs", v1.sourceRefs)
   const facts = yield* Effect.forEach(
     v1.facts ?? [],
     (fact, index) =>
       Effect.map(projectRefs(v1.itemId, `facts[${index}].sourceRefs`, fact.sourceRefs), (refs) => ({
         encoded: { text: fact.text, sourceRefs: refs.resolved },
-        unresolved: refs.unresolved,
+        unresolved: refs.unresolved
       })),
     { concurrency: 1 }
-  );
+  )
   const current = yield* decodeCurrent({
     ...raw,
     sourceRefs: top.resolved,
-    ...(v1.facts === undefined ? {} : { facts: A.map(facts, ({ encoded }) => encoded) }),
-  });
+    ...(v1.facts === undefined ? {} : { facts: A.map(facts, ({ encoded }) => encoded) })
+  })
   return A.match([...top.unresolved, ...A.flatMap(facts, ({ unresolved }) => unresolved)], {
     onEmpty: (): StoredReviewItem => current,
     onNonEmpty: (unresolved): StoredReviewItem =>
-      LegacyReviewItemImported.make({ itemId: v1.itemId, storedKind: v1.kind, text: v1.text, raw, unresolved }),
-  });
-});
+      LegacyReviewItemImported.make({ itemId: v1.itemId, storedKind: v1.kind, text: v1.text, raw, unresolved })
+  })
+})
 
 const ReviewItemV1Line = S.JsonObject.pipe(
   S.decodeTo(S.toType(StoredReviewItem), {
     decode: SchemaGetter.transformEffect((raw: S.JsonObject) =>
       projectV1(raw).pipe(Effect.mapError((error) => error.issue))
     ),
-    encode: SchemaGetter.forbidden(() => "review-item v1 rows are read only"),
+    encode: SchemaGetter.forbidden(() => "review-item v1 rows are read only")
   }),
   $I.annoteSchema("ReviewItemV1Line", {
-    description: "Read-only projection of a review-item v1 row to a current item or an unresolved legacy import.",
+    description: "Read-only projection of a review-item v1 row to a current item or an unresolved legacy import."
   })
-);
+)
 
 const ReviewItemV2Envelope = S.Struct({
   format: S.tag("review-item/v2"),
-  item: ReviewItem,
-}).pipe($I.annoteSchema("ReviewItemV2Envelope", { description: "A review-item v2 row: a versioned current item." }));
+  item: ReviewItem
+}).pipe($I.annoteSchema("ReviewItemV2Envelope", { description: "A review-item v2 row: a versioned current item." }))
 
 const ReviewItemV2Line = ReviewItemV2Envelope.pipe(
   S.decodeTo(S.toType(ReviewItem), {
     decode: SchemaGetter.transform(({ item }: typeof ReviewItemV2Envelope.Type) => item),
-    encode: SchemaGetter.transform((item: ReviewItem) => ({ format: "review-item/v2" as const, item })),
+    encode: SchemaGetter.transform((item: ReviewItem) => ({ format: "review-item/v2" as const, item }))
   }),
   $I.annoteSchema("ReviewItemV2Line", { description: "A review-item v2 row read as, and written from, its item." })
-);
+)
 
 /**
  * One line of `items.jsonl`: a v2 envelope read as its current item, or a v1
@@ -188,6 +189,6 @@ const ReviewItemV2Line = ReviewItemV2Envelope.pipe(
  */
 export const ReviewItemLine = S.Union([ReviewItemV2Line, ReviewItemV1Line]).pipe(
   $I.annoteSchema("ReviewItemLine", {
-    description: "One items.jsonl line: a v2 envelope, or a frozen v1 row projected on read; writes are v2.",
+    description: "One items.jsonl line: a v2 envelope, or a frozen v1 row projected on read; writes are v2."
   })
-);
+)

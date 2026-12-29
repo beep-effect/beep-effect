@@ -21,7 +21,7 @@
  * @category services
  * @since 0.0.0
  */
-export * as DailyNotice from "./DailyNotice/index.ts";
+export * as DailyNotice from "./DailyNotice/index.ts"
 /**
  * Practice knowledge-graph MCP declaration exports.
  *
@@ -36,10 +36,10 @@ export * as DailyNotice from "./DailyNotice/index.ts";
  * @category tools
  * @since 0.0.0
  */
-export * from "./PracticeKg.correspondent-lookup.ts";
-export * from "./PracticeKg.matter-lookup.ts";
-export * from "./PracticeKg.matter-references.ts";
-export * from "./PracticeKg.tools.ts";
+export * from "./PracticeKg.correspondent-lookup.ts"
+export * from "./PracticeKg.matter-lookup.ts"
+export * from "./PracticeKg.matter-references.ts"
+export * from "./PracticeKg.tools.ts"
 /**
  * Attorney question queue: answer submissions, typed errors, the answer-log
  * port and the queue contract.
@@ -55,7 +55,7 @@ export * from "./PracticeKg.tools.ts";
  * @category services
  * @since 0.0.0
  */
-export * as QuestionQueue from "./QuestionQueue/index.ts";
+export * as QuestionQueue from "./QuestionQueue/index.ts"
 /**
  * Workstation review hub: the tool failure, the tool envelopes, the hub
  * contract, its layer and the MCP tools.
@@ -71,7 +71,7 @@ export * as QuestionQueue from "./QuestionQueue/index.ts";
  * @category services
  * @since 0.0.0
  */
-export * as ReviewHub from "./ReviewHub/index.ts";
+export * as ReviewHub from "./ReviewHub/index.ts"
 /**
  * Review-item store: the typed failure and the store port.
  *
@@ -86,7 +86,7 @@ export * as ReviewHub from "./ReviewHub/index.ts";
  * @category services
  * @since 0.0.0
  */
-export * as ReviewItemStore from "./ReviewItemStore/index.ts";
+export * as ReviewItemStore from "./ReviewItemStore/index.ts"
 /**
  * Attorney review queue: typed errors, the verdict-log port and the queue
  * contract.
@@ -102,11 +102,11 @@ export * as ReviewItemStore from "./ReviewItemStore/index.ts";
  * @category services
  * @since 0.0.0
  */
-export * as ReviewQueue from "./ReviewQueue/index.ts";
+export * as ReviewQueue from "./ReviewQueue/index.ts"
 /**
  * Canonical toolkit composers.
  *
  * @category tools
  * @since 0.0.0
  */
-export * from "./Tools.ts";
+export * from "./Tools.ts"

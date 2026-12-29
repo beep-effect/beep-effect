@@ -1,3 +1,18 @@
+import * as A from "effect/Array"
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
+import { constVoid, dual } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { Octokit } from "@octokit/core"
+import { composePaginateRest } from "@octokit/plugin-paginate-rest"
+import type { OctokitResponse } from "@octokit/types"
+
 /**
  * The one place `@octokit/core` is constructed, and the one place its
  * throwables become typed errors.
@@ -14,33 +29,21 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as O from "@beep/utils/Option";
-import { Octokit } from "@octokit/core";
-import { composePaginateRest } from "@octokit/plugin-paginate-rest";
-import * as A from "effect/Array";
-import * as Clock from "effect/Clock";
-import * as Effect from "effect/Effect";
-import { constVoid, dual } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Redacted from "effect/Redacted";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GitHubError, readRateLimitHeaders } from "../GitHubError.ts";
-import { GitHubGraphQLError } from "../GraphQL.ts";
-import { RateLimitSnapshot, RetryPolicy } from "../Resilience.ts";
-import type { OctokitResponse } from "@octokit/types";
-import type { GitHubRateLimitResource, RetryableFailure } from "../Resilience.ts";
-import type { PageSource } from "./paginate.ts";
+import { $GithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import * as O from "@beep/utils/Option"
 
-const $I = $GithubId.create("internal/octokit");
+import { GitHubError, readRateLimitHeaders } from "../GitHubError.ts"
+import { GitHubGraphQLError } from "../GraphQL.ts"
+import type { GitHubRateLimitResource, RetryableFailure } from "../Resilience.ts"
+import { RateLimitSnapshot, RetryPolicy } from "../Resilience.ts"
+import type { PageSource } from "./paginate.ts"
+
+const $I = $GithubId.create("internal/octokit")
 
 const RequestMethod = LiteralKit(["DELETE", "GET", "HEAD", "PATCH", "POST", "PUT"]).pipe(
   $I.annoteSchema("RequestMethod", { description: "The standard GitHub REST request methods." })
-);
+)
 
 /**
  * **Example** (Accept the global fetch)
@@ -57,7 +60,7 @@ const RequestMethod = LiteralKit(["DELETE", "GET", "HEAD", "PATCH", "POST", "PUT
  */
 export const FetchFunction = S.declare((u: unknown): u is typeof globalThis.fetch => P.isFunction(u)).pipe(
   $I.annoteSchema("FetchFunction", { description: "A replacement for the global fetch." })
-);
+)
 
 /**
  * A constructed {@link RetryPolicy}, kept as the value it is.
@@ -84,7 +87,7 @@ export const RetryPolicySchema = RetryPolicy.pipe(
   S.is,
   S.declare,
   $I.annoteSchema("RetryPolicyValue", { description: "A constructed RetryPolicy, kept as the value it is." })
-);
+)
 
 /**
  * **Details**
@@ -129,16 +132,16 @@ export class TransportOptions extends S.Opaque<TransportOptions, { readonly bran
       S.Redacted,
       S.optionalKey,
       $I.annoteKey("TransportOptions.token", {
-        description: "The bearer credential. Absent means unauthenticated.",
+        description: "The bearer credential. Absent means unauthenticated."
       })
     ),
     /** Appended to octokit's own user agent. */
     userAgent: S.optionalKey(S.String).pipe(
       $I.annoteKey("TransportOptions.userAgent", { description: "Appended to octokit's own user agent." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("TransportOptions", {
-      description: "Transport authentication, retry behavior and HTTP overrides.",
+      description: "Transport authentication, retry behavior and HTTP overrides."
     })
   )
 ) {}
@@ -154,7 +157,7 @@ export declare namespace TransportOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof TransportOptions.Encoded;
+  export type Encoded = typeof TransportOptions.Encoded
 }
 
 /**
@@ -170,31 +173,31 @@ export interface Transport {
       operation: string,
       document: string,
       variables: Record<string, unknown>
-    ): Effect.Effect<unknown, GitHubGraphQLError>;
+    ): Effect.Effect<unknown, GitHubGraphQLError>
     (
       document: string,
       variables: Record<string, unknown>
-    ): (operation: string) => Effect.Effect<unknown, GitHubGraphQLError>;
-  };
+    ): (operation: string) => Effect.Effect<unknown, GitHubGraphQLError>
+  }
   /** A single-use page cursor over a paginating route. */
   readonly pageSource: {
-    <A>(operation: string, route: string, params: Record<string, unknown>): PageSource<A>;
-    <A>(route: string, params: Record<string, unknown>): (operation: string) => PageSource<A>;
-  };
+    <A>(operation: string, route: string, params: Record<string, unknown>): PageSource<A>
+    <A>(route: string, params: Record<string, unknown>): (operation: string) => PageSource<A>
+  }
   /** The most recent rate-limit headers seen, if any. */
-  readonly rateLimit: Effect.Effect<O.Option<RateLimitSnapshot>>;
+  readonly rateLimit: Effect.Effect<O.Option<RateLimitSnapshot>>
   /** One request: retried, classified, with its rate-limit headers recorded. */
   readonly request: {
     <A>(
       operation: string,
       route: string,
       params: Record<string, unknown>
-    ): Effect.Effect<OctokitResponse<A>, GitHubError>;
+    ): Effect.Effect<OctokitResponse<A>, GitHubError>
     <A>(
       route: string,
       params: Record<string, unknown>
-    ): (operation: string) => Effect.Effect<OctokitResponse<A>, GitHubError>;
-  };
+    ): (operation: string) => Effect.Effect<OctokitResponse<A>, GitHubError>
+  }
 }
 
 class TransportFailure extends S.TaggedError<TransportFailure, { readonly brand: unique symbol }>($I`TransportFailure`)(
@@ -202,12 +205,12 @@ class TransportFailure extends S.TaggedError<TransportFailure, { readonly brand:
   {
     error: S.Defect().pipe(
       $I.annoteKey("TransportFailure.error", {
-        description: "The original throwable, preserved for transport classification.",
+        description: "The original throwable, preserved for transport classification."
       })
-    ),
+    )
   },
   $I.annoteError<TransportFailure>("TransportFailure", {
-    description: "Carries an Octokit throwable until it is classified.",
+    description: "Carries an Octokit throwable until it is classified."
   })
 ) {}
 
@@ -215,8 +218,8 @@ const SILENT_LOG = {
   debug: constVoid,
   info: constVoid,
   warn: constVoid,
-  error: constVoid,
-};
+  error: constVoid
+}
 
 // decision: octokit-raw-token-auth
 const makeOctokit = (options: TransportOptions.Encoded): Octokit =>
@@ -225,8 +228,8 @@ const makeOctokit = (options: TransportOptions.Encoded): Octokit =>
     ...O.getSomesStruct({ baseUrl: O.fromUndefinedOr(options.baseUrl) }),
     ...O.getSomesStruct({ userAgent: O.fromUndefinedOr(options.userAgent) }),
     ...O.getSomesStruct({ request: O.map(O.fromUndefinedOr(options.fetch), (fetch) => ({ fetch })) }),
-    log: SILENT_LOG,
-  });
+    log: SILENT_LOG
+  })
 
 /**
  * Build a transport over a freshly constructed octokit instance.
@@ -265,9 +268,9 @@ const makeOctokit = (options: TransportOptions.Encoded): Octokit =>
 export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
   options: TransportOptions.Encoded
 ): Effect.fn.Return<Transport> {
-  const octokit = makeOctokit(options);
-  const snapshot = yield* Ref.make(O.none<RateLimitSnapshot>());
-  const policy = options.retry;
+  const octokit = makeOctokit(options)
+  const snapshot = yield* Ref.make(O.none<RateLimitSnapshot>())
+  const policy = options.retry
 
   const record = Effect.fnUntraced(function* (
     headers: Readonly<Record<string, unknown>> | undefined,
@@ -275,10 +278,10 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
   ): Effect.fn.Return<void> {
     const parsed = O.flatMap(readRateLimitHeaders(headers), (raw) =>
       S.decodeOption(RateLimitSnapshot)({ resource, ...raw })
-    );
-    if (O.isNone(parsed)) return;
-    yield* Ref.set(snapshot, parsed);
-  });
+    )
+    if (O.isNone(parsed)) return
+    yield* Ref.set(snapshot, parsed)
+  })
 
   const attempt = <A, E>(
     resource: GitHubRateLimitResource,
@@ -288,14 +291,14 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
     Effect.tryPromise({ try: call, catch: (error) => TransportFailure.make({ error }) }).pipe(
       Effect.catch(
         Effect.fnUntraced(function* ({ error }) {
-          const now = yield* Clock.currentTimeMillis;
-          const failure = classify(error, now);
-          const headers = readThrownHeaders(error);
-          yield* record(headers, resource);
-          return yield* Effect.fail(failure);
+          const now = yield* Clock.currentTimeMillis
+          const failure = classify(error, now)
+          const headers = readThrownHeaders(error)
+          yield* record(headers, resource)
+          return yield* Effect.fail(failure)
         })
       )
-    );
+    )
 
   // decision: non-idempotent-writes-retry-rate-limits
   const withRetry = <A, E extends RetryableFailure.Encoded & { readonly kind: string }>(
@@ -304,14 +307,14 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
     effect: Effect.Effect<A, E>
   ): Effect.Effect<A, E> => {
     const retriable = (error: E): boolean =>
-      policy.retries(error) && (write === WriteSafety.Enum.idempotent || error.kind === "rateLimited");
+      policy.retries(error) && (write === WriteSafety.Enum.idempotent || error.kind === "rateLimited")
     return effect.pipe(
       Effect.tapError((error) =>
         retriable(error) ? Effect.logDebug("github.retry").pipe(Effect.annotateLogs({ operation })) : Effect.void
       ),
       Effect.retry({ schedule: policy.schedule<E>(), while: retriable })
-    );
-  };
+    )
+  }
 
   const request: Transport["request"] = dual(
     3,
@@ -329,29 +332,29 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
           (error, now) => GitHubError.fromOctokit(operation, error, now)
         ).pipe(Effect.tap((response) => record(response.headers, "unknown")))
       )
-  );
+  )
 
   const pageSource: Transport["pageSource"] = dual(
     3,
     <A>(operation: string, route: string, params: Record<string, unknown>): PageSource<A> => {
       // decision: octokit-iterator-pagination
-      const paginationOctokit = makeOctokit(options);
-      let currentSignal: AbortSignal | undefined;
+      const paginationOctokit = makeOctokit(options)
+      let currentSignal: AbortSignal | undefined
       paginationOctokit.hook.wrap("request", (request, pageOptions): Promise<OctokitResponse<unknown>> => {
         pageOptions.request = {
           ...pageOptions.request,
           ...requestOptions(params),
-          ...O.getSomesStruct({ signal: O.fromUndefinedOr(currentSignal) }),
-        };
-        return Promise.resolve(request(pageOptions));
-      });
+          ...O.getSomesStruct({ signal: O.fromUndefinedOr(currentSignal) })
+        }
+        return Promise.resolve(request(pageOptions))
+      })
       const pages: AsyncIterable<OctokitResponse<ReadonlyArray<A>>> = composePaginateRest.iterator(
         paginationOctokit,
         route,
         params
-      );
-      const iterator = pages[Symbol.asyncIterator]();
-      let finished = false;
+      )
+      const iterator = pages[Symbol.asyncIterator]()
+      let finished = false
       return {
         next: Effect.suspend(() =>
           finished
@@ -362,25 +365,25 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
                 attempt(
                   "unknown",
                   (signal) => {
-                    currentSignal = signal;
-                    return iterator.next();
+                    currentSignal = signal
+                    return iterator.next()
                   },
                   (error, now) => GitHubError.fromOctokit(operation, error, now)
                 ).pipe(
                   Effect.flatMap((result) => {
                     if (result.done === true || result.value === undefined) {
-                      finished = true;
-                      return Effect.succeedNone;
+                      finished = true
+                      return Effect.succeedNone
                     }
-                    const response = result.value;
-                    return record(response.headers, "unknown").pipe(Effect.as(O.some(response.data)));
+                    const response = result.value
+                    return record(response.headers, "unknown").pipe(Effect.as(O.some(response.data)))
                   })
                 )
               )
-        ),
-      };
+        )
+      }
     }
-  );
+  )
 
   const graphql: Transport["graphql"] = dual(
     3,
@@ -395,16 +398,16 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
         attempt(
           "graphql",
           (signal) => {
-            let seen: Record<string, string> | undefined;
-            const base = callerFetchOf(variables) ?? options.fetch ?? globalThis.fetch;
+            let seen: Record<string, string> | undefined
+            const base = callerFetchOf(variables) ?? options.fetch ?? globalThis.fetch
             const fetch = (input: Parameters<typeof globalThis.fetch>[0], init?: RequestInit): Promise<Response> =>
               base(input, init).then((response) => {
-                seen = R.fromEntries(response.headers.entries());
-                return response;
-              });
+                seen = R.fromEntries(response.headers.entries())
+                return response
+              })
             return octokit
               .graphql<unknown>(document, withRequestOptions(variables, { signal, fetch }))
-              .then((data) => ({ data, headers: seen }));
+              .then((data) => ({ data, headers: seen }))
           },
           (error, now) => GitHubGraphQLError.fromThrowable(operation, error, now)
         ).pipe(
@@ -412,60 +415,57 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
           Effect.map((result) => result.data)
         )
       )
-  );
+  )
 
-  return { request, pageSource, graphql, rateLimit: Ref.get(snapshot) };
-});
+  return { request, pageSource, graphql, rateLimit: Ref.get(snapshot) }
+})
 
-const WriteSafety = LiteralKit(["idempotent", "non-idempotent"]);
-type WriteSafety = typeof WriteSafety.Type;
+const WriteSafety = LiteralKit(["idempotent", "non-idempotent"])
+type WriteSafety = typeof WriteSafety.Type
 
-const NonIdempotentMethod = LiteralKit(["POST", "PATCH"]);
+const NonIdempotentMethod = LiteralKit(["POST", "PATCH"])
 
 const writeSafetyOfRoute = (route: string): WriteSafety => {
-  const options = octokitRouteOptions(route);
+  const options = octokitRouteOptions(route)
   return "method" in options && S.is(NonIdempotentMethod)(Str.toUpperCase(options.method))
     ? WriteSafety.Enum["non-idempotent"]
-    : WriteSafety.Enum.idempotent;
-};
+    : WriteSafety.Enum.idempotent
+}
 
-const MUTATION_OPERATION = /(?:^|\})(?:\s|#[^\n]*\n)*mutation\b/u;
+const MUTATION_OPERATION = /(?:^|\})(?:\s|#[^\n]*\n)*mutation\b/u
 
 const writeSafetyOfDocument = (document: string): WriteSafety =>
-  MUTATION_OPERATION.test(document) ? WriteSafety.Enum["non-idempotent"] : WriteSafety.Enum.idempotent;
+  MUTATION_OPERATION.test(document) ? WriteSafety.Enum["non-idempotent"] : WriteSafety.Enum.idempotent
 
 const octokitRouteOptions = (route: string) => {
-  const [methodOrUrl, url] = Str.split(route, " ");
-  const normalized = Str.toUpperCase(methodOrUrl);
+  const [methodOrUrl, url] = Str.split(route, " ")
+  const normalized = Str.toUpperCase(methodOrUrl)
   return url !== undefined && Str.isNonEmpty(url)
     ? { method: S.is(RequestMethod)(normalized) ? normalized : methodOrUrl, url }
-    : { url: methodOrUrl };
-};
+    : { url: methodOrUrl }
+}
 
 const requestOptions = (params: Record<string, unknown>) =>
-  P.isObjectKeyword(params.request) && !P.isFunction(params.request) ? params.request : {};
+  P.isObjectKeyword(params.request) && !P.isFunction(params.request) ? params.request : {}
 
 const callerFetchOf = (params: Record<string, unknown>): typeof globalThis.fetch | undefined => {
-  const options = requestOptions(params);
-  return P.hasProperty(options, "fetch") && S.is(FetchFunction)(options.fetch) ? options.fetch : undefined;
-};
+  const options = requestOptions(params)
+  return P.hasProperty(options, "fetch") && S.is(FetchFunction)(options.fetch) ? options.fetch : undefined
+}
 
 const withRequestOptions: {
-  (params: Record<string, unknown>, extra: Record<string, unknown>): Record<string, unknown>;
-  (extra: Record<string, unknown>): (params: Record<string, unknown>) => Record<string, unknown>;
-} = dual(
-  2,
-  (params: Record<string, unknown>, extra: Record<string, unknown>): Record<string, unknown> => ({
-    ...params,
-    request: { ...requestOptions(params), ...extra },
-  })
-);
+  (params: Record<string, unknown>, extra: Record<string, unknown>): Record<string, unknown>
+  (extra: Record<string, unknown>): (params: Record<string, unknown>) => Record<string, unknown>
+} = dual(2, (params: Record<string, unknown>, extra: Record<string, unknown>): Record<string, unknown> => ({
+  ...params,
+  request: { ...requestOptions(params), ...extra }
+}))
 
 const readThrownHeaders = (error: unknown): Record<string, unknown> | undefined => {
-  if (!P.isObject(error)) return undefined;
-  const response = error.response;
-  const headers = P.isObject(response) ? response.headers : undefined;
-  if (A.isArray(headers)) return undefined;
-  if (P.isObject(headers)) return headers;
-  return P.isObject(error.headers) ? error.headers : undefined;
-};
+  if (!P.isObject(error)) return undefined
+  const response = error.response
+  const headers = P.isObject(response) ? response.headers : undefined
+  if (A.isArray(headers)) return undefined
+  if (P.isObject(headers)) return headers
+  return P.isObject(error.headers) ? error.headers : undefined
+}

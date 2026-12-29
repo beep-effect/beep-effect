@@ -5,28 +5,31 @@
  * @since 0.0.0
  */
 
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { NextResponse } from "next/server";
-import { ContactSubmissionResponse, contactSubmissionPayloadFromFormDataEffect, submitContact } from "../../../contact";
-import type { ContactSubmissionPayload } from "../../../contact";
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $OipWebId.create("app/api/contact/ContactRouteResponse");
+import { NextResponse } from "next/server"
 
-type SubmitContact = (payload: ContactSubmissionPayload) => Effect.Effect<ContactSubmissionResponse>;
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import type { ContactSubmissionPayload } from "../../../contact"
+import { ContactSubmissionResponse, contactSubmissionPayloadFromFormDataEffect, submitContact } from "../../../contact"
+
+const $I = $OipWebId.create("app/api/contact/ContactRouteResponse")
+
+type SubmitContact = (payload: ContactSubmissionPayload) => Effect.Effect<ContactSubmissionResponse>
 
 const ContactRoutePayloadErrorReason = LiteralKit(["form-data", "schema"]).pipe(
   $I.annoteSchema("ContactRoutePayloadErrorReason", {
-    description: "Sanitized contact route form payload failure reason.",
+    description: "Sanitized contact route form payload failure reason."
   })
-);
+)
 
-type ContactRoutePayloadErrorReason = typeof ContactRoutePayloadErrorReason.Type;
+type ContactRoutePayloadErrorReason = typeof ContactRoutePayloadErrorReason.Type
 
 /**
  * Typed failure raised when the OIP contact route cannot decode a form payload.
@@ -49,39 +52,39 @@ export class ContactRoutePayloadError extends S.TaggedError<
 >($I`ContactRoutePayloadError`)(
   "ContactRoutePayloadError",
   {
-    reason: ContactRoutePayloadErrorReason,
+    reason: ContactRoutePayloadErrorReason
   },
   $I.annoteError<ContactRoutePayloadError>("ContactRoutePayloadError", {
-    description: "Typed OIP contact route form payload failure.",
+    description: "Typed OIP contact route form payload failure."
   })
 ) {
   static readonly fromReason = (reason: ContactRoutePayloadErrorReason): ContactRoutePayloadError =>
-    ContactRoutePayloadError.make({ reason });
+    ContactRoutePayloadError.make({ reason })
 }
 
 const rejected = ContactSubmissionResponse.make({
   message: "The submission could not be accepted.",
-  status: "rejected",
-});
+  status: "rejected"
+})
 
 const redirectToContact = (request: Request, response: ContactSubmissionResponse) => {
-  const url = new URL("/", request.url);
-  url.hash = "contact";
-  url.searchParams.set("contact", response.status);
+  const url = new URL("/", request.url)
+  url.hash = "contact"
+  url.searchParams.set("contact", response.status)
 
-  return NextResponse.redirect(url, 303);
-};
+  return NextResponse.redirect(url, 303)
+}
 
 const readContactFormPayload = Effect.fn("OipContact.readContactFormPayload")(function* (request: Request) {
   const formData = yield* Effect.tryPromise({
     try: () => request.formData(),
-    catch: () => ContactRoutePayloadError.fromReason("form-data"),
-  });
+    catch: () => ContactRoutePayloadError.fromReason("form-data")
+  })
 
   return yield* contactSubmissionPayloadFromFormDataEffect(formData).pipe(
     Effect.mapError(() => ContactRoutePayloadError.fromReason("schema"))
-  );
-});
+  )
+})
 
 /**
  * Builds an OIP form-post redirect response using an injected contact workflow.
@@ -108,26 +111,26 @@ const readContactFormPayload = Effect.fn("OipContact.readContactFormPayload")(fu
  * @since 0.0.0
  */
 export const contactRequestResponseWithSubmit: {
-  (request: Request, submit: SubmitContact): Effect.Effect<NextResponse>;
-  (submit: SubmitContact): (request: Request) => Effect.Effect<NextResponse>;
+  (request: Request, submit: SubmitContact): Effect.Effect<NextResponse>
+  (submit: SubmitContact): (request: Request) => Effect.Effect<NextResponse>
 } = dual(
   2,
   Effect.fn("OipContact.contactRequestResponseWithSubmit")(function* (request: Request, submit: SubmitContact) {
     const payloadOption = yield* readContactFormPayload(request).pipe(
       Effect.asSome,
       Effect.catchTag("ContactRoutePayloadError", () => Effect.succeedNone)
-    );
+    )
 
     if (O.isNone(payloadOption)) {
-      return redirectToContact(request, rejected);
+      return redirectToContact(request, rejected)
     }
 
-    const exit = yield* Effect.exit(submit(payloadOption.value));
-    const response = Exit.isSuccess(exit) ? exit.value : rejected;
+    const exit = yield* Effect.exit(submit(payloadOption.value))
+    const response = Exit.isSuccess(exit) ? exit.value : rejected
 
-    return redirectToContact(request, response);
+    return redirectToContact(request, response)
   })
-);
+)
 
 /**
  * Builds an OIP contact route response inside an Effect runtime.
@@ -153,4 +156,4 @@ export const contactRequestResponseWithSubmit: {
  */
 export const contactRequestResponse: (request: Request) => Effect.Effect<NextResponse> = Effect.fn(
   "OipContact.contactRequestResponse"
-)((request: Request) => contactRequestResponseWithSubmit(request, submitContact));
+)((request: Request) => contactRequestResponseWithSubmit(request, submitContact))

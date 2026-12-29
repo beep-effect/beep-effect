@@ -1,3 +1,6 @@
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 /**
  * One gate run as a typed report: the gate, the subject, the units it was
  * asked to cover, the items it produced, the totals, the run reason and the
@@ -6,17 +9,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { Item } from "./Item.ts";
-import { optionalSlot } from "./internal/slots.ts";
-import { PolicyRenderState } from "./Policy.ts";
-import { Count, DurationMs, IsoInstant, Text } from "./Scalars.ts";
-import { StrayOutput } from "./StrayOutput.ts";
-import { ItemKind, RunOutcome, RunReason, UnitKind } from "./Vocabulary.ts";
+import { $GateReportId } from "@beep/identity/packages"
 
-const $I = $GateReportId.create("GateReport");
+import { Item } from "./Item.ts"
+import { PolicyRenderState } from "./Policy.ts"
+import { Count, DurationMs, IsoInstant, Text } from "./Scalars.ts"
+import { StrayOutput } from "./StrayOutput.ts"
+import { ItemKind, RunOutcome, RunReason, UnitKind } from "./Vocabulary.ts"
+import { optionalSlot } from "./internal/slots.ts"
+
+const $I = $GateReportId.create("GateReport")
 
 /**
  * What a gate was asked to cover: a package, a file or a CI job.
@@ -44,15 +46,15 @@ export class Unit extends S.Opaque<Unit, { readonly brand: unique symbol }>()(
     id: Text,
     kind: UnitKind,
     parent: optionalSlot(Text),
-    durationMs: optionalSlot(DurationMs),
+    durationMs: optionalSlot(DurationMs)
   }).pipe(
     $I.annoteSchema("Unit", {
-      description: "A package, file or job the gate was asked to cover.",
+      description: "A package, file or job the gate was asked to cover."
     })
   )
 ) {}
 
-const countField = Count.pipe(S.withConstructorDefault(Effect.succeed(0)));
+const countField = Count.pipe(S.withConstructorDefault(Effect.succeed(0)))
 
 /**
  * The counts a report carries, each with its own total.
@@ -88,10 +90,10 @@ export class Totals extends S.Opaque<Totals, { readonly brand: unique symbol }>(
     hookFailed: countField,
     unhandled: countField,
     errored: countField,
-    durationMs: DurationMs.pipe(S.withConstructorDefault(Effect.succeed(0))),
+    durationMs: DurationMs.pipe(S.withConstructorDefault(Effect.succeed(0)))
   }).pipe(
     $I.annoteSchema("Totals", {
-      description: "The counts of one run, with a separate total for every failure kind.",
+      description: "The counts of one run, with a separate total for every failure kind."
     })
   )
 ) {}
@@ -148,10 +150,10 @@ export class GateReport extends S.Opaque<GateReport, { readonly brand: unique sy
     items: S.Array(Item),
     totals: Totals,
     policy: optionalSlot(PolicyRenderState),
-    strayOutput: optionalSlot(StrayOutput),
+    strayOutput: optionalSlot(StrayOutput)
   }).pipe(
     $I.annoteSchema("GateReport", {
-      description: "One gate run: its units, items, totals, run reason and outcome.",
+      description: "One gate run: its units, items, totals, run reason and outcome."
     })
   )
 ) {}

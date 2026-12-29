@@ -5,15 +5,15 @@
  * @since 0.0.0
  */
 
-"use client";
+"use client"
 
-import * as BrowserHttpClient from "@effect/platform-browser/BrowserHttpClient";
-import * as Layer from "effect/Layer";
-import * as Atom from "effect/reactivity/Atom";
+import * as BrowserHttpClient from "@effect/platform-browser/BrowserHttpClient"
+import * as Layer from "effect/Layer"
+import * as Atom from "effect/reactivity/Atom"
 
 const oipAtomRuntimeFactory = Atom.context({
-  memoMap: Layer.makeMemoMapUnsafe(),
-});
+  memoMap: Layer.makeMemoMapUnsafe()
+})
 
 /**
  * Browser runtime mounted by the OIP app provider.
@@ -29,4 +29,4 @@ const oipAtomRuntimeFactory = Atom.context({
  * @category runtime
  * @since 0.0.0
  */
-export const oipBrowserRuntime = oipAtomRuntimeFactory(BrowserHttpClient.layerFetch);
+export const oipBrowserRuntime = oipAtomRuntimeFactory(BrowserHttpClient.layerFetch)

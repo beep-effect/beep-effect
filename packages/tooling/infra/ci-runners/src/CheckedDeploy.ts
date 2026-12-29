@@ -23,35 +23,38 @@
  * @since 0.0.0
  */
 
-import { hmacSha256Hex } from "@beep/alchemy-github-runners/WebCrypto";
-import { LiteralKit } from "@beep/schema";
-import { formatYamlLines } from "alchemy/Cli/PropertyDiff";
-import { havePropsChanged } from "alchemy/Diff";
-import * as Output from "alchemy/Output";
-import { describePlan, describeResource } from "alchemy/Plan";
-import * as A from "effect/Array";
-import * as Digest from "effect/crypto/Digest";
-import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as R from "effect/Record";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts";
-import { checkPlan, PlanAction, PlannedResource, PlanReading, PlanViolation } from "./PlanCheck.ts";
-import type { CRUD, Plan } from "alchemy/Plan";
+import * as A from "effect/Array"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as Digest from "effect/crypto/Digest"
+import * as SecureRandom from "effect/crypto/SecureRandom"
+import * as Hex from "effect/encoding/Hex"
+import * as ChildProcess from "effect/process/ChildProcess"
 
-const $I = $InfraCiRunnersId.create("CheckedDeploy");
+import { formatYamlLines } from "alchemy/Cli/PropertyDiff"
+import { havePropsChanged } from "alchemy/Diff"
+import * as Output from "alchemy/Output"
+import type { CRUD, Plan } from "alchemy/Plan"
+import { describePlan, describeResource } from "alchemy/Plan"
+
+import { hmacSha256Hex } from "@beep/alchemy-github-runners/WebCrypto"
+import { LiteralKit } from "@beep/schema"
+
+import { PlanAction, PlanReading, PlanViolation, PlannedResource, checkPlan } from "./PlanCheck.ts"
+import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts"
+
+const $I = $InfraCiRunnersId.create("CheckedDeploy")
 
 /**
  * **Details**
@@ -81,13 +84,13 @@ const $I = $InfraCiRunnersId.create("CheckedDeploy");
  */
 export const ResumeKind = LiteralKit(["none", "create", "empty-replace"]).pipe(
   $I.annoteSchema("ResumeKind", { description: "How a planned row continues a deploy that stopped part-way." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ResumeKind = typeof ResumeKind.Type;
+export type ResumeKind = typeof ResumeKind.Type
 
 /**
  * One resource of a checked plan.
@@ -153,11 +156,11 @@ export class CheckedResource extends S.Opaque<CheckedResource, { readonly brand:
     baselineDigest: S.String,
     pendingReplacement: S.Boolean,
     resume: ResumeKind,
-    changedProperties: S.Array(S.String).pipe(S.withConstructorDefault(Effect.succeed([]))),
+    changedProperties: S.Array(S.String).pipe(S.withConstructorDefault(Effect.succeed([])))
   }).pipe(
     $I.annoteSchema("CheckedResource", {
       description:
-        "A planned resource: action, `<fqn>/<sid> <action>` bindings, digests of its declared properties, binding payloads, secrets and starting state, whether it holds a pending replacement, how it continues a stopped deploy, and the names of the properties it changes.",
+        "A planned resource: action, `<fqn>/<sid> <action>` bindings, digests of its declared properties, binding payloads, secrets and starting state, whether it holds a pending replacement, how it continues a stopped deploy, and the names of the properties it changes."
     })
   )
 ) {}
@@ -202,13 +205,13 @@ export class CheckedAction extends S.Opaque<CheckedAction, { readonly brand: uni
  */
 export const PlanExpectation = LiteralKit(["routine", "bootstrap", "default-security-group"]).pipe(
   $I.annoteSchema("PlanExpectation", { description: "The change set a deploy is expected to apply." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PlanExpectation = typeof PlanExpectation.Type;
+export type PlanExpectation = typeof PlanExpectation.Type
 
 /**
  * A whole plan, sorted by FQN, as the gate checked it.
@@ -231,7 +234,7 @@ export class CheckedPlan extends S.Opaque<CheckedPlan, { readonly brand: unique 
     secretSalt: S.String,
     sourceTree: S.String,
     resources: S.Array(CheckedResource),
-    actions: S.Array(CheckedAction),
+    actions: S.Array(CheckedAction)
   }).pipe($I.annoteSchema("CheckedPlan", { description: "The change set the plan check approved." }))
 ) {}
 
@@ -254,15 +257,15 @@ export class CheckedPlan extends S.Opaque<CheckedPlan, { readonly brand: unique 
  * @category models
  * @since 0.0.0
  */
-export const CheckedPlanJson = S.fromJsonString(CheckedPlan);
+export const CheckedPlanJson = S.fromJsonString(CheckedPlan)
 
 // The FQNs only in the deploy's plan, only in the checked plan, and in both but different.
 const PlanDifferences = S.Struct({
   added: S.Array(S.String),
   removed: S.Array(S.String),
-  changed: S.Array(S.String),
-}).pipe($I.annoteSchema("PlanDifferences", { description: "How a deploy-time plan differs from the checked plan." }));
-type PlanDifferences = typeof PlanDifferences.Type;
+  changed: S.Array(S.String)
+}).pipe($I.annoteSchema("PlanDifferences", { description: "How a deploy-time plan differs from the checked plan." }))
+type PlanDifferences = typeof PlanDifferences.Type
 
 /**
  * The deploy's own plan differs from the checked plan; nothing was applied.
@@ -283,7 +286,7 @@ export class PlanDrift extends S.TaggedError<PlanDrift, { readonly brand: unique
   PlanDifferences.fields,
   $I.annoteError<PlanDrift>("PlanDrift", {
     title: "Plan drift",
-    description: "The deploy-time plan differs from the plan the gate checked.",
+    description: "The deploy-time plan differs from the plan the gate checked."
   })
 ) {}
 
@@ -307,19 +310,19 @@ export class UnboundSource extends S.TaggedError<UnboundSource, { readonly brand
   { reason: S.String },
   $I.annoteError<UnboundSource>("UnboundSource", {
     title: "Unbound source",
-    description: "The plan's checkout is not a clean committed tree.",
+    description: "The plan's checkout is not a clean committed tree."
   })
 ) {}
 
 const gitOutput = (args: ReadonlyArray<string>) =>
   Effect.scoped(
     Effect.gen(function* () {
-      const handle = yield* ChildProcess.make("git", A.copy(args), { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
-      const output = yield* handle.all.pipe(Stream.decodeText(), Stream.mkString);
-      const exitCode = yield* handle.exitCode;
-      return { output: Str.trim(output), exitCode };
+      const handle = yield* ChildProcess.make("git", A.copy(args), { stdin: "ignore", stdout: "pipe", stderr: "pipe" })
+      const output = yield* handle.all.pipe(Stream.decodeText(), Stream.mkString)
+      const exitCode = yield* handle.exitCode
+      return { output: Str.trim(output), exitCode }
     })
-  );
+  )
 
 /**
  * The git tree id of the clean checkout a plan is made from: the identity of
@@ -345,21 +348,21 @@ const gitOutput = (args: ReadonlyArray<string>) =>
  * @since 0.0.0
  */
 export const readSourceTree = Effect.gen(function* () {
-  const status = yield* gitOutput(["status", "--porcelain", "--untracked-files=all"]);
-  if (status.exitCode !== 0) return yield* UnboundSource.make({ reason: "git status failed" });
-  if (!Str.isEmpty(status.output)) return yield* UnboundSource.make({ reason: "uncommitted changes" });
-  const tree = yield* gitOutput(["rev-parse", "HEAD^{tree}"]);
-  if (tree.exitCode !== 0) return yield* UnboundSource.make({ reason: "no committed tree" });
-  return tree.output;
-}).pipe(Effect.catchTag("PlatformError", () => Effect.fail(UnboundSource.make({ reason: "git did not run" }))));
+  const status = yield* gitOutput(["status", "--porcelain", "--untracked-files=all"])
+  if (status.exitCode !== 0) return yield* UnboundSource.make({ reason: "git status failed" })
+  if (!Str.isEmpty(status.output)) return yield* UnboundSource.make({ reason: "uncommitted changes" })
+  const tree = yield* gitOutput(["rev-parse", "HEAD^{tree}"])
+  if (tree.exitCode !== 0) return yield* UnboundSource.make({ reason: "no committed tree" })
+  return tree.output
+}).pipe(Effect.catchTag("PlatformError", () => Effect.fail(UnboundSource.make({ reason: "git did not run" }))))
 
-const byFqn = Order.mapInput(Order.String, (entry: { readonly fqn: string }) => entry.fqn);
+const byFqn = Order.mapInput(Order.String, (entry: { readonly fqn: string }) => entry.fqn)
 
 const declaredProps = (node: unknown): O.Option<unknown> =>
-  P.hasProperty(node, "props") ? O.some(node.props) : O.none();
+  P.hasProperty(node, "props") ? O.some(node.props) : O.none()
 
 const isPlainRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  P.isObject(value) && !A.isArray(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+  P.isObject(value) && !A.isArray(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value))
 
 // Alchemy's display renders an Effect `Duration` as `(opaque)`, so a 60 s and a 90 s timeout would digest alike.
 // Before formatting, each Duration becomes its value in milliseconds; redaction is untouched (Redacted passes through).
@@ -370,38 +373,38 @@ const withDurations = (value: unknown): unknown =>
       ? A.map(value, withDurations)
       : isPlainRecord(value)
         ? R.map(value, withDurations)
-        : value;
+        : value
 
-const formatted = (value: unknown): string => A.join(formatYamlLines(withDurations(value)), "\n");
+const formatted = (value: unknown): string => A.join(formatYamlLines(withDurations(value)), "\n")
 
 const digestOf = Effect.fn("CiRunners.propsDigest")(function* (props: O.Option<unknown>) {
-  const digest = yield* Digest.Digest;
+  const digest = yield* Digest.Digest
   return yield* O.match(props, {
     onNone: () => Effect.succeed(""),
-    onSome: (value) => digest.digestHex(Digest.sha256, new TextEncoder().encode(formatted(value))),
-  });
-});
+    onSome: (value) => digest.digestHex(Digest.sha256, new TextEncoder().encode(formatted(value)))
+  })
+})
 
 // Every `Redacted` value under a declared value, as `<path>=<value>` in key order. Values known only after
 // apply, effects and functions carry no declared secret and are skipped.
 const redactedEntries = (value: unknown, path: string): ReadonlyArray<string> => {
-  if (Redacted.isRedacted(value)) return [`${path}=${String(Redacted.value(value))}`];
-  if (Output.isExpr(value) || Effect.isEffect(value)) return [];
-  if (A.isArray(value)) return A.flatMap(value, (item, index) => redactedEntries(item, `${path}[${index}]`));
+  if (Redacted.isRedacted(value)) return [`${path}=${String(Redacted.value(value))}`]
+  if (Output.isExpr(value) || Effect.isEffect(value)) return []
+  if (A.isArray(value)) return A.flatMap(value, (item, index) => redactedEntries(item, `${path}[${index}]`))
   return isPlainRecord(value)
     ? A.flatMap(A.sort(R.keys(value), Order.String), (key: string) => redactedEntries(value[key], `${path}.${key}`))
-    : [];
-};
+    : []
+}
 
 // A keyed fingerprint of the declared secrets: HMAC-SHA256 under the plan's random salt, never the values.
 // The declared values of a node that can hold a secret: its props and each binding's payload.
 const secretBearing = (node: CRUD): ReadonlyArray<unknown> => [
   O.getOrUndefined(declaredProps(node)),
-  ...A.map(node.bindings, (binding) => binding.data),
-];
+  ...A.map(node.bindings, (binding) => binding.data)
+]
 
 const entriesOf = (node: CRUD): ReadonlyArray<string> =>
-  A.flatMap(secretBearing(node), (value, index) => redactedEntries(value, `${index}`));
+  A.flatMap(secretBearing(node), (value, index) => redactedEntries(value, `${index}`))
 
 // The HMAC covers the plan's whole secret material, then the node's own entries. A resource that holds one
 // low-entropy value (the App id parameter) is thus never fingerprinted alone: guessing it offline also needs the
@@ -413,21 +416,21 @@ const secretsDigestOf = Effect.fn("CiRunners.secretsDigest")(function* (
 ) {
   return A.isReadonlyArrayNonEmpty(entries)
     ? yield* hmacSha256Hex(salt, `${planSecrets}\n--\n${A.join(entries, "\n")}`)
-    : "";
-});
+    : ""
+})
 
 // An update whose state still holds an unfinished replacement: applying it also deletes the old generation.
-const isPendingReplacement = (node: CRUD): boolean => node.action === "update" && node.state.status === "replaced";
+const isPendingReplacement = (node: CRUD): boolean => node.action === "update" && node.state.status === "replaced"
 
-const eventSourceMapping = "AWS.Lambda.EventSourceMapping";
+const eventSourceMapping = "AWS.Lambda.EventSourceMapping"
 
 // A row the failed deploy had started: Alchemy keeps its state `creating` until the create finishes.
-const isCreating = (node: CRUD): boolean => P.isObject(node.state) && node.state.status === "creating";
+const isCreating = (node: CRUD): boolean => P.isObject(node.state) && node.state.status === "creating"
 
-const recordedOutputs = (node: CRUD): boolean => P.hasProperty(node.state, "attr") && P.isNotUndefined(node.state.attr);
+const recordedOutputs = (node: CRUD): boolean => P.hasProperty(node.state, "attr") && P.isNotUndefined(node.state.attr)
 
 const incompleteProps = (node: CRUD): boolean =>
-  P.hasProperty(node.state, "propsIncomplete") && node.state.propsIncomplete === true;
+  P.hasProperty(node.state, "propsIncomplete") && node.state.propsIncomplete === true
 
 // See ResumeKind: the replace of a mapping generation that never existed, and every other resumed create.
 const resumeOf = (node: CRUD, resourceType: string): ResumeKind =>
@@ -441,7 +444,7 @@ const resumeOf = (node: CRUD, resourceType: string): ResumeKind =>
           incompleteProps(node) &&
           !node.deleteFirst
         ? "empty-replace"
-        : "none";
+        : "none"
 
 // The state an update or delete starts from: the props last applied and the attributes last observed. A plan that
 // changes retention 7 -> 30 and one that changes it 90 -> 30 declare the same props; only this tells them apart.
@@ -451,17 +454,17 @@ const baselineOf = (node: CRUD): O.Option<unknown> =>
     ? O.none()
     : O.some({
         props: P.hasProperty(node.state, "props") ? node.state.props : undefined,
-        attr: P.hasProperty(node.state, "attr") ? node.state.attr : undefined,
-      });
+        attr: P.hasProperty(node.state, "attr") ? node.state.attr : undefined
+      })
 
 const baselineDigestOf = Effect.fn("CiRunners.baselineDigest")(function* (salt: string, node: CRUD) {
   return yield* O.match(baselineOf(node), {
     onNone: () => Effect.succeed(""),
-    onSome: (baseline) => hmacSha256Hex(salt, formatted(baseline)),
-  });
-});
+    onSome: (baseline) => hmacSha256Hex(salt, formatted(baseline))
+  })
+})
 
-const lambdaFunction = "AWS.Lambda.Function";
+const lambdaFunction = "AWS.Lambda.Function"
 
 /**
  * The entry a Lambda function update carries when it changes no declared
@@ -497,14 +500,14 @@ const lambdaFunction = "AWS.Lambda.Function";
  * @category constants
  * @since 0.0.0
  */
-export const inferredCodeChange = "code (bundle hash, inferred)";
+export const inferredCodeChange = "code (bundle hash, inferred)"
 
 const propsRecord = (props: O.Option<unknown>): Readonly<Record<string, unknown>> =>
-  O.getOrElse(O.filter(props, isPlainRecord), () => ({}));
+  O.getOrElse(O.filter(props, isPlainRecord), () => ({}))
 
-const propsOf = (state: unknown): O.Option<unknown> => (P.hasProperty(state, "props") ? O.some(state.props) : O.none());
+const propsOf = (state: unknown): O.Option<unknown> => (P.hasProperty(state, "props") ? O.some(state.props) : O.none())
 
-const statusOf = (node: CRUD): unknown => (P.hasProperty(node.state, "status") ? node.state.status : undefined);
+const statusOf = (node: CRUD): unknown => (P.hasProperty(node.state, "status") ? node.state.status : undefined)
 
 // The props a change is read against. An interrupted update has already committed its in-flight new props as
 // `props` and keeps the ones it last applied under `old` (alchemy Apply), so it is read against `old.props`, or
@@ -512,27 +515,27 @@ const statusOf = (node: CRUD): unknown => (P.hasProperty(node.state, "status") ?
 const priorProps = (node: CRUD): O.Option<unknown> =>
   statusOf(node) === "updating" && P.hasProperty(node.state, "old")
     ? O.orElse(propsOf(node.state.old), () => propsOf(node.state))
-    : propsOf(node.state);
+    : propsOf(node.state)
 
 // Each key is compared on its own with Alchemy's generic comparison. That comparison also reports a new value that
 // still holds an unresolved Output, so such a key is labelled: the plan cannot yet say whether its value changes.
 const changedKeys = (node: CRUD): ReadonlyArray<string> => {
-  const olds = propsRecord(priorProps(node));
-  const news = propsRecord(declaredProps(node));
+  const olds = propsRecord(priorProps(node))
+  const news = propsRecord(declaredProps(node))
   return pipe(
     A.dedupe([...R.keys(olds), ...R.keys(news)]),
     A.filter((key) => havePropsChanged({ [key]: olds[key] }, { [key]: news[key] })),
     A.sort(Order.String),
     A.map((key) => (Output.hasOutputs(news[key]) ? `${key} (unresolved)` : key))
-  );
-};
+  )
+}
 
-const bindingsUnchanged = (node: CRUD): boolean => A.every(node.bindings, (binding) => binding.action === "noop");
+const bindingsUnchanged = (node: CRUD): boolean => A.every(node.bindings, (binding) => binding.action === "noop")
 
 const isRenamed = (node: CRUD): boolean =>
-  P.hasProperty(node, "renamedFrom") && A.isArray(node.renamedFrom) && A.isReadonlyArrayNonEmpty(node.renamedFrom);
+  P.hasProperty(node, "renamedFrom") && A.isArray(node.renamedFrom) && A.isReadonlyArrayNonEmpty(node.renamedFrom)
 
-const repairsDrift = (node: CRUD): boolean => P.hasProperty(node, "drift") && P.isNotUndefined(node.drift);
+const repairsDrift = (node: CRUD): boolean => P.hasProperty(node, "drift") && P.isNotUndefined(node.drift)
 
 // Why an update runs that its declared properties may not explain: the engine plans `update` for an interrupted
 // update and for a renamed row whatever the diff says, and a drift repair or an unfinished replacement is not a
@@ -545,24 +548,24 @@ const updateNotes = (node: CRUD): ReadonlyArray<string> =>
       Match.orElse(() => O.none<string>())
     ),
     isRenamed(node) ? O.some("(renamed from a former FQN)") : O.none(),
-    repairsDrift(node) ? O.some("(repairs drift)") : O.none(),
-  ]);
+    repairsDrift(node) ? O.some("(repairs drift)") : O.none()
+  ])
 
 const updateChanges = (node: CRUD, resourceType: string): ReadonlyArray<string> => {
-  const notes = updateNotes(node);
-  const changed = changedKeys(node);
+  const notes = updateNotes(node)
+  const changed = changedKeys(node)
   return A.isReadonlyArrayEmpty(notes) &&
     A.isReadonlyArrayEmpty(changed) &&
     resourceType === lambdaFunction &&
     bindingsUnchanged(node)
     ? [inferredCodeChange]
-    : [...notes, ...changed];
-};
+    : [...notes, ...changed]
+}
 
 // A stopped create checkpointed without the props it could not yet resolve: a key missing from that checkpoint is
 // no change, so the replace names the checkpoint instead of its keys.
 const replaceChanges = (node: CRUD): ReadonlyArray<string> =>
-  isCreating(node) && incompleteProps(node) ? ["(incomplete checkpoint)"] : changedKeys(node);
+  isCreating(node) && incompleteProps(node) ? ["(incomplete checkpoint)"] : changedKeys(node)
 
 // What an update or replace changes, by name. A resumed row reads as the create it continues, and its checkpointed
 // props are incomplete by design, so it lists nothing.
@@ -571,7 +574,7 @@ const changedPropertiesOf = (node: CRUD, resourceType: string, resume: ResumeKin
     Match.when({ action: "update", resume: "none" }, () => updateChanges(node, resourceType)),
     Match.when({ action: "replace", resume: "none" }, () => replaceChanges(node)),
     Match.orElse(A.empty<string>)
-  );
+  )
 
 /**
  * A fresh random salt for {@link readEnginePlan}'s secrets fingerprint.
@@ -593,7 +596,7 @@ const changedPropertiesOf = (node: CRUD, resourceType: string, resume: ResumeKin
 export const newSecretSalt = Effect.map(
   SecureRandom.SecureRandom.use((random) => random.randomBytes(32)),
   Hex.encode
-);
+)
 
 /**
  * Read an engine plan into a {@link CheckedPlan}.
@@ -623,32 +626,32 @@ export const newSecretSalt = Effect.map(
  * @since 0.0.0
  */
 export const readEnginePlan = Effect.fn("CiRunners.readEnginePlan")(function* (input: {
-  readonly stage: string;
-  readonly plan: Plan;
-  readonly salt: string;
-  readonly expectation: PlanExpectation;
-  readonly sourceTree: string;
+  readonly stage: string
+  readonly plan: Plan
+  readonly salt: string
+  readonly expectation: PlanExpectation
+  readonly sourceTree: string
 }) {
-  const { stage, plan, salt, expectation, sourceTree } = input;
+  const { stage, plan, salt, expectation, sourceTree } = input
   const nodes: ReadonlyArray<CRUD> = A.filter(
     [...R.values(plan.resources), ...R.values(plan.deletions)],
     P.isNotUndefined
-  );
-  const planSecrets = pipe(nodes, A.flatMap(entriesOf), A.sort(Order.String), A.join("\n"));
+  )
+  const planSecrets = pipe(nodes, A.flatMap(entriesOf), A.sort(Order.String), A.join("\n"))
   const resources = yield* Effect.forEach(
     nodes,
     Effect.fnUntraced(function* (node) {
-      const row = describeResource(node);
-      const props = declaredProps(node);
-      const payloads = node.bindings;
-      const resume = resumeOf(node, row.resourceType);
+      const row = describeResource(node)
+      const props = declaredProps(node)
+      const payloads = node.bindings
+      const resume = resumeOf(node, row.resourceType)
       const bindingDigests = yield* Effect.forEach(
         payloads,
         (binding) => digestOf(O.some([binding.sid, binding.data])),
         {
-          concurrency: 1,
+          concurrency: 1
         }
-      );
+      )
       return CheckedResource.make({
         fqn: row.fqn,
         type: row.resourceType,
@@ -660,11 +663,11 @@ export const readEnginePlan = Effect.fn("CiRunners.readEnginePlan")(function* (i
         baselineDigest: yield* baselineDigestOf(salt, node),
         pendingReplacement: isPendingReplacement(node),
         resume,
-        changedProperties: changedPropertiesOf(node, row.resourceType, resume),
-      });
+        changedProperties: changedPropertiesOf(node, row.resourceType, resume)
+      })
     }),
     { concurrency: 1 }
-  );
+  )
   return CheckedPlan.make({
     stage,
     expectation,
@@ -674,9 +677,9 @@ export const readEnginePlan = Effect.fn("CiRunners.readEnginePlan")(function* (i
     actions: A.sort(
       A.map(describePlan(plan).actions, (row) => CheckedAction.make({ fqn: row.fqn, action: row.action })),
       byFqn
-    ),
-  });
-});
+    )
+  })
+})
 
 /**
  * The plan-check reading of a checked plan: every resource with its
@@ -705,7 +708,7 @@ export const toReading = (plan: CheckedPlan): PlanReading =>
         // expectation keeps `replace`, which the plan check refuses.
         action: plan.expectation === "bootstrap" && resource.resume === "empty-replace" ? "create" : resource.action,
         bindings: resource.bindings,
-        changedProperties: resource.changedProperties,
+        changedProperties: resource.changedProperties
       })
     ),
     violations: [
@@ -718,16 +721,16 @@ export const toReading = (plan: CheckedPlan): PlanReading =>
         plan.resources,
         A.filter((resource) => resource.pendingReplacement),
         A.map((resource) => PlanViolation.cases.PendingReplacement.make({ fqn: resource.fqn }))
-      ),
-    ],
-  });
+      )
+    ]
+  })
 
-const defaultSecurityGroup = "DefaultSecurityGroup";
+const defaultSecurityGroup = "DefaultSecurityGroup"
 
-const bindingAction = (binding: string): string => A.lastNonEmpty(Str.split(" ")(binding));
+const bindingAction = (binding: string): string => A.lastNonEmpty(Str.split(" ")(binding))
 
 const unexpected = (expectation: PlanExpectation, fqn: string, change: string) =>
-  PlanViolation.cases.UnexpectedChange.make({ fqn, change, expectation });
+  PlanViolation.cases.UnexpectedChange.make({ fqn, change, expectation })
 
 // Bindings whose action is not one of `allowed`, as violations of `expectation`.
 const bindingViolations = (
@@ -738,12 +741,12 @@ const bindingViolations = (
   A.map(
     A.filter(resource.bindings, (binding) => !A.contains(allowed, bindingAction(binding))),
     (binding) => unexpected(expectation, resource.fqn, `binding ${binding}`)
-  );
+  )
 
 // The failed deploy saved a started row's bindings with it, so a resumed row's bindings diff `noop` or `update`,
 // never `create`. A row planned for the first time takes only `create`; a finished row only `noop`.
 const bootstrapBindings = (resource: CheckedResource): ReadonlyArray<string> =>
-  resource.action === "noop" ? ["noop"] : resource.resume === "none" ? ["create"] : ["create", "noop", "update"];
+  resource.action === "noop" ? ["noop"] : resource.resume === "none" ? ["create"] : ["create", "noop", "update"]
 
 // Step 1a creates. A re-run after a partial bootstrap also meets the resources the failed run finished, as noops,
 // and the ones it had started, as resumed creates (ResumeKind). Nothing else passes: no update, delete or adoption,
@@ -755,11 +758,11 @@ const bootstrapViolations = (resource: CheckedResource): ReadonlyArray<PlanViola
   (resource.action === "replace" && resource.resume === "empty-replace")
     ? []
     : [unexpected("bootstrap", resource.fqn, resource.action)]),
-  ...bindingViolations("bootstrap", resource, ...bootstrapBindings(resource)),
-];
+  ...bindingViolations("bootstrap", resource, ...bootstrapBindings(resource))
+]
 
 // Alchemy reads the VPC's AWS-made default group before it has a state row and plans it `adopted`, not `create`.
-const isDefaultGroupFirstPlan = (action: PlanAction): boolean => action === "adopted" || action === "create";
+const isDefaultGroupFirstPlan = (action: PlanAction): boolean => action === "adopted" || action === "create"
 
 const defaultGroupViolations = (resource: CheckedResource): ReadonlyArray<PlanViolation> =>
   resource.fqn === defaultSecurityGroup
@@ -769,17 +772,17 @@ const defaultGroupViolations = (resource: CheckedResource): ReadonlyArray<PlanVi
           : [unexpected("default-security-group", resource.fqn, resource.action)]),
         ...A.map(resource.bindings, (binding) =>
           unexpected("default-security-group", resource.fqn, `binding ${binding}`)
-        ),
+        )
       ]
     : [
         ...(resource.action === "noop" ? [] : [unexpected("default-security-group", resource.fqn, resource.action)]),
-        ...bindingViolations("default-security-group", resource, "noop"),
-      ];
+        ...bindingViolations("default-security-group", resource, "noop")
+      ]
 
 const missingDefaultGroup = (plan: CheckedPlan): ReadonlyArray<PlanViolation> =>
   A.some(plan.resources, (resource) => resource.fqn === defaultSecurityGroup)
     ? []
-    : [unexpected("default-security-group", defaultSecurityGroup, "not planned")];
+    : [unexpected("default-security-group", defaultSecurityGroup, "not planned")]
 
 /**
  * Every change a checked plan makes that its {@link PlanExpectation} does not
@@ -809,11 +812,8 @@ export const expectationViolations = (plan: CheckedPlan): ReadonlyArray<PlanViol
         (resource) => unexpected("routine", resource.fqn, "adopted")
       ),
     bootstrap: () => A.flatMap(plan.resources, bootstrapViolations),
-    "default-security-group": () => [
-      ...missingDefaultGroup(plan),
-      ...A.flatMap(plan.resources, defaultGroupViolations),
-    ],
-  });
+    "default-security-group": () => [...missingDefaultGroup(plan), ...A.flatMap(plan.resources, defaultGroupViolations)]
+  })
 
 /**
  * Run the plan-check rules on a checked plan.
@@ -838,11 +838,11 @@ export const checkEnginePlan = (plan: CheckedPlan) =>
   checkPlan(
     PlanReading.make({
       ...toReading(plan),
-      violations: [...toReading(plan).violations, ...expectationViolations(plan)],
+      violations: [...toReading(plan).violations, ...expectationViolations(plan)]
     })
-  );
+  )
 
-const changesSegment = (name: string): string => `changes ${name}`;
+const changesSegment = (name: string): string => `changes ${name}`
 
 // One signature per FQN: type, action, bindings, digests and changed property names for a resource; the action for
 // a stack action.
@@ -864,20 +864,20 @@ const keyed = (plan: CheckedPlan) =>
               resource.baselineDigest,
               String(resource.pendingReplacement),
               resource.resume,
-              ...A.map(resource.changedProperties, changesSegment),
+              ...A.map(resource.changedProperties, changesSegment)
             ],
             "|"
-          ),
+          )
         ] as const
     ),
-    ...A.map(plan.actions, (action) => [`action:${action.fqn}`, action.action] as const),
-  ]);
+    ...A.map(plan.actions, (action) => [`action:${action.fqn}`, action.action] as const)
+  ])
 
 const differencesOf = (checked: CheckedPlan, current: CheckedPlan): PlanDifferences => {
-  const before = keyed(checked);
-  const after = keyed(current);
-  const afterKeys = pipe(HashMap.keys(after), A.fromIterable, A.sort(Order.String));
-  const beforeKeys = pipe(HashMap.keys(before), A.fromIterable, A.sort(Order.String));
+  const before = keyed(checked)
+  const after = keyed(current)
+  const afterKeys = pipe(HashMap.keys(after), A.fromIterable, A.sort(Order.String))
+  const beforeKeys = pipe(HashMap.keys(before), A.fromIterable, A.sort(Order.String))
   return {
     added: A.filter(afterKeys, (key) => !HashMap.has(before, key)),
     removed: A.filter(beforeKeys, (key) => !HashMap.has(after, key)),
@@ -887,10 +887,10 @@ const differencesOf = (checked: CheckedPlan, current: CheckedPlan): PlanDifferen
       ...(checked.sourceTree === current.sourceTree ? [] : ["sourceTree"]),
       ...A.filter(afterKeys, (key) =>
         O.exists(HashMap.get(before, key), (signature) => !O.contains(HashMap.get(after, key), signature))
-      ),
-    ],
-  };
-};
+      )
+    ]
+  }
+}
 
 /**
  * Every difference between the checked plan and the deploy's plan, by FQN;
@@ -914,9 +914,9 @@ const differencesOf = (checked: CheckedPlan, current: CheckedPlan): PlanDifferen
  * @since 0.0.0
  */
 export const planDifferences: {
-  (current: CheckedPlan): (checked: CheckedPlan) => PlanDifferences;
-  (checked: CheckedPlan, current: CheckedPlan): PlanDifferences;
-} = dual(2, differencesOf);
+  (current: CheckedPlan): (checked: CheckedPlan) => PlanDifferences
+  (checked: CheckedPlan, current: CheckedPlan): PlanDifferences
+} = dual(2, differencesOf)
 
 /**
  * Run `write` only when the deploy's plan is the checked plan and still
@@ -947,21 +947,21 @@ export const applyIfUnchanged = Effect.fn("CiRunners.applyIfUnchanged")(function
   current: CheckedPlan,
   write: Effect.Effect<A, E, R>
 ) {
-  yield* checkEnginePlan(current);
-  const differences = planDifferences(checked, current);
+  yield* checkEnginePlan(current)
+  const differences = planDifferences(checked, current)
   if (A.isReadonlyArrayNonEmpty([...differences.added, ...differences.removed, ...differences.changed])) {
-    return yield* PlanDrift.make(differences);
+    return yield* PlanDrift.make(differences)
   }
-  return yield* write;
-});
+  return yield* write
+})
 
 // A resumed row is labelled, so the gate reads it apart from a first create, and the digest covers the label.
 const rowLabel = (resource: CheckedResource): string =>
   ResumeKind.match(resource.resume, {
     none: () => resource.action,
     create: () => "resumed create",
-    "empty-replace": () => "resumed create (replace of an empty generation)",
-  });
+    "empty-replace": () => "resumed create (replace of an empty generation)"
+  })
 
 /**
  * The line the plan step prints for one resource: `[fqn] action`, then each
@@ -989,10 +989,10 @@ export const planRowLine = (resource: CheckedResource): string =>
     [
       `[${resource.fqn}] ${rowLabel(resource)}`,
       ...A.map(resource.bindings, (binding) => `binding ${binding}`),
-      ...A.map(resource.changedProperties, changesSegment),
+      ...A.map(resource.changedProperties, changesSegment)
     ],
     " | "
-  );
+  )
 
 /**
  * Every line the plan-rows digest hashes, in the order it hashes them: the
@@ -1025,8 +1025,8 @@ export const planDigestLines = (plan: CheckedPlan): ReadonlyArray<string> => [
   ...A.sort(
     A.map(plan.actions, (action) => `[${action.fqn}] action ${action.action}`),
     Order.String
-  ),
-];
+  )
+]
 
 /**
  * The plan-rows digest: SHA-256 over {@link planDigestLines}, one per line.
@@ -1056,9 +1056,9 @@ export const planDigestLines = (plan: CheckedPlan): ReadonlyArray<string> => [
  * @since 0.0.0
  */
 export const planRowsDigest = Effect.fn("CiRunners.planRowsDigest")(function* (plan: CheckedPlan) {
-  const digest = yield* Digest.Digest;
-  return yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(A.join(planDigestLines(plan), "\n")));
-});
+  const digest = yield* Digest.Digest
+  return yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(A.join(planDigestLines(plan), "\n")))
+})
 
 /**
  * The deploy's plan rows are not the rows the gate read; nothing was applied.
@@ -1081,7 +1081,7 @@ export class PlanDigestMismatch extends S.TaggedError<PlanDigestMismatch, { read
   { expected: S.String, actual: S.String },
   $I.annoteError<PlanDigestMismatch>("PlanDigestMismatch", {
     title: "Plan digest mismatch",
-    description: "The deploy-time plan-rows digest differs from the one the dispatch expected.",
+    description: "The deploy-time plan-rows digest differs from the one the dispatch expected."
   })
 ) {}
 
@@ -1110,13 +1110,13 @@ export const requirePlanDigest = Effect.fn("CiRunners.requirePlanDigest")(functi
   plan: CheckedPlan,
   expected: O.Option<string>
 ) {
-  const actual = yield* planRowsDigest(plan);
+  const actual = yield* planRowsDigest(plan)
   const wanted = O.filter(
     O.map(expected, (text) => Str.replace(/^sha256:/, "")(Str.toLowerCase(Str.trim(text)))),
     Str.isNonEmpty
-  );
+  )
   if (O.isSome(wanted) && wanted.value !== actual) {
-    return yield* PlanDigestMismatch.make({ expected: wanted.value, actual });
+    return yield* PlanDigestMismatch.make({ expected: wanted.value, actual })
   }
-  return actual;
-});
+  return actual
+})

@@ -11,16 +11,16 @@
  * @category services
  * @since 0.0.0
  */
-export * from "./ContactSubmission.http.ts";
+export * from "./ContactSubmission.http.ts"
 /**
  * @category models
  * @since 0.0.0
  */
-export * from "./ContactSubmission.model.ts";
+export * from "./ContactSubmission.model.ts"
 /**
  * Contact form server workflow.
  *
  * @category workflows
  * @since 0.0.0
  */
-export * from "./ContactSubmission.service.ts";
+export * from "./ContactSubmission.service.ts"

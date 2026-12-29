@@ -1,3 +1,9 @@
+import * as A from "effect/Array"
+import { constTrue, constant, dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 // Ported from std-osc8 v0.2.0 (MIT, C. Spencer Beggs), src/detect.ts. Pure: no process reads.
 /**
  * The OSC 8 hyperlink verdict for stdout and stderr, with the reason and the identified terminal.
@@ -10,21 +16,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RuntimeEnvId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import { constant, constTrue, dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { Env } from "../types.ts";
-import { envIsTruthy } from "./env.ts";
-import { compareSemver } from "./semver.ts";
-import { KnownTerminal, lookupTerminal, NO_CAPS, Osc8Capabilities } from "./terminals.ts";
-import { detectWrapper, WrapperInfo } from "./wrappers.ts";
-import type { TerminalMatch } from "./terminals.ts";
+import { $RuntimeEnvId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $RuntimeEnvId.create("internal/osc8/detect");
+import { Env } from "../types.ts"
+import { envIsTruthy } from "./env.ts"
+import { compareSemver } from "./semver.ts"
+import type { TerminalMatch } from "./terminals.ts"
+import { KnownTerminal, NO_CAPS, Osc8Capabilities, lookupTerminal } from "./terminals.ts"
+import { WrapperInfo, detectWrapper } from "./wrappers.ts"
+
+const $I = $RuntimeEnvId.create("internal/osc8/detect")
 
 /**
  * **Example** (Validate a detection reason)
@@ -48,15 +50,15 @@ export const Osc8Reason = LiteralKit([
   "terminal-known-supported",
   "terminal-known-unsupported",
   "terminal-known-too-old",
-  "terminal-unknown",
+  "terminal-unknown"
 ]).pipe(
   $I.annoteSchema("Osc8Reason", { description: "Why detection produced its verdict. The discriminator on Osc8Info." })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type Osc8Reason = typeof Osc8Reason.Type;
+export type Osc8Reason = typeof Osc8Reason.Type
 
 /**
  * **Example** (Validate a hyperlink override)
@@ -73,12 +75,12 @@ export type Osc8Reason = typeof Osc8Reason.Type;
  */
 export const Osc8Override = LiteralKit(["force-hyperlink", "no-hyperlink", "no-color"]).pipe(
   $I.annoteSchema("Osc8Override", { description: "Environment override that produced an OSC8 verdict." })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type Osc8Override = typeof Osc8Override.Type;
+export type Osc8Override = typeof Osc8Override.Type
 
 /**
  * Carries the full diagnostic record {@link detect} produces.
@@ -191,7 +193,7 @@ export class Osc8Info extends S.Opaque<Osc8Info, { readonly brand: unique symbol
      */
     capabilities: Osc8Capabilities.pipe(
       $I.annoteKey("Osc8Info.capabilities", { description: "Sub-feature capabilities of the detected terminal." })
-    ),
+    )
   }).pipe($I.annoteSchema("Osc8Info", { description: "The full diagnostic record produced by detect." }))
 ) {}
 
@@ -221,10 +223,10 @@ export class ProcessSnapshot extends S.Opaque<ProcessSnapshot, { readonly brand:
     ),
     isStderrTTY: S.Boolean.pipe(
       $I.annoteKey("ProcessSnapshot.isStderrTTY", { description: "Whether stderr is a TTY at detection time." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ProcessSnapshot", {
-      description: "Input to the pure detect function: a snapshot of the relevant process state.",
+      description: "Input to the pure detect function: a snapshot of the relevant process state."
     })
   )
 ) {}
@@ -240,46 +242,46 @@ export declare namespace ProcessSnapshot {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof ProcessSnapshot.Encoded;
+  export type Encoded = typeof ProcessSnapshot.Encoded
 }
 
 /** What the precedence ladder reads, once per snapshot; only the TTY state differs between the two streams. */
 type Signals = {
-  readonly force: boolean;
-  readonly noHyperlink: boolean;
-  readonly noColor: boolean;
-  readonly wrapper: O.Option<WrapperInfo>;
-  readonly match: O.Option<TerminalMatch>;
-};
+  readonly force: boolean
+  readonly noHyperlink: boolean
+  readonly noColor: boolean
+  readonly wrapper: O.Option<WrapperInfo>
+  readonly match: O.Option<TerminalMatch>
+}
 
 /** Outcome of running the precedence gate for a single stream's TTY state. */
-type Gate = Pick<Osc8Info, "supported" | "reason" | "override">;
+type Gate = Pick<Osc8Info, "supported" | "reason" | "override">
 
 /** One rung of the ladder: a verdict when it applies, `None` to defer to the next rung. */
-type GateRule = (signals: Signals, isTTY: boolean) => O.Option<Gate>;
+type GateRule = (signals: Signals, isTTY: boolean) => O.Option<Gate>
 
 const gate = (
   applies: boolean,
   supported: boolean,
   reason: Osc8Reason,
   override: O.Option<Osc8Override>
-): O.Option<Gate> => (applies ? O.some({ supported, reason, override }) : O.none());
+): O.Option<Gate> => (applies ? O.some({ supported, reason, override }) : O.none())
 
 /** Whether a matched terminal is below its entry's minimum version, or has no version to compare. */
 const isTooOld = (match: TerminalMatch): boolean =>
   O.exists(O.filter(match.entry.minVersion, Str.isNonEmpty), (minVersion) =>
     O.match(match.identify.version, {
       onNone: constTrue,
-      onSome: (version) => compareSemver(version, minVersion) < 0,
+      onSome: (version) => compareSemver(version, minVersion) < 0
     })
-  );
+  )
 
 /** The verdict for an identified terminal: unsupported, too old, or supported. */
 const terminalGate = (match: TerminalMatch): Gate => {
-  if (!match.entry.supported) return { supported: false, reason: "terminal-known-unsupported", override: O.none() };
-  if (isTooOld(match)) return { supported: false, reason: "terminal-known-too-old", override: O.none() };
-  return { supported: true, reason: "terminal-known-supported", override: O.none() };
-};
+  if (!match.entry.supported) return { supported: false, reason: "terminal-known-unsupported", override: O.none() }
+  if (isTooOld(match)) return { supported: false, reason: "terminal-known-too-old", override: O.none() }
+  return { supported: true, reason: "terminal-known-supported", override: O.none() }
+}
 
 /**
  * The override and stream rungs of the 7-rule precedence ladder for a single stream's TTY state, in order; the
@@ -290,8 +292,8 @@ const LADDER: ReadonlyArray<GateRule> = [
   (signals) => gate(signals.noHyperlink, false, "no-hyperlink-env", O.some("no-hyperlink")),
   (signals) => gate(signals.noColor, false, "no-color-env", O.some("no-color")),
   (_, isTTY) => gate(!isTTY, false, "not-a-tty", O.none()),
-  (signals) => gate(O.isSome(signals.wrapper), false, "wrapper-strips", O.none()),
-];
+  (signals) => gate(O.isSome(signals.wrapper), false, "wrapper-strips", O.none())
+]
 
 const evaluateGate = (signals: Signals, isTTY: boolean): Gate =>
   O.getOrElse(
@@ -299,18 +301,18 @@ const evaluateGate = (signals: Signals, isTTY: boolean): Gate =>
     () =>
       O.match(signals.match, {
         onNone: (): Gate => ({ supported: false, reason: "terminal-unknown", override: O.none() }),
-        onSome: terminalGate,
+        onSome: terminalGate
       })
-  );
+  )
 
 const versionSuffix = (terminalVersion: O.Option<string>): string =>
   O.getOrElse(
     O.map(O.filter(terminalVersion, Str.isNonEmpty), (version) => ` ${version}`),
     constant("")
-  );
+  )
 
 // The terminal-known reasons only arise when a terminal matched, so the empty fallback is never printed.
-const terminalName = (terminal: O.Option<KnownTerminal>): string => O.getOrElse(terminal, constant(""));
+const terminalName = (terminal: O.Option<KnownTerminal>): string => O.getOrElse(terminal, constant(""))
 
 const explanationFor = (
   reason: Osc8Reason,
@@ -328,8 +330,8 @@ const explanationFor = (
     "terminal-known-unsupported": () => `detected ${terminalName(terminal)}; terminal does not support OSC8`,
     "terminal-known-too-old": () =>
       `detected ${terminalName(terminal)} ${O.getOrElse(terminalVersion, constant(""))}; below minimum version`,
-    "terminal-unknown": () => "no identifying signal matched",
-  });
+    "terminal-unknown": () => "no identifying signal matched"
+  })
 
 /**
  * Determine OSC8 support from a process snapshot. Pure: same input ⇒ same
@@ -348,27 +350,27 @@ const explanationFor = (
  * @since 0.0.0
  */
 export const detect = (snap: ProcessSnapshot.Encoded): Osc8Info => {
-  const { env, isStdoutTTY, isStderrTTY } = snap;
-  const wrapper = detectWrapper(env);
-  const match = lookupTerminal(env);
+  const { env, isStdoutTTY, isStderrTTY } = snap
+  const wrapper = detectWrapper(env)
+  const match = lookupTerminal(env)
   const signals: Signals = {
     force: envIsTruthy(env.FORCE_HYPERLINK, "default"),
     noHyperlink: envIsTruthy(env.NO_HYPERLINK, "default"),
     noColor: envIsTruthy(env.NO_COLOR, "no-color"),
     wrapper,
-    match,
-  };
+    match
+  }
 
-  const terminal = O.map(match, (found) => found.entry.name);
-  const terminalVersion = O.flatMap(match, (found) => found.identify.version);
+  const terminal = O.map(match, (found) => found.entry.name)
+  const terminalVersion = O.flatMap(match, (found) => found.identify.version)
 
   const wrapperName = O.getOrElse(
     O.map(wrapper, (info) => info.name),
     () => "wrapper"
-  );
+  )
 
-  const stdout = evaluateGate(signals, isStdoutTTY);
-  const stderr = evaluateGate(signals, isStderrTTY);
+  const stdout = evaluateGate(signals, isStdoutTTY)
+  const stderr = evaluateGate(signals, isStderrTTY)
 
   return Osc8Info.make({
     supported: stdout.supported,
@@ -390,9 +392,9 @@ export const detect = (snap: ProcessSnapshot.Encoded): Osc8Info => {
     capabilities: O.getOrElse(
       O.map(match, (found) => found.entry.capabilities),
       () => NO_CAPS
-    ),
-  });
-};
+    )
+  })
+}
 
 /**
  * Projects {@link Osc8Info} into the package surface: per-stream verdicts plus the identified terminal.
@@ -421,13 +423,13 @@ export class Osc8Detection extends S.Opaque<Osc8Detection, { readonly brand: uni
         ),
         version: S.Option(S.String).pipe(
           $I.annoteKey("Osc8Detection.terminal.version", { description: "The terminal version, when available." })
-        ),
+        )
       }).pipe(
         $I.annoteSchema("Osc8Detection.terminal", {
-          description: "The identified terminal program and optional version.",
+          description: "The identified terminal program and optional version."
         })
       )
-    ).pipe($I.annoteKey("Osc8Detection.terminal", { description: "The identified terminal, when available." })),
+    ).pipe($I.annoteKey("Osc8Detection.terminal", { description: "The identified terminal, when available." }))
   }).pipe($I.annoteSchema("Osc8Detection", { description: "Per-stream OSC8 verdicts plus the identified terminal." }))
 ) {}
 
@@ -449,16 +451,16 @@ export class Osc8Detection extends S.Opaque<Osc8Detection, { readonly brand: uni
  * @since 0.0.0
  */
 export const detectOsc8: {
-  (isStdoutTTY: boolean, isStderrTTY: boolean): (env: Env) => Osc8Detection;
-  (env: Env, isStdoutTTY: boolean, isStderrTTY: boolean): Osc8Detection;
+  (isStdoutTTY: boolean, isStderrTTY: boolean): (env: Env) => Osc8Detection
+  (env: Env, isStdoutTTY: boolean, isStderrTTY: boolean): Osc8Detection
 } = dual(3, (env: Env, isStdoutTTY: boolean, isStderrTTY: boolean): Osc8Detection => {
-  const info = detect({ env, isStdoutTTY, isStderrTTY });
+  const info = detect({ env, isStdoutTTY, isStderrTTY })
   return Osc8Detection.make({
     stdout: info.supported,
     stderr: info.supportedForStderr,
-    terminal: O.map(info.terminal, (name) => ({ name, version: info.terminalVersion })),
-  });
-});
+    terminal: O.map(info.terminal, (name) => ({ name, version: info.terminalVersion }))
+  })
+})
 
 /**
  * Every environment variable name the ported detectors read. A caller that
@@ -492,5 +494,5 @@ export const terminalKeys: ReadonlyArray<string> = [
   "TERMINAL_EMULATOR",
   "TERMINAL_NAME",
   "ConEmuPID",
-  "TERMINOLOGY",
-];
+  "TERMINOLOGY"
+]

@@ -4,26 +4,27 @@
  * @category services
  * @since 0.0.0
  */
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
-import * as NodePath from "@effect/platform-node/NodePath";
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeStdio from "@effect/platform-node/NodeStdio";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import { VERSION } from "./index.ts";
-import { loadOutboxConfig } from "./OutboxConfig.ts";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
+import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem"
+import * as NodePath from "@effect/platform-node/NodePath"
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
+import * as NodeStdio from "@effect/platform-node/NodeStdio"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+
+import { loadOutboxConfig } from "./OutboxConfig.ts"
 import {
   M365McpServerConfig,
   makeOutboxLiveServices,
   makeOutboxServerLayer,
-  outboxHandlerSettings,
-} from "./OutboxServer.ts";
+  outboxHandlerSettings
+} from "./OutboxServer.ts"
+import { VERSION } from "./index.ts"
 
 const ServerConfig = M365McpServerConfig.make({
   name: "beep-m365-outbox",
-  version: VERSION,
-});
+  version: VERSION
+})
 
 const configFirstOutboxLive = Layer.unwrap(
   loadOutboxConfig().pipe(
@@ -35,6 +36,6 @@ const configFirstOutboxLive = Layer.unwrap(
       )
     )
   )
-);
+)
 
-Layer.launch(configFirstOutboxLive).pipe(NodeRuntime.runMain);
+Layer.launch(configFirstOutboxLive).pipe(NodeRuntime.runMain)

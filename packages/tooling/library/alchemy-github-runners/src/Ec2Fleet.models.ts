@@ -13,12 +13,13 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import { AllocationStrategy, CapacityType } from "./RunnerPool.models.ts";
-import { LaunchTemplateRef } from "./RunnerRuntime.models.ts";
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("Ec2Fleet.models");
+import { AllocationStrategy, CapacityType } from "./RunnerPool.models.ts"
+import { LaunchTemplateRef } from "./RunnerRuntime.models.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("Ec2Fleet.models")
 
 /**
  * One capacity pool `CreateFleet` may draw from: an instance type in a subnet.
@@ -41,10 +42,10 @@ export class FleetOverride extends S.Opaque<FleetOverride, { readonly brand: uni
     subnetId: S.String,
     instanceType: S.String,
     imageId: S.Option(S.String),
-    priority: S.Option(S.Int),
+    priority: S.Option(S.Int)
   }).pipe(
     $I.annoteSchema("FleetOverride", {
-      description: "One capacity pool CreateFleet may draw from: an instance type in a subnet.",
+      description: "One capacity pool CreateFleet may draw from: an instance type in a subnet."
     })
   )
 ) {}
@@ -85,10 +86,10 @@ export class FleetLaunchRequest extends S.Opaque<FleetLaunchRequest, { readonly 
     capacityType: CapacityType,
     allocationStrategy: AllocationStrategy,
     targetCapacity: S.Int.check(S.isGreaterThanOrEqualTo(1)),
-    tags: S.Record(S.String, S.String),
+    tags: S.Record(S.String, S.String)
   }).pipe(
     $I.annoteSchema("FleetLaunchRequest", {
-      description: "An instant CreateFleet request for a number of runners.",
+      description: "An instant CreateFleet request for a number of runners."
     })
   )
 ) {}
@@ -111,10 +112,10 @@ export class FleetLaunchRequest extends S.Opaque<FleetLaunchRequest, { readonly 
 export class FleetLaunchResult extends S.Opaque<FleetLaunchResult, { readonly brand: unique symbol }>()(
   S.Struct({
     instanceIds: S.Array(S.String),
-    errorCodes: S.Array(S.String),
+    errorCodes: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("FleetLaunchResult", {
-      description: "What an instant CreateFleet launched and the errors it reported.",
+      description: "What an instant CreateFleet launched and the errors it reported."
     })
   )
 ) {}
@@ -137,10 +138,10 @@ export class FleetLaunchResult extends S.Opaque<FleetLaunchResult, { readonly br
 export class TaggedInstance extends S.Opaque<TaggedInstance, { readonly brand: unique symbol }>()(
   S.Struct({
     instanceId: S.String,
-    tags: S.Record(S.String, S.String),
+    tags: S.Record(S.String, S.String)
   }).pipe(
     $I.annoteSchema("TaggedInstance", {
-      description: "An instance id with all its tags.",
+      description: "An instance id with all its tags."
     })
   )
 ) {}

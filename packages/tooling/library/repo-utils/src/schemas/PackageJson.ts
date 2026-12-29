@@ -1,17 +1,19 @@
-import { $RepoUtilsId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import { NoSuchFileError } from "../errors/index.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
 
-const $I = $RepoUtilsId.create("schemas/PackageJson");
+import { $RepoUtilsId } from "@beep/identity/packages"
+
+import { NoSuchFileError } from "../errors/index.ts"
+
+const $I = $RepoUtilsId.create("schemas/PackageJson")
 
 /**
  * Render a string map field of scripts as a plain
@@ -42,7 +44,7 @@ export const toSortedRecord = (map: HashMap.HashMap<string, string>): R.Readonly
     A.fromIterable(map),
     A.sort(Order.mapInput(Order.String, ([key]: readonly [string, string]) => key)),
     R.fromEntries
-  );
+  )
 
 const recordToSortedHashMap = {
   decode: SchemaGetter.transformOptional((record: O.Option<{ readonly [key: string]: string }>) =>
@@ -54,8 +56,8 @@ const recordToSortedHashMap = {
       O.filter((entries) => !HashMap.isEmpty(entries)),
       O.map(toSortedRecord)
     )
-  ),
-};
+  )
+}
 
 /**
  * **Example** (Read workspace scripts)
@@ -79,7 +81,7 @@ export class PackageJson extends S.Class<PackageJson, { readonly brand: unique s
     ).pipe(
       S.decodeTo(S.HashMap(S.String, S.String), recordToSortedHashMap),
       S.withConstructorDefault(Effect.succeed(HashMap.empty<string, string>()))
-    ),
+    )
   },
   $I.annote("PackageJson", { description: "The package name and script commands used by repository tasks." })
 ) {}
@@ -98,9 +100,9 @@ export class PackageJson extends S.Class<PackageJson, { readonly brand: unique s
  * @category parsing
  * @since 0.0.0
  */
-export const decodePackageJsonEffect = S.decodeUnknownEffect(PackageJson);
+export const decodePackageJsonEffect = S.decodeUnknownEffect(PackageJson)
 
-const decodeUnknownFromJsonString = S.decodeEffect(S.fromJsonString(S.Unknown));
+const decodeUnknownFromJsonString = S.decodeEffect(S.fromJsonString(S.Unknown))
 
 /**
  * Read a workspace name and its scripts from disk.
@@ -123,15 +125,15 @@ export const readPackageJsonFile: (
   filePath: string
 ) => Effect.Effect<PackageJson, NoSuchFileError | S.SchemaError, FileSystem.FileSystem> = Effect.fn(
   function* (filePath) {
-    const fs = yield* FileSystem.FileSystem;
+    const fs = yield* FileSystem.FileSystem
     const content = yield* fs
       .readFileString(filePath)
       .pipe(
         Effect.mapError((error) =>
           NoSuchFileError.make({ path: filePath, message: `Failed to read package.json: ${error.message}` })
         )
-      );
-    const parsed = yield* decodeUnknownFromJsonString(content);
-    return yield* decodePackageJsonEffect(parsed);
+      )
+    const parsed = yield* decodeUnknownFromJsonString(content)
+    return yield* decodePackageJsonEffect(parsed)
   }
-);
+)

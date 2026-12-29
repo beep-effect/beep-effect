@@ -5,43 +5,45 @@
  * @since 0.0.0
  */
 
-import { isCiSync, readTurboCacheEnvironmentSync } from "@beep/repo-cli-kit/cli/EnvConfig";
-import { resolveTurboCachePlan, turboCachePlanArgs } from "@beep/repo-cli-kit/cli/TurboCache";
-import { QualityTaskStep } from "@beep/repo-cli-kit/process/index";
-import { A } from "@beep/utils";
-import * as OptionUtils from "@beep/utils/Option";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import { CiLocalStepPlan, ciLaneDispatchStep } from "../../Ci/CiLane.ts";
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+
+import { isCiSync, readTurboCacheEnvironmentSync } from "@beep/repo-cli-kit/cli/EnvConfig"
+import { resolveTurboCachePlan, turboCachePlanArgs } from "@beep/repo-cli-kit/cli/TurboCache"
+import { QualityTaskStep } from "@beep/repo-cli-kit/process/index"
+import { A } from "@beep/utils"
+import * as OptionUtils from "@beep/utils/Option"
+
+import type { CiLaneId } from "../../Ci/CiLane.ts"
+import { CiLocalStepPlan, ciLaneDispatchStep } from "../../Ci/CiLane.ts"
+import type {
+  GithubCheckLaneStage,
+  GithubCheckLaneWave as GithubCheckLaneWaveType,
+  QualityConcurrencyPlan
+} from "../Quality.schemas.ts"
 import {
   GithubCheckLaneIsolation,
   GithubCheckLaneSpec,
   GithubCheckLaneTier,
   GithubCheckLaneWave,
-  GithubCheckLaneWaveSpec,
-} from "../Quality.schemas.ts";
-import type { CiLaneId } from "../../Ci/CiLane.ts";
-import type {
-  GithubCheckLaneStage,
-  GithubCheckLaneWave as GithubCheckLaneWaveType,
-  QualityConcurrencyPlan,
-} from "../Quality.schemas.ts";
+  GithubCheckLaneWaveSpec
+} from "../Quality.schemas.ts"
 
 const bunRunLane = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
   QualityTaskStep.make({
     label,
     command: "bun",
     args: ["run", ...args],
-    cwd: repoRoot,
-  });
+    cwd: repoRoot
+  })
 
 const bunxLane = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
   QualityTaskStep.make({
     label,
     command: "bunx",
     args,
-    cwd: repoRoot,
-  });
+    cwd: repoRoot
+  })
 
 const rootTaskLane = (repoRoot: string, label: string, task: string, base?: string): QualityTaskStep =>
   QualityTaskStep.make({
@@ -52,32 +54,32 @@ const rootTaskLane = (repoRoot: string, label: string, task: string, base?: stri
       ...turboCachePlanArgs(
         resolveTurboCachePlan(readTurboCacheEnvironmentSync(), {
           args: ["--summarize"],
-          ci: isCiSync(),
+          ci: isCiSync()
         })
       ),
-      "--summarize",
+      "--summarize"
     ]),
     ...OptionUtils.getSomesStruct({
-      env: O.map(O.fromUndefinedOr(base), (base) => ({ BEEP_PROOF_BASE: base })),
-    }),
-  });
+      env: O.map(O.fromUndefinedOr(base), (base) => ({ BEEP_PROOF_BASE: base }))
+    })
+  })
 
 const repoCliLane = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
-  bunRunLane(repoRoot, label, ["beep", "quality", ...args]);
+  bunRunLane(repoRoot, label, ["beep", "quality", ...args])
 
 const PRE_PUSH_CI_LANE_PLAN = CiLocalStepPlan.make({
   affected: true,
-  base: "origin/main",
-});
+  base: "origin/main"
+})
 
 const ciLaneStep = (repoRoot: string, label: string, laneId: CiLaneId): QualityTaskStep =>
-  ciLaneDispatchStep(repoRoot, label, laneId, PRE_PUSH_CI_LANE_PLAN);
+  ciLaneDispatchStep(repoRoot, label, laneId, PRE_PUSH_CI_LANE_PLAN)
 
 const ts2589QuarantineLane = (step: QualityTaskStep): QualityTaskStep =>
   QualityTaskStep.make({
     ...step,
-    flakeQuarantine: "ts2589-no-location",
-  });
+    flakeQuarantine: "ts2589-no-location"
+  })
 
 const githubCheckLane = (
   id: string,
@@ -93,32 +95,30 @@ const githubCheckLane = (
     stage,
     wave,
     blockedBy,
-    step,
-  });
+    step
+  })
 
 const githubCheckLaneInTier: {
-  (lane: GithubCheckLaneSpec, tier: GithubCheckLaneTier): GithubCheckLaneSpec;
-  (tier: GithubCheckLaneTier): (lane: GithubCheckLaneSpec) => GithubCheckLaneSpec;
-} = dual(
-  2,
-  (lane: GithubCheckLaneSpec, tier: GithubCheckLaneTier): GithubCheckLaneSpec =>
-    GithubCheckLaneSpec.make({ ...lane, tier })
-);
+  (lane: GithubCheckLaneSpec, tier: GithubCheckLaneTier): GithubCheckLaneSpec
+  (tier: GithubCheckLaneTier): (lane: GithubCheckLaneSpec) => GithubCheckLaneSpec
+} = dual(2, (lane: GithubCheckLaneSpec, tier: GithubCheckLaneTier): GithubCheckLaneSpec =>
+  GithubCheckLaneSpec.make({ ...lane, tier })
+)
 
 const githubCheckLaneWaves = (lanes: ReadonlyArray<GithubCheckLaneSpec>): ReadonlyArray<GithubCheckLaneWaveSpec> =>
   pipe(
     GithubCheckLaneWave.literals,
     A.map((wave) => {
-      const waveLanes = A.filter(lanes, (lane) => lane.wave === wave);
+      const waveLanes = A.filter(lanes, (lane) => lane.wave === wave)
       return A.isReadonlyArrayEmpty(waveLanes)
         ? O.none()
-        : GithubCheckLaneWaveSpec.makeOption({ lanes: waveLanes, wave });
+        : GithubCheckLaneWaveSpec.makeOption({ lanes: waveLanes, wave })
     }),
     A.getSomes
-  );
+  )
 
 const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpec =>
-  GithubCheckLaneSpec.make({ ...lane, isolation: GithubCheckLaneIsolation.Enum.exclusive });
+  GithubCheckLaneSpec.make({ ...lane, isolation: GithubCheckLaneIsolation.Enum.exclusive })
 
 /**
  * Command-internal GitHub check lane constructors.
@@ -155,8 +155,8 @@ export const githubCheckLanePlan = {
   githubCheckLaneInTier,
   githubCheckLaneWaves,
   repoCliLane,
-  ts2589QuarantineLane,
-} as const;
+  ts2589QuarantineLane
+} as const
 
 const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCheckLaneSpec =>
   githubCheckLane(
@@ -165,7 +165,7 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
     "repo-sanity",
     "preflight",
     rootTaskLane(repoRoot, "repo-sanity:tsconfig-sync", "config-sync:check")
-  );
+  )
 
 /**
  * Build the repo-quality diagnostic lanes used by GitHub check collectors.
@@ -278,8 +278,8 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
       "test",
       ciLaneStep(repoRoot, "quality:test-integration", "test-integration")
     )
-  ),
-];
+  )
+]
 
 /**
  * Build the repo-sanity diagnostic lanes used by GitHub check collectors.
@@ -346,8 +346,8 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
     "repo-sanity",
     "preflight",
     repoCliLane(repoRoot, "repo-sanity:bun-audit", ["bun-audit"])
-  ),
-];
+  )
+]
 
 /**
  * Build the external pre-push diagnostic lanes.
@@ -386,8 +386,8 @@ export const githubCheckPrePushExternalLanes = (repoRoot: string): ReadonlyArray
     "diff-security",
     "preflight",
     ciLaneStep(repoRoot, "quality:sast", "sast")
-  ),
-];
+  )
+]
 
 /**
  * Lanes one local proof tier runs at once.
@@ -416,14 +416,14 @@ export const githubCheckPrePushExternalLanes = (repoRoot: string): ReadonlyArray
  * @since 0.0.0
  */
 export const githubCheckTierConcurrency: {
-  (tier: GithubCheckLaneTier, plan: QualityConcurrencyPlan): number;
-  (plan: QualityConcurrencyPlan): (tier: GithubCheckLaneTier) => number;
+  (tier: GithubCheckLaneTier, plan: QualityConcurrencyPlan): number
+  (plan: QualityConcurrencyPlan): (tier: GithubCheckLaneTier) => number
 } = dual(2, (tier: GithubCheckLaneTier, plan: QualityConcurrencyPlan): number =>
   GithubCheckLaneTier.match(tier, {
     "cheap-gates": () => plan.cheapGates,
-    "pre-push": () => plan.prePushLanes,
+    "pre-push": () => plan.prePushLanes
   })
-);
+)
 
 /**
  * Build promoted Fallow lanes included in pre-push checks.
@@ -470,8 +470,8 @@ export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCh
     "repo-quality",
     "preflight",
     rootTaskLane(repoRoot, "fallow:health", "fallow:health:check", PRE_PUSH_CI_LANE_PLAN.base)
-  ),
-];
+  )
+]
 
 /**
  * Assemble the full-tier pre-push lane set in declaration order.
@@ -504,8 +504,8 @@ export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubC
   ...githubCheckRepoSanityLanes(repoRoot),
   ...githubCheckQualityLanes(repoRoot),
   ...githubCheckFallowLanes(repoRoot),
-  ...githubCheckPrePushExternalLanes(repoRoot),
-];
+  ...githubCheckPrePushExternalLanes(repoRoot)
+]
 
 /**
  * Build the deterministic cheap-gate tier that precedes local full proofs.
@@ -575,8 +575,8 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     "preflight",
     bunRunLane(repoRoot, "lint:oxlint", ["lint:oxlint"])
   ),
-  ...A.map(githubCheckFallowLanes(repoRoot), githubCheckLaneInTier("cheap-gates")),
-];
+  ...A.map(githubCheckFallowLanes(repoRoot), githubCheckLaneInTier("cheap-gates"))
+]
 
 /**
  * Build the repo-quality diagnostic lanes used by GitHub check collectors.
@@ -594,7 +594,7 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
  * @category testing
  * @since 0.0.0
  */
-export const githubCheckQualityLanesForTesting = githubCheckQualityLanes;
+export const githubCheckQualityLanesForTesting = githubCheckQualityLanes
 
 /**
  * Build the repo-sanity diagnostic lanes used by GitHub check collectors.
@@ -612,7 +612,7 @@ export const githubCheckQualityLanesForTesting = githubCheckQualityLanes;
  * @category testing
  * @since 0.0.0
  */
-export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanes;
+export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanes
 
 /**
  * Build the external pre-push diagnostic lanes used by GitHub check collectors.
@@ -629,4 +629,4 @@ export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanes;
  * @category testing
  * @since 0.0.0
  */
-export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExternalLanes;
+export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExternalLanes

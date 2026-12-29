@@ -1,14 +1,15 @@
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 /**
  * Shared check-run schema for merge gating and post-merge completion observations.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import { $RepoCliId } from "@beep/identity/packages"
 
-const $I = $RepoCliId.create("commands/Pr/internal/MergeGate.schemas");
+const $I = $RepoCliId.create("commands/Pr/internal/MergeGate.schemas")
 
 /**
  * One check run on the head commit, reduced to what the gate reads.
@@ -40,10 +41,10 @@ export class MergeGateCheckRun extends S.Opaque<MergeGateCheckRun, { readonly br
     name: S.NonEmptyString,
     status: S.String,
     conclusion: S.NullOr(S.String),
-    checkSuiteId: S.Int.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    checkSuiteId: S.Int.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("MergeGateCheckRun", {
-      description: "One check run on the pull request head, as the gate reads it.",
+      description: "One check run on the pull request head, as the gate reads it."
     })
   )
 ) {}
@@ -67,4 +68,4 @@ export class MergeGateCheckRun extends S.Opaque<MergeGateCheckRun, { readonly br
  * @since 0.0.0
  */
 export const mergeGateGoodConclusion = (conclusion: string | null): boolean =>
-  conclusion === "success" || conclusion === "skipped" || conclusion === "neutral";
+  conclusion === "success" || conclusion === "skipped" || conclusion === "neutral"

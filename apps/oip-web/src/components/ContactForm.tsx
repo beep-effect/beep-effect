@@ -5,89 +5,91 @@
  * @since 0.0.0
  */
 
-"use client";
+"use client"
 
-import { $OipWebId } from "@beep/identity";
-import { EmailString } from "@beep/schema";
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import * as P from "effect/Predicate";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import * as Atom from "effect/reactivity/Atom";
-import * as S from "effect/Schema";
-import { OipContactHttpApiClient } from "../contact/ContactSubmission.http.ts";
-import { ContactSubmissionStatus, contactSubmissionPayloadFromFormData } from "../contact/ContactSubmission.model.ts";
+import { useAtomSet, useAtomValue } from "@effect/atom-react"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as AsyncResult from "effect/reactivity/AsyncResult"
+import * as Atom from "effect/reactivity/Atom"
 
-const $I = $OipWebId.create("components/ContactForm");
+import { $OipWebId } from "@beep/identity"
+import { EmailString } from "@beep/schema"
+
+import { OipContactHttpApiClient } from "../contact/ContactSubmission.http.ts"
+import { ContactSubmissionStatus, contactSubmissionPayloadFromFormData } from "../contact/ContactSubmission.model.ts"
+
+const $I = $OipWebId.create("components/ContactForm")
 const inputClass =
-  "min-h-11 rounded-md border border-oip-on-soil/22 bg-oip-soil/18 px-3 py-2 text-sm text-oip-on-soil outline-none transition-colors placeholder:text-oip-on-soil/52 focus:border-oip-gold focus:ring-3 focus:ring-oip-gold/35";
-const labelClass = "grid gap-2 text-xs font-medium uppercase tracking-oip-wide text-oip-on-burgundy-accent";
+  "min-h-11 rounded-md border border-oip-on-soil/22 bg-oip-soil/18 px-3 py-2 text-sm text-oip-on-soil outline-none transition-colors placeholder:text-oip-on-soil/52 focus:border-oip-gold focus:ring-3 focus:ring-oip-gold/35"
+const labelClass = "grid gap-2 text-xs font-medium uppercase tracking-oip-wide text-oip-on-burgundy-accent"
 const submitButtonClass =
-  "inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-transparent bg-primary bg-clip-padding px-2.5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50";
-const submittedAtAtom = Atom.make(0);
-const submitContactAtom = OipContactHttpApiClient.mutation("contact", "submit");
-const contactReactivityKeys = ["oip-contact"] as const;
+  "inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-transparent bg-primary bg-clip-padding px-2.5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+const submittedAtAtom = Atom.make(0)
+const submitContactAtom = OipContactHttpApiClient.mutation("contact", "submit")
+const contactReactivityKeys = ["oip-contact"] as const
 
-const HTMLFormElementCtor = globalThis.HTMLFormElement;
+const HTMLFormElementCtor = globalThis.HTMLFormElement
 const isHTMLFormElement = (value: unknown): value is HTMLFormElement =>
-  P.isFunction(HTMLFormElementCtor) && value instanceof HTMLFormElementCtor;
+  P.isFunction(HTMLFormElementCtor) && value instanceof HTMLFormElementCtor
 
 const DOMHtmlFormElement = S.declare(isHTMLFormElement).pipe(
   $I.annoteSchema("DOMHtmlFormElement", {
-    description: "A browser HTML form element.",
+    description: "A browser HTML form element."
   })
-);
+)
 
 class SubmitContactForm extends S.Opaque<SubmitContactForm, { readonly brand: unique symbol }>()(
   S.Struct({
     form: DOMHtmlFormElement,
-    initialSubmittedAt: S.Finite,
+    initialSubmittedAt: S.Finite
   }).pipe(
     $I.annoteSchema("SubmitContactForm", {
-      description: "A form for submitting contact information.",
+      description: "A form for submitting contact information."
     })
   )
 ) {}
 
-const currentTimestamp = (): number => Math.trunc(globalThis.performance.timeOrigin + globalThis.performance.now());
+const currentTimestamp = (): number => Math.trunc(globalThis.performance.timeOrigin + globalThis.performance.now())
 
 const effectiveSubmittedAtAtom = Atom.family((initialSubmittedAt: number) =>
   Atom.make((get) => {
-    const submittedAt = get(submittedAtAtom);
-    return submittedAt > 0 ? submittedAt : initialSubmittedAt;
+    const submittedAt = get(submittedAtAtom)
+    return submittedAt > 0 ? submittedAt : initialSubmittedAt
   })
-);
+)
 
 const nextSubmittedAt = (submittedAt: number, initialSubmittedAt: number): number =>
-  submittedAt > 0 ? submittedAt : initialSubmittedAt > 0 ? initialSubmittedAt : currentTimestamp();
+  submittedAt > 0 ? submittedAt : initialSubmittedAt > 0 ? initialSubmittedAt : currentTimestamp()
 
 const markContactStartedAtom = Atom.writable(
   (get) => get(submittedAtAtom),
   (ctx, initialSubmittedAt: number) => {
     if (ctx.get(submittedAtAtom) <= 0 && initialSubmittedAt <= 0) {
-      ctx.set(submittedAtAtom, currentTimestamp());
+      ctx.set(submittedAtAtom, currentTimestamp())
     }
   }
-);
+)
 
 const submitContactFormAtom = Atom.writable(
   (get) => get(submitContactAtom),
   (ctx, { form, initialSubmittedAt }: SubmitContactForm) => {
-    const submittedAt = ctx.get(submittedAtAtom);
-    const next = nextSubmittedAt(submittedAt, initialSubmittedAt);
+    const submittedAt = ctx.get(submittedAtAtom)
+    const next = nextSubmittedAt(submittedAt, initialSubmittedAt)
 
     if (submittedAt <= 0) {
-      ctx.set(submittedAtAtom, next);
+      ctx.set(submittedAtAtom, next)
     }
 
-    const formData = new FormData(form);
-    formData.set("submittedAt", `${next}`);
+    const formData = new FormData(form)
+    formData.set("submittedAt", `${next}`)
 
     ctx.set(submitContactAtom, {
       payload: contactSubmissionPayloadFromFormData(formData),
-      reactivityKeys: contactReactivityKeys,
-    });
+      reactivityKeys: contactReactivityKeys
+    })
   }
-);
+)
 
 /**
  * The return type of the ContactForm component.
@@ -99,10 +101,10 @@ class ContactFormProps extends S.Opaque<ContactFormProps, { readonly brand: uniq
   S.Struct({
     email: EmailString,
     initialSubmittedAt: S.Finite,
-    status: S.UndefinedOr(ContactSubmissionStatus),
+    status: S.UndefinedOr(ContactSubmissionStatus)
   }).pipe(
     $I.annoteSchema("ContactFormProps", {
-      description: "The return type of the ContactForm component.",
+      description: "The return type of the ContactForm component."
     })
   )
 ) {}
@@ -125,34 +127,34 @@ class ContactFormProps extends S.Opaque<ContactFormProps, { readonly brand: uniq
  * @since 0.0.0
  */
 export function ContactForm({ email, initialSubmittedAt, status }: S.Struct.Type<typeof ContactFormProps.fields>) {
-  const effectiveSubmittedAt = useAtomValue(effectiveSubmittedAtAtom(initialSubmittedAt));
-  const markStarted = useAtomSet(markContactStartedAtom);
-  const submitForm = useAtomSet(submitContactFormAtom);
-  const submitResult = useAtomValue(submitContactAtom);
-  const isSubmitting = AsyncResult.isWaiting(submitResult);
+  const effectiveSubmittedAt = useAtomValue(effectiveSubmittedAtAtom(initialSubmittedAt))
+  const markStarted = useAtomSet(markContactStartedAtom)
+  const submitForm = useAtomSet(submitContactFormAtom)
+  const submitResult = useAtomValue(submitContactAtom)
+  const isSubmitting = AsyncResult.isWaiting(submitResult)
   const submittedStatus = AsyncResult.matchWithWaiting(submitResult, {
     onDefect: () => "rejected" as const,
     onError: () => "rejected" as const,
     onSuccess: (result) => result.value.status,
-    onWaiting: () => undefined,
-  });
-  const contactStatus = submittedStatus ?? status;
+    onWaiting: () => undefined
+  })
+  const contactStatus = submittedStatus ?? status
   const statusMessage = isSubmitting
     ? "Sending note..."
     : contactStatus === "accepted"
       ? "Your note was received."
-      : null;
-  const isRejected = !isSubmitting && contactStatus === "rejected";
+      : null
+  const isRejected = !isSubmitting && contactStatus === "rejected"
 
   return (
     <form
       action="/api/contact"
-      className="grid gap-4 rounded-lg border border-oip-on-soil/22 bg-oip-soil/30 p-6"
+      className="border-oip-on-soil/22 bg-oip-soil/30 grid gap-4 rounded-lg border p-6"
       method="post"
       onFocus={() => markStarted(initialSubmittedAt)}
       onSubmit={(event) => {
-        event.preventDefault();
-        submitForm(SubmitContactForm.make({ form: event.currentTarget, initialSubmittedAt }));
+        event.preventDefault()
+        submitForm(SubmitContactForm.make({ form: event.currentTarget, initialSubmittedAt }))
       }}
     >
       <input aria-hidden="true" className="hidden" name="website" tabIndex={-1} autoComplete="off" />
@@ -190,24 +192,24 @@ export function ContactForm({ email, initialSubmittedAt, status }: S.Struct.Type
           {isSubmitting ? "Sending..." : "Send note"}
         </button>
         <a
-          className="font-oip-mono text-xs uppercase tracking-oip-wide text-oip-on-burgundy-accent"
+          className="font-oip-mono tracking-oip-wide text-oip-on-burgundy-accent text-xs uppercase"
           href={`mailto:${email}`}
         >
           Email directly
         </a>
       </div>
       <p
-        className="text-sm text-oip-gold-bright empty:hidden"
+        className="text-oip-gold-bright text-sm empty:hidden"
         id="contact-form-status"
         role={statusMessage === null ? undefined : "status"}
       >
         {statusMessage}
       </p>
       {isRejected && (
-        <p className="text-sm text-oip-on-soil/88" role="status">
+        <p className="text-oip-on-soil/88 text-sm" role="status">
           Your note could not be sent here. Email directly instead.
         </p>
       )}
     </form>
-  );
+  )
 }

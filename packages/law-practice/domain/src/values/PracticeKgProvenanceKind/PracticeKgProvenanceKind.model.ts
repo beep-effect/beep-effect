@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/PracticeKgProvenanceKind");
+const $I = $LawPracticeDomainId.create("values/PracticeKgProvenanceKind")
 
 /**
  * Closed provenance-reference kinds stored on graph projections.
@@ -43,12 +43,12 @@ export const PracticeKgProvenanceKind = LiteralKit([
   "catalog-digest",
   "uspto-anchor",
   "organize-row",
-  "extract-operation",
+  "extract-operation"
 ]).pipe(
   $I.annoteSchema("PracticeKgProvenanceKind", {
-    description: "Stable source-reference kinds accepted by the practice knowledge graph.",
+    description: "Stable source-reference kinds accepted by the practice knowledge graph."
   })
-);
+)
 
 /**
  * **Example** (Map kind to ref label)
@@ -65,4 +65,4 @@ export const PracticeKgProvenanceKind = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgProvenanceKind = typeof PracticeKgProvenanceKind.Type;
+export type PracticeKgProvenanceKind = typeof PracticeKgProvenanceKind.Type

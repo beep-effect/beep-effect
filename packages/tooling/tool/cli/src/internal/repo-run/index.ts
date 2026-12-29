@@ -5,4 +5,4 @@
  * @since 0.0.0
  */
 
-export { runRepoCommandCaptureSplit } from "./RepoRun.executor.ts";
+export { runRepoCommandCaptureSplit } from "./RepoRun.executor.ts"

@@ -1,3 +1,13 @@
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+
 /**
  * The runner files the `ci` commands publish to, through `@beep/github-actions`.
  *
@@ -14,33 +24,25 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { ActionEnvironment } from "@beep/github-actions/ActionEnvironment";
-import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import { CiCommandError } from "./Ci.errors.ts";
-import type * as FileSystem from "effect/FileSystem";
+import { ActionEnvironment } from "@beep/github-actions/ActionEnvironment"
+import { ActionOutputs } from "@beep/github-actions/ActionOutputs"
+
+import { CiCommandError } from "./Ci.errors.ts"
 
 /** The variables `ActionOutputs` reads: the three runner files and the line-ending host fact. */
-const RUNNER_VARIABLES = ["GITHUB_OUTPUT", "GITHUB_ENV", "GITHUB_STEP_SUMMARY", "RUNNER_OS"] as const;
+const RUNNER_VARIABLES = ["GITHUB_OUTPUT", "GITHUB_ENV", "GITHUB_STEP_SUMMARY", "RUNNER_OS"] as const
 
 const runnerVariable = (name: string) =>
   Config.option(Config.String(name)).pipe(
     Effect.orElseSucceed(O.none<string>),
     Effect.map((value) => O.map(O.filter(value, Str.isNonEmpty), (present) => [name, present] as const))
-  );
+  )
 
 /** The present, non-empty runner variables, read through the current `ConfigProvider`. */
 const runnerEnvironment = Effect.map(
   Effect.forEach(RUNNER_VARIABLES, runnerVariable, { concurrency: 1 }),
   (entries): Readonly<Record<string, string>> => R.fromEntries(A.getSomes(entries))
-);
+)
 
 /**
  * `ActionOutputs` over the runner files the current `ConfigProvider` names.
@@ -65,7 +67,7 @@ const runnerEnvironment = Effect.map(
  */
 export const CiRunnerOutputsLive: Layer.Layer<ActionOutputs, never, FileSystem.FileSystem> = ActionOutputs.layer.pipe(
   Layer.provide(Layer.unwrap(Effect.map(runnerEnvironment, ActionEnvironment.layerFrom)))
-);
+)
 
 /**
  * Append Markdown to the job's step summary, or print it off a runner.
@@ -103,11 +105,11 @@ export const appendStepSummary = Effect.fn("Ci.appendStepSummary")(function* (
   const summaryPath = yield* Config.option(Config.String("GITHUB_STEP_SUMMARY")).pipe(
     Effect.orElseSucceed(O.none<string>),
     Effect.map(O.filter(Str.isNonEmpty))
-  );
+  )
   if (O.isNone(summaryPath)) {
-    yield* Console.log(rendered);
-    return;
+    yield* Console.log(rendered)
+    return
   }
-  const outputs = yield* ActionOutputs;
-  yield* outputs.summary(rendered).pipe(CiCommandError.mapError(failure(summaryPath.value)));
-});
+  const outputs = yield* ActionOutputs
+  yield* outputs.summary(rendered).pipe(CiCommandError.mapError(failure(summaryPath.value)))
+})

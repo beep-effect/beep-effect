@@ -1,13 +1,15 @@
-import * as AWS from "@alchemy.run/aws";
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Alchemy from "alchemy";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
-import { productionStage } from "./src/TurboCache.ts";
-import CacheWorker, { cachePolicy } from "./src/Worker.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
+import * as AWS from "@alchemy.run/aws"
+import * as Cloudflare from "@alchemy.run/cloudflare"
+import * as Alchemy from "alchemy"
+
+import { productionStage } from "./src/TurboCache.ts"
+import CacheWorker, { cachePolicy } from "./src/Worker.ts"
 
 /**
  * The shared Alchemy state store:
@@ -19,18 +21,18 @@ import CacheWorker, { cachePolicy } from "./src/Worker.ts";
  */
 export const state = AWS.state({
   backend: "s3",
-  encryption: { sseAlgorithm: "aws:kms", bucketKeyEnabled: true, blockedEncryptionTypes: ["SSE-C"] },
-});
+  encryption: { sseAlgorithm: "aws:kms", bucketKeyEnabled: true, blockedEncryptionTypes: ["SSE-C"] }
+})
 
 const alertRecipients = Config.String("TURBO_CACHE_ALERT_EMAIL").pipe(
   Config.option,
   Config.map((value) =>
     O.match(value, {
       onNone: A.empty<string>,
-      onSome: (raw) => A.filter(A.map(Str.split(raw, ","), Str.trim), Str.isNonEmpty),
+      onSome: (raw) => A.filter(A.map(Str.split(raw, ","), Str.trim), Str.isNonEmpty)
     })
   )
-);
+)
 
 /**
  * The stack's program, exported so tests deploy it into in-memory state.
@@ -47,32 +49,32 @@ const alertRecipients = Config.String("TURBO_CACHE_ALERT_EMAIL").pipe(
  * notification policy.
  */
 export const program = Effect.gen(function* () {
-  const stack = yield* Alchemy.Stack;
+  const stack = yield* Alchemy.Stack
   if (stack.stage === productionStage) {
-    yield* Config.Literal("true", "CI");
+    yield* Config.Literal("true", "CI")
   }
-  const worker = yield* CacheWorker;
+  const worker = yield* CacheWorker
 
-  const recipients = yield* alertRecipients;
+  const recipients = yield* alertRecipients
   if (A.isReadonlyArrayNonEmpty(recipients)) {
     yield* Cloudflare.Alerting.NotificationPolicy("TurboCacheErrors", {
       alertType: "workers_observability_real_time_issue",
       description: "The Turborepo cache Worker is failing requests; CI and workstations fall back to local cache.",
-      mechanisms: { email: A.map(recipients, (id) => ({ id })) },
-    });
+      mechanisms: { email: A.map(recipients, (id) => ({ id })) }
+    })
   }
 
   return {
     url: worker.url.as<string>(),
-    teams: A.map(cachePolicy.teams, ({ slug }) => slug),
-  };
-});
+    teams: A.map(cachePolicy.teams, ({ slug }) => slug)
+  }
+})
 
 export default Alchemy.Stack(
   "TurboCache",
   {
     providers: Cloudflare.providers(),
-    state,
+    state
   },
   program
-);
+)

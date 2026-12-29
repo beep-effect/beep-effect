@@ -15,8 +15,8 @@
 export const CONTROL_HEIGHTS = {
   sm: 32,
   md: 36,
-  lg: 42,
-};
+  lg: 42
+}
 
 /**
  * Control touch heights theme value.
@@ -35,8 +35,8 @@ export const CONTROL_HEIGHTS = {
 export const CONTROL_TOUCH_HEIGHTS = {
   sm: 34,
   md: 40,
-  lg: 48,
-};
+  lg: 48
+}
 
 /**
  * Touch media query theme value.
@@ -52,7 +52,7 @@ export const CONTROL_TOUCH_HEIGHTS = {
  * @category themes
  * @since 0.0.0
  */
-export const TOUCH_MEDIA_QUERY = "@media (max-width: 768px)";
+export const TOUCH_MEDIA_QUERY = "@media (max-width: 768px)"
 
 /**
  * Switch sizes theme value.
@@ -71,8 +71,8 @@ export const TOUCH_MEDIA_QUERY = "@media (max-width: 768px)";
 export const SWITCH_SIZES = {
   sm: { height: 22, width: 36, inset: 2 },
   md: { height: 28, width: 44, inset: 2 },
-  lg: { height: 32, width: 52, inset: 3 },
-};
+  lg: { height: 32, width: 52, inset: 3 }
+}
 
 /**
  * Switch touch sizes theme value.
@@ -91,5 +91,5 @@ export const SWITCH_SIZES = {
 export const SWITCH_TOUCH_SIZES = {
   sm: { height: 28, width: 44, inset: 2 },
   md: { height: 34, width: 56, inset: 3 },
-  lg: { height: 40, width: 64, inset: 4 },
-};
+  lg: { height: 40, width: 64, inset: 4 }
+}

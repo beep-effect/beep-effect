@@ -1,13 +1,14 @@
+import type {} from "@mui/x-date-pickers-pro/themeAugmentation"
+import type {} from "@mui/x-date-pickers/themeAugmentation"
+
 /**
  * MUI X date/time picker component theme overrides.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts";
-import type {} from "@mui/x-date-pickers/themeAugmentation";
-import type {} from "@mui/x-date-pickers-pro/themeAugmentation";
-import type { ThemeComponents } from "../types.ts";
+import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts"
+import type { ThemeComponents } from "../types.ts"
 
 /**
  * Date picker theme theme value.
@@ -26,7 +27,7 @@ import type { ThemeComponents } from "../types.ts";
 export const datePickerTheme: ThemeComponents = {
   MuiPickersTextField: {
     defaultProps: {
-      variant: "outlined",
+      variant: "outlined"
     },
     styleOverrides: {
       root: ({ theme }) => ({
@@ -42,82 +43,82 @@ export const datePickerTheme: ThemeComponents = {
                 maxWidth: "unset",
                 fontWeight: 500,
                 lineHeight: 1.5,
-                color: (theme.vars || theme).palette.text.primary,
+                color: (theme.vars || theme).palette.text.primary
               },
               "& .MuiPickersSectionList-root": {
                 paddingBlock: CONTROL_HEIGHTS.md / 2 - 10.5,
                 ...(CONTROL_HEIGHTS.md !== CONTROL_TOUCH_HEIGHTS.md && {
                   [TOUCH_MEDIA_QUERY]: {
-                    paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 10.5,
-                  },
-                }),
+                    paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 10.5
+                  }
+                })
               },
               "& .MuiPickersSectionList-section": {
-                lineHeight: 1.5,
+                lineHeight: 1.5
               },
               "& .MuiIconButton-root": {
                 "&:hover": {
                   color: (theme.vars || theme).palette.text.primary,
-                  backgroundColor: "transparent",
-                },
+                  backgroundColor: "transparent"
+                }
               },
               "&&& .MuiPickersInputBase-input": {
                 "&::-webkit-input-placeholder": {
-                  opacity: "0.42 !important",
+                  opacity: "0.42 !important"
                 },
                 "&::-moz-placeholder": {
-                  opacity: "0.42 !important",
+                  opacity: "0.42 !important"
                 },
                 "&::-ms-input-placeholder": {
-                  opacity: "0.42 !important",
-                },
+                  opacity: "0.42 !important"
+                }
               },
               "&& .MuiPickersOutlinedInput-notchedOutline": {
                 transition: "none",
                 "& legend": {
-                  width: 0,
-                },
-              },
-            },
+                  width: 0
+                }
+              }
+            }
           },
           {
             props: { variant: "outlined", size: "small" },
             style: {
               "& .MuiPickersOutlinedInput-root": {
-                paddingLeft: 12,
+                paddingLeft: 12
               },
               "& .MuiPickersSectionList-root": {
                 paddingBlock: CONTROL_HEIGHTS.sm / 2 - 10.5,
                 ...(CONTROL_HEIGHTS.sm !== CONTROL_TOUCH_HEIGHTS.sm && {
                   [TOUCH_MEDIA_QUERY]: {
-                    paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 10.5,
-                  },
-                }),
+                    paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 10.5
+                  }
+                })
               },
               "& .MuiIconButton-root": {
-                padding: "4px",
-              },
-            },
+                padding: "4px"
+              }
+            }
           },
           {
             props: { variant: "outlined", size: "large" },
             style: {
               "& .MuiPickersOutlinedInput-root": {
-                fontSize: "1rem",
+                fontSize: "1rem"
               },
               "& .MuiPickersSectionList-root": {
                 paddingBlock: CONTROL_HEIGHTS.lg / 2 - 10.5,
                 ...(CONTROL_HEIGHTS.lg !== CONTROL_TOUCH_HEIGHTS.lg && {
                   [TOUCH_MEDIA_QUERY]: {
-                    paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 10.5,
-                  },
-                }),
-              },
-            },
-          },
-        ],
-      }),
-    },
+                    paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 10.5
+                  }
+                })
+              }
+            }
+          }
+        ]
+      })
+    }
   },
   MuiPickersInputBase: {
     styleOverrides: {
@@ -127,12 +128,12 @@ export const datePickerTheme: ThemeComponents = {
           {
             props: { size: "small" },
             style: {
-              fontSize: theme.typography.body2.fontSize,
-            },
-          },
-        ],
-      }),
-    },
+              fontSize: theme.typography.body2.fontSize
+            }
+          }
+        ]
+      })
+    }
   },
   MuiPickerDay: {
     styleOverrides: {
@@ -141,45 +142,45 @@ export const datePickerTheme: ThemeComponents = {
         "&.MuiPickerDay-today": {
           border: `1px solid ${(theme.vars || theme).palette.primary.main}`,
           "&:not(.Mui-selected)": {
-            backgroundColor: "transparent",
-          },
-        },
-      }),
-    },
+            backgroundColor: "transparent"
+          }
+        }
+      })
+    }
   },
   MuiPickersCalendarHeader: {
     styleOverrides: {
       root: {
         "& .MuiPickersCalendarHeader-label": {
-          fontWeight: 500,
-        },
+          fontWeight: 500
+        }
       },
       switchViewButton: {
-        marginRight: 0,
-      },
-    },
+        marginRight: 0
+      }
+    }
   },
   MuiPickersToolbar: {
     styleOverrides: {
       root: ({ theme }) => ({
-        borderBottom: `1px solid ${(theme.vars || theme).palette.divider}`,
-      }),
-    },
+        borderBottom: `1px solid ${(theme.vars || theme).palette.divider}`
+      })
+    }
   },
   MuiPickerPopper: {
     styleOverrides: {
       paper: ({ theme }) => ({
         marginTop: 8,
-        border: `1px solid ${(theme.vars || theme).palette.divider}`,
-      }),
-    },
+        border: `1px solid ${(theme.vars || theme).palette.divider}`
+      })
+    }
   },
   MuiMultiSectionDigitalClock: {
     styleOverrides: {
       root: {
-        width: "max-content",
-      },
-    },
+        width: "max-content"
+      }
+    }
   },
   MuiMultiSectionDigitalClockSection: {
     styleOverrides: {
@@ -189,24 +190,24 @@ export const datePickerTheme: ThemeComponents = {
         "&:last-of-type": {
           minWidth: 88,
           "& .MuiMultiSectionDigitalClockSection-item": {
-            minWidth: 80,
-          },
-        },
+            minWidth: 80
+          }
+        }
       },
       item: {
         justifyContent: "center",
         minWidth: 48,
-        paddingInline: 8,
-      },
-    },
+        paddingInline: 8
+      }
+    }
   },
   MuiPickersSectionList: {
     styleOverrides: {
       root: {
         "&.MuiPickersInputBase-sectionsContainer": {
-          opacity: 1,
-        },
-      },
-    },
-  },
-};
+          opacity: 1
+        }
+      }
+    }
+  }
+}

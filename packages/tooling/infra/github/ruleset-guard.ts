@@ -13,17 +13,19 @@
  * @internal
  * @since 0.0.0
  */
-import * as BunRuntime from "@effect/platform-bun/BunRuntime";
-import * as BunServices from "@effect/platform-bun/BunServices";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import { productionConfig } from "./src/Production.ts";
+import * as BunRuntime from "@effect/platform-bun/BunRuntime"
+import * as BunServices from "@effect/platform-bun/BunServices"
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { productionConfig } from "./src/Production.ts"
+import type { FieldDiff } from "./src/RulesetGuard.ts"
 import {
   decodeLiveRulesetJson,
   diffFields,
@@ -32,26 +34,25 @@ import {
   liveFields,
   liveReviewerCheck,
   plannedFields,
-  reviewerMismatchMessage,
-} from "./src/RulesetGuard.ts";
-import type { FieldDiff } from "./src/RulesetGuard.ts";
+  reviewerMismatchMessage
+} from "./src/RulesetGuard.ts"
 
 const readCapture = Effect.fn("InfraGithub.readRulesetCapture")(function* (path: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const text = yield* fs.readFileString(path);
+  const fs = yield* FileSystem.FileSystem
+  const text = yield* fs.readFileString(path)
   return yield* decodeLiveRulesetJson(text).pipe(
     Effect.tapError((error) =>
       Console.error(`ruleset-guard: REFUSED; ${path} has a shape the guard cannot read.\n${error.message}`)
     )
-  );
-});
+  )
+})
 
 const printDiffs = (diffs: ReadonlyArray<FieldDiff>) =>
   Effect.forEach(
     diffs,
     (diff) => Console.log(`DIFF ${diff.field}\n  planned: ${diff.planned}\n  live:    ${diff.live}`),
     { concurrency: 1, discard: true }
-  );
+  )
 
 const rulesetGuard = Command.make(
   "ruleset-guard",
@@ -64,27 +65,27 @@ const rulesetGuard = Command.make(
     reviewerFrom: Flag.String("reviewer-from").pipe(
       Flag.optional,
       Flag.withDescription("Post-deploy mode: take the beep-reviewer check from this earlier capture")
-    ),
+    )
   },
   Effect.fn("InfraGithub.rulesetGuardCli")(function* ({ live, diffOnly, reviewerFrom }) {
-    const decoded = yield* readCapture(live);
-    const before = yield* O.match(reviewerFrom, { onNone: () => Effect.succeed(decoded), onSome: readCapture });
+    const decoded = yield* readCapture(live)
+    const before = yield* O.match(reviewerFrom, { onNone: () => Effect.succeed(decoded), onSome: readCapture })
     if (diffOnly) {
       const diffs = yield* diffFields(
         plannedFields(productionConfig.mainRuleset, liveReviewerCheck(before)),
         liveFields(decoded)
-      );
-      yield* printDiffs(diffs);
+      )
+      yield* printDiffs(diffs)
       yield* Console.log(
         A.isReadonlyArrayNonEmpty(diffs)
           ? `ruleset-guard: ${diffs.length} guarded field(s) differ from ruleset 10240248`
           : "ruleset-guard: empty diff; the planned body equals ruleset 10240248 in every guarded field"
-      );
-      return;
+      )
+      return
     }
     const checked = O.isSome(reviewerFrom)
       ? guardAfterDeploy(productionConfig.mainRuleset, before, decoded)
-      : guardRuleset(productionConfig.mainRuleset, decoded);
+      : guardRuleset(productionConfig.mainRuleset, decoded)
     const approved = yield* checked.pipe(
       Effect.tapError((error) =>
         error._tag === "ReviewerChangedDuringDeploy"
@@ -97,10 +98,10 @@ const rulesetGuard = Command.make(
               )
             )
       )
-    );
-    yield* printDiffs(approved);
-    yield* Console.log("ruleset-guard: no unapproved differences for ruleset 10240248");
+    )
+    yield* printDiffs(approved)
+    yield* Console.log("ruleset-guard: no unapproved differences for ruleset 10240248")
   })
-).pipe(Command.withDescription("Refuse an InfraGithub deploy with unapproved drift in ruleset 10240248."));
+).pipe(Command.withDescription("Refuse an InfraGithub deploy with unapproved drift in ruleset 10240248."))
 
-Command.run(rulesetGuard, { version: "0.0.0" }).pipe(Effect.provide(BunServices.layer), BunRuntime.runMain);
+Command.run(rulesetGuard, { version: "0.0.0" }).pipe(Effect.provide(BunServices.layer), BunRuntime.runMain)

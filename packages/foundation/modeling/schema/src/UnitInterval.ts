@@ -12,10 +12,11 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import { $SchemaId } from "./internal/SchemaId.ts";
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("UnitInterval");
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("UnitInterval")
 
 /**
  * **Example** (Decode unit interval value)
@@ -37,15 +38,15 @@ export const UnitInterval = S.Finite.check(
   S.brand("UnitInterval"),
   $I.annoteSchema("UnitInterval", {
     description:
-      "Schema for a real number in the closed unit interval [0, 1] (inclusive).\nThe canonical shape for probabilities, confidences, ratios, and normalized scores.",
+      "Schema for a real number in the closed unit interval [0, 1] (inclusive).\nThe canonical shape for probabilities, confidences, ratios, and normalized scores."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type UnitInterval = typeof UnitInterval.Type;
+export type UnitInterval = typeof UnitInterval.Type
 
 /**
  * Type guard for {@link UnitInterval}.
@@ -62,4 +63,4 @@ export type UnitInterval = typeof UnitInterval.Type;
  * @category validation
  * @since 0.0.0
  */
-export const isUnitInterval = S.is(UnitInterval);
+export const isUnitInterval = S.is(UnitInterval)

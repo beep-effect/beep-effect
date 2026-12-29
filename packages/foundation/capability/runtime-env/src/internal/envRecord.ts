@@ -9,16 +9,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import type * as ConfigProvider from "effect/ConfigProvider";
-import type { Env } from "./types.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import type * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
 
-const isNonEmpty = (value: string | undefined): value is string => value !== undefined && value !== "";
+import type { Env } from "./types.ts"
+
+const isNonEmpty = (value: string | undefined): value is string => value !== undefined && value !== ""
 
 /**
  * Drop an absent or empty value from a plain record, so it carries non-empty values only: the normalisation
@@ -38,7 +39,7 @@ const isNonEmpty = (value: string | undefined): value is string => value !== und
  * @since 0.0.0
  */
 export const normalizeEnv = (record: Env): Env =>
-  R.fromEntries(A.filter(R.toEntries(record), ([, value]) => isNonEmpty(value)));
+  R.fromEntries(A.filter(R.toEntries(record), ([, value]) => isNonEmpty(value)))
 
 /**
  * Read a fixed key set from the ambient `ConfigProvider` into a plain {@link Env} record.
@@ -77,7 +78,7 @@ export const readEnv = (keys: ReadonlyArray<string>): Effect.Effect<Env> =>
         A.flatMap(entries, ([key, value]) => (O.isSome(value) && isNonEmpty(value.value) ? [[key, value.value]] : []))
       )
     )
-  );
+  )
 
 /**
  * Whether an explicit environment source is a `ConfigProvider` rather than a plain record.
@@ -101,4 +102,4 @@ export const readEnv = (keys: ReadonlyArray<string>): Effect.Effect<Env> =>
  */
 export const isConfigProvider = (
   source: Env | ConfigProvider.ConfigProvider
-): source is ConfigProvider.ConfigProvider => P.isFunction(source.load);
+): source is ConfigProvider.ConfigProvider => P.isFunction(source.load)

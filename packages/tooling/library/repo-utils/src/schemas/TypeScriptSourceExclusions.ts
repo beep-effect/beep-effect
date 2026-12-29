@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-import { A, Str } from "@beep/utils";
+import { A, Str } from "@beep/utils"
 
 /**
  * Path segments excluded from TypeScript source lint traversals.
@@ -40,8 +40,8 @@ export const TYPESCRIPT_SOURCE_EXCLUDED_SEGMENTS = [
   "/generated/",
   "/goals/",
   "/test/",
-  "/tests/",
-] as const;
+  "/tests/"
+] as const
 
 /**
  * File suffixes excluded from TypeScript source lint traversals.
@@ -65,8 +65,8 @@ export const TYPESCRIPT_SOURCE_EXCLUDED_SUFFIXES = [
   ".spec.tsx",
   ".gen.ts",
   ".gen.tsx",
-  ".stories.tsx",
-] as const;
+  ".stories.tsx"
+] as const
 
 /**
  * Normalize filesystem paths to POSIX separators before string matching.
@@ -84,7 +84,7 @@ export const TYPESCRIPT_SOURCE_EXCLUDED_SUFFIXES = [
  * @category utilities
  * @since 0.0.0
  */
-export const toPosixPath = (value: string): string => Str.replace(/\\/g, "/")(value);
+export const toPosixPath = (value: string): string => Str.replace(/\\/g, "/")(value)
 
 /**
  * Check whether a TypeScript source path should be excluded from lint traversals.
@@ -110,9 +110,9 @@ export const toPosixPath = (value: string): string => Str.replace(/\\/g, "/")(va
  * @since 0.0.0
  */
 export const isExcludedTypeScriptSourcePath = (filePath: string): boolean => {
-  const normalized = toPosixPath(filePath);
+  const normalized = toPosixPath(filePath)
   return (
     A.some(TYPESCRIPT_SOURCE_EXCLUDED_SUFFIXES, (suffix) => Str.endsWith(suffix)(normalized)) ||
     A.some(TYPESCRIPT_SOURCE_EXCLUDED_SEGMENTS, (segment) => Str.includes(segment)(normalized))
-  );
-};
+  )
+}

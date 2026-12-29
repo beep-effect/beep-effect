@@ -10,17 +10,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
 
-const SEMVER_RE = /^(\d+)(?:\.(\d+))?(?:\.(\d+))?/;
+const SEMVER_RE = /^(\d+)(?:\.(\d+))?(?:\.(\d+))?/
 
 /** The numeric `[major, minor, patch]` prefix of a version, or `None` when it does not start with a number. */
 const components = (version: string): O.Option<ReadonlyArray<number>> =>
   O.map(O.fromNullishOr(SEMVER_RE.exec(version)), (match) =>
     A.map([match[1], match[2], match[3]], (part) => Number(part ?? 0))
-  );
+  )
 
 /**
  * Compare semver-like strings (`MAJOR[.MINOR[.PATCH]]`) by their numeric components.
@@ -48,8 +48,8 @@ const components = (version: string): O.Option<ReadonlyArray<number>> =>
  * @since 0.0.0
  */
 export const compareSemver: {
-  (b: string): (a: string) => number;
-  (a: string, b: string): number;
+  (b: string): (a: string) => number
+  (a: string, b: string): number
 } = dual(2, (a: string, b: string): number =>
   O.getOrElse(
     O.flatMap(O.all([components(a), components(b)]), ([aa, bb]) =>
@@ -60,7 +60,7 @@ export const compareSemver: {
     ),
     () => 0
   )
-);
+)
 
 /**
  * Decode a packed `VTE_VERSION` environment value into a dotted version.
@@ -93,7 +93,7 @@ export const parseVteVersion = (raw: string | undefined): O.Option<string> =>
       (n) => Number.isFinite(n) && n >= 0
     ),
     (n) => `${Math.floor(n / 10000)}.${Math.floor((n % 10000) / 100)}.${n % 100}`
-  );
+  )
 
 /**
  * Decode a packed `KONSOLE_VERSION` environment value into a dotted calendar version.
@@ -115,4 +115,4 @@ export const parseVteVersion = (raw: string | undefined): O.Option<string> =>
  * @category parsing
  * @since 0.0.0
  */
-export const parseKonsoleVersion = parseVteVersion;
+export const parseKonsoleVersion = parseVteVersion

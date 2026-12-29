@@ -1,3 +1,5 @@
+import * as S from "effect/Schema"
+
 /**
  * Error raised when a cyclic dependency is detected in the workspace
  * dependency graph.
@@ -8,10 +10,9 @@
  * @category error-handling
  * @since 0.0.0
  */
-import { $RepoUtilsId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import { $RepoUtilsId } from "@beep/identity/packages"
 
-const $I = $RepoUtilsId.create("errors/CyclicDependencyError");
+const $I = $RepoUtilsId.create("errors/CyclicDependencyError")
 
 /**
  * Raised when topological sorting or cycle detection finds circular
@@ -37,11 +38,11 @@ export class CyclicDependencyError extends S.TaggedError<CyclicDependencyError, 
   "CyclicDependencyError",
   {
     message: S.String,
-    cycles: S.String.pipe(S.Array, S.Array),
+    cycles: S.String.pipe(S.Array, S.Array)
   },
   $I.annoteError<CyclicDependencyError>("CyclicDependencyError", {
     title: "Cyclic Dependency Error",
     description:
-      "Raised when topological sorting or cycle detection finds circular\ndependencies in the workspace dependency graph.",
+      "Raised when topological sorting or cycle detection finds circular\ndependencies in the workspace dependency graph."
   })
 ) {}

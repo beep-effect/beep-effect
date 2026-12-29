@@ -5,11 +5,12 @@
  * @since 0.0.0
  */
 
-import { $McpbKitId } from "@beep/identity/packages";
-import { SchemaUtils } from "@beep/schema";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $McpbKitId.create("McpbKit.errors");
+import { $McpbKitId } from "@beep/identity/packages"
+import { SchemaUtils } from "@beep/schema"
+
+const $I = $McpbKitId.create("McpbKit.errors")
 
 /**
  * **Details**
@@ -36,9 +37,9 @@ export class McpbPackageFailure extends S.TaggedError<McpbPackageFailure, { read
   "McpbPackageFailure",
   {
     cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
-    message: S.NonEmptyString,
+    message: S.NonEmptyString
   },
   $I.annoteError<McpbPackageFailure>("McpbPackageFailure", {
-    description: "Sanitized failure from compiling or assembling an MCPB artifact.",
+    description: "Sanitized failure from compiling or assembling an MCPB artifact."
   })
 ) {}

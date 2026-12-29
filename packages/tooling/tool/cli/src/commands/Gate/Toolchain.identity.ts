@@ -6,25 +6,27 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { captureRun } from "./GateRuntime.ts";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("commands/Toolchain/Toolchain.identity");
+import { $RepoCliId } from "@beep/identity/packages"
+
+import { captureRun } from "./GateRuntime.ts"
+
+const $I = $RepoCliId.create("commands/Toolchain/Toolchain.identity")
 
 const CompilerPins = S.Struct({
-  catalog: S.Struct({ "@effect/tsgo": S.String, tsrs: S.String }),
+  catalog: S.Struct({ "@effect/tsgo": S.String, tsrs: S.String })
 }).pipe(
   $I.annoteSchema("CompilerPins", {
-    description: "The two root catalog pins that together name the patched typecheck compiler.",
+    description: "The two root catalog pins that together name the patched typecheck compiler."
   })
-);
-const decodeCompilerPins = S.decodeUnknownOption(S.fromJsonString(CompilerPins));
+)
+const decodeCompilerPins = S.decodeUnknownOption(S.fromJsonString(CompilerPins))
 
 /**
  * **Example** (Explain an unpatched compiler)
@@ -50,7 +52,7 @@ export class CompilerIdentityMismatch extends S.TaggedError<
   "CompilerIdentityMismatch",
   { expected: S.String, installed: S.String, message: S.String },
   $I.annoteError<CompilerIdentityMismatch>("CompilerIdentityMismatch", {
-    description: "The installed tsrs is not the Effect build the root catalog pins, so its type checks prove nothing.",
+    description: "The installed tsrs is not the Effect build the root catalog pins, so its type checks prove nothing."
   })
 ) {}
 
@@ -86,26 +88,26 @@ export const requirePinnedCompiler = Effect.fn("Toolchain.requirePinnedCompiler"
   repoRoot: string,
   nextCommand: O.Option<string> = O.none()
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifest = yield* fs.readFileString(path.join(repoRoot, "package.json")).pipe(Effect.option);
-  const pins = O.flatMap(manifest, decodeCompilerPins);
-  if (O.isNone(pins)) return;
-  const { catalog } = pins.value;
-  const expected = `+effect-tsgo.${catalog["@effect/tsgo"]} (tsrs ${catalog.tsrs},`;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const manifest = yield* fs.readFileString(path.join(repoRoot, "package.json")).pipe(Effect.option)
+  const pins = O.flatMap(manifest, decodeCompilerPins)
+  if (O.isNone(pins)) return
+  const { catalog } = pins.value
+  const expected = `+effect-tsgo.${catalog["@effect/tsgo"]} (tsrs ${catalog.tsrs},`
   const installed = yield* captureRun({
     command: path.join(repoRoot, "node_modules", ".bin", "tsrs"),
     args: ["--version"],
-    cwd: repoRoot,
+    cwd: repoRoot
   }).pipe(
     Effect.map(({ output }) => Str.trim(new TextDecoder().decode(output))),
     Effect.orElseSucceed(() => "")
-  );
-  if (Str.includes(expected)(installed)) return;
-  const thenNext = O.match(nextCommand, { onNone: () => "", onSome: (command) => `, then \`${command}\`` });
+  )
+  if (Str.includes(expected)(installed)) return
+  const thenNext = O.match(nextCommand, { onNone: () => "", onSome: (command) => `, then \`${command}\`` })
   return yield* CompilerIdentityMismatch.make({
     expected,
     installed,
-    message: `Refusing to type-check: wrong compiler. On a trusted branch, run \`bun install --frozen-lockfile && bun run prepare\` at the repository root${thenNext}. tsrs --version is "${installed || "unavailable"}", but package.json pins "${expected}"; this compiler can pass code that fails in CI.`,
-  });
-});
+    message: `Refusing to type-check: wrong compiler. On a trusted branch, run \`bun install --frozen-lockfile && bun run prepare\` at the repository root${thenNext}. tsrs --version is "${installed || "unavailable"}", but package.json pins "${expected}"; this compiler can pass code that fails in CI.`
+  })
+})

@@ -6,15 +6,17 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import type { AnswerRow, ReviewItemId } from "@beep/law-practice-domain";
-import type * as Effect from "effect/Effect";
-import type * as HashMap from "effect/HashMap";
-import type { AnswerLogError, QuestionNotFoundError, UnknownQuestionOptionError } from "./QuestionQueue.errors.ts";
-import type { DigestSelection, QuestionReviewItem, RecordAnswerInput } from "./QuestionQueue.schemas.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import type * as HashMap from "effect/HashMap"
 
-const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.ports");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import type { AnswerRow, ReviewItemId } from "@beep/law-practice-domain"
+
+import type { AnswerLogError, QuestionNotFoundError, UnknownQuestionOptionError } from "./QuestionQueue.errors.ts"
+import type { DigestSelection, QuestionReviewItem, RecordAnswerInput } from "./QuestionQueue.schemas.ts"
+
+const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.ports")
 
 /**
  * Port shape: the append-only store behind the answer log.
@@ -39,9 +41,9 @@ const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.ports");
  */
 export interface AnswerLogShape {
   /** Append one row to the end of the log. A failure may or may not have stored it. */
-  readonly append: (row: AnswerRow) => Effect.Effect<void, AnswerLogError>;
+  readonly append: (row: AnswerRow) => Effect.Effect<void, AnswerLogError>
   /** Every stored row, in append order. Empty only when the store answered and holds no rows. */
-  readonly rows: Effect.Effect<ReadonlyArray<AnswerRow>, AnswerLogError>;
+  readonly rows: Effect.Effect<ReadonlyArray<AnswerRow>, AnswerLogError>
 }
 
 /**
@@ -105,11 +107,11 @@ export interface QuestionQueueShape {
    */
   readonly currentAnswers: (
     items: ReadonlyArray<QuestionReviewItem>
-  ) => Effect.Effect<HashMap.HashMap<ReviewItemId, AnswerRow>, AnswerLogError>;
+  ) => Effect.Effect<HashMap.HashMap<ReviewItemId, AnswerRow>, AnswerLogError>
   /** The questions the daily digest shows on `today`, in the order given. */
-  readonly digest: (selection: DigestSelection) => Effect.Effect<ReadonlyArray<QuestionReviewItem>, AnswerLogError>;
+  readonly digest: (selection: DigestSelection) => Effect.Effect<ReadonlyArray<QuestionReviewItem>, AnswerLogError>
   /** Every row of the answer log, in append order, superseded answers included. */
-  readonly readLog: Effect.Effect<ReadonlyArray<AnswerRow>, AnswerLogError>;
+  readonly readLog: Effect.Effect<ReadonlyArray<AnswerRow>, AnswerLogError>
   /**
    * Append the attorney's answer as the item's next revision, stamped with the
    * clock's current time, and return the appended row. Reading the log and
@@ -118,9 +120,9 @@ export interface QuestionQueueShape {
    * `decided` answer names an option the item does not offer.
    */
   readonly recordAnswer: (input: {
-    readonly item: QuestionReviewItem;
-    readonly answer: RecordAnswerInput;
-  }) => Effect.Effect<AnswerRow, QuestionNotFoundError | UnknownQuestionOptionError | AnswerLogError>;
+    readonly item: QuestionReviewItem
+    readonly answer: RecordAnswerInput
+  }) => Effect.Effect<AnswerRow, QuestionNotFoundError | UnknownQuestionOptionError | AnswerLogError>
 }
 
 /**

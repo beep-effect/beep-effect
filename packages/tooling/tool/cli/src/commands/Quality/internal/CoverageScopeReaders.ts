@@ -19,21 +19,24 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { FsUtils } from "@beep/repo-utils/FsUtils";
-import { A, Str } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { ts } from "ts-morph";
-import { COVERAGE_SCANNED_OWNER_ROWS, coverageDependentOwners, workspaceCoverageScopeOwners } from "./CoverageScope.ts";
-import type { CoverageScopeOwner } from "./CoverageScope.ts";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Quality/internal/CoverageScopeReaders");
+import { ts } from "ts-morph"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { FsUtils } from "@beep/repo-utils/FsUtils"
+import { A, Str } from "@beep/utils"
+
+import type { CoverageScopeOwner } from "./CoverageScope.ts"
+import { COVERAGE_SCANNED_OWNER_ROWS, coverageDependentOwners, workspaceCoverageScopeOwners } from "./CoverageScope.ts"
+
+const $I = $RepoCliId.create("commands/Quality/internal/CoverageScopeReaders")
 
 /**
  * One workspace source file and its text, as the reader scan consumes it.
@@ -44,17 +47,17 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageScopeReaders");
 export class CoverageReaderSource extends S.Opaque<CoverageReaderSource, { readonly brand: unique symbol }>()(
   S.Struct({
     filePath: S.String,
-    text: S.String,
+    text: S.String
   }).pipe(
     $I.annoteSchema("CoverageReaderSource", {
-      description: "Repository-relative path and text of one workspace source file scanned for repository reads.",
+      description: "Repository-relative path and text of one workspace source file scanned for repository reads."
     })
   )
 ) {}
 
-const PATH_SEPARATOR = /[\\/]/;
+const PATH_SEPARATOR = /[\\/]/
 
-const pathSegments = (value: string): ReadonlyArray<string> => Str.split(PATH_SEPARATOR)(value);
+const pathSegments = (value: string): ReadonlyArray<string> => Str.split(PATH_SEPARATOR)(value)
 
 /**
  * The last path segment of a repository path, which the reader scan looks for.
@@ -78,26 +81,26 @@ export const coverageReaderBasename = (repositoryPath: string): string =>
     A.filter(Str.isNonEmpty),
     A.last,
     O.getOrElse(() => repositoryPath)
-  );
+  )
 
 const scriptKindFor = (filePath: string): ts.ScriptKind =>
-  Str.endsWith(".tsx")(filePath) || Str.endsWith(".jsx")(filePath) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  Str.endsWith(".tsx")(filePath) || Str.endsWith(".jsx")(filePath) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
 
 const foldedStringValue = (node: ts.Node): O.Option<string> => {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-    return O.some(node.text);
+    return O.some(node.text)
   }
   if (ts.isParenthesizedExpression(node)) {
-    return foldedStringValue(node.expression);
+    return foldedStringValue(node.expression)
   }
   if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-    return O.zipWith(foldedStringValue(node.left), foldedStringValue(node.right), (left, right) => `${left}${right}`);
+    return O.zipWith(foldedStringValue(node.left), foldedStringValue(node.right), (left, right) => `${left}${right}`)
   }
-  return O.none();
-};
+  return O.none()
+}
 
 const templatePartValue = (node: ts.Node): O.Option<string> =>
-  ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? O.some(node.text) : O.none();
+  ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? O.some(node.text) : O.none()
 
 /**
  * Every string token in a TypeScript source: string literals, template text
@@ -118,18 +121,18 @@ const templatePartValue = (node: ts.Node): O.Option<string> =>
  * @since 0.0.0
  */
 export const coverageReaderStringTokens = ({ filePath, text }: CoverageReaderSource): ReadonlyArray<string> => {
-  const sourceFile = ts.createSourceFile(filePath, text, ts.ScriptTarget.Latest, false, scriptKindFor(filePath));
-  const tokens = A.empty<string>();
+  const sourceFile = ts.createSourceFile(filePath, text, ts.ScriptTarget.Latest, false, scriptKindFor(filePath))
+  const tokens = A.empty<string>()
   const visit = (node: ts.Node): void => {
-    const value = O.orElse(foldedStringValue(node), () => templatePartValue(node));
+    const value = O.orElse(foldedStringValue(node), () => templatePartValue(node))
     if (O.isSome(value)) {
-      tokens.push(value.value);
+      tokens.push(value.value)
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-  return tokens;
-};
+    ts.forEachChild(node, visit)
+  }
+  visit(sourceFile)
+  return tokens
+}
 
 /**
  * Whether a source reads a repository path: some string token has the path's
@@ -162,33 +165,33 @@ export const coverageReaderStringTokens = ({ filePath, text }: CoverageReaderSou
  * @since 0.0.0
  */
 export const coverageSourceReadsPath: {
-  (repositoryPath: string): (source: CoverageReaderSource) => boolean;
-  (source: CoverageReaderSource, repositoryPath: string): boolean;
+  (repositoryPath: string): (source: CoverageReaderSource) => boolean
+  (source: CoverageReaderSource, repositoryPath: string): boolean
 } = dual(2, (source: CoverageReaderSource, repositoryPath: string): boolean => {
-  const basename = coverageReaderBasename(repositoryPath);
+  const basename = coverageReaderBasename(repositoryPath)
   const stem = pipe(
     Str.split(".")(basename),
     A.findFirst(Str.isNonEmpty),
     O.getOrElse(() => basename)
-  );
+  )
   return (
     Str.includes(stem)(source.text) &&
     A.some(coverageReaderStringTokens(source), (token) => A.contains(pathSegments(token), basename))
-  );
-});
+  )
+})
 
 const byPackagePathLengthDescending = Order.mapInput(
   Order.Number,
   (owner: CoverageScopeOwner) => -Str.length(owner.packagePath)
-);
+)
 
 const ownerOf = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<CoverageScopeOwner> =>
   A.findFirst(A.sort(owners, byPackagePathLengthDescending), (owner) =>
     Str.startsWith(`${owner.packagePath}/`)(filePath)
-  );
+  )
 
 const isOwnerTestSource = (owner: CoverageScopeOwner, filePath: string): boolean =>
-  Str.startsWith(`${owner.packagePath}/test/`)(filePath);
+  Str.startsWith(`${owner.packagePath}/test/`)(filePath)
 
 /**
  * The coverage owners a repository path feeds, derived from the reader scan.
@@ -221,12 +224,12 @@ export const coverageReaderOwners: {
   (
     sources: ReadonlyArray<CoverageReaderSource>,
     repositoryPath: string
-  ): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>;
+  ): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>
   (
     owners: ReadonlyArray<CoverageScopeOwner>,
     sources: ReadonlyArray<CoverageReaderSource>,
     repositoryPath: string
-  ): ReadonlyArray<string>;
+  ): ReadonlyArray<string>
 } = dual(
   3,
   (
@@ -244,21 +247,21 @@ export const coverageReaderOwners: {
           O.toArray
         )
       )
-    );
+    )
     const readers = pipe(
       reads,
       A.filter(([owner]) => owner.hasCoverage),
       A.map(([owner]) => owner.packageName)
-    );
+    )
     const sourceReaders = pipe(
       reads,
       A.filter(([, testOnly]) => !testOnly),
       A.map(([owner]) => owner.packageName),
       A.dedupe
-    );
-    return pipe(A.appendAll(readers, coverageDependentOwners(owners, sourceReaders)), A.dedupe, A.sort(Order.String));
+    )
+    return pipe(A.appendAll(readers, coverageDependentOwners(owners, sourceReaders)), A.dedupe, A.sort(Order.String))
   }
-);
+)
 
 /**
  * **Example** (Describe one drift row)
@@ -277,10 +280,10 @@ export class CoverageOwnerDrift extends S.Opaque<CoverageOwnerDrift, { readonly 
   S.Struct({
     readerPath: S.String,
     rowOwners: S.Array(S.String),
-    scannedOwners: S.Array(S.String),
+    scannedOwners: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("CoverageOwnerDrift", {
-      description: "A scanned repository path whose coverage owner rows differ from the reader scan.",
+      description: "A scanned repository path whose coverage owner rows differ from the reader scan."
     })
   )
 ) {}
@@ -302,10 +305,10 @@ export class CoverageOwnerDrift extends S.Opaque<CoverageOwnerDrift, { readonly 
 export class CoverageOwnerDriftReport extends S.Opaque<CoverageOwnerDriftReport, { readonly brand: unique symbol }>()(
   S.Struct({
     sourceCount: S.Finite,
-    drift: S.Array(CoverageOwnerDrift),
+    drift: S.Array(CoverageOwnerDrift)
   }).pipe(
     $I.annoteSchema("CoverageOwnerDriftReport", {
-      description: "Scanned workspace source count and every owner row that disagrees with the reader scan.",
+      description: "Scanned workspace source count and every owner row that disagrees with the reader scan."
     })
   )
 ) {}
@@ -317,7 +320,7 @@ const rowOwnersFor = (readerPath: string): ReadonlyArray<string> =>
     A.map(([, , owner]) => owner),
     A.dedupe,
     A.sort(Order.String)
-  );
+  )
 
 /**
  * Compare every scanned owner row with the reader scan.
@@ -347,11 +350,11 @@ const rowOwnersFor = (readerPath: string): ReadonlyArray<string> =>
 export const coverageOwnerDriftRows: {
   (
     sources: ReadonlyArray<CoverageReaderSource>
-  ): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<CoverageOwnerDrift>;
+  ): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<CoverageOwnerDrift>
   (
     owners: ReadonlyArray<CoverageScopeOwner>,
     sources: ReadonlyArray<CoverageReaderSource>
-  ): ReadonlyArray<CoverageOwnerDrift>;
+  ): ReadonlyArray<CoverageOwnerDrift>
 } = dual(
   2,
   (
@@ -363,24 +366,24 @@ export const coverageOwnerDriftRows: {
       A.map(([readerPath]) => readerPath),
       A.dedupe,
       A.flatMap((readerPath) => {
-        const rowOwners = rowOwnersFor(readerPath);
-        const scannedOwners = coverageReaderOwners(owners, sources, readerPath);
+        const rowOwners = rowOwnersFor(readerPath)
+        const scannedOwners = coverageReaderOwners(owners, sources, readerPath)
         return A.makeEquivalence(Str.Equivalence)(rowOwners, scannedOwners)
           ? A.empty<CoverageOwnerDrift>()
-          : [CoverageOwnerDrift.make({ readerPath, rowOwners, scannedOwners })];
+          : [CoverageOwnerDrift.make({ readerPath, rowOwners, scannedOwners })]
       })
     )
-);
+)
 
-const COVERAGE_READER_SOURCE_GLOBS = ["packages/**/*.{ts,tsx,mts,cts}", "apps/**/*.{ts,tsx,mts,cts}"] as const;
+const COVERAGE_READER_SOURCE_GLOBS = ["packages/**/*.{ts,tsx,mts,cts}", "apps/**/*.{ts,tsx,mts,cts}"] as const
 const COVERAGE_READER_SOURCE_IGNORES = [
   "**/node_modules/**",
   "**/dist/**",
   "**/build/**",
   "**/.turbo/**",
   "**/coverage/**",
-  "**/tmp/**",
-] as const;
+  "**/tmp/**"
+] as const
 
 /**
  * Read every workspace TypeScript source the reader scan covers.
@@ -400,13 +403,13 @@ const COVERAGE_READER_SOURCE_IGNORES = [
  */
 export const workspaceCoverageReaderSources = Effect.fn("CoverageScopeReaders.workspaceCoverageReaderSources")(
   function* (repoRoot: string) {
-    const fs = yield* FileSystem.FileSystem;
-    const fsUtils = yield* FsUtils;
-    const path = yield* Path.Path;
+    const fs = yield* FileSystem.FileSystem
+    const fsUtils = yield* FsUtils
+    const path = yield* Path.Path
     const files = yield* fsUtils.globFiles(COVERAGE_READER_SOURCE_GLOBS, {
       cwd: repoRoot,
-      ignore: COVERAGE_READER_SOURCE_IGNORES,
-    });
+      ignore: COVERAGE_READER_SOURCE_IGNORES
+    })
     return yield* Effect.forEach(
       files,
       (file) =>
@@ -414,9 +417,9 @@ export const workspaceCoverageReaderSources = Effect.fn("CoverageScopeReaders.wo
           CoverageReaderSource.make({ filePath: path.relative(repoRoot, path.resolve(repoRoot, file)), text })
         ),
       { concurrency: 32 }
-    );
+    )
   }
-);
+)
 
 /**
  * Scan the live workspace and compare it with the scanned owner rows.
@@ -437,10 +440,10 @@ export const workspaceCoverageReaderSources = Effect.fn("CoverageScopeReaders.wo
 export const workspaceCoverageOwnerDrift = Effect.fn("CoverageScopeReaders.workspaceCoverageOwnerDrift")(function* (
   repoRoot: string
 ) {
-  const owners = yield* workspaceCoverageScopeOwners(repoRoot);
-  const sources = yield* workspaceCoverageReaderSources(repoRoot);
+  const owners = yield* workspaceCoverageScopeOwners(repoRoot)
+  const sources = yield* workspaceCoverageReaderSources(repoRoot)
   return CoverageOwnerDriftReport.make({
     sourceCount: A.length(sources),
-    drift: coverageOwnerDriftRows(owners, sources),
-  });
-});
+    drift: coverageOwnerDriftRows(owners, sources)
+  })
+})

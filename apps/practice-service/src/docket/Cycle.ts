@@ -5,14 +5,30 @@
  * @since 0.0.0
  */
 
-import { $PracticeServiceId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { flow } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import type * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Ref from "effect/Ref"
+import type * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $PracticeServiceId } from "@beep/identity/packages"
 import {
   DocketIntakeJournal,
   DocketRunId,
   recordDocketRunCompleted,
-  writeDigestFile,
-} from "@beep/law-practice-server/DocketIntake";
-import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice";
+  writeDigestFile
+} from "@beep/law-practice-server/DocketIntake"
+import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
 import {
   DocketIntake,
   DocketIntakeError,
@@ -21,32 +37,18 @@ import {
   DocketModelAccess,
   DocketModelAccessError,
   DocketPollOptions,
-  DocketPollReport,
-} from "@beep/law-practice-use-cases/DocketIntake";
-import { ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore";
-import { Order as LocalDateOrder } from "@beep/schema/LocalDate";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { DigestProgress, digestDayDue } from "./Digest.ts";
-import { DocketQuestionPublisher } from "./Questions.ts";
-import { DocketLoopMonitor } from "./Status.ts";
-import type { LocalDate } from "@beep/schema/LocalDate";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
-import type * as Schedule from "effect/Schedule";
-import type { DocketIntakeAppConfig } from "./Config.ts";
+  DocketPollReport
+} from "@beep/law-practice-use-cases/DocketIntake"
+import { ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore"
+import type { LocalDate } from "@beep/schema/LocalDate"
+import { Order as LocalDateOrder } from "@beep/schema/LocalDate"
 
-const $I = $PracticeServiceId.create("docket/Cycle");
+import type { DocketIntakeAppConfig } from "./Config.ts"
+import { DigestProgress, digestDayDue } from "./Digest.ts"
+import { DocketQuestionPublisher } from "./Questions.ts"
+import { DocketLoopMonitor } from "./Status.ts"
+
+const $I = $PracticeServiceId.create("docket/Cycle")
 
 /**
  * What one poll cycle did: its run id and the pipeline's counts. It carries
@@ -66,7 +68,7 @@ const $I = $PracticeServiceId.create("docket/Cycle");
 export class DocketCycleReport extends S.Opaque<DocketCycleReport, { readonly brand: unique symbol }>()(
   S.Struct({
     runId: DocketRunId.annotateKey({ description: "Id of the run; `undo --run` takes it back." }),
-    ...DocketPollReport.fields,
+    ...DocketPollReport.fields
   }).pipe($I.annoteSchema("DocketCycleReport", { description: "Run id and counts of one docket intake poll cycle." }))
 ) {}
 
@@ -90,7 +92,7 @@ export class DocketCycleDefect extends S.TaggedError<DocketCycleDefect, { readon
   $I.annote("DocketCycleDefect", { description: "A poll cycle ended with a defect and counts as a failed cycle." })
 ) {}
 
-const withoutModelPrefix = Str.replace(/^model:\s*/u, "");
+const withoutModelPrefix = Str.replace(/^model:\s*/u, "")
 
 /**
  * Short label of what stopped or failed the docket loop, for the log and the
@@ -122,7 +124,7 @@ export const docketLoopLabel = (error: unknown): string =>
     Match.when(S.is(ReviewItemStoreError), ({ reason }) => `store: ${reason}`),
     Match.when(S.is(DocketCycleDefect), () => "defect"),
     Match.orElse(() => "settings")
-  );
+  )
 
 /**
  * The instant a first run starts reading from: the one asked for, else the
@@ -141,19 +143,19 @@ export const docketLoopLabel = (error: unknown): string =>
  */
 export const startOf = Effect.fn("DocketIntakeApp.startOf")(function* ({
   config,
-  since,
+  since
 }: {
-  readonly config: DocketIntakeAppConfig;
-  readonly since: O.Option<DateTime.Utc>;
+  readonly config: DocketIntakeAppConfig
+  readonly since: O.Option<DateTime.Utc>
 }) {
-  const now = yield* DateTime.now;
+  const now = yield* DateTime.now
   return DateTime.formatIso(
     O.getOrElse(
       O.orElse(since, () => config.startAt),
       () => now
     )
-  );
-});
+  )
+})
 
 /**
  * Give a first run its starting point: when no cursor has been saved yet, save
@@ -172,35 +174,35 @@ export const startOf = Effect.fn("DocketIntakeApp.startOf")(function* ({
  * @since 0.0.0
  */
 export const seedCursor = Effect.fn("DocketIntakeApp.seedCursor")(function* (startAt: string) {
-  const store = yield* DocketIntakeStore;
-  const state = yield* store.load;
+  const store = yield* DocketIntakeStore
+  const state = yield* store.load
   if (O.isSome(state.cursor)) {
-    return;
+    return
   }
   yield* store.save(
     DocketIntakeState.make({
       cursor: O.some(startAt),
       digestedThrough: state.digestedThrough,
-      ledger: state.ledger,
+      ledger: state.ledger
     })
-  );
-  yield* Effect.logInfo("docket intake cursor seeded");
-});
+  )
+  yield* Effect.logInfo("docket intake cursor seeded")
+})
 
 const writeDayDigest = Effect.fn("DocketIntakeApp.writeDayDigest")(function* (directory: string, day: LocalDate) {
-  const intake = yield* DocketIntake;
-  const digest = yield* intake.writeDigest(day);
-  yield* writeDigestFile({ day, directory, text: digest.bodyText });
+  const intake = yield* DocketIntake
+  const digest = yield* intake.writeDigest(day)
+  yield* writeDigestFile({ day, directory, text: digest.bodyText })
   yield* Effect.logInfo("docket intake digest written", {
     day: day.toISOString(),
     entered: digest.entered,
     failed: digest.failed,
     needsReview: digest.needsReview,
-    notDocket: digest.notDocket,
-  });
-});
+    notDocket: digest.notDocket
+  })
+})
 
-const MAX_DIGESTS_PER_CYCLE = 62;
+const MAX_DIGESTS_PER_CYCLE = 62
 
 const earliestProcessedDay = (state: DocketIntakeState): O.Option<LocalDate> =>
   A.head(
@@ -208,7 +210,7 @@ const earliestProcessedDay = (state: DocketIntakeState): O.Option<LocalDate> =>
       A.map(R.values(state.ledger), (record) => record.processedOn),
       LocalDateOrder
     )
-  );
+  )
 
 const writeOwedDigests: (
   config: DocketIntakeAppConfig,
@@ -217,23 +219,23 @@ const writeOwedDigests: (
 ) => Effect.Effect<void, DocketIntakeError, DocketIntake | DocketIntakeStore | FileSystem.FileSystem | Path.Path> =
   Effect.fnUntraced(function* (config, today, remaining) {
     if (remaining === 0) {
-      return;
+      return
     }
-    const store = yield* DocketIntakeStore;
-    const state = yield* store.load;
+    const store = yield* DocketIntakeStore
+    const state = yield* store.load
     const due = digestDayDue(
       today,
       DigestProgress.make({
         digestedThrough: state.digestedThrough,
-        earliestProcessed: earliestProcessedDay(state),
+        earliestProcessed: earliestProcessedDay(state)
       })
-    );
+    )
     if (O.isNone(due)) {
-      return;
+      return
     }
-    yield* writeDayDigest(config.stateDirectory, due.value);
-    yield* writeOwedDigests(config, today, remaining - 1);
-  });
+    yield* writeDayDigest(config.stateDirectory, due.value)
+    yield* writeOwedDigests(config, today, remaining - 1)
+  })
 
 /**
  * One cycle: start a run in the journal, poll the mailbox, then write every
@@ -268,19 +270,19 @@ export const pollCycle = Effect.fn("DocketIntakeApp.pollCycle")(function* (
   config: DocketIntakeAppConfig,
   options: DocketPollOptions = DocketPollOptions.make({})
 ) {
-  const intake = yield* DocketIntake;
-  const runId = yield* (yield* DocketIntakeJournal).beginRun;
-  const currentDay = Effect.map(DateTime.now, (now) => docketDayInZone(now, config.timeZone));
+  const intake = yield* DocketIntake
+  const runId = yield* (yield* DocketIntakeJournal).beginRun
+  const currentDay = Effect.map(DateTime.now, (now) => docketDayInZone(now, config.timeZone))
 
-  const report = yield* intake.pollOnce(currentDay, options);
-  yield* recordDocketRunCompleted(report);
+  const report = yield* intake.pollOnce(currentDay, options)
+  yield* recordDocketRunCompleted(report)
 
-  const store = yield* DocketIntakeStore;
-  const serviceOption2 = yield* Effect.serviceOption(DocketQuestionPublisher);
+  const store = yield* DocketIntakeStore
+  const serviceOption2 = yield* Effect.serviceOption(DocketQuestionPublisher)
   yield* O.match(serviceOption2, {
     onNone: () => Effect.void,
-    onSome: (publisher) => Effect.flatMap(store.load, publisher.publish),
-  });
+    onSome: (publisher) => Effect.flatMap(store.load, publisher.publish)
+  })
   yield* Effect.logInfo("docket intake poll finished", {
     entered: report.entered,
     failed: report.failed,
@@ -288,16 +290,16 @@ export const pollCycle = Effect.fn("DocketIntakeApp.pollCycle")(function* (
     notDocket: report.notDocket,
     processed: report.processed,
     runId,
-    seen: report.seen,
-  });
+    seen: report.seen
+  })
 
-  const today = yield* currentDay;
-  yield* writeOwedDigests(config, today, MAX_DIGESTS_PER_CYCLE);
-  return DocketCycleReport.make({ ...report, runId });
-});
+  const today = yield* currentDay
+  yield* writeOwedDigests(config, today, MAX_DIGESTS_PER_CYCLE)
+  return DocketCycleReport.make({ ...report, runId })
+})
 
 const isRejectedModel = (error: DocketCycleDefect | DocketIntakeError | DocketModelAccessError) =>
-  S.is(DocketModelAccessError)(error) && error.problem === "rejected";
+  S.is(DocketModelAccessError)(error) && error.problem === "rejected"
 
 /**
  * Repeat the poll cycle on a schedule until the model refuses its key.
@@ -327,33 +329,33 @@ const isRejectedModel = (error: DocketCycleDefect | DocketIntakeError | DocketMo
  * @since 0.0.0
  */
 export const pollOnSchedule = Effect.fn("DocketIntakeApp.pollOnSchedule")(function* <Out, R>(options: {
-  readonly config: DocketIntakeAppConfig;
-  readonly schedule: Schedule.Schedule<Out, unknown, never, R>;
-  readonly startAt: string;
+  readonly config: DocketIntakeAppConfig
+  readonly schedule: Schedule.Schedule<Out, unknown, never, R>
+  readonly startAt: string
 }) {
-  const access = yield* DocketModelAccess;
-  const monitor = yield* DocketLoopMonitor;
-  const modelUnproven = yield* Ref.make(true);
-  yield* seedCursor(options.startAt);
+  const access = yield* DocketModelAccess
+  const monitor = yield* DocketLoopMonitor
+  const modelUnproven = yield* Ref.make(true)
+  yield* seedCursor(options.startAt)
 
   const recordFailure = Effect.fnUntraced(function* (label: string) {
-    yield* Ref.set(modelUnproven, true);
-    const { consecutiveFailures } = yield* monitor.failed(label);
-    yield* Effect.logError("docket intake cycle failed", { consecutiveFailures, label });
-  });
+    yield* Ref.set(modelUnproven, true)
+    const { consecutiveFailures } = yield* monitor.failed(label)
+    yield* Effect.logError("docket intake cycle failed", { consecutiveFailures, label })
+  })
 
   const cycle = Effect.gen(function* () {
-    const checkFirst = yield* Ref.get(modelUnproven);
+    const checkFirst = yield* Ref.get(modelUnproven)
     if (checkFirst) {
-      yield* access.check;
+      yield* access.check
     }
-    const { failed } = yield* pollCycle(options.config);
+    const { failed } = yield* pollCycle(options.config)
     if (failed > 0) {
-      return yield* recordFailure(`messages: ${failed} still failing`);
+      return yield* recordFailure(`messages: ${failed} still failing`)
     }
-    yield* Ref.set(modelUnproven, false);
-    yield* monitor.succeeded;
-  });
+    yield* Ref.set(modelUnproven, false)
+    yield* monitor.succeeded
+  })
 
   // decision: docket-outage-never-stops-the-loop
   yield* cycle.pipe(
@@ -364,5 +366,5 @@ export const pollOnSchedule = Effect.fn("DocketIntakeApp.pollOnSchedule")(functi
     ),
     Effect.catchIf(P.not(isRejectedModel), flow(docketLoopLabel, recordFailure)),
     Effect.repeat(options.schedule)
-  );
-});
+  )
+})

@@ -6,22 +6,24 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import {
-  isCurrentReviewItem,
-  isLegacyReviewItemImported,
   ReviewItem,
   ReviewItemId,
   StoredReviewItem,
-} from "@beep/law-practice-domain";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import type * as Effect from "effect/Effect";
-import type { ReviewItemStoreError } from "./ReviewItemStore.errors.ts";
+  isCurrentReviewItem,
+  isLegacyReviewItemImported
+} from "@beep/law-practice-domain"
 
-const $I = $LawPracticeUseCasesId.create("ReviewItemStore/ReviewItemStore.ports");
+import type { ReviewItemStoreError } from "./ReviewItemStore.errors.ts"
+
+const $I = $LawPracticeUseCasesId.create("ReviewItemStore/ReviewItemStore.ports")
 
 /**
  * Service shape of the review-item store.
@@ -53,13 +55,13 @@ const $I = $LawPracticeUseCasesId.create("ReviewItemStore/ReviewItemStore.ports"
  */
 export interface ReviewItemStoreShape {
   /** The latest version of every stored item, in the order the ids were first stored. */
-  readonly list: Effect.Effect<ReadonlyArray<StoredReviewItem>, ReviewItemStoreError>;
+  readonly list: Effect.Effect<ReadonlyArray<StoredReviewItem>, ReviewItemStoreError>
   /** Store the items as an explicit revision, replacing an unresolved import of the same id. */
-  readonly repair: (items: ReadonlyArray<ReviewItem>) => Effect.Effect<void, ReviewItemStoreError>;
+  readonly repair: (items: ReadonlyArray<ReviewItem>) => Effect.Effect<void, ReviewItemStoreError>
   /** Store the items; returns the ids held because their latest version is an unresolved import. */
   readonly upsert: (
     items: ReadonlyArray<ReviewItem>
-  ) => Effect.Effect<ReadonlyArray<ReviewItemId>, ReviewItemStoreError>;
+  ) => Effect.Effect<ReadonlyArray<ReviewItemId>, ReviewItemStoreError>
 }
 
 /**
@@ -86,7 +88,7 @@ export class ReviewItemStore extends Context.Service<ReviewItemStore, ReviewItem
 const upsertOne = <Item extends StoredReviewItem>(items: ReadonlyArray<Item>, item: Item): Array<Item> =>
   A.some(items, ({ itemId }) => itemId === item.itemId)
     ? A.map(items, (stored) => (stored.itemId === item.itemId ? item : stored))
-    : A.append(items, item);
+    : A.append(items, item)
 
 /**
  * Collapse stored item versions into what `list` returns: the latest version
@@ -117,7 +119,7 @@ const upsertOne = <Item extends StoredReviewItem>(items: ReadonlyArray<Item>, it
  * @since 0.0.0
  */
 export const latestItems = <Item extends StoredReviewItem>(versions: ReadonlyArray<Item>): ReadonlyArray<Item> =>
-  A.reduce(versions, A.empty<Item>(), upsertOne);
+  A.reduce(versions, A.empty<Item>(), upsertOne)
 
 /**
  * **Example** (Read an empty plan)
@@ -134,17 +136,17 @@ export const latestItems = <Item extends StoredReviewItem>(versions: ReadonlyArr
 export class ReviewItemWritePlan extends S.Opaque<ReviewItemWritePlan, { readonly brand: unique symbol }>()(
   S.Struct({
     held: S.Array(ReviewItemId).annotateKey({
-      description: "Ids not written because their latest version is an unresolved import awaiting repair.",
+      description: "Ids not written because their latest version is an unresolved import awaiting repair."
     }),
-    write: S.Array(ReviewItem).annotateKey({ description: "Items to append, in the order given." }),
+    write: S.Array(ReviewItem).annotateKey({ description: "Items to append, in the order given." })
   }).pipe(
     $I.annoteSchema("ReviewItemWritePlan", {
-      description: "What a review-item upsert or repair appends, and the ids an upsert holds for repair.",
+      description: "What a review-item upsert or repair appends, and the ids an upsert holds for repair."
     })
   )
 ) {}
 
-const sameItem = S.toEquivalence(ReviewItem);
+const sameItem = S.toEquivalence(ReviewItem)
 
 /**
  * A store write to plan: the latest stored versions, the items to store, and whether it is a repair.
@@ -164,12 +166,12 @@ export class ReviewItemWriteRequest extends S.Opaque<ReviewItemWriteRequest, { r
   S.Struct({
     items: S.Array(ReviewItem).annotateKey({ description: "Items to store, in the order given." }),
     repair: S.Boolean.annotateKey({
-      description: "Whether the write is an explicit repair that may revise an unresolved import.",
+      description: "Whether the write is an explicit repair that may revise an unresolved import."
     }),
-    stored: S.Array(StoredReviewItem).annotateKey({ description: "The latest stored version of each id." }),
+    stored: S.Array(StoredReviewItem).annotateKey({ description: "The latest stored version of each id." })
   }).pipe(
     $I.annoteSchema("ReviewItemWriteRequest", {
-      description: "The stored versions, the items and the repair flag one review-item write is planned from.",
+      description: "The stored versions, the items and the repair flag one review-item write is planned from."
     })
   )
 ) {}
@@ -221,12 +223,12 @@ export class ReviewItemWriteRequest extends S.Opaque<ReviewItemWriteRequest, { r
  * @since 0.0.0
  */
 export const planReviewItemWrite = ({ items, repair, stored }: ReviewItemWriteRequest): ReviewItemWritePlan => {
-  const latestOf = (item: ReviewItem) => A.findFirst(stored, ({ itemId }) => itemId === item.itemId);
-  const isHeld = (item: ReviewItem) => !repair && O.exists(latestOf(item), isLegacyReviewItemImported);
+  const latestOf = (item: ReviewItem) => A.findFirst(stored, ({ itemId }) => itemId === item.itemId)
+  const isHeld = (item: ReviewItem) => !repair && O.exists(latestOf(item), isLegacyReviewItemImported)
   const isUnchanged = (item: ReviewItem) =>
-    O.exists(latestOf(item), (current) => isCurrentReviewItem(current) && sameItem(current, item));
+    O.exists(latestOf(item), (current) => isCurrentReviewItem(current) && sameItem(current, item))
   return ReviewItemWritePlan.make({
     held: A.map(A.filter(items, isHeld), ({ itemId }) => itemId),
-    write: A.filter(items, (item) => !isHeld(item) && !isUnchanged(item)),
-  });
-};
+    write: A.filter(items, (item) => !isHeld(item) && !isUnchanged(item))
+  })
+}

@@ -1,13 +1,14 @@
+import * as S from "effect/Schema"
+
 /**
  * The single public origin that hosts ring-0 projections of the repository.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $BeepEffectWebId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import { $BeepEffectWebId } from "@beep/identity/packages"
 
-const $I = $BeepEffectWebId.create("PublicOrigin");
+const $I = $BeepEffectWebId.create("PublicOrigin")
 
 /**
  * Schema for the apex origin `https://beep-effect.com`.
@@ -31,12 +32,12 @@ const $I = $BeepEffectWebId.create("PublicOrigin");
  */
 export const PublicOrigin = S.Literal("https://beep-effect.com").pipe(
   $I.annoteSchema("PublicOrigin", {
-    description: "The apex origin that hosts public, unauthenticated projections of the beep-effect substrate.",
+    description: "The apex origin that hosts public, unauthenticated projections of the beep-effect substrate."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PublicOrigin = typeof PublicOrigin.Type;
+export type PublicOrigin = typeof PublicOrigin.Type

@@ -1,3 +1,12 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * How many annotations a job's earlier steps already wrote, counted from the
  * workflow commands `beep ci lane` streamed and read by
@@ -15,21 +24,14 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Count } from "@beep/gate-report/Scalars";
-import { $RepoCliId } from "@beep/identity/packages";
-import { writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CiCommandError } from "./Ci.errors.ts";
+import { Count } from "@beep/gate-report/Scalars"
+import { $RepoCliId } from "@beep/identity/packages"
+import { writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $RepoCliId.create("commands/Ci/CiAnnotationsUsed");
+import { CiCommandError } from "./Ci.errors.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiAnnotationsUsed")
 
 /**
  * The annotations GitHub shows per level for one step.
@@ -45,7 +47,7 @@ const $I = $RepoCliId.create("commands/Ci/CiAnnotationsUsed");
  * @category constants
  * @since 0.0.0
  */
-export const GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP = 10;
+export const GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP = 10
 
 /**
  * Where a job keeps the annotations its lane steps already wrote.
@@ -61,7 +63,7 @@ export const GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP = 10;
  * @category constants
  * @since 0.0.0
  */
-export const CI_ANNOTATIONS_USED_PATH = ".beep/ci/annotations-used.json";
+export const CI_ANNOTATIONS_USED_PATH = ".beep/ci/annotations-used.json"
 
 /**
  * **Example** (Check a level)
@@ -77,9 +79,9 @@ export const CI_ANNOTATIONS_USED_PATH = ".beep/ci/annotations-used.json";
  */
 export const WorkflowCommandLevel = LiteralKit(["error", "warning", "notice"]).pipe(
   $I.annoteSchema("WorkflowCommandLevel", {
-    description: "A workflow command GitHub turns into an annotation: error, warning or notice.",
+    description: "A workflow command GitHub turns into an annotation: error, warning or notice."
   })
-);
+)
 
 /**
  * The level a `::error`, `::warning` or `::notice` log line starts with.
@@ -87,7 +89,7 @@ export const WorkflowCommandLevel = LiteralKit(["error", "warning", "notice"]).p
  * @category models
  * @since 0.0.0
  */
-export type WorkflowCommandLevel = typeof WorkflowCommandLevel.Type;
+export type WorkflowCommandLevel = typeof WorkflowCommandLevel.Type
 
 /**
  * How many annotation workflow commands were written, by level.
@@ -107,10 +109,10 @@ export class WorkflowCommandTally extends S.Opaque<WorkflowCommandTally, { reado
   S.Struct({
     errors: Count,
     warnings: Count,
-    notices: Count,
+    notices: Count
   }).pipe(
     $I.annoteSchema("WorkflowCommandTally", {
-      description: "The error, warning and notice workflow commands a step wrote.",
+      description: "The error, warning and notice workflow commands a step wrote."
     })
   )
 ) {}
@@ -132,8 +134,8 @@ export class WorkflowCommandTally extends S.Opaque<WorkflowCommandTally, { reado
 export const emptyWorkflowCommandTally: WorkflowCommandTally = WorkflowCommandTally.make({
   errors: 0,
   warnings: 0,
-  notices: 0,
-});
+  notices: 0
+})
 
 /**
  * A line scan in progress: the partial line a chunk ended inside, and the
@@ -153,10 +155,10 @@ export const emptyWorkflowCommandTally: WorkflowCommandTally = WorkflowCommandTa
 export class WorkflowCommandScan extends S.Opaque<WorkflowCommandScan, { readonly brand: unique symbol }>()(
   S.Struct({
     carry: S.String,
-    tally: WorkflowCommandTally,
+    tally: WorkflowCommandTally
   }).pipe(
     $I.annoteSchema("WorkflowCommandScan", {
-      description: "A workflow command scan in progress: the unfinished line and the tally of the lines before it.",
+      description: "A workflow command scan in progress: the unfinished line and the tally of the lines before it."
     })
   )
 ) {}
@@ -182,17 +184,17 @@ export class CiAnnotationsUsed extends S.Opaque<CiAnnotationsUsed, { readonly br
     schemaVersion: S.tag("ci-annotations-used/v1"),
     errors: Count,
     warnings: Count,
-    notices: Count,
+    notices: Count
   }).pipe(
     $I.annoteSchema("CiAnnotationsUsed", {
-      description: "The annotations a job's lane steps wrote, by level, each capped at GitHub's per-step limit.",
+      description: "The annotations a job's lane steps wrote, by level, each capped at GitHub's per-step limit."
     })
   )
 ) {}
 
-const COMMAND_PREFIX = "::";
-const LEVEL_FIELD = { error: "errors", warning: "warnings", notice: "notices" } as const;
-const isLevel = S.is(WorkflowCommandLevel);
+const COMMAND_PREFIX = "::"
+const LEVEL_FIELD = { error: "errors", warning: "warnings", notice: "notices" } as const
+const isLevel = S.is(WorkflowCommandLevel)
 
 /**
  * The annotation level of one output line, when the line is an annotation
@@ -226,13 +228,13 @@ export const workflowCommandLevelOf = (line: string): O.Option<WorkflowCommandLe
     O.flatMap((command) => O.map(Str.indexOf(COMMAND_PREFIX)(command), (end) => Str.slice(0, end)(command))),
     O.map(flow(Str.split(" "), A.headNonEmpty, Str.toLowerCase)),
     O.filter(isLevel)
-  );
+  )
 
 const countLine = (tally: WorkflowCommandTally, line: string): WorkflowCommandTally =>
   O.match(workflowCommandLevelOf(line), {
     onNone: () => tally,
-    onSome: (level) => WorkflowCommandTally.make({ ...tally, [LEVEL_FIELD[level]]: tally[LEVEL_FIELD[level]] + 1 }),
-  });
+    onSome: (level) => WorkflowCommandTally.make({ ...tally, [LEVEL_FIELD[level]]: tally[LEVEL_FIELD[level]] + 1 })
+  })
 
 /**
  * Count the annotation commands on the whole lines of the next chunk of
@@ -259,15 +261,15 @@ const countLine = (tally: WorkflowCommandTally, line: string): WorkflowCommandTa
  * @since 0.0.0
  */
 export const scanWorkflowCommands: {
-  (text: string): (scan: WorkflowCommandScan) => WorkflowCommandScan;
-  (scan: WorkflowCommandScan, text: string): WorkflowCommandScan;
+  (text: string): (scan: WorkflowCommandScan) => WorkflowCommandScan
+  (scan: WorkflowCommandScan, text: string): WorkflowCommandScan
 } = dual(2, (scan: WorkflowCommandScan, text: string): WorkflowCommandScan => {
-  const lines = Str.split(`${scan.carry}${text}`, "\n");
+  const lines = Str.split(`${scan.carry}${text}`, "\n")
   return WorkflowCommandScan.make({
     carry: A.lastNonEmpty(lines),
-    tally: A.reduce(A.initNonEmpty(lines), scan.tally, countLine),
-  });
-});
+    tally: A.reduce(A.initNonEmpty(lines), scan.tally, countLine)
+  })
+})
 
 /**
  * The tally of a finished scan, its unfinished last line counted.
@@ -286,7 +288,7 @@ export const scanWorkflowCommands: {
  * @since 0.0.0
  */
 export const finishWorkflowCommandScan = (scan: WorkflowCommandScan): WorkflowCommandTally =>
-  countLine(scan.tally, scan.carry);
+  countLine(scan.tally, scan.carry)
 
 /**
  * The annotations GitHub shows for one step's commands: each level capped at
@@ -309,8 +311,8 @@ export const shownAnnotationsOf = (tally: WorkflowCommandTally): WorkflowCommand
   WorkflowCommandTally.make({
     errors: Math.min(tally.errors, GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP),
     warnings: Math.min(tally.warnings, GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP),
-    notices: Math.min(tally.notices, GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP),
-  });
+    notices: Math.min(tally.notices, GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP)
+  })
 
 /**
  * The annotations of every level in a record.
@@ -328,16 +330,16 @@ export const shownAnnotationsOf = (tally: WorkflowCommandTally): WorkflowCommand
  * @category utilities
  * @since 0.0.0
  */
-export const annotationsUsedTotal = (used: CiAnnotationsUsed): number => used.errors + used.warnings + used.notices;
+export const annotationsUsedTotal = (used: CiAnnotationsUsed): number => used.errors + used.warnings + used.notices
 
 const emptyRecord = CiAnnotationsUsed.make({
   schemaVersion: "ci-annotations-used/v1",
   errors: 0,
   warnings: 0,
-  notices: 0,
-});
-const decodeRecord = S.decodeUnknownEffect(S.fromJsonString(CiAnnotationsUsed));
-const encodeRecord = S.encodeEffect(S.fromJsonString(CiAnnotationsUsed));
+  notices: 0
+})
+const decodeRecord = S.decodeUnknownEffect(S.fromJsonString(CiAnnotationsUsed))
+const encodeRecord = S.encodeEffect(S.fromJsonString(CiAnnotationsUsed))
 
 /**
  * Read the annotations a job's lane steps wrote.
@@ -361,18 +363,18 @@ const encodeRecord = S.encodeEffect(S.fromJsonString(CiAnnotationsUsed));
  * @since 0.0.0
  */
 export const readAnnotationsUsed = Effect.fn("CiAnnotationsUsed.read")(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(repoRoot, CI_ANNOTATIONS_USED_PATH);
-  const present = yield* fs.exists(file).pipe(CiCommandError.mapError(`Failed to stat ${CI_ANNOTATIONS_USED_PATH}.`));
-  if (!present) return emptyRecord;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const file = path.join(repoRoot, CI_ANNOTATIONS_USED_PATH)
+  const present = yield* fs.exists(file).pipe(CiCommandError.mapError(`Failed to stat ${CI_ANNOTATIONS_USED_PATH}.`))
+  if (!present) return emptyRecord
   const text = yield* fs
     .readFileString(file)
-    .pipe(CiCommandError.mapError(`Failed to read ${CI_ANNOTATIONS_USED_PATH}.`));
+    .pipe(CiCommandError.mapError(`Failed to read ${CI_ANNOTATIONS_USED_PATH}.`))
   return yield* decodeRecord(text).pipe(
     CiCommandError.mapError(`${CI_ANNOTATIONS_USED_PATH} is not a ci-annotations-used/v1 record.`)
-  );
-});
+  )
+})
 
 /**
  * Add one step's shown annotations to the job's record.
@@ -395,19 +397,19 @@ export const addAnnotationsUsed = Effect.fn("CiAnnotationsUsed.add")(function* (
   repoRoot: string,
   shown: WorkflowCommandTally
 ) {
-  const path = yield* Path.Path;
-  const before = yield* readAnnotationsUsed(repoRoot);
+  const path = yield* Path.Path
+  const before = yield* readAnnotationsUsed(repoRoot)
   const after = CiAnnotationsUsed.make({
     schemaVersion: "ci-annotations-used/v1",
     errors: before.errors + shown.errors,
     warnings: before.warnings + shown.warnings,
-    notices: before.notices + shown.notices,
-  });
-  const text = yield* encodeRecord(after).pipe(CiCommandError.mapError("Failed to encode the annotation count."));
+    notices: before.notices + shown.notices
+  })
+  const text = yield* encodeRecord(after).pipe(CiCommandError.mapError("Failed to encode the annotation count."))
   yield* writeArtifact({
     path: path.join(repoRoot, CI_ANNOTATIONS_USED_PATH),
     body: `${text}\n`,
-    onError: CiCommandError.new(`Failed to write ${CI_ANNOTATIONS_USED_PATH}.`),
-  });
-  return after;
-});
+    onError: CiCommandError.new(`Failed to write ${CI_ANNOTATIONS_USED_PATH}.`)
+  })
+  return after
+})

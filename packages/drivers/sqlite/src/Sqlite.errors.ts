@@ -5,12 +5,13 @@
  * @since 0.0.0
  */
 
-import { $SqliteId } from "@beep/identity";
-import { defectDiagnostics, optionalDefectMessage } from "@beep/schema/SchemaUtils/defectDiagnostics";
-import { optionalDefect } from "@beep/schema/SchemaUtils/optionalDefect";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $SqliteId.create("Sqlite.errors");
+import { $SqliteId } from "@beep/identity"
+import { defectDiagnostics, optionalDefectMessage } from "@beep/schema/SchemaUtils/defectDiagnostics"
+import { optionalDefect } from "@beep/schema/SchemaUtils/optionalDefect"
+
+const $I = $SqliteId.create("Sqlite.errors")
 
 /**
  * **Details**
@@ -36,10 +37,10 @@ export class SqliteError extends S.TaggedError<SqliteError, { readonly brand: un
   {
     operation: S.NonEmptyString.annotateKey({ description: "SQLite driver step that failed." }),
     cause: optionalDefect("Native SQLite or Bun failure, when one was available."),
-    message: optionalDefectMessage("Non-empty message of the native failure."),
+    message: optionalDefectMessage("Non-empty message of the native failure.")
   },
   $I.annoteError<SqliteError>("SqliteError", {
-    description: "Failure of one SQLite driver operation.",
+    description: "Failure of one SQLite driver operation."
   })
 ) {
   /**
@@ -58,5 +59,5 @@ export class SqliteError extends S.TaggedError<SqliteError, { readonly brand: un
    * @since 0.0.0
    */
   static readonly fromUnknown = (operation: string, cause?: unknown): SqliteError =>
-    SqliteError.make({ operation, ...defectDiagnostics(cause) });
+    SqliteError.make({ operation, ...defectDiagnostics(cause) })
 }

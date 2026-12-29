@@ -6,22 +6,25 @@
  * @since 0.0.0
  */
 
-import { $AlchemyVercelId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as O from "@beep/utils/Option";
-import * as projects from "@distilled.cloud/vercel/projects";
-import { Unowned } from "alchemy/AdoptPolicy";
-import { isResolved } from "alchemy/Diff";
-import * as Provider from "alchemy/Provider";
-import { Resource } from "alchemy/Resource";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { teamScope } from "./internal/scope.ts";
-import type { DeclaredResource } from "./internal/resource.ts";
-import type { Providers } from "./Providers.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyVercelId.create("Domain");
+import * as projects from "@distilled.cloud/vercel/projects"
+import { Unowned } from "alchemy/AdoptPolicy"
+import { isResolved } from "alchemy/Diff"
+import * as Provider from "alchemy/Provider"
+import { Resource } from "alchemy/Resource"
+
+import { $AlchemyVercelId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import * as O from "@beep/utils/Option"
+
+import type { Providers } from "./Providers.ts"
+import type { DeclaredResource } from "./internal/resource.ts"
+import { teamScope } from "./internal/scope.ts"
+
+const $I = $AlchemyVercelId.create("Domain")
 
 /**
  * **Example** (Permanent redirect)
@@ -38,15 +41,15 @@ const $I = $AlchemyVercelId.create("Domain");
  */
 export const RedirectStatusCode = LiteralKit([301, 302, 307, 308]).pipe(
   $I.annoteSchema("RedirectStatusCode", {
-    description: "HTTP status code of a Vercel domain redirect.",
+    description: "HTTP status code of a Vercel domain redirect."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RedirectStatusCode = typeof RedirectStatusCode.Type;
+export type RedirectStatusCode = typeof RedirectStatusCode.Type
 
 /**
  * **Details**
@@ -86,20 +89,20 @@ export const DomainProps = S.Struct({
   ),
   moveFrom: S.optionalKey(
     S.NonEmptyString.annotateKey({
-      description: "Id or name of the project that holds the domain before adoption; the domain is moved from it.",
+      description: "Id or name of the project that holds the domain before adoption; the domain is moved from it."
     })
-  ),
+  )
 }).pipe(
   $I.annoteSchema("DomainProps", {
-    description: "Desired state of a domain attached to a Vercel project.",
+    description: "Desired state of a domain attached to a Vercel project."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DomainProps = typeof DomainProps.Type;
+export type DomainProps = typeof DomainProps.Type
 
 /**
  * One verification challenge Vercel requires before it serves a domain.
@@ -127,10 +130,10 @@ export class DomainVerification extends S.Opaque<DomainVerification, { readonly 
     type: S.String,
     domain: S.String,
     value: S.String,
-    reason: S.String,
+    reason: S.String
   }).pipe(
     $I.annoteSchema("DomainVerification", {
-      description: "DNS record Vercel asks for before it verifies a project domain.",
+      description: "DNS record Vercel asks for before it verifies a project domain."
     })
   )
 ) {}
@@ -164,10 +167,10 @@ export class DomainAttributes extends S.Opaque<DomainAttributes, { readonly bran
     verification: S.Array(DomainVerification),
     redirect: S.optionalKey(S.String),
     redirectStatusCode: S.optionalKey(S.Finite),
-    gitBranch: S.optionalKey(S.String),
+    gitBranch: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("DomainAttributes", {
-      description: "Observed state of a Vercel project domain, verification included.",
+      description: "Observed state of a Vercel project domain, verification included."
     })
   )
 ) {}
@@ -180,7 +183,7 @@ export class DomainAttributes extends S.Opaque<DomainAttributes, { readonly bran
  */
 export interface Domain extends Resource<"Vercel.Domain", DomainProps, DomainAttributes, never, Providers> {}
 
-const DomainClass = Resource<Domain>("Vercel.Domain");
+const DomainClass = Resource<Domain>("Vercel.Domain")
 
 /**
  * A domain attached to a Vercel project.
@@ -216,9 +219,9 @@ const DomainClass = Resource<Domain>("Vercel.Domain");
  * @category resources
  * @since 0.0.0
  */
-export const Domain: DeclaredResource<Domain> = DomainClass;
+export const Domain: DeclaredResource<Domain> = DomainClass
 
-type ObservedDomain = projects.GetProjectDomainResponse;
+type ObservedDomain = projects.GetProjectDomainResponse
 
 const toAttributes = (domain: ObservedDomain): DomainAttributes =>
   DomainAttributes.make({
@@ -231,15 +234,15 @@ const toAttributes = (domain: ObservedDomain): DomainAttributes =>
         type: challenge.type,
         domain: challenge.domain,
         value: challenge.value,
-        reason: challenge.reason,
+        reason: challenge.reason
       })
     ),
     ...O.getSomesStruct({
       redirect: O.fromNullishOr(domain.redirect),
       redirectStatusCode: O.fromNullishOr(domain.redirectStatusCode),
-      gitBranch: O.fromNullishOr(domain.gitBranch),
-    }),
-  });
+      gitBranch: O.fromNullishOr(domain.gitBranch)
+    })
+  })
 
 const readDomain = Effect.fn("Vercel.Domain.read")(function* (
   project: string,
@@ -249,25 +252,25 @@ const readDomain = Effect.fn("Vercel.Domain.read")(function* (
   return yield* projects.getProjectDomain({ idOrName: project, domain: name, ...teamScope(teamId) }).pipe(
     Effect.map(toAttributes),
     Effect.catchTag("NotFound", () => Effect.undefined)
-  );
-});
+  )
+})
 
 const locateDomain = Effect.fn("Vercel.Domain.locate")(function* (props: DomainProps) {
-  const onTarget = yield* readDomain(props.project, props.name, props.teamId);
-  if (onTarget !== undefined || props.moveFrom === undefined) return onTarget;
-  return yield* readDomain(props.moveFrom, props.name, props.teamId);
-});
+  const onTarget = yield* readDomain(props.project, props.name, props.teamId)
+  if (onTarget !== undefined || props.moveFrom === undefined) return onTarget
+  return yield* readDomain(props.moveFrom, props.name, props.teamId)
+})
 
 const routing = (news: DomainProps) => ({
   gitBranch: news.gitBranch ?? null,
   redirect: news.redirect ?? null,
-  redirectStatusCode: news.redirectStatusCode ?? null,
-});
+  redirectStatusCode: news.redirectStatusCode ?? null
+})
 
 const routingDiffers = (news: DomainProps, current: DomainAttributes): boolean =>
   news.gitBranch !== current.gitBranch ||
   news.redirect !== current.redirect ||
-  news.redirectStatusCode !== current.redirectStatusCode;
+  news.redirectStatusCode !== current.redirectStatusCode
 
 /**
  * Provider layer for {@link Domain}.
@@ -287,53 +290,53 @@ const routingDiffers = (news: DomainProps, current: DomainAttributes): boolean =
 export const DomainProvider = Provider.succeed(DomainClass, {
   stables: ["name", "apexName"],
   read: Effect.fn("Vercel.Domain.provider.read")(function* ({ olds, output, previous }) {
-    if (output !== undefined) return yield* readDomain(output.projectId, output.name, olds.teamId);
-    const state = yield* locateDomain(olds);
-    if (state === undefined) return undefined;
-    return state.name === previous?.name && state.projectId === previous.projectId ? state : Unowned(state);
+    if (output !== undefined) return yield* readDomain(output.projectId, output.name, olds.teamId)
+    const state = yield* locateDomain(olds)
+    if (state === undefined) return undefined
+    return state.name === previous?.name && state.projectId === previous.projectId ? state : Unowned(state)
   }),
   diff: Effect.fn("Vercel.Domain.provider.diff")(function* ({ news, olds, output }) {
-    if (!isResolved(news)) return undefined;
+    if (!isResolved(news)) return undefined
     if (news.name !== olds.name || news.teamId !== olds.teamId) {
-      return { action: "replace", deleteFirst: news.name === olds.name } as const;
+      return { action: "replace", deleteFirst: news.name === olds.name } as const
     }
-    return output !== undefined && !output.verified ? ({ action: "update" } as const) : undefined;
+    return output !== undefined && !output.verified ? ({ action: "update" } as const) : undefined
   }),
   reconcile: Effect.fn("Vercel.Domain.provider.reconcile")(function* ({ news, output, session }) {
-    const scope = teamScope(news.teamId);
-    const target = yield* projects.getProject({ idOrName: news.project, ...scope });
+    const scope = teamScope(news.teamId)
+    const target = yield* projects.getProject({ idOrName: news.project, ...scope })
     const current =
       (output === undefined ? undefined : yield* readDomain(output.projectId, news.name, news.teamId)) ??
-      (yield* locateDomain(news));
+      (yield* locateDomain(news))
     if (current === undefined) {
-      yield* projects.addProjectDomain({ idOrName: target.id, ...scope, name: news.name, ...routing(news) });
-      yield* session.note(`Added ${news.name} to Vercel project ${target.name}`);
+      yield* projects.addProjectDomain({ idOrName: target.id, ...scope, name: news.name, ...routing(news) })
+      yield* session.note(`Added ${news.name} to Vercel project ${target.name}`)
     } else if (current.projectId !== target.id) {
       yield* projects.moveProjectDomain({
         idOrName: current.projectId,
         domain: news.name,
         ...scope,
         projectId: target.id,
-        ...routing(news),
-      });
-      yield* session.note(`Moved ${news.name} from ${current.projectId} to Vercel project ${target.name}`);
+        ...routing(news)
+      })
+      yield* session.note(`Moved ${news.name} from ${current.projectId} to Vercel project ${target.name}`)
     } else if (routingDiffers(news, current)) {
-      yield* projects.updateProjectDomain({ idOrName: target.id, domain: news.name, ...scope, ...routing(news) });
+      yield* projects.updateProjectDomain({ idOrName: target.id, domain: news.name, ...scope, ...routing(news) })
     }
-    const placed = yield* readDomain(target.id, news.name, news.teamId);
+    const placed = yield* readDomain(target.id, news.name, news.teamId)
     if (placed === undefined) {
-      return yield* Effect.die(`Vercel domain ${news.name} is missing from project ${target.id} after reconcile`);
+      return yield* Effect.die(`Vercel domain ${news.name} is missing from project ${target.id} after reconcile`)
     }
-    if (placed.verified) return placed;
+    if (placed.verified) return placed
     return yield* projects.verifyProjectDomain({ idOrName: target.id, domain: news.name, ...scope }).pipe(
       Effect.map(toAttributes),
       Effect.catchTag("BadRequest", () => Effect.succeed(placed))
-    );
+    )
   }),
   delete: Effect.fn("Vercel.Domain.provider.delete")(function* ({ olds, output, session }) {
     yield* projects
       .removeProjectDomain({ idOrName: output.projectId, domain: output.name, ...teamScope(olds?.teamId) })
-      .pipe(Effect.catchTag("NotFound", () => Effect.void));
-    yield* session.note(`Removed ${output.name} from Vercel project ${output.projectId}`);
-  }),
-});
+      .pipe(Effect.catchTag("NotFound", () => Effect.void))
+    yield* session.note(`Removed ${output.name} from Vercel project ${output.projectId}`)
+  })
+})

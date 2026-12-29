@@ -5,49 +5,51 @@
  * @since 0.0.0
  */
 
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+
+import type { HubSpotError } from "@beep/hubspot"
 import {
   HubSpot,
   HubSpotConfigInput,
   HubSpotFormField,
   HubSpotSubmitFormRequest,
-  HubSpotUpsertContactRequest,
-} from "@beep/hubspot";
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { A, O } from "@beep/utils";
-import * as Clock from "effect/Clock";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
-import { makeRedactedConfigOptionReader, makeTextConfigOptionReader } from "../runtime/OipRuntimeConfig.ts";
-import { ContactSubmissionResponse, decodeContactSubmission } from "./ContactSubmission.model.ts";
-import type { HubSpotError } from "@beep/hubspot";
-import type { ContactResponseMessage, ContactSubmission } from "./ContactSubmission.model.ts";
+  HubSpotUpsertContactRequest
+} from "@beep/hubspot"
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { A, O } from "@beep/utils"
 
-const $I = $OipWebId.create("contact/ContactSubmission.service");
-const minimumElapsedMs = 3_000;
+import { makeRedactedConfigOptionReader, makeTextConfigOptionReader } from "../runtime/OipRuntimeConfig.ts"
+import type { ContactResponseMessage, ContactSubmission } from "./ContactSubmission.model.ts"
+import { ContactSubmissionResponse, decodeContactSubmission } from "./ContactSubmission.model.ts"
+
+const $I = $OipWebId.create("contact/ContactSubmission.service")
+const minimumElapsedMs = 3_000
 
 const ContactProviderHttpStatus = S.Int.check(S.isBetween({ minimum: 100, maximum: 599 })).pipe(
   $I.annoteSchema("ContactProviderHttpStatus", {
-    description: "Integer HTTP status code recorded for contact provider errors.",
+    description: "Integer HTTP status code recorded for contact provider errors."
   })
-);
+)
 
 const ContactSubmissionErrorReason = LiteralKit(["config", "decode", "provider", "spam"]).pipe(
   $I.annoteSchema("ContactSubmissionErrorReason", {
-    description: "Sanitized contact submission failure reason.",
+    description: "Sanitized contact submission failure reason."
   })
-);
+)
 
-type ContactSubmissionErrorReason = typeof ContactSubmissionErrorReason.Type;
+type ContactSubmissionErrorReason = typeof ContactSubmissionErrorReason.Type
 
 type ContactSubmissionErrorOptions = {
-  readonly provider?: string;
-  readonly providerReason?: string;
-  readonly status?: number;
-};
+  readonly provider?: string
+  readonly providerReason?: string
+  readonly status?: number
+}
 
 /**
  * Typed server-side failure raised by the OIP contact submission boundary.
@@ -76,10 +78,10 @@ export class ContactSubmissionError extends S.TaggedError<ContactSubmissionError
     provider: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
     providerReason: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
     reason: ContactSubmissionErrorReason,
-    status: S.OptionFromOptionalKey(ContactProviderHttpStatus).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    status: S.OptionFromOptionalKey(ContactProviderHttpStatus).pipe(S.withConstructorDefault(Effect.succeedNone))
   },
   $I.annoteError<ContactSubmissionError>("ContactSubmissionError", {
-    description: "Typed server-side contact submission boundary failure.",
+    description: "Typed server-side contact submission boundary failure."
   })
 ) {
   static readonly fromReason = (
@@ -90,61 +92,61 @@ export class ContactSubmissionError extends S.TaggedError<ContactSubmissionError
       reason,
       provider: O.fromUndefinedOr(options.provider),
       providerReason: O.fromUndefinedOr(options.providerReason),
-      status: O.fromUndefinedOr(options.status),
-    });
+      status: O.fromUndefinedOr(options.status)
+    })
 }
 
 const readTextConfigOption = makeTextConfigOptionReader("OipContact.readTextConfigOption", () =>
   ContactSubmissionError.fromReason("config")
-);
+)
 const readRedactedConfigOption = makeRedactedConfigOptionReader("OipContact.readRedactedConfigOption", () =>
   ContactSubmissionError.fromReason("config")
-);
+)
 
 const firstTextConfigOption = Effect.fn("OipContact.firstTextConfigOption")(function* (keys: ReadonlyArray<string>) {
-  const values = yield* Effect.forEach(keys, readTextConfigOption, { concurrency: A.length(keys) });
-  return pipe(values, A.findFirst(O.isSome), O.flatten);
-});
+  const values = yield* Effect.forEach(keys, readTextConfigOption, { concurrency: A.length(keys) })
+  return pipe(values, A.findFirst(O.isSome), O.flatten)
+})
 
 const firstRedactedConfigOption = Effect.fn("OipContact.firstRedactedConfigOption")(function* (
   keys: ReadonlyArray<string>
 ) {
-  const values = yield* Effect.forEach(keys, readRedactedConfigOption, { concurrency: A.length(keys) });
-  return pipe(values, A.findFirst(O.isSome), O.flatten);
-});
+  const values = yield* Effect.forEach(keys, readRedactedConfigOption, { concurrency: A.length(keys) })
+  return pipe(values, A.findFirst(O.isSome), O.flatten)
+})
 
 const hubSpotConfig = Effect.fn("OipContact.hubSpotConfig")(function* (): Effect.fn.Return<
   {
-    readonly config: HubSpotConfigInput;
-    readonly formGuid: O.Option<string>;
+    readonly config: HubSpotConfigInput
+    readonly formGuid: O.Option<string>
   },
   ContactSubmissionError
 > {
-  const accountId = yield* firstTextConfigOption(["CRM_HUBSPOT_ACCOUNT_ID", "HUBSPOT_ACCOUNT_ID"]);
-  const accessToken = yield* firstRedactedConfigOption(["CRM_HUBSPOT_SERVICE_KEY", "HUBSPOT_SERVICE_KEY"]);
-  const formGuid = yield* firstTextConfigOption(["CRM_HUBSPOT_FORM_GUID", "HUBSPOT_FORM_GUID"]);
+  const accountId = yield* firstTextConfigOption(["CRM_HUBSPOT_ACCOUNT_ID", "HUBSPOT_ACCOUNT_ID"])
+  const accessToken = yield* firstRedactedConfigOption(["CRM_HUBSPOT_SERVICE_KEY", "HUBSPOT_SERVICE_KEY"])
+  const formGuid = yield* firstTextConfigOption(["CRM_HUBSPOT_FORM_GUID", "HUBSPOT_FORM_GUID"])
 
   if (O.isNone(accountId) || O.isNone(accessToken)) {
-    return yield* ContactSubmissionError.fromReason("config");
+    return yield* ContactSubmissionError.fromReason("config")
   }
 
   return {
     config: HubSpotConfigInput.make({
       accountId: accountId.value,
-      accessToken: accessToken.value,
+      accessToken: accessToken.value
     }),
-    formGuid,
-  };
-});
+    formGuid
+  }
+})
 
 const textField = (name: string, value: O.Option<string>): ReadonlyArray<HubSpotFormField> =>
   pipe(
     value,
     O.match({
       onNone: A.empty,
-      onSome: (fieldValue) => [HubSpotFormField.make({ name, value: fieldValue })],
+      onSome: (fieldValue) => [HubSpotFormField.make({ name, value: fieldValue })]
     })
-  );
+  )
 
 const submissionFields = (submission: ContactSubmission): ReadonlyArray<HubSpotFormField> =>
   A.flatten([
@@ -154,27 +156,27 @@ const submissionFields = (submission: ContactSubmission): ReadonlyArray<HubSpotF
     textField("phone", submission.phone),
     textField("message", O.some(submission.message)),
     textField("technology", submission.technology),
-    textField("posture", submission.posture),
-  ]);
+    textField("posture", submission.posture)
+  ])
 
 const noteLine = (label: string, value: O.Option<string>): ReadonlyArray<string> =>
   pipe(
     value,
     O.match({
       onNone: A.empty,
-      onSome: (fieldValue) => [`${label}: ${fieldValue}`],
+      onSome: (fieldValue) => [`${label}: ${fieldValue}`]
     })
-  );
+  )
 
 const crmMessage = (submission: ContactSubmission): string =>
   pipe(
     A.flatten([
       [`Message:\n${submission.message}`],
       noteLine("Technology", submission.technology),
-      noteLine("Relationship", submission.posture),
+      noteLine("Relationship", submission.posture)
     ]),
     A.join("\n\n")
-  );
+  )
 
 const contactProperties = (submission: ContactSubmission): Readonly<Record<string, string>> => ({
   email: submission.email,
@@ -182,52 +184,52 @@ const contactProperties = (submission: ContactSubmission): Readonly<Record<strin
   message: crmMessage(submission),
   ...O.getSomesStruct({
     company: submission.company,
-    phone: submission.phone,
-  }),
-});
+    phone: submission.phone
+  })
+})
 
-const acceptedMessage: ContactResponseMessage = "Your note was received.";
-const rejectedMessage: ContactResponseMessage = "The submission could not be accepted.";
+const acceptedMessage: ContactResponseMessage = "Your note was received."
+const rejectedMessage: ContactResponseMessage = "The submission could not be accepted."
 
 const accepted = ContactSubmissionResponse.make({
   message: acceptedMessage,
-  status: "accepted",
-});
+  status: "accepted"
+})
 
 const rejected = ContactSubmissionResponse.make({
   message: rejectedMessage,
-  status: "rejected",
-});
+  status: "rejected"
+})
 
 const validateSpamControls = Effect.fn("OipContact.validateSpamControls")(function* (
   submission: ContactSubmission
 ): Effect.fn.Return<void, ContactSubmissionError> {
-  const honeypot = submission.website;
-  const now = yield* Clock.currentTimeMillis;
-  const elapsedMs = now - submission.submittedAt;
+  const honeypot = submission.website
+  const now = yield* Clock.currentTimeMillis
+  const elapsedMs = now - submission.submittedAt
 
   if (O.isSome(honeypot)) {
-    return yield* ContactSubmissionError.fromReason("spam");
+    return yield* ContactSubmissionError.fromReason("spam")
   }
 
   if (submission.submittedAt <= 0 || elapsedMs < minimumElapsedMs) {
-    return yield* ContactSubmissionError.fromReason("spam");
+    return yield* ContactSubmissionError.fromReason("spam")
   }
 
-  return undefined;
-});
+  return undefined
+})
 
 const submitConfiguredContact = (
   settings: {
-    readonly config: HubSpotConfigInput;
-    readonly formGuid: O.Option<string>;
+    readonly config: HubSpotConfigInput
+    readonly formGuid: O.Option<string>
   },
   submission: ContactSubmission
 ) =>
   Layer.build(HubSpot.makeLayer(settings.config).pipe(Layer.provide(FetchHttpClient.layer))).pipe(
     Effect.flatMap((context) =>
       Effect.gen(function* () {
-        const hubspot = yield* HubSpot;
+        const hubspot = yield* HubSpot
         if (O.isSome(settings.formGuid)) {
           return yield* hubspot.submitForm(
             HubSpotSubmitFormRequest.make({
@@ -236,19 +238,19 @@ const submitConfiguredContact = (
               submittedAt: submission.submittedAt,
               context: {
                 pageName: "OIP contact",
-                pageUri: "https://oip.law/#contact",
-              },
+                pageUri: "https://oip.law/#contact"
+              }
             })
-          );
+          )
         }
 
         return yield* hubspot.upsertContact(
           HubSpotUpsertContactRequest.make({
             email: submission.email,
             objectWriteTraceId: "oip-contact-form",
-            properties: contactProperties(submission),
+            properties: contactProperties(submission)
           })
-        );
+        )
       }).pipe(Effect.provide(context))
     ),
     Effect.scoped,
@@ -256,12 +258,12 @@ const submitConfiguredContact = (
       ContactSubmissionError.fromReason("provider", {
         provider: "hubspot",
         providerReason: error.reason,
-        ...O.getSomesStruct({ status: O.fromUndefinedOr(error.status) }),
+        ...O.getSomesStruct({ status: O.fromUndefinedOr(error.status) })
       })
     )
-  );
+  )
 
-const contactResponseForError = (_error: ContactSubmissionError): ContactSubmissionResponse => rejected;
+const contactResponseForError = (_error: ContactSubmissionError): ContactSubmissionResponse => rejected
 
 /**
  * Submits an OIP contact payload to HubSpot when runtime config is present.
@@ -294,13 +296,13 @@ export const submitContact: (input: unknown) => Effect.Effect<ContactSubmissionR
   Effect.gen(function* () {
     const submission = yield* decodeContactSubmission(input).pipe(
       Effect.mapError(() => ContactSubmissionError.fromReason("decode"))
-    );
-    yield* validateSpamControls(submission);
+    )
+    yield* validateSpamControls(submission)
 
-    const settings = yield* hubSpotConfig();
-    yield* submitConfiguredContact(settings, submission);
+    const settings = yield* hubSpotConfig()
+    yield* submitConfiguredContact(settings, submission)
 
-    return accepted;
+    return accepted
   }).pipe(
     Effect.catchTag("ContactSubmissionError", (error) =>
       Effect.logWarning("OIP contact submission returned a public rejection.").pipe(
@@ -311,14 +313,14 @@ export const submitContact: (input: unknown) => Effect.Effect<ContactSubmissionR
           ...O.getSomesStruct({
             provider: error.provider,
             providerReason: error.providerReason,
-            status: error.status,
-          }),
+            status: error.status
+          })
         }),
         Effect.as(contactResponseForError(error))
       )
     )
   )
-);
+)
 
 /**
  * Builds a JSON-safe contact response object.
@@ -341,5 +343,5 @@ export const submitContact: (input: unknown) => Effect.Effect<ContactSubmissionR
  */
 export const contactResponseBody = (response: ContactSubmissionResponse): typeof ContactSubmissionResponse.Encoded => ({
   message: response.message,
-  status: response.status,
-});
+  status: response.status
+})

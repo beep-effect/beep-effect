@@ -5,22 +5,24 @@
  * @since 0.0.0
  */
 
-import { $PracticeServiceId } from "@beep/identity/packages";
-import { DocketReviewConfig, ReviewMaxRounds } from "@beep/law-practice-use-cases/DocketIntake";
-import { loadM365AppOnlyEnv, M365AppOnlyConfigInput } from "@beep/m365";
-import { UnitInterval } from "@beep/schema/UnitInterval";
-import { XdgBase } from "@beep/xdg/XdgBase";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { ReviewHubDataDirectoryFromEnv } from "../Settings.ts";
-import type { M365EnvError } from "@beep/m365";
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $PracticeServiceId.create("docket/Config");
+import { $PracticeServiceId } from "@beep/identity/packages"
+import { DocketReviewConfig, ReviewMaxRounds } from "@beep/law-practice-use-cases/DocketIntake"
+import type { M365EnvError } from "@beep/m365"
+import { M365AppOnlyConfigInput, loadM365AppOnlyEnv } from "@beep/m365"
+import { UnitInterval } from "@beep/schema/UnitInterval"
+import { XdgBase } from "@beep/xdg/XdgBase"
 
-const ReviewMaxRoundsFromString = S.FiniteFromString.pipe(S.decodeTo(ReviewMaxRounds));
-const UnitIntervalFromString = S.FiniteFromString.pipe(S.decodeTo(UnitInterval));
+import { ReviewHubDataDirectoryFromEnv } from "../Settings.ts"
+
+const $I = $PracticeServiceId.create("docket/Config")
+
+const ReviewMaxRoundsFromString = S.FiniteFromString.pipe(S.decodeTo(ReviewMaxRounds))
+const UnitIntervalFromString = S.FiniteFromString.pipe(S.decodeTo(UnitInterval))
 
 /**
  * **Example** (Read the schema fields)
@@ -37,40 +39,40 @@ const UnitIntervalFromString = S.FiniteFromString.pipe(S.decodeTo(UnitInterval))
 export class DocketIntakeAppConfig extends S.Opaque<DocketIntakeAppConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     appOnly: M365AppOnlyConfigInput.annotateKey({
-      description: "Microsoft 365 application and certificate the mailbox is read with; the key is never printed.",
+      description: "Microsoft 365 application and certificate the mailbox is read with; the key is never printed."
     }),
     docketSheetCsv: S.Option(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "CSV export of the attorney's docket sheet to cross-check against; no cross-check when absent.",
+      description: "CSV export of the attorney's docket sheet to cross-check against; no cross-check when absent."
     }),
     kgBundleDirectory: S.Option(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Practice knowledge-graph bundle directory for the matter lookup; no lookup when absent.",
+      description: "Practice knowledge-graph bundle directory for the matter lookup; no lookup when absent."
     }),
     mailbox: S.NonEmptyString.annotateKey({ description: "Watched mailbox user id or address; never logged." }),
     reviewHubDirectory: S.Option(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Review hub data directory the needs-review questions are stored in; no questions when absent.",
+      description: "Review hub data directory the needs-review questions are stored in; no questions when absent."
     }),
     reviewAcceptThreshold: UnitInterval.annotateKey({
-      description: "Confidence score, from 0 to 1, a review round must reach for an item to be accepted.",
+      description: "Confidence score, from 0 to 1, a review round must reach for an item to be accepted."
     }),
     reviewMaxRounds: ReviewMaxRounds.annotateKey({
-      description: "Review rounds, from 1 to 10, after which an item that was not accepted is flagged.",
+      description: "Review rounds, from 1 to 10, after which an item that was not accepted is flagged."
     }),
     reviewNegatives: S.Boolean.annotateKey({
-      description: "Whether the secretary also reviews messages the paralegal found nothing to docket in.",
+      description: "Whether the secretary also reviews messages the paralegal found nothing to docket in."
     }),
     startAt: S.Option(S.DateTimeUtc).annotateKey({
-      description: "Receipt time to start from on a first run; the time of that run when absent.",
+      description: "Receipt time to start from on a first run; the time of that run when absent."
     }),
     stateDirectory: S.NonEmptyString.annotateKey({
-      description: "Directory of the state file, the status file and the digests.",
+      description: "Directory of the state file, the status file and the digests."
     }),
-    timeZone: S.TimeZoneNamed.annotateKey({ description: "IANA time zone of the practice." }),
+    timeZone: S.TimeZoneNamed.annotateKey({ description: "IANA time zone of the practice." })
   }).pipe($I.annoteSchema("DocketIntakeAppConfig", { description: "Resolved settings of docket intake." }))
 ) {}
 
-const DEFAULT_REVIEW = DocketReviewConfig.make({});
+const DEFAULT_REVIEW = DocketReviewConfig.make({})
 
-const STATE_SUFFIX = "beep/docket-intake";
+const STATE_SUFFIX = "beep/docket-intake"
 
 /**
  * Directory of the docket state, from `DOCKET_INTAKE_STATE_DIR`, or
@@ -99,7 +101,7 @@ export const DocketStateDirectoryFromEnv: Config.Config<string> = Config.NonEmpt
   Config.orElse(() =>
     XdgBase.require("state").pipe(Config.map((root) => `${Str.replace(/\/+$/u, "")(root)}/${STATE_SUFFIX}`))
   )
-);
+)
 
 const settings = Config.all({
   docketSheetCsv: Config.option(Config.NonEmptyString("DOCKET_INTAKE_DOCKET_SHEET_CSV")),
@@ -114,8 +116,8 @@ const settings = Config.all({
   reviewNegatives: Config.Boolean("DOCKET_INTAKE_REVIEW_NEGATIVES").pipe(Config.withDefault(true)),
   startAt: Config.option(Config.schema(S.DateTimeUtcFromString, "DOCKET_INTAKE_START_AT")),
   stateDirectory: DocketStateDirectoryFromEnv,
-  timeZone: Config.schema(S.TimeZoneNamedFromString, "DOCKET_INTAKE_TIME_ZONE"),
-});
+  timeZone: Config.schema(S.TimeZoneNamedFromString, "DOCKET_INTAKE_TIME_ZONE")
+})
 
 /**
  * The docket intake settings, read from the environment.
@@ -140,7 +142,7 @@ const settings = Config.all({
  */
 export const DocketIntakeAppConfigFromEnv: Effect.Effect<DocketIntakeAppConfig, Config.ConfigError | M365EnvError> =
   Effect.gen(function* () {
-    const connection = yield* loadM365AppOnlyEnv("DOCKET_INTAKE");
-    const values = yield* settings;
-    return DocketIntakeAppConfig.make({ ...values, appOnly: connection.appOnly, mailbox: connection.mailbox });
-  }).pipe(Effect.withSpan("DocketIntakeAppConfig.fromEnv"));
+    const connection = yield* loadM365AppOnlyEnv("DOCKET_INTAKE")
+    const values = yield* settings
+    return DocketIntakeAppConfig.make({ ...values, appOnly: connection.appOnly, mailbox: connection.mailbox })
+  }).pipe(Effect.withSpan("DocketIntakeAppConfig.fromEnv"))

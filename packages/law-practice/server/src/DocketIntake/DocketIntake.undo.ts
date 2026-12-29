@@ -7,39 +7,41 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
+import type { DocketIntakeStage } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketIntakeError,
   DocketIntakeOutcome,
   DocketIntakeState,
-  DocketIntakeStore,
-} from "@beep/law-practice-use-cases/DocketIntake";
-import { M365, M365DeleteEventRequest, M365GetEventRequest, M365GetMessageRequest } from "@beep/m365";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { rewriteMessageCategories } from "./DocketIntake.graph.ts";
-import { DocketIntakeJournal, DocketJournalEntry, DocketJournalKind, DocketRunId } from "./DocketIntake.journal.ts";
-import type { DocketIntakeStage } from "@beep/law-practice-use-cases/DocketIntake";
-import type { M365Error, M365Shape } from "@beep/m365";
+  DocketIntakeStore
+} from "@beep/law-practice-use-cases/DocketIntake"
+import type { M365Error, M365Shape } from "@beep/m365"
+import { M365, M365DeleteEventRequest, M365GetEventRequest, M365GetMessageRequest } from "@beep/m365"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.undo");
+import { rewriteMessageCategories } from "./DocketIntake.graph.ts"
+import { DocketIntakeJournal, DocketJournalEntry, DocketJournalKind, DocketRunId } from "./DocketIntake.journal.ts"
 
-const ENTERED_CATEGORY: DocketCategory = "Docket - entered";
-const NOT_FOUND = 404;
+const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.undo")
+
+const ENTERED_CATEGORY: DocketCategory = "Docket - entered"
+const NOT_FOUND = 404
 
 const isProvisional = S.is(
   DocketCategory.pick(["Docket - unverified", "Docket - needs review", "Docket - reminder", "Docket - digest"])
-);
+)
 
 /**
  * **Details**
@@ -63,7 +65,7 @@ const isProvisional = S.is(
  */
 export const DocketUndoEventAction = LiteralKit(["delete", "keep", "gone", "undone"]).pipe(
   $I.annoteSchema("DocketUndoEventAction", { description: "What an undo does with one event a run created." })
-);
+)
 
 /**
  * **Example** (Type an event action)
@@ -78,7 +80,7 @@ export const DocketUndoEventAction = LiteralKit(["delete", "keep", "gone", "undo
  * @category models
  * @since 0.0.0
  */
-export type DocketUndoEventAction = typeof DocketUndoEventAction.Type;
+export type DocketUndoEventAction = typeof DocketUndoEventAction.Type
 
 /**
  * **Details**
@@ -101,7 +103,7 @@ export type DocketUndoEventAction = typeof DocketUndoEventAction.Type;
  */
 export const DocketUndoMessageAction = LiteralKit(["unmark", "keep", "gone", "undone"]).pipe(
   $I.annoteSchema("DocketUndoMessageAction", { description: "What an undo does with one message a run marked." })
-);
+)
 
 /**
  * **Example** (Type a message action)
@@ -116,7 +118,7 @@ export const DocketUndoMessageAction = LiteralKit(["unmark", "keep", "gone", "un
  * @category models
  * @since 0.0.0
  */
-export type DocketUndoMessageAction = typeof DocketUndoMessageAction.Type;
+export type DocketUndoMessageAction = typeof DocketUndoMessageAction.Type
 
 /**
  * **Example** (Plan to keep an event)
@@ -133,7 +135,7 @@ export type DocketUndoMessageAction = typeof DocketUndoMessageAction.Type;
 export class DocketUndoEvent extends S.Opaque<DocketUndoEvent, { readonly brand: unique symbol }>()(
   S.Struct({
     action: DocketUndoEventAction.annotateKey({ description: "What the undo does with the event." }),
-    eventId: S.NonEmptyString.annotateKey({ description: "Calendar event id." }),
+    eventId: S.NonEmptyString.annotateKey({ description: "Calendar event id." })
   }).pipe($I.annoteSchema("DocketUndoEvent", { description: "One event a run created and what an undo does with it." }))
 ) {}
 
@@ -158,7 +160,7 @@ export class DocketUndoMessage extends S.Opaque<DocketUndoMessage, { readonly br
     receivedAt: S.Option(S.NonEmptyString).annotateKey({ description: "UTC receipt time, when the journal has it." }),
     markedLaterBy: S.Option(DocketRunId)
       .pipe(S.withConstructorDefault(Effect.succeedNone))
-      .annotateKey({ description: "The later run that marked the message again, when it is kept for that run." }),
+      .annotateKey({ description: "The later run that marked the message again, when it is kept for that run." })
   }).pipe(
     $I.annoteSchema("DocketUndoMessage", { description: "One message a run marked and what an undo does with it." })
   )
@@ -183,7 +185,7 @@ export class DocketUndoPlan extends S.Opaque<DocketUndoPlan, { readonly brand: u
   S.Struct({
     events: S.Array(DocketUndoEvent).annotateKey({ description: "Events the run created." }),
     messages: S.Array(DocketUndoMessage).annotateKey({ description: "Messages the run marked." }),
-    runId: DocketRunId.annotateKey({ description: "The run to undo." }),
+    runId: DocketRunId.annotateKey({ description: "The run to undo." })
   }).pipe($I.annoteSchema("DocketUndoPlan", { description: "What an undo of one docket intake run will do." }))
 ) {}
 
@@ -214,32 +216,32 @@ export class DocketUndoReport extends S.Opaque<DocketUndoReport, { readonly bran
     ledgerCleared: S.Natural.annotateKey({ description: "Ledger records removed, so a later run reprocesses them." }),
     messagesKept: S.Natural.annotateKey({ description: "Messages kept because a later run marked them again." }),
     alreadyUndone: S.Natural.annotateKey({
-      description: "Events and messages an earlier undo of the same run already handled.",
-    }),
+      description: "Events and messages an earlier undo of the same run already handled."
+    })
   }).pipe($I.annoteSchema("DocketUndoReport", { description: "Counts of one docket intake undo." }))
 ) {}
 
 const isGraphStatus = (status: number) => (error: M365Error) =>
-  error.reason === "response status" && O.contains(error.status, status);
+  error.reason === "response status" && O.contains(error.status, status)
 
-const isNotFound = isGraphStatus(NOT_FOUND);
+const isNotFound = isGraphStatus(NOT_FOUND)
 
 const graphError =
   (stage: DocketIntakeStage) =>
   (error: M365Error): DocketIntakeError =>
-    DocketIntakeError.make({ cause: error.reason, stage });
+    DocketIntakeError.make({ cause: error.reason, stage })
 
 const orGone = <A, B>(effect: Effect.Effect<A, M365Error>, onGone: B, stage: DocketIntakeStage) =>
   effect.pipe(
     Effect.catchIf(isNotFound, () => Effect.succeed(onGone)),
     Effect.mapError(graphError(stage))
-  );
+  )
 
 const linesOf = (entries: ReadonlyArray<DocketJournalEntry>, runId: DocketRunId, kind: DocketJournalKind) =>
-  A.filter(entries, (entry) => entry.runId === runId && entry.kind === kind);
+  A.filter(entries, (entry) => entry.runId === runId && entry.kind === kind)
 
 const eventAction = (categories: ReadonlyArray<string>): DocketUndoEventAction =>
-  A.isReadonlyArrayNonEmpty(categories) && A.every(categories, isProvisional) ? "delete" : "keep";
+  A.isReadonlyArrayNonEmpty(categories) && A.every(categories, isProvisional) ? "delete" : "keep"
 
 const planEvent = Effect.fnUntraced(function* (m365: M365Shape, userId: O.Option<string>, eventId: string) {
   const action = yield* orGone(
@@ -248,11 +250,11 @@ const planEvent = Effect.fnUntraced(function* (m365: M365Shape, userId: O.Option
       .pipe(Effect.map((event) => eventAction(O.getOrElse(event.categories, A.empty<string>)))),
     DocketUndoEventAction.Enum.gone,
     "calendar"
-  );
-  return DocketUndoEvent.make({ action, eventId });
-});
+  )
+  return DocketUndoEvent.make({ action, eventId })
+})
 
-type MarkedMessage = { readonly messageId: string; readonly receivedAt: O.Option<string> };
+type MarkedMessage = { readonly messageId: string; readonly receivedAt: O.Option<string> }
 
 const planMessage = Effect.fnUntraced(function* (m365: M365Shape, userId: O.Option<string>, marked: MarkedMessage) {
   const action = yield* orGone(
@@ -261,33 +263,33 @@ const planMessage = Effect.fnUntraced(function* (m365: M365Shape, userId: O.Opti
       .pipe(Effect.as(DocketUndoMessageAction.Enum.unmark)),
     DocketUndoMessageAction.Enum.gone,
     "mailbox"
-  );
-  return DocketUndoMessage.make({ action, messageId: marked.messageId, receivedAt: marked.receivedAt });
-});
+  )
+  return DocketUndoMessage.make({ action, messageId: marked.messageId, receivedAt: marked.receivedAt })
+})
 
 const isEventWrite = (line: DocketJournalEntry) =>
-  line.kind === DocketJournalKind.Enum["event-created"] || line.kind === DocketJournalKind.Enum["event-adopted"];
+  line.kind === DocketJournalKind.Enum["event-created"] || line.kind === DocketJournalKind.Enum["event-adopted"]
 
 const isEventUndo = (line: DocketJournalEntry) =>
   line.kind === DocketJournalKind.Enum["undo-event-deleted"] ||
   line.kind === DocketJournalKind.Enum["undo-event-kept"] ||
-  line.kind === DocketJournalKind.Enum["undo-event-gone"];
+  line.kind === DocketJournalKind.Enum["undo-event-gone"]
 
 const isMessageUndo = (line: DocketJournalEntry) =>
   line.kind === DocketJournalKind.Enum["undo-message-unmarked"] ||
-  line.kind === DocketJournalKind.Enum["undo-message-gone"];
+  line.kind === DocketJournalKind.Enum["undo-message-gone"]
 
-const isLaterRun = Order.isGreaterThan(Str.Order);
+const isLaterRun = Order.isGreaterThan(Str.Order)
 
 const markedMessage = (line: DocketJournalEntry): O.Option<MarkedMessage> =>
-  O.map(line.messageId, (messageId) => ({ messageId, receivedAt: line.receivedAt }));
+  O.map(line.messageId, (messageId) => ({ messageId, receivedAt: line.receivedAt }))
 
 const outcomeEventIds: (outcome: DocketIntakeOutcome) => ReadonlyArray<string> = DocketIntakeOutcome.match({
   DocketEntered: (outcome) => [outcome.entry.eventId, ...A.map(outcome.reminders, (reminder) => reminder.eventId)],
   DocketNeedsReview: (outcome) => [outcome.entry.eventId],
   IntakeFailed: A.empty<string>,
-  NotDocketItem: A.empty<string>,
-});
+  NotDocketItem: A.empty<string>
+})
 
 /**
  * Read what an undo of one run would do. It only reads: each event the run
@@ -324,23 +326,23 @@ const outcomeEventIds: (outcome: DocketIntakeOutcome) => ReadonlyArray<string> =
  * @since 0.0.0
  */
 export const planDocketUndo: (input: {
-  readonly entries: ReadonlyArray<DocketJournalEntry>;
-  readonly mailbox: string;
-  readonly runId: DocketRunId;
-  readonly state: DocketIntakeState;
+  readonly entries: ReadonlyArray<DocketJournalEntry>
+  readonly mailbox: string
+  readonly runId: DocketRunId
+  readonly state: DocketIntakeState
 }) => Effect.Effect<DocketUndoPlan, DocketIntakeError, M365> = Effect.fn("DocketUndo.plan")(function* (input) {
-  const m365 = yield* M365;
-  const userId = O.some(input.mailbox);
-  const ofRun = A.filter(input.entries, (entry) => entry.runId === input.runId);
+  const m365 = yield* M365
+  const userId = O.some(input.mailbox)
+  const ofRun = A.filter(input.entries, (entry) => entry.runId === input.runId)
   const idsOf = (lines: ReadonlyArray<DocketJournalEntry>, id: (line: DocketJournalEntry) => O.Option<string>) =>
-    HashSet.fromIterable(A.getSomes(A.map(lines, id)));
-  const undoneEvents = idsOf(A.filter(ofRun, isEventUndo), (line) => line.eventId);
-  const undoneMessages = idsOf(A.filter(ofRun, isMessageUndo), (line) => line.messageId);
-  const eventIds = A.dedupe(A.getSomes(A.map(A.filter(ofRun, isEventWrite), (line) => line.eventId)));
+    HashSet.fromIterable(A.getSomes(A.map(lines, id)))
+  const undoneEvents = idsOf(A.filter(ofRun, isEventUndo), (line) => line.eventId)
+  const undoneMessages = idsOf(A.filter(ofRun, isMessageUndo), (line) => line.messageId)
+  const eventIds = A.dedupe(A.getSomes(A.map(A.filter(ofRun, isEventWrite), (line) => line.eventId)))
   const marked = A.dedupeWith(
     A.getSomes(A.map(linesOf(input.entries, input.runId, "message-marked"), markedMessage)),
     (left, right) => left.messageId === right.messageId
-  );
+  )
   const markedLaterBy = (messageId: string) =>
     O.map(
       A.findFirst(
@@ -351,17 +353,17 @@ export const planDocketUndo: (input: {
           isLaterRun(entry.runId, input.runId)
       ),
       (entry) => entry.runId
-    );
+    )
   const keptEvents = HashSet.fromIterable(
     A.flatMap(marked, (line) =>
       O.isSome(markedLaterBy(line.messageId))
         ? O.match(R.get(input.state.ledger, line.messageId), {
             onNone: A.empty<string>,
-            onSome: (record) => outcomeEventIds(record.outcome),
+            onSome: (record) => outcomeEventIds(record.outcome)
           })
         : []
     )
-  );
+  )
   const events = yield* Effect.forEach(
     eventIds,
     (eventId) =>
@@ -371,7 +373,7 @@ export const planDocketUndo: (input: {
           ? Effect.succeed(DocketUndoEvent.make({ action: "keep", eventId }))
           : planEvent(m365, userId, eventId),
     { concurrency: 1 }
-  );
+  )
   const messages = yield* Effect.forEach(
     marked,
     (line) =>
@@ -381,12 +383,12 @@ export const planDocketUndo: (input: {
             ? Effect.succeed(DocketUndoMessage.make({ ...line, action: "undone" }))
             : planMessage(m365, userId, line),
         onSome: (laterRun) =>
-          Effect.succeed(DocketUndoMessage.make({ ...line, action: "keep", markedLaterBy: O.some(laterRun) })),
+          Effect.succeed(DocketUndoMessage.make({ ...line, action: "keep", markedLaterBy: O.some(laterRun) }))
       }),
     { concurrency: 1 }
-  );
-  return DocketUndoPlan.make({ events, messages, runId: input.runId });
-});
+  )
+  return DocketUndoPlan.make({ events, messages, runId: input.runId })
+})
 
 /**
  * The state left after an undone run's ledger records are removed, and how
@@ -406,7 +408,7 @@ export const planDocketUndo: (input: {
 export class DocketLedgerClearance extends S.Opaque<DocketLedgerClearance, { readonly brand: unique symbol }>()(
   S.Struct({
     cleared: S.Natural.annotateKey({ description: "Ledger records removed." }),
-    state: DocketIntakeState.annotateKey({ description: "The state without them." }),
+    state: DocketIntakeState.annotateKey({ description: "The state without them." })
   }).pipe(
     $I.annoteSchema("DocketLedgerClearance", { description: "State after an undone run's ledger records are removed." })
   )
@@ -438,50 +440,50 @@ export class DocketLedgerClearance extends S.Opaque<DocketLedgerClearance, { rea
  * @since 0.0.0
  */
 export const clearDocketRun: {
-  (plan: DocketUndoPlan): (state: DocketIntakeState) => DocketLedgerClearance;
-  (state: DocketIntakeState, plan: DocketUndoPlan): DocketLedgerClearance;
+  (plan: DocketUndoPlan): (state: DocketIntakeState) => DocketLedgerClearance
+  (state: DocketIntakeState, plan: DocketUndoPlan): DocketLedgerClearance
 } = dual(2, (state: DocketIntakeState, plan: DocketUndoPlan): DocketLedgerClearance => {
-  const isKept = (target: DocketUndoMessage) => target.action === "keep";
-  const cleared = A.filter(plan.messages, (target) => !isKept(target));
-  const kept = A.filter(plan.messages, isKept);
-  const messageIds = HashSet.fromIterable(A.map(cleared, (target) => target.messageId));
-  const keptIds = HashSet.fromIterable(A.map(kept, (target) => target.messageId));
-  const eventIds = HashSet.fromIterable(A.map(plan.events, (target) => target.eventId));
+  const isKept = (target: DocketUndoMessage) => target.action === "keep"
+  const cleared = A.filter(plan.messages, (target) => !isKept(target))
+  const kept = A.filter(plan.messages, isKept)
+  const messageIds = HashSet.fromIterable(A.map(cleared, (target) => target.messageId))
+  const keptIds = HashSet.fromIterable(A.map(kept, (target) => target.messageId))
+  const eventIds = HashSet.fromIterable(A.map(plan.events, (target) => target.eventId))
   const undone = R.filter(
     state.ledger,
     (record, messageId) =>
       !HashSet.has(keptIds, messageId) &&
       (HashSet.has(messageIds, messageId) ||
         A.some(outcomeEventIds(record.outcome), (eventId) => HashSet.has(eventIds, eventId)))
-  );
+  )
   const receipts = A.appendAll(
     A.map(R.values(undone), (record) => record.receivedAt),
     A.getSomes(A.map(cleared, (target) => target.receivedAt))
-  );
+  )
   const cursor = pipe(
     A.sort(A.appendAll(receipts, O.toArray(state.cursor)), Str.Order),
     A.head,
     O.filter(() => O.isSome(state.cursor))
-  );
+  )
   return DocketLedgerClearance.make({
     cleared: R.size(undone),
     state: DocketIntakeState.make({
       cursor,
       digestedThrough: state.digestedThrough,
-      ledger: R.filter(state.ledger, (_, messageId) => !R.has(undone, messageId)),
-    }),
-  });
-});
+      ledger: R.filter(state.ledger, (_, messageId) => !R.has(undone, messageId))
+    })
+  })
+})
 
 const countOf = <Action extends string>(actions: ReadonlyArray<Action>, action: Action): number =>
-  A.length(A.filter(actions, (value) => value === action));
+  A.length(A.filter(actions, (value) => value === action))
 
 const reportOf = (input: {
-  readonly dryRun: boolean;
-  readonly eventActions: ReadonlyArray<DocketUndoEventAction>;
-  readonly ledgerCleared: number;
-  readonly messageActions: ReadonlyArray<DocketUndoMessageAction>;
-  readonly runId: DocketRunId;
+  readonly dryRun: boolean
+  readonly eventActions: ReadonlyArray<DocketUndoEventAction>
+  readonly ledgerCleared: number
+  readonly messageActions: ReadonlyArray<DocketUndoMessageAction>
+  readonly runId: DocketRunId
 }): DocketUndoReport =>
   DocketUndoReport.make({
     deleted: countOf(input.eventActions, "delete"),
@@ -493,8 +495,8 @@ const reportOf = (input: {
     messagesGone: countOf(input.messageActions, "gone"),
     messagesKept: countOf(input.messageActions, "keep"),
     runId: input.runId,
-    unmarked: countOf(input.messageActions, "unmark"),
-  });
+    unmarked: countOf(input.messageActions, "unmark")
+  })
 
 /**
  * The report of a dry run: what {@link applyDocketUndo} would do with the
@@ -514,33 +516,31 @@ const reportOf = (input: {
  * @since 0.0.0
  */
 export const dryRunDocketUndo: {
-  (state: DocketIntakeState): (plan: DocketUndoPlan) => DocketUndoReport;
-  (plan: DocketUndoPlan, state: DocketIntakeState): DocketUndoReport;
-} = dual(
-  2,
-  (plan: DocketUndoPlan, state: DocketIntakeState): DocketUndoReport =>
-    reportOf({
-      dryRun: true,
-      eventActions: A.map(plan.events, (target) => target.action),
-      ledgerCleared: clearDocketRun(state, plan).cleared,
-      messageActions: A.map(plan.messages, (target) => target.action),
-      runId: plan.runId,
-    })
-);
+  (state: DocketIntakeState): (plan: DocketUndoPlan) => DocketUndoReport
+  (plan: DocketUndoPlan, state: DocketIntakeState): DocketUndoReport
+} = dual(2, (plan: DocketUndoPlan, state: DocketIntakeState): DocketUndoReport =>
+  reportOf({
+    dryRun: true,
+    eventActions: A.map(plan.events, (target) => target.action),
+    ledgerCleared: clearDocketRun(state, plan).cleared,
+    messageActions: A.map(plan.messages, (target) => target.action),
+    runId: plan.runId
+  })
+)
 
 const eventLineKind = DocketUndoEventAction.match({
   delete: () => O.some(DocketJournalKind.Enum["undo-event-deleted"]),
   gone: () => O.some(DocketJournalKind.Enum["undo-event-gone"]),
   keep: () => O.some(DocketJournalKind.Enum["undo-event-kept"]),
-  undone: O.none<DocketJournalKind>,
-});
+  undone: O.none<DocketJournalKind>
+})
 
 const messageLineKind = DocketUndoMessageAction.match({
   gone: () => O.some(DocketJournalKind.Enum["undo-message-gone"]),
   keep: O.none<DocketJournalKind>,
   undone: O.none<DocketJournalKind>,
-  unmark: () => O.some(DocketJournalKind.Enum["undo-message-unmarked"]),
-});
+  unmark: () => O.some(DocketJournalKind.Enum["undo-message-unmarked"])
+})
 
 /**
  * Carry out an undo plan, then remove the run's messages from the ledger.
@@ -571,57 +571,57 @@ const messageLineKind = DocketUndoMessageAction.match({
  * @since 0.0.0
  */
 export const applyDocketUndo: (input: {
-  readonly mailbox: string;
-  readonly plan: DocketUndoPlan;
+  readonly mailbox: string
+  readonly plan: DocketUndoPlan
 }) => Effect.Effect<DocketUndoReport, DocketIntakeError, DocketIntakeJournal | DocketIntakeStore | M365> = Effect.fn(
   "DocketUndo.apply"
 )(function* (input) {
-  const { plan } = input;
-  const m365 = yield* M365;
-  const journal = yield* DocketIntakeJournal;
-  const store = yield* DocketIntakeStore;
-  const userId = O.some(input.mailbox);
+  const { plan } = input
+  const m365 = yield* M365
+  const journal = yield* DocketIntakeJournal
+  const store = yield* DocketIntakeStore
+  const userId = O.some(input.mailbox)
 
   const record = Effect.fnUntraced(function* (
     kind: O.Option<DocketJournalKind>,
     fields: Pick<Parameters<typeof DocketJournalEntry.make>[0], "eventId" | "messageId">
   ) {
     if (O.isNone(kind)) {
-      return;
+      return
     }
-    const at = yield* DateTime.now;
-    yield* journal.append([DocketJournalEntry.make({ ...fields, at, kind: kind.value, runId: plan.runId })]);
-  });
+    const at = yield* DateTime.now
+    yield* journal.append([DocketJournalEntry.make({ ...fields, at, kind: kind.value, runId: plan.runId })])
+  })
 
   const deleteIfStillProvisionalAtRecheckedVersion = Effect.fnUntraced(function* (eventId: string) {
     const current = yield* orGone(m365.getEvent(M365GetEventRequest.make({ eventId, userId })), null, "calendar").pipe(
       Effect.map(O.fromNullishOr)
-    );
-    if (O.isNone(current)) return DocketUndoEventAction.Enum.gone;
+    )
+    if (O.isNone(current)) return DocketUndoEventAction.Enum.gone
     if (eventAction(O.getOrElse(current.value.categories, A.empty<string>)) !== "delete") {
-      return DocketUndoEventAction.Enum.keep;
+      return DocketUndoEventAction.Enum.keep
     }
-    const recheckedVersion = O.filter(current.value.changeKey, Str.isNonEmpty);
-    if (O.isNone(recheckedVersion)) return DocketUndoEventAction.Enum.keep;
+    const recheckedVersion = O.filter(current.value.changeKey, Str.isNonEmpty)
+    if (O.isNone(recheckedVersion)) return DocketUndoEventAction.Enum.keep
     return yield* orGone(
       m365
         .deleteEvent(M365DeleteEventRequest.make({ changeKey: recheckedVersion, eventId, userId }))
         .pipe(Effect.as(DocketUndoEventAction.Enum.delete)),
       DocketUndoEventAction.Enum.gone,
       "calendar"
-    );
-  });
+    )
+  })
 
   const eventActions = yield* Effect.forEach(
     plan.events,
     Effect.fnUntraced(function* (target) {
       const action =
-        target.action === "delete" ? yield* deleteIfStillProvisionalAtRecheckedVersion(target.eventId) : target.action;
-      yield* record(eventLineKind(action), { eventId: O.some(target.eventId) });
-      return action;
+        target.action === "delete" ? yield* deleteIfStillProvisionalAtRecheckedVersion(target.eventId) : target.action
+      yield* record(eventLineKind(action), { eventId: O.some(target.eventId) })
+      return action
     }),
     { concurrency: 1 }
-  );
+  )
   const messageActions = yield* Effect.forEach(
     plan.messages,
     Effect.fnUntraced(function* (target) {
@@ -632,20 +632,20 @@ export const applyDocketUndo: (input: {
                 edit: A.filter((category) => category !== ENTERED_CATEGORY),
                 m365,
                 mailbox: input.mailbox,
-                messageId: target.messageId,
+                messageId: target.messageId
               }).pipe(Effect.as(DocketUndoMessageAction.Enum.unmark)),
               DocketUndoMessageAction.Enum.gone,
               "mailbox"
             )
-          : target.action;
-      yield* record(messageLineKind(action), { messageId: O.some(target.messageId) });
-      return action;
+          : target.action
+      yield* record(messageLineKind(action), { messageId: O.some(target.messageId) })
+      return action
     }),
     { concurrency: 1 }
-  );
+  )
 
-  const loaded = yield* store.load;
-  const cleared = clearDocketRun(loaded, plan);
-  yield* store.save(DocketIntakeState.make(cleared.state));
-  return reportOf({ dryRun: false, eventActions, ledgerCleared: cleared.cleared, messageActions, runId: plan.runId });
-});
+  const loaded = yield* store.load
+  const cleared = clearDocketRun(loaded, plan)
+  yield* store.save(DocketIntakeState.make(cleared.state))
+  return reportOf({ dryRun: false, eventActions, ledgerCleared: cleared.cleared, messageActions, runId: plan.runId })
+})

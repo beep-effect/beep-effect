@@ -5,16 +5,18 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
-import { QualityTaskStep } from "@beep/repo-cli-kit/process/index";
-import { LiteralKit } from "@beep/schema";
-import * as EffectRuntime from "effect/Effect";
-import * as S from "effect/Schema";
-import { GithubCheckMode as GithubCheckModeSchema } from "../../internal/repo-run/RepoRun.proofs.ts";
-import type { GithubCheckMode as GithubCheckModeType } from "../../internal/repo-run/RepoRun.proofs.ts";
+import * as EffectRuntime from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Quality/Quality.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting"
+import { QualityTaskStep } from "@beep/repo-cli-kit/process/index"
+import { LiteralKit } from "@beep/schema"
+
+import type { GithubCheckMode as GithubCheckModeType } from "../../internal/repo-run/RepoRun.proofs.ts"
+import { GithubCheckMode as GithubCheckModeSchema } from "../../internal/repo-run/RepoRun.proofs.ts"
+
+const $I = $RepoCliId.create("commands/Quality/Quality.schemas")
 
 /**
  * **Example** (Decode a positive width)
@@ -31,13 +33,13 @@ const $I = $RepoCliId.create("commands/Quality/Quality.schemas");
  */
 export const QualityPositiveWidth = S.Int.check(S.isGreaterThan(0)).pipe(
   $I.annoteSchema("QualityPositiveWidth", { description: "A positive integer worker or task width." })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type QualityPositiveWidth = typeof QualityPositiveWidth.Type;
+export type QualityPositiveWidth = typeof QualityPositiveWidth.Type
 
 /**
  * **Details**
@@ -68,11 +70,11 @@ export class QualityHostBudgetFile extends S.Opaque<QualityHostBudgetFile, { rea
     budget: S.Struct({
       run_cpus: QualityPositiveWidth,
       turbo_concurrency: QualityPositiveWidth,
-      vitest_max_workers: QualityPositiveWidth,
-    }),
+      vitest_max_workers: QualityPositiveWidth
+    })
   }).pipe(
     $I.annoteSchema("QualityHostBudgetFile", {
-      description: "The widths a quality run reads from the fleet host-budget file.",
+      description: "The widths a quality run reads from the fleet host-budget file."
     })
   )
 ) {}
@@ -92,13 +94,13 @@ export class QualityHostBudgetFile extends S.Opaque<QualityHostBudgetFile, { rea
  */
 export const QualityCheckConcurrency = LiteralKit(["2", "3"]).pipe(
   $I.annoteSchema("QualityCheckConcurrency", { description: "Bounded hosted Check worker counts." })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type QualityCheckConcurrency = typeof QualityCheckConcurrency.Type;
+export type QualityCheckConcurrency = typeof QualityCheckConcurrency.Type
 
 /**
  * Concurrency values a local quality run accepts from an environment override.
@@ -137,18 +139,18 @@ export const QualityLocalConcurrencyOverride = LiteralKit([
   "13",
   "14",
   "15",
-  "16",
+  "16"
 ]).pipe(
   $I.annoteSchema("QualityLocalConcurrencyOverride", {
-    description: "Local quality concurrency override values, one to sixteen.",
+    description: "Local quality concurrency override values, one to sixteen."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type QualityLocalConcurrencyOverride = typeof QualityLocalConcurrencyOverride.Type;
+export type QualityLocalConcurrencyOverride = typeof QualityLocalConcurrencyOverride.Type
 
 /**
  * Output-line prefix carrying the schema-backed GitHub-check run report.
@@ -165,7 +167,7 @@ export type QualityLocalConcurrencyOverride = typeof QualityLocalConcurrencyOver
  * @category protocols
  * @since 0.0.0
  */
-export const GITHUB_CHECK_RUN_REPORT_PREFIX = "[beep-github-check-run] ";
+export const GITHUB_CHECK_RUN_REPORT_PREFIX = "[beep-github-check-run] "
 
 /**
  * File name of the durable GitHub-check run report, written beside the inner-lane report.
@@ -189,7 +191,7 @@ export const GITHUB_CHECK_RUN_REPORT_PREFIX = "[beep-github-check-run] ";
  * @category protocols
  * @since 0.0.0
  */
-export const GITHUB_CHECK_RUN_REPORT_FILE_NAME = "github-check-runs.ndjson";
+export const GITHUB_CHECK_RUN_REPORT_FILE_NAME = "github-check-runs.ndjson"
 
 /**
  * Output-line prefix carrying execution facts for the lanes inside a wrapper.
@@ -206,7 +208,7 @@ export const GITHUB_CHECK_RUN_REPORT_FILE_NAME = "github-check-runs.ndjson";
  * @category protocols
  * @since 0.0.0
  */
-export const QUALITY_TASK_LANE_RUN_REPORT_PREFIX = "[beep-quality-task-lane-run] ";
+export const QUALITY_TASK_LANE_RUN_REPORT_PREFIX = "[beep-quality-task-lane-run] "
 
 /**
  * Environment key naming the durable NDJSON side channel for wrapper lane facts.
@@ -222,7 +224,7 @@ export const QUALITY_TASK_LANE_RUN_REPORT_PREFIX = "[beep-quality-task-lane-run]
  * @category protocols
  * @since 0.0.0
  */
-export const QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV = "BEEP_YEET_INNER_LANE_REPORT_PATH";
+export const QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV = "BEEP_YEET_INNER_LANE_REPORT_PATH"
 
 /**
  * Environment key joining a durable inner-lane report to its wrapper lane.
@@ -238,7 +240,7 @@ export const QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV = "BEEP_YEET_INNER_LANE_REP
  * @category protocols
  * @since 0.0.0
  */
-export const QUALITY_TASK_LANE_RUN_PARENT_ID_ENV = "BEEP_YEET_INNER_LANE_PARENT_ID";
+export const QUALITY_TASK_LANE_RUN_PARENT_ID_ENV = "BEEP_YEET_INNER_LANE_PARENT_ID"
 
 /**
  * **Example** (Check quality task name membership)
@@ -254,9 +256,9 @@ export const QUALITY_TASK_LANE_RUN_PARENT_ID_ENV = "BEEP_YEET_INNER_LANE_PARENT_
  */
 export const QualityTaskName = LiteralKit(["build", "check", "test", "lint", "audit", "coverage"]).pipe(
   $I.annoteSchema("QualityTaskName", {
-    description: "Canonical quality task name handled by beep-cli.",
+    description: "Canonical quality task name handled by beep-cli."
   })
-);
+)
 
 /**
  * **Example** (Annotate a value as QualityTaskName)
@@ -271,7 +273,7 @@ export const QualityTaskName = LiteralKit(["build", "check", "test", "lint", "au
  * @category type-level
  * @since 0.0.0
  */
-export type QualityTaskName = typeof QualityTaskName.Type;
+export type QualityTaskName = typeof QualityTaskName.Type
 
 /**
  * **Example** (Check quality task bypass arg name membership)
@@ -291,12 +293,12 @@ export const QualityTaskBypassArgName = LiteralKit([
   "--log-level",
   "--version",
   "-h",
-  "-v",
+  "-v"
 ]).pipe(
   $I.annoteSchema("QualityTaskBypassArgName", {
-    description: "Root CLI flag names that must bypass the quality task fast path.",
+    description: "Root CLI flag names that must bypass the quality task fast path."
   })
-);
+)
 
 /**
  * **Example** (Annotate a value as QualityTaskBypassArgName)
@@ -311,7 +313,7 @@ export const QualityTaskBypassArgName = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type QualityTaskBypassArgName = typeof QualityTaskBypassArgName.Type;
+export type QualityTaskBypassArgName = typeof QualityTaskBypassArgName.Type
 
 /**
  * **Example** (Check lint policy subcommand membership)
@@ -327,9 +329,9 @@ export type QualityTaskBypassArgName = typeof QualityTaskBypassArgName.Type;
  */
 export const LintPolicySubcommand = LiteralKit(LINT_POLICY_SUBCOMMANDS).pipe(
   $I.annoteSchema("LintPolicySubcommand", {
-    description: "Lint policy subcommands that remain owned by the full command tree.",
+    description: "Lint policy subcommands that remain owned by the full command tree."
   })
-);
+)
 
 /**
  * **Example** (Annotate a value as LintPolicySubcommand)
@@ -344,7 +346,7 @@ export const LintPolicySubcommand = LiteralKit(LINT_POLICY_SUBCOMMANDS).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type LintPolicySubcommand = typeof LintPolicySubcommand.Type;
+export type LintPolicySubcommand = typeof LintPolicySubcommand.Type
 
 /**
  * **Example** (Check root audit mode membership)
@@ -360,9 +362,9 @@ export type LintPolicySubcommand = typeof LintPolicySubcommand.Type;
  */
 export const RootAuditMode = LiteralKit(["packages", "github"]).pipe(
   $I.annoteSchema("RootAuditMode", {
-    description: "Root audit mode names supported by the quality task adapter.",
+    description: "Root audit mode names supported by the quality task adapter."
   })
-);
+)
 
 /**
  * **Example** (Annotate a value as RootAuditMode)
@@ -377,7 +379,7 @@ export const RootAuditMode = LiteralKit(["packages", "github"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type RootAuditMode = typeof RootAuditMode.Type;
+export type RootAuditMode = typeof RootAuditMode.Type
 
 /**
  * **Example** (Construct a package task profile)
@@ -400,10 +402,10 @@ export class PackageTaskProfile extends S.Opaque<PackageTaskProfile, { readonly 
   S.Struct({
     task: QualityTaskName,
     script: S.String,
-    fixScript: S.optionalKey(S.String),
+    fixScript: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("PackageTaskProfile", {
-      description: "Package-local script profile used by the quality task adapter.",
+      description: "Package-local script profile used by the quality task adapter."
     })
   )
 ) {}
@@ -429,10 +431,10 @@ export class QualityTaskInvocation extends S.Opaque<QualityTaskInvocation, { rea
   S.Struct({
     task: QualityTaskName,
     args: S.Array(S.String),
-    fix: S.Boolean,
+    fix: S.Boolean
   }).pipe(
     $I.annoteSchema("QualityTaskInvocation", {
-      description: "Result of parsing a quality command invocation.",
+      description: "Result of parsing a quality command invocation."
     })
   )
 ) {}
@@ -453,9 +455,9 @@ export class QualityTaskInvocation extends S.Opaque<QualityTaskInvocation, { rea
  */
 export const QualityHardwareProfile = LiteralKit(["current", "workstation", "ci"]).pipe(
   $I.annoteSchema("QualityHardwareProfile", {
-    description: "Named local hardware profile for quality scheduling guidance.",
+    description: "Named local hardware profile for quality scheduling guidance."
   })
-);
+)
 
 /**
  * Explicit machine profile used to tune future quality scheduling.
@@ -472,7 +474,7 @@ export const QualityHardwareProfile = LiteralKit(["current", "workstation", "ci"
  * @category type-level
  * @since 0.0.0
  */
-export type QualityHardwareProfile = typeof QualityHardwareProfile.Type;
+export type QualityHardwareProfile = typeof QualityHardwareProfile.Type
 
 /**
  * **Details**
@@ -512,10 +514,10 @@ export class QualityProfileConfig extends S.Opaque<QualityProfileConfig, { reado
     cheapGateConcurrency: S.Finite,
     prePushLaneConcurrency: S.Finite,
     oxlintThreads: S.Finite,
-    notes: S.Array(S.String),
+    notes: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("QualityProfileConfig", {
-      description: "Static quality scheduling settings for a hardware profile.",
+      description: "Static quality scheduling settings for a hardware profile."
     })
   )
 ) {}
@@ -536,16 +538,15 @@ export class QualityProfileConfig extends S.Opaque<QualityProfileConfig, { reado
  */
 export const QualityHostBudgetSource = LiteralKit(["host-file", "derived"]).pipe(
   $I.annoteSchema("QualityHostBudgetSource", {
-    description:
-      "Origin of a host budget: the fleet host-budget file or the derivation from effective CPUs and memory.",
+    description: "Origin of a host budget: the fleet host-budget file or the derivation from effective CPUs and memory."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type QualityHostBudgetSource = typeof QualityHostBudgetSource.Type;
+export type QualityHostBudgetSource = typeof QualityHostBudgetSource.Type
 
 /**
  * **Details**
@@ -571,10 +572,10 @@ export class QualityHostBudget extends S.Opaque<QualityHostBudget, { readonly br
     source: QualityHostBudgetSource,
     runCpus: QualityPositiveWidth,
     turboConcurrency: QualityPositiveWidth,
-    vitestMaxWorkers: QualityPositiveWidth,
+    vitestMaxWorkers: QualityPositiveWidth
   }).pipe(
     $I.annoteSchema("QualityHostBudget", {
-      description: "CPU, Turbo and Vitest widths one local check run may use on this host.",
+      description: "CPU, Turbo and Vitest widths one local check run may use on this host."
     })
   )
 ) {}
@@ -611,10 +612,10 @@ export class QualityProfileDetection extends S.Opaque<QualityProfileDetection, {
     cpuCount: S.Finite,
     memoryGiB: S.Finite,
     config: QualityProfileConfig,
-    hostBudget: QualityHostBudget.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
+    hostBudget: QualityHostBudget.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone))
   }).pipe(
     $I.annoteSchema("QualityProfileDetection", {
-      description: "Detected quality profile plus host facts.",
+      description: "Detected quality profile plus host facts."
     })
   )
 ) {}
@@ -649,10 +650,10 @@ export class QualityProfileDetectionInput extends S.Opaque<
     hostBudgetFile: QualityHostBudgetFile.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(EffectRuntime.succeedNone)
-    ),
+    )
   }).pipe(
     $I.annoteSchema("QualityProfileDetectionInput", {
-      description: "Host facts used when selecting a quality profile.",
+      description: "Host facts used when selecting a quality profile."
     })
   )
 ) {}
@@ -697,10 +698,10 @@ export class QualityConcurrencyPlan extends S.Opaque<QualityConcurrencyPlan, { r
       S.OptionFromOptionalKey,
       S.withConstructorDefault(EffectRuntime.succeedNone)
     ),
-    notes: S.Array(S.String),
+    notes: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("QualityConcurrencyPlan", {
-      description: "Resolved concurrency widths for one local quality invocation.",
+      description: "Resolved concurrency widths for one local quality invocation."
     })
   )
 ) {}
@@ -719,7 +720,7 @@ export class QualityConcurrencyPlan extends S.Opaque<QualityConcurrencyPlan, { r
  * @category models
  * @since 0.0.0
  */
-export const GithubCheckMode = GithubCheckModeSchema;
+export const GithubCheckMode = GithubCheckModeSchema
 
 /**
  * GitHub check mode handled by `beep quality github-checks`.
@@ -736,7 +737,7 @@ export const GithubCheckMode = GithubCheckModeSchema;
  * @category type-level
  * @since 0.0.0
  */
-export type GithubCheckMode = GithubCheckModeType;
+export type GithubCheckMode = GithubCheckModeType
 
 /**
  * **Example** (Check github check lane stage membership)
@@ -752,9 +753,9 @@ export type GithubCheckMode = GithubCheckModeType;
  */
 export const GithubCheckLaneStage = LiteralKit(["repo-quality", "repo-sanity", "diff-security"]).pipe(
   $I.annoteSchema("GithubCheckLaneStage", {
-    description: "Stage label for a GitHub check collector lane.",
+    description: "Stage label for a GitHub check collector lane."
   })
-);
+)
 
 /**
  * **Example** (Annotate a value as GithubCheckLaneStage)
@@ -769,7 +770,7 @@ export const GithubCheckLaneStage = LiteralKit(["repo-quality", "repo-sanity", "
  * @category type-level
  * @since 0.0.0
  */
-export type GithubCheckLaneStage = typeof GithubCheckLaneStage.Type;
+export type GithubCheckLaneStage = typeof GithubCheckLaneStage.Type
 
 /**
  * Failure scheduling policy for local GitHub-check batteries.
@@ -787,9 +788,9 @@ export type GithubCheckLaneStage = typeof GithubCheckLaneStage.Type;
  */
 export const GithubCheckFailurePolicy = LiteralKit(["fail-fast", "collect-all"]).pipe(
   $I.annoteSchema("GithubCheckFailurePolicy", {
-    description: "Policy controlling whether local GitHub-check execution stops after the first failed wave.",
+    description: "Policy controlling whether local GitHub-check execution stops after the first failed wave."
   })
-);
+)
 
 /**
  * Decoded failure scheduling policy for local GitHub-check batteries.
@@ -798,7 +799,7 @@ export const GithubCheckFailurePolicy = LiteralKit(["fail-fast", "collect-all"])
  * @category policies
  * @since 0.0.0
  */
-export type GithubCheckFailurePolicy = typeof GithubCheckFailurePolicy.Type;
+export type GithubCheckFailurePolicy = typeof GithubCheckFailurePolicy.Type
 
 /**
  * **Example** (Inspect the preflight wave)
@@ -814,16 +815,16 @@ export type GithubCheckFailurePolicy = typeof GithubCheckFailurePolicy.Type;
  */
 export const GithubCheckLaneWave = LiteralKit(["preflight", "heavy", "test"]).pipe(
   $I.annoteSchema("GithubCheckLaneWave", {
-    description: "Static cost-ordered execution wave for local GitHub-check lanes.",
+    description: "Static cost-ordered execution wave for local GitHub-check lanes."
   })
-);
+)
 
 /**
  * @see {@link GithubCheckLaneWave} for the runtime schema and literal helpers.
  * @category models
  * @since 0.0.0
  */
-export type GithubCheckLaneWave = typeof GithubCheckLaneWave.Type;
+export type GithubCheckLaneWave = typeof GithubCheckLaneWave.Type
 
 /**
  * **Details**
@@ -845,16 +846,16 @@ export type GithubCheckLaneWave = typeof GithubCheckLaneWave.Type;
  */
 export const GithubCheckLaneTier = LiteralKit(["cheap-gates", "pre-push"]).pipe(
   $I.annoteSchema("GithubCheckLaneTier", {
-    description: "Local proof tier that schedules a GitHub-check lane.",
+    description: "Local proof tier that schedules a GitHub-check lane."
   })
-);
+)
 
 /**
  * @see {@link GithubCheckLaneTier} for the runtime schema and literal helpers.
  * @category models
  * @since 0.0.0
  */
-export type GithubCheckLaneTier = typeof GithubCheckLaneTier.Type;
+export type GithubCheckLaneTier = typeof GithubCheckLaneTier.Type
 
 /**
  * **Details**
@@ -878,9 +879,9 @@ export type GithubCheckLaneTier = typeof GithubCheckLaneTier.Type;
  */
 export const GithubCheckLaneIsolation = LiteralKit(["shared", "exclusive"]).pipe(
   $I.annoteSchema("GithubCheckLaneIsolation", {
-    description: "Whether a GitHub-check lane may share its wave chunk with other lanes.",
+    description: "Whether a GitHub-check lane may share its wave chunk with other lanes."
   })
-);
+)
 
 /**
  * Decoded isolation marker for a GitHub-check lane.
@@ -889,7 +890,7 @@ export const GithubCheckLaneIsolation = LiteralKit(["shared", "exclusive"]).pipe
  * @category models
  * @since 0.0.0
  */
-export type GithubCheckLaneIsolation = typeof GithubCheckLaneIsolation.Type;
+export type GithubCheckLaneIsolation = typeof GithubCheckLaneIsolation.Type
 
 /**
  * **Example** (Construct a github check lane spec)
@@ -923,10 +924,10 @@ export class GithubCheckLaneSpec extends S.Opaque<GithubCheckLaneSpec, { readonl
     isolation: GithubCheckLaneIsolation.pipe(
       S.withConstructorDefault(EffectRuntime.succeed(GithubCheckLaneIsolation.Enum.shared)),
       S.withDecodingDefaultKey(EffectRuntime.succeed(GithubCheckLaneIsolation.Enum.shared))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("GithubCheckLaneSpec", {
-      description: "Executable lane specification for GitHub check collectors.",
+      description: "Executable lane specification for GitHub check collectors."
     })
   )
 ) {}
@@ -947,10 +948,10 @@ export class GithubCheckLaneSpec extends S.Opaque<GithubCheckLaneSpec, { readonl
 export class GithubCheckLaneWaveSpec extends S.Opaque<GithubCheckLaneWaveSpec, { readonly brand: unique symbol }>()(
   S.Struct({
     wave: GithubCheckLaneWave,
-    lanes: S.Array(GithubCheckLaneSpec),
+    lanes: S.Array(GithubCheckLaneSpec)
   }).pipe(
     $I.annoteSchema("GithubCheckLaneWaveSpec", {
-      description: "One ordered execution wave of local GitHub-check lanes.",
+      description: "One ordered execution wave of local GitHub-check lanes."
     })
   )
 ) {}
@@ -969,29 +970,29 @@ export class GithubCheckLaneWaveSpec extends S.Opaque<GithubCheckLaneWaveSpec, {
  */
 export const GithubCheckLaneRunStatus = LiteralKit(["passed", "failed", "skipped", "not-run-early-stop"]).pipe(
   $I.annoteSchema("GithubCheckLaneRunStatus", {
-    description: "Terminal status of one lane in a local GitHub-check wave run.",
+    description: "Terminal status of one lane in a local GitHub-check wave run."
   })
-);
+)
 
 /**
  * @see {@link GithubCheckLaneRunStatus} for the runtime schema and literal helpers.
  * @category models
  * @since 0.0.0
  */
-export type GithubCheckLaneRunStatus = typeof GithubCheckLaneRunStatus.Type;
+export type GithubCheckLaneRunStatus = typeof GithubCheckLaneRunStatus.Type
 
 const OptionalLaneRunString = S.String.pipe(
   S.OptionFromOptionalKey,
   S.withConstructorDefault(EffectRuntime.succeedNone)
-);
+)
 const OptionalLaneRunFinite = S.Finite.pipe(
   S.OptionFromOptionalKey,
   S.withConstructorDefault(EffectRuntime.succeedNone)
-);
+)
 const NullableLaneInputDigest = S.OptionFromNullOr(S.String).pipe(
   S.withConstructorDefault(EffectRuntime.succeedNone),
   S.withDecodingDefaultKey(EffectRuntime.succeed(null))
-);
+)
 /**
  * **Details**
  *
@@ -1038,10 +1039,10 @@ export class QualityTaskLaneRun extends S.Opaque<QualityTaskLaneRun, { readonly 
     durationMs: OptionalLaneRunFinite,
     exitCode: OptionalLaneRunFinite,
     inputDigest: NullableLaneInputDigest,
-    commandText: OptionalLaneRunString,
+    commandText: OptionalLaneRunString
   }).pipe(
     $I.annoteSchema("QualityTaskLaneRun", {
-      description: "Timing and outcome facts for one lane executed inside a wrapper command.",
+      description: "Timing and outcome facts for one lane executed inside a wrapper command."
     })
   )
 ) {}
@@ -1066,10 +1067,10 @@ export class QualityTaskLaneRunReport extends S.Opaque<QualityTaskLaneRunReport,
   S.Struct({
     schemaVersion: S.tag("quality-task-lane-run/v1"),
     parentLaneId: OptionalLaneRunString,
-    lanes: S.Array(QualityTaskLaneRun),
+    lanes: S.Array(QualityTaskLaneRun)
   }).pipe(
     $I.annoteSchema("QualityTaskLaneRunReport", {
-      description: "Machine-readable execution facts emitted by a quality or CI lane wrapper.",
+      description: "Machine-readable execution facts emitted by a quality or CI lane wrapper."
     })
   )
 ) {}
@@ -1098,10 +1099,10 @@ export class GithubCheckLaneRun extends S.Opaque<GithubCheckLaneRun, { readonly 
     stage: GithubCheckLaneStage,
     status: GithubCheckLaneRunStatus,
     reason: OptionalLaneRunString,
-    wave: GithubCheckLaneWave,
+    wave: GithubCheckLaneWave
   }).pipe(
     $I.annoteSchema("GithubCheckLaneRun", {
-      description: "One lane outcome in a local GitHub-check wave report.",
+      description: "One lane outcome in a local GitHub-check wave report."
     })
   )
 ) {}
@@ -1133,10 +1134,10 @@ export class GithubCheckRunReport extends S.Opaque<GithubCheckRunReport, { reado
     skippedAfterRed: S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
       S.withConstructorDefault(EffectRuntime.succeed(0)),
       S.withDecodingDefaultTypeKey(EffectRuntime.succeed(0))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("GithubCheckRunReport", {
-      description: "Machine-readable lane outcomes and failure policy for a local GitHub-check wave run.",
+      description: "Machine-readable lane outcomes and failure policy for a local GitHub-check wave run."
     })
   )
 ) {}

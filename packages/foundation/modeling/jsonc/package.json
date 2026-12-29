@@ -1,21 +1,49 @@
 {
   "name": "@beep/jsonc",
   "version": "0.0.0",
-  "description": "Canonical JSON fingerprints and domain-tagged content hashes",
-  "license": "MIT",
   "private": true,
-  "type": "module",
+  "description": "Canonical JSON fingerprints and domain-tagged content hashes",
   "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/modeling/jsonc",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git@github.com:beep-effect/beep-effect.git",
     "directory": "packages/foundation/modeling/jsonc"
   },
-  "beep": {
-    "family": "foundation",
-    "kind": "modeling"
+  "files": [
+    "src/**/*.ts",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map"
+  ],
+  "type": "module",
+  "sideEffects": [],
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./internal/*": "./src/internal/*.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./*": "./dist/*.js",
+      "./internal/*": "./dist/internal/*.js",
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
+    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage --exclude=test/integration/**",
@@ -25,39 +53,7 @@
     "lint:fix": "bun run beep:lint:fix",
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
-    "test:integration": "bun run beep:test:integration",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
-    "beep:lint": "oxfmt --check .",
-    "beep:lint:fix": "oxfmt --write .",
-    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
-    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
-  },
-  "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "src/**/*.ts",
-    "dist/**/*.js",
-    "dist/**/*.js.map",
-    "dist/**/*.d.ts",
-    "dist/**/*.d.ts.map"
-  ],
-  "sideEffects": [],
-  "publishConfig": {
-    "access": "public",
-    "provenance": true,
-    "exports": {
-      ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
-      "./package.json": "./package.json"
-    }
+    "test:integration": "bun run beep:test:integration"
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
@@ -69,5 +65,9 @@
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"
+  },
+  "beep": {
+    "family": "foundation",
+    "kind": "modeling"
   }
 }

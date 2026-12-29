@@ -1,14 +1,15 @@
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
+
 /**
  * The failure a person causes by backing out of a prompt: it exits 130 with one fixed line, never a stack.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
+import { $CliKitId } from "@beep/identity/packages"
 
-const $I = $CliKitId.create("Cancelled");
+const $I = $CliKitId.create("Cancelled")
 
 /**
  * **Details**
@@ -37,12 +38,12 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
   {
     reason: S.Literals(["escape", "interrupt"]).pipe(
       $I.annoteKey("Cancelled.reason", {
-        description: "Whether the person pressed escape or the interactive prompt was interrupted",
+        description: "Whether the person pressed escape or the interactive prompt was interrupted"
       })
-    ),
+    )
   },
   $I.annoteError<Cancelled>("Cancelled", {
-    description: "A person backed out of an interactive prompt: they pressed escape, or the prompt was interrupted.",
+    description: "A person backed out of an interactive prompt: they pressed escape, or the prompt was interrupted."
   })
 ) {
   /**
@@ -66,7 +67,7 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
    * @since 0.0.0
    */
   override get message(): string {
-    return "cancelled; nothing written";
+    return "cancelled; nothing written"
   }
 
   override set message(_value: string) {
@@ -94,6 +95,6 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
    * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
-    return 130;
+    return 130
   }
 }

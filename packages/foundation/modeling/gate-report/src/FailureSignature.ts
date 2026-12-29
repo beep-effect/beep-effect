@@ -1,3 +1,9 @@
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * The failure signature: a short stable hash over the error name, the
  * assertion shape, the top frame's function and a location bucket, so the
@@ -6,20 +12,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { fnv1a64Hex } from "./internal/fnv.ts";
-import { optionalSlot } from "./internal/slots.ts";
-import { Count, Position } from "./Scalars.ts";
+import { $GateReportId } from "@beep/identity/packages"
 
-const $I = $GateReportId.create("FailureSignature");
+import { Count, Position } from "./Scalars.ts"
+import { fnv1a64Hex } from "./internal/fnv.ts"
+import { optionalSlot } from "./internal/slots.ts"
+
+const $I = $GateReportId.create("FailureSignature")
 
 const ASSERTION =
-  /(toBe|toEqual|toContain|toMatch|toThrow|toBeNull|toBeUndefined|toBeTruthy|toBeFalsy|toBeGreaterThan|toBeLessThan|toBeInstanceOf|toBeCloseTo|toHaveBeenCalled|toHaveBeenCalledWith|toHaveProperty|toHaveLength)\s*\(([^)]*)\)/u;
+  /(toBe|toEqual|toContain|toMatch|toThrow|toBeNull|toBeUndefined|toBeTruthy|toBeFalsy|toBeGreaterThan|toBeLessThan|toBeInstanceOf|toBeCloseTo|toHaveBeenCalled|toHaveBeenCalledWith|toHaveProperty|toHaveLength)\s*\(([^)]*)\)/u
 
 const TYPE_TAGS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\d+(\.\d+)?$/u, "<number>"],
@@ -27,19 +29,19 @@ const TYPE_TAGS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^(true|false)$/u, "<boolean>"],
   [/^null$/u, "<null>"],
   [/^undefined$/u, "<undefined>"],
-  [/^[{[]/u, "<object>"],
-];
+  [/^[{[]/u, "<object>"]
+]
 
 const typeTagOf = (literal: string): string => {
-  const trimmed = Str.trim(literal);
+  const trimmed = Str.trim(literal)
   return trimmed === ""
     ? ""
     : pipe(
         A.findFirst(TYPE_TAGS, ([pattern]) => pattern.test(trimmed)),
         O.map(([, tag]) => tag),
         O.getOrElse(() => "<expr>")
-      );
-};
+      )
+}
 
 /**
  * The shape of an assertion message: the matcher name and a type tag for its
@@ -62,11 +64,11 @@ export const normalizeAssertionShape = (message: string): O.Option<string> =>
   pipe(
     O.fromNullishOr(ASSERTION.exec(message)),
     O.map((match) => {
-      const tag = typeTagOf(match[2] ?? "");
-      const matcher = match[1] ?? "";
-      return tag === "" ? matcher : `${matcher}(${tag})`;
+      const tag = typeTagOf(match[2] ?? "")
+      const matcher = match[1] ?? ""
+      return tag === "" ? matcher : `${matcher}(${tag})`
     })
-  );
+  )
 
 /**
  * What a failure signature is computed over.
@@ -96,10 +98,10 @@ export class FailureSignatureInput extends S.Opaque<FailureSignatureInput, { rea
     assertionMessage: S.String,
     topFrameFunction: S.String,
     functionBoundaryLine: optionalSlot(Position),
-    rawLine: optionalSlot(Count),
+    rawLine: optionalSlot(Count)
   }).pipe(
     $I.annoteSchema("FailureSignatureInput", {
-      description: "The error name, assertion message, top frame function and line a failure signature hashes.",
+      description: "The error name, assertion message, top frame function and line a failure signature hashes."
     })
   )
 ) {}
@@ -110,7 +112,7 @@ const lineCoordinate = (input: FailureSignatureInput): string =>
     O.map((line) => `fb:${line}`),
     O.orElse(() => O.map(input.rawLine, (line) => `raw:${Math.floor(line / 10) * 10}`)),
     O.getOrElse(() => "raw:?")
-  );
+  )
 
 /**
  * The failure signature: 16 hex digits over the error name, the assertion
@@ -133,6 +135,6 @@ const lineCoordinate = (input: FailureSignatureInput): string =>
  * @since 0.0.0
  */
 export const failureSignature = (input: FailureSignatureInput): string => {
-  const shape = O.getOrElse(normalizeAssertionShape(input.assertionMessage), () => "<unknown>");
-  return fnv1a64Hex(`${input.errorName}|${shape}|${input.topFrameFunction}|${lineCoordinate(input)}`);
-};
+  const shape = O.getOrElse(normalizeAssertionShape(input.assertionMessage), () => "<unknown>")
+  return fnv1a64Hex(`${input.errorName}|${shape}|${input.topFrameFunction}|${lineCoordinate(input)}`)
+}

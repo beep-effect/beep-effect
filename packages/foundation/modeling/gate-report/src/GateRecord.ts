@@ -1,3 +1,5 @@
+import * as S from "effect/Schema"
+
 /**
  * The record file a gate writes beside its raw log: one versioned envelope
  * around one report.
@@ -5,12 +7,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
-import { GateReport } from "./GateReport.ts";
-import { IsoInstant } from "./Scalars.ts";
+import { $GateReportId } from "@beep/identity/packages"
 
-const $I = $GateReportId.create("GateRecord");
+import { GateReport } from "./GateReport.ts"
+import { IsoInstant } from "./Scalars.ts"
+
+const $I = $GateReportId.create("GateRecord")
 
 /**
  * **Details**
@@ -41,10 +43,10 @@ export class GateRecord extends S.Opaque<GateRecord, { readonly brand: unique sy
   S.Struct({
     version: S.tag("gate-report/v1"),
     generatedAt: IsoInstant,
-    report: GateReport,
+    report: GateReport
   }).pipe(
     $I.annoteSchema("GateRecord", {
-      description: "The record file of one gate run: the gate-report/v1 envelope around its report.",
+      description: "The record file of one gate run: the gate-report/v1 envelope around its report."
     })
   )
 ) {}
@@ -73,6 +75,6 @@ export class GateRecord extends S.Opaque<GateRecord, { readonly brand: unique sy
  */
 export const GateRecordFromJson = S.fromJsonString(GateRecord).pipe(
   $I.annoteSchema("GateRecordFromJson", {
-    description: "The gate-report/v1 record file as JSON text.",
+    description: "The gate-report/v1 record file as JSON text."
   })
-);
+)

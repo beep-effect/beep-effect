@@ -16,11 +16,12 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("internal/dispatch/Dispatch.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("internal/dispatch/Dispatch.schemas")
 
 /**
  * Repo-cli runtime services a command group may need beyond the platform base.
@@ -39,16 +40,16 @@ const $I = $RepoCliId.create("internal/dispatch/Dispatch.schemas");
  */
 export const RuntimeService = LiteralKit(["fs-utils", "ts-morph", "command-tree"]).pipe(
   $I.annoteSchema("RuntimeService", {
-    description: "A repo-cli runtime Layer a command group needs built before it runs.",
+    description: "A repo-cli runtime Layer a command group needs built before it runs."
   })
-);
+)
 
 /**
  * @internal
  * @category models
  * @since 0.0.0
  */
-export type RuntimeService = typeof RuntimeService.Type;
+export type RuntimeService = typeof RuntimeService.Type
 
 /**
  * The help fields one top-level group contributes to the root help page.
@@ -72,10 +73,10 @@ export class CommandGroupHelp extends S.Opaque<CommandGroupHelp, { readonly bran
     description: S.optionalKey(S.String),
     shortDescription: S.optionalKey(S.String),
     alias: S.optionalKey(S.NonEmptyString),
-    unlisted: S.optionalKey(S.Boolean),
+    unlisted: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("CommandGroupHelp", {
-      description: "Static root-help fields of one top-level beep command group.",
+      description: "Static root-help fields of one top-level beep command group."
     })
   )
 ) {}
@@ -103,16 +104,16 @@ export const DispatchTarget = S.TaggedUnion({
   group: { name: S.NonEmptyString },
   root: {},
   "full-tree": {},
-  "quality-task": {},
+  "quality-task": {}
 }).pipe(
   $I.annoteSchema("DispatchTarget", {
-    description: "The command groups argv asks the lazy dispatcher to import.",
+    description: "The command groups argv asks the lazy dispatcher to import."
   })
-);
+)
 
 /**
  * @internal
  * @category models
  * @since 0.0.0
  */
-export type DispatchTarget = typeof DispatchTarget.Type;
+export type DispatchTarget = typeof DispatchTarget.Type

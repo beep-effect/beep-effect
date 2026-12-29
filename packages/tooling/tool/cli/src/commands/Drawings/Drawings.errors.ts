@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
-import { LiteralKit } from "@beep/schema";
-import { Err } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Drawings/Drawings.errors");
+import { $RepoCliId } from "@beep/identity/packages"
+import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
+import { LiteralKit } from "@beep/schema"
+import { Err } from "@beep/utils"
+
+const $I = $RepoCliId.create("commands/Drawings/Drawings.errors")
 
 /**
  * Failure raised while rendering or validating a figure set from the CLI.
@@ -35,10 +36,10 @@ export class DrawingsCommandError extends S.TaggedError<DrawingsCommandError, { 
   "DrawingsCommandError",
   {
     message: S.String,
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<DrawingsCommandError>("DrawingsCommandError", {
-    description: "A failure raised while rendering or validating design-figure sheets.",
+    description: "A failure raised while rendering or validating design-figure sheets."
   })
 ) {
   /**
@@ -56,9 +57,9 @@ export class DrawingsCommandError extends S.TaggedError<DrawingsCommandError, { 
    * @since 0.0.0
    */
   static readonly new: {
-    (cause: unknown, message: string): DrawingsCommandError;
-    (message: string): (cause: unknown) => DrawingsCommandError;
-  } = dual(2, (cause: unknown, message: string): DrawingsCommandError => DrawingsCommandError.make({ message, cause }));
+    (cause: unknown, message: string): DrawingsCommandError
+    (message: string): (cause: unknown) => DrawingsCommandError
+  } = dual(2, (cause: unknown, message: string): DrawingsCommandError => DrawingsCommandError.make({ message, cause }))
 
   /**
    * Map any error into a {@link DrawingsCommandError} with a message.
@@ -74,7 +75,7 @@ export class DrawingsCommandError extends S.TaggedError<DrawingsCommandError, { 
    * @category constructors
    * @since 0.0.0
    */
-  static readonly mapError = Err.mapToError(this.new);
+  static readonly mapError = Err.mapToError(this.new)
 }
 
 /**
@@ -91,9 +92,9 @@ export class DrawingsCommandError extends S.TaggedError<DrawingsCommandError, { 
  */
 export const DrawingIntakeReason = LiteralKit(["refused", "not-found", "mail", "io"]).pipe(
   $I.annoteSchema("DrawingIntakeReason", {
-    description: "Why a drawing intake stopped: a refused request, a missing item, a mail failure or a file failure.",
+    description: "Why a drawing intake stopped: a refused request, a missing item, a mail failure or a file failure."
   })
-);
+)
 
 /**
  * **Example** (Type a reason)
@@ -108,7 +109,7 @@ export const DrawingIntakeReason = LiteralKit(["refused", "not-found", "mail", "
  * @category errors
  * @since 0.0.0
  */
-export type DrawingIntakeReason = typeof DrawingIntakeReason.Type;
+export type DrawingIntakeReason = typeof DrawingIntakeReason.Type
 
 /**
  * **Details**
@@ -135,9 +136,9 @@ export class DrawingIntakeError extends S.TaggedError<DrawingIntakeError, { read
   {
     reason: DrawingIntakeReason,
     message: S.String,
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<DrawingIntakeError>("DrawingIntakeError", {
-    description: "A failure raised while pulling message attachments into a drawings intake directory.",
+    description: "A failure raised while pulling message attachments into a drawings intake directory."
   })
 ) {}

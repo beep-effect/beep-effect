@@ -11,12 +11,13 @@
  * @since 0.0.0
  */
 
-import { $UtilsId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as Option from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $UtilsId.create("FileSystem");
+import { $UtilsId } from "@beep/identity/packages"
+
+const $I = $UtilsId.create("FileSystem")
 
 class NodeFileSystemUnavailableError extends S.TaggedError<
   NodeFileSystemUnavailableError,
@@ -24,22 +25,22 @@ class NodeFileSystemUnavailableError extends S.TaggedError<
 >($I`NodeFileSystemUnavailableError`)(
   "NodeFileSystemUnavailableError",
   {
-    module: S.tag("node:fs"),
+    module: S.tag("node:fs")
   },
   $I.annoteError<NodeFileSystemUnavailableError>("NodeFileSystemUnavailableError", {
-    description: "The cause a sync file system helper fails with when node:fs is unavailable.",
+    description: "The cause a sync file system helper fails with when node:fs is unavailable."
   })
 ) {}
 
-type NodeFs = typeof import("node:fs");
+type NodeFs = typeof import("node:fs")
 
-let nfsHandle: Option.Option<NodeFs> = Option.none();
+let nfsHandle: Option.Option<NodeFs> = Option.none()
 const NFS = (): Option.Option<NodeFs> => {
   if (Option.isNone(nfsHandle)) {
-    nfsHandle = Option.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:fs"));
+    nfsHandle = Option.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:fs"))
   }
-  return nfsHandle;
-};
+  return nfsHandle
+}
 
 /**
  * Reports whether a path exists.
@@ -68,6 +69,6 @@ export const existsSync = (path: string): Effect.Effect<boolean> =>
   Effect.suspend(() =>
     Option.match(NFS(), {
       onNone: () => Effect.die(NodeFileSystemUnavailableError.make({ module: "node:fs" })),
-      onSome: (nfs) => Effect.sync(() => nfs.existsSync(path)),
+      onSome: (nfs) => Effect.sync(() => nfs.existsSync(path))
     })
-  );
+  )

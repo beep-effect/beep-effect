@@ -1,3 +1,6 @@
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+
 /**
  * Git failure contracts shared by process classification and service callers.
  *
@@ -10,11 +13,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GitId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as S from "effect/Schema";
+import { $GitId } from "@beep/identity/packages"
 
-const $I = $GitId.create("Git");
+const $I = $GitId.create("Git")
 
 /**
  * **Details**
@@ -72,7 +73,7 @@ export class GitCommandError extends S.TaggedError<GitCommandError, { readonly b
     kind: S.Literals(["refused", "failed", "truncated"]).pipe(
       $I.annoteKey("GitCommandError.kind", {
         description:
-          'Discriminates a pre-spawn guard rejection from a genuine git failure. `"refused"` — a pre-spawn guard (an option-like ref) rejected the invocation and no process was ever spawned. `"failed"` — git actually ran and exited non-zero, or the spawn/IO itself failed. `"truncated"` — an output stream grew past the service\'s `maxOutputBytes` ceiling, the child was killed and nothing was parsed. Composed retry/fallback logic routes on this instead of matching `detail` prose.',
+          'Discriminates a pre-spawn guard rejection from a genuine git failure. `"refused"` — a pre-spawn guard (an option-like ref) rejected the invocation and no process was ever spawned. `"failed"` — git actually ran and exited non-zero, or the spawn/IO itself failed. `"truncated"` — an output stream grew past the service\'s `maxOutputBytes` ceiling, the child was killed and nothing was parsed. Composed retry/fallback logic routes on this instead of matching `detail` prose.'
       })
     ),
     /**
@@ -111,13 +112,13 @@ export class GitCommandError extends S.TaggedError<GitCommandError, { readonly b
     detail: S.optionalKey(S.String).pipe(
       $I.annoteKey("GitCommandError.detail", {
         description:
-          "A human-readable reason, set whenever an exit code does not sum up the failure: an absorbed spawn failure, a timeout, a pre-spawn guard refusal, or output git produced that the member could not parse. `message` renders it verbatim when present.",
+          "A human-readable reason, set whenever an exit code does not sum up the failure: an absorbed spawn failure, a timeout, a pre-spawn guard refusal, or output git produced that the member could not parse. `message` renders it verbatim when present."
       })
-    ),
+    )
   },
   $I.annoteError<GitCommandError>("GitCommandError", {
     description:
-      "git ran and failed in a way that is not one of the recognized domain cases (NotARepositoryError / UnknownRefError), or the spawn itself failed before git could run at all.",
+      "git ran and failed in a way that is not one of the recognized domain cases (NotARepositoryError / UnknownRefError), or the spawn itself failed before git could run at all."
   })
 ) {
   /**
@@ -137,7 +138,7 @@ export class GitCommandError extends S.TaggedError<GitCommandError, { readonly b
   override get message(): string {
     return this.detail !== undefined
       ? `git ${A.join(this.args, " ")} in ${this.cwd}: ${this.detail}`
-      : `git ${A.join(this.args, " ")} in ${this.cwd} failed (exit ${this.exitCode ?? "?"}): ${this.stderr}`;
+      : `git ${A.join(this.args, " ")} in ${this.cwd} failed (exit ${this.exitCode ?? "?"}): ${this.stderr}`
   }
 }
 
@@ -163,7 +164,7 @@ export class NotARepositoryError extends S.TaggedError<NotARepositoryError, { re
     /** The working directory that is not a git repository. */
     cwd: S.String.pipe(
       $I.annoteKey("NotARepositoryError.cwd", { description: "The working directory that is not a git repository." })
-    ),
+    )
   },
   $I.annoteError<NotARepositoryError>("NotARepositoryError", { description: "`cwd` is not inside a git work tree." })
 ) {
@@ -182,7 +183,7 @@ export class NotARepositoryError extends S.TaggedError<NotARepositoryError, { re
    * @since 0.0.0
    */
   override get message(): string {
-    return `not a git repository: ${this.cwd}`;
+    return `not a git repository: ${this.cwd}`
   }
 }
 
@@ -212,10 +213,10 @@ export class UnknownRefError extends S.TaggedError<UnknownRefError, { readonly b
     /** The working directory the ref was resolved against. */
     cwd: S.String.pipe(
       $I.annoteKey("UnknownRefError.cwd", { description: "The working directory the ref was resolved against." })
-    ),
+    )
   },
   $I.annoteError<UnknownRefError>("UnknownRefError", {
-    description: "`ref` does not resolve to an object in the repository at `cwd`.",
+    description: "`ref` does not resolve to an object in the repository at `cwd`."
   })
 ) {
   /**
@@ -233,7 +234,7 @@ export class UnknownRefError extends S.TaggedError<UnknownRefError, { readonly b
    * @since 0.0.0
    */
   override get message(): string {
-    return `unknown ref '${this.ref}' in ${this.cwd}`;
+    return `unknown ref '${this.ref}' in ${this.cwd}`
   }
 }
 
@@ -269,13 +270,13 @@ export class NonFastForwardError extends S.TaggedError<NonFastForwardError, { re
     /** The refspec that was rejected, when the caller passed one. */
     refspec: S.optionalKey(S.String).pipe(
       $I.annoteKey("NonFastForwardError.refspec", {
-        description: "The refspec that was rejected, when the caller passed one.",
+        description: "The refspec that was rejected, when the caller passed one."
       })
-    ),
+    )
   },
   $I.annoteError<NonFastForwardError>("NonFastForwardError", {
     description:
-      "A `git push` was rejected because the remote ref has moved: the classic non-fast-forward rejection (`fetch first` / `non-fast-forward`), or a `--force-with-lease` lease failure (`stale info`).",
+      "A `git push` was rejected because the remote ref has moved: the classic non-fast-forward rejection (`fetch first` / `non-fast-forward`), or a `--force-with-lease` lease failure (`stale info`)."
   })
 ) {
   /**
@@ -295,7 +296,7 @@ export class NonFastForwardError extends S.TaggedError<NonFastForwardError, { re
   override get message(): string {
     return this.refspec !== undefined
       ? `push of '${this.refspec}' rejected as non-fast-forward in ${this.cwd}`
-      : `push rejected as non-fast-forward in ${this.cwd}`;
+      : `push rejected as non-fast-forward in ${this.cwd}`
   }
 }
 
@@ -329,11 +330,11 @@ export class MergeConflictError extends S.TaggedError<MergeConflictError, { read
     /** The working directory the merge ran in. */
     cwd: S.String.pipe(
       $I.annoteKey("MergeConflictError.cwd", { description: "The working directory the merge ran in." })
-    ),
+    )
   },
   $I.annoteError<MergeConflictError>("MergeConflictError", {
     description:
-      "A merge-shaped operation (`pull`, `stash pop`, `stash apply`) stopped with conflict markers in the working tree.",
+      "A merge-shaped operation (`pull`, `stash pop`, `stash apply`) stopped with conflict markers in the working tree."
   })
 ) {
   /**
@@ -351,7 +352,7 @@ export class MergeConflictError extends S.TaggedError<MergeConflictError, { read
    * @since 0.0.0
    */
   override get message(): string {
-    return `merge conflict in ${this.cwd}: fix conflicts (or abort) before continuing`;
+    return `merge conflict in ${this.cwd}: fix conflicts (or abort) before continuing`
   }
 }
 
@@ -384,13 +385,13 @@ export class DirtyWorktreeError extends S.TaggedError<DirtyWorktreeError, { read
     /** The working directory whose local changes blocked the operation. */
     cwd: S.String.pipe(
       $I.annoteKey("DirtyWorktreeError.cwd", {
-        description: "The working directory whose local changes blocked the operation.",
+        description: "The working directory whose local changes blocked the operation."
       })
-    ),
+    )
   },
   $I.annoteError<DirtyWorktreeError>("DirtyWorktreeError", {
     description:
-      "A merge-shaped operation refused to start because local modifications would be overwritten — git's refusal reads `Your local changes ... would be overwritten by merge`.",
+      "A merge-shaped operation refused to start because local modifications would be overwritten — git's refusal reads `Your local changes ... would be overwritten by merge`."
   })
 ) {
   /**
@@ -408,7 +409,7 @@ export class DirtyWorktreeError extends S.TaggedError<DirtyWorktreeError, { read
    * @since 0.0.0
    */
   override get message(): string {
-    return `local changes would be overwritten in ${this.cwd}: commit or stash them first`;
+    return `local changes would be overwritten in ${this.cwd}: commit or stash them first`
   }
 }
 
@@ -431,6 +432,6 @@ export class NotStubbedError extends S.TaggedError<NotStubbedError, { readonly b
   "NotStubbedError",
   { message: S.String },
   $I.annoteError<NotStubbedError>("NotStubbedError", {
-    description: "A Git test double method was invoked without an explicit stub.",
+    description: "A Git test double method was invoked without an explicit stub."
   })
 ) {}

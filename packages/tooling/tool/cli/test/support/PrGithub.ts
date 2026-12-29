@@ -6,70 +6,72 @@
  * a line takes the n-th answer, and the last answer repeats.
  */
 
-import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
-import { layerYeetBaseMergeClassifierTest } from "@beep/repo-cli/commands/Pr/internal/HeadMove";
-import { YeetBaseMergeUnchanged } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas";
-import { prCommand } from "@beep/repo-cli/commands/Pr/Pr.command";
-import * as A from "effect/Array";
-import * as Clock from "effect/Clock";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as Str from "effect/String";
-import * as TestClock from "effect/testing/TestClock";
-import * as TestConsole from "effect/testing/TestConsole";
-import { provideSpawner } from "./ScriptedProcess.ts";
-import { provideBuilt } from "./YeetBaseMergeReplay.ts";
-import { githubCallLine, recordedGithub, restPullRequest } from "./YeetGithub.ts";
-import type { ScriptResult } from "@beep/commands/ScriptedSpawner";
-import type { GithubAnswer, GithubCall, RecordedGithub } from "./YeetGithub.ts";
+import * as A from "effect/Array"
+import * as Clock from "effect/Clock"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Console from "effect/Console"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+import * as TestClock from "effect/testing/TestClock"
+import * as TestConsole from "effect/testing/TestConsole"
+
+import type { ScriptResult } from "@beep/commands/ScriptedSpawner"
+import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
+import { prCommand } from "@beep/repo-cli/commands/Pr/Pr.command"
+import { layerYeetBaseMergeClassifierTest } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
+import { YeetBaseMergeUnchanged } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
+
+import { provideSpawner } from "./ScriptedProcess.ts"
+import { provideBuilt } from "./YeetBaseMergeReplay.ts"
+import type { GithubAnswer, GithubCall, RecordedGithub } from "./YeetGithub.ts"
+import { githubCallLine, recordedGithub, restPullRequest } from "./YeetGithub.ts"
 
 /** The head of #7, the commit before it, the tip of main and the commit a merge makes. */
-export const HEAD = Str.repeat(40)("a");
-export const PARENT = Str.repeat(40)("b");
-export const MAIN = Str.repeat(40)("c");
-export const MERGED = Str.repeat(40)("d");
+export const HEAD = Str.repeat(40)("a")
+export const PARENT = Str.repeat(40)("b")
+export const MAIN = Str.repeat(40)("c")
+export const MERGED = Str.repeat(40)("d")
 
-export const PUSHED_AT = "2026-12-25T09:50:00Z";
-const READY_AT = "2026-12-25T10:00:00Z";
-const WINDOW_ELAPSED_AT = "2026-12-25T10:40:00Z";
+export const PUSHED_AT = "2026-12-25T09:50:00Z"
+const READY_AT = "2026-12-25T10:00:00Z"
+const WINDOW_ELAPSED_AT = "2026-12-25T10:40:00Z"
 
-export const PULLS = "GET {repo}/pulls";
-export const PULL = "GET {repo}/pulls/7";
-export const COMMITS = "GET {repo}/pulls/7/commits";
-export const CHECKS = `GET {repo}/commits/${HEAD}/check-runs`;
-export const SUITES = `GET {repo}/commits/${HEAD}/check-suites`;
-export const TIMELINE = "GET {repo}/issues/7/timeline";
-export const RULES = "GET {repo}/rules/branches/main";
-export const THREADS = "graphql reviewThreads";
-export const MERGE = "PUT {repo}/pulls/7/merge-async";
+export const PULLS = "GET {repo}/pulls"
+export const PULL = "GET {repo}/pulls/7"
+export const COMMITS = "GET {repo}/pulls/7/commits"
+export const CHECKS = `GET {repo}/commits/${HEAD}/check-runs`
+export const SUITES = `GET {repo}/commits/${HEAD}/check-suites`
+export const TIMELINE = "GET {repo}/issues/7/timeline"
+export const RULES = "GET {repo}/rules/branches/main"
+export const THREADS = "graphql reviewThreads"
+export const MERGE = "PUT {repo}/pulls/7/merge-async"
 
-export type PrAnswers = Readonly<Record<string, ReadonlyArray<GithubAnswer>>>;
+export type PrAnswers = Readonly<Record<string, ReadonlyArray<GithubAnswer>>>
 
 export interface PrScene {
-  readonly answers?: PrAnswers;
-  readonly commitlint?: ScriptResult.Encoded;
-  readonly env?: Readonly<Record<string, string>>;
-  readonly now?: string;
-  readonly programs?: (line: string) => ScriptResult.Encoded | undefined;
-  readonly reservations?: ScriptResult.Encoded;
+  readonly answers?: PrAnswers
+  readonly commitlint?: ScriptResult.Encoded
+  readonly env?: Readonly<Record<string, string>>
+  readonly now?: string
+  readonly programs?: (line: string) => ScriptResult.Encoded | undefined
+  readonly reservations?: ScriptResult.Encoded
 }
 
 /** GitHub's answer once a rate limit is used up. */
 export const rateLimited: GithubAnswer = {
   status: 403,
   headers: { "retry-after": "120" },
-  body: { message: "You have exceeded a secondary rate limit." },
-};
+  body: { message: "You have exceeded a secondary rate limit." }
+}
 
 export const pull = (overrides: Readonly<Record<string, unknown>> = {}): Record<string, unknown> =>
   restPullRequest({
@@ -77,29 +79,29 @@ export const pull = (overrides: Readonly<Record<string, unknown>> = {}): Record<
     base: { ref: "main", sha: MAIN },
     user: { login: "octocat" },
     created_at: "2026-12-23T08:00:00Z",
-    ...overrides,
-  });
+    ...overrides
+  })
 
 export const checks = (conclusions: Readonly<Record<string, string | null>>): GithubAnswer => {
   const runs = A.map(R.toEntries(conclusions), ([name, conclusion], index) => ({
     id: index + 1,
     name,
     status: conclusion === null ? "in_progress" : "completed",
-    conclusion,
-  }));
-  return { body: { total_count: A.length(runs), check_runs: runs } };
-};
+    conclusion
+  }))
+  return { body: { total_count: A.length(runs), check_runs: runs } }
+}
 
 export const suitesAt = (instant: string): GithubAnswer => ({
-  body: { total_count: 1, check_suites: [{ created_at: instant }] },
-});
+  body: { total_count: 1, check_suites: [{ created_at: instant }] }
+})
 
 export const timeline = (...parents: ReadonlyArray<string>): GithubAnswer => ({
   body: [
     { event: "committed", sha: HEAD, parents: A.map(parents, (sha) => ({ sha })) },
-    { event: "ready_for_review", created_at: READY_AT },
-  ],
-});
+    { event: "ready_for_review", created_at: READY_AT }
+  ]
+})
 
 export const openThreads = (count: number): GithubAnswer => ({
   body: {
@@ -121,16 +123,16 @@ export const openThreads = (count: number): GithubAnswer => ({
                 diffSide: "RIGHT",
                 resolvedBy: null,
                 comments: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
-                latest: { nodes: [] },
+                latest: { nodes: [] }
               })),
               count
-            ),
-          },
-        },
-      },
-    },
-  },
-});
+            )
+          }
+        }
+      }
+    }
+  }
+})
 
 const READY: PrAnswers = {
   [PULLS]: [{ body: [pull()] }],
@@ -142,72 +144,72 @@ const READY: PrAnswers = {
   [`GET {repo}/commits/${PARENT}/check-suites`]: [suitesAt(PUSHED_AT)],
   "GET {repo}/actions/runs": [{ body: { total_count: 0, workflow_runs: [] } }],
   [RULES]: [
-    { body: [{ type: "required_status_checks", parameters: { required_status_checks: [{ context: "Lint" }] } }] },
+    { body: [{ type: "required_status_checks", parameters: { required_status_checks: [{ context: "Lint" }] } }] }
   ],
   [TIMELINE]: [timeline(PARENT)],
   [THREADS]: [openThreads(0)],
-  [MERGE]: [{ body: { status: "merged", details: { message: "Pull request was merged.", sha: MERGED } } }],
-};
+  [MERGE]: [{ body: { status: "merged", details: { message: "Pull request was merged.", sha: MERGED } } }]
+}
 
 const answerTo = (answers: PrAnswers, served: ReadonlyArray<GithubCall>, line: string): GithubAnswer | undefined => {
-  const nth = A.length(A.filter(served, (call) => githubCallLine(call) === line));
+  const nth = A.length(A.filter(served, (call) => githubCallLine(call) === line))
   return pipe(
     R.get(answers, line),
     O.flatMap((given) => O.orElse(A.get(given, nth - 1), () => A.last(given))),
     O.getOrUndefined
-  );
-};
+  )
+}
 
 const COMMAND_WAITS: ReadonlyArray<number> = [
   Duration.toMillis(Duration.seconds(3)),
-  Duration.toMillis(Duration.minutes(2)),
-];
+  Duration.toMillis(Duration.minutes(2))
+]
 
 const clockMovedByWaitsAfterACall = (clock: TestClock.TestClock, github: RecordedGithub): Clock.Clock => ({
   ...clock,
   sleep: Effect.fn("PrGithub.sleep")(function* (duration: Duration.Duration) {
     const commandWaits =
-      A.isReadonlyArrayNonEmpty(github.calls) && A.contains(COMMAND_WAITS, Duration.toMillis(duration));
-    yield* commandWaits ? clock.adjust(duration) : clock.sleep(duration);
-  }),
-});
+      A.isReadonlyArrayNonEmpty(github.calls) && A.contains(COMMAND_WAITS, Duration.toMillis(duration))
+    yield* commandWaits ? clock.adjust(duration) : clock.sleep(duration)
+  })
+})
 
-const printed = Effect.map(TestConsole.logLines, (lines) => A.join(A.map(lines, String), "\n"));
-const complained = Effect.map(TestConsole.errorLines, (lines) => A.join(A.map(lines, String), "\n"));
+const printed = Effect.map(TestConsole.logLines, (lines) => A.join(A.map(lines, String), "\n"))
+const complained = Effect.map(TestConsole.errorLines, (lines) => A.join(A.map(lines, String), "\n"))
 
 const withReservations = (active: boolean) =>
   Effect.map(FileSystem.FileSystem, (fs) =>
     FileSystem.FileSystem.of({
       ...fs,
       exists: Effect.fn("PrGithub.exists")(function* (path: string) {
-        return Str.endsWith("/merge-reservations/active")(path) ? active : yield* fs.exists(path);
-      }),
+        return Str.endsWith("/merge-reservations/active")(path) ? active : yield* fs.exists(path)
+      })
     })
-  );
+  )
 
 /** Runs a command on a scene, and tells what it said, asked GitHub, started and waited. */
 export const runOnScene = Effect.fn("PrGithub.runOnScene")(function* <
   Output,
   E extends { readonly message: string },
-  R,
+  R
 >(command: Effect.Effect<Output, E, R>, scene: PrScene = {}) {
-  const startedAt = DateTime.toEpochMillis(DateTime.makeUnsafe(scene.now ?? WINDOW_ELAPSED_AT));
-  yield* TestClock.setTime(startedAt);
-  const clock = yield* TestClock.testClockWith(Effect.succeed);
-  const answers: PrAnswers = { ...READY, ...scene.answers };
-  const github: RecordedGithub = recordedGithub((call) => answerTo(answers, github.calls, githubCallLine(call)));
+  const startedAt = DateTime.toEpochMillis(DateTime.makeUnsafe(scene.now ?? WINDOW_ELAPSED_AT))
+  yield* TestClock.setTime(startedAt)
+  const clock = yield* TestClock.testClockWith(Effect.succeed)
+  const answers: PrAnswers = { ...READY, ...scene.answers }
+  const github: RecordedGithub = recordedGithub((call) => answerTo(answers, github.calls, githubCallLine(call)))
   const processes = ScriptedSpawner.make((program, args) => {
-    const given = scene.programs?.(A.join([program, ...args], " "));
-    if (given !== undefined) return given;
+    const given = scene.programs?.(A.join([program, ...args], " "))
+    if (given !== undefined) return given
     return program === "gh"
       ? { stdout: args[0] === "auth" ? "ghs_fixture\n" : "beep-effect/beep-effect\n" }
-      : ((program === "python3" ? scene.reservations : scene.commitlint) ?? {});
-  });
+      : ((program === "python3" ? scene.reservations : scene.commitlint) ?? {})
+  })
   return yield* Effect.gen(function* () {
-    const result = yield* Effect.result(command);
-    const stdout = yield* printed;
-    const stderr = yield* complained;
-    const endedAt = yield* Clock.currentTimeMillis;
+    const result = yield* Effect.result(command)
+    const stdout = yield* printed
+    const stderr = yield* complained
+    const endedAt = yield* Clock.currentTimeMillis
     return {
       calls: A.map(github.calls, githubCallLine),
       merges: A.map(
@@ -218,8 +220,8 @@ export const runOnScene = Effect.fn("PrGithub.runOnScene")(function* <
       spawns: processes.spawns,
       stderr,
       stdout,
-      waited: Duration.format(Duration.millis(endedAt - startedAt)),
-    };
+      waited: Duration.format(Duration.millis(endedAt - startedAt))
+    }
   }).pipe(
     Effect.provideService(FetchHttpClient.Fetch, github.fetch),
     Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(scene.env ?? {})),
@@ -230,10 +232,10 @@ export const runOnScene = Effect.fn("PrGithub.runOnScene")(function* <
       layerYeetBaseMergeClassifierTest((request) => YeetBaseMergeUnchanged.make({ ...request, merged: request.base }))
     ),
     provideSpawner(processes)
-  );
-});
+  )
+})
 
 /** Runs `beep pr <args>` on a scene. */
 export const runPr = Effect.fn("PrGithub.runPr")(function* (args: ReadonlyArray<string>, scene: PrScene = {}) {
-  return yield* runOnScene(Command.runWith(prCommand, { version: "test" })(args), scene);
-});
+  return yield* runOnScene(Command.runWith(prCommand, { version: "test" })(args), scene)
+})

@@ -8,8 +8,8 @@
  * @category utilities
  * @since 0.0.0
  */
-import { pipe } from "effect/Function";
-import * as Str from "effect/String";
+import { pipe } from "effect/Function"
+import * as Str from "effect/String"
 
 /**
  * Quote a value as a SQL string literal, doubling embedded single quotes.
@@ -28,4 +28,4 @@ import * as Str from "effect/String";
  * @category utilities
  * @since 0.0.0
  */
-export const sqlStringLiteral = (value: string): string => `'${pipe(value, Str.replaceAll("'", "''"))}'`;
+export const sqlStringLiteral = (value: string): string => `'${pipe(value, Str.replaceAll("'", "''"))}'`

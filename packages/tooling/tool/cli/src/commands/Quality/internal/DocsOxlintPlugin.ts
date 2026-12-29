@@ -20,16 +20,18 @@
  * @since 0.0.0
  */
 
-import { qualityStepOutputBound, runCaptured } from "@beep/repo-cli-kit/process/index";
-import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
-import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
-import { A, Str } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { QualityTaskConfigurationError } from "../Quality.errors.ts";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+
+import { qualityStepOutputBound, runCaptured } from "@beep/repo-cli-kit/process/index"
+import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
+import { A, Str } from "@beep/utils"
+
+import { QualityTaskConfigurationError } from "../Quality.errors.ts"
 
 /**
  * The documentation oxlint config, which loads the plugin from its TypeScript source.
@@ -37,7 +39,7 @@ import { QualityTaskConfigurationError } from "../Quality.errors.ts";
  * @category configuration
  * @since 0.0.0
  */
-export const DOCS_OXLINT_CONFIG = ".oxlintrc.docs.json";
+export const DOCS_OXLINT_CONFIG = ".oxlintrc.docs.json"
 
 /**
  * The derived, gitignored config that loads the prebuilt plugin bundle; it sits beside the source
@@ -46,21 +48,21 @@ export const DOCS_OXLINT_CONFIG = ".oxlintrc.docs.json";
  * @category configuration
  * @since 0.0.0
  */
-export const PREBUILT_DOCS_OXLINT_CONFIG = ".oxlintrc.docs.prebuilt.json";
+export const PREBUILT_DOCS_OXLINT_CONFIG = ".oxlintrc.docs.prebuilt.json"
 
-const DOCS_PLUGIN_SOURCE = "./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts";
+const DOCS_PLUGIN_SOURCE = "./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"
 // The bundle sits at the same depth as `src/rules/`: `tsdoc-syntax` resolves the repository
 // `tsdoc.json` relative to its own module URL, which is the bundle's URL once bundled.
-const DOCS_PLUGIN_BUNDLE_DIR = "packages/tooling/policy-pack/lint-rules/.prebuilt/rules";
-const DOCS_PLUGIN_BUNDLE = `${DOCS_PLUGIN_BUNDLE_DIR}/docs.index.js`;
+const DOCS_PLUGIN_BUNDLE_DIR = "packages/tooling/policy-pack/lint-rules/.prebuilt/rules"
+const DOCS_PLUGIN_BUNDLE = `${DOCS_PLUGIN_BUNDLE_DIR}/docs.index.js`
 // Left as installed packages: `@microsoft/tsdoc-config` reads its schema JSON next to its own
 // module, and the other two are plain CommonJS the bundle gains nothing from inlining.
-const DOCS_PLUGIN_EXTERNALS = ["@microsoft/*", "comment-parser", "are-docs-informative"];
+const DOCS_PLUGIN_EXTERNALS = ["@microsoft/*", "comment-parser", "are-docs-informative"]
 
-const DocsOxlintConfigDocument = S.Record(S.String, S.Unknown);
-const decodeDocsOxlintConfig = decodeJsoncText(DocsOxlintConfigDocument);
-const encodeDocsOxlintConfig = JsonStringCodec(DocsOxlintConfigDocument).encode;
-const isSourcePluginList = S.is(S.Tuple([S.Literal(DOCS_PLUGIN_SOURCE)]));
+const DocsOxlintConfigDocument = S.Record(S.String, S.Unknown)
+const decodeDocsOxlintConfig = decodeJsoncText(DocsOxlintConfigDocument)
+const encodeDocsOxlintConfig = JsonStringCodec(DocsOxlintConfigDocument).encode
+const isSourcePluginList = S.is(S.Tuple([S.Literal(DOCS_PLUGIN_SOURCE)]))
 
 /**
  * The `bun build` argv that bundles the documentation plugin into `outfile`.
@@ -84,59 +86,59 @@ export const docsPluginBundleArgs = (outfile: string): ReadonlyArray<string> => 
   "--target=node",
   "--format=esm",
   `--outfile=${outfile}`,
-  ...A.flatMap(DOCS_PLUGIN_EXTERNALS, (external) => ["--external", external]),
-];
+  ...A.flatMap(DOCS_PLUGIN_EXTERNALS, (external) => ["--external", external])
+]
 
 const buildPrebuiltDocsOxlintConfig = Effect.fn("DocsOxlintPlugin.build")(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const config = yield* fs
     .readFileString(path.join(repoRoot, DOCS_OXLINT_CONFIG))
     .pipe(
       Effect.flatMap(decodeDocsOxlintConfig),
       QualityTaskConfigurationError.mapError(`Cannot read ${DOCS_OXLINT_CONFIG}.`)
-    );
+    )
   if (!isSourcePluginList(config.jsPlugins)) {
     return yield* QualityTaskConfigurationError.new(
       `${DOCS_OXLINT_CONFIG} does not load the documentation plugin from ${DOCS_PLUGIN_SOURCE}.`
-    );
+    )
   }
-  const bundleDir = path.join(repoRoot, DOCS_PLUGIN_BUNDLE_DIR);
+  const bundleDir = path.join(repoRoot, DOCS_PLUGIN_BUNDLE_DIR)
   yield* fs
     .makeDirectory(bundleDir, { recursive: true })
-    .pipe(QualityTaskConfigurationError.mapError(`Cannot create ${DOCS_PLUGIN_BUNDLE_DIR}.`));
+    .pipe(QualityTaskConfigurationError.mapError(`Cannot create ${DOCS_PLUGIN_BUNDLE_DIR}.`))
   const staging = yield* fs
     .makeTempDirectoryScoped({ directory: bundleDir, prefix: ".build-" })
-    .pipe(QualityTaskConfigurationError.mapError("Cannot stage the documentation plugin bundle."));
-  const stagedBundle = path.join(staging, "docs.index.js");
+    .pipe(QualityTaskConfigurationError.mapError("Cannot stage the documentation plugin bundle."))
+  const stagedBundle = path.join(staging, "docs.index.js")
   const build = yield* runCaptured({
     command: "bun",
     args: docsPluginBundleArgs(stagedBundle),
     cwd: repoRoot,
     source: "all",
     bound: qualityStepOutputBound,
-    trim: true,
-  }).pipe(QualityTaskConfigurationError.mapError("Failed to spawn bun build for the documentation plugin."));
+    trim: true
+  }).pipe(QualityTaskConfigurationError.mapError("Failed to spawn bun build for the documentation plugin."))
   if (build.exitCode !== 0) {
     return yield* QualityTaskConfigurationError.new(
       `bun build exited with code ${build.exitCode}: ${Str.slice(0, 400)(build.output)}`
-    );
+    )
   }
-  const stagedConfig = path.join(staging, PREBUILT_DOCS_OXLINT_CONFIG);
+  const stagedConfig = path.join(staging, PREBUILT_DOCS_OXLINT_CONFIG)
   const derived = yield* encodeDocsOxlintConfig({ ...config, jsPlugins: [`./${DOCS_PLUGIN_BUNDLE}`] }).pipe(
     QualityTaskConfigurationError.mapError("Cannot encode the prebuilt documentation config.")
-  );
+  )
   yield* fs
     .writeFileString(stagedConfig, derived)
-    .pipe(QualityTaskConfigurationError.mapError("Cannot stage the prebuilt documentation config."));
+    .pipe(QualityTaskConfigurationError.mapError("Cannot stage the prebuilt documentation config."))
   yield* fs
     .rename(stagedBundle, path.join(repoRoot, DOCS_PLUGIN_BUNDLE))
-    .pipe(QualityTaskConfigurationError.mapError("Cannot install the documentation plugin bundle."));
+    .pipe(QualityTaskConfigurationError.mapError("Cannot install the documentation plugin bundle."))
   yield* fs
     .rename(stagedConfig, path.join(repoRoot, PREBUILT_DOCS_OXLINT_CONFIG))
-    .pipe(QualityTaskConfigurationError.mapError("Cannot install the prebuilt documentation config."));
-  return PREBUILT_DOCS_OXLINT_CONFIG;
-}, Effect.scoped);
+    .pipe(QualityTaskConfigurationError.mapError("Cannot install the prebuilt documentation config."))
+  return PREBUILT_DOCS_OXLINT_CONFIG
+}, Effect.scoped)
 
 /**
  * Build the documentation plugin bundle and its derived config; fall back to the source config.
@@ -168,5 +170,5 @@ export const prepareDocsOxlintConfig = Effect.fn("DocsOxlintPlugin.prepare")(fun
         `[beep-cli] lint:jsdoc: plugin prebuild unavailable (${error.message}); linting with ${DOCS_OXLINT_CONFIG}.`
       ).pipe(Effect.as(DOCS_OXLINT_CONFIG))
     )
-  );
-});
+  )
+})

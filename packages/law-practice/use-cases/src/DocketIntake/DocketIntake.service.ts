@@ -16,40 +16,54 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { flow, identity, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Digest from "effect/crypto/Digest"
+import * as Hex from "effect/encoding/Hex"
+
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import type { DocketReminderRung, DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
 import {
   DOCKET_REMINDER_OFFSETS,
   DocketDueDate,
   DocketDueDateCandidates,
   docketDatesDiffer,
   docketReminderLadder,
-  resolveDocketDueDate,
-} from "@beep/law-practice-domain/values/DocketDeadline";
-import { LiteralKit } from "@beep/schema";
+  resolveDocketDueDate
+} from "@beep/law-practice-domain/values/DocketDeadline"
+import { LiteralKit } from "@beep/schema"
+import type { LocalDate } from "@beep/schema/LocalDate"
 import {
+  LocalDateFromString,
+  Order as LocalDateOrder,
   addDays,
   isAfter,
   isBefore,
-  LocalDateFromString,
-  Order as LocalDateOrder,
-  equals as sameDate,
-} from "@beep/schema/LocalDate";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Digest from "effect/crypto/Digest";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
-import { flow, identity, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as Num from "effect/Number";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "../PracticeKg.matter-references.ts";
+  equals as sameDate
+} from "@beep/schema/LocalDate"
+
+import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "../PracticeKg.matter-references.ts"
+import type {
+  DocketCalendarShape,
+  DocketIntakeError,
+  DocketIntakeStoreShape,
+  DocketMailboxShape,
+  DocketMatterLookupShape,
+  DocketParalegalShape,
+  DocketSecretaryShape,
+  DocketTrackedDatesShape
+} from "./DocketIntake.ports.ts"
 import {
   DocketCalendar,
   DocketIntakeStore,
@@ -57,8 +71,18 @@ import {
   DocketMatterLookup,
   DocketParalegal,
   DocketSecretary,
-  DocketTrackedDates,
-} from "./DocketIntake.ports.ts";
+  DocketTrackedDates
+} from "./DocketIntake.ports.ts"
+import type {
+  DocketCandidateDateSource,
+  DocketEntryFlag,
+  DocketEntryKind,
+  DocketMessage,
+  DocketSourceDocument,
+  ParalegalDocketEntry,
+  ReviewRound,
+  TrackedDate
+} from "./DocketIntake.schemas.ts"
 import {
   DocketCalendarEntry,
   DocketCandidateDate,
@@ -76,51 +100,21 @@ import {
   NotDocketItem,
   ParalegalEntry,
   SecretaryReview,
-  TrackedDateType,
-} from "./DocketIntake.schemas.ts";
+  TrackedDateType
+} from "./DocketIntake.schemas.ts"
 import {
+  RereadMerge,
+  ReviewDecisionInput,
+  ReviewRoundDraft,
   assessReviewRound,
   criticComputedDueDate,
   extractorDueDate,
   mergeRereading,
-  RereadMerge,
-  ReviewDecisionInput,
-  ReviewRoundDraft,
   rereadFields,
   reviewDisputes,
   reviewGatePassed,
-  terminalStatus,
-} from "./DocketReview.policy.ts";
-import {
-  DeterministicCheckResult,
-  DocketReviewConfig,
-  ReviewFindingTrace,
-  ReviewRoundTrace,
-  ReviewSourceText,
-  ReviewVerdict,
-} from "./DocketReview.schemas.ts";
-import type { DocketReminderRung, DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline";
-import type { LocalDate } from "@beep/schema/LocalDate";
-import type {
-  DocketCalendarShape,
-  DocketIntakeError,
-  DocketIntakeStoreShape,
-  DocketMailboxShape,
-  DocketMatterLookupShape,
-  DocketParalegalShape,
-  DocketSecretaryShape,
-  DocketTrackedDatesShape,
-} from "./DocketIntake.ports.ts";
-import type {
-  DocketCandidateDateSource,
-  DocketEntryFlag,
-  DocketEntryKind,
-  DocketMessage,
-  DocketSourceDocument,
-  ParalegalDocketEntry,
-  ReviewRound,
-  TrackedDate,
-} from "./DocketIntake.schemas.ts";
+  terminalStatus
+} from "./DocketReview.policy.ts"
 import type {
   DeterministicCheck,
   ExtractorFieldAction,
@@ -128,16 +122,24 @@ import type {
   FieldAgreement,
   ReviewField,
   ReviewFinding,
-  ReviewTerminalStatus,
-} from "./DocketReview.schemas.ts";
+  ReviewTerminalStatus
+} from "./DocketReview.schemas.ts"
+import {
+  DeterministicCheckResult,
+  DocketReviewConfig,
+  ReviewFindingTrace,
+  ReviewRoundTrace,
+  ReviewSourceText,
+  ReviewVerdict
+} from "./DocketReview.schemas.ts"
 
-const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.service");
+const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.service")
 
-const PositiveAttempts = S.Int.check(S.isBetween({ maximum: 20, minimum: 1 }));
+const PositiveAttempts = S.Int.check(S.isBetween({ maximum: 20, minimum: 1 }))
 
-const docketIntakeConfigMaxAttemptsDefault = 3;
-const docketIntakeConfigOverlapMinutesDefault = 120;
-const docketIntakeConfigReviewDefault = DocketReviewConfig.make({});
+const docketIntakeConfigMaxAttemptsDefault = 3
+const docketIntakeConfigOverlapMinutesDefault = 120
+const docketIntakeConfigReviewDefault = DocketReviewConfig.make({})
 
 /**
  * **Example** (Make a config)
@@ -155,13 +157,13 @@ const docketIntakeConfigReviewDefault = DocketReviewConfig.make({});
 export class DocketIntakeConfig extends S.Opaque<DocketIntakeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     mailbox: S.NonEmptyString.annotateKey({
-      description: "Mailbox identity; part of every idempotency key and never logged.",
+      description: "Mailbox identity; part of every idempotency key and never logged."
     }),
     maxAttempts: PositiveAttempts.pipe(
       S.withConstructorDefault(Effect.succeed(docketIntakeConfigMaxAttemptsDefault)),
       S.annotateKey({
         description:
-          "Attempts after which a message that keeps failing gets a needs-review entry instead; 24 times as many while its last failure is about a provider.",
+          "Attempts after which a message that keeps failing gets a needs-review entry instead; 24 times as many while its last failure is about a provider."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(docketIntakeConfigMaxAttemptsDefault))
     ),
@@ -179,11 +181,11 @@ export class DocketIntakeConfig extends S.Opaque<DocketIntakeConfig, { readonly 
       S.withConstructorDefault(Effect.succeed(true)),
       S.annotateKey({ description: "Whether agent 2 also reviews messages agent 1 found nothing to docket in." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(true))
-    ),
+    )
   }).pipe($I.annoteSchema("DocketIntakeConfig", { description: "Settings of the docket intake pipeline." }))
 ) {}
 
-const PositiveMessageCount = S.Int.check(S.isGreaterThan(0));
+const PositiveMessageCount = S.Int.check(S.isGreaterThan(0))
 
 /**
  * Options of one poll cycle. With no `maxMessages` the cycle processes every
@@ -214,11 +216,11 @@ export class DocketPollOptions extends S.Opaque<DocketPollOptions, { readonly br
   S.Struct({
     maxMessages: S.OptionFromOptionalKey(PositiveMessageCount)
       .pipe(S.withConstructorDefault(Effect.succeedNone))
-      .annotateKey({ description: "Most pending messages one cycle processes, oldest first; all when absent." }),
+      .annotateKey({ description: "Most pending messages one cycle processes, oldest first; all when absent." })
   }).pipe($I.annoteSchema("DocketPollOptions", { description: "Options of one docket intake poll cycle." }))
 ) {}
 
-const unboundedPoll = DocketPollOptions.make({});
+const unboundedPoll = DocketPollOptions.make({})
 
 /**
  * Counts of one poll cycle. It carries no message content.
@@ -247,12 +249,12 @@ export class DocketPollReport extends S.Opaque<DocketPollReport, { readonly bran
   S.Struct({
     entered: S.Natural.annotateKey({ description: "Messages that got a dated entry this cycle." }),
     failed: S.Natural.annotateKey({
-      description: "Messages still failing at the end of this cycle, attempted in it or not; all will be retried.",
+      description: "Messages still failing at the end of this cycle, attempted in it or not; all will be retried."
     }),
     needsReview: S.Natural.annotateKey({ description: "Messages that got a needs-review entry this cycle." }),
     notDocket: S.Natural.annotateKey({ description: "Messages found to need no entry this cycle." }),
     processed: S.Natural.annotateKey({ description: "Messages attempted this cycle." }),
-    seen: S.Natural.annotateKey({ description: "Messages the mailbox returned for the poll window." }),
+    seen: S.Natural.annotateKey({ description: "Messages the mailbox returned for the poll window." })
   }).pipe($I.annoteSchema("DocketPollReport", { description: "Counts of one docket intake poll cycle." }))
 ) {}
 
@@ -281,8 +283,8 @@ export class DocketDigest extends S.Opaque<DocketDigest, { readonly brand: uniqu
     needsReview: S.Natural.annotateKey({ description: "Needs-review entries created that day." }),
     notDocket: S.Natural.annotateKey({ description: "Messages found to need no entry that day." }),
     written: S.Option(S.NonEmptyString).annotateKey({
-      description: "Event id of the digest entry, when one was written.",
-    }),
+      description: "Event id of the digest entry, when one was written."
+    })
   }).pipe($I.annoteSchema("DocketDigest", { description: "The docket intake digest of one day." }))
 ) {}
 
@@ -314,20 +316,20 @@ export interface DocketIntakeShape {
   readonly pollOnce: (
     currentDay: Effect.Effect<LocalDate>,
     options?: DocketPollOptions
-  ) => Effect.Effect<DocketPollReport, DocketIntakeError>;
+  ) => Effect.Effect<DocketPollReport, DocketIntakeError>
   /**
    * Process one message to its typed outcome. A failed step becomes `IntakeFailed`, never a thrown error.
    * Each completed review round is saved in the message's ledger record as it goes, and rounds already
    * there are read back instead of asking the agents again. Their deterministic checks run again against
    * the current source text before any gate, so a stored result is never taken as a fresh verification.
    */
-  readonly processMessage: (message: DocketMessage, today: LocalDate) => Effect.Effect<DocketIntakeOutcome>;
+  readonly processMessage: (message: DocketMessage, today: LocalDate) => Effect.Effect<DocketIntakeOutcome>
   /**
    * Write the digest entry for one day and record that the day is digested. A message that has used up its
    * attempts and still fails is listed whatever day it was last tried on, because the cycle that writes
    * the digest of a day has tried it again before.
    */
-  readonly writeDigest: (day: LocalDate) => Effect.Effect<DocketDigest, DocketIntakeError>;
+  readonly writeDigest: (day: LocalDate) => Effect.Effect<DocketDigest, DocketIntakeError>
 }
 
 /**
@@ -347,19 +349,19 @@ export interface DocketIntakeShape {
 export class DocketIntake extends Context.Service<DocketIntake, DocketIntakeShape>()($I`DocketIntake`) {}
 
 type Ports = {
-  readonly calendar: DocketCalendarShape;
-  readonly config: DocketIntakeConfig;
-  readonly crypto: Digest.Digest["Service"];
-  readonly lookup: DocketMatterLookupShape;
-  readonly mailbox: DocketMailboxShape;
-  readonly paralegal: DocketParalegalShape;
-  readonly secretary: DocketSecretaryShape;
-  readonly store: DocketIntakeStoreShape;
-  readonly tracked: O.Option<DocketTrackedDatesShape>;
-};
+  readonly calendar: DocketCalendarShape
+  readonly config: DocketIntakeConfig
+  readonly crypto: Digest.Digest["Service"]
+  readonly lookup: DocketMatterLookupShape
+  readonly mailbox: DocketMailboxShape
+  readonly paralegal: DocketParalegalShape
+  readonly secretary: DocketSecretaryShape
+  readonly store: DocketIntakeStoreShape
+  readonly tracked: O.Option<DocketTrackedDatesShape>
+}
 
-const textEncoder = new TextEncoder();
-const KEY_HEX_LENGTH = 40;
+const textEncoder = new TextEncoder()
+const KEY_HEX_LENGTH = 40
 
 const entryKey = Effect.fnUntraced(function* (
   ports: Ports,
@@ -370,33 +372,33 @@ const entryKey = Effect.fnUntraced(function* (
   const digest = yield* ports.crypto.digest(
     Digest.sha256,
     textEncoder.encode(A.join([ports.config.mailbox, identity, kind, discriminator], "\n"))
-  );
-  return `docket:${Str.slice(0, KEY_HEX_LENGTH)(Hex.encode(digest))}`;
-});
+  )
+  return `docket:${Str.slice(0, KEY_HEX_LENGTH)(Hex.encode(digest))}`
+})
 
 const messageIdentity = (message: DocketMessage): string =>
-  O.getOrElse(message.internetMessageId, () => message.messageId);
+  O.getOrElse(message.internetMessageId, () => message.messageId)
 
 const datedIdentity = (message: DocketMessage, date: LocalDate): string =>
   O.getOrElse(
     O.map(message.conversationId, (thread) => `thread:${thread}:${iso(date)}`),
     () => messageIdentity(message)
-  );
+  )
 
 const NeedsReviewPlacement = LiteralKit(["resolved", "fallback", "past-due"]).pipe(
   $I.annoteSchema("NeedsReviewPlacement", {
-    description: "Whether review placement names a real date or a visibility fallback.",
+    description: "Whether review placement names a real date or a visibility fallback."
   })
-);
-type NeedsReviewPlacement = typeof NeedsReviewPlacement.Type;
+)
+type NeedsReviewPlacement = typeof NeedsReviewPlacement.Type
 
 const ensureEntry = Effect.fnUntraced(function* (
   ports: Ports,
   entry: DocketCalendarEntry
 ): Effect.fn.Return<DocketWrittenEntry, DocketIntakeError> {
-  const existing = yield* ports.calendar.findByKey(entry.key);
+  const existing = yield* ports.calendar.findByKey(entry.key)
   if (O.isSome(existing)) {
-    return existing.value;
+    return existing.value
   }
 
   return yield* ports.calendar.create(entry).pipe(
@@ -407,56 +409,56 @@ const ensureEntry = Effect.fnUntraced(function* (
           Effect.flatMap(
             O.match({
               onNone: () => Effect.fail(error),
-              onSome: Effect.succeed,
+              onSome: Effect.succeed
             })
           )
         )
     )
-  );
-});
+  )
+})
 
-const iso = (date: LocalDate): string => date.toISOString();
+const iso = (date: LocalDate): string => date.toISOString()
 
-const periodText = (period: DocketResponsePeriod): string => `${period.amount} ${period.unit}`;
+const periodText = (period: DocketResponsePeriod): string => `${period.amount} ${period.unit}`
 
 const basisText = (dueDate: DocketDueDate): string =>
-  docketDatesDiffer(dueDate) ? "the earlier of two differing dates" : `basis: ${dueDate.basis}`;
+  docketDatesDiffer(dueDate) ? "the earlier of two differing dates" : `basis: ${dueDate.basis}`
 
 const derivationText = (source: {
-  readonly mailDate: O.Option<LocalDate>;
-  readonly responsePeriod: O.Option<DocketResponsePeriod>;
+  readonly mailDate: O.Option<LocalDate>
+  readonly responsePeriod: O.Option<DocketResponsePeriod>
 }): string =>
   pipe(
     O.all({ mailDate: source.mailDate, period: source.responsePeriod }),
     O.match({
       onNone: () => "",
-      onSome: (both) => ` (mail date ${iso(both.mailDate)} + ${periodText(both.period)})`,
+      onSome: (both) => ` (mail date ${iso(both.mailDate)} + ${periodText(both.period)})`
     })
-  );
+  )
 
 const statedDerivation: (entry: ParalegalEntry) => string = ParalegalEntry.match({
   ParalegalDocketEntry: (entry) => (O.isSome(entry.statedDueDate) ? "" : derivationText(entry)),
-  ParalegalNotDocketItem: () => "",
-});
+  ParalegalNotDocketItem: () => ""
+})
 
 const titleOf: (entry: ParalegalEntry) => string = ParalegalEntry.match({
   ParalegalDocketEntry: (entry) => entry.title,
-  ParalegalNotDocketItem: () => "Possible docket item",
-});
+  ParalegalNotDocketItem: () => "Possible docket item"
+})
 
 const referencesOf: (entry: ParalegalEntry) => ReadonlyArray<string> = ParalegalEntry.match({
   ParalegalDocketEntry: (entry) => entry.matterReferences,
-  ParalegalNotDocketItem: A.empty<string>,
-});
+  ParalegalNotDocketItem: A.empty<string>
+})
 
 const dateLine = (label: string, date: O.Option<LocalDate>, derivation: string): string =>
   pipe(
     date,
     O.match({
       onNone: () => `${label}: none found`,
-      onSome: (value) => `${label}: ${iso(value)}${derivation}`,
+      onSome: (value) => `${label}: ${iso(value)}${derivation}`
     })
-  );
+  )
 
 const matterText: (matter: MatterLookupResult) => string = MatterLookupResult.match({
   MatterAmbiguous: (matter) => `ambiguous between ${A.join(matter.familyKeys, ", ")}; needs attorney`,
@@ -472,21 +474,21 @@ const matterText: (matter: MatterLookupResult) => string = MatterLookupResult.ma
           O.getOrElse(matter.clientName, () => ""),
           A.isReadonlyArrayNonEmpty(matter.dockets) ? `dockets ${A.join(matter.dockets, ", ")}` : "",
           A.isReadonlyArrayNonEmpty(matter.applications) ? `applications ${A.join(matter.applications, ", ")}` : "",
-          A.isReadonlyArrayNonEmpty(matter.patents) ? `patents ${A.join(matter.patents, ", ")}` : "",
+          A.isReadonlyArrayNonEmpty(matter.patents) ? `patents ${A.join(matter.patents, ", ")}` : ""
         ],
         Str.isNonEmpty
       ),
       " · "
-    ),
-});
+    )
+})
 
 const matterLine: (matter: O.Option<MatterLookupResult>) => string = flow(
   O.match({ onNone: () => "lookup unavailable; needs attorney", onSome: matterText }),
   (text) => `Matter: ${text}`
-);
+)
 
 const onlyOne = (values: ReadonlyArray<string>): O.Option<string> =>
-  A.length(values) === 1 ? O.filter(A.head(values), Str.isNonEmpty) : O.none();
+  A.length(values) === 1 ? O.filter(A.head(values), Str.isNonEmpty) : O.none()
 
 const matterDocket = (matter: O.Option<MatterLookupResult>): O.Option<string> =>
   pipe(
@@ -494,7 +496,7 @@ const matterDocket = (matter: O.Option<MatterLookupResult>): O.Option<string> =>
     O.flatMap((unique) =>
       onlyOne(A.isReadonlyArrayNonEmpty(unique.matchedDockets) ? unique.matchedDockets : unique.dockets)
     )
-  );
+  )
 
 const matterFlags: (matter: O.Option<MatterLookupResult>) => ReadonlyArray<DocketEntryFlag> = O.match({
   onNone: (): ReadonlyArray<DocketEntryFlag> => ["matter-lookup-failed"],
@@ -502,40 +504,40 @@ const matterFlags: (matter: O.Option<MatterLookupResult>) => ReadonlyArray<Docke
     MatterAmbiguous: (): ReadonlyArray<DocketEntryFlag> => ["matter-ambiguous"],
     MatterNotFound: (): ReadonlyArray<DocketEntryFlag> => ["matter-not-found"],
     MatterSuggested: (): ReadonlyArray<DocketEntryFlag> => ["matter-suggested"],
-    MatterUnique: (matter): ReadonlyArray<DocketEntryFlag> => (matter.verified ? [] : ["matter-unverified"]),
-  }),
-});
+    MatterUnique: (matter): ReadonlyArray<DocketEntryFlag> => (matter.verified ? [] : ["matter-unverified"])
+  })
+})
 
 const flagsLine = (flags: ReadonlyArray<DocketEntryFlag>): string =>
-  A.isReadonlyArrayNonEmpty(flags) ? `Check: ${A.join(flags, ", ")}` : "Check: nothing flagged";
+  A.isReadonlyArrayNonEmpty(flags) ? `Check: ${A.join(flags, ", ")}` : "Check: nothing flagged"
 
 const sourceLine = (message: DocketMessage): string =>
   O.match(message.webLink, {
     onNone: () => "Source email: link unavailable",
-    onSome: (link) => `Source email: ${link}`,
-  });
+    onSome: (link) => `Source email: ${link}`
+  })
 
 // decision: docket-intake-never-drops-a-possible-deadline
 const folderFlags: (folder: DocketSourceFolder) => ReadonlyArray<DocketEntryFlag> = DocketSourceFolder.match({
   deleted: (): ReadonlyArray<DocketEntryFlag> => ["deleted-folder"],
   junk: (): ReadonlyArray<DocketEntryFlag> => ["junk-folder"],
-  mailbox: (): ReadonlyArray<DocketEntryFlag> => [],
-});
+  mailbox: (): ReadonlyArray<DocketEntryFlag> => []
+})
 
 const folderLines: (folder: DocketSourceFolder) => ReadonlyArray<string> = DocketSourceFolder.match({
   deleted: () => ["Found in the Deleted Items folder."],
   junk: () => ["Found in the Junk Email folder."],
-  mailbox: A.empty<string>,
-});
+  mailbox: A.empty<string>
+})
 
-const NOMINAL_NOTE = "Dates are nominal: not adjusted for weekends, holidays, closures or extensions.";
+const NOMINAL_NOTE = "Dates are nominal: not adjusted for weekends, holidays, closures or extensions."
 const TENTATIVE_NOTE =
-  "Tentative docket entry created automatically. Confirm or correct it here; this calendar is the record.";
+  "Tentative docket entry created automatically. Confirm or correct it here; this calendar is the record."
 
-const bodyOf = (lines: ReadonlyArray<string>): string => A.join(lines, "\n");
+const bodyOf = (lines: ReadonlyArray<string>): string => A.join(lines, "\n")
 
 const whenFlag = (condition: boolean, flag: DocketEntryFlag): ReadonlyArray<DocketEntryFlag> =>
-  condition ? [flag] : [];
+  condition ? [flag] : []
 
 const matterReferences = (entry: ParalegalEntry, review: SecretaryReview): ReadonlyArray<string> =>
   pipe(
@@ -545,25 +547,25 @@ const matterReferences = (entry: ParalegalEntry, review: SecretaryReview): Reado
     A.filter(Str.isNonEmpty),
     HashSet.fromIterable,
     A.fromIterable
-  );
+  )
 
 // decision: docket-intake-never-drops-a-possible-deadline
 const lookupMatter = (ports: Ports, references: ReadonlyArray<string>): Effect.Effect<O.Option<MatterLookupResult>> =>
   ports.lookup.lookup(references).pipe(
     Effect.asSome,
     Effect.catch(() => Effect.succeedNone)
-  );
+  )
 
 const needsReviewDate = (message: DocketMessage, today: LocalDate): LocalDate => {
-  const dayAfterReceipt = addDays(message.receivedDate, 1);
-  return isBefore(dayAfterReceipt, today) ? today : dayAfterReceipt;
-};
+  const dayAfterReceipt = addDays(message.receivedDate, 1)
+  return isBefore(dayAfterReceipt, today) ? today : dayAfterReceipt
+}
 
 // decision: docket-sheet-only-moves-an-entry-earlier
-const TRACKED_WINDOW_DAYS = 7;
+const TRACKED_WINDOW_DAYS = 7
 
 const isDocketReference = (reference: string): boolean =>
-  A.isReadonlyArrayNonEmpty(extractPracticeKgPathEvidence(reference).dockets);
+  A.isReadonlyArrayNonEmpty(extractPracticeKgPathEvidence(reference).dockets)
 
 const sheetDockets = (matter: O.Option<MatterLookupResult>, references: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.dedupe([
@@ -571,31 +573,31 @@ const sheetDockets = (matter: O.Option<MatterLookupResult>, references: Readonly
       O.filter(matter, MatterLookupResult.guards.MatterUnique),
       O.match({
         onNone: A.empty<string>,
-        onSome: (unique) => (A.isReadonlyArrayNonEmpty(unique.matchedDockets) ? unique.matchedDockets : unique.dockets),
+        onSome: (unique) => (A.isReadonlyArrayNonEmpty(unique.matchedDockets) ? unique.matchedDockets : unique.dockets)
       })
     ),
-    ...A.filter(A.flatMap(references, extractPracticeKgReferences), isDocketReference),
-  ]);
+    ...A.filter(A.flatMap(references, extractPracticeKgReferences), isDocketReference)
+  ])
 
-const isDeadlineType = S.is(TrackedDateType.pick(["due-date", "final-date"]));
+const isDeadlineType = S.is(TrackedDateType.pick(["due-date", "final-date"]))
 
-const TrackedDateOrder = Order.mapInput(LocalDateOrder, (row: TrackedDate) => row.date);
+const TrackedDateOrder = Order.mapInput(LocalDateOrder, (row: TrackedDate) => row.date)
 
 // decision: docket-sheet-only-moves-an-entry-earlier
 const earliestTracked = (rows: ReadonlyArray<TrackedDate>, received: LocalDate): O.Option<TrackedDate> => {
-  const from = addDays(received, -TRACKED_WINDOW_DAYS);
+  const from = addDays(received, -TRACKED_WINDOW_DAYS)
   const deadlines: ReadonlyArray<TrackedDate> = A.filter(
     rows,
     (row) => isDeadlineType(row.dateType) && !isBefore(row.date, from)
-  );
-  return O.map(O.liftPredicate(deadlines, A.isReadonlyArrayNonEmpty), A.min(TrackedDateOrder));
-};
+  )
+  return O.map(O.liftPredicate(deadlines, A.isReadonlyArrayNonEmpty), A.min(TrackedDateOrder))
+}
 
-type TrackedCheck = { readonly flags: ReadonlyArray<DocketEntryFlag>; readonly row: O.Option<TrackedDate> };
+type TrackedCheck = { readonly flags: ReadonlyArray<DocketEntryFlag>; readonly row: O.Option<TrackedDate> }
 
-const NOTHING_TRACKED: TrackedCheck = { flags: [], row: O.none() };
+const NOTHING_TRACKED: TrackedCheck = { flags: [], row: O.none() }
 
-const SHEET_UNAVAILABLE: TrackedCheck = { flags: ["tracked-dates-unavailable"], row: O.none() };
+const SHEET_UNAVAILABLE: TrackedCheck = { flags: ["tracked-dates-unavailable"], row: O.none() }
 
 // decision: docket-sheet-only-moves-an-entry-earlier
 const checkTrackedDates = (
@@ -607,7 +609,7 @@ const checkTrackedDates = (
   O.match(
     O.all({
       dockets: O.liftPredicate(sheetDockets(matter, references), A.isReadonlyArrayNonEmpty),
-      port: ports.tracked,
+      port: ports.tracked
     }),
     {
       onNone: () => Effect.succeed(NOTHING_TRACKED),
@@ -615,22 +617,22 @@ const checkTrackedDates = (
         port.forDockets(dockets).pipe(
           Effect.map((rows): TrackedCheck => ({ flags: [], row: earliestTracked(rows, message.receivedDate) })),
           Effect.orElseSucceed(() => SHEET_UNAVAILABLE)
-        ),
+        )
     }
-  );
+  )
 
 const TRACKED_TYPE_LABELS: Readonly<Record<TrackedDateType, string>> = {
   "due-date": "Due Date",
   "final-date": "Final Date",
   other: "Other",
-  reminder: "Reminder",
-};
+  reminder: "Reminder"
+}
 
 type Placement = {
-  readonly date: LocalDate;
-  readonly flags: ReadonlyArray<DocketEntryFlag>;
-  readonly lines: ReadonlyArray<string>;
-};
+  readonly date: LocalDate
+  readonly flags: ReadonlyArray<DocketEntryFlag>
+  readonly lines: ReadonlyArray<string>
+}
 
 // decision: docket-sheet-only-moves-an-entry-earlier
 const placeWithSheet = (date: LocalDate, check: TrackedCheck): Placement =>
@@ -639,40 +641,40 @@ const placeWithSheet = (date: LocalDate, check: TrackedCheck): Placement =>
     onSome: (row): Placement => ({
       date: isBefore(row.date, date) ? row.date : date,
       flags: whenFlag(!sameDate(row.date, date), "tracked-date-differs"),
-      lines: [`Docket sheet: ${iso(row.date)} (${TRACKED_TYPE_LABELS[row.dateType]}: ${row.name})`],
-    }),
-  });
+      lines: [`Docket sheet: ${iso(row.date)} (${TRACKED_TYPE_LABELS[row.dateType]}: ${row.name})`]
+    })
+  })
 
-type ReasonText = { readonly intro: string; readonly prefix: string };
+type ReasonText = { readonly intro: string; readonly prefix: string }
 
 const UNDATED: ReasonText = {
   intro: "A message looks like a docket item but no dated entry could be made. Please read it.",
-  prefix: "[NEEDS REVIEW]",
-};
+  prefix: "[NEEDS REVIEW]"
+}
 
 const FLAGGED_INTRO =
-  "A message looks like a docket item but the automatic review did not accept it. Nothing here is confirmed: please read the message and enter it yourself.";
+  "A message looks like a docket item but the automatic review did not accept it. Nothing here is confirmed: please read the message and enter it yourself."
 
 const reasonText: (reason: DocketNeedsReviewReason) => ReasonText = DocketNeedsReviewReason.match({
   "agents-disagree": () => UNDATED,
   "due-date-past": () => ({
     intro: "The resolved due date has passed. Please review the message.",
-    prefix: "[NEEDS REVIEW]",
+    prefix: "[NEEDS REVIEW]"
   }),
   "deterministic-failure": (): ReasonText => ({ intro: FLAGGED_INTRO, prefix: "[CHECK FAILED]" }),
   "flagged-low-confidence": (): ReasonText => ({ intro: FLAGGED_INTRO, prefix: "[LOW CONFIDENCE]" }),
   "flagged-max-rounds": (): ReasonText => ({ intro: FLAGGED_INTRO, prefix: "[REVIEW LIMIT REACHED]" }),
   "no-usable-date": () => UNDATED,
-  "processing-failed": () => UNDATED,
-});
+  "processing-failed": () => UNDATED
+})
 
 type NeedsReviewPlaced = {
-  readonly date: LocalDate;
-  readonly identity: string;
-  readonly lines: ReadonlyArray<string>;
-  readonly prefix: (reasonPrefix: string) => string;
-  readonly reason: DocketNeedsReviewReason;
-};
+  readonly date: LocalDate
+  readonly identity: string
+  readonly lines: ReadonlyArray<string>
+  readonly prefix: (reasonPrefix: string) => string
+  readonly reason: DocketNeedsReviewReason
+}
 
 const placeNeedsReview = (
   message: DocketMessage,
@@ -686,7 +688,7 @@ const placeNeedsReview = (
       identity: messageIdentity(message),
       lines: [`This is not a due date. It is placed on ${iso(sourceDate)} so you see it soon after the email arrived.`],
       prefix: (reasonPrefix) => `[NO DUE DATE FOUND] ${reasonPrefix}`,
-      reason,
+      reason
     }),
     "past-due": (): NeedsReviewPlaced => ({
       date: today,
@@ -696,50 +698,50 @@ const placeNeedsReview = (
         ...A.map(
           A.filter([reason], (original) => original !== "due-date-past"),
           (original) => `Review result: ${original}`
-        ),
+        )
       ],
       prefix: () => `[PAST DUE ${iso(sourceDate)}]`,
-      reason: "due-date-past",
+      reason: "due-date-past"
     }),
     resolved: (): NeedsReviewPlaced => ({
       date: sourceDate,
       identity: datedIdentity(message, sourceDate),
       lines: [],
       prefix: identity,
-      reason,
-    }),
-  });
+      reason
+    })
+  })
 
 const writeNeedsReview = Effect.fnUntraced(function* (
   ports: Ports,
   message: DocketMessage,
   today: LocalDate,
   input: {
-    readonly candidates: ReadonlyArray<DocketCandidateDate>;
-    readonly date: O.Option<LocalDate>;
-    readonly placement: NeedsReviewPlacement;
-    readonly flags: ReadonlyArray<DocketEntryFlag>;
-    readonly lines: ReadonlyArray<string>;
-    readonly matter: O.Option<MatterLookupResult>;
-    readonly reason: DocketNeedsReviewReason;
-    readonly review: O.Option<ReviewVerdict>;
-    readonly title: string;
+    readonly candidates: ReadonlyArray<DocketCandidateDate>
+    readonly date: O.Option<LocalDate>
+    readonly placement: NeedsReviewPlacement
+    readonly flags: ReadonlyArray<DocketEntryFlag>
+    readonly lines: ReadonlyArray<string>
+    readonly matter: O.Option<MatterLookupResult>
+    readonly reason: DocketNeedsReviewReason
+    readonly review: O.Option<ReviewVerdict>
+    readonly title: string
   }
 ): Effect.fn.Return<DocketIntakeOutcome, DocketIntakeError> {
-  const sourceDate = O.getOrElse(input.date, () => needsReviewDate(message, today));
+  const sourceDate = O.getOrElse(input.date, () => needsReviewDate(message, today))
   const placement =
     input.placement === "resolved" && isBefore(sourceDate, today)
       ? NeedsReviewPlacement.Enum["past-due"]
-      : input.placement;
-  const placed = placeNeedsReview(message, today, sourceDate, input.reason)(placement);
-  const reason = placed.reason;
-  const key = yield* entryKey(ports, placed.identity, "needs-review", "0");
+      : input.placement
+  const placed = placeNeedsReview(message, today, sourceDate, input.reason)(placement)
+  const reason = placed.reason
+  const key = yield* entryKey(ports, placed.identity, "needs-review", "0")
   const flags = A.dedupe([
     ...input.flags,
     ...folderFlags(message.sourceFolder),
-    ...whenFlag(placement === "past-due", "due-date-past"),
-  ]);
-  const text = reasonText(reason);
+    ...whenFlag(placement === "past-due", "due-date-past")
+  ])
+  const text = reasonText(reason)
   const entry = yield* ensureEntry(
     ports,
     DocketCalendarEntry.make({
@@ -750,17 +752,17 @@ const writeNeedsReview = Effect.fnUntraced(function* (
         ...input.lines,
         flagsLine(flags),
         ...folderLines(message.sourceFolder),
-        sourceLine(message),
+        sourceLine(message)
       ]),
       category: "Docket - needs review",
       date: placed.date,
       key,
       kind: "needs-review",
       subject: S.NonEmptyString.make(`${placed.prefix(text.prefix)} ${input.title}`),
-      tentative: true,
+      tentative: true
     })
-  );
-  yield* Effect.ignore(ports.mailbox.markEntered(message));
+  )
+  yield* Effect.ignore(ports.mailbox.markEntered(message))
   return DocketNeedsReview.make({
     candidateDates: input.candidates,
     conversationId: message.conversationId,
@@ -775,9 +777,9 @@ const writeNeedsReview = Effect.fnUntraced(function* (
     review: input.review,
     sender: O.filter(message.sender, Str.isNonEmpty),
     subject: O.filter(message.subject, Str.isNonEmpty),
-    title: O.liftPredicate(input.title, Str.isNonEmpty),
-  });
-});
+    title: O.liftPredicate(input.title, Str.isNonEmpty)
+  })
+})
 
 const reminderEntry = Effect.fnUntraced(function* (
   ports: Ports,
@@ -786,7 +788,7 @@ const reminderEntry = Effect.fnUntraced(function* (
   dueDate: LocalDate,
   rung: DocketReminderRung
 ): Effect.fn.Return<DocketWrittenEntry, DocketIntakeError> {
-  const key = yield* entryKey(ports, datedIdentity(message, dueDate), "reminder", `${rung.daysBefore}`);
+  const key = yield* entryKey(ports, datedIdentity(message, dueDate), "reminder", `${rung.daysBefore}`)
   return yield* ensureEntry(
     ports,
     DocketCalendarEntry.make({
@@ -794,17 +796,17 @@ const reminderEntry = Effect.fnUntraced(function* (
         `Reminder: ${rung.daysBefore} day(s) before a tentative docket date of ${iso(dueDate)}.`,
         NOMINAL_NOTE,
         ...folderLines(message.sourceFolder),
-        sourceLine(message),
+        sourceLine(message)
       ]),
       category: "Docket - reminder",
       date: rung.date,
       key,
       kind: "reminder",
       subject: S.NonEmptyString.make(`[Docket reminder: ${rung.daysBefore}d] ${title} (due ${iso(dueDate)})`),
-      tentative: false,
+      tentative: false
     })
-  );
-});
+  )
+})
 
 const dateLines = (entry: ParalegalEntry, reading: SecretaryReview): ReadonlyArray<string> => [
   dateLine("Date from the email (paralegal entry)", extractorDueDate(entry), statedDerivation(entry)),
@@ -812,19 +814,19 @@ const dateLines = (entry: ParalegalEntry, reading: SecretaryReview): ReadonlyArr
     A.fromOption(reading.statedDueDate),
     (date) => `Due date the reviewer read stated in the source: ${iso(date)}`
   ),
-  dateLine("Date recomputed by the reviewer", criticComputedDueDate(reading), derivationText(reading)),
-];
+  dateLine("Date recomputed by the reviewer", criticComputedDueDate(reading), derivationText(reading))
+]
 
 const earliestDate = (dates: ReadonlyArray<LocalDate>): O.Option<LocalDate> =>
-  O.map(O.liftPredicate(dates, A.isReadonlyArrayNonEmpty), A.min(LocalDateOrder));
+  O.map(O.liftPredicate(dates, A.isReadonlyArrayNonEmpty), A.min(LocalDateOrder))
 
 const criticDates = (reading: SecretaryReview): ReadonlyArray<LocalDate> =>
-  A.getSomes([reading.statedDueDate, criticComputedDueDate(reading)]);
+  A.getSomes([reading.statedDueDate, criticComputedDueDate(reading)])
 
 const candidate =
   (source: DocketCandidateDateSource) =>
   (date: LocalDate): DocketCandidateDate =>
-    DocketCandidateDate.make({ date, source });
+    DocketCandidateDate.make({ date, source })
 
 const candidateDates = (
   entry: ParalegalEntry,
@@ -833,39 +835,39 @@ const candidateDates = (
 ): ReadonlyArray<DocketCandidateDate> => [
   ...A.map(A.fromOption(extractorDueDate(entry)), candidate("extractor")),
   ...A.map(criticDates(reading), candidate("reviewer")),
-  ...A.map(A.fromOption(tracked.row), (row) => candidate("tracked")(row.date)),
-];
+  ...A.map(A.fromOption(tracked.row), (row) => candidate("tracked")(row.date))
+]
 
 const noteLines = (entry: ParalegalEntry, reading: SecretaryReview): ReadonlyArray<string> => [
   `Paralegal note: ${entry.rationale}`,
-  `Reviewer note: ${reading.notes}`,
-];
+  `Reviewer note: ${reading.notes}`
+]
 
 const sourceFlags = (reading: SecretaryReview, hasDocuments: boolean): ReadonlyArray<DocketEntryFlag> =>
-  whenFlag(!hasDocuments || !reading.readFromSourceDocument, "source-document-missing");
+  whenFlag(!hasDocuments || !reading.readFromSourceDocument, "source-document-missing")
 
 const enterDocketItem = Effect.fnUntraced(function* (
   ports: Ports,
   message: DocketMessage,
   today: LocalDate,
   input: {
-    readonly entry: ParalegalDocketEntry;
-    readonly hasDocuments: boolean;
-    readonly review: SecretaryReview;
-    readonly verdict: ReviewVerdict;
+    readonly entry: ParalegalDocketEntry
+    readonly hasDocuments: boolean
+    readonly review: SecretaryReview
+    readonly verdict: ReviewVerdict
   }
 ): Effect.fn.Return<DocketIntakeOutcome, DocketIntakeError> {
-  const { entry, review, verdict } = input;
-  const references = matterReferences(entry, review);
-  const matter = yield* lookupMatter(ports, references);
-  const tracked = yield* checkTrackedDates(ports, message, matter, references);
-  const missingSource = sourceFlags(review, input.hasDocuments);
+  const { entry, review, verdict } = input
+  const references = matterReferences(entry, review)
+  const matter = yield* lookupMatter(ports, references)
+  const tracked = yield* checkTrackedDates(ports, message, matter, references)
+  const missingSource = sourceFlags(review, input.hasDocuments)
   const resolved = resolveDocketDueDate(
     DocketDueDateCandidates.make({ computed: earliestDate(criticDates(review)), stated: extractorDueDate(entry) })
-  );
+  )
 
   if (O.isNone(resolved)) {
-    const placed = placeWithSheet(needsReviewDate(message, today), tracked);
+    const placed = placeWithSheet(needsReviewDate(message, today), tracked)
     return yield* writeNeedsReview(ports, message, today, {
       candidates: candidateDates(entry, review, tracked),
       date: O.some(placed.date),
@@ -874,17 +876,17 @@ const enterDocketItem = Effect.fnUntraced(function* (
         ...placed.flags,
         ...matterFlags(matter),
         ...missingSource,
-        ...whenFlag(isBefore(placed.date, today), "due-date-past"),
+        ...whenFlag(isBefore(placed.date, today), "due-date-past")
       ],
       lines: [...dateLines(entry, review), ...placed.lines, matterLine(matter), ...noteLines(entry, review)],
       matter,
       reason: "no-usable-date",
       review: O.some(verdict),
-      title: entry.title,
-    });
+      title: entry.title
+    })
   }
 
-  const placed = placeWithSheet(resolved.value.date, tracked);
+  const placed = placeWithSheet(resolved.value.date, tracked)
   if (isBefore(placed.date, today)) {
     return yield* writeNeedsReview(ports, message, today, {
       candidates: candidateDates(entry, review, tracked),
@@ -894,23 +896,23 @@ const enterDocketItem = Effect.fnUntraced(function* (
         ...whenFlag(docketDatesDiffer(resolved.value), "dates-differ"),
         ...placed.flags,
         ...matterFlags(matter),
-        ...missingSource,
+        ...missingSource
       ],
       lines: [...dateLines(entry, review), ...placed.lines, matterLine(matter), ...noteLines(entry, review)],
       matter,
       reason: "due-date-past",
       review: O.some(verdict),
-      title: entry.title,
-    });
+      title: entry.title
+    })
   }
-  const movedBySheet = !sameDate(placed.date, resolved.value.date);
+  const movedBySheet = !sameDate(placed.date, resolved.value.date)
   const dueDate = DocketDueDate.make({
     basis: resolved.value.basis,
     computed: resolved.value.computed,
     date: placed.date,
-    stated: resolved.value.stated,
-  });
-  const ladder = docketReminderLadder(dueDate.date, today);
+    stated: resolved.value.stated
+  })
+  const ladder = docketReminderLadder(dueDate.date, today)
   const flags = A.dedupe([
     ...whenFlag(docketDatesDiffer(dueDate), "dates-differ"),
     ...placed.flags,
@@ -918,9 +920,9 @@ const enterDocketItem = Effect.fnUntraced(function* (
     ...missingSource,
     ...whenFlag(ladder.truncated, "ladder-truncated"),
     ...whenFlag(isBefore(dueDate.date, today), "due-date-past"),
-    ...folderFlags(message.sourceFolder),
-  ]);
-  const key = yield* entryKey(ports, datedIdentity(message, dueDate.date), "due", "0");
+    ...folderFlags(message.sourceFolder)
+  ])
+  const key = yield* entryKey(ports, datedIdentity(message, dueDate.date), "due", "0")
   const written = yield* ensureEntry(
     ports,
     DocketCalendarEntry.make({
@@ -945,35 +947,35 @@ const enterDocketItem = Effect.fnUntraced(function* (
         )}`,
         ...folderLines(message.sourceFolder),
         sourceLine(message),
-        ...noteLines(entry, review),
+        ...noteLines(entry, review)
       ]),
       category: "Docket - unverified",
       date: dueDate.date,
       key,
       kind: "due",
       subject: S.NonEmptyString.make(`[UNVERIFIED] ${entry.title}`),
-      tentative: true,
+      tentative: true
     })
-  );
+  )
   const reminders = yield* Effect.forEach(
     ladder.rungs,
     (rung) => reminderEntry(ports, message, entry.title, dueDate.date, rung),
     { concurrency: 1 }
-  );
-  yield* Effect.ignore(ports.mailbox.markEntered(message));
+  )
+  yield* Effect.ignore(ports.mailbox.markEntered(message))
   return DocketEntered.make({
     dueDate,
     entry: written,
     flags,
     messageId: message.messageId,
     reminders,
-    review: O.some(verdict),
-  });
-});
+    review: O.some(verdict)
+  })
+})
 
-const isDocketEntry = S.is(ParalegalEntry.cases.ParalegalDocketEntry);
+const isDocketEntry = S.is(ParalegalEntry.cases.ParalegalDocketEntry)
 
-const verdictText = (isDocketItem: boolean): string => (isDocketItem ? "docket item" : "not a docket item");
+const verdictText = (isDocketItem: boolean): string => (isDocketItem ? "docket item" : "not a docket item")
 
 // decision: docket-intake-never-drops-a-possible-deadline
 const escalateDisagreement = (
@@ -990,43 +992,43 @@ const escalateDisagreement = (
     flags: [],
     lines: [
       `Paralegal: ${verdictText(isDocketEntry(round.entry))} (${round.entry.rationale})`,
-      `Reviewer: ${verdictText(round.reading.isDocketItem)} (${round.reading.notes})`,
+      `Reviewer: ${verdictText(round.reading.isDocketItem)} (${round.reading.notes})`
     ],
     matter: O.none(),
     reason: "agents-disagree",
     review: O.some(verdict),
-    title: titleOf(round.entry),
-  });
+    title: titleOf(round.entry)
+  })
 
 type ReviewContext = {
-  readonly documents: ReadonlyArray<DocketSourceDocument>;
-  readonly message: DocketMessage;
-  readonly ports: Ports;
-  readonly source: ReviewSourceText;
-  readonly today: LocalDate;
-};
+  readonly documents: ReadonlyArray<DocketSourceDocument>
+  readonly message: DocketMessage
+  readonly ports: Ports
+  readonly source: ReviewSourceText
+  readonly today: LocalDate
+}
 
 const textOfEveryDocument = (documents: ReadonlyArray<DocketSourceDocument>): O.Option<string> =>
-  O.map(O.all(A.map(documents, (document) => document.text)), A.join("\n"));
+  O.map(O.all(A.map(documents, (document) => document.text)), A.join("\n"))
 
 const sourceTextOf = (message: DocketMessage, documents: ReadonlyArray<DocketSourceDocument>): ReviewSourceText =>
   ReviewSourceText.make({
     documentText: textOfEveryDocument(documents),
     hasDocuments: A.isReadonlyArrayNonEmpty(documents),
-    messageText: `${O.getOrElse(message.subject, () => "")}\n${message.bodyText}`,
-  });
+    messageText: `${O.getOrElse(message.subject, () => "")}\n${message.bodyText}`
+  })
 
 const contextOf = Effect.fnUntraced(function* (
   ports: Ports,
   message: DocketMessage,
   today: LocalDate
 ): Effect.fn.Return<ReviewContext, DocketIntakeError> {
-  const documents = yield* ports.mailbox.sourceDocuments(message);
-  return { documents, message, ports, source: sourceTextOf(message, documents), today };
-});
+  const documents = yield* ports.mailbox.sourceDocuments(message)
+  return { documents, message, ports, source: sourceTextOf(message, documents), today }
+})
 
 const bothDismiss = (entry: ParalegalEntry, reading: SecretaryReview): boolean =>
-  !isDocketEntry(entry) && !reading.isDocketItem;
+  !isDocketEntry(entry) && !reading.isDocketItem
 
 const critiqueOf = (
   context: ReviewContext,
@@ -1035,7 +1037,7 @@ const critiqueOf = (
 ): Effect.Effect<ReadonlyArray<ReviewFinding>, DocketIntakeError> =>
   bothDismiss(entry, reading)
     ? Effect.succeed(A.empty<ReviewFinding>())
-    : context.ports.secretary.critique({ documents: context.documents, entry, message: context.message });
+    : context.ports.secretary.critique({ documents: context.documents, entry, message: context.message })
 
 // decision: docket-critic-reads-dates-for-itself
 const firstRound = Effect.fnUntraced(function* (
@@ -1045,28 +1047,28 @@ const firstRound = Effect.fnUntraced(function* (
   const reading = yield* context.ports.secretary.review({
     documents: context.documents,
     entry,
-    message: context.message,
-  });
-  const findings = yield* critiqueOf(context, entry, reading);
-  return assessReviewRound(ReviewRoundDraft.make({ entry, findings, index: 1, reading, source: context.source }));
-});
+    message: context.message
+  })
+  const findings = yield* critiqueOf(context, entry, reading)
+  return assessReviewRound(ReviewRoundDraft.make({ entry, findings, index: 1, reading, source: context.source }))
+})
 
 // decision: docket-critic-reads-dates-for-itself
 const criticView: (entry: ParalegalEntry) => ReadonlyArray<string> = ParalegalEntry.match({
   ParalegalDocketEntry: (entry) => [entry._tag, entry.title, entry.rationale, ...entry.matterReferences],
-  ParalegalNotDocketItem: (entry) => [entry._tag, entry.rationale],
-});
+  ParalegalNotDocketItem: (entry) => [entry._tag, entry.rationale]
+})
 
-const sameCriticView = A.makeEquivalence(Str.Equivalence);
+const sameCriticView = A.makeEquivalence(Str.Equivalence)
 
 // decision: docket-critic-reads-dates-for-itself
 const nextRound = Effect.fnUntraced(function* (
   context: ReviewContext,
   previous: ReviewRound
 ): Effect.fn.Return<ReviewRound, DocketIntakeError> {
-  const { documents, message, ports } = context;
-  const disputes = reviewDisputes(previous);
-  const revision = yield* ports.paralegal.revise({ disputes, message, previous: previous.entry });
+  const { documents, message, ports } = context
+  const disputes = reviewDisputes(previous)
+  const revision = yield* ports.paralegal.revise({ disputes, message, previous: previous.entry })
   const reading = yield* A.match(rereadFields(disputes), {
     onEmpty: () => Effect.succeed(SecretaryReview.make(previous.reading)),
     onNonEmpty: (fields) =>
@@ -1076,13 +1078,13 @@ const nextRound = Effect.fnUntraced(function* (
           extractorResponses: revision.responses,
           fields,
           findings: A.filter(previous.findings, (finding) => A.contains(fields, finding.field)),
-          message,
+          message
         })
-        .pipe(Effect.map((reread) => mergeRereading(RereadMerge.make({ fields, previous: previous.reading, reread })))),
-  });
+        .pipe(Effect.map((reread) => mergeRereading(RereadMerge.make({ fields, previous: previous.reading, reread }))))
+  })
   const findings = yield* sameCriticView(criticView(previous.entry), criticView(revision.entry))
     ? Effect.succeed(previous.findings)
-    : critiqueOf(context, revision.entry, reading);
+    : critiqueOf(context, revision.entry, reading)
   return assessReviewRound(
     ReviewRoundDraft.make({
       entry: revision.entry,
@@ -1091,10 +1093,10 @@ const nextRound = Effect.fnUntraced(function* (
       findings,
       index: previous.index + 1,
       reading,
-      source: context.source,
+      source: context.source
     })
-  );
-});
+  )
+})
 
 const storedRounds = (
   ports: Ports,
@@ -1108,15 +1110,15 @@ const storedRounds = (
         O.match({ onNone: A.empty<ReviewRound>, onSome: (review) => review.rounds })
       )
     )
-  );
+  )
 
 // decision: docket-ledger-carries-unsettled-review-rounds
 const persistRounds = Effect.fnUntraced(function* (
   context: ReviewContext,
   rounds: ReadonlyArray<ReviewRound>
 ): Effect.fn.Return<void, DocketIntakeError> {
-  const { message, ports } = context;
-  const state = yield* ports.store.load;
+  const { message, ports } = context
+  const state = yield* ports.store.load
   yield* ports.store.save(
     DocketIntakeState.make({
       cursor: state.cursor,
@@ -1132,19 +1134,19 @@ const persistRounds = Effect.fnUntraced(function* (
           outcome: IntakeFailed.make({ messageId: message.messageId, stage: "review" }),
           processedOn: context.today,
           receivedAt: message.receivedAt,
-          review: DocketReviewProgress.makeOption({ rounds }),
+          review: DocketReviewProgress.makeOption({ rounds })
         })
-      ),
+      )
     })
-  );
-});
+  )
+})
 
-type ReviewEnd = O.Option<ReviewTerminalStatus>;
+type ReviewEnd = O.Option<ReviewTerminalStatus>
 
-const BOTH_DISMISSED: ReviewEnd = O.none();
+const BOTH_DISMISSED: ReviewEnd = O.none()
 
 const reviewEnd = (config: DocketReviewConfig, rounds: A.NonEmptyReadonlyArray<ReviewRound>): O.Option<ReviewEnd> => {
-  const round = A.lastNonEmpty(rounds);
+  const round = A.lastNonEmpty(rounds)
   return bothDismiss(round.entry, SecretaryReview.make(round.reading))
     ? O.some(BOTH_DISMISSED)
     : O.map(
@@ -1154,31 +1156,31 @@ const reviewEnd = (config: DocketReviewConfig, rounds: A.NonEmptyReadonlyArray<R
             earlier: A.initNonEmpty(rounds),
             gatePassed: reviewGatePassed(round.checks),
             isLastRound: round.index >= config.maxRounds,
-            round,
+            round
           })
         ),
         O.some
-      );
-};
+      )
+}
 
-const score = (value: number): string => `${Num.round(value, 2)}`;
+const score = (value: number): string => `${Num.round(value, 2)}`
 
-const findingLine = (finding: ReviewFinding): string => `- ${finding.severity} ${finding.field}: ${finding.reason}`;
+const findingLine = (finding: ReviewFinding): string => `- ${finding.severity} ${finding.field}: ${finding.reason}`
 
-const notPassed = (check: DeterministicCheck): boolean => !DeterministicCheckResult.guards.Passed(check.result);
+const notPassed = (check: DeterministicCheck): boolean => !DeterministicCheckResult.guards.Passed(check.result)
 
 const checkSubject = (check: DeterministicCheck): string =>
   `(${check.side}): ${check.check}${O.getOrElse(
     O.map(check.field, (field) => ` for ${field}`),
     () => ""
-  )}`;
+  )}`
 
 const checkLine = (check: DeterministicCheck): O.Option<string> =>
   DeterministicCheckResult.match(check.result, {
     Failed: () => O.some(`- failed check ${checkSubject(check)}`),
     Passed: () => O.none(),
-    Unknown: ({ reason }) => O.some(`- unknown check ${checkSubject(check)}: ${reason}`),
-  });
+    Unknown: ({ reason }) => O.some(`- unknown check ${checkSubject(check)}: ${reason}`)
+  })
 
 const openLines = (round: ReviewRound): ReadonlyArray<string> => [
   ...A.getSomes(A.map(round.checks, checkLine)),
@@ -1186,8 +1188,8 @@ const openLines = (round: ReviewRound): ReadonlyArray<string> => [
     A.filter(round.agreement, (field) => !field.agreed),
     (field) => `- the two readings differ on: ${field.field}`
   ),
-  ...A.map(round.findings, findingLine),
-];
+  ...A.map(round.findings, findingLine)
+]
 
 // decision: docket-intake-never-drops-a-possible-deadline
 const writeFlagged = Effect.fnUntraced(function* (
@@ -1196,16 +1198,16 @@ const writeFlagged = Effect.fnUntraced(function* (
   verdict: ReviewVerdict,
   reason: DocketNeedsReviewReason
 ): Effect.fn.Return<DocketIntakeOutcome, DocketIntakeError> {
-  const { message, ports, today } = context;
-  const { entry, reading } = round;
-  const candidates = [...A.fromOption(extractorDueDate(entry)), ...criticDates(SecretaryReview.make(reading))];
-  const references = matterReferences(entry, SecretaryReview.make(reading));
-  const matter = yield* lookupMatter(ports, references);
-  const tracked = yield* checkTrackedDates(ports, message, matter, references);
+  const { message, ports, today } = context
+  const { entry, reading } = round
+  const candidates = [...A.fromOption(extractorDueDate(entry)), ...criticDates(SecretaryReview.make(reading))]
+  const references = matterReferences(entry, SecretaryReview.make(reading))
+  const matter = yield* lookupMatter(ports, references)
+  const tracked = yield* checkTrackedDates(ports, message, matter, references)
   const placed = placeWithSheet(
     O.getOrElse(earliestDate(candidates), () => needsReviewDate(message, today)),
     tracked
-  );
+  )
   return yield* writeNeedsReview(ports, message, today, {
     candidates: candidateDates(entry, SecretaryReview.make(reading), tracked),
     date: O.some(placed.date),
@@ -1218,7 +1220,7 @@ const writeFlagged = Effect.fnUntraced(function* (
       ...placed.flags,
       ...matterFlags(matter),
       ...sourceFlags(SecretaryReview.make(reading), A.isReadonlyArrayNonEmpty(context.documents)),
-      ...whenFlag(isBefore(placed.date, today), "due-date-past"),
+      ...whenFlag(isBefore(placed.date, today), "due-date-past")
     ],
     lines: [
       `Review score: ${score(verdict.finalScore)}; needed ${score(verdict.threshold)}. Rounds used: ${verdict.rounds} of ${verdict.maxRounds}.`,
@@ -1232,14 +1234,14 @@ const writeFlagged = Effect.fnUntraced(function* (
       ...placed.lines,
       NOMINAL_NOTE,
       matterLine(matter),
-      ...noteLines(entry, SecretaryReview.make(reading)),
+      ...noteLines(entry, SecretaryReview.make(reading))
     ],
     matter,
     reason,
     review: O.some(verdict),
-    title: titleOf(entry),
-  });
-});
+    title: titleOf(entry)
+  })
+})
 
 const settleAccepted = (
   context: ReviewContext,
@@ -1251,15 +1253,15 @@ const settleAccepted = (
         entry: round.entry,
         hasDocuments: A.isReadonlyArrayNonEmpty(context.documents),
         review: SecretaryReview.make(round.reading),
-        verdict,
+        verdict
       })
-    : escalateDisagreement(context.ports, context.message, context.today, round, verdict);
+    : escalateDisagreement(context.ports, context.message, context.today, round, verdict)
 
 const fieldsWhere = (agreement: ReadonlyArray<FieldAgreement>, agreed: boolean): ReadonlyArray<ReviewField> =>
   A.map(
     A.filter(agreement, (field) => field.agreed === agreed),
     (field) => field.field
-  );
+  )
 
 const fieldsWithAction = (
   responses: ReadonlyArray<ExtractorFieldResponse>,
@@ -1268,7 +1270,7 @@ const fieldsWithAction = (
   A.map(
     A.filter(responses, (response) => response.action === action),
     (response) => response.field
-  );
+  )
 
 const traceOf = (round: ReviewRound): ReviewRoundTrace =>
   ReviewRoundTrace.make({
@@ -1284,34 +1286,34 @@ const traceOf = (round: ReviewRound): ReviewRoundTrace =>
     gatePassed: reviewGatePassed(round.checks),
     index: round.index,
     revisedFields: fieldsWithAction(round.extractorResponse, "revised"),
-    score: round.score,
-  });
+    score: round.score
+  })
 
 const settleReviewed = (
   context: ReviewContext,
   rounds: A.NonEmptyReadonlyArray<ReviewRound>,
   status: ReviewTerminalStatus
 ): Effect.Effect<DocketIntakeOutcome, DocketIntakeError> => {
-  const config = context.ports.config.review;
-  const round = A.lastNonEmpty(rounds);
+  const config = context.ports.config.review
+  const round = A.lastNonEmpty(rounds)
   const verdict = ReviewVerdict.make({
     finalScore: round.score,
     maxRounds: config.maxRounds,
     rounds: round.index,
     status,
     threshold: config.acceptThreshold,
-    trace: A.map(rounds, traceOf),
-  });
+    trace: A.map(rounds, traceOf)
+  })
   return Effect.annotateCurrentSpan({
     docket_review_rounds: round.index,
     docket_review_score: round.score,
-    docket_review_status: status,
+    docket_review_status: status
   }).pipe(
     Effect.andThen(
       status === "accepted" ? settleAccepted(context, round, verdict) : writeFlagged(context, round, verdict, status)
     )
-  );
-};
+  )
+}
 
 const settleReview = (
   context: ReviewContext,
@@ -1320,8 +1322,8 @@ const settleReview = (
 ): Effect.Effect<DocketIntakeOutcome, DocketIntakeError> =>
   O.match(end, {
     onNone: () => Effect.succeed<DocketIntakeOutcome>(NotDocketItem.make({ messageId: context.message.messageId })),
-    onSome: (status) => settleReviewed(context, rounds, status),
-  });
+    onSome: (status) => settleReviewed(context, rounds, status)
+  })
 
 const runReview = (
   context: ReviewContext,
@@ -1334,24 +1336,24 @@ const runReview = (
         Effect.tap((extended) => persistRounds(context, extended)),
         Effect.flatMap((extended) => runReview(context, extended))
       ),
-    onSome: (end) => settleReview(context, rounds, end),
-  });
+    onSome: (end) => settleReview(context, rounds, end)
+  })
 
 const startReview = Effect.fnUntraced(function* (
   ports: Ports,
   message: DocketMessage,
   today: LocalDate
 ): Effect.fn.Return<DocketIntakeOutcome, DocketIntakeError> {
-  const entry = yield* ports.paralegal.enter(message);
+  const entry = yield* ports.paralegal.enter(message)
   if (!isDocketEntry(entry) && !ports.config.reviewNegatives) {
-    return NotDocketItem.make({ messageId: message.messageId });
+    return NotDocketItem.make({ messageId: message.messageId })
   }
-  const context = yield* contextOf(ports, message, today);
-  const firstRound1 = yield* firstRound(context, entry);
-  const rounds = A.of(firstRound1);
-  yield* persistRounds(context, rounds);
-  return yield* runReview(context, rounds);
-});
+  const context = yield* contextOf(ports, message, today)
+  const firstRound1 = yield* firstRound(context, entry)
+  const rounds = A.of(firstRound1)
+  yield* persistRounds(context, rounds)
+  return yield* runReview(context, rounds)
+})
 
 const reassessed =
   (source: ReviewSourceText) =>
@@ -1364,45 +1366,45 @@ const reassessed =
         findings: round.findings,
         index: round.index,
         reading: round.reading,
-        source,
+        source
       })
-    );
+    )
 
 const processOrFail = Effect.fnUntraced(function* (
   ports: Ports,
   message: DocketMessage,
   today: LocalDate
 ): Effect.fn.Return<DocketIntakeOutcome, DocketIntakeError> {
-  const stored = yield* storedRounds(ports, message);
+  const stored = yield* storedRounds(ports, message)
   return yield* A.match(stored, {
     onEmpty: () => startReview(ports, message, today),
     onNonEmpty: (rounds) =>
       contextOf(ports, message, today).pipe(
         Effect.flatMap((context) => runReview(context, A.map(rounds, reassessed(context.source))))
-      ),
-  });
-});
+      )
+  })
+})
 
-const isFailed = S.is(DocketIntakeOutcome.cases.IntakeFailed);
+const isFailed = S.is(DocketIntakeOutcome.cases.IntakeFailed)
 
 // decision: docket-ledger-carries-unsettled-review-rounds
 const isSettled = (record: O.Option<DocketLedgerRecord>): boolean =>
-  O.exists(record, (value) => !isFailed(value.outcome) && O.isNone(value.review));
+  O.exists(record, (value) => !isFailed(value.outcome) && O.isNone(value.review))
 
-const SERVICE_FAULT_ATTEMPT_FACTOR = 24;
-const MAX_PROCESSING_FAILED_ENTRIES_PER_DAY = 10;
+const SERVICE_FAULT_ATTEMPT_FACTOR = 24
+const MAX_PROCESSING_FAILED_ENTRIES_PER_DAY = 10
 
 type MessageAttempt = {
-  readonly outcome: DocketIntakeOutcome;
-  readonly scope: DocketIntakeError["scope"];
-};
+  readonly outcome: DocketIntakeOutcome
+  readonly scope: DocketIntakeError["scope"]
+}
 
 // decision: docket-provider-fault-gets-more-attempts-than-a-message-fault
 const attemptLimit = (config: DocketIntakeConfig, scope: DocketIntakeError["scope"]): number =>
-  scope === "service" ? config.maxAttempts * SERVICE_FAULT_ATTEMPT_FACTOR : config.maxAttempts;
+  scope === "service" ? config.maxAttempts * SERVICE_FAULT_ATTEMPT_FACTOR : config.maxAttempts
 
 const isProcessingFailedEntry = (outcome: DocketIntakeOutcome): boolean =>
-  DocketIntakeOutcome.guards.DocketNeedsReview(outcome) && outcome.reason === "processing-failed";
+  DocketIntakeOutcome.guards.DocketNeedsReview(outcome) && outcome.reason === "processing-failed"
 
 // decision: docket-provider-fault-gets-more-attempts-than-a-message-fault
 const isReviewDayFull = (state: DocketIntakeState, today: LocalDate): boolean =>
@@ -1411,12 +1413,12 @@ const isReviewDayFull = (state: DocketIntakeState, today: LocalDate): boolean =>
       R.values(state.ledger),
       (record) => isProcessingFailedEntry(record.outcome) && sameDate(record.processedOn, today)
     )
-  ) >= MAX_PROCESSING_FAILED_ENTRIES_PER_DAY;
+  ) >= MAX_PROCESSING_FAILED_ENTRIES_PER_DAY
 
 const waitsForReviewDay =
   (config: DocketIntakeConfig) =>
   (record: DocketLedgerRecord): boolean =>
-    isFailed(record.outcome) && record.outcome.stage !== "calendar" && record.attempts >= config.maxAttempts;
+    isFailed(record.outcome) && record.outcome.stage !== "calendar" && record.attempts >= config.maxAttempts
 
 // decision: docket-intake-never-drops-a-possible-deadline
 const settleExhausted = (
@@ -1435,31 +1437,30 @@ const settleExhausted = (
         matter: O.none(),
         reason: "processing-failed",
         review: O.none(),
-        title: "Message could not be processed",
+        title: "Message could not be processed"
       }).pipe(Effect.orElseSucceed(() => outcome))
-    : Effect.succeed(outcome);
+    : Effect.succeed(outcome)
 
 const subtractMinutes = (timestamp: string, minutes: number): string =>
   pipe(
     DateTime.make(timestamp),
     O.map((value) => DateTime.formatIso(DateTime.subtract(value, { minutes }))),
     O.getOrElse(() => timestamp)
-  );
+  )
 
 const laterTimestamp = (left: O.Option<string>, right: O.Option<string>): O.Option<string> =>
   pipe(
     O.all({ left, right }),
     O.match({
       onNone: () => O.orElse(left, () => right),
-      onSome: (both) => O.some(Str.Order(both.left, both.right) >= 0 ? both.left : both.right),
+      onSome: (both) => O.some(Str.Order(both.left, both.right) >= 0 ? both.left : both.right)
     })
-  );
+  )
 
 const count = (outcomes: ReadonlyArray<DocketIntakeOutcome>, tag: DocketIntakeOutcome["_tag"]): number =>
-  A.length(A.filter(outcomes, (outcome) => outcome._tag === tag));
+  A.length(A.filter(outcomes, (outcome) => outcome._tag === tag))
 
-const entryReference = (entry: DocketWrittenEntry): string =>
-  O.getOrElse(entry.webLink, () => `event ${entry.eventId}`);
+const entryReference = (entry: DocketWrittenEntry): string => O.getOrElse(entry.webLink, () => `event ${entry.eventId}`)
 
 const digestLine: (outcome: DocketIntakeOutcome) => O.Option<string> = DocketIntakeOutcome.match({
   DocketEntered: (outcome) =>
@@ -1468,7 +1469,7 @@ const digestLine: (outcome: DocketIntakeOutcome) => O.Option<string> = DocketInt
         [
           `- ${iso(outcome.dueDate.date)} tentative entry`,
           flagsLine(outcome.flags),
-          entryReference(DocketWrittenEntry.make(outcome.entry)),
+          entryReference(DocketWrittenEntry.make(outcome.entry))
         ],
         " · "
       )
@@ -1478,13 +1479,13 @@ const digestLine: (outcome: DocketIntakeOutcome) => O.Option<string> = DocketInt
       A.join([`- NEEDS REVIEW (${outcome.reason})`, entryReference(DocketWrittenEntry.make(outcome.entry))], " · ")
     ),
   IntakeFailed: (outcome) => O.some(`- still failing at stage ${outcome.stage}; will be retried`),
-  NotDocketItem: () => O.none(),
-});
+  NotDocketItem: () => O.none()
+})
 
 type PollProgress = {
-  readonly outcomes: ReadonlyArray<DocketIntakeOutcome>;
-  readonly state: DocketIntakeState;
-};
+  readonly outcomes: ReadonlyArray<DocketIntakeOutcome>
+  readonly state: DocketIntakeState
+}
 
 const makeService = (ports: Ports): DocketIntakeShape => {
   const attemptMessage = Effect.fn("DocketIntake.processMessage")(function* (message: DocketMessage, today: LocalDate) {
@@ -1492,31 +1493,31 @@ const makeService = (ports: Ports): DocketIntakeShape => {
       Effect.match({
         onFailure: (error): MessageAttempt => ({
           outcome: IntakeFailed.make({ messageId: message.messageId, stage: error.stage }),
-          scope: error.scope,
+          scope: error.scope
         }),
-        onSuccess: (outcome): MessageAttempt => ({ outcome, scope: "message" }),
+        onSuccess: (outcome): MessageAttempt => ({ outcome, scope: "message" })
       })
-    );
-    yield* Effect.annotateCurrentSpan({ docket_outcome: attempt.outcome._tag });
-    return attempt;
-  });
+    )
+    yield* Effect.annotateCurrentSpan({ docket_outcome: attempt.outcome._tag })
+    return attempt
+  })
 
   return {
     pollOnce: Effect.fn("DocketIntake.pollOnce")(function* (currentDay, options = unboundedPoll) {
-      const loaded = yield* ports.store.load;
-      const since = O.map(loaded.cursor, (cursor) => subtractMinutes(cursor, ports.config.overlapMinutes));
-      const messages = yield* ports.mailbox.receivedSince(since);
+      const loaded = yield* ports.store.load
+      const since = O.map(loaded.cursor, (cursor) => subtractMinutes(cursor, ports.config.overlapMinutes))
+      const messages = yield* ports.mailbox.receivedSince(since)
       const ordered = A.sort(messages, (left: DocketMessage, right: DocketMessage) =>
         Str.Order(left.receivedAt, right.receivedAt)
-      );
-      const unsettled = A.filter(ordered, (message) => !isSettled(R.get(loaded.ledger, message.messageId)));
+      )
+      const unsettled = A.filter(ordered, (message) => !isSettled(R.get(loaded.ledger, message.messageId)))
 
       const final = yield* Effect.reduce(
         unsettled,
         (): PollProgress => ({ outcomes: A.empty<DocketIntakeOutcome>(), state: loaded }),
         Effect.fnUntraced(function* (accumulator: PollProgress, message: DocketMessage) {
-          const known = R.get(accumulator.state.ledger, message.messageId);
-          const startedOn = yield* currentDay;
+          const known = R.get(accumulator.state.ledger, message.messageId)
+          const startedOn = yield* currentDay
           if (
             O.exists(options.maxMessages, (max) => A.length(accumulator.outcomes) >= max) ||
             (isReviewDayFull(accumulator.state, startedOn) &&
@@ -1525,22 +1526,22 @@ const makeService = (ports: Ports): DocketIntakeShape => {
                 (record) => waitsForReviewDay(ports.config)(record) && sameDate(record.processedOn, startedOn)
               ))
           ) {
-            return accumulator;
+            return accumulator
           }
           const attempts =
             O.match(known, {
               onNone: () => 0,
-              onSome: (record) => record.attempts,
-            }) + 1;
-          const attempt = yield* attemptMessage(message, startedOn);
-          const settledOn = yield* currentDay;
+              onSome: (record) => record.attempts
+            }) + 1
+          const attempt = yield* attemptMessage(message, startedOn)
+          const settledOn = yield* currentDay
           const outcome = yield* settleExhausted(ports, message, settledOn, {
             ...attempt,
             attempts,
-            dayFull: isReviewDayFull(accumulator.state, settledOn),
-          });
+            dayFull: isReviewDayFull(accumulator.state, settledOn)
+          })
           // decision: docket-ledger-carries-unsettled-review-rounds
-          const latest = yield* ports.store.load;
+          const latest = yield* ports.store.load
           const state = DocketIntakeState.make({
             cursor: latest.cursor,
             digestedThrough: latest.digestedThrough,
@@ -1554,29 +1555,29 @@ const makeService = (ports: Ports): DocketIntakeShape => {
                 receivedAt: message.receivedAt,
                 review: isFailed(outcome)
                   ? O.flatMap(R.get(latest.ledger, message.messageId), (record) => record.review)
-                  : O.none(),
+                  : O.none()
               })
-            ),
-          });
-          yield* ports.store.save(state);
-          return { outcomes: A.append(accumulator.outcomes, outcome), state };
+            )
+          })
+          yield* ports.store.save(state)
+          return { outcomes: A.append(accumulator.outcomes, outcome), state }
         })
-      );
+      )
 
-      const settledRun = A.takeWhile(ordered, (message) => isSettled(R.get(final.state.ledger, message.messageId)));
+      const settledRun = A.takeWhile(ordered, (message) => isSettled(R.get(final.state.ledger, message.messageId)))
       const cursor = laterTimestamp(
         final.state.cursor,
         O.map(A.last(settledRun), (message) => message.receivedAt)
-      );
-      const horizon = O.map(cursor, (value) => subtractMinutes(value, ports.config.overlapMinutes));
+      )
+      const horizon = O.map(cursor, (value) => subtractMinutes(value, ports.config.overlapMinutes))
       // decision: docket-ledger-carries-unsettled-review-rounds
       const ledger = R.filter(
         final.state.ledger,
         (record) =>
           O.exists(horizon, (value) => Str.Order(record.receivedAt, value) >= 0) ||
           !O.exists(final.state.digestedThrough, (day) => !isAfter(record.processedOn, day))
-      );
-      yield* ports.store.save(DocketIntakeState.make({ cursor, digestedThrough: final.state.digestedThrough, ledger }));
+      )
+      yield* ports.store.save(DocketIntakeState.make({ cursor, digestedThrough: final.state.digestedThrough, ledger }))
 
       const report = DocketPollReport.make({
         entered: count(final.outcomes, "DocketEntered"),
@@ -1588,35 +1589,35 @@ const makeService = (ports: Ports): DocketIntakeShape => {
         needsReview: count(final.outcomes, "DocketNeedsReview"),
         notDocket: count(final.outcomes, "NotDocketItem"),
         processed: A.length(final.outcomes),
-        seen: A.length(messages),
-      });
+        seen: A.length(messages)
+      })
       yield* Effect.annotateCurrentSpan({
         docket_entered: report.entered,
         docket_failed: report.failed,
         docket_needs_review: report.needsReview,
         docket_processed: report.processed,
-        docket_seen: report.seen,
-      });
-      return report;
+        docket_seen: report.seen
+      })
+      return report
     }),
     processMessage: (message, today) => attemptMessage(message, today).pipe(Effect.map((attempt) => attempt.outcome)),
     writeDigest: Effect.fn("DocketIntake.writeDigest")(function* (day) {
-      const state = yield* ports.store.load;
+      const state = yield* ports.store.load
       const outcomes = pipe(
         R.values(state.ledger),
         A.filter((record) => sameDate(record.processedOn, day) || waitsForReviewDay(ports.config)(record)),
         A.map((record) => record.outcome)
-      );
-      const entered = count(outcomes, "DocketEntered");
-      const needsReview = count(outcomes, "DocketNeedsReview");
-      const failed = count(outcomes, "IntakeFailed");
-      const notDocket = count(outcomes, "NotDocketItem");
+      )
+      const entered = count(outcomes, "DocketEntered")
+      const needsReview = count(outcomes, "DocketNeedsReview")
+      const failed = count(outcomes, "IntakeFailed")
+      const notDocket = count(outcomes, "NotDocketItem")
       const bodyText = bodyOf([
         `Docket intake digest for ${iso(day)}.`,
         `Tentative entries created: ${entered}. Needs review: ${needsReview}. Still failing: ${failed}. Not docket items: ${notDocket}.`,
         "",
-        ...A.getSomes(A.map(outcomes, digestLine)),
-      ]);
+        ...A.getSomes(A.map(outcomes, digestLine))
+      ])
       const written =
         entered + needsReview + failed > 0
           ? yield* pipe(
@@ -1633,24 +1634,24 @@ const makeService = (ports: Ports): DocketIntakeShape => {
                     subject: S.NonEmptyString.make(
                       `[Docket digest] ${entered} entered, ${needsReview} to review, ${failed} failing`
                     ),
-                    tentative: false,
+                    tentative: false
                   })
                 )
               ),
               Effect.map((entry) => O.some(entry.eventId))
             )
-          : O.none<string>();
+          : O.none<string>()
       yield* ports.store.save(
         DocketIntakeState.make({
           cursor: state.cursor,
           digestedThrough: O.some(day),
-          ledger: state.ledger,
+          ledger: state.ledger
         })
-      );
-      return DocketDigest.make({ bodyText, day, entered, failed, needsReview, notDocket, written });
-    }),
-  };
-};
+      )
+      return DocketDigest.make({ bodyText, day, entered, failed, needsReview, notDocket, written })
+    })
+  }
+}
 
 /**
  * Build the docket intake pipeline over its ports.
@@ -1693,8 +1694,8 @@ export const makeDocketIntakeLayer = (
           paralegal: yield* DocketParalegal,
           secretary: yield* DocketSecretary,
           store: yield* DocketIntakeStore,
-          tracked: yield* Effect.serviceOption(DocketTrackedDates),
+          tracked: yield* Effect.serviceOption(DocketTrackedDates)
         })
-      );
+      )
     })
-  );
+  )

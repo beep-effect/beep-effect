@@ -5,21 +5,22 @@
  * @since 0.0.0
  */
 
-import * as Context from "effect/Context";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import type * as Effect from "effect/Effect";
-import type * as O from "effect/Option";
-import type * as Redacted from "effect/Redacted";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import type * as O from "effect/Option"
+import type * as Redacted from "effect/Redacted"
+
 import type {
   InstallationToken,
   JitConfigRequest,
   JitRunnerConfig,
   RunnerOwner,
-  SelfHostedRunner,
-} from "./GitHubRunners.models.ts";
-import type { GitHubApiError, GitHubAppAuthError } from "./RunnerFleet.errors.ts";
+  SelfHostedRunner
+} from "./GitHubRunners.models.ts"
+import type { GitHubApiError, GitHubAppAuthError } from "./RunnerFleet.errors.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 
-const $I = $AlchemyGithubRunnersId.create("GitHubApp.service");
+const $I = $AlchemyGithubRunnersId.create("GitHubApp.service")
 
 /**
  * Authenticates as the fleet's GitHub App.
@@ -52,10 +53,10 @@ const $I = $AlchemyGithubRunnersId.create("GitHubApp.service");
 export class GitHubAppAuth extends Context.Service<
   GitHubAppAuth,
   {
-    readonly installationFor: (owner: RunnerOwner) => Effect.Effect<number, GitHubAppAuthError | GitHubApiError>;
+    readonly installationFor: (owner: RunnerOwner) => Effect.Effect<number, GitHubAppAuthError | GitHubApiError>
     readonly installationToken: (
       installationId: number
-    ) => Effect.Effect<InstallationToken, GitHubAppAuthError | GitHubApiError>;
+    ) => Effect.Effect<InstallationToken, GitHubAppAuthError | GitHubApiError>
   }
 >()($I`GitHubAppAuth`) {}
 
@@ -98,33 +99,33 @@ export class GitHubRunners extends Context.Service<
     readonly isJobQueued: (
       token: InstallationToken,
       job: { readonly owner: string; readonly repo: string; readonly jobId: number }
-    ) => Effect.Effect<boolean, GitHubApiError>;
+    ) => Effect.Effect<boolean, GitHubApiError>
     readonly runnerGroupId: (
       token: InstallationToken,
       org: string,
       groupName: string
-    ) => Effect.Effect<number, GitHubApiError>;
+    ) => Effect.Effect<number, GitHubApiError>
     readonly generateJitConfig: (
       token: InstallationToken,
       request: JitConfigRequest
-    ) => Effect.Effect<JitRunnerConfig, GitHubApiError>;
+    ) => Effect.Effect<JitRunnerConfig, GitHubApiError>
     readonly registrationToken: (
       token: InstallationToken,
       owner: RunnerOwner
-    ) => Effect.Effect<Redacted.Redacted<string>, GitHubApiError>;
+    ) => Effect.Effect<Redacted.Redacted<string>, GitHubApiError>
     readonly getRunner: (
       token: InstallationToken,
       owner: RunnerOwner,
       runnerId: number
-    ) => Effect.Effect<O.Option<SelfHostedRunner>, GitHubApiError>;
+    ) => Effect.Effect<O.Option<SelfHostedRunner>, GitHubApiError>
     readonly listRunners: (
       token: InstallationToken,
       owner: RunnerOwner
-    ) => Effect.Effect<ReadonlyArray<SelfHostedRunner>, GitHubApiError>;
+    ) => Effect.Effect<ReadonlyArray<SelfHostedRunner>, GitHubApiError>
     readonly deleteRunner: (
       token: InstallationToken,
       owner: RunnerOwner,
       runnerId: number
-    ) => Effect.Effect<void, GitHubApiError>;
+    ) => Effect.Effect<void, GitHubApiError>
   }
 >()($I`GitHubRunners`) {}

@@ -1,3 +1,18 @@
+import * as A from "effect/Array"
+import type * as Cause from "effect/Cause"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Queue from "effect/Queue"
+import * as S from "effect/Schema"
+import * as Terminal from "effect/Terminal"
+import * as CliConfig from "effect/cli/CliConfig"
+import * as GlobalFlag from "effect/cli/GlobalFlag"
+import type * as Param from "effect/cli/Param"
+import * as Prompt from "effect/cli/Prompt"
+import * as TerminalCapabilities from "effect/cli/TerminalCapabilities"
+
 /**
  * Prompts that know when there is nobody to ask: a fallback answer, a clean `NotInteractive` failure, and the
  * gates that keep core prompts off a non-interactive run.
@@ -5,26 +20,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as CliConfig from "effect/cli/CliConfig";
-import * as GlobalFlag from "effect/cli/GlobalFlag";
-import * as Prompt from "effect/cli/Prompt";
-import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Queue from "effect/Queue";
-import * as S from "effect/Schema";
-import * as Terminal from "effect/Terminal";
-import { Cancelled } from "./Cancelled.ts";
-import { CliInteractive } from "./CliInteractive.ts";
-import { answerWithoutPerson } from "./internal/fallbackAnswer.ts";
-import type * as Cause from "effect/Cause";
-import type * as Param from "effect/cli/Param";
+import { $CliKitId } from "@beep/identity/packages"
 
-const $I = $CliKitId.create("CliPrompt");
+import { Cancelled } from "./Cancelled.ts"
+import { CliInteractive } from "./CliInteractive.ts"
+import { answerWithoutPerson } from "./internal/fallbackAnswer.ts"
+
+const $I = $CliKitId.create("CliPrompt")
 
 /**
  * A missing flag targeted by a prompt fallback.
@@ -43,7 +45,7 @@ export class FlagTarget extends S.Opaque<FlagTarget, { readonly brand: unique sy
   S.Struct({
     flag: S.String.pipe(
       $I.annoteKey("CliPromptTarget.Flag.flag", { description: "The missing flag's name without leading dashes." })
-    ),
+    )
   }).pipe($I.annoteSchema("CliPromptTarget.Flag", { description: "A fallback target naming a missing flag." }))
 ) {}
 /** Companion types for {@link FlagTarget}.
@@ -65,7 +67,7 @@ export declare namespace FlagTarget {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof FlagTarget.Encoded;
+  export type Encoded = typeof FlagTarget.Encoded
 }
 /**
  * A missing argument targeted by a prompt fallback.
@@ -84,10 +86,10 @@ export class ArgumentTarget extends S.Opaque<ArgumentTarget, { readonly brand: u
   S.Struct({
     argument: S.String.pipe(
       $I.annoteKey("CliPromptTarget.Argument.argument", { description: "The missing positional argument's name." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CliPromptTarget.Argument", {
-      description: "A fallback target naming a missing positional argument.",
+      description: "A fallback target naming a missing positional argument."
     })
   )
 ) {}
@@ -110,7 +112,7 @@ export declare namespace ArgumentTarget {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof ArgumentTarget.Encoded;
+  export type Encoded = typeof ArgumentTarget.Encoded
 }
 /**
  * Which missing parameter a fallback stands in for, so a non-interactive run can fail with core's own error.
@@ -130,14 +132,14 @@ export declare namespace ArgumentTarget {
  */
 export const CliPromptTarget = S.Union([FlagTarget, ArgumentTarget]).pipe(
   $I.annoteSchema("CliPromptTarget", { description: "A plain flag or argument target for a prompt fallback." })
-);
+)
 
 /**
  * The plain missing-parameter cases validated by {@link CliPromptTarget}.
  * @category type-level
  * @since 0.0.0
  */
-export type CliPromptTarget = typeof CliPromptTarget.Type;
+export type CliPromptTarget = typeof CliPromptTarget.Type
 /** Companion types for {@link CliPromptTarget}.
  * **Example** (Inspect plain target input)
  * ```ts
@@ -157,7 +159,7 @@ export declare namespace CliPromptTarget {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CliPromptTarget.Encoded;
+  export type Encoded = typeof CliPromptTarget.Encoded
 }
 
 /**
@@ -169,8 +171,8 @@ export declare namespace CliPromptTarget {
  */
 export type CliPromptFallbackOptions<A> = CliPromptTarget.Encoded & {
   /** The value to use when the run is not interactive. Without it a non-interactive run fails as missing. */
-  readonly otherwise?: A;
-};
+  readonly otherwise?: A
+}
 
 /**
  * Prompts that know whether there is a person to ask.
@@ -231,20 +233,20 @@ export abstract class CliPrompt {
    * @since 0.0.0
    */
   static readonly fallback: {
-    <A>(prompt: Prompt.Prompt<A>, options: CliPromptFallbackOptions<A>): Param.FallbackPrompt<A>;
-    <A>(options: CliPromptFallbackOptions<A>): (prompt: Prompt.Prompt<A>) => Param.FallbackPrompt<A>;
+    <A>(prompt: Prompt.Prompt<A>, options: CliPromptFallbackOptions<A>): Param.FallbackPrompt<A>
+    <A>(options: CliPromptFallbackOptions<A>): (prompt: Prompt.Prompt<A>) => Param.FallbackPrompt<A>
   } = dual(
     2,
     Effect.fn("CliPrompt.fallback")(function* <A>(prompt: Prompt.Prompt<A>, options: CliPromptFallbackOptions<A>) {
       if (yield* CliInteractive) {
         const answer = yield* Prompt.run(prompt).pipe(
           Effect.catchTag("QuitError", () => Effect.die(Cancelled.make({ reason: "interrupt" })))
-        );
-        return Prompt.succeed(answer);
+        )
+        return Prompt.succeed(answer)
       }
-      return yield* answerWithoutPerson(options);
+      return yield* answerWithoutPerson(options)
     })
-  );
+  )
 
   /**
    * Gates core's `Terminal` on `CliInteractive`, so a run that is not interactive never touches the real one.
@@ -286,11 +288,11 @@ export abstract class CliPrompt {
     Layer.effect(
       Terminal.Terminal,
       Effect.gen(function* () {
-        const real = yield* Terminal.Terminal;
+        const real = yield* Terminal.Terminal
         const endedInput = Effect.map(Queue.unbounded<Terminal.UserInput, Cause.Done>(), (queue) => {
-          Queue.endUnsafe(queue);
-          return queue;
-        });
+          Queue.endUnsafe(queue)
+          return queue
+        })
         return Terminal.make({
           columns: real.columns,
           rows: real.rows,
@@ -300,15 +302,15 @@ export abstract class CliPrompt {
             interactive ? real.readLine : Effect.fail(Terminal.QuitError.make({}))
           ),
           display: (text) =>
-            Effect.flatMap(CliInteractive, (interactive) => (interactive ? real.display(text) : Effect.void)),
-        });
+            Effect.flatMap(CliInteractive, (interactive) => (interactive ? real.display(text) : Effect.void))
+        })
       })
     ),
     Layer.effect(
       TerminalCapabilities.TerminalCapabilities,
       Effect.map(TerminalCapabilities.TerminalCapabilities, (capabilities) => ({ ...capabilities, canPrompt: true }))
     )
-  );
+  )
 
   /**
    * Drops core's `--wizard` built-in flag when the run is not interactive.
@@ -337,11 +339,11 @@ export abstract class CliPrompt {
   static readonly gateWizard: Layer.Layer<never> = Layer.effectContext(
     Effect.gen(function* () {
       // The ambient config, never core's full list: a consumer's own `builtIns` (from `CliConfig.layer`) survive.
-      const ambient = yield* CliConfig.CliConfig;
-      const unchanged = Context.make(CliConfig.CliConfig, ambient);
-      if ((yield* CliInteractive) || !ambient.builtIns.includes(GlobalFlag.Wizard)) return unchanged;
-      const dropped = CliConfig.make({ builtIns: A.filter(ambient.builtIns, (flag) => flag !== GlobalFlag.Wizard) });
-      return Context.make(CliConfig.CliConfig, dropped);
+      const ambient = yield* CliConfig.CliConfig
+      const unchanged = Context.make(CliConfig.CliConfig, ambient)
+      if ((yield* CliInteractive) || !ambient.builtIns.includes(GlobalFlag.Wizard)) return unchanged
+      const dropped = CliConfig.make({ builtIns: A.filter(ambient.builtIns, (flag) => flag !== GlobalFlag.Wizard) })
+      return Context.make(CliConfig.CliConfig, dropped)
     })
-  );
+  )
 }

@@ -1,3 +1,7 @@
+import * as A from "effect/Array"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 // Ported from std-osc8 v0.2.0 (MIT, C. Spencer Beggs), src/terminals.ts. Pure: no process reads.
 /**
  * The OSC 8 terminal allowlist: which terminal programs render hyperlinks, from which version, and with which
@@ -11,15 +15,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RuntimeEnvId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { parseKonsoleVersion, parseVteVersion } from "./semver.ts";
-import type { Env } from "../types.ts";
+import { $RuntimeEnvId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $RuntimeEnvId.create("internal/osc8/terminals");
+import type { Env } from "../types.ts"
+import { parseKonsoleVersion, parseVteVersion } from "./semver.ts"
+
+const $I = $RuntimeEnvId.create("internal/osc8/terminals")
 
 /**
  * **Example** (Validate a known terminal name)
@@ -55,10 +57,10 @@ export const KnownTerminal = LiteralKit([
   "ConEmu",
   "WarpTerminal",
   "WaveTerminal",
-  "Terminology",
+  "Terminology"
 ]).pipe(
   $I.annoteSchema("KnownTerminal", { description: "The detected terminal program: one literal per allowlist entry." })
-);
+)
 
 /**
  * A terminal program name accepted by the allowlist schema.
@@ -67,7 +69,7 @@ export const KnownTerminal = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type KnownTerminal = typeof KnownTerminal.Type;
+export type KnownTerminal = typeof KnownTerminal.Type
 
 /**
  * **Details**
@@ -101,13 +103,13 @@ export class Osc8Capabilities extends S.Opaque<Osc8Capabilities, { readonly bran
     /** When true, `file://` URLs misbehave over SSH/remote sessions. */
     fileUrlsRemoteUnsafe: S.Boolean.pipe(
       $I.annoteKey("Osc8Capabilities.fileUrlsRemoteUnsafe", {
-        description: "When true, `file://` URLs misbehave over SSH/remote sessions.",
+        description: "When true, `file://` URLs misbehave over SSH/remote sessions."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("Osc8Capabilities", {
       description:
-        "Sub-feature capabilities of the detected terminal. When the terminal is unknown or unsupported, all fields are false.",
+        "Sub-feature capabilities of the detected terminal. When the terminal is unknown or unsupported, all fields are false."
     })
   )
 ) {}
@@ -133,13 +135,13 @@ export class IdentifyResult extends S.Opaque<IdentifyResult, { readonly brand: u
     /** Detected version, or `None` when the terminal exposes none. */
     version: S.Option(S.String).pipe(
       $I.annoteKey("IdentifyResult.version", {
-        description: "Detected version, or None when the terminal exposes none.",
+        description: "Detected version, or None when the terminal exposes none."
       })
     ),
     /** The raw env value used to identify the terminal. */
     rawIdentifier: S.String.pipe(
       $I.annoteKey("IdentifyResult.rawIdentifier", { description: "The raw env value used to identify the terminal." })
-    ),
+    )
   }).pipe($I.annoteSchema("IdentifyResult", { description: "Result of identifying a terminal from an env snapshot." }))
 ) {}
 
@@ -176,15 +178,15 @@ export class TerminalEntry extends S.Opaque<TerminalEntry, { readonly brand: uni
     /** Minimum version supporting OSC8. `None` means no minimum, or not applicable when unsupported. */
     minVersion: S.Option(S.String).pipe(
       $I.annoteKey("TerminalEntry.minVersion", {
-        description: "Minimum version supporting OSC8; None means no minimum, or not applicable when unsupported.",
+        description: "Minimum version supporting OSC8; None means no minimum, or not applicable when unsupported."
       })
     ),
     /** Sub-feature capabilities (only consulted when supported && version OK). */
     capabilities: Osc8Capabilities.pipe(
       $I.annoteKey("TerminalEntry.capabilities", {
-        description: "Sub-feature capabilities, only consulted when the terminal is supported at a sufficient version.",
+        description: "Sub-feature capabilities, only consulted when the terminal is supported at a sufficient version."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("TerminalEntry", { description: "One row in the OSC 8 terminal allowlist." }))
 ) {}
 
@@ -217,7 +219,7 @@ export class TerminalMatch extends S.Opaque<TerminalMatch, { readonly brand: uni
     entry: TerminalEntry.pipe($I.annoteKey("TerminalMatch.entry", { description: "The matched allowlist row." })),
     identify: IdentifyResult.pipe(
       $I.annoteKey("TerminalMatch.identify", { description: "What identified the terminal in the environment." })
-    ),
+    )
   }).pipe($I.annoteSchema("TerminalMatch", { description: "An allowlist row and the identification that matched it." }))
 ) {}
 
@@ -240,34 +242,34 @@ export class TerminalMatch extends S.Opaque<TerminalMatch, { readonly brand: uni
 export const NO_CAPS: Osc8Capabilities = Osc8Capabilities.make({
   params: false,
   fileUrls: false,
-  fileUrlsRemoteUnsafe: false,
-});
+  fileUrlsRemoteUnsafe: false
+})
 
 /** Pure identification of one terminal from an environment snapshot. */
-type Identify = (env: Env) => O.Option<IdentifyResult>;
+type Identify = (env: Env) => O.Option<IdentifyResult>
 
-const isSet = (value: string | undefined): value is string => value !== undefined && value !== "";
+const isSet = (value: string | undefined): value is string => value !== undefined && value !== ""
 
 const identified = (version: O.Option<string>, rawIdentifier: string): O.Option<IdentifyResult> =>
-  IdentifyResult.makeOption({ version, rawIdentifier });
+  IdentifyResult.makeOption({ version, rawIdentifier })
 
 /** A terminal that names itself in `TERM_PROGRAM` and its version in `TERM_PROGRAM_VERSION`. */
 const byTermProgram =
   (program: string): Identify =>
   (env) =>
-    env.TERM_PROGRAM === program ? identified(O.fromUndefinedOr(env.TERM_PROGRAM_VERSION), env.TERM_PROGRAM) : O.none();
+    env.TERM_PROGRAM === program ? identified(O.fromUndefinedOr(env.TERM_PROGRAM_VERSION), env.TERM_PROGRAM) : O.none()
 
 /** A terminal that announces itself through a variable holding a packed version. */
 const byPackedVersion =
   (raw: (env: Env) => string | undefined, decode: (raw: string) => O.Option<string>): Identify =>
   (env) =>
-    O.flatMap(O.liftPredicate(raw(env), isSet), (value) => identified(decode(value), value));
+    O.flatMap(O.liftPredicate(raw(env), isSet), (value) => identified(decode(value), value))
 
 /** A terminal that announces itself through a non-empty variable without a version. */
 const byMarker =
   (raw: (env: Env) => string | undefined): Identify =>
   (env) =>
-    O.flatMap(O.liftPredicate(raw(env), isSet), (value) => identified(O.none(), value));
+    O.flatMap(O.liftPredicate(raw(env), isSet), (value) => identified(O.none(), value))
 
 /** A terminal that announces itself through a variable with one of a few exact values, without a version. */
 const byValue =
@@ -276,13 +278,13 @@ const byValue =
     O.flatMap(
       O.liftPredicate(raw(env), (value): value is string => value !== undefined && A.contains(values, value)),
       (value) => identified(O.none(), value)
-    );
+    )
 
 const caps = (params: boolean, fileUrls: boolean, fileUrlsRemoteUnsafe: boolean): Osc8Capabilities =>
-  Osc8Capabilities.make({ params, fileUrls, fileUrlsRemoteUnsafe });
+  Osc8Capabilities.make({ params, fileUrls, fileUrlsRemoteUnsafe })
 
-const FULL = caps(true, true, false);
-const FILE_URLS = caps(false, true, false);
+const FULL = caps(true, true, false)
+const FILE_URLS = caps(false, true, false)
 
 const row = (
   name: KnownTerminal,
@@ -290,7 +292,7 @@ const row = (
   supported: boolean,
   minVersion: O.Option<string>,
   capabilities: Osc8Capabilities
-): readonly [TerminalEntry, Identify] => [TerminalEntry.make({ name, supported, minVersion, capabilities }), identify];
+): readonly [TerminalEntry, Identify] => [TerminalEntry.make({ name, supported, minVersion, capabilities }), identify]
 
 // Every row cites https://github.com/Alhadis/OSC8-Adoption (the row named after the terminal).
 const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
@@ -406,8 +408,8 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     false,
     O.none(),
     NO_CAPS
-  ),
-];
+  )
+]
 
 /**
  * Find the first allowlist entry that identifies the environment.
@@ -433,4 +435,4 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
 export const lookupTerminal = (env: Env): O.Option<TerminalMatch> =>
   A.findFirst(TERMINALS, ([entry, identify]) =>
     O.map(identify(env), (result) => TerminalMatch.make({ entry, identify: result }))
-  );
+  )

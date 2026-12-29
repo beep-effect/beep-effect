@@ -1,15 +1,16 @@
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as R from "effect/Record"
+import type * as Stdio from "effect/Stdio"
+import * as CliOutput from "effect/cli/CliOutput"
+
 /**
  * Whether output carries ANSI colour, decided once from the audience and the stream and shared by every writer.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { TerminalEnv } from "@beep/runtime-env";
-import * as CliOutput from "effect/cli/CliOutput";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
-import type * as Stdio from "effect/Stdio";
+import { TerminalEnv } from "@beep/runtime-env"
 
 /**
  * Whether a CLI's output should carry ANSI colour, decided once and shared by
@@ -62,7 +63,7 @@ export class CliColor {
    */
   static readonly enabled: Effect.Effect<boolean, never, Stdio.Stdio> = TerminalEnv.colorLevel("stdout").pipe(
     Effect.map((level) => level !== "none")
-  );
+  )
 
   /**
    * Core's default `CliOutput.Formatter`, coloured by the same decision as
@@ -122,5 +123,5 @@ export class CliColor {
       Effect.map(CliColor.enabled, (colors) =>
         CliOutput.layer({ ...CliOutput.defaultFormatter({ ...options, colors }), ...overrides })
       )
-    );
+    )
 }

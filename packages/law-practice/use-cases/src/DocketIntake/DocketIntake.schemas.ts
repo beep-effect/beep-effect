@@ -7,42 +7,44 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { CalendarDate } from "@beep/law-practice-domain";
-import { DocketCategory, DocketDueDate, DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline";
-import { LiteralKit } from "@beep/schema";
-import { LocalDateFromString } from "@beep/schema/LocalDate";
-import { UnitInterval } from "@beep/schema/UnitInterval";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { CalendarDate } from "@beep/law-practice-domain"
+import { DocketCategory, DocketDueDate, DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
+import { LiteralKit } from "@beep/schema"
+import { LocalDateFromString } from "@beep/schema/LocalDate"
+import { UnitInterval } from "@beep/schema/UnitInterval"
+
 import {
   ExtractorFieldResponse,
   FieldAgreement,
   ReviewFinding,
   ReviewVerdict,
-  StoredDeterministicCheck,
-} from "./DocketReview.schemas.ts";
+  StoredDeterministicCheck
+} from "./DocketReview.schemas.ts"
 
-const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.schemas");
+const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.schemas")
 
 const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
-  schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }));
+  schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
 
-const emptyStrings: ReadonlyArray<string> = [];
+const emptyStrings: ReadonlyArray<string> = []
 
 const extractorFieldResponses = (description: string) =>
   S.Array(ExtractorFieldResponse).pipe(
     S.withConstructorDefault(Effect.succeed([])),
     S.annotateKey({ description }),
     S.withDecodingDefaultTypeKey(Effect.succeed([]))
-  );
+  )
 
 const stringList = (description: string) =>
   S.Array(S.String).pipe(
     S.withConstructorDefault(Effect.succeed(emptyStrings)),
     S.annotateKey({ description }),
     S.withDecodingDefaultTypeKey(Effect.succeed(emptyStrings))
-  );
+  )
 
 /**
  * Reference to one attachment of a mailbox message (metadata only).
@@ -63,7 +65,7 @@ export class DocketAttachmentRef extends S.Opaque<DocketAttachmentRef, { readonl
     attachmentId: S.NonEmptyString.annotateKey({ description: "Provider id of the attachment." }),
     contentType: opt(S.String, "MIME type reported by the mailbox."),
     name: opt(S.String, "File name reported by the mailbox."),
-    sizeBytes: opt(S.Natural, "Size in bytes reported by the mailbox."),
+    sizeBytes: opt(S.Natural, "Size in bytes reported by the mailbox.")
   }).pipe($I.annoteSchema("DocketAttachmentRef", { description: "Metadata reference to one message attachment." }))
 ) {}
 
@@ -88,7 +90,7 @@ export class DocketAttachmentRef extends S.Opaque<DocketAttachmentRef, { readonl
  */
 export const DocketSourceFolder = LiteralKit(["mailbox", "junk", "deleted"]).pipe(
   $I.annoteSchema("DocketSourceFolder", { description: "Where in the mailbox a message was found." })
-);
+)
 
 /**
  * **Example** (Type a source folder)
@@ -103,9 +105,9 @@ export const DocketSourceFolder = LiteralKit(["mailbox", "junk", "deleted"]).pip
  * @category models
  * @since 0.0.0
  */
-export type DocketSourceFolder = typeof DocketSourceFolder.Type;
+export type DocketSourceFolder = typeof DocketSourceFolder.Type
 
-const docketMessageSourceFolderDefault: DocketSourceFolder = "mailbox";
+const docketMessageSourceFolderDefault: DocketSourceFolder = "mailbox"
 
 /**
  * **Example** (Make a message)
@@ -139,7 +141,7 @@ export class DocketMessage extends S.Opaque<DocketMessage, { readonly brand: uni
     messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." }),
     receivedAt: S.NonEmptyString.annotateKey({ description: "UTC receipt timestamp in ISO-8601 form." }),
     receivedDate: LocalDateFromString.annotateKey({
-      description: "Calendar day of receipt in the practice time zone.",
+      description: "Calendar day of receipt in the practice time zone."
     }),
     sender: opt(S.String, "Sender address (never logged)."),
     sourceFolder: DocketSourceFolder.pipe(
@@ -148,7 +150,7 @@ export class DocketMessage extends S.Opaque<DocketMessage, { readonly brand: uni
       S.withDecodingDefaultTypeKey(Effect.succeed(docketMessageSourceFolderDefault))
     ),
     subject: opt(S.String, "Subject line (never logged)."),
-    webLink: opt(S.String, "Link that opens the message in Outlook."),
+    webLink: opt(S.String, "Link that opens the message in Outlook.")
   }).pipe($I.annoteSchema("DocketMessage", { description: "A mailbox message as the docket intake pipeline sees it." }))
 ) {}
 
@@ -172,7 +174,7 @@ export class DocketSourceDocument extends S.Opaque<DocketSourceDocument, { reado
     bytes: S.Uint8Array.annotateKey({ description: "Document bytes (never logged)." }),
     contentType: S.String.annotateKey({ description: "MIME type of the document." }),
     name: opt(S.String, "File name (never logged)."),
-    text: opt(S.String, "Text of the document, when the adapter can supply it (never logged)."),
+    text: opt(S.String, "Text of the document, when the adapter can supply it (never logged).")
   }).pipe($I.annoteSchema("DocketSourceDocument", { description: "A source document attached to a message." }))
 ) {}
 
@@ -192,7 +194,7 @@ export class DocketSourceDocument extends S.Opaque<DocketSourceDocument, { reado
  */
 export class ParalegalNotDocketItem extends S.Opaque<ParalegalNotDocketItem, { readonly brand: unique symbol }>()(
   S.TaggedStruct("ParalegalNotDocketItem", {
-    rationale: S.String.annotateKey({ description: "One sentence on why nothing needs docketing." }),
+    rationale: S.String.annotateKey({ description: "One sentence on why nothing needs docketing." })
   }).pipe($I.annoteSchema("ParalegalNotDocketItem", { description: "Agent 1 found nothing to docket." }))
 ) {}
 
@@ -225,7 +227,7 @@ export class ParalegalDocketEntry extends S.Opaque<ParalegalDocketEntry, { reado
     rationale: S.String.annotateKey({ description: "One sentence on why this is a docket item." }),
     responsePeriod: opt(DocketResponsePeriod, "Response period the message states."),
     statedDueDate: opt(LocalDateFromString, "Due date the message states outright."),
-    title: S.NonEmptyString.annotateKey({ description: "Short calendar title for the item." }),
+    title: S.NonEmptyString.annotateKey({ description: "Short calendar title for the item." })
   }).pipe($I.annoteSchema("ParalegalDocketEntry", { description: "Agent 1 entered the message as a docket item." }))
 ) {}
 
@@ -247,7 +249,7 @@ export class ParalegalDocketEntry extends S.Opaque<ParalegalDocketEntry, { reado
 export const ParalegalEntry = S.Union([ParalegalNotDocketItem, ParalegalDocketEntry]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("ParalegalEntry", { description: "Agent 1 result for one message." })
-);
+)
 
 /**
  * **Example** (Type an entry)
@@ -262,7 +264,7 @@ export const ParalegalEntry = S.Union([ParalegalNotDocketItem, ParalegalDocketEn
  * @category models
  * @since 0.0.0
  */
-export type ParalegalEntry = typeof ParalegalEntry.Type;
+export type ParalegalEntry = typeof ParalegalEntry.Type
 
 /**
  * What agent 2 (secretary role) returns after reviewing agent 1's entry
@@ -303,7 +305,7 @@ export class SecretaryReview extends S.Opaque<SecretaryReview, { readonly brand:
       S.withDecodingDefaultTypeKey(Effect.succeed(false))
     ),
     responsePeriod: opt(DocketResponsePeriod, "Response period the reviewer read for itself."),
-    statedDueDate: opt(LocalDateFromString, "Due date the source states outright, read by the reviewer for itself."),
+    statedDueDate: opt(LocalDateFromString, "Due date the source states outright, read by the reviewer for itself.")
   }).pipe($I.annoteSchema("SecretaryReview", { description: "Agent 2 review of one entry." }))
 ) {}
 
@@ -332,7 +334,7 @@ export class ParalegalRevision extends S.Opaque<ParalegalRevision, { readonly br
   S.Struct({
     entry: ParalegalEntry.annotateKey({ description: "The entry after the revision." }),
     responses: extractorFieldResponses("What the extractor did with each disputed field."),
-    selfReportedConfidence: opt(UnitInterval, "The model's own confidence; recorded, never scored."),
+    selfReportedConfidence: opt(UnitInterval, "The model's own confidence; recorded, never scored.")
   }).pipe($I.annoteSchema("ParalegalRevision", { description: "Agent 1 answer to a set of disputed fields." }))
 ) {}
 
@@ -359,7 +361,7 @@ export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique 
   S.Struct({
     agreement: S.Array(FieldAgreement).annotateKey({ description: "Agreement per compared field." }),
     checks: S.Array(StoredDeterministicCheck).annotateKey({
-      description: "Results of the deterministic checks; a stored docket-check/v1 Boolean reads as history.",
+      description: "Results of the deterministic checks; a stored docket-check/v1 Boolean reads as history."
     }),
     entry: ParalegalEntry.annotateKey({ description: "The extractor's entry for this round." }),
     extractorConfidence: opt(UnitInterval, "The extractor's own confidence; recorded, never scored."),
@@ -369,7 +371,7 @@ export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique 
     findings: S.Array(ReviewFinding).annotateKey({ description: "The critic's findings on the entry." }),
     index: S.Int.check(S.isGreaterThan(0)).annotateKey({ description: "1-based number of the round." }),
     reading: SecretaryReview.annotateKey({ description: "The critic's own reading for this round." }),
-    score: UnitInterval.annotateKey({ description: "Confidence score of the round." }),
+    score: UnitInterval.annotateKey({ description: "Confidence score of the round." })
   }).pipe($I.annoteSchema("ReviewRound", { description: "One completed round of the docket review loop." }))
 ) {}
 
@@ -387,7 +389,7 @@ export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique 
  */
 export class DocketReviewProgress extends S.Opaque<DocketReviewProgress, { readonly brand: unique symbol }>()(
   S.Struct({
-    rounds: S.Array(ReviewRound).annotateKey({ description: "Completed rounds, oldest first." }),
+    rounds: S.Array(ReviewRound).annotateKey({ description: "Completed rounds, oldest first." })
   }).pipe(
     $I.annoteSchema("DocketReviewProgress", { description: "The rounds of a docket review that has not settled yet." })
   )
@@ -417,8 +419,8 @@ export class MatterUnique extends S.Opaque<MatterUnique, { readonly brand: uniqu
     matchedDockets: stringList("Dockets of the matter the references named; empty when they named the family."),
     patents: stringList("Patent numbers of the matter."),
     verified: S.Boolean.annotateKey({
-      description: "False when the match is unattributed or its family number is recycled and unverified.",
-    }),
+      description: "False when the match is unattributed or its family number is recycled and unverified."
+    })
   }).pipe($I.annoteSchema("MatterUnique", { description: "A reference resolved to exactly one matter." }))
 ) {}
 
@@ -438,7 +440,7 @@ export class MatterUnique extends S.Opaque<MatterUnique, { readonly brand: uniqu
  */
 export class MatterAmbiguous extends S.Opaque<MatterAmbiguous, { readonly brand: unique symbol }>()(
   S.TaggedStruct("MatterAmbiguous", {
-    familyKeys: stringList("Family keys of the candidate matters."),
+    familyKeys: stringList("Family keys of the candidate matters.")
   }).pipe($I.annoteSchema("MatterAmbiguous", { description: "A reference resolved to several matters." }))
 ) {}
 
@@ -467,10 +469,10 @@ export class MatterAmbiguous extends S.Opaque<MatterAmbiguous, { readonly brand:
  */
 export class MatterSuggested extends S.Opaque<MatterSuggested, { readonly brand: unique symbol }>()(
   S.TaggedStruct("MatterSuggested", {
-    familyKeys: stringList("Family keys of the matters whose documents mention a reference."),
+    familyKeys: stringList("Family keys of the matters whose documents mention a reference.")
   }).pipe(
     $I.annoteSchema("MatterSuggested", {
-      description: "No matter owns the references; matters whose documents mention one are suggested.",
+      description: "No matter owns the references; matters whose documents mention one are suggested."
     })
   )
 ) {}
@@ -510,7 +512,7 @@ export class MatterNotFound extends S.Opaque<MatterNotFound, { readonly brand: u
 export const MatterLookupResult = S.Union([MatterUnique, MatterAmbiguous, MatterSuggested, MatterNotFound]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("MatterLookupResult", { description: "Answer of a practice-KG matter lookup." })
-);
+)
 
 /**
  * **Example** (Type a lookup result)
@@ -525,7 +527,7 @@ export const MatterLookupResult = S.Union([MatterUnique, MatterAmbiguous, Matter
  * @category models
  * @since 0.0.0
  */
-export type MatterLookupResult = typeof MatterLookupResult.Type;
+export type MatterLookupResult = typeof MatterLookupResult.Type
 
 /**
  * Things the attorney should look at on a tentative entry.
@@ -554,8 +556,8 @@ export const DocketEntryFlag = LiteralKit([
   "junk-folder",
   "deleted-folder",
   "tracked-date-differs",
-  "tracked-dates-unavailable",
-]).pipe($I.annoteSchema("DocketEntryFlag", { description: "A reason the attorney should check a tentative entry." }));
+  "tracked-dates-unavailable"
+]).pipe($I.annoteSchema("DocketEntryFlag", { description: "A reason the attorney should check a tentative entry." }))
 
 /**
  * **Example** (Type a flag)
@@ -570,7 +572,7 @@ export const DocketEntryFlag = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type DocketEntryFlag = typeof DocketEntryFlag.Type;
+export type DocketEntryFlag = typeof DocketEntryFlag.Type
 
 /**
  * **Example** (Guard an entry kind)
@@ -586,7 +588,7 @@ export type DocketEntryFlag = typeof DocketEntryFlag.Type;
  */
 export const DocketEntryKind = LiteralKit(["due", "reminder", "needs-review", "digest"]).pipe(
   $I.annoteSchema("DocketEntryKind", { description: "Kind of calendar entry the docket intake pipeline writes." })
-);
+)
 
 /**
  * **Example** (Type an entry kind)
@@ -601,7 +603,7 @@ export const DocketEntryKind = LiteralKit(["due", "reminder", "needs-review", "d
  * @category models
  * @since 0.0.0
  */
-export type DocketEntryKind = typeof DocketEntryKind.Type;
+export type DocketEntryKind = typeof DocketEntryKind.Type
 
 /**
  * **Example** (Make a calendar entry)
@@ -633,7 +635,7 @@ export class DocketCalendarEntry extends S.Opaque<DocketCalendarEntry, { readonl
     key: S.NonEmptyString.annotateKey({ description: "Idempotency key stored on the entry." }),
     kind: DocketEntryKind.annotateKey({ description: "Kind of entry." }),
     subject: S.NonEmptyString.annotateKey({ description: "Subject of the entry (never logged)." }),
-    tentative: S.Boolean.annotateKey({ description: "Shown as tentative when true, as free otherwise." }),
+    tentative: S.Boolean.annotateKey({ description: "Shown as tentative when true, as free otherwise." })
   }).pipe(
     $I.annoteSchema("DocketCalendarEntry", { description: "One all-day calendar entry the pipeline wants to exist." })
   )
@@ -654,7 +656,7 @@ export class DocketCalendarEntry extends S.Opaque<DocketCalendarEntry, { readonl
 export class DocketWrittenEntry extends S.Opaque<DocketWrittenEntry, { readonly brand: unique symbol }>()(
   S.Struct({
     eventId: S.NonEmptyString.annotateKey({ description: "Provider id of the calendar event." }),
-    webLink: opt(S.String, "Link that opens the event in Outlook."),
+    webLink: opt(S.String, "Link that opens the event in Outlook.")
   }).pipe($I.annoteSchema("DocketWrittenEntry", { description: "A calendar entry that exists in the mailbox." }))
 ) {}
 
@@ -684,8 +686,8 @@ export const DocketNeedsReviewReason = LiteralKit([
   "processing-failed",
   "flagged-low-confidence",
   "flagged-max-rounds",
-  "deterministic-failure",
-]).pipe($I.annoteSchema("DocketNeedsReviewReason", { description: "Why a docket item needs the attorney's review." }));
+  "deterministic-failure"
+]).pipe($I.annoteSchema("DocketNeedsReviewReason", { description: "Why a docket item needs the attorney's review." }))
 
 /**
  * **Example** (Type a reason)
@@ -700,7 +702,7 @@ export const DocketNeedsReviewReason = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type DocketNeedsReviewReason = typeof DocketNeedsReviewReason.Type;
+export type DocketNeedsReviewReason = typeof DocketNeedsReviewReason.Type
 
 /**
  * Pipeline stages a failure can be attributed to.
@@ -723,8 +725,8 @@ export const DocketIntakeStage = LiteralKit([
   "lookup",
   "tracked-dates",
   "calendar",
-  "store",
-]).pipe($I.annoteSchema("DocketIntakeStage", { description: "Docket intake pipeline stage." }));
+  "store"
+]).pipe($I.annoteSchema("DocketIntakeStage", { description: "Docket intake pipeline stage." }))
 
 /**
  * **Example** (Type a stage)
@@ -739,7 +741,7 @@ export const DocketIntakeStage = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type DocketIntakeStage = typeof DocketIntakeStage.Type;
+export type DocketIntakeStage = typeof DocketIntakeStage.Type
 
 /**
  * **Details**
@@ -761,7 +763,7 @@ export type DocketIntakeStage = typeof DocketIntakeStage.Type;
  */
 export const TrackedDateType = LiteralKit(["due-date", "reminder", "final-date", "other"]).pipe(
   $I.annoteSchema("TrackedDateType", { description: "Kind of a tracked date on the attorney's docket sheet." })
-);
+)
 
 /**
  * **Example** (Type a tracked date type)
@@ -776,7 +778,7 @@ export const TrackedDateType = LiteralKit(["due-date", "reminder", "final-date",
  * @category models
  * @since 0.0.0
  */
-export type TrackedDateType = typeof TrackedDateType.Type;
+export type TrackedDateType = typeof TrackedDateType.Type
 
 /**
  * **Example** (Make a tracked date)
@@ -802,7 +804,7 @@ export class TrackedDate extends S.Opaque<TrackedDate, { readonly brand: unique 
     date: LocalDateFromString.annotateKey({ description: "The tracked date." }),
     dateType: TrackedDateType.annotateKey({ description: "Kind of tracked date." }),
     docket: S.NonEmptyString.annotateKey({ description: "The docket the row belongs to, as asked for." }),
-    name: S.String.annotateKey({ description: "What the date is for, as the sheet names it." }),
+    name: S.String.annotateKey({ description: "What the date is for, as the sheet names it." })
   }).pipe(
     $I.annoteSchema("TrackedDate", { description: "One tracked date of one docket on the attorney's docket sheet." })
   )
@@ -830,16 +832,16 @@ export class TrackedDate extends S.Opaque<TrackedDate, { readonly brand: unique 
  */
 export const DocketCandidateDateSource = LiteralKit(["stated", "computed", "extractor", "reviewer", "tracked"]).pipe(
   $I.annoteSchema("DocketCandidateDateSource", {
-    description: "Where a candidate due date came from: stated, computed, either agent reader, or the docket sheet.",
+    description: "Where a candidate due date came from: stated, computed, either agent reader, or the docket sheet."
   })
-);
+)
 
 /**
  * @see {@link DocketCandidateDateSource} for the sources.
  * @category models
  * @since 0.0.0
  */
-export type DocketCandidateDateSource = typeof DocketCandidateDateSource.Type;
+export type DocketCandidateDateSource = typeof DocketCandidateDateSource.Type
 
 /**
  * **Example** (Decode a stated date)
@@ -858,10 +860,10 @@ export type DocketCandidateDateSource = typeof DocketCandidateDateSource.Type;
 export class DocketCandidateDate extends S.Opaque<DocketCandidateDate, { readonly brand: unique symbol }>()(
   S.Struct({
     date: LocalDateFromString.annotateKey({ description: "The candidate due date." }),
-    source: DocketCandidateDateSource.annotateKey({ description: "Where the date came from." }),
+    source: DocketCandidateDateSource.annotateKey({ description: "Where the date came from." })
   }).pipe(
     $I.annoteSchema("DocketCandidateDate", {
-      description: "One date a docket item's deadline could be, with where it came from.",
+      description: "One date a docket item's deadline could be, with where it came from."
     })
   )
 ) {}
@@ -882,7 +884,7 @@ export class DocketCandidateDate extends S.Opaque<DocketCandidateDate, { readonl
  */
 export class NotDocketItem extends S.Opaque<NotDocketItem, { readonly brand: unique symbol }>()(
   S.TaggedStruct("NotDocketItem", {
-    messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." }),
+    messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." })
   }).pipe($I.annoteSchema("NotDocketItem", { description: "The message needs no docket entry." }))
 ) {}
 
@@ -908,7 +910,7 @@ export class DocketEntered extends S.Opaque<DocketEntered, { readonly brand: uni
     flags: S.Array(DocketEntryFlag).annotateKey({ description: "Things the attorney should check." }),
     messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." }),
     reminders: S.Array(DocketWrittenEntry).annotateKey({ description: "The reminder entries." }),
-    review: opt(ReviewVerdict, "Verdict of the review that accepted the item."),
+    review: opt(ReviewVerdict, "Verdict of the review that accepted the item.")
   }).pipe($I.annoteSchema("DocketEntered", { description: "A dated tentative docket entry exists." }))
 ) {}
 
@@ -960,7 +962,7 @@ export class DocketNeedsReview extends S.Opaque<DocketNeedsReview, { readonly br
     title: opt(
       S.NonEmptyString,
       "Title of the docket item, without the needs-review prefix: the calendar title a chosen date writes (never logged)."
-    ),
+    )
   }).pipe($I.annoteSchema("DocketNeedsReview", { description: "A docket item needs the attorney's review." }))
 ) {}
 
@@ -982,7 +984,7 @@ export class DocketNeedsReview extends S.Opaque<DocketNeedsReview, { readonly br
 export class IntakeFailed extends S.Opaque<IntakeFailed, { readonly brand: unique symbol }>()(
   S.TaggedStruct("IntakeFailed", {
     messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." }),
-    stage: DocketIntakeStage.annotateKey({ description: "Stage that failed." }),
+    stage: DocketIntakeStage.annotateKey({ description: "Stage that failed." })
   }).pipe($I.annoteSchema("IntakeFailed", { description: "A pipeline step failed for the message." }))
 ) {}
 
@@ -1004,7 +1006,7 @@ export class IntakeFailed extends S.Opaque<IntakeFailed, { readonly brand: uniqu
 export const DocketIntakeOutcome = S.Union([NotDocketItem, DocketEntered, DocketNeedsReview, IntakeFailed]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("DocketIntakeOutcome", { description: "Typed outcome of processing one message." })
-);
+)
 
 /**
  * **Example** (Type an outcome)
@@ -1019,7 +1021,7 @@ export const DocketIntakeOutcome = S.Union([NotDocketItem, DocketEntered, Docket
  * @category models
  * @since 0.0.0
  */
-export type DocketIntakeOutcome = typeof DocketIntakeOutcome.Type;
+export type DocketIntakeOutcome = typeof DocketIntakeOutcome.Type
 
 /**
  * Ledger record of one processed message: its latest outcome and how many
@@ -1060,7 +1062,7 @@ export class DocketLedgerRecord extends S.Opaque<DocketLedgerRecord, { readonly 
     outcome: DocketIntakeOutcome.annotateKey({ description: "Latest outcome." }),
     processedOn: LocalDateFromString.annotateKey({ description: "Day of the latest attempt." }),
     receivedAt: S.NonEmptyString.annotateKey({ description: "UTC receipt timestamp of the message." }),
-    review: opt(DocketReviewProgress, "Completed rounds of a review that has not settled yet."),
+    review: opt(DocketReviewProgress, "Completed rounds of a review that has not settled yet.")
   }).pipe($I.annoteSchema("DocketLedgerRecord", { description: "Ledger record of one processed message." }))
 ) {}
 
@@ -1087,6 +1089,6 @@ export class DocketIntakeState extends S.Opaque<DocketIntakeState, { readonly br
       S.withConstructorDefault(Effect.succeed({})),
       S.annotateKey({ description: "Ledger records keyed by message id." }),
       S.withDecodingDefaultTypeKey(Effect.succeed({}))
-    ),
+    )
   }).pipe($I.annoteSchema("DocketIntakeState", { description: "Durable state of the docket intake service." }))
 ) {}

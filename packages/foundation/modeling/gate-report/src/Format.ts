@@ -4,10 +4,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import { ItemKind } from "./Vocabulary.ts";
-import type { Totals } from "./GateReport.ts";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+
+import type { Totals } from "./GateReport.ts"
+import { ItemKind } from "./Vocabulary.ts"
 
 /**
  * A count followed by its noun, singular for one and plural otherwise.
@@ -25,17 +26,17 @@ import type { Totals } from "./GateReport.ts";
  * @since 0.0.0
  */
 export const plural = (input: { readonly count: number; readonly one: string; readonly other: string }): string =>
-  `${input.count} ${input.count === 1 ? input.one : input.other}`;
+  `${input.count} ${input.count === 1 ? input.one : input.other}`
 
 const minutesAndSeconds = (ms: number): string => {
-  const seconds = Math.round(ms / 1000);
-  return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
-};
+  const seconds = Math.round(ms / 1000)
+  return `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+}
 
 const secondsOrMinutes = (ms: number): string => {
-  const seconds = Math.round(ms / 100) / 10;
-  return seconds < 60 ? `${seconds}s` : minutesAndSeconds(ms);
-};
+  const seconds = Math.round(ms / 100) / 10
+  return seconds < 60 ? `${seconds}s` : minutesAndSeconds(ms)
+}
 
 /**
  * A duration in milliseconds as a short human string.
@@ -61,11 +62,11 @@ const secondsOrMinutes = (ms: number): string => {
  * @since 0.0.0
  */
 export const formatDuration = (ms: number): string => {
-  const rounded = Math.round(ms);
-  return rounded < 1000 ? `${rounded}ms` : secondsOrMinutes(ms);
-};
+  const rounded = Math.round(ms)
+  return rounded < 1000 ? `${rounded}ms` : secondsOrMinutes(ms)
+}
 
-const UNITS = ["B", "KB", "MB", "GB"] as const;
+const UNITS = ["B", "KB", "MB", "GB"] as const
 
 /**
  * A byte count as a short human size.
@@ -83,10 +84,10 @@ const UNITS = ["B", "KB", "MB", "GB"] as const;
  * @since 0.0.0
  */
 export const formatBytes = (bytes: number): string => {
-  const exponent = Math.min(UNITS.length - 1, bytes < 1024 ? 0 : Math.floor(Math.log(bytes) / Math.log(1024)));
-  const value = exponent === 0 ? bytes : Math.round((bytes / 1024 ** exponent) * 10) / 10;
-  return `${value} ${UNITS[exponent]}`;
-};
+  const exponent = Math.min(UNITS.length - 1, bytes < 1024 ? 0 : Math.floor(Math.log(bytes) / Math.log(1024)))
+  const value = exponent === 0 ? bytes : Math.round((bytes / 1024 ** exponent) * 10) / 10
+  return `${value} ${UNITS[exponent]}`
+}
 
 const faultParts = (totals: Totals): ReadonlyArray<string> =>
   pipe(
@@ -94,37 +95,37 @@ const faultParts = (totals: Totals): ReadonlyArray<string> =>
       { count: totals.loadFailed, one: "load failure", other: "load failures" },
       { count: totals.hookFailed, one: "hook failure", other: "hook failures" },
       { count: totals.unhandled, one: "unhandled error", other: "unhandled errors" },
-      { count: totals.errored, one: "errored", other: "errored" },
+      { count: totals.errored, one: "errored", other: "errored" }
     ],
     A.filter((part) => part.count > 0),
     A.map(plural)
-  );
+  )
 
 const testParts = (totals: Totals): ReadonlyArray<string> => {
-  const denominator = totals.passed + totals.failed + totals.warned + totals.skipped + totals.timedOut;
+  const denominator = totals.passed + totals.failed + totals.warned + totals.skipped + totals.timedOut
   const extra = pipe(
     [
       { count: totals.failed, one: "failed", other: "failed" },
       { count: totals.warned, one: "warned", other: "warned" },
       { count: totals.timedOut, one: "timed out", other: "timed out" },
-      { count: totals.skipped, one: "skipped", other: "skipped" },
+      { count: totals.skipped, one: "skipped", other: "skipped" }
     ],
     A.filter((part) => part.count > 0),
     A.map(plural)
-  );
+  )
   return denominator === 0 && totals.collected === 0
     ? ["0 tests collected"]
-    : [`${totals.passed}/${denominator} passed`, ...extra];
-};
+    : [`${totals.passed}/${denominator} passed`, ...extra]
+}
 
 const diagnosticParts = (totals: Totals): ReadonlyArray<string> => [
   plural({ count: totals.failed, one: "error", other: "errors" }),
   plural({ count: totals.warned, one: "warning", other: "warnings" }),
-  `${plural({ count: totals.collected, one: "unit", other: "units" })} checked`,
-];
+  `${plural({ count: totals.collected, one: "unit", other: "units" })} checked`
+]
 
 const stepParts = (totals: Totals): ReadonlyArray<string> =>
-  totals.collected === 0 ? ["0 steps run"] : testParts(totals);
+  totals.collected === 0 ? ["0 steps run"] : testParts(totals)
 
 /**
  * The counts of a report as one comma-separated phrase.
@@ -155,9 +156,9 @@ export const formatCounts = (input: { readonly totals: Totals; readonly itemKind
       ItemKind.match(input.itemKind, {
         test: () => testParts(input.totals),
         diagnostic: () => diagnosticParts(input.totals),
-        step: () => stepParts(input.totals),
+        step: () => stepParts(input.totals)
       }),
       faultParts(input.totals)
     ),
     ", "
-  );
+  )

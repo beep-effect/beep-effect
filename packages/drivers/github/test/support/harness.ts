@@ -1,19 +1,21 @@
-import { GitHubClient } from "@beep/github/GitHubClient";
-import { Repo, RepoRef } from "@beep/github/Repo";
-import { RetryPolicy } from "@beep/github/Resilience";
-import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
-import { scriptedFetch } from "./fixtures.ts";
-import type { Reply, ScriptedFetch } from "./fixtures.ts";
+import * as Layer from "effect/Layer"
+import * as Redacted from "effect/Redacted"
+
+import { GitHubClient } from "@beep/github/GitHubClient"
+import { Repo, RepoRef } from "@beep/github/Repo"
+import { RetryPolicy } from "@beep/github/Resilience"
+
+import type { Reply, ScriptedFetch } from "./fixtures.ts"
+import { scriptedFetch } from "./fixtures.ts"
 
 /** The repository every resource test acts on. */
-export const REPO = RepoRef.make({ owner: "acme", repo: "widget" });
+export const REPO = RepoRef.make({ owner: "acme", repo: "widget" })
 
 export interface Harness {
   /** A live client over that transport, plus the repository coordinate. */
-  readonly base: Layer.Layer<GitHubClient | Repo>;
+  readonly base: Layer.Layer<GitHubClient | Repo>
   /** What the scripted transport recorded. */
-  readonly script: ScriptedFetch;
+  readonly script: ScriptedFetch
 }
 
 /**
@@ -27,14 +29,14 @@ export interface Harness {
  * wrong.
  */
 export const harness = (replies: ReadonlyArray<Reply>): Harness => {
-  const script = scriptedFetch(replies);
+  const script = scriptedFetch(replies)
   const base = Layer.mergeAll(
     GitHubClient.layerFromToken({
       token: Redacted.make("ghs_test"),
       fetch: script.fetch,
-      retry: RetryPolicy.none,
+      retry: RetryPolicy.none
     }),
     Repo.layer(REPO)
-  );
-  return { script, base };
-};
+  )
+  return { script, base }
+}

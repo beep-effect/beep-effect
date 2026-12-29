@@ -1,3 +1,21 @@
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { dual, identity, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import type * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import type { AnnotationOptions, Block } from "@beep/cli-kit/Doc"
 /**
  * The CI projection of gate reports (`beep ci append-gate-reports`): a GitHub
  * job summary, a grouped log and annotations, rendered from the gate records a
@@ -17,51 +35,35 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Doc } from "@beep/cli-kit/Doc";
-import { Render } from "@beep/cli-kit/Render";
-import { ConsoleBudget, ConsoleDocument, ConsoleEntry, RecordPaths } from "@beep/gate-report/ConsoleDocument";
-import { ConsoleInput, dispatch } from "@beep/gate-report/Dispatch";
-import { projectLines } from "@beep/gate-report/PlainText";
-import { Count, Text } from "@beep/gate-report/Scalars";
-import { RunOutcome } from "@beep/gate-report/Vocabulary";
-import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer";
-import { $RepoCliId } from "@beep/identity/packages";
-import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths";
-import { foldFixesFor } from "@beep/repo-gate-run/ConsoleDefaults";
-import { agentBudget, ConsoleRequest, ConsoleSettings, makeGateConsole } from "@beep/repo-gate-run/GateConsole";
-import { repoPointerTableFor } from "@beep/repo-gate-run/RepoPointers";
-import { findRepoRoot } from "@beep/repo-utils";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import { dual, identity, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
+import { Doc } from "@beep/cli-kit/Doc"
+import type { AnnotationLevel } from "@beep/cli-kit/GithubAnnotation"
+import { Render } from "@beep/cli-kit/Render"
+import type { FailureEntry } from "@beep/gate-report/ConsoleDocument"
+import { ConsoleBudget, ConsoleDocument, ConsoleEntry, RecordPaths } from "@beep/gate-report/ConsoleDocument"
+import { ConsoleInput, dispatch } from "@beep/gate-report/Dispatch"
+import type { Item } from "@beep/gate-report/Item"
+import { projectLines } from "@beep/gate-report/PlainText"
+import { Count, Text } from "@beep/gate-report/Scalars"
+import { RunOutcome } from "@beep/gate-report/Vocabulary"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
+import { $RepoCliId } from "@beep/identity/packages"
+import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths"
+import { foldFixesFor } from "@beep/repo-gate-run/ConsoleDefaults"
+import { ConsoleRequest, ConsoleSettings, agentBudget, makeGateConsole } from "@beep/repo-gate-run/GateConsole"
+import { repoPointerTableFor } from "@beep/repo-gate-run/RepoPointers"
+import { findRepoRoot } from "@beep/repo-utils"
+
+import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 import {
-  annotationsUsedTotal,
   CI_ANNOTATIONS_USED_PATH,
   GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP,
-  readAnnotationsUsed,
-} from "./CiAnnotationsUsed.ts";
-import { appendStepSummary, CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
-import { findJobGateRecords, JobGateRecord } from "./CiTaskOutcomes.ts";
-import type { AnnotationOptions, Block } from "@beep/cli-kit/Doc";
-import type { AnnotationLevel } from "@beep/cli-kit/GithubAnnotation";
-import type { FailureEntry } from "@beep/gate-report/ConsoleDocument";
-import type { Item } from "@beep/gate-report/Item";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
+  annotationsUsedTotal,
+  readAnnotationsUsed
+} from "./CiAnnotationsUsed.ts"
+import { CiRunnerOutputsLive, appendStepSummary } from "./CiRunnerOutputs.ts"
+import { JobGateRecord, findJobGateRecords } from "./CiTaskOutcomes.ts"
 
-const $I = $RepoCliId.create("commands/Ci/CiGateProjection");
+const $I = $RepoCliId.create("commands/Ci/CiGateProjection")
 
 /**
  * The GitHub limits the CI projection keeps, as laws of the renderer.
@@ -91,10 +93,10 @@ export class CiProjectionLimits extends S.Opaque<CiProjectionLimits, { readonly 
     annotationsPerJob: Count,
     summaryBudgetBytes: Count,
     summaryLimitBytes: Count,
-    stepSummariesPerJob: Count,
+    stepSummariesPerJob: Count
   }).pipe(
     $I.annoteSchema("CiProjectionLimits", {
-      description: "GitHub's annotation, step summary and summary count limits the CI projection keeps.",
+      description: "GitHub's annotation, step summary and summary count limits the CI projection keeps."
     })
   )
 ) {}
@@ -120,8 +122,8 @@ export const ciProjectionLimits: CiProjectionLimits = CiProjectionLimits.make({
   annotationsPerJob: 50,
   summaryBudgetBytes: 64 * 1024,
   summaryLimitBytes: 1024 * 1024,
-  stepSummariesPerJob: 20,
-});
+  stepSummariesPerJob: 20
+})
 
 /**
  * What one CI projection renders: the gate records a job wrote, the name of
@@ -144,10 +146,10 @@ export class CiProjectionRequest extends S.Opaque<CiProjectionRequest, { readonl
   S.Struct({
     records: S.Array(JobGateRecord),
     artifact: Text,
-    annotationsUsed: Count.pipe(S.withConstructorDefault(Effect.succeed(0))),
+    annotationsUsed: Count.pipe(S.withConstructorDefault(Effect.succeed(0)))
   }).pipe(
     $I.annoteSchema("CiProjectionRequest", {
-      description: "The gate records a job wrote, their artifact's name and the annotations the job already wrote.",
+      description: "The gate records a job wrote, their artifact's name and the annotations the job already wrote."
     })
   )
 ) {}
@@ -171,10 +173,10 @@ export class AnnotationTally extends S.Opaque<AnnotationTally, { readonly brand:
   S.Struct({
     errors: Count,
     warnings: Count,
-    unannotated: Count,
+    unannotated: Count
   }).pipe(
     $I.annoteSchema("AnnotationTally", {
-      description: "The failing items annotated by level and those left unannotated by GitHub's caps.",
+      description: "The failing items annotated by level and those left unannotated by GitHub's caps."
     })
   )
 ) {}
@@ -200,23 +202,23 @@ export class CiProjection extends S.Opaque<CiProjection, { readonly brand: uniqu
   S.Struct({
     summary: S.String,
     log: S.String,
-    tally: AnnotationTally,
+    tally: AnnotationTally
   }).pipe(
     $I.annoteSchema("CiProjection", {
-      description: "A rendered CI projection: step summary Markdown, grouped log with annotations, annotation tally.",
+      description: "A rendered CI projection: step summary Markdown, grouped log with annotations, annotation tally."
     })
   )
 ) {}
 
-const CONSOLE_SHARE_OF_SUMMARY_BYTES = 60 * 1024;
-const MAX_UTF8_BYTES_PER_UTF16_UNIT = 3;
-const EIGHT_AGENT_LINE_FRAME_CHARS = 8 * (agentBudget.maxLineChars + 1);
-const unboundedLogBudget = ConsoleBudget.make({ ...agentBudget, maxChars: 1_000_000 });
+const CONSOLE_SHARE_OF_SUMMARY_BYTES = 60 * 1024
+const MAX_UTF8_BYTES_PER_UTF16_UNIT = 3
+const EIGHT_AGENT_LINE_FRAME_CHARS = 8 * (agentBudget.maxLineChars + 1)
+const unboundedLogBudget = ConsoleBudget.make({ ...agentBudget, maxChars: 1_000_000 })
 
-const HEADING = "Gate reports";
-const MARKDOWN_BLOCK_SEPARATOR = "\n\n";
+const HEADING = "Gate reports"
+const MARKDOWN_BLOCK_SEPARATOR = "\n\n"
 
-const utf8Length = (text: string): number => new TextEncoder().encode(text).length;
+const utf8Length = (text: string): number => new TextEncoder().encode(text).length
 
 const perRedReportConsoleBudget = (reds: number): ConsoleBudget =>
   ConsoleBudget.make({
@@ -224,38 +226,38 @@ const perRedReportConsoleBudget = (reds: number): ConsoleBudget =>
     maxChars: Math.max(
       EIGHT_AGENT_LINE_FRAME_CHARS,
       Math.floor(CONSOLE_SHARE_OF_SUMMARY_BYTES / MAX_UTF8_BYTES_PER_UTF16_UNIT / Math.max(1, reds))
-    ),
-  });
+    )
+  })
 
-const isRed = (found: JobGateRecord): boolean => !RunOutcome.is["all-pass"](found.report.outcome);
+const isRed = (found: JobGateRecord): boolean => !RunOutcome.is["all-pass"](found.report.outcome)
 
-const byRedFirst = Order.mapInput(Order.Boolean, (found: JobGateRecord) => !isRed(found));
+const byRedFirst = Order.mapInput(Order.Boolean, (found: JobGateRecord) => !isRed(found))
 
 const consoleRequestOf = (found: JobGateRecord): ConsoleRequest => {
-  const location = recordLocation(found.target);
+  const location = recordLocation(found.target)
   return ConsoleRequest.make({
     report: found.report,
     paths: O.map(found.logBytes, (logBytes) =>
       RecordPaths.make({ record: location.record, log: location.log, logBytes })
     ),
-    pointers: O.some(repoPointerTableFor(found.target)),
-  });
-};
+    pointers: O.some(repoPointerTableFor(found.target))
+  })
+}
 
 const agentConsoleLines = (found: JobGateRecord, budget: ConsoleBudget): A.NonEmptyReadonlyArray<string> =>
   Str.split(
     makeGateConsole(ConsoleSettings.make({ audience: "ci", budget })).render(consoleRequestOf(found)).text,
     "\n"
-  );
+  )
 
 const dispatchedDocumentBeforeBudget = (found: JobGateRecord): ConsoleDocument =>
   dispatch(
     ConsoleInput.make({
       report: found.report,
       pointers: repoPointerTableFor(found.target),
-      fixes: foldFixesFor(found.report.subject),
+      fixes: foldFixesFor(found.report.subject)
     })
-  );
+  )
 
 const consoleLinesBetweenVerdicts = (
   document: ConsoleDocument,
@@ -266,18 +268,18 @@ const consoleLinesBetweenVerdicts = (
     A.dropRight(
       projectLines({
         document: ConsoleDocument.make({ verdict: document.verdict, entries, folds }),
-        budget: unboundedLogBudget,
+        budget: unboundedLogBudget
       }),
       1
     ),
     1
-  );
+  )
 
-const isFailureEntry = ConsoleEntry.guards.FailureEntry;
+const isFailureEntry = ConsoleEntry.guards.FailureEntry
 
 const unitGroups = (found: JobGateRecord, document: ConsoleDocument): ReadonlyArray<Block> => {
-  const failures = A.filter(document.entries, isFailureEntry);
-  const units = A.dedupe(A.map(failures, (entry: FailureEntry) => entry.unit));
+  const failures = A.filter(document.entries, isFailureEntry)
+  const units = A.dedupe(A.map(failures, (entry: FailureEntry) => entry.unit))
   return A.map(units, (unit) =>
     Doc.collapsible(`${found.report.gate} ${found.report.subject}: ${unit}`, [
       Doc.verbatim(
@@ -289,45 +291,45 @@ const unitGroups = (found: JobGateRecord, document: ConsoleDocument): ReadonlyAr
           ),
           "\n"
         )
-      ),
+      )
     ])
-  );
-};
+  )
+}
 
 const unitlessNoteAndFoldLines = (document: ConsoleDocument): ReadonlyArray<string> =>
   A.isReadonlyArrayEmpty(document.folds) && A.every(document.entries, isFailureEntry)
     ? []
-    : consoleLinesBetweenVerdicts(document, A.filter(document.entries, ConsoleEntry.guards.NoteEntry), document.folds);
+    : consoleLinesBetweenVerdicts(document, A.filter(document.entries, ConsoleEntry.guards.NoteEntry), document.folds)
 
-type Candidate = { readonly level: AnnotationLevel; readonly options: AnnotationOptions; readonly message: string };
+type Candidate = { readonly level: AnnotationLevel; readonly options: AnnotationOptions; readonly message: string }
 
-const firstLine = (text: string): string => A.headNonEmpty(Str.split(text, "\n"));
+const firstLine = (text: string): string => A.headNonEmpty(Str.split(text, "\n"))
 
 const repoRelativeAnnotationFile = (target: RecordTarget, file: string): O.Option<string> =>
   O.map(
     O.liftPredicate(file, P.not(Str.startsWith("/"))),
     RecordTarget.match(target, {
       PackageTarget: (pkg) => (relative: string) => `${pkg.packageDir}/${relative}`,
-      RootTarget: () => identity<string>,
+      RootTarget: () => identity<string>
     })
-  );
+  )
 
-const ANNOTATION_LEVEL_BY_OUTCOME: Readonly<Record<string, AnnotationLevel>> = { failed: "error", warned: "warning" };
+const ANNOTATION_LEVEL_BY_OUTCOME: Readonly<Record<string, AnnotationLevel>> = { failed: "error", warned: "warning" }
 
 const codeTitleAndFirstMessageLine = (item: Item): string => {
   const head = A.join(
     A.getSomes([
       O.orElse(item.code, () => item.rule),
-      O.liftPredicate(A.join(A.append(item.path, item.name), " > "), Str.isNonEmpty),
+      O.liftPredicate(A.join(A.append(item.path, item.name), " > "), Str.isNonEmpty)
     ]),
     " "
-  );
+  )
   return pipe(
     item.detail,
     O.map((detail) => firstLine(detail.message)),
     O.match({ onNone: () => head, onSome: (message) => (Str.isEmpty(head) ? message : `${head}: ${message}`) })
-  );
-};
+  )
+}
 
 const candidateOf =
   (found: JobGateRecord) =>
@@ -337,73 +339,73 @@ const candidateOf =
         O.map(repoRelativeAnnotationFile(found.target, location.file), (file) => ({
           file,
           line: location.line,
-          col: location.column,
+          col: location.column
         }))
-      );
+      )
       return {
         level,
         options: { level, title: `${found.report.gate} ${found.report.subject}`, ...O.getOrElse(position, () => ({})) },
-        message: CommandNeutralizer.text(codeTitleAndFirstMessageLine(item)),
-      };
-    });
+        message: CommandNeutralizer.text(codeTitleAndFirstMessageLine(item))
+      }
+    })
 
 const candidatesOf = (found: JobGateRecord): ReadonlyArray<Candidate> =>
-  A.getSomes(A.map(found.report.items, candidateOf(found)));
+  A.getSomes(A.map(found.report.items, candidateOf(found)))
 
 type Plan = {
-  readonly chosen: ReadonlyArray<ReadonlyArray<Candidate>>;
-  readonly tally: AnnotationTally;
-};
+  readonly chosen: ReadonlyArray<ReadonlyArray<Candidate>>
+  readonly tally: AnnotationTally
+}
 
 const planAnnotationsInModelOrder = (perRecord: ReadonlyArray<ReadonlyArray<Candidate>>, used: number): Plan => {
-  const limits = ciProjectionLimits;
-  const initial = { chosen: A.empty<ReadonlyArray<Candidate>>(), errors: 0, warnings: 0, unannotated: 0 };
+  const limits = ciProjectionLimits
+  const initial = { chosen: A.empty<ReadonlyArray<Candidate>>(), errors: 0, warnings: 0, unannotated: 0 }
   const final = A.reduce(perRecord, initial, (state, candidates) => {
     const step = A.reduce(
       candidates,
       { kept: A.empty<Candidate>(), errors: state.errors, warnings: state.warnings, unannotated: state.unannotated },
       (acc, candidate) => {
-        const levelCount = candidate.level === "error" ? acc.errors : acc.warnings;
+        const levelCount = candidate.level === "error" ? acc.errors : acc.warnings
         const fits =
-          levelCount < limits.annotationsPerLevelPerStep && used + acc.errors + acc.warnings < limits.annotationsPerJob;
+          levelCount < limits.annotationsPerLevelPerStep && used + acc.errors + acc.warnings < limits.annotationsPerJob
         return fits
           ? {
               kept: A.append(acc.kept, candidate),
               errors: acc.errors + (candidate.level === "error" ? 1 : 0),
               warnings: acc.warnings + (candidate.level === "warning" ? 1 : 0),
-              unannotated: acc.unannotated,
+              unannotated: acc.unannotated
             }
-          : { ...acc, unannotated: acc.unannotated + 1 };
+          : { ...acc, unannotated: acc.unannotated + 1 }
       }
-    );
+    )
     return {
       chosen: A.append(state.chosen, step.kept),
       errors: step.errors,
       warnings: step.warnings,
-      unannotated: step.unannotated,
-    };
-  });
+      unannotated: step.unannotated
+    }
+  })
   return {
     chosen: final.chosen,
-    tally: AnnotationTally.make({ errors: final.errors, warnings: final.warnings, unannotated: final.unannotated }),
-  };
-};
+    tally: AnnotationTally.make({ errors: final.errors, warnings: final.warnings, unannotated: final.unannotated })
+  }
+}
 
-const neutralizingCiContext = Render.contextOf({ audience: "ci" });
+const neutralizingCiContext = Render.contextOf({ audience: "ci" })
 
-const markdownOf = (blocks: ReadonlyArray<Block>): string => Render.markdown(blocks, neutralizingCiContext);
+const markdownOf = (blocks: ReadonlyArray<Block>): string => Render.markdown(blocks, neutralizingCiContext)
 
-type Fitted = { readonly sections: ReadonlyArray<string>; readonly bytes: number; readonly omitted: number };
+type Fitted = { readonly sections: ReadonlyArray<string>; readonly bytes: number; readonly omitted: number }
 
 const keepSectionsUntilOneOverflows = (sections: ReadonlyArray<string>, room: number): Fitted =>
   A.reduce(sections, { sections: A.empty<string>(), bytes: 0, omitted: 0 }, (fitted, section) => {
-    const bytes = utf8Length(section) + MARKDOWN_BLOCK_SEPARATOR.length;
+    const bytes = utf8Length(section) + MARKDOWN_BLOCK_SEPARATOR.length
     return fitted.omitted === 0 && fitted.bytes + bytes <= room
       ? { sections: A.append(fitted.sections, section), bytes: fitted.bytes + bytes, omitted: 0 }
-      : { ...fitted, omitted: fitted.omitted + 1 };
-  });
+      : { ...fitted, omitted: fitted.omitted + 1 }
+  })
 
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
 const footerBlocks = (request: CiProjectionRequest, tally: AnnotationTally, omitted: number): ReadonlyArray<Block> => [
   ...(omitted === 0
@@ -418,10 +420,10 @@ const footerBlocks = (request: CiProjectionRequest, tally: AnnotationTally, omit
             "failing item was",
             "failing items were"
           )} not annotated (GitHub keeps ${ciProjectionLimits.annotationsPerLevelPerStep} per level per step and ${ciProjectionLimits.annotationsPerJob} per job).`
-        ),
+        )
       ]),
-  Doc.paragraph("Records: artifact ", Doc.code(request.artifact)),
-];
+  Doc.paragraph("Records: artifact ", Doc.code(request.artifact))
+]
 
 /**
  * Render the CI projection of a job's gate records.
@@ -459,39 +461,39 @@ const footerBlocks = (request: CiProjectionRequest, tally: AnnotationTally, omit
  * @since 0.0.0
  */
 export const renderCiProjection = (request: CiProjectionRequest): CiProjection => {
-  const records = A.sort(request.records, byRedFirst);
-  const budget = perRedReportConsoleBudget(A.filter(records, isRed).length);
-  const consoles = A.map(records, (found) => agentConsoleLines(found, budget));
-  const plan = planAnnotationsInModelOrder(A.map(records, candidatesOf), request.annotationsUsed);
-  const heading = markdownOf([Doc.heading(3, HEADING)]);
-  const sections = A.map(consoles, (lines) => markdownOf([Doc.codeBlock(A.join(lines, "\n"), "text")]));
+  const records = A.sort(request.records, byRedFirst)
+  const budget = perRedReportConsoleBudget(A.filter(records, isRed).length)
+  const consoles = A.map(records, (found) => agentConsoleLines(found, budget))
+  const plan = planAnnotationsInModelOrder(A.map(records, candidatesOf), request.annotationsUsed)
+  const heading = markdownOf([Doc.heading(3, HEADING)])
+  const sections = A.map(consoles, (lines) => markdownOf([Doc.codeBlock(A.join(lines, "\n"), "text")]))
   const room =
     ciProjectionLimits.summaryBudgetBytes -
     utf8Length(heading) -
     utf8Length(markdownOf(footerBlocks(request, plan.tally, records.length))) -
-    MARKDOWN_BLOCK_SEPARATOR.length;
-  const fitted = keepSectionsUntilOneOverflows(sections, room);
+    MARKDOWN_BLOCK_SEPARATOR.length
+  const fitted = keepSectionsUntilOneOverflows(sections, room)
   const summary = A.join(
     [heading, ...fitted.sections, markdownOf(footerBlocks(request, plan.tally, fitted.omitted))],
     MARKDOWN_BLOCK_SEPARATOR
-  );
+  )
   const projected = A.zipWith(
     records,
     A.zipWith(consoles, plan.chosen, (lines, chosen) => ({ lines, chosen })),
     (found, rendered) => ({ found, ...rendered })
-  );
+  )
   const logBlocks = A.flatMap(projected, ({ found, lines, chosen }): ReadonlyArray<Block> => {
-    const document = dispatchedDocumentBeforeBudget(found);
-    const rest = unitlessNoteAndFoldLines(document);
+    const document = dispatchedDocumentBeforeBudget(found)
+    const rest = unitlessNoteAndFoldLines(document)
     return [
       ...A.map(chosen, (candidate) => Doc.annotation(candidate.options, candidate.message)),
       ...unitGroups(found, document),
       ...(A.isReadonlyArrayEmpty(rest) ? [] : [Doc.verbatim(A.join(rest, "\n"))]),
-      Doc.verbatim(A.headNonEmpty(lines)),
-    ];
-  });
-  return CiProjection.make({ summary, log: Render.githubLog(logBlocks, neutralizingCiContext), tally: plan.tally });
-};
+      Doc.verbatim(A.headNonEmpty(lines))
+    ]
+  })
+  return CiProjection.make({ summary, log: Render.githubLog(logBlocks, neutralizingCiContext), tally: plan.tally })
+}
 
 /**
  * The CI projection service's operations.
@@ -509,7 +511,7 @@ export const renderCiProjection = (request: CiProjectionRequest): CiProjection =
  * @since 0.0.0
  */
 export interface CiGateProjectionShape {
-  readonly render: (request: CiProjectionRequest) => CiProjection;
+  readonly render: (request: CiProjectionRequest) => CiProjection
 }
 
 /**
@@ -547,7 +549,7 @@ export class CiGateProjection extends Context.Service<CiGateProjection, CiGatePr
   static readonly layer: Layer.Layer<CiGateProjection> = Layer.succeed(
     CiGateProjection,
     CiGateProjection.of({ render: renderCiProjection })
-  );
+  )
 }
 
 /**
@@ -584,18 +586,18 @@ export const appendGateReports = Effect.fn("CiGateProjection.appendGateReports")
   const empty = yield* Effect.fromOption(
     CiProjectionRequest.makeOption({ records: [], artifact, annotationsUsed }),
     () => CiCommandError.make({ message: "The artifact name must be non-empty and --annotations-used at least 0." })
-  );
-  const records = yield* findJobGateRecords(repoRoot);
+  )
+  const records = yield* findJobGateRecords(repoRoot)
   if (A.isReadonlyArrayEmpty(records)) {
-    yield* Console.log("[ci] no gate records in this checkout; no gate report summary appended.");
-    return O.none<CiProjection>();
+    yield* Console.log("[ci] no gate records in this checkout; no gate report summary appended.")
+    return O.none<CiProjection>()
   }
-  const request = CiProjectionRequest.make({ ...empty, records });
-  const projection = (yield* CiGateProjection).render(request);
-  yield* Console.log(projection.log);
-  yield* appendStepSummary(projection.summary, (path) => `Failed to append the gate report summary to ${path}.`);
-  return O.some(projection);
-});
+  const request = CiProjectionRequest.make({ ...empty, records })
+  const projection = (yield* CiGateProjection).render(request)
+  yield* Console.log(projection.log)
+  yield* appendStepSummary(projection.summary, (path) => `Failed to append the gate report summary to ${path}.`)
+  return O.some(projection)
+})
 
 /**
  * The annotations a job already wrote: the count given on the command line,
@@ -625,8 +627,8 @@ export const appendGateReports = Effect.fn("CiGateProjection.appendGateReports")
 export const resolveAnnotationsUsed: {
   (
     given: O.Option<number>
-  ): (repoRoot: string) => Effect.Effect<number, CiCommandError, FileSystem.FileSystem | Path.Path>;
-  (repoRoot: string, given: O.Option<number>): Effect.Effect<number, CiCommandError, FileSystem.FileSystem | Path.Path>;
+  ): (repoRoot: string) => Effect.Effect<number, CiCommandError, FileSystem.FileSystem | Path.Path>
+  (repoRoot: string, given: O.Option<number>): Effect.Effect<number, CiCommandError, FileSystem.FileSystem | Path.Path>
 } = dual(
   2,
   (
@@ -635,9 +637,9 @@ export const resolveAnnotationsUsed: {
   ): Effect.Effect<number, CiCommandError, FileSystem.FileSystem | Path.Path> =>
     O.match(given, {
       onSome: Effect.succeed,
-      onNone: () => Effect.map(readAnnotationsUsed(repoRoot), annotationsUsedTotal),
+      onNone: () => Effect.map(readAnnotationsUsed(repoRoot), annotationsUsedTotal)
     })
-);
+)
 
 /**
  * `beep ci append-gate-reports --artifact <name> [--annotations-used <n>]`.
@@ -662,7 +664,7 @@ export const ciAppendGateReportsCommand = Command.make(
       Flag.withDescription(
         `Annotations earlier steps of this job already wrote (default: the count \`ci lane\` steps kept in ${CI_ANNOTATIONS_USED_PATH})`
       )
-    ),
+    )
   },
   ({ artifact, annotationsUsed }) =>
     findRepoRoot().pipe(
@@ -678,4 +680,4 @@ export const ciAppendGateReportsCommand = Command.make(
 ).pipe(
   Command.withDescription("Print this job's gate reports as a grouped log with annotations and append their summary"),
   Command.provide(Layer.merge(CiRunnerOutputsLive, CiGateProjection.layer))
-);
+)

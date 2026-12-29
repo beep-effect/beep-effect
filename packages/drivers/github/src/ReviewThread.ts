@@ -1,3 +1,11 @@
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * Pull request review threads through GitHub's GraphQL API: every thread with
  * its comments, resolution state and a truncation flag, plus the reply,
@@ -15,22 +23,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as O from "@beep/utils/Option";
-import { unstubbedFor } from "@beep/utils/TestDouble";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GitHubClient } from "./GitHubClient.ts";
-import { GitHubGraphQLError, GraphQLDocument } from "./GraphQL.ts";
-import { Repo } from "./Repo.ts";
+import { $GithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import * as O from "@beep/utils/Option"
+import { unstubbedFor } from "@beep/utils/TestDouble"
 
-const $I = $GithubId.create("ReviewThread");
+import { GitHubClient } from "./GitHubClient.ts"
+import { GitHubGraphQLError, GraphQLDocument } from "./GraphQL.ts"
+import { Repo } from "./Repo.ts"
+
+const $I = $GithubId.create("ReviewThread")
 
 /**
  * **Example** (Validate a diff side)
@@ -48,14 +50,14 @@ const $I = $GithubId.create("ReviewThread");
  */
 export const DiffSide = LiteralKit(["LEFT", "RIGHT"]).pipe(
   $I.annoteSchema("DiffSide", { description: "Which side of the diff a review thread is anchored to." })
-);
+)
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type DiffSide = typeof DiffSide.Type;
+export type DiffSide = typeof DiffSide.Type
 
 /**
  * **Details**
@@ -82,10 +84,10 @@ export class ReviewThreadActor extends S.Opaque<ReviewThreadActor, { readonly br
     login: S.String.pipe($I.annoteKey("ReviewThreadActor.login", { description: "The account's login." })),
     isBot: S.Boolean.pipe(
       $I.annoteKey("ReviewThreadActor.isBot", { description: "Whether GraphQL typed the actor as a `Bot`." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ReviewThreadActor", {
-      description: "Who wrote a review thread comment, and whether that account is a bot.",
+      description: "Who wrote a review thread comment, and whether that account is a bot."
     })
   )
 ) {}
@@ -126,7 +128,7 @@ export class ReviewThreadComment extends S.Opaque<ReviewThreadComment, { readonl
     id: S.String.pipe($I.annoteKey("ReviewThreadComment.id", { description: "The GraphQL node id (`PRRC_...`)." })),
     databaseId: S.Option(S.Int).pipe(
       $I.annoteKey("ReviewThreadComment.databaseId", {
-        description: "The numeric REST comment id, when GitHub has one.",
+        description: "The numeric REST comment id, when GitHub has one."
       })
     ),
     author: S.Option(ReviewThreadActor).pipe(
@@ -143,10 +145,10 @@ export class ReviewThreadComment extends S.Opaque<ReviewThreadComment, { readonl
     createdAt: S.String.pipe(
       $I.annoteKey("ReviewThreadComment.createdAt", { description: "When the comment was created, ISO-8601." })
     ),
-    url: S.String.pipe($I.annoteKey("ReviewThreadComment.url", { description: "The comment's web URL." })),
+    url: S.String.pipe($I.annoteKey("ReviewThreadComment.url", { description: "The comment's web URL." }))
   }).pipe(
     $I.annoteSchema("ReviewThreadComment", {
-      description: "One comment inside a review thread, carrying both the GraphQL node id and the REST database id.",
+      description: "One comment inside a review thread, carrying both the GraphQL node id and the REST database id."
     })
   )
 ) {}
@@ -204,7 +206,7 @@ export class ReviewThreadNode extends S.Opaque<ReviewThreadNode, { readonly bran
     path: S.String.pipe($I.annoteKey("ReviewThreadNode.path", { description: "The file the thread is on." })),
     line: S.Option(S.Int).pipe(
       $I.annoteKey("ReviewThreadNode.line", {
-        description: "The anchored line in the current diff, absent when outdated.",
+        description: "The anchored line in the current diff, absent when outdated."
       })
     ),
     startLine: S.Option(S.Int).pipe(
@@ -221,17 +223,17 @@ export class ReviewThreadNode extends S.Opaque<ReviewThreadNode, { readonly bran
     ),
     commentsTruncated: S.Boolean.pipe(
       $I.annoteKey("ReviewThreadNode.commentsTruncated", {
-        description: "Whether the thread has more comments than `comments` holds.",
+        description: "Whether the thread has more comments than `comments` holds."
       })
     ),
     newestComment: S.Option(ReviewThreadComment).pipe(
       $I.annoteKey("ReviewThreadNode.newestComment", {
-        description: "The thread's newest comment, read separately so truncation cannot hide it.",
+        description: "The thread's newest comment, read separately so truncation cannot hide it."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ReviewThreadNode", {
-      description: "One review thread: anchor, resolution state, first comment page and truncation flag.",
+      description: "One review thread: anchor, resolution state, first comment page and truncation flag."
     })
   )
 ) {}
@@ -258,7 +260,7 @@ export class ReviewThreadPageInfo extends S.Opaque<ReviewThreadPageInfo, { reado
     ),
     endCursor: S.Option(S.String).pipe(
       $I.annoteKey("ReviewThreadPageInfo.endCursor", { description: "The cursor the next page starts after." })
-    ),
+    )
   }).pipe($I.annoteSchema("ReviewThreadPageInfo", { description: "Cursor metadata for one page of review threads." }))
 ) {}
 
@@ -291,7 +293,7 @@ export class ReviewThreadPage extends S.Opaque<ReviewThreadPage, { readonly bran
     ),
     pageInfo: ReviewThreadPageInfo.pipe(
       $I.annoteKey("ReviewThreadPage.pageInfo", { description: "Where this page ends and whether another follows." })
-    ),
+    )
   }).pipe($I.annoteSchema("ReviewThreadPage", { description: "One decoded page of a pull request's review threads." }))
 ) {}
 
@@ -322,17 +324,17 @@ export class ReviewThreads extends S.Opaque<ReviewThreads, { readonly brand: uni
     ),
     threads: S.Array(ReviewThreadNode).pipe(
       $I.annoteKey("ReviewThreads.threads", { description: "Every thread, in page order." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ReviewThreads", {
-      description: "Every review thread on a pull request, plus the pull request's author.",
+      description: "Every review thread on a pull request, plus the pull request's author."
     })
   )
 ) {}
 
-const WireLogin = S.Struct({ login: S.String });
+const WireLogin = S.Struct({ login: S.String })
 
-const WireActor = S.Struct({ __typename: S.optionalKey(S.String), login: S.String });
+const WireActor = S.Struct({ __typename: S.optionalKey(S.String), login: S.String })
 
 const WireComment = S.Struct({
   id: S.String,
@@ -343,10 +345,10 @@ const WireComment = S.Struct({
   line: S.OptionFromNullOr(S.Int),
   originalLine: S.OptionFromNullOr(S.Int),
   createdAt: S.String,
-  url: S.String,
-});
+  url: S.String
+})
 
-const WirePageInfo = S.Struct({ hasNextPage: S.Boolean, endCursor: S.OptionFromNullOr(S.String) });
+const WirePageInfo = S.Struct({ hasNextPage: S.Boolean, endCursor: S.OptionFromNullOr(S.String) })
 
 const WireThread = S.Struct({
   id: S.String,
@@ -359,33 +361,33 @@ const WireThread = S.Struct({
   diffSide: DiffSide,
   resolvedBy: S.OptionFromNullOr(WireLogin),
   comments: S.Struct({ pageInfo: WirePageInfo, nodes: S.Array(WireComment) }),
-  latest: S.Struct({ nodes: S.Array(WireComment) }),
-});
+  latest: S.Struct({ nodes: S.Array(WireComment) })
+})
 
-const WireConnection = S.Struct({ pageInfo: WirePageInfo, nodes: S.Array(WireThread) });
+const WireConnection = S.Struct({ pageInfo: WirePageInfo, nodes: S.Array(WireThread) })
 
 const ListResponse = S.Struct({
   repository: S.Struct({
-    pullRequest: S.Struct({ author: S.OptionFromNullOr(WireLogin), reviewThreads: WireConnection }),
-  }),
-});
+    pullRequest: S.Struct({ author: S.OptionFromNullOr(WireLogin), reviewThreads: WireConnection })
+  })
+})
 
 const NodeResponse = S.Struct({
   node: S.OptionFromNullOr(
     S.Struct({
       __typename: S.String,
       author: WireLogin.pipe(S.NullOr, S.optionalKey),
-      reviewThreads: S.optionalKey(WireConnection),
+      reviewThreads: S.optionalKey(WireConnection)
     })
-  ),
+  )
 }).pipe(
   $I.annoteSchema("NodeResponse", {
     description:
-      "A `node(id:)` answer. GitHub sends `{ __typename }` alone for an id that is not a pull request, so absent pull-request fields mean the wrong kind of node.",
+      "A `node(id:)` answer. GitHub sends `{ __typename }` alone for an id that is not a pull request, so absent pull-request fields mean the wrong kind of node."
   })
-);
+)
 
-const COMMENT_FIELDS = "id databaseId author { __typename login } body path line originalLine createdAt url";
+const COMMENT_FIELDS = "id databaseId author { __typename login } body path line originalLine createdAt url"
 
 const THREAD_CONNECTION = `pageInfo { hasNextPage endCursor }
       nodes {
@@ -393,7 +395,7 @@ const THREAD_CONNECTION = `pageInfo { hasNextPage endCursor }
         resolvedBy { login }
         comments(first: 100) { pageInfo { hasNextPage endCursor } nodes { ${COMMENT_FIELDS} } }
         latest: comments(last: 1) { nodes { ${COMMENT_FIELDS} } }
-      }`;
+      }`
 
 const ListDocument = GraphQLDocument.make({
   name: "pullRequestReviewThreads",
@@ -405,8 +407,8 @@ const ListDocument = GraphQLDocument.make({
     }
   }
 }`,
-  response: ListResponse,
-})<{ readonly owner: string; readonly name: string; readonly number: number; readonly after?: string }>();
+  response: ListResponse
+})<{ readonly owner: string; readonly name: string; readonly number: number; readonly after?: string }>()
 
 const NodeDocument = GraphQLDocument.make({
   name: "pullRequestReviewThreadsByNodeId",
@@ -419,8 +421,8 @@ const NodeDocument = GraphQLDocument.make({
     }
   }
 }`,
-  response: NodeResponse,
-})<{ readonly id: string; readonly after?: string }>();
+  response: NodeResponse
+})<{ readonly id: string; readonly after?: string }>()
 
 const ReplyDocument = GraphQLDocument.make({
   name: "addPullRequestReviewThreadReply",
@@ -429,12 +431,12 @@ const ReplyDocument = GraphQLDocument.make({
     comment { ${COMMENT_FIELDS} }
   }
 }`,
-  response: S.Struct({ addPullRequestReviewThreadReply: S.Struct({ comment: S.OptionFromNullOr(WireComment) }) }),
-})<{ readonly threadId: string; readonly body: string }>();
+  response: S.Struct({ addPullRequestReviewThreadReply: S.Struct({ comment: S.OptionFromNullOr(WireComment) }) })
+})<{ readonly threadId: string; readonly body: string }>()
 
 const ResolutionResponse = S.Struct({
-  result: S.Struct({ thread: S.OptionFromNullOr(S.Struct({ id: S.String, isResolved: S.Boolean })) }),
-});
+  result: S.Struct({ thread: S.OptionFromNullOr(S.Struct({ id: S.String, isResolved: S.Boolean })) })
+})
 
 const resolutionDocument = (field: "resolveReviewThread" | "unresolveReviewThread") =>
   GraphQLDocument.make({
@@ -442,17 +444,17 @@ const resolutionDocument = (field: "resolveReviewThread" | "unresolveReviewThrea
     document: `mutation ($threadId: ID!) {
   result: ${field}(input: { threadId: $threadId }) { thread { id isResolved } }
 }`,
-    response: ResolutionResponse,
-  })<{ readonly threadId: string }>();
+    response: ResolutionResponse
+  })<{ readonly threadId: string }>()
 
-const ResolveDocument = resolutionDocument("resolveReviewThread");
-const UnresolveDocument = resolutionDocument("unresolveReviewThread");
+const ResolveDocument = resolutionDocument("resolveReviewThread")
+const UnresolveDocument = resolutionDocument("unresolveReviewThread")
 
 const actorOf = (actor: typeof WireActor.Type): ReviewThreadActor =>
-  ReviewThreadActor.make({ login: actor.login, isBot: actor.__typename === "Bot" });
+  ReviewThreadActor.make({ login: actor.login, isBot: actor.__typename === "Bot" })
 
 const commentOf = (wire: typeof WireComment.Type): ReviewThreadComment =>
-  ReviewThreadComment.make({ ...wire, author: O.map(wire.author, actorOf) });
+  ReviewThreadComment.make({ ...wire, author: O.map(wire.author, actorOf) })
 
 const threadOf = (wire: typeof WireThread.Type): ReviewThreadNode =>
   ReviewThreadNode.make({
@@ -467,20 +469,20 @@ const threadOf = (wire: typeof WireThread.Type): ReviewThreadNode =>
     resolvedBy: O.map(wire.resolvedBy, loginOf),
     comments: A.map(wire.comments.nodes, commentOf),
     commentsTruncated: wire.comments.pageInfo.hasNextPage,
-    newestComment: O.map(A.last(wire.latest.nodes), commentOf),
-  });
+    newestComment: O.map(A.last(wire.latest.nodes), commentOf)
+  })
 
 const pageOf = (pullRequestAuthor: O.Option<string>, connection: typeof WireConnection.Type): ReviewThreadPage =>
   ReviewThreadPage.make({
     pullRequestAuthor,
     threads: A.map(connection.nodes, threadOf),
-    pageInfo: ReviewThreadPageInfo.make(connection.pageInfo),
-  });
+    pageInfo: ReviewThreadPageInfo.make(connection.pageInfo)
+  })
 
-const loginOf = (actor: typeof WireLogin.Type): string => actor.login;
+const loginOf = (actor: typeof WireLogin.Type): string => actor.login
 
 const truncationWarning = (threadIds: A.NonEmptyReadonlyArray<string>): string =>
-  `Review thread(s) ${A.join(threadIds, ", ")} have more than 100 comments; ReviewThread reads only the first 100 comments per thread, so those threads are returned with commentsTruncated set.`;
+  `Review thread(s) ${A.join(threadIds, ", ")} have more than 100 comments; ReviewThread reads only the first 100 comments per thread, so those threads are returned with commentsTruncated set.`
 
 const warnTruncated = (page: ReviewThreadPage): Effect.Effect<void> =>
   pipe(
@@ -490,52 +492,50 @@ const warnTruncated = (page: ReviewThreadPage): Effect.Effect<void> =>
     A.match({
       onEmpty: () => Effect.void,
       onNonEmpty: (threadIds) =>
-        Effect.logWarning(truncationWarning(threadIds)).pipe(Effect.annotateLogs({ truncatedThreadIds: threadIds })),
+        Effect.logWarning(truncationWarning(threadIds)).pipe(Effect.annotateLogs({ truncatedThreadIds: threadIds }))
     })
-  );
+  )
 
 const collectPages = Effect.fn("ReviewThread.collectPages")(function* <E>(
   operation: string,
   fetchPage: (after: O.Option<string>) => Effect.Effect<ReviewThreadPage, E>
 ) {
-  let after = O.none<string>();
-  let threads = A.empty<ReviewThreadNode>();
+  let after = O.none<string>()
+  let threads = A.empty<ReviewThreadNode>()
   while (true) {
-    const page = yield* fetchPage(after);
-    yield* warnTruncated(page);
-    threads = A.appendAll(threads, page.threads);
+    const page = yield* fetchPage(after)
+    yield* warnTruncated(page)
+    threads = A.appendAll(threads, page.threads)
     if (!page.pageInfo.hasNextPage) {
-      return ReviewThreads.make({ pullRequestAuthor: page.pullRequestAuthor, threads });
+      return ReviewThreads.make({ pullRequestAuthor: page.pullRequestAuthor, threads })
     }
-    const nonEmptyEndCursor = O.filter(page.pageInfo.endCursor, Str.isNonEmpty);
+    const nonEmptyEndCursor = O.filter(page.pageInfo.endCursor, Str.isNonEmpty)
     if (O.isNone(nonEmptyEndCursor)) {
-      return yield* GitHubGraphQLError.decode(operation, "another page was reported without an end cursor");
+      return yield* GitHubGraphQLError.decode(operation, "another page was reported without an end cursor")
     }
     if (O.contains(after, nonEmptyEndCursor.value)) {
-      return yield* GitHubGraphQLError.decode(operation, "the same end cursor was reported twice");
+      return yield* GitHubGraphQLError.decode(operation, "the same end cursor was reported twice")
     }
-    after = nonEmptyEndCursor;
+    after = nonEmptyEndCursor
   }
-});
+})
 
 const followUp: {
-  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): O.Option<ReviewThreadActor>;
-  (pullRequestAuthor: O.Option<string>): (thread: ReviewThreadNode) => O.Option<ReviewThreadActor>;
-} = dual(
-  2,
-  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): O.Option<ReviewThreadActor> =>
-    pipe(
-      O.all({ author: pullRequestAuthor, resolvedBy: thread.resolvedBy }),
-      O.filter(({ author, resolvedBy }) => Str.Equivalence(author, resolvedBy)),
-      O.flatMap(({ author }) =>
-        pipe(
-          thread.newestComment,
-          O.flatMap((comment) => comment.author),
-          O.filter((actor) => !Str.Equivalence(actor.login, author))
-        )
+  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): O.Option<ReviewThreadActor>
+  (pullRequestAuthor: O.Option<string>): (thread: ReviewThreadNode) => O.Option<ReviewThreadActor>
+} = dual(2, (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): O.Option<ReviewThreadActor> =>
+  pipe(
+    O.all({ author: pullRequestAuthor, resolvedBy: thread.resolvedBy }),
+    O.filter(({ author, resolvedBy }) => Str.Equivalence(author, resolvedBy)),
+    O.flatMap(({ author }) =>
+      pipe(
+        thread.newestComment,
+        O.flatMap((comment) => comment.author),
+        O.filter((actor) => !Str.Equivalence(actor.login, author))
       )
     )
-);
+  )
+)
 
 /**
  * Whether a thread still owes the pull request work before a merge.
@@ -583,13 +583,13 @@ const followUp: {
  * @since 0.0.0
  */
 export const isOutstanding: {
-  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): boolean;
-  (pullRequestAuthor: O.Option<string>): (thread: ReviewThreadNode) => boolean;
+  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): boolean
+  (pullRequestAuthor: O.Option<string>): (thread: ReviewThreadNode) => boolean
 } = dual(
   2,
   (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): boolean =>
     !thread.isResolved || O.exists(followUp(thread, pullRequestAuthor), (actor) => !actor.isBot)
-);
+)
 
 /**
  * Count the threads that block a merge, by the {@link isOutstanding} rule.
@@ -610,7 +610,7 @@ export const isOutstanding: {
  * @since 0.0.0
  */
 export const outstanding = (read: ReviewThreads): number =>
-  A.length(A.filter(read.threads, isOutstanding(read.pullRequestAuthor)));
+  A.length(A.filter(read.threads, isOutstanding(read.pullRequestAuthor)))
 
 /**
  * List a pull request's review threads and reply to, resolve or unresolve one.
@@ -631,7 +631,7 @@ export interface ReviewThreadShape {
    *
    * @since 0.0.0
    */
-  readonly list: (pullNumber: number) => Effect.Effect<ReviewThreads, GitHubGraphQLError, Repo>;
+  readonly list: (pullNumber: number) => Effect.Effect<ReviewThreads, GitHubGraphQLError, Repo>
   /**
    * Every review thread on the pull request, by its GraphQL node id.
    *
@@ -644,7 +644,7 @@ export interface ReviewThreadShape {
    *
    * @since 0.0.0
    */
-  readonly listByNodeId: (pullRequestNodeId: string) => Effect.Effect<ReviewThreads, GitHubGraphQLError>;
+  readonly listByNodeId: (pullRequestNodeId: string) => Effect.Effect<ReviewThreads, GitHubGraphQLError>
   /**
    * Reply to a thread; answers with the new comment.
    *
@@ -656,21 +656,21 @@ export interface ReviewThreadShape {
    * @since 0.0.0
    */
   readonly reply: {
-    (threadId: string, body: string): Effect.Effect<ReviewThreadComment, GitHubGraphQLError>;
-    (body: string): (threadId: string) => Effect.Effect<ReviewThreadComment, GitHubGraphQLError>;
-  };
+    (threadId: string, body: string): Effect.Effect<ReviewThreadComment, GitHubGraphQLError>
+    (body: string): (threadId: string) => Effect.Effect<ReviewThreadComment, GitHubGraphQLError>
+  }
   /**
    * Resolve a thread; answers with its new `isResolved`.
    *
    * @since 0.0.0
    */
-  readonly resolve: (threadId: string) => Effect.Effect<boolean, GitHubGraphQLError>;
+  readonly resolve: (threadId: string) => Effect.Effect<boolean, GitHubGraphQLError>
   /**
    * Unresolve a thread; answers with its new `isResolved`.
    *
    * @since 0.0.0
    */
-  readonly unresolve: (threadId: string) => Effect.Effect<boolean, GitHubGraphQLError>;
+  readonly unresolve: (threadId: string) => Effect.Effect<boolean, GitHubGraphQLError>
 }
 
 /**
@@ -719,7 +719,7 @@ export class ReviewThread extends Context.Service<ReviewThread, ReviewThreadShap
   static readonly layer: Layer.Layer<ReviewThread, never, GitHubClient> = Layer.effect(
     this,
     Effect.map(GitHubClient, (client) => make(client))
-  );
+  )
 
   /**
    * An in-memory double; unstubbed members die naming themselves.
@@ -742,8 +742,8 @@ export class ReviewThread extends Context.Service<ReviewThread, ReviewThreadShap
     listByNodeId: overrides.listByNodeId ?? (() => unstubbed("listByNodeId")),
     reply: overrides.reply ?? (() => unstubbed("reply")),
     resolve: overrides.resolve ?? (() => unstubbed("resolve")),
-    unresolve: overrides.unresolve ?? (() => unstubbed("unresolve")),
-  });
+    unresolve: overrides.unresolve ?? (() => unstubbed("unresolve"))
+  })
 
   /**
    * {@link ReviewThread.makeTest} behind a `Layer`.
@@ -761,12 +761,12 @@ export class ReviewThread extends Context.Service<ReviewThread, ReviewThreadShap
    * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<ReviewThreadShape> = {}): Layer.Layer<ReviewThread> =>
-    Layer.succeed(ReviewThread, ReviewThread.makeTest(overrides));
+    Layer.succeed(ReviewThread, ReviewThread.makeTest(overrides))
 }
 
-const unstubbed = unstubbedFor({ service: "ReviewThread" });
+const unstubbed = unstubbedFor({ service: "ReviewThread" })
 
-const isBlank = (body: string): boolean => Str.isEmpty(Str.trim(body));
+const isBlank = (body: string): boolean => Str.isEmpty(Str.trim(body))
 
 const make = (client: GitHubClient["Service"]): ReviewThreadShape => {
   const resolution = (document: typeof ResolveDocument, threadId: string) =>
@@ -777,12 +777,12 @@ const make = (client: GitHubClient["Service"]): ReviewThreadShape => {
           () => GitHubGraphQLError.decode(document.name, "GitHub returned no thread for the mutation")
         )
       )
-    );
+    )
 
   return {
     list: Effect.fn("ReviewThread.list")(function* (pullNumber: number) {
-      const { owner, repo } = yield* Repo;
-      yield* Effect.annotateCurrentSpan({ owner, repo, pullNumber });
+      const { owner, repo } = yield* Repo
+      yield* Effect.annotateCurrentSpan({ owner, repo, pullNumber })
       return yield* collectPages(ListDocument.name, (after) =>
         client
           .graphql(ListDocument, { owner, name: repo, number: pullNumber, ...O.getSomesStruct({ after }) })
@@ -791,11 +791,11 @@ const make = (client: GitHubClient["Service"]): ReviewThreadShape => {
               pageOf(O.map(pullRequest.author, loginOf), pullRequest.reviewThreads)
             )
           )
-      );
+      )
     }),
 
     listByNodeId: Effect.fn("ReviewThread.listByNodeId")(function* (pullRequestNodeId: string) {
-      yield* Effect.annotateCurrentSpan({ pullRequestNodeId });
+      yield* Effect.annotateCurrentSpan({ pullRequestNodeId })
       return yield* collectPages(NodeDocument.name, (after) =>
         client.graphql(NodeDocument, { id: pullRequestNodeId, ...O.getSomesStruct({ after }) }).pipe(
           Effect.flatMap((data) =>
@@ -813,41 +813,41 @@ const make = (client: GitHubClient["Service"]): ReviewThreadShape => {
                   kind: "notFound",
                   operation: NodeDocument.name,
                   reason: `node ${pullRequestNodeId} is not a pull request`,
-                  errors: [],
+                  errors: []
                 })
             )
           )
         )
-      );
+      )
     }),
 
     reply: dual(
       2,
       Effect.fn("ReviewThread.reply")(function* (threadId: string, body: string) {
-        yield* Effect.annotateCurrentSpan({ threadId });
+        yield* Effect.annotateCurrentSpan({ threadId })
         if (isBlank(body)) {
           return yield* GitHubGraphQLError.make({
             kind: "rejected",
             operation: ReplyDocument.name,
             reason: "reply body is blank",
-            errors: [],
-          });
+            errors: []
+          })
         }
-        const data = yield* client.graphql(ReplyDocument, { threadId, body });
+        const data = yield* client.graphql(ReplyDocument, { threadId, body })
         return yield* Effect.fromOption(O.map(data.addPullRequestReviewThreadReply.comment, commentOf), () =>
           GitHubGraphQLError.decode(ReplyDocument.name, "GitHub returned no comment for the reply")
-        );
+        )
       })
     ),
 
     resolve: Effect.fn("ReviewThread.resolve")(function* (threadId: string) {
-      yield* Effect.annotateCurrentSpan({ threadId });
-      return yield* resolution(ResolveDocument, threadId);
+      yield* Effect.annotateCurrentSpan({ threadId })
+      return yield* resolution(ResolveDocument, threadId)
     }),
 
     unresolve: Effect.fn("ReviewThread.unresolve")(function* (threadId: string) {
-      yield* Effect.annotateCurrentSpan({ threadId });
-      return yield* resolution(UnresolveDocument, threadId);
-    }),
-  };
-};
+      yield* Effect.annotateCurrentSpan({ threadId })
+      return yield* resolution(UnresolveDocument, threadId)
+    })
+  }
+}

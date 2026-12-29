@@ -6,37 +6,39 @@
  * @since 0.0.0
  */
 
-import { decodeAgentSkillFrontmatterStrict } from "@beep/ai-sync";
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Yaml from "effect/encoding/Yaml";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { cutFrontmatter } from "../../../internal/Frontmatter.ts";
-import { SkillFrontmatterIssue } from "../SkillFrontmatter.schemas.ts";
-import { SkillsCommandError } from "../Skills.errors.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Yaml from "effect/encoding/Yaml"
 
-const $I = $RepoCliId.create("commands/Skills/internal/SkillFrontmatterCheck");
+import { decodeAgentSkillFrontmatterStrict } from "@beep/ai-sync"
+import { $RepoCliId } from "@beep/identity/packages"
 
-const RECOMMENDED_LINE_LIMIT = 500;
+import { cutFrontmatter } from "../../../internal/Frontmatter.ts"
+import { SkillFrontmatterIssue } from "../SkillFrontmatter.schemas.ts"
+import { SkillsCommandError } from "../Skills.errors.ts"
+
+const $I = $RepoCliId.create("commands/Skills/internal/SkillFrontmatterCheck")
+
+const RECOMMENDED_LINE_LIMIT = 500
 
 class SkillFrontmatterReport extends S.Opaque<SkillFrontmatterReport, { readonly brand: unique symbol }>()(
   S.Struct({
     issues: S.Array(SkillFrontmatterIssue),
-    advisories: S.Array(S.Struct({ skill: S.String, lines: S.Int, limit: S.Int })),
+    advisories: S.Array(S.Struct({ skill: S.String, lines: S.Int, limit: S.Int }))
   }).pipe(
     $I.annoteSchema("SkillFrontmatterReport", {
-      description: "Front matter that breaks the format, and SKILL.md files longer than the recommended limit.",
+      description: "Front matter that breaks the format, and SKILL.md files longer than the recommended limit."
     })
   )
 ) {}
 
 const countLines = (text: string): number =>
-  Str.isEmpty(text) ? 0 : A.length(Str.split(text, "\n")) - (Str.endsWith("\n")(text) ? 1 : 0);
+  Str.isEmpty(text) ? 0 : A.length(Str.split(text, "\n")) - (Str.endsWith("\n")(text) ? 1 : 0)
 
 const blockIssue = (skill: string, block: string): Effect.Effect<O.Option<string>> =>
   Effect.fromResult(Yaml.parse(block)).pipe(
@@ -48,9 +50,9 @@ const blockIssue = (skill: string, block: string): Effect.Effect<O.Option<string
     ),
     Effect.catchTags({
       EncodingError: (error) => Effect.succeedSome(`Invalid YAML frontmatter (${error.message}).`),
-      SchemaError: (error) => Effect.succeedSome(error.message),
+      SchemaError: (error) => Effect.succeedSome(error.message)
     })
-  );
+  )
 
 /**
  * Check every installed skill's `SKILL.md` against the Agent Skills format.
@@ -86,28 +88,28 @@ export const checkInstalledSkills = Effect.fn("Skills.checkInstalledSkills")(fun
   skillsDir: string,
   names: ReadonlyArray<string>
 ): Effect.fn.Return<SkillFrontmatterReport, SkillsCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const issues: Array<SkillFrontmatterIssue> = [];
-  const advisories: Array<SkillFrontmatterReport["advisories"][number]> = [];
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const issues: Array<SkillFrontmatterIssue> = []
+  const advisories: Array<SkillFrontmatterReport["advisories"][number]> = []
 
   for (const skill of names) {
-    const skillFile = path.join(skillsDir, skill, "SKILL.md");
+    const skillFile = path.join(skillsDir, skill, "SKILL.md")
     const raw = yield* fs
       .readFileString(skillFile)
-      .pipe(SkillsCommandError.mapError(`Failed to read ${skillFile}.`, skillFile, skill));
-    const lines = countLines(raw);
+      .pipe(SkillsCommandError.mapError(`Failed to read ${skillFile}.`, skillFile, skill))
+    const lines = countLines(raw)
     if (lines > RECOMMENDED_LINE_LIMIT) {
-      advisories.push({ skill, lines, limit: RECOMMENDED_LINE_LIMIT });
+      advisories.push({ skill, lines, limit: RECOMMENDED_LINE_LIMIT })
     }
     const issue = yield* O.match(cutFrontmatter(raw), {
       onNone: () => Effect.succeedSome("SKILL.md has no YAML frontmatter block."),
-      onSome: (block) => blockIssue(skill, block),
-    });
+      onSome: (block) => blockIssue(skill, block)
+    })
     if (O.isSome(issue)) {
-      issues.push(SkillFrontmatterIssue.make({ skill, message: issue.value }));
+      issues.push(SkillFrontmatterIssue.make({ skill, message: issue.value }))
     }
   }
 
-  return SkillFrontmatterReport.make({ issues, advisories });
-});
+  return SkillFrontmatterReport.make({ issues, advisories })
+})

@@ -1,3 +1,12 @@
+import * as A from "effect/Array"
+import type * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Queue from "effect/Queue"
+import * as S from "effect/Schema"
+import * as Terminal from "effect/Terminal"
+
 /**
  * A scripted `effect/Terminal` for driving core prompts in tests: queue keys and lines, end input, and read what
  * the prompt displayed.
@@ -5,17 +14,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Queue from "effect/Queue";
-import * as S from "effect/Schema";
-import * as Terminal from "effect/Terminal";
-import type * as Cause from "effect/Cause";
+import { $CliKitId } from "@beep/identity/packages"
 
-const $I = $CliKitId.create("TestTerminal");
+const $I = $CliKitId.create("TestTerminal")
 
 /**
  * **Details**
@@ -43,27 +44,27 @@ export class KeyInput extends S.Opaque<KeyInput, { readonly brand: unique symbol
     name: S.String.pipe(
       $I.annoteKey("KeyInput.name", {
         description:
-          "The key name the prompts switch on, such as down, up, enter, space, escape or a single character; any string is accepted.",
+          "The key name the prompts switch on, such as down, up, enter, space, escape or a single character; any string is accepted."
       })
     ),
     /** Whether Ctrl is held. */
     ctrl: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("KeyInput.ctrl", {
-        description: "Whether Ctrl is held; omitted is queued as not held.",
+        description: "Whether Ctrl is held; omitted is queued as not held."
       })
     ),
     /** Whether Meta is held. */
     meta: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("KeyInput.meta", {
-        description: "Whether Meta is held; omitted is queued as not held.",
+        description: "Whether Meta is held; omitted is queued as not held."
       })
     ),
     /** Whether Shift is held. */
     shift: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("KeyInput.shift", {
-        description: "Whether Shift is held; omitted is queued as not held.",
+        description: "Whether Shift is held; omitted is queued as not held."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("KeyInput", { description: "One scripted key press queued into a TestTerminal." }))
 ) {}
 /**
@@ -85,7 +86,7 @@ export declare namespace KeyInput {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof KeyInput.Encoded;
+  export type Encoded = typeof KeyInput.Encoded
 }
 
 /**
@@ -101,31 +102,31 @@ export interface TestTerminalHandle {
    *
    * @since 0.0.0
    */
-  readonly end: Effect.Effect<void>;
+  readonly end: Effect.Effect<void>
   /**
    * Queue key presses, as if the user had typed them.
    *
    * @since 0.0.0
    */
-  readonly input: (keys: ReadonlyArray<KeyInput.Encoded>) => Effect.Effect<void>;
+  readonly input: (keys: ReadonlyArray<KeyInput.Encoded>) => Effect.Effect<void>
   /**
    * Provides `Terminal` backed by this double.
    *
    * @since 0.0.0
    */
-  readonly layer: Layer.Layer<Terminal.Terminal>;
+  readonly layer: Layer.Layer<Terminal.Terminal>
   /**
    * Everything written to the terminal so far, prompt frames and escape codes included.
    *
    * @since 0.0.0
    */
-  readonly output: Effect.Effect<string>;
+  readonly output: Effect.Effect<string>
   /**
    * How many queued key presses nobody has taken yet.
    *
    * @since 0.0.0
    */
-  readonly pending: Effect.Effect<number>;
+  readonly pending: Effect.Effect<number>
   /**
    * What the program did with the input: `keys` taken from it, `lines` read with `readLine`, and
    * `subscriptions` to `readInput`. All `0` proves a code path never touched the terminal's input. Counting the
@@ -135,16 +136,16 @@ export interface TestTerminalHandle {
    * @since 0.0.0
    */
   readonly reads: Effect.Effect<{
-    readonly keys: number;
-    readonly lines: number;
-    readonly subscriptions: number;
-  }>;
+    readonly keys: number
+    readonly lines: number
+    readonly subscriptions: number
+  }>
   /**
    * Queue `text` one character at a time.
    *
    * @since 0.0.0
    */
-  readonly type: (text: string) => Effect.Effect<void>;
+  readonly type: (text: string) => Effect.Effect<void>
 }
 
 /**
@@ -206,22 +207,22 @@ export class TestTerminal {
    * @since 0.0.0
    */
   static readonly make = Effect.fn("TestTerminal.make")(function* (options?: {
-    readonly columns?: number | undefined;
-    readonly rows?: number | undefined;
+    readonly columns?: number | undefined
+    readonly rows?: number | undefined
   }): Effect.fn.Return<TestTerminalHandle> {
-    const queue = yield* Queue.unbounded<Terminal.UserInput, Cause.Done>();
-    const written: string[] = [];
-    let offered = 0;
-    let lines = 0;
-    let subscriptions = 0;
+    const queue = yield* Queue.unbounded<Terminal.UserInput, Cause.Done>()
+    const written: string[] = []
+    let offered = 0
+    let lines = 0
+    let subscriptions = 0
 
     const offer = (inputs: ReadonlyArray<Terminal.UserInput>) =>
       Effect.map(Queue.offerAll(queue, inputs), (unaccepted) => {
-        offered += inputs.length - unaccepted.length;
-      });
+        offered += inputs.length - unaccepted.length
+      })
 
-    const columns = options?.columns ?? 80;
-    const rows = options?.rows ?? 24;
+    const columns = options?.columns ?? 80
+    const rows = options?.rows ?? 24
 
     const terminal = Terminal.make({
       columns: Effect.succeed(columns),
@@ -231,18 +232,18 @@ export class TestTerminal {
         Queue.end
       ),
       readInput: Effect.sync(() => {
-        subscriptions++;
-        return queue;
+        subscriptions++
+        return queue
       }),
       readLine: Effect.suspend(() => {
-        lines++;
-        return Effect.fail(Terminal.QuitError.make({}));
+        lines++
+        return Effect.fail(Terminal.QuitError.make({}))
       }),
       display: (text) =>
         Effect.sync(() => {
-          written.push(text);
-        }),
-    });
+          written.push(text)
+        })
+    })
 
     return {
       layer: Layer.succeed(Terminal.Terminal, terminal),
@@ -254,21 +255,21 @@ export class TestTerminal {
               name: key.name,
               ctrl: key.ctrl ?? false,
               meta: key.meta ?? false,
-              shift: key.shift ?? false,
-            },
+              shift: key.shift ?? false
+            }
           }))
         ),
       type: (text) =>
         offer(
           A.map(A.fromIterable(text), (char) => ({
             input: O.some(char),
-            key: { name: char, ctrl: false, meta: false, shift: false },
+            key: { name: char, ctrl: false, meta: false, shift: false }
           }))
         ),
       end: Queue.end(queue).pipe(Effect.asVoid),
       output: Effect.sync(() => A.join(written, "")),
       pending: Queue.size(queue),
-      reads: Effect.map(Queue.size(queue), (size) => ({ keys: offered - size, lines, subscriptions })),
-    } satisfies TestTerminalHandle;
-  });
+      reads: Effect.map(Queue.size(queue), (size) => ({ keys: offered - size, lines, subscriptions }))
+    } satisfies TestTerminalHandle
+  })
 }

@@ -1,31 +1,32 @@
+import * as S from "effect/Schema"
+
 /**
  * Shared schemas for named Next.js configuration declarations.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $OipWebId.create("next/models/ConfigPrimitives.schema");
+const $I = $OipWebId.create("next/models/ConfigPrimitives.schema")
 
-const StringArray = S.String.pipe(S.Array, S.mutable);
-const RegExpArray = S.RegExp.pipe(S.Array, S.mutable);
+const StringArray = S.String.pipe(S.Array, S.mutable)
+const RegExpArray = S.RegExp.pipe(S.Array, S.mutable)
 
 class DomainLocale extends S.Opaque<DomainLocale, { readonly brand: unique symbol }>()(
   S.Struct({
     defaultLocale: S.NonEmptyString.annotateKey({
-      description: "Default locale served for the configured domain.",
+      description: "Default locale served for the configured domain."
     }),
     domain: S.NonEmptyString.annotateKey({
-      description: "Domain name used for locale routing.",
+      description: "Domain name used for locale routing."
     }),
     http: S.optionalKey(S.Literal(true).annotateKey({ description: "Whether the domain uses HTTP." })),
-    locales: S.optionalKey(StringArray.annotateKey({ description: "Locales served for this domain." })),
+    locales: S.optionalKey(StringArray.annotateKey({ description: "Locales served for this domain." }))
   }).pipe(
     $I.annoteSchema("DomainLocale", {
-      description: "Locale-specific domain routing entry for Next.js internationalization.",
+      description: "Locale-specific domain routing entry for Next.js internationalization."
     })
   )
 ) {}
@@ -49,7 +50,7 @@ export class I18NConfig extends S.Opaque<I18NConfig, { readonly brand: unique sy
   S.Struct({
     defaultLocale: S.NonEmptyString.annotateKey({
       description: "Default locale for the application.",
-      documentation: "https://nextjs.org/docs/advanced-features/i18n-routing",
+      documentation: "https://nextjs.org/docs/advanced-features/i18n-routing"
     }),
     domains: S.optionalKey(
       DomainLocale.pipe(S.Array, S.mutable, S.annotateKey({ description: "Domain locale routing entries." }))
@@ -59,12 +60,12 @@ export class I18NConfig extends S.Opaque<I18NConfig, { readonly brand: unique sy
     ),
     locales: StringArray.annotateKey({
       description: "Locales supported by the application.",
-      documentation: "https://nextjs.org/docs/advanced-features/i18n-routing",
-    }),
+      documentation: "https://nextjs.org/docs/advanced-features/i18n-routing"
+    })
   }).pipe(
     $I.annoteSchema("I18NConfig", {
       description: "Internationalization configuration for a Next.js app.",
-      documentation: "https://nextjs.org/docs/advanced-features/i18n-routing",
+      documentation: "https://nextjs.org/docs/advanced-features/i18n-routing"
     })
   )
 ) {}
@@ -89,12 +90,12 @@ export class TypeScriptConfig extends S.Opaque<TypeScriptConfig, { readonly bran
     tsconfigPath: S.optionalKey(
       S.NonEmptyString.annotateKey({
         description: "Relative path to a custom tsconfig file.",
-        documentation: "https://nextjs.org/docs/app/api-reference/config/typescript",
+        documentation: "https://nextjs.org/docs/app/api-reference/config/typescript"
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("TypeScriptConfig", {
-      description: "Next.js TypeScript configuration block.",
+      description: "Next.js TypeScript configuration block."
     })
   )
 ) {}
@@ -104,12 +105,12 @@ class FetchLoggingConfig extends S.Opaque<FetchLoggingConfig, { readonly brand: 
     fullUrl: S.optionalKey(S.Boolean.annotateKey({ description: "Log full fetch request URLs." })),
     hmrRefreshes: S.optionalKey(
       S.Boolean.annotateKey({
-        description: "If true, fetch requests restored from the HMR cache are logged during an HMR refresh request.",
+        description: "If true, fetch requests restored from the HMR cache are logged during an HMR refresh request."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("FetchLoggingConfig", {
-      description: "Fetch logging configuration.",
+      description: "Fetch logging configuration."
     })
   )
 ) {}
@@ -118,12 +119,12 @@ class IncomingRequestLoggingConfig extends S.Opaque<IncomingRequestLoggingConfig
   S.Struct({
     ignore: S.optionalKey(
       RegExpArray.annotateKey({
-        description: "Regular expressions matching incoming requests that should not be logged.",
+        description: "Regular expressions matching incoming requests that should not be logged."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("IncomingRequestLoggingConfig", {
-      description: "Incoming request logging ignore rules.",
+      description: "Incoming request logging ignore rules."
     })
   )
 ) {}
@@ -145,7 +146,7 @@ export class LoggingConfig extends S.Opaque<LoggingConfig, { readonly brand: uni
     fetches: S.optionalKey(FetchLoggingConfig.annotateKey({ description: "Fetch logging configuration." })),
     incomingRequests: S.optionalKey(
       S.Union([S.Boolean, IncomingRequestLoggingConfig]).annotateKey({
-        description: "Incoming request logging configuration.",
+        description: "Incoming request logging configuration."
       })
     ),
     serverFunctions: S.optionalKey(
@@ -153,12 +154,12 @@ export class LoggingConfig extends S.Opaque<LoggingConfig, { readonly brand: uni
     ),
     browserToTerminal: S.optionalKey(
       S.Union([S.Boolean, LiteralKit(["error", "warn"])]).annotateKey({
-        description: "Forward browser console logs to the terminal.",
+        description: "Forward browser console logs to the terminal."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("LoggingConfig", {
-      description: "Logging configuration for Next.js.",
+      description: "Logging configuration for Next.js."
     })
   )
 ) {}
@@ -187,14 +188,14 @@ const LightningCssFeature = LiteralKit([
   "light-dark",
   "selectors",
   "media-queries",
-  "colors",
+  "colors"
 ]).pipe(
   $I.annoteSchema("LightningCssFeature", {
-    description: "Lightning CSS feature name accepted by Next.js.",
+    description: "Lightning CSS feature name accepted by Next.js."
   })
-);
+)
 
-type LightningCssFeature = typeof LightningCssFeature.Type;
+type LightningCssFeature = typeof LightningCssFeature.Type
 
 /**
  * **Example** (Make features include nesting)
@@ -223,10 +224,10 @@ export class LightningCssFeatures extends S.Opaque<LightningCssFeatures, { reado
         S.mutable,
         S.annotateKey({ description: "Lightning CSS features to always exclude." })
       )
-    ),
+    )
   }).pipe(
     $I.annoteSchema("LightningCssFeatures", {
-      description: "Lightning CSS include/exclude feature configuration.",
+      description: "Lightning CSS include/exclude feature configuration."
     })
   )
 ) {}

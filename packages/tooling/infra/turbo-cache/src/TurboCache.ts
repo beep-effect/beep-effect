@@ -1,3 +1,10 @@
+import * as Effect from "effect/Effect"
+import { dual, identity } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as HttpServerRequest from "effect/http/HttpServerRequest"
+import * as HttpServerResponse from "effect/http/HttpServerResponse"
+
 /**
  * The cache as Alchemy resources: an R2 bucket that expires artifacts, one
  * generated token per policy principal, and the Worker that serves the
@@ -6,24 +13,20 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import { $InfraTurboCacheId } from "@beep/identity/packages";
-import { Random } from "alchemy";
-import * as Namespace from "alchemy/Namespace";
-import { retain } from "alchemy/RemovalPolicy";
-import { Stage } from "alchemy/Stage";
-import * as Effect from "effect/Effect";
-import { dual, identity } from "effect/Function";
-import * as HttpServerRequest from "effect/http/HttpServerRequest";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { bindReadWriteBucket } from "./Bucket.ts";
-import { CachePolicy, tokenHolders } from "./CachePolicy.ts";
-import { artifactHandler, Credential } from "./Protocol.ts";
-import type { PrincipalName, TeamSlug } from "./CachePolicy.ts";
+import * as Cloudflare from "@alchemy.run/cloudflare"
+import { Random } from "alchemy"
+import * as Namespace from "alchemy/Namespace"
+import { retain } from "alchemy/RemovalPolicy"
+import { Stage } from "alchemy/Stage"
 
-const $I = $InfraTurboCacheId.create("TurboCache");
+import { $InfraTurboCacheId } from "@beep/identity/packages"
+
+import { bindReadWriteBucket } from "./Bucket.ts"
+import type { PrincipalName, TeamSlug } from "./CachePolicy.ts"
+import { CachePolicy, tokenHolders } from "./CachePolicy.ts"
+import { Credential, artifactHandler } from "./Protocol.ts"
+
+const $I = $InfraTurboCacheId.create("TurboCache")
 
 /**
  * The stage that owns the long-lived cache. Its physical names are pinned and
@@ -40,7 +43,7 @@ const $I = $InfraTurboCacheId.create("TurboCache");
  * @category constants
  * @since 0.0.0
  */
-export const productionStage = "prod";
+export const productionStage = "prod"
 
 /**
  * Physical names of the `prod` resources.
@@ -64,7 +67,7 @@ export const productionStage = "prod";
  * @category constants
  * @since 0.0.0
  */
-export const productionNames = { bucket: "beep-turbo-cache", worker: "beep-turbo-cache" } as const;
+export const productionNames = { bucket: "beep-turbo-cache", worker: "beep-turbo-cache" } as const
 
 /**
  * How one cache deployment is shaped: the logical id prefix of every
@@ -89,14 +92,14 @@ export class TurboCacheOptions extends S.Opaque<TurboCacheOptions, { readonly br
     resourceNamePrefix: S.NonEmptyString,
     policy: CachePolicy,
     retentionDays: S.Int.check(S.isGreaterThanOrEqualTo(1)),
-    main: S.NonEmptyString,
+    main: S.NonEmptyString
   }).pipe($I.annoteSchema("TurboCacheOptions", { description: "How one cache deployment is shaped." }))
 ) {}
 
 type TokenHolder = {
-  readonly team: TeamSlug;
-  readonly principal: { readonly name: PrincipalName; readonly rotation: number };
-};
+  readonly team: TeamSlug
+  readonly principal: { readonly name: PrincipalName; readonly rotation: number }
+}
 
 /**
  * Logical id of the namespace that groups the bucket and the tokens.
@@ -116,7 +119,7 @@ type TokenHolder = {
  * @since 0.0.0
  */
 export const foundationId = (options: Pick<TurboCacheOptions, "resourceNamePrefix">): string =>
-  `${options.resourceNamePrefix}Foundation`;
+  `${options.resourceNamePrefix}Foundation`
 
 /**
  * Logical id of one principal's token. The rotation number is part of it, so
@@ -135,13 +138,13 @@ export const foundationId = (options: Pick<TurboCacheOptions, "resourceNamePrefi
  * @since 0.0.0
  */
 export const tokenId: {
-  (holder: TokenHolder): (options: Pick<TurboCacheOptions, "resourceNamePrefix">) => string;
-  (options: Pick<TurboCacheOptions, "resourceNamePrefix">, holder: TokenHolder): string;
+  (holder: TokenHolder): (options: Pick<TurboCacheOptions, "resourceNamePrefix">) => string
+  (options: Pick<TurboCacheOptions, "resourceNamePrefix">, holder: TokenHolder): string
 } = dual(
   2,
   (options: Pick<TurboCacheOptions, "resourceNamePrefix">, { team, principal }: TokenHolder): string =>
     `${options.resourceNamePrefix}Token-${team}-${principal.name}-r${principal.rotation}`
-);
+)
 
 /**
  * Logical id of the Worker.
@@ -160,7 +163,7 @@ export const tokenId: {
  * @category utilities
  * @since 0.0.0
  */
-export const workerId = (options: Pick<TurboCacheOptions, "resourceNamePrefix">): string => options.resourceNamePrefix;
+export const workerId = (options: Pick<TurboCacheOptions, "resourceNamePrefix">): string => options.resourceNamePrefix
 
 /**
  * Declare the cache: bucket, tokens and Worker.
@@ -195,60 +198,60 @@ export const workerId = (options: Pick<TurboCacheOptions, "resourceNamePrefix">)
  * @since 0.0.0
  */
 export const turboCache = Effect.fn("TurboCache.turboCache")(function* (options: TurboCacheOptions) {
-  const deployTime = globalThis.__ALCHEMY_RUNTIME__ !== true;
-  const isProduction = Effect.serviceOption(Stage).pipe(Effect.map(O.exists((stage) => stage === productionStage)));
-  const retainInProduction = deployTime ? retain(isProduction) : identity;
+  const deployTime = globalThis.__ALCHEMY_RUNTIME__ !== true
+  const isProduction = Effect.serviceOption(Stage).pipe(Effect.map(O.exists((stage) => stage === productionStage)))
+  const retainInProduction = deployTime ? retain(isProduction) : identity
 
   const lifecycleRules = [
     {
       deleteObjectsTransition: { condition: { maxAge: options.retentionDays * 86_400, type: "Age" as const } },
       enabled: true,
       id: "expire-artifacts",
-      prefix: "",
-    },
-  ];
+      prefix: ""
+    }
+  ]
 
   const bucket = Cloudflare.R2.Bucket(
     `${options.resourceNamePrefix}Bucket`,
     isProduction.pipe(
       Effect.map((production) => (production ? { name: productionNames.bucket, lifecycleRules } : { lifecycleRules }))
     )
-  ).pipe(retainInProduction, Namespace.set(foundationId(options)));
+  ).pipe(retainInProduction, Namespace.set(foundationId(options)))
 
   const implementation = Effect.gen(function* () {
-    const resource = yield* bucket;
-    const bind = yield* bindReadWriteBucket;
-    const storage = yield* bind(resource);
+    const resource = yield* bucket
+    const bind = yield* bindReadWriteBucket
+    const storage = yield* bind(resource)
     const credentials = yield* Effect.forEach(
       tokenHolders(options.policy),
       Effect.fnUntraced(function* ({ team, principal }) {
         const secret = yield* Random(tokenId(options, { team, principal })).pipe(
           retainInProduction,
           Namespace.set(foundationId(options))
-        );
-        const token = yield* secret.text;
-        return Credential.make({ team, principal: principal.name, access: principal.access, token });
+        )
+        const token = yield* secret.text
+        return Credential.make({ team, principal: principal.name, access: principal.access, token })
       }),
       { concurrency: 1 }
-    );
-    const handle = artifactHandler({ bucket: storage, credentials });
+    )
+    const handle = artifactHandler({ bucket: storage, credentials })
     return {
       fetch: Effect.gen(function* () {
-        const request = yield* HttpServerRequest.HttpServerRequest;
-        const web = yield* HttpServerRequest.toWeb(request);
-        const response = yield* handle(web);
-        return HttpServerResponse.fromWeb(response);
-      }).pipe(Effect.orDie),
-    };
-  });
+        const request = yield* HttpServerRequest.HttpServerRequest
+        const web = yield* HttpServerRequest.toWeb(request)
+        const response = yield* handle(web)
+        return HttpServerResponse.fromWeb(response)
+      }).pipe(Effect.orDie)
+    }
+  })
 
   const baseProps = {
     compatibility: { date: "2026-05-28", flags: ["nodejs_compat"] },
     dev: { port: 0 },
     main: options.main,
     observability: { enabled: true },
-    workersDev: true,
-  };
+    workersDev: true
+  }
 
   return yield* Cloudflare.Worker(
     workerId(options),
@@ -256,5 +259,5 @@ export const turboCache = Effect.fn("TurboCache.turboCache")(function* (options:
       Effect.map((production) => (production ? { ...baseProps, name: productionNames.worker } : baseProps))
     ),
     implementation
-  ).pipe(retainInProduction);
-});
+  ).pipe(retainInProduction)
+})

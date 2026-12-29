@@ -1,3 +1,8 @@
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import type * as Digest from "effect/crypto/Digest"
+
 /**
  * Occurrence identity: the one identifier of a passage at one place in one
  * text capture.
@@ -14,19 +19,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $TextId } from "@beep/identity/packages";
-import { definePreimage } from "@beep/jsonc/Mint";
-import { ContentHash, DomainTag } from "@beep/schema/ContentHash";
-import { WellFormedText } from "@beep/schema/WellFormedText";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import { SourceTextDigest, SourceTextLocator } from "./SourceTextIdentity.ts";
-import { TextAnchorVerificationReceipt } from "./VerifiedTextAnchor.ts";
-import type { PreimageMintError } from "@beep/jsonc/Mint";
-import type * as Digest from "effect/crypto/Digest";
+import { $TextId } from "@beep/identity/packages"
+import type { PreimageMintError } from "@beep/jsonc/Mint"
+import { definePreimage } from "@beep/jsonc/Mint"
+import { ContentHash, DomainTag } from "@beep/schema/ContentHash"
+import { WellFormedText } from "@beep/schema/WellFormedText"
 
-const $I = $TextId.create("Occurrence");
+import { SourceTextDigest, SourceTextLocator } from "./SourceTextIdentity.ts"
+import { TextAnchorVerificationReceipt } from "./VerifiedTextAnchor.ts"
+
+const $I = $TextId.create("Occurrence")
 
 /**
  * Why minting an occurrence id failed: the anchored value did not encode
@@ -36,7 +38,7 @@ const $I = $TextId.create("Occurrence");
  * @category errors
  * @since 0.0.0
  */
-export type { PreimageMintError } from "@beep/jsonc/Mint";
+export type { PreimageMintError } from "@beep/jsonc/Mint"
 
 /**
  * An anchors-table row: the verification receipt of one anchor, and nothing
@@ -76,11 +78,11 @@ export type { PreimageMintError } from "@beep/jsonc/Mint";
 export class Anchored extends S.Opaque<Anchored, { readonly brand: unique symbol }>()(
   S.Struct({
     receipt: TextAnchorVerificationReceipt.annotateKey({
-      description: "The receipt of the verification that produced the anchor.",
-    }),
+      description: "The receipt of the verification that produced the anchor."
+    })
   }).pipe(
     $I.annoteSchema("Anchored", {
-      description: "An anchor receipt as the anchors table stores it; decoding one grants no proof.",
+      description: "An anchor receipt as the anchors table stores it; decoding one grants no proof."
     })
   )
 ) {}
@@ -105,9 +107,9 @@ export class Anchored extends S.Opaque<Anchored, { readonly brand: unique symbol
 export const OccurrenceId = ContentHash.pipe(
   S.brand("OccurrenceId"),
   $I.annoteSchema("OccurrenceId", {
-    description: "Content hash of the whole text capture identity, the UTF-16 range and the exact quote.",
+    description: "Content hash of the whole text capture identity, the UTF-16 range and the exact quote."
   })
-);
+)
 
 /**
  * Type for {@link OccurrenceId}.
@@ -126,7 +128,7 @@ export const OccurrenceId = ContentHash.pipe(
  * @category identifiers
  * @since 0.0.0
  */
-export type OccurrenceId = typeof OccurrenceId.Type;
+export type OccurrenceId = typeof OccurrenceId.Type
 
 // decision: occurrence-preimage-elements
 const OccurrenceElements = S.Tuple([
@@ -141,10 +143,10 @@ const OccurrenceElements = S.Tuple([
   S.Literal("utf16-code-unit"),
   S.Natural,
   S.Natural,
-  WellFormedText,
-]);
+  WellFormedText
+])
 
-const decodeAnchored = S.decodeUnknownEffect(Anchored);
+const decodeAnchored = S.decodeUnknownEffect(Anchored)
 
 // decision: occurrence-preimage-elements
 const OccurrenceSchema = OccurrenceElements.pipe(
@@ -162,7 +164,7 @@ const OccurrenceSchema = OccurrenceElements.pipe(
         ,
         start,
         end,
-        quote,
+        quote
       ]) =>
         decodeAnchored({
           receipt: {
@@ -174,9 +176,9 @@ const OccurrenceSchema = OccurrenceElements.pipe(
               sourceDigest,
               textDigest,
               extractor: { name, version },
-              normalizationVersion,
-            },
-          },
+              normalizationVersion
+            }
+          }
         }).pipe(Effect.mapError((error) => error.issue))
     ),
     encode: SchemaGetter.transform(
@@ -193,11 +195,11 @@ const OccurrenceSchema = OccurrenceElements.pipe(
           "utf16-code-unit",
           anchor.startChar,
           anchor.endChar,
-          anchor.quote,
+          anchor.quote
         ] as const
-    ),
+    )
   })
-);
+)
 
 /**
  * The `occurrence/v1` preimage over an {@link Anchored} row, with its
@@ -238,11 +240,11 @@ export const OccurrencePreimage = definePreimage({
       "utf16-code-unit",
       3,
       11,
-      "1 U.S. 1",
+      "1 U.S. 1"
     ],
-    hash: ContentHash.make("sha256:68270708e021dadff3752f9e0d36a435565fdb6015bf7c1cc16e4e9024c54a48"),
-  },
-});
+    hash: ContentHash.make("sha256:68270708e021dadff3752f9e0d36a435565fdb6015bf7c1cc16e4e9024c54a48")
+  }
+})
 
 /**
  * Mint the occurrence id of an anchors row.
@@ -274,6 +276,6 @@ export const OccurrencePreimage = definePreimage({
 export const mintOccurrenceId = Effect.fn("Occurrence.mint")(function* (
   anchored: Anchored
 ): Effect.fn.Return<OccurrenceId, PreimageMintError, Digest.Digest> {
-  const hash = yield* OccurrencePreimage.mint(anchored);
-  return OccurrenceId.make(hash);
-});
+  const hash = yield* OccurrencePreimage.mint(anchored)
+  return OccurrenceId.make(hash)
+})

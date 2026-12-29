@@ -7,16 +7,18 @@
  * @since 0.0.0
  */
 
-import * as AWS from "@alchemy.run/aws";
-import * as Alchemy from "alchemy";
-import * as Effect from "effect/Effect";
-import { configForStage } from "./stack/OipWebConfig.ts";
-import { oipWebProviders, oipWebResources, requireCiForLiveStage } from "./stack/OipWebStack.ts";
+import * as Effect from "effect/Effect"
+
+import * as AWS from "@alchemy.run/aws"
+import * as Alchemy from "alchemy"
+
+import { configForStage } from "./stack/OipWebConfig.ts"
+import { oipWebProviders, oipWebResources, requireCiForLiveStage } from "./stack/OipWebStack.ts"
 
 const state = AWS.state({
   backend: "s3",
-  encryption: { sseAlgorithm: "aws:kms", bucketKeyEnabled: true, blockedEncryptionTypes: ["SSE-C"] },
-});
+  encryption: { sseAlgorithm: "aws:kms", bucketKeyEnabled: true, blockedEncryptionTypes: ["SSE-C"] }
+})
 
 /**
  * The `OipWeb` stack. `prod` and `staging` own the live oip.law objects and
@@ -49,13 +51,13 @@ export default Alchemy.Stack(
   "OipWeb",
   {
     providers: oipWebProviders,
-    state,
+    state
   },
   Effect.gen(function* () {
-    const stack = yield* Alchemy.Stack;
+    const stack = yield* Alchemy.Stack
 
-    yield* requireCiForLiveStage(stack.stage);
-    const config = yield* configForStage(stack.stage).pipe(Effect.orDie);
-    return yield* oipWebResources(config);
+    yield* requireCiForLiveStage(stack.stage)
+    const config = yield* configForStage(stack.stage).pipe(Effect.orDie)
+    return yield* oipWebResources(config)
   })
-);
+)

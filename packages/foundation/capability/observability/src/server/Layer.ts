@@ -4,17 +4,18 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Duration from "effect/Duration";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Metric from "effect/Metric";
-import * as Otlp from "effect/observability/Otlp";
-import * as OtlpSerialization from "effect/observability/OtlpSerialization";
-import * as References from "effect/References";
-import { ServerObservabilityConfig, toOtlpResource } from "./Config.ts";
-import { LayerFilteredDevToolsOptions, layerFilteredDevTools } from "./DevTools.ts";
-import type * as HttpClient from "effect/http/HttpClient";
-import type { DevToolsSpanFilter } from "./DevTools.ts";
+import * as Duration from "effect/Duration"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Metric from "effect/Metric"
+import * as References from "effect/References"
+import type * as HttpClient from "effect/http/HttpClient"
+import * as Otlp from "effect/observability/Otlp"
+import * as OtlpSerialization from "effect/observability/OtlpSerialization"
+
+import { ServerObservabilityConfig, toOtlpResource } from "./Config.ts"
+import type { DevToolsSpanFilter } from "./DevTools.ts"
+import { LayerFilteredDevToolsOptions, layerFilteredDevTools } from "./DevTools.ts"
 
 /**
  * Server-only local LGTM wiring for Effect OTLP + optional devtools.
@@ -56,26 +57,26 @@ export const layerLocalLgtmServer: {
     config: ServerObservabilityConfig,
     options?: {
       /** Span filter for devtools mirroring; defaults to publishing every span. */
-      readonly shouldPublishDevToolsSpan?: DevToolsSpanFilter | undefined;
+      readonly shouldPublishDevToolsSpan?: DevToolsSpanFilter | undefined
       /** OTLP payload encoding; defaults to `OtlpSerialization.layerProtobuf`. */
-      readonly otlpSerialization?: Layer.Layer<OtlpSerialization.OtlpSerialization> | undefined;
+      readonly otlpSerialization?: Layer.Layer<OtlpSerialization.OtlpSerialization> | undefined
     }
-  ): Layer.Layer<never, never, HttpClient.HttpClient>;
+  ): Layer.Layer<never, never, HttpClient.HttpClient>
   (options?: {
     /** Span filter for devtools mirroring; defaults to publishing every span. */
-    readonly shouldPublishDevToolsSpan?: DevToolsSpanFilter | undefined;
+    readonly shouldPublishDevToolsSpan?: DevToolsSpanFilter | undefined
     /** OTLP payload encoding; defaults to `OtlpSerialization.layerProtobuf`. */
-    readonly otlpSerialization?: Layer.Layer<OtlpSerialization.OtlpSerialization> | undefined;
-  }): (config: ServerObservabilityConfig) => Layer.Layer<never, never, HttpClient.HttpClient>;
+    readonly otlpSerialization?: Layer.Layer<OtlpSerialization.OtlpSerialization> | undefined
+  }): (config: ServerObservabilityConfig) => Layer.Layer<never, never, HttpClient.HttpClient>
 } = dual(
   (args) => ServerObservabilityConfig.is(args[0]),
   (
     config: ServerObservabilityConfig,
     options?: {
       /** Span filter for devtools mirroring; defaults to publishing every span. */
-      readonly shouldPublishDevToolsSpan?: DevToolsSpanFilter | undefined;
+      readonly shouldPublishDevToolsSpan?: DevToolsSpanFilter | undefined
       /** OTLP payload encoding; defaults to `OtlpSerialization.layerProtobuf`. */
-      readonly otlpSerialization?: Layer.Layer<OtlpSerialization.OtlpSerialization> | undefined;
+      readonly otlpSerialization?: Layer.Layer<OtlpSerialization.OtlpSerialization> | undefined
     }
   ): Layer.Layer<never, never, HttpClient.HttpClient> => {
     const otlpLayer = config.otlpEnabled
@@ -87,9 +88,9 @@ export const layerLocalLgtmServer: {
           metricsExportInterval: Duration.seconds(10),
           metricsTemporality: "cumulative",
           tracerExportInterval: Duration.seconds(5),
-          shutdownTimeout: Duration.seconds(3),
+          shutdownTimeout: Duration.seconds(3)
         }).pipe(Layer.provide(options?.otlpSerialization ?? OtlpSerialization.layerProtobuf))
-      : Layer.empty;
+      : Layer.empty
 
     // DevTools wraps the tracer it finds while building, so OTLP must sit
     // underneath it; as mergeAll siblings DevTools replaced the OTLP tracer.
@@ -97,15 +98,15 @@ export const layerLocalLgtmServer: {
       ? layerFilteredDevTools(
           LayerFilteredDevToolsOptions.make({
             url: config.devtoolsUrl,
-            shouldPublish: options?.shouldPublishDevToolsSpan ?? (() => true),
+            shouldPublish: options?.shouldPublishDevToolsSpan ?? (() => true)
           })
         ).pipe(Layer.provideMerge(otlpLayer))
-      : otlpLayer;
+      : otlpLayer
 
     return Layer.mergeAll(
       Metric.enableRuntimeMetricsLayer,
       Layer.succeed(References.MinimumLogLevel, config.minLogLevel),
       tracingLayer
-    );
+    )
   }
-);
+)

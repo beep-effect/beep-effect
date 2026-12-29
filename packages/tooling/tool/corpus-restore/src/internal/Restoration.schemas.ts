@@ -5,53 +5,54 @@
  * @since 0.0.0
  */
 
-import { FileProcessingOperationErrorReason } from "@beep/file-processing/Operation";
-import { $CorpusRestoreId } from "@beep/identity/packages";
-import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
-import { PosInt } from "@beep/repo-cli-kit/schema/PosInt";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $CorpusRestoreId.create("internal/Restoration.schemas");
+import { FileProcessingOperationErrorReason } from "@beep/file-processing/Operation"
+import { $CorpusRestoreId } from "@beep/identity/packages"
+import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
+import { PosInt } from "@beep/repo-cli-kit/schema/PosInt"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+const $I = $CorpusRestoreId.create("internal/Restoration.schemas")
 
 const SchemaVersion = S.tag("oppold-corpus-restoration/v1").pipe(
   $I.annoteSchema("RestorationSchemaVersion", {
-    description: "Version identifier shared by preservation, transformation, and acceptance evidence.",
+    description: "Version identifier shared by preservation, transformation, and acceptance evidence."
   })
-);
+)
 const RecordedAt = S.NonEmptyString.pipe(
   $I.annoteSchema("RestorationRecordedAt", {
-    description: "Non-empty ISO timestamp recorded with immutable restoration evidence.",
+    description: "Non-empty ISO timestamp recorded with immutable restoration evidence."
   })
-);
+)
 const RunId = S.NonEmptyString.pipe(
   $I.annoteSchema("RestorationRunId", {
-    description: "Opaque identity for one preservation or transformation execution.",
+    description: "Opaque identity for one preservation or transformation execution."
   })
-);
+)
 const ObjectId = S.NonEmptyString.pipe(
   $I.annoteSchema("RestorationObjectId", {
-    description: "Stable identity assigned to one preserved source occurrence.",
+    description: "Stable identity assigned to one preserved source occurrence."
   })
-);
+)
 const AttemptId = S.NonEmptyString.check(
   S.isPattern(
     /^[A-Za-z0-9][A-Za-z0-9._:-]{0,511}$/u,
     $I.annote("RestorationAttemptIdCheck", {
       title: "Restoration Attempt Identifier",
       description: "Attempt identifiers are bounded portable path segments and may not carry traversal syntax.",
-      message: "Expected one bounded alphanumeric attempt-id segment.",
+      message: "Expected one bounded alphanumeric attempt-id segment."
     })
   )
 ).pipe(
   $I.annoteSchema("RestorationAttemptId", {
-    description: "Stable traversal-safe single-segment identity assigned to one bounded processing attempt.",
+    description: "Stable traversal-safe single-segment identity assigned to one bounded processing attempt."
   })
-);
+)
 
 const isSafeRelativePath = (value: string): boolean =>
   Eq.equals(value, ".") ||
@@ -59,7 +60,7 @@ const isSafeRelativePath = (value: string): boolean =>
     A.every(
       Str.split("/")(value),
       (segment) => Str.isNonEmpty(segment) && !Eq.equals(segment, ".") && !Eq.equals(segment, "..")
-    ));
+    ))
 
 const RelativePath = S.NonEmptyString.check(
   S.isPattern(
@@ -67,7 +68,7 @@ const RelativePath = S.NonEmptyString.check(
     $I.annote("RestorationRelativePathSyntaxCheck", {
       title: "Restoration Relative Path Syntax",
       description: "Restoration paths must be root-relative POSIX paths without backslashes or drive prefixes.",
-      message: "Expected a root-relative POSIX path.",
+      message: "Expected a root-relative POSIX path."
     })
   ),
   S.makeFilter(
@@ -75,14 +76,14 @@ const RelativePath = S.NonEmptyString.check(
     $I.annote("RestorationRelativePathSegmentCheck", {
       title: "Restoration Relative Path Segments",
       description: "Restoration path segments must not be empty, current-directory, or parent-directory markers.",
-      message: "Restoration paths must not contain empty, '.' or '..' segments.",
+      message: "Restoration paths must not contain empty, '.' or '..' segments."
     })
   )
 ).pipe(
   $I.annoteSchema("RestorationRelativePath", {
-    description: "Traversal-safe POSIX path relative to a pinned restoration authority root.",
+    description: "Traversal-safe POSIX path relative to a pinned restoration authority root."
   })
-);
+)
 
 const RunLabel = S.NonEmptyString.check(
   S.isPattern(
@@ -90,14 +91,14 @@ const RunLabel = S.NonEmptyString.check(
     $I.annote("RestorationRunLabelCheck", {
       title: "Restoration Run Label",
       description: "Run labels are one bounded portable filesystem segment.",
-      message: "Expected one portable run-label segment beginning with an alphanumeric character.",
+      message: "Expected one portable run-label segment beginning with an alphanumeric character."
     })
   )
 ).pipe(
   $I.annoteSchema("RestorationRunLabel", {
-    description: "Traversal-safe single-segment label used to isolate one restoration run.",
+    description: "Traversal-safe single-segment label used to isolate one restoration run."
   })
-);
+)
 
 const PositiveFinite = S.Finite.check(
   S.isGreaterThan(
@@ -105,14 +106,14 @@ const PositiveFinite = S.Finite.check(
     $I.annote("RestorationPositiveFiniteCheck", {
       title: "Positive Finite Restoration Limit",
       description: "A bounded restoration ratio or fidelity threshold that must be greater than zero.",
-      message: "Expected a finite number greater than zero.",
+      message: "Expected a finite number greater than zero."
     })
   )
 ).pipe(
   $I.annoteSchema("RestorationPositiveFinite", {
-    description: "Strictly positive finite restoration limit.",
+    description: "Strictly positive finite restoration limit."
   })
-);
+)
 
 const NonNegativeFinite = S.Finite.check(
   S.isGreaterThanOrEqualTo(
@@ -120,20 +121,20 @@ const NonNegativeFinite = S.Finite.check(
     $I.annote("RestorationNonNegativeFiniteCheck", {
       title: "Non-negative Finite Restoration Limit",
       description: "A restoration fidelity threshold that must not be negative.",
-      message: "Expected a finite number greater than or equal to zero.",
+      message: "Expected a finite number greater than or equal to zero."
     })
   )
 ).pipe(
   $I.annoteSchema("RestorationNonNegativeFinite", {
-    description: "Finite restoration threshold greater than or equal to zero.",
+    description: "Finite restoration threshold greater than or equal to zero."
   })
-);
+)
 
 const RestorationFamily = LiteralKit(["legacy-word", "mail", "preservation", "recycle"]).pipe(
   $I.annoteSchema("RestorationFamily", {
-    description: "Acceptance family represented by one restoration evidence row.",
+    description: "Acceptance family represented by one restoration evidence row."
   })
-);
+)
 
 /**
  * Filesystem object kinds accepted by the preservation runner.
@@ -152,31 +153,31 @@ const RestorationFamily = LiteralKit(["legacy-word", "mail", "preservation", "re
  */
 export const ArchiveObjectKind = LiteralKit(["directory", "file", "root-archive"]).pipe(
   $I.annoteSchema("ArchiveObjectKind", {
-    description: "Filesystem object kind preserved by the bar-v2 archive runner.",
+    description: "Filesystem object kind preserved by the bar-v2 archive runner."
   })
-);
+)
 
 /**
  * @see {@link ArchiveObjectKind} for the runtime schema and helper surface.
  * @category models
  * @since 0.0.0
  */
-export type ArchiveObjectKind = typeof ArchiveObjectKind.Type;
+export type ArchiveObjectKind = typeof ArchiveObjectKind.Type
 
 const PreservationCrashPoint = LiteralKit(["none", "after-payload-sync", "after-rename", "before-pass"]).pipe(
   $I.annoteSchema("PreservationCrashPoint", {
-    description: "Synthetic interruption point used to prove copy, verification, and PASS recovery ordering.",
+    description: "Synthetic interruption point used to prove copy, verification, and PASS recovery ordering."
   })
-);
+)
 
-const restorationPreserveOptionsChunkSizeBytesDefault = PosInt.make(8 * 1024 * 1024);
-const restorationPreserveOptionsCollectorDestinationPrefixSegmentsDefault = S.Natural.make(2);
-const restorationPreserveOptionsExpectedCollectorCopiedCountDefault = S.Natural.make(10_871);
-const restorationPreserveOptionsExpectedCollectorErrorCountDefault = S.Natural.make(5_986);
-const restorationPreserveOptionsExpectedCollectorExcludedSecretCountDefault = S.Natural.make(12);
-const restorationPreserveOptionsExpectedCollectorPresentSuccessfulRowCountDefault = S.Natural.make(21_489);
-const restorationPreserveOptionsExpectedCollectorResumedCountDefault = S.Natural.make(11_639);
-const restorationPreserveOptionsExpectedCollectorUniqueSuccessfulDestinationCountDefault = S.Natural.make(10_871);
+const restorationPreserveOptionsChunkSizeBytesDefault = PosInt.make(8 * 1024 * 1024)
+const restorationPreserveOptionsCollectorDestinationPrefixSegmentsDefault = S.Natural.make(2)
+const restorationPreserveOptionsExpectedCollectorCopiedCountDefault = S.Natural.make(10_871)
+const restorationPreserveOptionsExpectedCollectorErrorCountDefault = S.Natural.make(5_986)
+const restorationPreserveOptionsExpectedCollectorExcludedSecretCountDefault = S.Natural.make(12)
+const restorationPreserveOptionsExpectedCollectorPresentSuccessfulRowCountDefault = S.Natural.make(21_489)
+const restorationPreserveOptionsExpectedCollectorResumedCountDefault = S.Natural.make(11_639)
+const restorationPreserveOptionsExpectedCollectorUniqueSuccessfulDestinationCountDefault = S.Natural.make(10_871)
 /**
  * Validated inputs for one preservation run.
  *
@@ -282,11 +283,11 @@ export class RestorationPreserveOptions extends S.Opaque<
       S.withDecodingDefaultTypeKey(Effect.succeed("t7-salvage-2026-08-10"))
     ),
     sourceManifestPath: S.NonEmptyString,
-    sourceRoot: S.NonEmptyString,
+    sourceRoot: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("RestorationPreserveOptions", {
       description:
-        "Explicit capacity policy, source locations, archive destination label, and optional recovery-test controls for one preservation run.",
+        "Explicit capacity policy, source locations, archive destination label, and optional recovery-test controls for one preservation run."
     })
   )
 ) {}
@@ -312,10 +313,10 @@ export class RestorationVerifyOptions extends S.Opaque<RestorationVerifyOptions,
     runLabel: RunLabel.pipe(
       S.withConstructorDefault(Effect.succeed("t7-salvage-2026-08-10")),
       S.withDecodingDefaultTypeKey(Effect.succeed("t7-salvage-2026-08-10"))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RestorationVerifyOptions", {
-      description: "Corpus root and preservation run label independently reparsed and verified from a fresh process.",
+      description: "Corpus root and preservation run label independently reparsed and verified from a fresh process."
     })
   )
 ) {}
@@ -334,9 +335,9 @@ export class RestorationVerifyOptions extends S.Opaque<RestorationVerifyOptions,
  */
 export const MailRestorationScope = LiteralKit(["slice", "full"]).pipe(
   $I.annoteSchema("MailRestorationScope", {
-    description: "Whether mail restoration processes one metadata-selected store or the complete preserved estate.",
+    description: "Whether mail restoration processes one metadata-selected store or the complete preserved estate."
   })
-);
+)
 
 /**
  * Decoded mail restoration scope used by command options and run-bound evidence.
@@ -345,13 +346,13 @@ export const MailRestorationScope = LiteralKit(["slice", "full"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type MailRestorationScope = typeof MailRestorationScope.Type;
+export type MailRestorationScope = typeof MailRestorationScope.Type
 
 const TransformationFamily = LiteralKit(["legacy-word", "mail", "recycle"]).pipe(
   $I.annoteSchema("TransformationFamily", {
-    description: "Mutation-bearing restoration family represented in the transformation ledger.",
+    description: "Mutation-bearing restoration family represented in the transformation ledger."
   })
-);
+)
 
 const TransformationEvidenceIdentity = S.Struct({
   preservationRunId: RunId,
@@ -359,8 +360,8 @@ const TransformationEvidenceIdentity = S.Struct({
   recordedAt: RecordedAt,
   runLabel: RunLabel,
   schemaVersion: SchemaVersion,
-  transformationRunId: RunId,
-});
+  transformationRunId: RunId
+})
 
 /**
  * Pins an allowed PST occurrence to its preserved bytes and bounded input size.
@@ -385,10 +386,10 @@ export class MailOccurrenceMember extends S.Opaque<MailOccurrenceMember, { reado
   S.Struct({
     objectId: Sha256Hex,
     sha256: Sha256Hex,
-    sizeBytes: PosInt.check(S.isGreaterThanOrEqualTo(1048576), S.isLessThanOrEqualTo(536870912)),
+    sizeBytes: PosInt.check(S.isGreaterThanOrEqualTo(1048576), S.isLessThanOrEqualTo(536870912))
   }).pipe(
     $I.annoteSchema("MailOccurrenceMember", {
-      description: "One non-stub PST occurrence whose ratio-four allowance fits the retained two-GiB family cap.",
+      description: "One non-stub PST occurrence whose ratio-four allowance fits the retained two-GiB family cap."
     })
   )
 ) {}
@@ -427,13 +428,13 @@ export class MailOccurrenceMembership extends S.Opaque<MailOccurrenceMembership,
         $I.annote("UniqueMailOccurrenceObjectIds", {
           title: "Unique Mail Occurrence Object Ids",
           description: "Every occurrence in a bounded mail plan must have a distinct objectId.",
-          message: "Expected unique mail occurrence objectIds.",
+          message: "Expected unique mail occurrence objectIds."
         })
       )
-    ),
+    )
   }).pipe(
     $I.annoteSchema("MailOccurrenceMembership", {
-      description: "At most ten pinned mail occurrences authorized by a committed bounded-wave plan.",
+      description: "At most ten pinned mail occurrences authorized by a committed bounded-wave plan."
     })
   )
 ) {}
@@ -501,11 +502,11 @@ export class RestorationMailOptions extends S.Opaque<RestorationMailOptions, { r
     javaPath: S.NonEmptyString.pipe(
       S.withConstructorDefault(Effect.succeed("java")),
       S.withDecodingDefaultTypeKey(Effect.succeed("java"))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RestorationMailOptions", {
       description:
-        "Frozen engine and sandbox locations, denominator, elapsed-time ceiling, and disk amplification ceiling for one mail restoration scope.",
+        "Frozen engine and sandbox locations, denominator, elapsed-time ceiling, and disk amplification ceiling for one mail restoration scope."
     })
   )
 ) {}
@@ -544,10 +545,10 @@ export class RestorationRecycleOptions extends S.Opaque<RestorationRecycleOption
     runLabel: RunLabel.pipe(
       S.withConstructorDefault(Effect.succeed("t7-salvage-2026-08-10")),
       S.withDecodingDefaultTypeKey(Effect.succeed("t7-salvage-2026-08-10"))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RestorationRecycleOptions", {
-      description: "Expected three-volume and inherited-missing-payload denominators for recycle reconciliation.",
+      description: "Expected three-volume and inherited-missing-payload denominators for recycle reconciliation."
     })
   )
 ) {}
@@ -617,11 +618,11 @@ export class RestorationLegacyWordOptions extends S.Opaque<
       S.withConstructorDefault(Effect.succeed("t7-salvage-2026-08-10")),
       S.withDecodingDefaultTypeKey(Effect.succeed("t7-salvage-2026-08-10"))
     ),
-    tikaJarPath: S.NonEmptyString,
+    tikaJarPath: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("RestorationLegacyWordOptions", {
       description:
-        "Pinned converter identity, source denominator, elapsed-time ceiling, and declared visual fidelity threshold for one conversion run.",
+        "Pinned converter identity, source denominator, elapsed-time ceiling, and declared visual fidelity threshold for one conversion run."
     })
   )
 ) {}
@@ -638,10 +639,10 @@ export class CollectorCopiedManifestRecord extends S.Opaque<
     dst: S.NonEmptyString,
     size: S.Natural,
     src: S.NonEmptyString,
-    status: S.tag("copied"),
+    status: S.tag("copied")
   }).pipe(
     $I.annoteSchema("CollectorCopiedManifestRecord", {
-      description: "Inherited collector success row for a newly copied destination.",
+      description: "Inherited collector success row for a newly copied destination."
     })
   )
 ) {}
@@ -658,10 +659,10 @@ export class CollectorResumedManifestRecord extends S.Opaque<
     dst: S.NonEmptyString,
     size: S.Natural,
     src: S.NonEmptyString,
-    status: S.tag("resumed"),
+    status: S.tag("resumed")
   }).pipe(
     $I.annoteSchema("CollectorResumedManifestRecord", {
-      description: "Inherited collector success row for a destination resumed from prior work.",
+      description: "Inherited collector success row for a destination resumed from prior work."
     })
   )
 ) {}
@@ -677,10 +678,10 @@ export class CollectorErrorManifestRecord extends S.Opaque<
   S.Struct({
     reason: S.NonEmptyString,
     src: S.NonEmptyString,
-    status: S.tag("error"),
+    status: S.tag("error")
   }).pipe(
     $I.annoteSchema("CollectorErrorManifestRecord", {
-      description: "Inherited collector failure row that records a source and non-empty reason without a destination.",
+      description: "Inherited collector failure row that records a source and non-empty reason without a destination."
     })
   )
 ) {}
@@ -695,10 +696,10 @@ export class CollectorExcludedSecretManifestRecord extends S.Opaque<
 >()(
   S.Struct({
     src: S.NonEmptyString,
-    status: S.tag("excluded-secret"),
+    status: S.tag("excluded-secret")
   }).pipe(
     $I.annoteSchema("CollectorExcludedSecretManifestRecord", {
-      description: "Inherited collector exclusion row whose source was deliberately omitted as secret material.",
+      description: "Inherited collector exclusion row whose source was deliberately omitted as secret material."
     })
   )
 ) {}
@@ -725,13 +726,13 @@ export const CollectorManifestRecord = S.Union([
   CollectorCopiedManifestRecord,
   CollectorErrorManifestRecord,
   CollectorExcludedSecretManifestRecord,
-  CollectorResumedManifestRecord,
+  CollectorResumedManifestRecord
 ]).pipe(
   S.toTaggedUnion("status"),
   $I.annoteSchema("CollectorManifestRecord", {
-    description: "Status-tagged source, destination, size, and outcome row from the inherited collector ledger.",
+    description: "Status-tagged source, destination, size, and outcome row from the inherited collector ledger."
   })
-);
+)
 
 /**
  * One status-specific row from the inherited collector manifest.
@@ -739,7 +740,7 @@ export const CollectorManifestRecord = S.Union([
  * @category models
  * @since 0.0.0
  */
-export type CollectorManifestRecord = typeof CollectorManifestRecord.Type;
+export type CollectorManifestRecord = typeof CollectorManifestRecord.Type
 
 /**
  * Decodes one inherited collector JSONL row.
@@ -756,7 +757,7 @@ export type CollectorManifestRecord = typeof CollectorManifestRecord.Type;
  * @category codecs
  * @since 0.0.0
  */
-export const decodeCollectorManifestRecordJson = JsonStringCodec(CollectorManifestRecord).decode;
+export const decodeCollectorManifestRecordJson = JsonStringCodec(CollectorManifestRecord).decode
 
 /**
  * @category models
@@ -765,10 +766,10 @@ export const decodeCollectorManifestRecordJson = JsonStringCodec(CollectorManife
 export class SourceStat extends S.Opaque<SourceStat, { readonly brand: unique symbol }>()(
   S.Struct({
     mtimeMillis: S.Natural,
-    sizeBytes: S.Natural,
+    sizeBytes: S.Natural
   }).pipe(
     $I.annoteSchema("SourceStat", {
-      description: "Source size and modification time observed before or after a streaming copy attempt.",
+      description: "Source size and modification time observed before or after a streaming copy attempt."
     })
   )
 ) {}
@@ -789,10 +790,10 @@ export class ArchivePreflightRecord extends S.Opaque<ArchivePreflightRecord, { r
     recordType: S.tag("archive-preflight"),
     requiredBytes: S.Natural,
     runId: RunId,
-    schemaVersion: SchemaVersion,
+    schemaVersion: SchemaVersion
   }).pipe(
     $I.annoteSchema("ArchivePreflightRecord", {
-      description: "Capacity and object-count preflight that must pass before preservation writes payload bytes.",
+      description: "Capacity and object-count preflight that must pass before preservation writes payload bytes."
     })
   )
 ) {}
@@ -814,10 +815,10 @@ export class ArchiveDirectoryPassRecord extends S.Opaque<
     runId: RunId,
     schemaVersion: SchemaVersion,
     sourceLabel: S.NonEmptyString,
-    sourceRelativePath: RelativePath,
+    sourceRelativePath: RelativePath
   }).pipe(
     $I.annoteSchema("ArchiveDirectoryPassRecord", {
-      description: "Durably synced archive directory occurrence.",
+      description: "Durably synced archive directory occurrence."
     })
   )
 ) {}
@@ -842,11 +843,11 @@ export class ArchiveFilePassRecord extends S.Opaque<ArchiveFilePassRecord, { rea
     sha256: Sha256Hex,
     sizeBytes: S.Natural,
     sourceLabel: S.NonEmptyString,
-    sourceRelativePath: RelativePath,
+    sourceRelativePath: RelativePath
   }).pipe(
     $I.annoteSchema("ArchiveFilePassRecord", {
       description:
-        "Terminal PASS for one stable source file after payload fsync, atomic promotion, independent destination hashing, and manifest fsync.",
+        "Terminal PASS for one stable source file after payload fsync, atomic promotion, independent destination hashing, and manifest fsync."
     })
   )
 ) {}
@@ -870,10 +871,10 @@ export class ArchiveChangedDuringCopyRecord extends S.Opaque<
     runId: RunId,
     schemaVersion: SchemaVersion,
     sourceLabel: S.NonEmptyString,
-    sourceRelativePath: RelativePath,
+    sourceRelativePath: RelativePath
   }).pipe(
     $I.annoteSchema("ArchiveChangedDuringCopyRecord", {
-      description: "Rejected copy attempt whose source size or modification time changed while bytes were streaming.",
+      description: "Rejected copy attempt whose source size or modification time changed while bytes were streaming."
     })
   )
 ) {}
@@ -883,12 +884,12 @@ const ArchiveFailureKind = LiteralKit([
   "hash-mismatch",
   "source-manifest-mismatch",
   "unreadable",
-  "unsupported-object",
+  "unsupported-object"
 ]).pipe(
   $I.annoteSchema("ArchiveFailureKind", {
-    description: "Fail-closed preservation outcome that cannot become PASS without a later successful attempt.",
+    description: "Fail-closed preservation outcome that cannot become PASS without a later successful attempt."
   })
-);
+)
 
 /**
  * @category models
@@ -905,10 +906,10 @@ export class ArchiveFailureRecord extends S.Opaque<ArchiveFailureRecord, { reado
     runId: RunId,
     schemaVersion: SchemaVersion,
     sourceLabel: S.NonEmptyString,
-    sourceRelativePath: RelativePath,
+    sourceRelativePath: RelativePath
   }).pipe(
     $I.annoteSchema("ArchiveFailureRecord", {
-      description: "Terminal preservation failure with explicit approval state.",
+      description: "Terminal preservation failure with explicit approval state."
     })
   )
 ) {}
@@ -918,12 +919,12 @@ const InheritedLossCategory = LiteralKit([
   "missing-recycle-payload",
   "mutated-destination",
   "stripped-filesystem-metadata",
-  "operator-deleted-noise",
+  "operator-deleted-noise"
 ]).pipe(
   $I.annoteSchema("InheritedLossCategory", {
-    description: "Ratified opening-loss class carried without a recovery claim.",
+    description: "Ratified opening-loss class carried without a recovery claim."
   })
-);
+)
 
 /**
  * @category models
@@ -937,10 +938,10 @@ export class InheritedLossRecord extends S.Opaque<InheritedLossRecord, { readonl
     recordedAt: RecordedAt,
     recordType: S.tag("inherited-loss"),
     runId: RunId,
-    schemaVersion: SchemaVersion,
+    schemaVersion: SchemaVersion
   }).pipe(
     $I.annoteSchema("InheritedLossRecord", {
-      description: "Operator-ratified inherited-loss opening balance recorded without claiming byte recovery.",
+      description: "Operator-ratified inherited-loss opening balance recorded without claiming byte recovery."
     })
   )
 ) {}
@@ -956,10 +957,10 @@ export class ArchiveManifestSealRecord extends S.Opaque<ArchiveManifestSealRecor
     recordedAt: RecordedAt,
     recordType: S.tag("archive-manifest-seal"),
     runId: RunId,
-    schemaVersion: SchemaVersion,
+    schemaVersion: SchemaVersion
   }).pipe(
     $I.annoteSchema("ArchiveManifestSealRecord", {
-      description: "Digest and row count covering the exact manifest bytes before this terminal seal row.",
+      description: "Digest and row count covering the exact manifest bytes before this terminal seal row."
     })
   )
 ) {}
@@ -985,13 +986,13 @@ export const ArchiveLedgerRecord = S.Union([
   ArchiveFilePassRecord,
   ArchiveManifestSealRecord,
   ArchivePreflightRecord,
-  InheritedLossRecord,
+  InheritedLossRecord
 ]).pipe(
   S.toTaggedUnion("recordType"),
   $I.annoteSchema("ArchiveLedgerRecord", {
-    description: "Schema-versioned preflight, attempt, terminal, inherited-loss, and seal rows for preservation.",
+    description: "Schema-versioned preflight, attempt, terminal, inherited-loss, and seal rows for preservation."
   })
-);
+)
 
 /**
  * Decoded append-only preservation ledger row.
@@ -1000,7 +1001,7 @@ export const ArchiveLedgerRecord = S.Union([
  * @category models
  * @since 0.0.0
  */
-export type ArchiveLedgerRecord = typeof ArchiveLedgerRecord.Type;
+export type ArchiveLedgerRecord = typeof ArchiveLedgerRecord.Type
 
 /**
  * Encodes one preservation row as a JSONL line.
@@ -1016,7 +1017,7 @@ export type ArchiveLedgerRecord = typeof ArchiveLedgerRecord.Type;
  * @category codecs
  * @since 0.0.0
  */
-export const encodeArchiveLedgerRecordJson = JsonStringCodec(ArchiveLedgerRecord).encode;
+export const encodeArchiveLedgerRecordJson = JsonStringCodec(ArchiveLedgerRecord).encode
 
 /**
  * Decodes one preservation JSONL line.
@@ -1032,7 +1033,7 @@ export const encodeArchiveLedgerRecordJson = JsonStringCodec(ArchiveLedgerRecord
  * @category codecs
  * @since 0.0.0
  */
-export const decodeArchiveLedgerRecordJson = JsonStringCodec(ArchiveLedgerRecord).decode;
+export const decodeArchiveLedgerRecordJson = JsonStringCodec(ArchiveLedgerRecord).decode
 
 const VerificationFailureKind = LiteralKit([
   "digest-mismatch",
@@ -1040,12 +1041,12 @@ const VerificationFailureKind = LiteralKit([
   "manifest-corrupt",
   "manifest-unsealed",
   "missing-destination",
-  "unapproved-terminal",
+  "unapproved-terminal"
 ]).pipe(
   $I.annoteSchema("VerificationFailureKind", {
-    description: "Independent archive verification failure classification.",
+    description: "Independent archive verification failure classification."
   })
-);
+)
 
 /**
  * @category models
@@ -1060,10 +1061,10 @@ export class ArchiveVerificationPassRecord extends S.Opaque<
     objectId: ObjectId,
     recordType: S.tag("verification-pass"),
     sha256: Sha256Hex,
-    sizeBytes: S.Natural,
+    sizeBytes: S.Natural
   }).pipe(
     $I.annoteSchema("ArchiveVerificationPassRecord", {
-      description: "Fresh-process destination byte verification PASS for one terminal archive object.",
+      description: "Fresh-process destination byte verification PASS for one terminal archive object."
     })
   )
 ) {}
@@ -1080,10 +1081,10 @@ export class ArchiveVerificationFailureRecord extends S.Opaque<
     failureKind: VerificationFailureKind,
     message: S.NonEmptyString,
     objectId: ObjectId,
-    recordType: S.tag("verification-failure"),
+    recordType: S.tag("verification-failure")
   }).pipe(
     $I.annoteSchema("ArchiveVerificationFailureRecord", {
-      description: "Fresh-process archive verification failure for one object or manifest invariant.",
+      description: "Fresh-process archive verification failure for one object or manifest invariant."
     })
   )
 ) {}
@@ -1102,13 +1103,13 @@ export class ArchiveVerificationFailureRecord extends S.Opaque<
  */
 export const ArchiveVerificationRecord = S.Union([
   ArchiveVerificationFailureRecord,
-  ArchiveVerificationPassRecord,
+  ArchiveVerificationPassRecord
 ]).pipe(
   S.toTaggedUnion("recordType"),
   $I.annoteSchema("ArchiveVerificationRecord", {
-    description: "PASS or fail-closed row produced by an independent archive verifier.",
+    description: "PASS or fail-closed row produced by an independent archive verifier."
   })
-);
+)
 
 /**
  * Decoded independent verification row for one preserved object.
@@ -1117,7 +1118,7 @@ export const ArchiveVerificationRecord = S.Union([
  * @category models
  * @since 0.0.0
  */
-export type ArchiveVerificationRecord = typeof ArchiveVerificationRecord.Type;
+export type ArchiveVerificationRecord = typeof ArchiveVerificationRecord.Type
 
 /**
  * Encode one independent archive-verification row as JSON.
@@ -1139,7 +1140,7 @@ export type ArchiveVerificationRecord = typeof ArchiveVerificationRecord.Type;
  * @category codecs
  * @since 0.0.0
  */
-export const encodeArchiveVerificationRecordJson = JsonStringCodec(ArchiveVerificationRecord).encode;
+export const encodeArchiveVerificationRecordJson = JsonStringCodec(ArchiveVerificationRecord).encode
 
 /**
  * Summary returned by preservation, verification, and transformation families.
@@ -1175,10 +1176,10 @@ export class RestorationRunSummary extends S.Opaque<RestorationRunSummary, { rea
     outputBytes: S.Natural,
     passCount: S.Natural,
     sourceCount: S.Natural,
-    unapprovedCount: S.Natural,
+    unapprovedCount: S.Natural
   }).pipe(
     $I.annoteSchema("RestorationRunSummary", {
-      description: "Aggregate-only terminal counts and byte/time measurements for one acceptance family.",
+      description: "Aggregate-only terminal counts and byte/time measurements for one acceptance family."
     })
   )
 ) {}
@@ -1243,10 +1244,10 @@ export class RestorationAcceptanceRecord extends S.Opaque<
     status: S.tag("pass"),
     terminalCount: S.Natural,
     transformationRunId: S.optionalKey(RunId),
-    unapprovedCount: S.tag(0),
+    unapprovedCount: S.tag(0)
   }).pipe(
     $I.annoteSchema("RestorationAcceptanceRecord", {
-      description: "Separate immutable PASS record emitted only after one family ledger independently reconciles.",
+      description: "Separate immutable PASS record emitted only after one family ledger independently reconciles."
     })
   )
 ) {}
@@ -1288,7 +1289,7 @@ export class RestorationAcceptanceRecord extends S.Opaque<
  * @category codecs
  * @since 0.0.0
  */
-export const encodeRestorationAcceptanceRecordJson = JsonStringCodec(RestorationAcceptanceRecord).encode;
+export const encodeRestorationAcceptanceRecordJson = JsonStringCodec(RestorationAcceptanceRecord).encode
 
 /**
  * Decode one reconciled acceptance JSON object.
@@ -1305,19 +1306,19 @@ export const encodeRestorationAcceptanceRecordJson = JsonStringCodec(Restoration
  * @category codecs
  * @since 0.0.0
  */
-export const decodeRestorationAcceptanceRecordJson = JsonStringCodec(RestorationAcceptanceRecord).decode;
+export const decodeRestorationAcceptanceRecordJson = JsonStringCodec(RestorationAcceptanceRecord).decode
 
 const MailExceptionKind = LiteralKit(["codepage", "corrupt", "engine-failure", "password", "unsupported-family"]).pipe(
   $I.annoteSchema("MailExceptionKind", {
-    description: "Explicit mail store exception or non-PST family disposition.",
+    description: "Explicit mail store exception or non-PST family disposition."
   })
-);
+)
 
 const MailDisposition = LiteralKit(["defer", "process", "quarantine"]).pipe(
   $I.annoteSchema("MailDisposition", {
-    description: "Explicit terminal handling decision for a non-PST mail family.",
+    description: "Explicit terminal handling decision for a non-PST mail family."
   })
-);
+)
 
 /**
  * @category models
@@ -1334,11 +1335,11 @@ export class FamilyRunStartRecord extends S.Class<FamilyRunStartRecord, { readon
     maxTotalElapsedMillis: PosInt,
     maxTotalOutputBytes: PosInt,
     policySha256: Sha256Hex,
-    recordType: S.tag("family-run-start"),
+    recordType: S.tag("family-run-start")
   },
   $I.annote("FamilyRunStartRecord", {
     description:
-      "Durable family clock, denominator, and resource contract reused unchanged by every restart of one transformation run.",
+      "Durable family clock, denominator, and resource contract reused unchanged by every restart of one transformation run."
   })
 ) {}
 
@@ -1358,11 +1359,11 @@ export class FamilyAttemptStartRecord extends S.Class<FamilyAttemptStartRecord, 
     recordType: S.tag("family-attempt-start"),
     retryOrdinal: S.Natural,
     sourceId: ObjectId,
-    sourceSha256: Sha256Hex,
+    sourceSha256: Sha256Hex
   },
   $I.annote("FamilyAttemptStartRecord", {
     description:
-      "Durable source-bound checkpoint written before one transformation candidate may create retained output.",
+      "Durable source-bound checkpoint written before one transformation candidate may create retained output."
   })
 ) {}
 
@@ -1385,11 +1386,11 @@ export class FamilyAttemptInterruptedRecord extends S.Class<
     retainedOutputRelativePath: RelativePath,
     retainedOutputSha256: Sha256Hex,
     retryOrdinal: S.Natural,
-    sourceId: ObjectId,
+    sourceId: ObjectId
   },
   $I.annote("FamilyAttemptInterruptedRecord", {
     description:
-      "Immutable ownership row for canonical interrupted output retained before the same source is retried under a new attempt generation.",
+      "Immutable ownership row for canonical interrupted output retained before the same source is retried under a new attempt generation."
   })
 ) {}
 
@@ -1414,10 +1415,10 @@ export class MailStorePassRecord extends S.Class<MailStorePassRecord, { readonly
     postProcessSha256: Sha256Hex,
     recordType: S.tag("mail-store-pass"),
     sha256: Sha256Hex,
-    warningCount: S.Natural,
+    warningCount: S.Natural
   },
   $I.annote("MailStorePassRecord", {
-    description: "Terminal mail-store PASS with zero unaccounted children and measured amplification.",
+    description: "Terminal mail-store PASS with zero unaccounted children and measured amplification."
   })
 ) {}
 
@@ -1449,24 +1450,23 @@ export const MailFailureCause = S.TaggedUnion({
     attemptElapsedMillis: S.Natural,
     familyElapsedMillis: S.Natural,
     maxElapsedMillis: PosInt,
-    maxTotalElapsedMillis: PosInt,
+    maxTotalElapsedMillis: PosInt
   },
   TikaSecondPassFailure: {
     emptyOutput: S.Boolean,
     exitCode: S.Finite,
-    truncated: S.Boolean,
+    truncated: S.Boolean
   },
   FileProcessingOperationError: { reason: FileProcessingOperationErrorReason },
   CaptureCommandTimedOutError: {},
   CapturePipeWedgedError: {},
   CorpusCommandError: {},
-  Unknown: {},
+  Unknown: {}
 }).pipe(
   $I.annoteSchema("MailFailureCause", {
-    description:
-      "Allowlisted original mail failure classes and stable fields without corpus-bearing messages or paths.",
+    description: "Allowlisted original mail failure classes and stable fields without corpus-bearing messages or paths."
   })
-);
+)
 
 /**
  * Decoded diagnostic evidence for {@link MailFailureCause}.
@@ -1474,7 +1474,7 @@ export const MailFailureCause = S.TaggedUnion({
  * @category type-level
  * @since 0.0.0
  */
-export type MailFailureCause = typeof MailFailureCause.Type;
+export type MailFailureCause = typeof MailFailureCause.Type
 
 /**
  * @category models
@@ -1497,11 +1497,11 @@ export class MailStoreExceptionRecord extends S.Class<MailStoreExceptionRecord, 
     recordType: S.tag("mail-store-exception"),
     retainedOutputBytes: S.Natural,
     retainedOutputSha256: Sha256Hex,
-    sourceFamily: LiteralKit(["eml", "msg", "ost", "pst", "residue"]),
+    sourceFamily: LiteralKit(["eml", "msg", "ost", "pst", "residue"])
   },
   $I.annote("MailStoreExceptionRecord", {
     description:
-      "Terminal mail-store exception with explicit approval state and a digest covering every retained partial and final output byte.",
+      "Terminal mail-store exception with explicit approval state and a digest covering every retained partial and final output byte."
   })
 ) {}
 
@@ -1519,10 +1519,10 @@ export class MailWarningRecord extends S.Class<MailWarningRecord, { readonly bra
     mailScope: MailRestorationScope,
     message: S.NonEmptyString,
     objectId: ObjectId,
-    recordType: S.tag("mail-warning"),
+    recordType: S.tag("mail-warning")
   },
   $I.annote("MailWarningRecord", {
-    description: "Bounded engine warning persisted for one mail restoration attempt.",
+    description: "Bounded engine warning persisted for one mail restoration attempt."
   })
 ) {}
 
@@ -1543,10 +1543,10 @@ export class MailChildPassRecord extends S.Class<MailChildPassRecord, { readonly
     recordType: S.tag("mail-child-pass"),
     sha256: Sha256Hex,
     sizeBytes: S.Natural,
-    sourceObjectId: ObjectId,
+    sourceObjectId: ObjectId
   },
   $I.annote("MailChildPassRecord", {
-    description: "Per-child digest and size accounting row for one mail export attempt.",
+    description: "Per-child digest and size accounting row for one mail export attempt."
   })
 ) {}
 
@@ -1569,18 +1569,18 @@ export class AttachmentTypeRepairRecord extends S.Class<AttachmentTypeRepairReco
     originalRelativePath: RelativePath,
     recordType: S.tag("attachment-type-repair"),
     repairStatus: LiteralKit(["repaired", "unchanged", "unsupported"]),
-    sourceObjectId: ObjectId,
+    sourceObjectId: ObjectId
   },
   $I.annote("AttachmentTypeRepairRecord", {
-    description: "Byte-signature attachment disposition and non-destructive derived path for second-pass extraction.",
+    description: "Byte-signature attachment disposition and non-destructive derived path for second-pass extraction."
   })
 ) {}
 
 const RecycleJoinClass = LiteralKit(["duplicate", "missing-content", "orphan-content", "valid-pair"]).pipe(
   $I.annoteSchema("RecycleJoinClass", {
-    description: "Four-class recycle metadata/content join outcome.",
+    description: "Four-class recycle metadata/content join outcome."
   })
-);
+)
 
 /**
  * @category models
@@ -1596,10 +1596,10 @@ export class RecycleJoinRecord extends S.Class<RecycleJoinRecord, { readonly bra
     joinClass: RecycleJoinClass,
     recordType: S.tag("recycle-join"),
     sourceObjectIds: S.Array(ObjectId),
-    surfaceId: S.NonEmptyString,
+    surfaceId: S.NonEmptyString
   },
   $I.annote("RecycleJoinRecord", {
-    description: "Aggregate four-class join count for one recycle volume surface.",
+    description: "Aggregate four-class join count for one recycle volume surface."
   })
 ) {}
 
@@ -1620,10 +1620,10 @@ export class RecycleMappingRecord extends S.Class<RecycleMappingRecord, { readon
     originalPath: S.NonEmptyString,
     recordType: S.tag("recycle-mapping"),
     restoredRelativePath: RelativePath,
-    surfaceId: S.NonEmptyString,
+    surfaceId: S.NonEmptyString
   },
   $I.annote("RecycleMappingRecord", {
-    description: "Original path, content digest, restored path, occurrence, and volume identity mapping.",
+    description: "Original path, content digest, restored path, occurrence, and volume identity mapping."
   })
 ) {}
 
@@ -1645,11 +1645,11 @@ export class LegacyWordPassRecord extends S.Class<LegacyWordPassRecord, { readon
     postProcessOriginalSha256: Sha256Hex,
     pageCountDelta: S.Int,
     recordType: S.tag("legacy-word-pass"),
-    visualRmse: S.Finite,
+    visualRmse: S.Finite
   },
   $I.annote("LegacyWordPassRecord", {
     description:
-      "Distinct-digest legacy-Word conversion PASS with pinned engine and declared text, pagination, and visual measures.",
+      "Distinct-digest legacy-Word conversion PASS with pinned engine and declared text, pagination, and visual measures."
   })
 ) {}
 
@@ -1668,10 +1668,10 @@ export class LegacyWordExceptionRecord extends S.Class<LegacyWordExceptionRecord
     family: S.tag("legacy-word"),
     message: S.NonEmptyString,
     originalSha256: Sha256Hex,
-    recordType: S.tag("legacy-word-exception"),
+    recordType: S.tag("legacy-word-exception")
   },
   $I.annote("LegacyWordExceptionRecord", {
-    description: "Terminal distinct-digest legacy-Word exception with explicit approval state.",
+    description: "Terminal distinct-digest legacy-Word exception with explicit approval state."
   })
 ) {}
 
@@ -1693,10 +1693,10 @@ export class FamilyAcceptancePassRecord extends S.Class<FamilyAcceptancePassReco
     outputTreeSha256: Sha256Hex,
     recordType: S.tag("family-acceptance-pass"),
     terminalCount: S.Natural,
-    unapprovedCount: S.tag(0),
+    unapprovedCount: S.tag(0)
   },
   $I.annote("FamilyAcceptancePassRecord", {
-    description: "Reconciled family acceptance record with a complete denominator and zero unapproved rows.",
+    description: "Reconciled family acceptance record with a complete denominator and zero unapproved rows."
   })
 ) {}
 
@@ -1720,10 +1720,10 @@ export class FamilyAcceptanceFailureRecord extends S.Class<
     outputTreeSha256: Sha256Hex,
     recordType: S.tag("family-acceptance-failure"),
     terminalCount: S.Natural,
-    unapprovedCount: S.Natural,
+    unapprovedCount: S.Natural
   },
   $I.annote("FamilyAcceptanceFailureRecord", {
-    description: "Fail-closed family acceptance record for an incomplete denominator or unapproved terminal row.",
+    description: "Fail-closed family acceptance record for an incomplete denominator or unapproved terminal row."
   })
 ) {}
 
@@ -1748,10 +1748,10 @@ export class FamilyRunSummaryRecord extends S.Class<FamilyRunSummaryRecord, { re
     passCount: S.Natural,
     recordType: S.tag("family-run-summary"),
     sourceCount: S.Natural,
-    unapprovedCount: S.Natural,
+    unapprovedCount: S.Natural
   },
   $I.annote("FamilyRunSummaryRecord", {
-    description: "Measured aggregate summary paired with one transformation-family acceptance row.",
+    description: "Measured aggregate summary paired with one transformation-family acceptance row."
   })
 ) {}
 
@@ -1784,13 +1784,13 @@ export const TransformationLedgerRecord = S.Union([
   MailStorePassRecord,
   MailWarningRecord,
   RecycleJoinRecord,
-  RecycleMappingRecord,
+  RecycleMappingRecord
 ]).pipe(
   S.toTaggedUnion("recordType"),
   $I.annoteSchema("TransformationLedgerRecord", {
-    description: "Schema-versioned start, interruption, terminal, mapping, and acceptance rows for bounded families.",
+    description: "Schema-versioned start, interruption, terminal, mapping, and acceptance rows for bounded families."
   })
-);
+)
 
 /**
  * Decoded run-bound transformation ledger row.
@@ -1799,7 +1799,7 @@ export const TransformationLedgerRecord = S.Union([
  * @category models
  * @since 0.0.0
  */
-export type TransformationLedgerRecord = typeof TransformationLedgerRecord.Type;
+export type TransformationLedgerRecord = typeof TransformationLedgerRecord.Type
 
 /**
  * Encodes one transformation ledger row as JSON.
@@ -1815,7 +1815,7 @@ export type TransformationLedgerRecord = typeof TransformationLedgerRecord.Type;
  * @category codecs
  * @since 0.0.0
  */
-export const encodeTransformationLedgerRecordJson = JsonStringCodec(TransformationLedgerRecord).encode;
+export const encodeTransformationLedgerRecordJson = JsonStringCodec(TransformationLedgerRecord).encode
 
 /**
  * Decodes one transformation ledger JSON line.
@@ -1831,4 +1831,4 @@ export const encodeTransformationLedgerRecordJson = JsonStringCodec(Transformati
  * @category codecs
  * @since 0.0.0
  */
-export const decodeTransformationLedgerRecordJson = JsonStringCodec(TransformationLedgerRecord).decode;
+export const decodeTransformationLedgerRecordJson = JsonStringCodec(TransformationLedgerRecord).decode

@@ -12,29 +12,32 @@
  * @since 0.0.0
  */
 
-import { $DuckdbId } from "@beep/identity/packages";
-import { A, O } from "@beep/utils";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Layer from "effect/Layer";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Scope from "effect/Scope";
-import * as Semaphore from "effect/Semaphore";
-import { isSqlError } from "effect/sql/SqlError";
-import { DuckDbError } from "./DuckDb.errors.ts";
-import { DuckDbRows } from "./DuckDb.models.ts";
-import { NativeGate } from "./internal/gate.ts";
-import { ignoreNativeClose, openInstance, releaseNativeConnection } from "./internal/native.ts";
-import { ABORT_PROBE_SQL, isAbortedTransactionError } from "./internal/transaction.ts";
-import type { DuckDBConnection, DuckDBInstance, DuckDBValue } from "@duckdb/node-api";
-import type { DuckDbOperation } from "./DuckDb.errors.ts";
-import type { DuckDbConnectionOptions } from "./DuckDb.models.ts";
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import * as Layer from "effect/Layer"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Scope from "effect/Scope"
+import * as Semaphore from "effect/Semaphore"
+import { isSqlError } from "effect/sql/SqlError"
 
-const decodeDuckDbRows = S.decodeEffect(DuckDbRows);
+import type { DuckDBConnection, DuckDBInstance, DuckDBValue } from "@duckdb/node-api"
 
-const $I = $DuckdbId.create("DuckDb.service");
+import { $DuckdbId } from "@beep/identity/packages"
+import { A, O } from "@beep/utils"
+
+import type { DuckDbOperation } from "./DuckDb.errors.ts"
+import { DuckDbError } from "./DuckDb.errors.ts"
+import type { DuckDbConnectionOptions } from "./DuckDb.models.ts"
+import { DuckDbRows } from "./DuckDb.models.ts"
+import { NativeGate } from "./internal/gate.ts"
+import { ignoreNativeClose, openInstance, releaseNativeConnection } from "./internal/native.ts"
+import { ABORT_PROBE_SQL, isAbortedTransactionError } from "./internal/transaction.ts"
+
+const decodeDuckDbRows = S.decodeEffect(DuckDbRows)
+
+const $I = $DuckdbId.create("DuckDb.service")
 
 /**
  * Positional or named parameters accepted by DuckDB statements.
@@ -53,7 +56,7 @@ const $I = $DuckdbId.create("DuckDb.service");
  * @category models
  * @since 0.0.0
  */
-export type DuckDbQueryParameters = Array<DuckDBValue> | Record<string, DuckDBValue>;
+export type DuckDbQueryParameters = Array<DuckDBValue> | Record<string, DuckDBValue>
 
 /**
  * Adapter contract accepted by {@link DuckDb.makeLayer}.
@@ -97,7 +100,7 @@ export interface DuckDbAdapter {
   readonly query: (
     statement: string,
     parameters?: DuckDbQueryParameters | undefined
-  ) => Effect.Effect<DuckDbRows, DuckDbError>;
+  ) => Effect.Effect<DuckDbRows, DuckDbError>
   /**
    * Run a SQL statement for its side effects.
    *
@@ -107,7 +110,7 @@ export interface DuckDbAdapter {
    *
    * @since 0.0.0
    */
-  readonly run: (statement: string, parameters?: DuckDbQueryParameters | undefined) => Effect.Effect<void, DuckDbError>;
+  readonly run: (statement: string, parameters?: DuckDbQueryParameters | undefined) => Effect.Effect<void, DuckDbError>
   /**
    * Run statements in input order, stopping at the first failure.
    *
@@ -116,7 +119,7 @@ export interface DuckDbAdapter {
    *
    * @since 0.0.0
    */
-  readonly runMany: (statements: ReadonlyArray<string>) => Effect.Effect<void, DuckDbError>;
+  readonly runMany: (statements: ReadonlyArray<string>) => Effect.Effect<void, DuckDbError>
   /**
    * Execute work inside a DuckDB transaction.
    *
@@ -141,7 +144,7 @@ export interface DuckDbAdapter {
    */
   readonly withTransaction: <A, R>(
     use: (transaction: DuckDbAdapter) => Effect.Effect<A, DuckDbError, R>
-  ) => Effect.Effect<A, DuckDbError, R>;
+  ) => Effect.Effect<A, DuckDbError, R>
 }
 
 /**
@@ -176,15 +179,15 @@ export interface DuckDbAdapter {
 export interface DuckDbShape extends DuckDbAdapter {}
 
 interface NativeConnection {
-  readonly connection: DuckDBConnection;
-  readonly gate: NativeGate;
-  readonly instance: DuckDBInstance;
+  readonly connection: DuckDBConnection
+  readonly gate: NativeGate
+  readonly instance: DuckDBInstance
 }
 
-type NativeUse<A, R = never> = (native: NativeConnection) => Effect.Effect<A, DuckDbError, R>;
+type NativeUse<A, R = never> = (native: NativeConnection) => Effect.Effect<A, DuckDbError, R>
 
 const ABORTED_TRANSACTION_MESSAGE =
-  "DuckDB aborted this transaction after an earlier statement failed; COMMIT refused because DuckDB would roll it back silently";
+  "DuckDB aborted this transaction after an earlier statement failed; COMMIT refused because DuckDB would roll it back silently"
 
 const nativeFailureMessage = (cause: unknown): O.Option<string> =>
   O.liftPredicate(cause, isSqlError).pipe(
@@ -192,7 +195,7 @@ const nativeFailureMessage = (cause: unknown): O.Option<string> =>
     O.filter(P.hasProperty("message")),
     O.map((native) => native.message),
     O.filter(P.isString)
-  );
+  )
 
 const connectionFailure =
   (
@@ -206,9 +209,9 @@ const connectionFailure =
       databasePath: options.databasePath,
       ...O.getSomesStruct({
         message: O.orElse(O.fromUndefinedOr(message), () => nativeFailureMessage(cause)),
-        statement: O.fromUndefinedOr(statement),
-      }),
-    });
+        statement: O.fromUndefinedOr(statement)
+      })
+    })
 
 const runOnConnection = Effect.fn("DuckDb.runOnConnection")(
   (
@@ -223,7 +226,7 @@ const runOnConnection = Effect.fn("DuckDb.runOnConnection")(
         native.connection.run(statement, parameters).then((result) => ignoreNativeClose(() => result.closeSync()))
       )
       .pipe(Effect.mapError(connectionFailure(operation, options, statement)), Effect.asVoid)
-);
+)
 
 const queryOnConnection = Effect.fn("DuckDb.queryOnConnection")(function* (
   options: DuckDbConnectionOptions,
@@ -235,23 +238,23 @@ const queryOnConnection = Effect.fn("DuckDb.queryOnConnection")(function* (
     .run("query", () =>
       native.connection.runAndReadAll(statement, parameters).then((reader) => {
         try {
-          return reader.getRowObjectsJson();
+          return reader.getRowObjectsJson()
         } finally {
-          ignoreNativeClose(() => reader.closeSync());
+          ignoreNativeClose(() => reader.closeSync())
         }
       })
     )
-    .pipe(Effect.mapError(connectionFailure("query", options, statement)));
+    .pipe(Effect.mapError(connectionFailure("query", options, statement)))
   return yield* decodeDuckDbRows(rows).pipe(
     Effect.mapError((cause) =>
       DuckDbError.fromUnknown("query", cause, {
         databasePath: options.databasePath,
         message: "DuckDB query returned a non-JSON-compatible row shape.",
-        statement,
+        statement
       })
     )
-  );
-});
+  )
+})
 
 const probeAborted = Effect.fn("DuckDb.probeAborted")(
   (options: DuckDbConnectionOptions, native: NativeConnection): Effect.Effect<boolean, DuckDbError> =>
@@ -264,10 +267,10 @@ const probeAborted = Effect.fn("DuckDb.probeAborted")(
         Effect.catchIf(isAbortedTransactionError, () => Effect.succeed(true)),
         Effect.mapError(connectionFailure("withTransaction", options, ABORT_PROBE_SQL))
       )
-);
+)
 
 const acquireSharedConnection = (options: DuckDbConnectionOptions) => {
-  let nativePromise: Promise<NativeConnection> | undefined;
+  let nativePromise: Promise<NativeConnection> | undefined
 
   return Effect.fn("DuckDb.acquireSharedConnection")(
     (operation: DuckDbOperation): Effect.Effect<NativeConnection, DuckDbError> =>
@@ -275,46 +278,46 @@ const acquireSharedConnection = (options: DuckDbConnectionOptions) => {
         try: () => {
           nativePromise ??= openInstance({
             databasePath: options.databasePath,
-            databaseOptions: options.databaseOptions,
+            databaseOptions: options.databaseOptions
           })
             .then((instance) =>
               instance.connect().then(
                 (connection) => ({ connection, gate: new NativeGate(connection), instance }),
                 (cause) => {
-                  ignoreNativeClose(() => instance.closeSync());
-                  throw cause;
+                  ignoreNativeClose(() => instance.closeSync())
+                  throw cause
                 }
               )
             )
             .catch((cause) => {
-              nativePromise = undefined;
-              throw cause;
-            });
-          return nativePromise;
+              nativePromise = undefined
+              throw cause
+            })
+          return nativePromise
         },
-        catch: connectionFailure(operation, options, undefined, "Failed to open DuckDB connection."),
+        catch: connectionFailure(operation, options, undefined, "Failed to open DuckDB connection.")
       })
-  );
-};
+  )
+}
 
 const acquireScopedSharedConnection = (options: DuckDbConnectionOptions, scope: Scope.Scope) => {
-  const getConnection = acquireSharedConnection(options);
-  let finalizerRegistered = false;
+  const getConnection = acquireSharedConnection(options)
+  let finalizerRegistered = false
 
   return Effect.fn("DuckDb.acquireScopedSharedConnection")(function* (operation: DuckDbOperation) {
     return yield* Effect.uninterruptible(
       Effect.gen(function* () {
-        const native = yield* getConnection(operation);
+        const native = yield* getConnection(operation)
         if (!finalizerRegistered) {
-          finalizerRegistered = true;
-          const closeAfterRunningStatementSettles = native.gate.close(releaseNativeConnection(native));
-          yield* Scope.addFinalizer(scope, closeAfterRunningStatementSettles);
+          finalizerRegistered = true
+          const closeAfterRunningStatementSettles = native.gate.close(releaseNativeConnection(native))
+          yield* Scope.addFinalizer(scope, closeAfterRunningStatementSettles)
         }
-        return native;
+        return native
       })
-    );
-  });
-};
+    )
+  })
+}
 
 const makeConnectionClient = (
   options: DuckDbConnectionOptions,
@@ -327,11 +330,11 @@ const makeConnectionClient = (
         Effect.withSpan("db.query", {
           attributes: {
             "db.operation": "run",
-            "db.system": "duckdb",
-          },
+            "db.system": "duckdb"
+          }
         })
       )
-  );
+  )
 
   const query = Effect.fn("DuckDb.query")(
     (statement: string, parameters?: DuckDbQueryParameters | undefined): Effect.Effect<DuckDbRows, DuckDbError> =>
@@ -339,26 +342,25 @@ const makeConnectionClient = (
         Effect.withSpan("db.query", {
           attributes: {
             "db.operation": "query",
-            "db.system": "duckdb",
-          },
+            "db.system": "duckdb"
+          }
         })
       )
-  );
+  )
 
-  const runMany = Effect.fn("DuckDb.runMany")(
-    (statements: ReadonlyArray<string>): Effect.Effect<void, DuckDbError> =>
-      Effect.forEach(statements, (statement) => run(statement), { concurrency: 1, discard: true }).pipe(
-        Effect.withSpan("db.query", {
-          attributes: {
-            "db.operation": "run_many",
-            "db.statement_count": A.length(statements),
-            "db.system": "duckdb",
-          },
-        })
-      )
-  );
+  const runMany = Effect.fn("DuckDb.runMany")((statements: ReadonlyArray<string>): Effect.Effect<void, DuckDbError> =>
+    Effect.forEach(statements, (statement) => run(statement), { concurrency: 1, discard: true }).pipe(
+      Effect.withSpan("db.query", {
+        attributes: {
+          "db.operation": "run_many",
+          "db.statement_count": A.length(statements),
+          "db.system": "duckdb"
+        }
+      })
+    )
+  )
 
-  let client: DuckDbAdapter;
+  let client: DuckDbAdapter
   const withTransaction = Effect.fn("DuckDb.withTransaction")(function* <A, R>(
     use: (transaction: DuckDbAdapter) => Effect.Effect<A, DuckDbError, R>
   ): Effect.fn.Return<A, DuckDbError, R> {
@@ -367,7 +369,7 @@ const makeConnectionClient = (
       : useConnection(
           "withTransaction",
           Effect.fn("DuckDb.withTransactionOnConnection")((native: NativeConnection) => {
-            let failed = O.none<DuckDbError>();
+            let failed = O.none<DuckDbError>()
             const transaction = makeConnectionClient(
               options,
               Effect.fn("DuckDb.useTransactionConnection")(function* <A, R>(
@@ -377,7 +379,7 @@ const makeConnectionClient = (
                 return yield* useNative(native).pipe(
                   Effect.tapError((error) =>
                     Effect.sync(() => {
-                      failed = O.orElse(failed, () => O.some(error));
+                      failed = O.orElse(failed, () => O.some(error))
                     })
                   ),
                   Effect.onInterrupt(() =>
@@ -387,90 +389,90 @@ const makeConnectionClient = (
                           DuckDbError.make({
                             databasePath: O.some(options.databasePath),
                             message: "DuckDB statement interrupted inside a transaction",
-                            operation,
+                            operation
                           })
                         )
-                      );
+                      )
                     })
                   )
-                );
+                )
               }),
               true
-            );
+            )
             return Effect.suspend(() => {
-              let began = false;
-              let closed = false;
+              let began = false
+              let closed = false
               const rollbackIfOpen = Effect.suspend(() =>
                 began && !closed
                   ? runOnConnection("withTransaction", options, native, "ROLLBACK").pipe(Effect.ignore)
                   : Effect.void
-              );
+              )
               return Effect.uninterruptibleMask((restore) =>
                 Effect.gen(function* () {
-                  yield* runOnConnection("withTransaction", options, native, "BEGIN TRANSACTION");
-                  began = true;
-                  const exit = yield* Effect.exit(restore(use(transaction)));
+                  yield* runOnConnection("withTransaction", options, native, "BEGIN TRANSACTION")
+                  began = true
+                  const exit = yield* Effect.exit(restore(use(transaction)))
                   if (Exit.isSuccess(exit)) {
                     if (O.isSome(failed) && (yield* probeAborted(options, native))) {
-                      yield* runOnConnection("withTransaction", options, native, "ROLLBACK").pipe(Effect.ignore);
-                      closed = true;
+                      yield* runOnConnection("withTransaction", options, native, "ROLLBACK").pipe(Effect.ignore)
+                      closed = true
                       return yield* DuckDbError.make({
                         cause: failed,
                         databasePath: O.some(options.databasePath),
                         message: ABORTED_TRANSACTION_MESSAGE,
-                        operation: "withTransaction",
-                      });
+                        operation: "withTransaction"
+                      })
                     }
-                    yield* runOnConnection("withTransaction", options, native, "COMMIT");
-                    closed = true;
-                    return exit.value;
+                    yield* runOnConnection("withTransaction", options, native, "COMMIT")
+                    closed = true
+                    return exit.value
                   }
 
-                  yield* runOnConnection("withTransaction", options, native, "ROLLBACK").pipe(Effect.ignore);
-                  closed = true;
-                  return yield* Effect.failCause(exit.cause);
+                  yield* runOnConnection("withTransaction", options, native, "ROLLBACK").pipe(Effect.ignore)
+                  closed = true
+                  return yield* Effect.failCause(exit.cause)
                 }).pipe(Effect.ensuring(rollbackIfOpen))
-              );
-            });
+              )
+            })
           })
         ).pipe(
           Effect.withSpan("db.transaction", {
             attributes: {
-              "db.system": "duckdb",
-            },
+              "db.system": "duckdb"
+            }
           })
-        );
-  });
+        )
+  })
 
   client = {
     query,
     run,
     runMany,
-    withTransaction,
-  };
-  return client;
-};
+    withTransaction
+  }
+  return client
+}
 
 const makeNodeLayer = (options: DuckDbConnectionOptions): Layer.Layer<DuckDb> =>
   Layer.effectContext(
     Effect.gen(function* () {
-      const scope = yield* Scope.Scope;
-      const getConnection = acquireScopedSharedConnection(options, scope);
-      const connectionLock = yield* Semaphore.make(1);
+      const scope = yield* Scope.Scope
+      const getConnection = acquireScopedSharedConnection(options, scope)
+      const connectionLock = yield* Semaphore.make(1)
       const useLayerConnection = Effect.fn("DuckDb.useLayerConnection")(function* <A, R>(
         operation: DuckDbOperation,
         useNative: NativeUse<A, R>
       ): Effect.fn.Return<A, DuckDbError, R> {
         return yield* connectionLock.withPermit(
           Effect.gen(function* () {
-            const gotConnection = yield* getConnection(operation);
-            return yield* useNative(gotConnection);
+            const gotConnection = yield* getConnection(operation)
+            return yield* useNative(gotConnection)
           })
-        );
-      });
-      return Context.make(DuckDb, DuckDb.of(makeConnectionClient(options, useLayerConnection)));
+        )
+      })
+      return Context.make(DuckDb, DuckDb.of(makeConnectionClient(options, useLayerConnection)))
     })
-  );
+  )
 
 /**
  * Effect service for product-neutral DuckDB execution.
@@ -538,7 +540,7 @@ export class DuckDb extends Context.Service<DuckDb, DuckDbShape>()($I`DuckDb`) {
    * @category layers
    * @since 0.0.0
    */
-  static readonly makeLayer = (client: DuckDbAdapter): Layer.Layer<DuckDb> => Layer.succeed(DuckDb, DuckDb.of(client));
+  static readonly makeLayer = (client: DuckDbAdapter): Layer.Layer<DuckDb> => Layer.succeed(DuckDb, DuckDb.of(client))
 
   /**
    * Build the native DuckDB Node API service layer.
@@ -580,5 +582,5 @@ export class DuckDb extends Context.Service<DuckDb, DuckDbShape>()($I`DuckDb`) {
    * @category layers
    * @since 0.0.0
    */
-  static readonly makeNodeLayer = makeNodeLayer;
+  static readonly makeNodeLayer = makeNodeLayer
 }

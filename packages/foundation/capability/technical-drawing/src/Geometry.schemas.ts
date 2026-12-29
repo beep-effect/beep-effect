@@ -12,14 +12,15 @@
  * @since 0.0.0
  */
 
-import { $TechnicalDrawingId } from "@beep/identity/packages";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { O } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
 
-const $I = $TechnicalDrawingId.create("Geometry.schemas");
+import { $TechnicalDrawingId } from "@beep/identity/packages"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { O } from "@beep/utils"
+
+const $I = $TechnicalDrawingId.create("Geometry.schemas")
 
 /**
  * **Example** (Make a vector)
@@ -36,9 +37,9 @@ const $I = $TechnicalDrawingId.create("Geometry.schemas");
  */
 export const Vec3 = S.Tuple([S.Finite, S.Finite, S.Finite]).pipe(
   $I.annoteSchema("Vec3", {
-    description: "Finite [x, y, z] vector or point in model units.",
+    description: "Finite [x, y, z] vector or point in model units."
   })
-);
+)
 
 /**
  * **Example** (Annotate a vector)
@@ -53,7 +54,7 @@ export const Vec3 = S.Tuple([S.Finite, S.Finite, S.Finite]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type Vec3 = typeof Vec3.Type;
+export type Vec3 = typeof Vec3.Type
 
 /**
  * **Example** (Make a length)
@@ -73,14 +74,14 @@ export const PositiveLength = S.Finite.check(
     $I.annote("PositiveLengthCheck", {
       title: "Positive Length",
       description: "Lengths, radii, and focal distances are strictly positive.",
-      message: "Expected a strictly positive length",
+      message: "Expected a strictly positive length"
     })
   )
 ).pipe(
   $I.annoteSchema("PositiveLength", {
-    description: "Strictly positive finite length in model units.",
+    description: "Strictly positive finite length in model units."
   })
-);
+)
 
 /**
  * **Example** (Annotate a length)
@@ -95,7 +96,7 @@ export const PositiveLength = S.Finite.check(
  * @category models
  * @since 0.0.0
  */
-export type PositiveLength = typeof PositiveLength.Type;
+export type PositiveLength = typeof PositiveLength.Type
 
 /**
  * **Example** (Rotate 90° about Z through the origin)
@@ -118,15 +119,15 @@ export class Rotation extends S.Opaque<Rotation, { readonly brand: unique symbol
       S.annotateKey({ description: "Point the axis passes through. Defaults to the origin." }),
       S.withDecodingDefaultTypeKey(Effect.succeed([0, 0, 0] as const))
     ),
-    degrees: S.Finite.annotateKey({ description: "Signed rotation angle in degrees (right-hand rule)." }),
+    degrees: S.Finite.annotateKey({ description: "Signed rotation angle in degrees (right-hand rule)." })
   }).pipe(
     $I.annoteSchema("Rotation", {
-      description: "Rotation about an axis through a point, in degrees.",
+      description: "Rotation about an axis through a point, in degrees."
     })
   )
 ) {}
 
-const PartLineStyleBase = LiteralKit(["solid", "broken"]);
+const PartLineStyleBase = LiteralKit(["solid", "broken"])
 
 /**
  * Line style of a part's visible edges, or of the surface one primitive covers inside a solid part.
@@ -157,10 +158,10 @@ const PartLineStyleBase = LiteralKit(["solid", "broken"]);
  */
 export const PartLineStyle = PartLineStyleBase.pipe(
   $I.annoteSchema("PartLineStyle", {
-    description: "Line style of a part's visible edges: solid (claimed) or broken (unclaimed, 37 CFR 1.152).",
+    description: "Line style of a part's visible edges: solid (claimed) or broken (unclaimed, 37 CFR 1.152)."
   }),
   SchemaUtils.withLiteralKitStatics(PartLineStyleBase)
-);
+)
 
 /**
  * **Example** (Annotate a style)
@@ -175,7 +176,7 @@ export const PartLineStyle = PartLineStyleBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type PartLineStyle = typeof PartLineStyle.Type;
+export type PartLineStyle = typeof PartLineStyle.Type
 
 const primitiveFields = {
   rotate: S.Array(Rotation).pipe(
@@ -191,10 +192,10 @@ const primitiveFields = {
   lineStyle: S.OptionFromOptionalKey(PartLineStyle).pipe(
     S.withConstructorDefault(Effect.succeedNone),
     S.annotateKey({
-      description: "Line style of this primitive's own faces inside its part; absent, the part's style.",
+      description: "Line style of this primitive's own faces inside its part; absent, the part's style."
     })
-  ),
-};
+  )
+}
 
 /**
  * Axis-aligned box spanning two opposite corners, then placed.
@@ -250,10 +251,10 @@ export class Box extends S.Opaque<Box, { readonly brand: unique symbol }>()(
     kind: S.tag("box").annotateKey({ description: "Primitive discriminator." }),
     min: Vec3.annotateKey({ description: "Corner with the smaller coordinates." }),
     max: Vec3.annotateKey({ description: "Corner with the larger coordinates." }),
-    ...primitiveFields,
+    ...primitiveFields
   }).pipe(
     $I.annoteSchema("Box", {
-      description: "Axis-aligned box between two corners, then rotated and translated.",
+      description: "Axis-aligned box between two corners, then rotated and translated."
     })
   )
 ) {}
@@ -292,16 +293,16 @@ export class Prism extends S.Opaque<Prism, { readonly brand: unique symbol }>()(
           $I.annote("PrismProfileCheck", {
             title: "Prism Profile",
             description: "A prism profile is a closed polygon of at least three coplanar points.",
-            message: "Expected at least three profile points",
+            message: "Expected at least three profile points"
           })
         )
       )
       .annotateKey({ description: "Closed planar polygon vertices in order; the last joins the first." }),
     extrusion: Vec3.annotateKey({ description: "Extrusion vector; its length is the prism depth." }),
-    ...primitiveFields,
+    ...primitiveFields
   }).pipe(
     $I.annoteSchema("Prism", {
-      description: "Closed planar polygon extruded along a vector, then rotated and translated.",
+      description: "Closed planar polygon extruded along a vector, then rotated and translated."
     })
   )
 ) {}
@@ -332,10 +333,10 @@ export class Cylinder extends S.Opaque<Cylinder, { readonly brand: unique symbol
     axis: Vec3.annotateKey({ description: "Axis direction from the base; need not be normalised." }),
     radius: PositiveLength.annotateKey({ description: "Disc radius." }),
     height: PositiveLength.annotateKey({ description: "Length along the axis." }),
-    ...primitiveFields,
+    ...primitiveFields
   }).pipe(
     $I.annoteSchema("Cylinder", {
-      description: "Right circular cylinder from a base point along an axis, then rotated and translated.",
+      description: "Right circular cylinder from a base point along an axis, then rotated and translated."
     })
   )
 ) {}
@@ -357,9 +358,9 @@ export class Cylinder extends S.Opaque<Cylinder, { readonly brand: unique symbol
 export const Primitive = S.Union([Box, Prism, Cylinder]).pipe(
   S.toTaggedUnion("kind"),
   $I.annoteSchema("Primitive", {
-    description: "Box, prism, or cylinder primitive discriminated on `kind`.",
+    description: "Box, prism, or cylinder primitive discriminated on `kind`."
   })
-);
+)
 
 /**
  * **Example** (Annotate a primitive)
@@ -375,7 +376,7 @@ export const Primitive = S.Union([Box, Prism, Cylinder]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type Primitive = typeof Primitive.Type;
+export type Primitive = typeof Primitive.Type
 
 /**
  * **Details**
@@ -421,7 +422,7 @@ export class Part extends S.Opaque<Part, { readonly brand: unique symbol }>()(
           $I.annote("PartAddCheck", {
             title: "Part Add",
             description: "A part fuses at least one primitive.",
-            message: "Expected at least one primitive to add",
+            message: "Expected at least one primitive to add"
           })
         )
       )
@@ -435,18 +436,18 @@ export class Part extends S.Opaque<Part, { readonly brand: unique symbol }>()(
       S.withConstructorDefault(Effect.succeed("solid" as const)),
       S.annotateKey({
         description:
-          "How the part's visible edges are drawn: solid, or broken for unclaimed subject matter (37 CFR 1.152). Defaults to solid.",
+          "How the part's visible edges are drawn: solid, or broken for unclaimed subject matter (37 CFR 1.152). Defaults to solid."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("solid" as const))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("Part", {
-      description: "One solid: fused `add` primitives minus `subtract` primitives, drawn in solid or broken lines.",
+      description: "One solid: fused `add` primitives minus `subtract` primitives, drawn in solid or broken lines."
     })
   )
 ) {}
 
-const OverlayStyleBase = LiteralKit(["emphasis", "broken"]);
+const OverlayStyleBase = LiteralKit(["emphasis", "broken"])
 
 /**
  * **Details**
@@ -471,10 +472,10 @@ const OverlayStyleBase = LiteralKit(["emphasis", "broken"]);
 export const OverlayStyle = OverlayStyleBase.pipe(
   $I.annoteSchema("OverlayStyle", {
     description:
-      "Line class of an overlay line: emphasis (heavier than outlines) or broken (dashed, unclaimed, 37 CFR 1.152).",
+      "Line class of an overlay line: emphasis (heavier than outlines) or broken (dashed, unclaimed, 37 CFR 1.152)."
   }),
   SchemaUtils.withLiteralKitStatics(OverlayStyleBase)
-);
+)
 
 /**
  * **Example** (Annotate a style)
@@ -489,7 +490,7 @@ export const OverlayStyle = OverlayStyleBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type OverlayStyle = typeof OverlayStyle.Type;
+export type OverlayStyle = typeof OverlayStyle.Type
 
 const OverlayFacing = Vec3.check(
   S.makeFilter(
@@ -497,10 +498,10 @@ const OverlayFacing = Vec3.check(
     $I.annote("OverlayFacingCheck", {
       title: "Overlay Facing",
       description: "An overlay's facing is the outward normal of the face it lies on, so it has a direction.",
-      message: "Expected a non-zero facing vector",
+      message: "Expected a non-zero facing vector"
     })
   )
-);
+)
 
 /**
  * An authored 3D polyline drawn over the projected outlines of a model.
@@ -553,7 +554,7 @@ export class OverlayLine extends S.Opaque<OverlayLine, { readonly brand: unique 
           $I.annote("OverlayLinePointsCheck", {
             title: "Overlay Line Points",
             description: "An overlay line joins at least two points.",
-            message: "Expected at least two overlay points",
+            message: "Expected at least two overlay points"
           })
         )
       )
@@ -562,26 +563,26 @@ export class OverlayLine extends S.Opaque<OverlayLine, { readonly brand: unique 
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Outward normal of the face the line lies on. When present, the line is drawn only in views whose eye direction makes a cosine above 0.2 with it; none draws it in every view.",
+          "Outward normal of the face the line lies on. When present, the line is drawn only in views whose eye direction makes a cosine above 0.2 with it; none draws it in every view."
       })
     ),
     lift: S.Finite.pipe(
       S.withConstructorDefault(Effect.succeed(0.01)),
       S.annotateKey({
         description:
-          "Model units the line is moved along its facing, toward the viewer, so hidden-line removal sees it in front of the face it lies on. Ignored without a facing. Defaults to 0.01.",
+          "Model units the line is moved along its facing, toward the viewer, so hidden-line removal sees it in front of the face it lies on. Ignored without a facing. Defaults to 0.01."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0.01))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("OverlayLine", {
       description:
-        "Authored open 3D polyline drawn as an emphasis or broken line, culled by an optional face normal and lifted off its face.",
+        "Authored open 3D polyline drawn as an emphasis or broken line, culled by an optional face normal and lifted off its face."
     })
   )
 ) {}
 
-const LengthUnitBase = LiteralKit(["mm", "in"]);
+const LengthUnitBase = LiteralKit(["mm", "in"])
 
 /**
  * **Example** (Read the units)
@@ -597,10 +598,10 @@ const LengthUnitBase = LiteralKit(["mm", "in"]);
  */
 export const LengthUnit = LengthUnitBase.pipe(
   $I.annoteSchema("LengthUnit", {
-    description: "Length unit of a model: millimetres or inches.",
+    description: "Length unit of a model: millimetres or inches."
   }),
   SchemaUtils.withLiteralKitStatics(LengthUnitBase)
-);
+)
 
 /**
  * **Example** (Annotate a unit)
@@ -615,7 +616,7 @@ export const LengthUnit = LengthUnitBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type LengthUnit = typeof LengthUnit.Type;
+export type LengthUnit = typeof LengthUnit.Type
 
 /**
  * **Details**
@@ -651,7 +652,7 @@ export class ModelSpec extends S.Opaque<ModelSpec, { readonly brand: unique symb
           $I.annote("ModelSpecPartsCheck", {
             title: "Solid Spec Parts",
             description: "A model has at least one part.",
-            message: "Expected at least one part",
+            message: "Expected at least one part"
           })
         ),
         S.isMaxLength(
@@ -659,7 +660,7 @@ export class ModelSpec extends S.Opaque<ModelSpec, { readonly brand: unique symb
           $I.annote("ModelSpecPartsMaxCheck", {
             title: "Solid Spec Parts Limit",
             description: "A model has at most 256 parts to bound overlap work.",
-            message: "Expected at most 256 parts",
+            message: "Expected at most 256 parts"
           })
         )
       )
@@ -667,18 +668,18 @@ export class ModelSpec extends S.Opaque<ModelSpec, { readonly brand: unique symb
     overlays: S.Array(OverlayLine).pipe(
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
-        description: "Authored emphasis and broken overlay lines, projected with the parts. Defaults to none.",
+        description: "Authored emphasis and broken overlay lines, projected with the parts. Defaults to none."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ModelSpec", {
-      description: "Compound of named parts built from primitives, plus authored overlay lines.",
+      description: "Compound of named parts built from primitives, plus authored overlay lines."
     })
   )
 ) {}
 
-const HiddenLinePassAboutBase = LiteralKit(["origin", "target"]);
+const HiddenLinePassAboutBase = LiteralKit(["origin", "target"])
 
 /**
  * **Details**
@@ -702,10 +703,10 @@ const HiddenLinePassAboutBase = LiteralKit(["origin", "target"]);
  */
 export const HiddenLinePassAbout = HiddenLinePassAboutBase.pipe(
   $I.annoteSchema("HiddenLinePassAbout", {
-    description: "Point a camera's hidden-line pass runs about: the model's `origin` or the camera's `target`.",
+    description: "Point a camera's hidden-line pass runs about: the model's `origin` or the camera's `target`."
   }),
   SchemaUtils.withLiteralKitStatics(HiddenLinePassAboutBase)
-);
+)
 
 /**
  * **Example** (Annotate a pass origin)
@@ -720,7 +721,7 @@ export const HiddenLinePassAbout = HiddenLinePassAboutBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type HiddenLinePassAbout = typeof HiddenLinePassAbout.Type;
+export type HiddenLinePassAbout = typeof HiddenLinePassAbout.Type
 
 // decision: additions-keep-earlier-output-byte-identical
 const hiddenLinePassAboutKey = S.optionalKey(HiddenLinePassAbout).pipe(
@@ -728,15 +729,15 @@ const hiddenLinePassAboutKey = S.optionalKey(HiddenLinePassAbout).pipe(
     HiddenLinePassAbout,
     SchemaTransformation.transformOptional<HiddenLinePassAbout, HiddenLinePassAbout>({
       decode: (about) => O.some(O.getOrElse(about, () => HiddenLinePassAbout.Enum.origin)),
-      encode: O.filter((about) => about !== HiddenLinePassAbout.Enum.origin),
+      encode: O.filter((about) => about !== HiddenLinePassAbout.Enum.origin)
     })
   ),
   S.withConstructorDefault(Effect.succeed(HiddenLinePassAbout.Enum.origin)),
   S.annotateKey({
     description:
-      "Point the hidden-line pass runs about: `origin` (the model's, the default, omitted when encoded) or `target`.",
+      "Point the hidden-line pass runs about: `origin` (the model's, the default, omitted when encoded) or `target`."
   })
-);
+)
 
 /**
  * **Details**
@@ -784,14 +785,14 @@ export class Camera extends S.Opaque<Camera, { readonly brand: unique symbol }>(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Direction toward the viewer that shading and faced overlay lines read for which way a face turns; none means `eye`.",
+          "Direction toward the viewer that shading and faced overlay lines read for which way a face turns; none means `eye`."
       })
     ),
-    hiddenLinePassAbout: hiddenLinePassAboutKey,
+    hiddenLinePassAbout: hiddenLinePassAboutKey
   }).pipe(
     $I.annoteSchema("Camera", {
       description:
-        "Hidden-line projection camera: eye direction, up vector, target, optional perspective focus, optional facing sight, and the point its hidden-line pass runs about.",
+        "Hidden-line projection camera: eye direction, up vector, target, optional perspective focus, optional facing sight, and the point its hidden-line pass runs about."
     })
   )
 ) {}
@@ -810,9 +811,9 @@ export class Camera extends S.Opaque<Camera, { readonly brand: unique symbol }>(
  */
 export const Segment2 = S.Tuple([S.Finite, S.Finite, S.Finite, S.Finite]).pipe(
   $I.annoteSchema("Segment2", {
-    description: "Projected line segment [x1, y1, x2, y2] in view-plane model units, y up.",
+    description: "Projected line segment [x1, y1, x2, y2] in view-plane model units, y up."
   })
-);
+)
 
 /**
  * **Example** (Annotate a segment)
@@ -827,7 +828,7 @@ export const Segment2 = S.Tuple([S.Finite, S.Finite, S.Finite, S.Finite]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type Segment2 = typeof Segment2.Type;
+export type Segment2 = typeof Segment2.Type
 
 const ShadingSkipReasonBase = LiteralKit([
   "back-facing",
@@ -838,8 +839,8 @@ const ShadingSkipReasonBase = LiteralKit([
   "lit",
   "no-straight-edge",
   "edge-on",
-  "narrow",
-]);
+  "narrow"
+])
 
 /**
  * **Details**
@@ -869,10 +870,10 @@ const ShadingSkipReasonBase = LiteralKit([
 export const ShadingSkipReason = ShadingSkipReasonBase.pipe(
   $I.annoteSchema("ShadingSkipReason", {
     description:
-      "Why a face got no shading lines: back-facing, curved, broken-part, sliver, hidden, lit, no-straight-edge, or edge-on.",
+      "Why a face got no shading lines: back-facing, curved, broken-part, sliver, hidden, lit, no-straight-edge, or edge-on."
   }),
   SchemaUtils.withLiteralKitStatics(ShadingSkipReasonBase)
-);
+)
 
 /**
  * **Example** (Annotate a reason)
@@ -887,7 +888,7 @@ export const ShadingSkipReason = ShadingSkipReasonBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ShadingSkipReason = typeof ShadingSkipReason.Type;
+export type ShadingSkipReason = typeof ShadingSkipReason.Type
 
 /**
  * Number of faces of one view skipped for one reason.
@@ -906,15 +907,15 @@ export type ShadingSkipReason = typeof ShadingSkipReason.Type;
 export class ShadingSkip extends S.Opaque<ShadingSkip, { readonly brand: unique symbol }>()(
   S.Struct({
     reason: ShadingSkipReason.annotateKey({ description: "Why the faces got no lines." }),
-    faces: S.Natural.annotateKey({ description: "Faces skipped for this reason." }),
+    faces: S.Natural.annotateKey({ description: "Faces skipped for this reason." })
   }).pipe(
     $I.annoteSchema("ShadingSkip", {
-      description: "Count of faces in one view left unshaded for one reason.",
+      description: "Count of faces in one view left unshaded for one reason."
     })
   )
 ) {}
 
-const ShadingStretchSkipReasonBase = LiteralKit(["narrow", "sliver", "no-room", "ink-order"]);
+const ShadingStretchSkipReasonBase = LiteralKit(["narrow", "sliver", "no-room", "ink-order"])
 
 /**
  * **Details**
@@ -941,10 +942,10 @@ const ShadingStretchSkipReasonBase = LiteralKit(["narrow", "sliver", "no-room", 
 export const ShadingStretchSkipReason = ShadingStretchSkipReasonBase.pipe(
   $I.annoteSchema("ShadingStretchSkipReason", {
     description:
-      "Why a visible stretch of a face given shading lines drew no band: narrow, sliver, no-room, or ink-order.",
+      "Why a visible stretch of a face given shading lines drew no band: narrow, sliver, no-room, or ink-order."
   }),
   SchemaUtils.withLiteralKitStatics(ShadingStretchSkipReasonBase)
-);
+)
 
 /**
  * **Example** (Annotate a stretch skip reason)
@@ -959,7 +960,7 @@ export const ShadingStretchSkipReason = ShadingStretchSkipReasonBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ShadingStretchSkipReason = typeof ShadingStretchSkipReason.Type;
+export type ShadingStretchSkipReason = typeof ShadingStretchSkipReason.Type
 
 /**
  * **Details**
@@ -990,14 +991,14 @@ export class ShadingStretchSkip extends S.Opaque<ShadingStretchSkip, { readonly 
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "How many of those stretches had measured room for a band: legible chords at least 3.4 minimum pitches across. Defaults to 0.",
+          "How many of those stretches had measured room for a band: legible chords at least 3.4 minimum pitches across. Defaults to 0."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ShadingStretchSkip", {
       description:
-        "Count of visible stretches of one view's shaded faces that drew no band for one reason, and how many had room for one.",
+        "Count of visible stretches of one view's shaded faces that drew no band for one reason, and how many had room for one."
     })
   )
 ) {}
@@ -1035,13 +1036,13 @@ export class ShadingCoverage extends S.Opaque<ShadingCoverage, { readonly brand:
   S.Struct({
     shadedFaces: S.Natural.annotateKey({ description: "Faces given shading lines." }),
     skippedFaces: S.Array(ShadingSkip).annotateKey({
-      description: "Faces left unshaded, per reason, in reason order; zero counts left out.",
+      description: "Faces left unshaded, per reason, in reason order; zero counts left out."
     }),
     lostFaces: S.Natural.pipe(
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Faces given shading lines whose every stroke the hidden-line and legibility passes, or on the sheet the re-clip beside separated outlines, then removed; counted in `shadedFaces` too. Defaults to 0.",
+          "Faces given shading lines whose every stroke the hidden-line and legibility passes, or on the sheet the re-clip beside separated outlines, then removed; counted in `shadedFaces` too. Defaults to 0."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
     ),
@@ -1049,7 +1050,7 @@ export class ShadingCoverage extends S.Opaque<ShadingCoverage, { readonly brand:
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Visible stretches of faces that were planned at least two shading lines and drew none after the hidden-line and legibility passes, or on the sheet after the re-clip beside separated outlines; a face with another stretch still drawn is not a lost face. Defaults to 0.",
+          "Visible stretches of faces that were planned at least two shading lines and drew none after the hidden-line and legibility passes, or on the sheet after the re-clip beside separated outlines; a face with another stretch still drawn is not a lost face. Defaults to 0."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
     ),
@@ -1057,7 +1058,7 @@ export class ShadingCoverage extends S.Opaque<ShadingCoverage, { readonly brand:
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
         description:
-          "Visible stretches of faces given shading lines that drew no band by design, per reason, in reason order; zero counts left out. Defaults to none.",
+          "Visible stretches of faces given shading lines that drew no band by design, per reason, in reason order; zero counts left out. Defaults to none."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
     ),
@@ -1065,14 +1066,14 @@ export class ShadingCoverage extends S.Opaque<ShadingCoverage, { readonly brand:
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Tapered bands that hidden-line removal and the legibility pass left with fewer than two strokes, drawn again on their whole chords and cut back to their taper. Defaults to 0.",
+          "Tapered bands that hidden-line removal and the legibility pass left with fewer than two strokes, drawn again on their whole chords and cut back to their taper. Defaults to 0."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ShadingCoverage", {
       description:
-        "Faces of one view given shading lines, faces skipped per reason, faces whose lines were all lost after hidden-line removal or the sheet's re-clip, planned stretches that drew nothing, stretches skipped by design, and bands redrawn on their whole chords.",
+        "Faces of one view given shading lines, faces skipped per reason, faces whose lines were all lost after hidden-line removal or the sheet's re-clip, planned stretches that drew nothing, stretches skipped by design, and bands redrawn on their whole chords."
     })
   )
 ) {}
@@ -1101,14 +1102,14 @@ export class ShadingCoverage extends S.Opaque<ShadingCoverage, { readonly brand:
 export class ShadingBand extends S.Opaque<ShadingBand, { readonly brand: unique symbol }>()(
   S.Struct({
     face: S.Natural.annotateKey({
-      description: "The face the band shades, numbered among the faces the view planned; bands of one face share it.",
+      description: "The face the band shades, numbered among the faces the view planned; bands of one face share it."
     }),
     strokes: S.NonEmptyArray(S.Natural).annotateKey({
-      description: "Indices into the view's `shading` of the strokes the band drew, ascending.",
-    }),
+      description: "Indices into the view's `shading` of the strokes the band drew, ascending."
+    })
   }).pipe(
     $I.annoteSchema("ShadingBand", {
-      description: "A visible stretch of a face that drew shading lines: its face and the indices of its strokes.",
+      description: "A visible stretch of a face that drew shading lines: its face and the indices of its strokes."
     })
   )
 ) {}
@@ -1155,7 +1156,7 @@ export class EdgeSet extends S.Opaque<EdgeSet, { readonly brand: unique symbol }
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
         description:
-          "Visible stretches that drew shading lines, each with its face and its strokes' indices in `shading`; every stroke belongs to one band. Empty when the view was not shaded.",
+          "Visible stretches that drew shading lines, each with its face and its strokes' indices in `shading`; every stroke belongs to one band. Empty when the view was not shaded."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
     ),
@@ -1163,7 +1164,7 @@ export class EdgeSet extends S.Opaque<EdgeSet, { readonly brand: unique symbol }
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
         description:
-          "Visible edges of broken-line parts and of the surface only broken primitives cover, and visible pieces of broken overlay lines (unclaimed subject matter), drawn dashed; empty when nothing is broken.",
+          "Visible edges of broken-line parts and of the surface only broken primitives cover, and visible pieces of broken overlay lines (unclaimed subject matter), drawn dashed; empty when nothing is broken."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
     ),
@@ -1171,19 +1172,19 @@ export class EdgeSet extends S.Opaque<EdgeSet, { readonly brand: unique symbol }
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
         description:
-          "Visible pieces of emphasis overlay lines, drawn heavier than the outlines; empty when the model has none.",
+          "Visible pieces of emphasis overlay lines, drawn heavier than the outlines; empty when the model has none."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("EdgeSet", {
       description:
-        "Canonically ordered visible, hidden, shading, broken-line, and emphasis projected segments of one view, with the shading's coverage and bands.",
+        "Canonically ordered visible, hidden, shading, broken-line, and emphasis projected segments of one view, with the shading's coverage and bands."
     })
   )
 ) {}
 
-const ShadingStyleBase = LiteralKit(["uniform", "graded"]);
+const ShadingStyleBase = LiteralKit(["uniform", "graded"])
 
 /**
  * How shading lines are spaced on a face.
@@ -1209,10 +1210,10 @@ const ShadingStyleBase = LiteralKit(["uniform", "graded"]);
  */
 export const ShadingStyle = ShadingStyleBase.pipe(
   $I.annoteSchema("ShadingStyle", {
-    description: "`uniform` evenly spaced lines with a lit threshold, or `graded` lines from the shadow edge.",
+    description: "`uniform` evenly spaced lines with a lit threshold, or `graded` lines from the shadow edge."
   }),
   SchemaUtils.withLiteralKitStatics(ShadingStyleBase)
-);
+)
 
 /**
  * **Example** (Annotate a style)
@@ -1227,9 +1228,9 @@ export const ShadingStyle = ShadingStyleBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ShadingStyle = typeof ShadingStyle.Type;
+export type ShadingStyle = typeof ShadingStyle.Type
 
-const HatchAxisBase = LiteralKit(["longest-edge", "surface-class"]);
+const HatchAxisBase = LiteralKit(["longest-edge", "surface-class"])
 
 /**
  * Which way shading lines run on a face.
@@ -1257,10 +1258,10 @@ const HatchAxisBase = LiteralKit(["longest-edge", "surface-class"]);
  */
 export const HatchAxis = HatchAxisBase.pipe(
   $I.annoteSchema("HatchAxis", {
-    description: "`longest-edge` lines along a face's longest edge, or `surface-class` lines by face orientation.",
+    description: "`longest-edge` lines along a face's longest edge, or `surface-class` lines by face orientation."
   }),
   SchemaUtils.withLiteralKitStatics(HatchAxisBase)
-);
+)
 
 /**
  * **Example** (Annotate an axis)
@@ -1275,7 +1276,7 @@ export const HatchAxis = HatchAxisBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type HatchAxis = typeof HatchAxis.Type;
+export type HatchAxis = typeof HatchAxis.Type
 
 const ExposureThreshold = S.Finite.check(
   S.isGreaterThanOrEqualTo(
@@ -1283,7 +1284,7 @@ const ExposureThreshold = S.Finite.check(
     $I.annote("ExposureThresholdMinCheck", {
       title: "Exposure Threshold Minimum",
       description: "Exposure is a cosine, so a threshold below -1 shades nothing differently.",
-      message: "Expected a threshold of at least -1",
+      message: "Expected a threshold of at least -1"
     })
   ),
   S.isLessThanOrEqualTo(
@@ -1291,10 +1292,10 @@ const ExposureThreshold = S.Finite.check(
     $I.annote("ExposureThresholdMaxCheck", {
       title: "Exposure Threshold Maximum",
       description: "Exposure is a cosine, so a threshold above 1 shades every face.",
-      message: "Expected a threshold of at most 1",
+      message: "Expected a threshold of at most 1"
     })
   )
-);
+)
 
 /**
  * Straight-line surface-shading plan for one projection, in model units.
@@ -1335,7 +1336,7 @@ export class ShadingPlan extends S.Opaque<ShadingPlan, { readonly brand: unique 
       S.withConstructorDefault(Effect.succeed(0.75)),
       S.annotateKey({
         description:
-          "Exposure above which a face stays unshaded under the uniform style; graded shading ignores it. Defaults to 0.75.",
+          "Exposure above which a face stays unshaded under the uniform style; graded shading ignores it. Defaults to 0.75."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0.75))
     ),
@@ -1355,14 +1356,14 @@ export class ShadingPlan extends S.Opaque<ShadingPlan, { readonly brand: unique 
         $I.annote("ShadingMinFaceSpanCheck", {
           title: "Shading Minimum Face Span",
           description: "A face narrower than this on the view plane is a sliver and gets no lines.",
-          message: "Expected a non-negative minimum face span",
+          message: "Expected a non-negative minimum face span"
         })
       )
     ).pipe(
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Projected width, in model units, below which a face is a sliver and gets no lines. Defaults to 0 (no slivers).",
+          "Projected width, in model units, below which a face is a sliver and gets no lines. Defaults to 0 (no slivers)."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
     ),
@@ -1372,14 +1373,14 @@ export class ShadingPlan extends S.Opaque<ShadingPlan, { readonly brand: unique 
         $I.annote("ShadingMinStrokeCheck", {
           title: "Shading Minimum Stroke",
           description: "A shading stroke shorter than this on the view plane is not drawn.",
-          message: "Expected a non-negative minimum stroke length",
+          message: "Expected a non-negative minimum stroke length"
         })
       )
     ).pipe(
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Projected length, in model units, below which a cut chord is dropped instead of drawn: near a pointed corner the strokes would read as a dot ladder (the 1993 Guide's strokes are 2-8 mm on the sheet). Defaults to 0 (every chord is drawn).",
+          "Projected length, in model units, below which a cut chord is dropped instead of drawn: near a pointed corner the strokes would read as a dot ladder (the 1993 Guide's strokes are 2-8 mm on the sheet). Defaults to 0 (every chord is drawn)."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
     ),
@@ -1387,20 +1388,20 @@ export class ShadingPlan extends S.Opaque<ShadingPlan, { readonly brand: unique 
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Distance, in model units, a graded stroke end keeps from every drawn outline after hidden-line removal; none means half the minimum pitch. A sheet sets it to the larger of half its pitch and the validator's spacing floor, so a render passes its own check.",
+          "Distance, in model units, a graded stroke end keeps from every drawn outline after hidden-line removal; none means half the minimum pitch. A sheet sets it to the larger of half its pitch and the validator's spacing floor, so a render passes its own check."
       })
     ),
     ladderReach: S.OptionFromOptionalKey(PositiveLength).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "How far beyond a graded band's edge, in model units, a drawn line running alongside that edge makes the band and the lines read as one ladder, so the band starts behind a gutter; none means five thirds of the minimum pitch. A sheet sets it from the validator's ladder reach, so a render passes its own check.",
+          "How far beyond a graded band's edge, in model units, a drawn line running alongside that edge makes the band and the lines read as one ladder, so the band starts behind a gutter; none means five thirds of the minimum pitch. A sheet sets it from the validator's ladder reach, so a render passes its own check."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ShadingPlan", {
       description:
-        "Pitch range, lit threshold, style, hatch axis, sliver width, minimum stroke, outline clearance, and ladder reach of straight-line shading, in model units.",
+        "Pitch range, lit threshold, style, hatch axis, sliver width, minimum stroke, outline clearance, and ladder reach of straight-line shading, in model units."
     })
   )
 ) {}
@@ -1420,10 +1421,10 @@ export class ShadingPlan extends S.Opaque<ShadingPlan, { readonly brand: unique 
 export class BoundingBox extends S.Opaque<BoundingBox, { readonly brand: unique symbol }>()(
   S.Struct({
     min: Vec3.annotateKey({ description: "Minimum corner." }),
-    max: Vec3.annotateKey({ description: "Maximum corner." }),
+    max: Vec3.annotateKey({ description: "Maximum corner." })
   }).pipe(
     $I.annoteSchema("BoundingBox", {
-      description: "Axis-aligned bounding box.",
+      description: "Axis-aligned bounding box."
     })
   )
 ) {}
@@ -1464,13 +1465,13 @@ export class ModelSummary extends S.Opaque<ModelSummary, { readonly brand: uniqu
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Pairs of parts whose common volume exceeds the kernel tolerance; parts that only touch do not count. Defaults to 0.",
+          "Pairs of parts whose common volume exceeds the kernel tolerance; parts that only touch do not count. Defaults to 0."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ModelSummary", {
-      description: "Bounding box, volume, topology counts, and part-overlap count of a built model.",
+      description: "Bounding box, volume, topology counts, and part-overlap count of a built model."
     })
   )
 ) {}

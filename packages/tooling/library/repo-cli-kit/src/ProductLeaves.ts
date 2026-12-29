@@ -15,11 +15,12 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { PrunableLeaves, PrunableWorkspace } from "./CheckoutSubject.ts";
+import * as A from "effect/Array"
+
+import { PrunableLeaves, PrunableWorkspace } from "./CheckoutSubject.ts"
 
 const workspace = ([packageName, directory]: readonly [string, string]): PrunableWorkspace =>
-  PrunableWorkspace.make({ packageName, directory });
+  PrunableWorkspace.make({ packageName, directory })
 
 /**
  * The product leaves.
@@ -48,9 +49,9 @@ export const productLeaves: PrunableLeaves = PrunableLeaves.make({
       ["@beep/m365-mcp", "packages/drivers/m365-mcp"],
       ["@beep/oip-web", "apps/oip-web"],
       ["@beep/practice-kg-mcp", "apps/practice-kg-mcp"],
-      ["@beep/practice-service", "apps/practice-service"],
+      ["@beep/practice-service", "apps/practice-service"]
     ] as const,
     workspace
   ),
-  packets: [],
-});
+  packets: []
+})

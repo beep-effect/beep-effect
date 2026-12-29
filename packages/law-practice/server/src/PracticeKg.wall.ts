@@ -6,16 +6,18 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope";
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import { sqlStringLiteral } from "./internal/Sql.ts";
-import type { GrantedScopes } from "@beep/law-practice-use-cases/MatterWall";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.wall");
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
+import type { GrantedScopes } from "@beep/law-practice-use-cases/MatterWall"
+
+import { sqlStringLiteral } from "./internal/Sql.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.wall")
 
 /**
  * **Details**
@@ -42,24 +44,24 @@ const $I = $LawPracticeServerId.create("PracticeKg.wall");
 export const PracticeKgReadScope = S.TaggedUnion({
   Walled: {
     familyKeys: S.Array(PracticeKgFamilyKey).annotateKey({ description: "Granted client-qualified family keys." }),
-    mailFolders: S.Array(MailFolderBinding).annotateKey({ description: "Granted mail folder bindings." }),
+    mailFolders: S.Array(MailFolderBinding).annotateKey({ description: "Granted mail folder bindings." })
   },
-  Unwalled: {},
+  Unwalled: {}
 }).pipe(
   $I.annoteSchema("PracticeKgReadScope", {
-    description: "The family keys and mail folders a Practice KG read may return, or a system read.",
+    description: "The family keys and mail folders a Practice KG read may return, or a system read."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgReadScope = typeof PracticeKgReadScope.Type;
+export type PracticeKgReadScope = typeof PracticeKgReadScope.Type
 
-const spelled = (key: PracticeKgFamilyKey): string => `${key.client}.${key.family}`;
+const spelled = (key: PracticeKgFamilyKey): string => `${key.client}.${key.family}`
 
-const familyKeyOrder = Order.mapInput(Order.String, spelled);
+const familyKeyOrder = Order.mapInput(Order.String, spelled)
 
 /**
  * The walled read scope of a principal's granted scopes.
@@ -91,11 +93,11 @@ export const practiceKgReadScopeOf = (granted: GrantedScopes): PracticeKgReadSco
         Order.mapInput(Order.String, (binding: MailFolderBinding) => binding.archive),
         Order.mapInput(Order.String, (binding: MailFolderBinding) => binding.folderPrefix)
       )
-    ),
-  });
+    )
+  })
 
 const inList = (expression: string, values: ReadonlyArray<string>): string =>
-  A.isReadonlyArrayNonEmpty(values) ? `(${expression}) IN (${A.join(A.map(values, sqlStringLiteral), ", ")})` : "FALSE";
+  A.isReadonlyArrayNonEmpty(values) ? `(${expression}) IN (${A.join(A.map(values, sqlStringLiteral), ", ")})` : "FALSE"
 
 /**
  * The SQL condition that keeps a row whose family key the scope grants.
@@ -124,14 +126,14 @@ const inList = (expression: string, values: ReadonlyArray<string>): string =>
  * @since 0.0.0
  */
 export const practiceKgFamilyKeyFilter: {
-  (familyKey: string): (scope: PracticeKgReadScope) => string;
-  (scope: PracticeKgReadScope, familyKey: string): string;
+  (familyKey: string): (scope: PracticeKgReadScope) => string
+  (scope: PracticeKgReadScope, familyKey: string): string
 } = dual(2, (scope: PracticeKgReadScope, familyKey: string): string =>
   PracticeKgReadScope.match(scope, {
     Unwalled: () => "TRUE",
-    Walled: ({ familyKeys }) => inList(familyKey, A.map(familyKeys, spelled)),
+    Walled: ({ familyKeys }) => inList(familyKey, A.map(familyKeys, spelled))
   })
-);
+)
 
 /**
  * The SQL condition that keeps a row whose client owns a granted family key.
@@ -153,14 +155,14 @@ export const practiceKgFamilyKeyFilter: {
  * @since 0.0.0
  */
 export const practiceKgClientFilter: {
-  (client: string): (scope: PracticeKgReadScope) => string;
-  (scope: PracticeKgReadScope, client: string): string;
+  (client: string): (scope: PracticeKgReadScope) => string
+  (scope: PracticeKgReadScope, client: string): string
 } = dual(2, (scope: PracticeKgReadScope, client: string): string =>
   PracticeKgReadScope.match(scope, {
     Unwalled: () => "TRUE",
-    Walled: ({ familyKeys }) => inList(client, A.dedupe(A.map(familyKeys, (familyKey) => familyKey.client))),
+    Walled: ({ familyKeys }) => inList(client, A.dedupe(A.map(familyKeys, (familyKey) => familyKey.client)))
   })
-);
+)
 
 /**
  * The SQL condition that keeps a mail message under a granted folder binding.
@@ -193,8 +195,8 @@ export const practiceKgClientFilter: {
  * @since 0.0.0
  */
 export const practiceKgMailFolderFilter: {
-  (archive: string, folder: string): (scope: PracticeKgReadScope) => string;
-  (scope: PracticeKgReadScope, archive: string, folder: string): string;
+  (archive: string, folder: string): (scope: PracticeKgReadScope) => string
+  (scope: PracticeKgReadScope, archive: string, folder: string): string
 } = dual(3, (scope: PracticeKgReadScope, archive: string, folder: string): string =>
   PracticeKgReadScope.match(scope, {
     Unwalled: () => "TRUE",
@@ -208,6 +210,6 @@ export const practiceKgMailFolderFilter: {
             ),
             " OR "
           )})`
-        : "FALSE",
+        : "FALSE"
   })
-);
+)

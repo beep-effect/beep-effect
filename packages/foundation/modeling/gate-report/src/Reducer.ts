@@ -1,3 +1,11 @@
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
 /**
  * Reduce one gate run to a report with the observed counts and tool status.
  * An empty run can pass when the tool reports success and exit zero. An
@@ -8,26 +16,20 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { classifyOutcome, tally } from "./Classify.ts";
-import { GateEvent } from "./GateEvent.ts";
-import { GateReport, Unit } from "./GateReport.ts";
-import { Item, ItemDetail } from "./Item.ts";
-import { fingerprint, ItemKey } from "./ItemKey.ts";
-import { PolicyRenderState } from "./Policy.ts";
-import { FailureKind, ItemOutcome, RunReason } from "./Vocabulary.ts";
-import type { Location } from "./Item.ts";
-import type { PolicyBreach } from "./Policy.ts";
-import type { StrayOutput } from "./StrayOutput.ts";
+import { $GateReportId } from "@beep/identity/packages"
 
-const $I = $GateReportId.create("Reducer");
+import { classifyOutcome, tally } from "./Classify.ts"
+import { GateEvent } from "./GateEvent.ts"
+import { GateReport, Unit } from "./GateReport.ts"
+import type { Location } from "./Item.ts"
+import { Item, ItemDetail } from "./Item.ts"
+import { ItemKey, fingerprint } from "./ItemKey.ts"
+import type { PolicyBreach } from "./Policy.ts"
+import { PolicyRenderState } from "./Policy.ts"
+import type { StrayOutput } from "./StrayOutput.ts"
+import { FailureKind, ItemOutcome, RunReason } from "./Vocabulary.ts"
+
+const $I = $GateReportId.create("Reducer")
 
 /**
  * The events did not describe a whole run: no `RunStarted`, or neither a
@@ -51,31 +53,31 @@ export class IncompleteRunError extends S.TaggedError<IncompleteRunError, { read
   "IncompleteRunError",
   { message: S.String },
   $I.annoteError<IncompleteRunError>("IncompleteRunError", {
-    description: "The events did not describe a whole run: a start event or an end event is missing.",
+    description: "The events did not describe a whole run: a start event or an end event is missing."
   })
 ) {}
 
-type RunStarted = typeof GateEvent.cases.RunStarted.Type;
-type RunFinished = typeof GateEvent.cases.RunFinished.Type;
+type RunStarted = typeof GateEvent.cases.RunStarted.Type
+type RunFinished = typeof GateEvent.cases.RunFinished.Type
 
-type Indexed<V> = { readonly order: number; readonly value: V };
+type Indexed<V> = { readonly order: number; readonly value: V }
 
-type DiagnosticKey = typeof ItemKey.cases.DiagnosticKey.Type;
+type DiagnosticKey = typeof ItemKey.cases.DiagnosticKey.Type
 
-type OrdinalOfOneDiagnosticKeyInThisRunByReportedPlace = HashMap.HashMap<string, number>;
+type OrdinalOfOneDiagnosticKeyInThisRunByReportedPlace = HashMap.HashMap<string, number>
 
 type RunState = {
-  readonly start: O.Option<RunStarted>;
-  readonly occurrences: HashMap.HashMap<string, OrdinalOfOneDiagnosticKeyInThisRunByReportedPlace>;
-  readonly units: HashMap.HashMap<string, Indexed<Unit>>;
-  readonly items: HashMap.HashMap<string, Indexed<Item>>;
-  readonly collected: O.Option<number>;
-  readonly breaches: ReadonlyArray<PolicyBreach>;
-  readonly strayOutput: O.Option<StrayOutput>;
-  readonly unhandled: number;
-  readonly cancelled: boolean;
-  readonly finish: O.Option<RunFinished>;
-};
+  readonly start: O.Option<RunStarted>
+  readonly occurrences: HashMap.HashMap<string, OrdinalOfOneDiagnosticKeyInThisRunByReportedPlace>
+  readonly units: HashMap.HashMap<string, Indexed<Unit>>
+  readonly items: HashMap.HashMap<string, Indexed<Item>>
+  readonly collected: O.Option<number>
+  readonly breaches: ReadonlyArray<PolicyBreach>
+  readonly strayOutput: O.Option<StrayOutput>
+  readonly unhandled: number
+  readonly cancelled: boolean
+  readonly finish: O.Option<RunFinished>
+}
 
 const emptyState: RunState = {
   start: O.none(),
@@ -87,8 +89,8 @@ const emptyState: RunState = {
   strayOutput: O.none(),
   unhandled: 0,
   cancelled: false,
-  finish: O.none(),
-};
+  finish: O.none()
+}
 
 const upsert = <V>(map: HashMap.HashMap<string, Indexed<V>>, id: string, value: V) =>
   HashMap.set(map, id, {
@@ -97,70 +99,69 @@ const upsert = <V>(map: HashMap.HashMap<string, Indexed<V>>, id: string, value: 
       O.map((entry) => entry.order),
       O.getOrElse(() => HashMap.size(map))
     ),
-    value,
-  });
+    value
+  })
 
 const ordered = <V>(map: HashMap.HashMap<string, Indexed<V>>): ReadonlyArray<V> =>
   pipe(
     HashMap.toValues(map),
     A.sort(Order.mapInput(Order.Number, (entry: Indexed<V>) => entry.order)),
     A.map((entry) => entry.value)
-  );
+  )
 
 const putItem = (state: RunState, item: Item): RunState => ({
   ...state,
-  items: upsert(state.items, fingerprint(item.key), item),
-});
+  items: upsert(state.items, fingerprint(item.key), item)
+})
 
 const integerLineAndColumnFirstSoColonsInTheFileStayUnambiguous = (at: Location): string =>
-  `${at.line}:${at.column}:${at.file}`;
+  `${at.line}:${at.column}:${at.file}`
 
-const rawMessagePrefixedSoItNeverReadsAsALine = (item: Item): string => `message:${item.name}`;
+const rawMessagePrefixedSoItNeverReadsAsALine = (item: Item): string => `message:${item.name}`
 
 const placeOf = (item: Item): string =>
   O.match(item.location, {
     onNone: () => rawMessagePrefixedSoItNeverReadsAsALine(item),
-    onSome: integerLineAndColumnFirstSoColonsInTheFileStayUnambiguous,
-  });
+    onSome: integerLineAndColumnFirstSoColonsInTheFileStayUnambiguous
+  })
 
 const placeOccurrence = (state: RunState, item: Item, key: DiagnosticKey): RunState => {
-  const base = ItemKey.cases.DiagnosticKey.make({ file: key.file, code: key.code, shape: key.shape });
-  const id = fingerprint(base);
-  const place = placeOf(item);
-  const seen = O.getOrElse(
-    HashMap.get(state.occurrences, id),
-    (): OrdinalOfOneDiagnosticKeyInThisRunByReportedPlace => HashMap.empty()
-  );
-  const ordinal = O.getOrElse(HashMap.get(seen, place), () => HashMap.size(seen) + 1);
-  const occurrences = HashMap.set(state.occurrences, id, HashMap.set(seen, place, ordinal));
+  const base = ItemKey.cases.DiagnosticKey.make({ file: key.file, code: key.code, shape: key.shape })
+  const id = fingerprint(base)
+  const place = placeOf(item)
+  const seen = O.getOrElse(HashMap.get(state.occurrences, id), (): OrdinalOfOneDiagnosticKeyInThisRunByReportedPlace =>
+    HashMap.empty()
+  )
+  const ordinal = O.getOrElse(HashMap.get(seen, place), () => HashMap.size(seen) + 1)
+  const occurrences = HashMap.set(state.occurrences, id, HashMap.set(seen, place, ordinal))
   const placed = ItemKey.cases.DiagnosticKey.make({
     file: key.file,
     code: key.code,
     shape: key.shape,
-    occurrence: ordinal > 1 ? O.some(ordinal) : O.none(),
-  });
-  return putItem({ ...state, occurrences }, Item.make({ ...item, key: placed }));
-};
+    occurrence: ordinal > 1 ? O.some(ordinal) : O.none()
+  })
+  return putItem({ ...state, occurrences }, Item.make({ ...item, key: placed }))
+}
 
 const placeItem = (state: RunState, item: Item): RunState => {
-  const key = item.key;
-  return ItemKey.guards.DiagnosticKey(key) ? placeOccurrence(state, item, key) : putItem(state, item);
-};
+  const key = item.key
+  return ItemKey.guards.DiagnosticKey(key) ? placeOccurrence(state, item, key) : putItem(state, item)
+}
 
 const subjectOf = (state: RunState): string =>
   pipe(
     state.start,
     O.map((start) => start.subject),
     O.getOrElse(() => "run")
-  );
+  )
 
 const faultItem = (input: {
-  readonly key: ItemKey;
-  readonly unit: string;
-  readonly name: string;
-  readonly detail: ItemDetail;
-  readonly failureKind: O.Option<FailureKind>;
-  readonly location: O.Option<Location>;
+  readonly key: ItemKey
+  readonly unit: string
+  readonly name: string
+  readonly detail: ItemDetail
+  readonly failureKind: O.Option<FailureKind>
+  readonly location: O.Option<Location>
 }): Item =>
   Item.make({
     key: input.key,
@@ -170,8 +171,8 @@ const faultItem = (input: {
     outcome: "failed",
     detail: O.some(input.detail),
     failureKind: input.failureKind,
-    location: input.location,
-  });
+    location: input.location
+  })
 
 const onUnitFaulted = (state: RunState, event: typeof GateEvent.cases.UnitFaulted.Type): RunState =>
   putItem(
@@ -182,13 +183,13 @@ const onUnitFaulted = (state: RunState, event: typeof GateEvent.cases.UnitFaulte
       name: event.name,
       detail: event.detail,
       failureKind: O.some(event.kind),
-      location: event.location,
+      location: event.location
     })
-  );
+  )
 
 const onUnhandled = (state: RunState, event: typeof GateEvent.cases.UnhandledError.Type): RunState => {
-  const count = state.unhandled + 1;
-  const name = `unhandled error ${count}`;
+  const count = state.unhandled + 1
+  const name = `unhandled error ${count}`
   return {
     ...putItem(
       state,
@@ -198,31 +199,31 @@ const onUnhandled = (state: RunState, event: typeof GateEvent.cases.UnhandledErr
         name,
         detail: event.detail,
         failureKind: O.some("unhandled"),
-        location: event.location,
+        location: event.location
       })
     ),
-    unhandled: count,
-  };
-};
+    unhandled: count
+  }
+}
 
 const onLabelled = (state: RunState, event: typeof GateEvent.cases.ItemLabelled.Type): RunState => ({
   ...state,
   items: HashMap.modify(state.items, fingerprint(event.key), (entry) => ({
     order: entry.order,
-    value: Item.make({ ...entry.value, label: O.some(event.label) }),
-  })),
-});
+    value: Item.make({ ...entry.value, label: O.some(event.label) })
+  }))
+})
 
 const onUnitFinished = (state: RunState, event: typeof GateEvent.cases.UnitFinished.Type): RunState => ({
   ...state,
   units: HashMap.modify(state.units, event.unit, (entry) => ({
     order: entry.order,
-    value: Unit.make({ ...entry.value, durationMs: O.some(event.durationMs) }),
-  })),
-});
+    value: Unit.make({ ...entry.value, durationMs: O.some(event.durationMs) })
+  }))
+})
 
 const onUnitQueued = (state: RunState, unit: Unit): RunState =>
-  HashMap.has(state.units, unit.id) ? state : { ...state, units: upsert(state.units, unit.id, unit) };
+  HashMap.has(state.units, unit.id) ? state : { ...state, units: upsert(state.units, unit.id, unit) }
 
 const addCollected = (state: RunState, items: number): RunState => ({
   ...state,
@@ -231,8 +232,8 @@ const addCollected = (state: RunState, items: number): RunState => ({
       state.collected,
       O.getOrElse(() => 0)
     ) + items
-  ),
-});
+  )
+})
 
 const step = (state: RunState, event: GateEvent): RunState =>
   GateEvent.match(event, {
@@ -249,29 +250,29 @@ const step = (state: RunState, event: GateEvent): RunState =>
     PolicyBreached: (breached) => ({ ...state, breaches: A.append(state.breaches, breached.breach) }),
     StrayOutputCaptured: (captured) => ({ ...state, strayOutput: O.some(captured.strayOutput) }),
     RunCancelled: () => ({ ...state, cancelled: true }),
-    RunFinished: (finish) => ({ ...state, finish: O.some(finish) }),
-  });
+    RunFinished: (finish) => ({ ...state, finish: O.some(finish) })
+  })
 
-const cancelledFinish = GateEvent.cases.RunFinished.make({ durationMs: 0, reason: "cancelled" });
+const cancelledFinish = GateEvent.cases.RunFinished.make({ durationMs: 0, reason: "cancelled" })
 
 const finishOf = (state: RunState): O.Option<RunFinished> =>
-  state.cancelled ? O.orElse(state.finish, () => O.some(cancelledFinish)) : state.finish;
+  state.cancelled ? O.orElse(state.finish, () => O.some(cancelledFinish)) : state.finish
 
 const toolReportedFailure = (finish: RunFinished): boolean =>
-  !RunReason.is.passed(finish.reason) || O.exists(finish.exitCode, (code) => code !== 0);
+  !RunReason.is.passed(finish.reason) || O.exists(finish.exitCode, (code) => code !== 0)
 
 const hasFailedItem = (items: ReadonlyArray<Item>): boolean =>
-  A.some(items, (item) => ItemOutcome.is.failed(item.outcome));
+  A.some(items, (item) => ItemOutcome.is.failed(item.outcome))
 
 const isCancelled = (state: RunState, finish: RunFinished): boolean =>
-  state.cancelled || RunReason.is.cancelled(finish.reason);
+  state.cancelled || RunReason.is.cancelled(finish.reason)
 
 const fallbackMessage = (finish: RunFinished): string =>
   pipe(
     finish.exitCode,
     O.map((code) => `the tool exited with code ${code} and reported no failed item`),
     O.getOrElse(() => `the tool reported ${finish.reason} and no failed item`)
-  );
+  )
 
 const erroredFallback = (subject: string, finish: RunFinished): Item =>
   faultItem({
@@ -282,48 +283,48 @@ const erroredFallback = (subject: string, finish: RunFinished): Item =>
       message: pipe(
         finish.logExcerpt,
         O.getOrElse(() => fallbackMessage(finish))
-      ),
+      )
     }),
     failureKind: O.none(),
-    location: O.none(),
-  });
+    location: O.none()
+  })
 
 const needsFallback = (state: RunState, finish: RunFinished, items: ReadonlyArray<Item>): boolean =>
-  !isCancelled(state, finish) && !hasFailedItem(items) && toolReportedFailure(finish);
+  !isCancelled(state, finish) && !hasFailedItem(items) && toolReportedFailure(finish)
 
 const collectedOf = (state: RunState, finish: RunFinished, items: ReadonlyArray<Item>): number =>
   pipe(
     finish.collected,
     O.orElse(() => state.collected),
     O.getOrElse(() => A.filter(items, (item) => !ItemKey.guards.FaultKey(item.key)).length)
-  );
+  )
 
 const unexplainedEmpty = (collected: number, finish: RunFinished, items: ReadonlyArray<Item>): boolean =>
   collected === 0 &&
   !O.exists(finish.exitCode, (code) => code === 0) &&
-  !A.some(items, (item) => O.exists(item.failureKind, FailureKind.is.load));
+  !A.some(items, (item) => O.exists(item.failureKind, FailureKind.is.load))
 
 const settledReason = (input: {
-  readonly cancelled: boolean;
-  readonly errored: boolean;
-  readonly items: ReadonlyArray<Item>;
+  readonly cancelled: boolean
+  readonly errored: boolean
+  readonly items: ReadonlyArray<Item>
 }): RunReason => {
-  if (input.cancelled) return "cancelled";
-  if (input.errored) return "errored";
-  return hasFailedItem(input.items) ? "failed" : "passed";
-};
+  if (input.cancelled) return "cancelled"
+  if (input.errored) return "errored"
+  return hasFailedItem(input.items) ? "failed" : "passed"
+}
 
 const settle = (state: RunState, start: RunStarted, finish: RunFinished): GateReport => {
-  const recorded = ordered(state.items);
-  const fallback = needsFallback(state, finish, recorded);
-  const items = fallback ? A.append(recorded, erroredFallback(subjectOf(state), finish)) : recorded;
-  const collected = collectedOf(state, finish, items);
-  const errored = fallback || unexplainedEmpty(collected, finish, items) || RunReason.is.errored(finish.reason);
-  const reason = settledReason({ cancelled: isCancelled(state, finish), errored, items });
-  const totals = tally({ items, collected, durationMs: finish.durationMs });
+  const recorded = ordered(state.items)
+  const fallback = needsFallback(state, finish, recorded)
+  const items = fallback ? A.append(recorded, erroredFallback(subjectOf(state), finish)) : recorded
+  const collected = collectedOf(state, finish, items)
+  const errored = fallback || unexplainedEmpty(collected, finish, items) || RunReason.is.errored(finish.reason)
+  const reason = settledReason({ cancelled: isCancelled(state, finish), errored, items })
+  const totals = tally({ items, collected, durationMs: finish.durationMs })
   const policy = A.isReadonlyArrayNonEmpty(state.breaches)
     ? PolicyRenderState.makeOption({ breaches: state.breaches })
-    : O.none();
+    : O.none()
   return GateReport.make({
     gate: start.gate,
     subject: start.subject,
@@ -340,11 +341,11 @@ const settle = (state: RunState, start: RunStarted, finish: RunFinished): GateRe
     items,
     totals,
     policy,
-    strayOutput: state.strayOutput,
-  });
-};
+    strayOutput: state.strayOutput
+  })
+}
 
-const incomplete = (message: string): IncompleteRunError => IncompleteRunError.make({ message });
+const incomplete = (message: string): IncompleteRunError => IncompleteRunError.make({ message })
 
 /**
  * Reduce the events of one gate run to its report.
@@ -383,7 +384,7 @@ const incomplete = (message: string): IncompleteRunError => IncompleteRunError.m
  * @since 0.0.0
  */
 export const reduceEvents = (events: ReadonlyArray<GateEvent>): Result.Result<GateReport, IncompleteRunError> => {
-  const state = A.reduce(events, emptyState, step);
+  const state = A.reduce(events, emptyState, step)
   return pipe(
     state.start,
     Result.fromOption(() => incomplete("the events hold no RunStarted")),
@@ -394,5 +395,5 @@ export const reduceEvents = (events: ReadonlyArray<GateEvent>): Result.Result<Ga
         Result.map((finish) => settle(state, start, finish))
       )
     )
-  );
-};
+  )
+}

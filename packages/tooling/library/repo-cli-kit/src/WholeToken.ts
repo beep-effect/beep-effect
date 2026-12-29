@@ -12,9 +12,10 @@
  * @since 0.0.0
  */
 
-import { Str } from "@beep/utils";
-import * as O from "effect/Option";
-import * as Regex from "effect/RegExp";
+import * as O from "effect/Option"
+import * as Regex from "effect/RegExp"
+
+import { Str } from "@beep/utils"
 
 /**
  * Build a predicate that reports whether a text mentions `needle` as a whole token.
@@ -44,6 +45,6 @@ import * as Regex from "effect/RegExp";
  * @since 0.0.0
  */
 export const mentionsToken = (needle: string): ((text: string) => boolean) => {
-  const pattern = new RegExp(`(?<![\\w$-])${Regex.escape(needle)}(?![\\w$-])`);
-  return (text) => O.isSome(Str.match(pattern)(text));
-};
+  const pattern = new RegExp(`(?<![\\w$-])${Regex.escape(needle)}(?![\\w$-])`)
+  return (text) => O.isSome(Str.match(pattern)(text))
+}

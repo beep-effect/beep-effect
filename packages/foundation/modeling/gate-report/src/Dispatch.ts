@@ -1,3 +1,11 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * The dispatch table: one cell for every run shape and run outcome, each
  * producing the neutral console document of a report.
@@ -5,16 +13,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CauseFoldRule, defaultCauseFolds, FoldFixes, FoldInput, FoldResult, foldCauses } from "./CauseFold.ts";
-import { classifyShape } from "./Classify.ts";
+import { $GateReportId } from "@beep/identity/packages"
+
+import { CauseFoldRule, FoldFixes, FoldInput, FoldResult, defaultCauseFolds, foldCauses } from "./CauseFold.ts"
+import { classifyShape } from "./Classify.ts"
+import type { GatePointers } from "./ConsoleDocument.ts"
 import {
   ConsoleDocument,
   ConsoleEntry,
@@ -24,20 +27,19 @@ import {
   PointerTable,
   RecordPaths,
   RunDelta,
-  VerdictLine,
-} from "./ConsoleDocument.ts";
-import { formatCounts } from "./Format.ts";
-import { GateReport } from "./GateReport.ts";
-import { ItemKey } from "./ItemKey.ts";
-import { optionalSlot } from "./internal/slots.ts";
-import { breachLine } from "./Policy.ts";
-import { strayOutputNote } from "./StrayOutput.ts";
-import { HistoryLabel, ItemKind, RunShape, UnitKind } from "./Vocabulary.ts";
-import type { GatePointers } from "./ConsoleDocument.ts";
-import type { Item } from "./Item.ts";
-import type { ItemOutcome, RunOutcome } from "./Vocabulary.ts";
+  VerdictLine
+} from "./ConsoleDocument.ts"
+import { formatCounts } from "./Format.ts"
+import { GateReport } from "./GateReport.ts"
+import type { Item } from "./Item.ts"
+import { ItemKey } from "./ItemKey.ts"
+import { breachLine } from "./Policy.ts"
+import { strayOutputNote } from "./StrayOutput.ts"
+import type { ItemOutcome, RunOutcome } from "./Vocabulary.ts"
+import { HistoryLabel, ItemKind, RunShape, UnitKind } from "./Vocabulary.ts"
+import { optionalSlot } from "./internal/slots.ts"
 
-const $I = $GateReportId.create("Dispatch");
+const $I = $GateReportId.create("Dispatch")
 
 /**
  * Everything a cell needs besides the report: the pointer table, the folding
@@ -73,10 +75,10 @@ export class ConsoleInput extends S.Opaque<ConsoleInput, { readonly brand: uniqu
     rules: S.Array(CauseFoldRule).pipe(S.withConstructorDefault(Effect.succeed(defaultCauseFolds))),
     fixes: FoldFixes.pipe(S.withConstructorDefault(Effect.succeed({}))),
     paths: optionalSlot(RecordPaths),
-    delta: optionalSlot(RunDelta),
+    delta: optionalSlot(RunDelta)
   }).pipe(
     $I.annoteSchema("ConsoleInput", {
-      description: "A report and the caller-supplied pointers, folding table, record paths and delta.",
+      description: "A report and the caller-supplied pointers, folding table, record paths and delta."
     })
   )
 ) {}
@@ -107,10 +109,10 @@ export class ConsoleInput extends S.Opaque<ConsoleInput, { readonly brand: uniqu
 export class CellContext extends S.Opaque<CellContext, { readonly brand: unique symbol }>()(
   S.Struct({
     input: ConsoleInput,
-    fold: FoldResult,
+    fold: FoldResult
   }).pipe(
     $I.annoteSchema("CellContext", {
-      description: "The console input and the report's items after cause folding.",
+      description: "The console input and the report's items after cause folding."
     })
   )
 ) {}
@@ -121,7 +123,7 @@ export class CellContext extends S.Opaque<CellContext, { readonly brand: unique 
  * @category models
  * @since 0.0.0
  */
-export type Cell = (context: CellContext) => ConsoleDocument;
+export type Cell = (context: CellContext) => ConsoleDocument
 
 /**
  * The dispatch table type: a cell for every shape and outcome.
@@ -129,18 +131,18 @@ export type Cell = (context: CellContext) => ConsoleDocument;
  * @category models
  * @since 0.0.0
  */
-export type DispatchTable = { readonly [Shape in RunShape]: { readonly [Outcome in RunOutcome]: Cell } };
+export type DispatchTable = { readonly [Shape in RunShape]: { readonly [Outcome in RunOutcome]: Cell } }
 
-const isFault = (item: Item): boolean => ItemKey.guards.FaultKey(item.key);
+const isFault = (item: Item): boolean => ItemKey.guards.FaultKey(item.key)
 
-const itemTitle = (item: Item): string => A.join(A.append(item.path, item.name), " > ");
+const itemTitle = (item: Item): string => A.join(A.append(item.path, item.name), " > ")
 
 const soleItemScope = (report: GateReport): string =>
   pipe(
     A.findFirst(report.items, (item) => !isFault(item)),
     O.map((item) => `${report.subject} > ${itemTitle(item)}`),
     O.getOrElse(() => report.subject)
-  );
+  )
 
 const soleUnitScope = (report: GateReport): string =>
   pipe(
@@ -149,31 +151,31 @@ const soleUnitScope = (report: GateReport): string =>
     O.orElse(() => O.map(A.head(report.items), (item) => item.unit)),
     O.map((unit) => `${report.subject} ${unit}`),
     O.getOrElse(() => report.subject)
-  );
+  )
 
 const workspaceScope = (report: GateReport): string =>
-  `${report.subject} (${A.filter(report.units, (unit) => UnitKind.is.package(unit.kind)).length} packages)`;
+  `${report.subject} (${A.filter(report.units, (unit) => UnitKind.is.package(unit.kind)).length} packages)`
 
 const scopeOf = (shape: RunShape, report: GateReport): string =>
   RunShape.match(shape, {
     item: () => (ItemKind.is.diagnostic(report.itemKind) ? soleUnitScope(report) : soleItemScope(report)),
     unit: () => soleUnitScope(report),
     package: () => report.subject,
-    workspace: () => workspaceScope(report),
-  });
+    workspace: () => workspaceScope(report)
+  })
 
 const verdictOf = (context: CellContext, scope: string): VerdictLine => {
-  const report = context.input.report;
+  const report = context.input.report
   return VerdictLine.make({
     gate: report.gate,
     scope,
     reason: report.reason,
     counts: formatCounts({ totals: report.totals, itemKind: report.itemKind }),
-    durationMs: report.durationMs,
-  });
-};
+    durationMs: report.durationMs
+  })
+}
 
-const firstLine = (text: string): string => A.headNonEmpty(Str.split(text, "\n"));
+const firstLine = (text: string): string => A.headNonEmpty(Str.split(text, "\n"))
 
 const toEntry = (item: Item): FailureEntry =>
   FailureEntry.make({
@@ -189,8 +191,8 @@ const toEntry = (item: Item): FailureEntry =>
       O.flatMap(item.detail, (detail) => detail.diff),
       O.map((diff) => Str.split(diff, "\n")),
       O.getOrElse((): ReadonlyArray<string> => [])
-    ),
-  });
+    )
+  })
 
 const entriesWith =
   (outcome: ItemOutcome) =>
@@ -198,30 +200,30 @@ const entriesWith =
     A.map(
       A.filter(context.fold.rest, (item) => item.outcome === outcome),
       toEntry
-    );
+    )
 
 const EMPTY_RUN =
-  "Nothing collected. An empty run usually means a wrong working directory, a filter that matched nothing, or a load-time error; verify before trusting it.";
+  "Nothing collected. An empty run usually means a wrong working directory, a filter that matched nothing, or a load-time error; verify before trusting it."
 
 const emptyRunNote = (context: CellContext): ReadonlyArray<ConsoleEntry> =>
-  context.input.report.totals.collected === 0 ? [NoteEntry.make({ lines: [EMPTY_RUN] })] : [];
+  context.input.report.totals.collected === 0 ? [NoteEntry.make({ lines: [EMPTY_RUN] })] : []
 
 const failingEntries = (context: CellContext): ReadonlyArray<ConsoleEntry> => [
   ...emptyRunNote(context),
-  ...entriesWith("failed")(context),
-];
+  ...entriesWith("failed")(context)
+]
 
 const cancelledEntries = (context: CellContext): ReadonlyArray<ConsoleEntry> => [
   NoteEntry.make({ lines: ["The run was cancelled before it finished; the counts cover what ran."] }),
-  ...entriesWith("failed")(context),
-];
+  ...entriesWith("failed")(context)
+]
 
 const breachEntries = (context: CellContext): ReadonlyArray<ConsoleEntry> =>
   pipe(
     context.input.report.policy,
     O.map((policy) => A.map(policy.breaches, (breach) => NoteEntry.make({ lines: [breachLine(breach)] }))),
     O.getOrElse((): ReadonlyArray<ConsoleEntry> => [])
-  );
+  )
 
 const strayEntries = (context: CellContext): ReadonlyArray<ConsoleEntry> =>
   pipe(
@@ -229,7 +231,7 @@ const strayEntries = (context: CellContext): ReadonlyArray<ConsoleEntry> =>
     O.flatMap((stray) => A.match(strayOutputNote(stray), { onEmpty: O.none, onNonEmpty: O.some })),
     O.map((lines) => [NoteEntry.make({ lines })]),
     O.getOrElse((): ReadonlyArray<ConsoleEntry> => [])
-  );
+  )
 
 /**
  * The dominant history label among failure entries, in the upstream footer
@@ -252,18 +254,18 @@ const strayEntries = (context: CellContext): ReadonlyArray<ConsoleEntry> =>
  * @since 0.0.0
  */
 export const dominantLabel = (entries: ReadonlyArray<ConsoleEntry>): O.Option<HistoryLabel> =>
-  A.findFirst(HistoryLabel.literals, (label) => A.some(entries, (entry) => isLabelled(entry, label)));
+  A.findFirst(HistoryLabel.literals, (label) => A.some(entries, (entry) => isLabelled(entry, label)))
 
 const isLabelled = (entry: ConsoleEntry, label: HistoryLabel): boolean =>
-  ConsoleEntry.guards.FailureEntry(entry) && O.exists(entry.label, (present) => present === label);
+  ConsoleEntry.guards.FailureEntry(entry) && O.exists(entry.label, (present) => present === label)
 
-type PointerChoice = (pointers: GatePointers, entries: ReadonlyArray<ConsoleEntry>) => O.Option<string>;
+type PointerChoice = (pointers: GatePointers, entries: ReadonlyArray<ConsoleEntry>) => O.Option<string>
 
 const failurePointer: PointerChoice = (pointers, entries) =>
   O.flatMap(
     O.filter(dominantLabel(entries), (label) => label === "flaky"),
     () => pointers.flaky
-  );
+  )
 
 const pointerOf = (
   context: CellContext,
@@ -272,7 +274,7 @@ const pointerOf = (
 ): O.Option<PointerLine> =>
   O.map(R.get(context.input.pointers, context.input.report.gate), (pointers) =>
     PointerLine.make({ commands: [O.getOrElse(choose(pointers, entries), () => pointers.failure)] })
-  );
+  )
 
 const green =
   (shape: RunShape): Cell =>
@@ -280,39 +282,39 @@ const green =
     ConsoleDocument.make({
       verdict: VerdictLine.make({
         ...verdictOf(context, scopeOf(shape, context.input.report)),
-        delta: context.input.delta,
+        delta: context.input.delta
       }),
       entries: [],
-      folds: [],
-    });
+      folds: []
+    })
 
 const red =
   (body: (context: CellContext) => ReadonlyArray<ConsoleEntry>, choose: PointerChoice) =>
   (shape: RunShape): Cell =>
   (context) => {
-    const entries = [...body(context), ...strayEntries(context)];
+    const entries = [...body(context), ...strayEntries(context)]
     return ConsoleDocument.make({
       verdict: verdictOf(context, scopeOf(shape, context.input.report)),
       entries,
       folds: context.fold.folds,
       delta: context.input.delta,
       path: context.input.paths,
-      pointer: pointerOf(context, entries, choose),
-    });
-  };
+      pointer: pointerOf(context, entries, choose)
+    })
+  }
 
-const someFail = red(failingEntries, failurePointer);
-const warningsOnly = red(entriesWith("warned"), (pointers) => pointers.warnings);
-const policyViolation = red(breachEntries, (pointers) => pointers.policy);
-const interrupted = red(cancelledEntries, (pointers) => pointers.interrupted);
+const someFail = red(failingEntries, failurePointer)
+const warningsOnly = red(entriesWith("warned"), (pointers) => pointers.warnings)
+const policyViolation = red(breachEntries, (pointers) => pointers.policy)
+const interrupted = red(cancelledEntries, (pointers) => pointers.interrupted)
 
 const row = (shape: RunShape): { readonly [Outcome in RunOutcome]: Cell } => ({
   "all-pass": green(shape),
   "some-fail": someFail(shape),
   "warnings-only": warningsOnly(shape),
   "policy-violation": policyViolation(shape),
-  interrupted: interrupted(shape),
-});
+  interrupted: interrupted(shape)
+})
 
 /**
  * The dispatch table: four shapes by five outcomes, twenty cells.
@@ -341,8 +343,8 @@ export const dispatchTable: DispatchTable = {
   item: row("item"),
   unit: row("unit"),
   package: row("package"),
-  workspace: row("workspace"),
-};
+  workspace: row("workspace")
+}
 
 /**
  * Render a report's console document through its dispatch cell.
@@ -366,7 +368,7 @@ export const dispatchTable: DispatchTable = {
  * @since 0.0.0
  */
 export const dispatch = (input: ConsoleInput): ConsoleDocument => {
-  const report = input.report;
-  const fold = foldCauses(FoldInput.make({ items: report.items, rules: input.rules, fixes: input.fixes }));
-  return dispatchTable[classifyShape(report)][report.outcome](CellContext.make({ input, fold }));
-};
+  const report = input.report
+  const fold = foldCauses(FoldInput.make({ items: report.items, rules: input.rules, fixes: input.fixes }))
+  return dispatchTable[classifyShape(report)][report.outcome](CellContext.make({ input, fold }))
+}

@@ -16,4 +16,4 @@
  * @category value-objects
  * @since 0.0.0
  */
-export * from "./DocketDeadline.model.ts";
+export * from "./DocketDeadline.model.ts"

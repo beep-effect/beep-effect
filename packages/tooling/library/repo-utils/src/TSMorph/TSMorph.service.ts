@@ -1,34 +1,49 @@
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constant, flow, pipe } from "effect/Function"
+import * as Inspectable from "effect/Inspectable"
+import * as Layer from "effect/Layer"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import type * as Digest from "effect/crypto/Digest"
+
+import type { ClassDeclaration, SourceFile, Statement } from "ts-morph"
+import { Node, Project } from "ts-morph"
+
 /**
  * TSMorph project loading and source-inspection service.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoUtilsId } from "@beep/identity/packages";
-import { A, Str, thunkFalse } from "@beep/utils";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constant, flow, pipe } from "effect/Function";
-import * as Inspectable from "effect/Inspectable";
-import * as Layer from "effect/Layer";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { Node, Project } from "ts-morph";
-import { findRepoRoot } from "../Root.ts";
+import { $RepoUtilsId } from "@beep/identity/packages"
+import { A, Str, thunkFalse } from "@beep/utils"
+
+import { findRepoRoot } from "../Root.ts"
+import type {
+  ProjectCacheKey,
+  TsMorphDiagnosticsRequest,
+  TsMorphFileOutlineRequest,
+  TsMorphProjectInspectionRequest,
+  TsMorphProjectScopeRequest,
+  TsMorphScopeEntrypoint,
+  TsMorphSourceTextRequest,
+  Symbol as TsMorphSymbol,
+  TsMorphSymbolLookupRequest,
+  TsMorphSymbolSearchRequest,
+  TsMorphSymbolSourceRequest
+} from "./TSMorph.model.ts"
 import {
   ByteLength,
   ByteOffset,
   ColumnNumber,
   ContentHashFromSourceText,
   LineNumber,
-  makeProjectCacheKey,
-  makeProjectScopeId,
-  makeSymbol,
   ProjectIdentityParts,
   ProjectScopeId,
   ProjectScopeIdParts,
@@ -55,7 +70,11 @@ import {
   TypeScriptImplementationFilePath,
   TypeScriptImplementationFilePathToSymbolFilePath,
   WorkspaceDirectoryPath,
-} from "./TSMorph.model.ts";
+  makeProjectCacheKey,
+  makeProjectScopeId,
+  makeSymbol
+} from "./TSMorph.model.ts"
+import type { OutlineDeclaration } from "./TSMorph.shared.ts"
 import {
   byNormalizedDiagnosticAscending,
   byTsMorphSymbolAscending,
@@ -68,33 +87,17 @@ import {
   pipeQualifiedName,
   readDecorators,
   readDocstring,
-  readSignature,
-} from "./TSMorph.shared.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type { ClassDeclaration, SourceFile, Statement } from "ts-morph";
-import type {
-  ProjectCacheKey,
-  TsMorphDiagnosticsRequest,
-  TsMorphFileOutlineRequest,
-  TsMorphProjectInspectionRequest,
-  TsMorphProjectScopeRequest,
-  TsMorphScopeEntrypoint,
-  TsMorphSourceTextRequest,
-  Symbol as TsMorphSymbol,
-  TsMorphSymbolLookupRequest,
-  TsMorphSymbolSearchRequest,
-  TsMorphSymbolSourceRequest,
-} from "./TSMorph.model.ts";
-import type { OutlineDeclaration } from "./TSMorph.shared.ts";
+  readSignature
+} from "./TSMorph.shared.ts"
 
-const $I = $RepoUtilsId.create("TSMorph/TSMorph.service");
+const $I = $RepoUtilsId.create("TSMorph/TSMorph.service")
 
-const DEFAULT_SCOPE_MODE = TsMorphScopeMode.Enum.syntax;
-const DEFAULT_REFERENCE_POLICY = TsMorphReferencePolicy.Enum.workspaceOnly;
-const DEFAULT_TSCONFIG_FILE_NAME = "tsconfig.json";
-const utf8Encoder = new TextEncoder();
+const DEFAULT_SCOPE_MODE = TsMorphScopeMode.Enum.syntax
+const DEFAULT_REFERENCE_POLICY = TsMorphReferencePolicy.Enum.workspaceOnly
+const DEFAULT_TSCONFIG_FILE_NAME = "tsconfig.json"
+const utf8Encoder = new TextEncoder()
 
-const decodeNonNegativeInt = S.decodeUnknownEffect(S.Natural);
+const decodeNonNegativeInt = S.decodeUnknownEffect(S.Natural)
 
 /**
  * Typed error retained for compatibility with older placeholder service wiring.
@@ -117,11 +120,11 @@ export class TsMorphServiceUnavailableError extends S.TaggedError<
   "TsMorphServiceUnavailableError",
   {
     method: S.String,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<TsMorphServiceUnavailableError>("TsMorphServiceUnavailableError", {
     description:
-      "Typed compatibility error for placeholder TSMorphService methods; the current read-only live methods should not emit it.",
+      "Typed compatibility error for placeholder TSMorphService methods; the current read-only live methods should not emit it."
   })
 ) {}
 
@@ -146,11 +149,11 @@ export class TsMorphScopeResolutionError extends S.TaggedError<
   "TsMorphScopeResolutionError",
   {
     entrypoint: S.String,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<TsMorphScopeResolutionError>("TsMorphScopeResolutionError", {
     description:
-      "Typed error indicating that a repository path or tsconfig scope could not be resolved for TSMorphService.",
+      "Typed error indicating that a repository path or tsconfig scope could not be resolved for TSMorphService."
   })
 ) {}
 
@@ -175,10 +178,10 @@ export class TsMorphProjectLoadError extends S.TaggedError<TsMorphProjectLoadErr
   {
     scopeId: ProjectScopeId,
     tsConfigPath: TsConfigFilePath,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<TsMorphProjectLoadError>("TsMorphProjectLoadError", {
-    description: "Typed error indicating that a ts-morph Project could not be initialized for a resolved scope.",
+    description: "Typed error indicating that a ts-morph Project could not be initialized for a resolved scope."
   })
 ) {}
 
@@ -203,11 +206,11 @@ export class TsMorphSourceFileError extends S.TaggedError<TsMorphSourceFileError
   {
     scopeId: S.OptionFromNullOr(ProjectScopeId),
     filePath: S.Option(TypeScriptFilePath),
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<TsMorphSourceFileError>("TsMorphSourceFileError", {
     description:
-      "Typed error indicating that a TypeScript source file could not be loaded or normalized by TSMorphService.",
+      "Typed error indicating that a TypeScript source file could not be loaded or normalized by TSMorphService."
   })
 ) {
   /**
@@ -228,8 +231,8 @@ export class TsMorphSourceFileError extends S.TaggedError<TsMorphSourceFileError
     return TsMorphSourceFileError.make({
       scopeId,
       filePath: S.decodeOption(TypeScriptFilePath)(filePathInput),
-      message,
-    });
+      message
+    })
   }
 }
 
@@ -255,13 +258,13 @@ export class TsMorphSymbolNotFoundError extends S.TaggedError<
   {
     scopeId: ProjectScopeId,
     symbolId: SymbolId,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<TsMorphSymbolNotFoundError>("TsMorphSymbolNotFoundError", {
     description: "Typed error indicating that a stable symbol id could not be resolved inside a ts-morph scope.",
     reason: "Raised when a requested stable symbol id is absent from the scope-local symbol index.",
     owner: "repo-utils",
-    issueContext: "ts-morph-read-only-v1",
+    issueContext: "ts-morph-read-only-v1"
   })
 ) {}
 
@@ -286,11 +289,11 @@ export class TsMorphUnsupportedFileError extends S.TaggedError<
   "TsMorphUnsupportedFileError",
   {
     filePath: TypeScriptFilePath,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<TsMorphUnsupportedFileError>("TsMorphUnsupportedFileError", {
     description:
-      "Typed error indicating that a TypeScript file is valid input but is not yet supported by the current TSMorphService operation.",
+      "Typed error indicating that a TypeScript file is valid input but is not yet supported by the current TSMorphService operation."
   })
 ) {}
 
@@ -312,13 +315,13 @@ export const TSMorphServiceError = S.Union([
   TsMorphSourceFileError,
   TsMorphSymbolNotFoundError,
   TsMorphUnsupportedFileError,
-  TsMorphServiceUnavailableError,
+  TsMorphServiceUnavailableError
 ]).pipe(
   $I.annoteSchema("TSMorphServiceError", {
-    description: "Tagged union of all recoverable service errors emitted by TSMorphService.",
+    description: "Tagged union of all recoverable service errors emitted by TSMorphService."
   }),
   S.toTaggedUnion("_tag")
-);
+)
 
 /**
  * **Example** (Import error union type)
@@ -331,7 +334,7 @@ export const TSMorphServiceError = S.Union([
  * @category models
  * @since 0.0.0
  */
-export type TSMorphServiceError = typeof TSMorphServiceError.Type;
+export type TSMorphServiceError = typeof TSMorphServiceError.Type
 
 /**
  * Read-only v1 service contract for ts-morph-backed scope, symbol, source, and diagnostic operations.
@@ -359,39 +362,39 @@ export type TSMorphServiceError = typeof TSMorphServiceError.Type;
 export type TSMorphServiceShape = {
   readonly resolveProjectScope: (
     request: TsMorphProjectScopeRequest
-  ) => Effect.Effect<TsMorphProjectScope, TSMorphServiceError>;
+  ) => Effect.Effect<TsMorphProjectScope, TSMorphServiceError>
   readonly inspectProject: <A>(
     request: TsMorphProjectInspectionRequest,
     inspect: (context: {
-      readonly scope: TsMorphProjectScope;
-      readonly project: Project;
-      readonly sourceFiles: ReadonlyArray<SourceFile>;
+      readonly scope: TsMorphProjectScope
+      readonly project: Project
+      readonly sourceFiles: ReadonlyArray<SourceFile>
     }) => A
-  ) => Effect.Effect<A, TSMorphServiceError>;
+  ) => Effect.Effect<A, TSMorphServiceError>
   readonly getFileOutline: (
     request: TsMorphFileOutlineRequest
-  ) => Effect.Effect<TsMorphFileOutline, TSMorphServiceError>;
+  ) => Effect.Effect<TsMorphFileOutline, TSMorphServiceError>
   readonly getSymbolById: (
     request: TsMorphSymbolLookupRequest
-  ) => Effect.Effect<TsMorphSymbolLookupResult, TSMorphServiceError>;
+  ) => Effect.Effect<TsMorphSymbolLookupResult, TSMorphServiceError>
   readonly searchSymbols: (
     request: TsMorphSymbolSearchRequest
-  ) => Effect.Effect<TsMorphSymbolSearchResult, TSMorphServiceError>;
+  ) => Effect.Effect<TsMorphSymbolSearchResult, TSMorphServiceError>
   readonly readSourceText: (
     request: TsMorphSourceTextRequest
-  ) => Effect.Effect<TsMorphSourceTextResult, TSMorphServiceError>;
+  ) => Effect.Effect<TsMorphSourceTextResult, TSMorphServiceError>
   readonly readSymbolSource: (
     request: TsMorphSymbolSourceRequest
-  ) => Effect.Effect<TsMorphSymbolSourceResult, TSMorphServiceError>;
+  ) => Effect.Effect<TsMorphSymbolSourceResult, TSMorphServiceError>
   readonly getDiagnostics: (
     request: TsMorphDiagnosticsRequest
-  ) => Effect.Effect<TsMorphDiagnosticsResult, TSMorphServiceError>;
+  ) => Effect.Effect<TsMorphDiagnosticsResult, TSMorphServiceError>
   readonly updateSourceFile: (
     filePath: string,
     update: (sourceFile: SourceFile, project: Project) => void,
     repoRoot?: string | undefined
-  ) => Effect.Effect<boolean, TSMorphServiceError>;
-};
+  ) => Effect.Effect<boolean, TSMorphServiceError>
+}
 
 /**
  * Service tag for the read-only v1 ts-morph contract.
@@ -418,63 +421,63 @@ type ProjectPool = {
   readonly getOrCreate: (
     scope: TsMorphProjectScope,
     loadTsconfigFiles?: boolean
-  ) => Effect.Effect<Project, TsMorphProjectLoadError>;
-};
+  ) => Effect.Effect<Project, TsMorphProjectLoadError>
+}
 
 type ScopeSymbolIndex = {
-  readonly entries: ReadonlyArray<ScopeSymbolEntry>;
-  readonly entriesById: MutableHashMap.MutableHashMap<string, ScopeSymbolEntry>;
-  readonly entriesByFilePath: MutableHashMap.MutableHashMap<string, ReadonlyArray<ScopeSymbolEntry>>;
-};
+  readonly entries: ReadonlyArray<ScopeSymbolEntry>
+  readonly entriesById: MutableHashMap.MutableHashMap<string, ScopeSymbolEntry>
+  readonly entriesByFilePath: MutableHashMap.MutableHashMap<string, ReadonlyArray<ScopeSymbolEntry>>
+}
 
 interface ScopeSymbolEntry {
-  readonly contentHash: TsMorphSymbol["contentHash"];
-  readonly searchText: string;
-  readonly sourceText: SourceText;
-  readonly symbol: TsMorphSymbol;
+  readonly contentHash: TsMorphSymbol["contentHash"]
+  readonly searchText: string
+  readonly sourceText: SourceText
+  readonly symbol: TsMorphSymbol
 }
 
 const byScopeSymbolEntryAscending: Order.Order<ScopeSymbolEntry> = Order.mapInput(
   byTsMorphSymbolAscending,
   (entry: ScopeSymbolEntry) => entry.symbol
-);
+)
 
 const schemaMessage = (cause: unknown): string =>
-  P.isError(cause) ? cause.message : Inspectable.toStringUnknown(cause, 0);
+  P.isError(cause) ? cause.message : Inspectable.toStringUnknown(cause, 0)
 
 const decodeOrFail = <A, E extends TSMorphServiceError>(
   decode: (value: unknown) => Effect.Effect<A, S.SchemaError>,
   value: unknown,
   makeError: (message: string) => E
-): Effect.Effect<A, E> => decode(value).pipe(Effect.mapError(flow(schemaMessage, makeError)));
+): Effect.Effect<A, E> => decode(value).pipe(Effect.mapError(flow(schemaMessage, makeError)))
 
 const resolveAbsolutePath = (pathApi: Path.Path, repoRootPath: RepoRootPath, inputPath: string): string =>
-  pathApi.normalize(pathApi.isAbsolute(inputPath) ? inputPath : pathApi.resolve(repoRootPath, inputPath));
+  pathApi.normalize(pathApi.isAbsolute(inputPath) ? inputPath : pathApi.resolve(repoRootPath, inputPath))
 
 const isOutsideAncestor = (pathApi: Path.Path, parentPath: string, childPath: string): boolean => {
-  const relativePath = pathApi.relative(parentPath, childPath);
-  return relativePath.length === 0 ? false : pathApi.isAbsolute(relativePath) || Str.startsWith("..")(relativePath);
-};
+  const relativePath = pathApi.relative(parentPath, childPath)
+  return relativePath.length === 0 ? false : pathApi.isAbsolute(relativePath) || Str.startsWith("..")(relativePath)
+}
 
 const scopedImplementationFilePath = (
   pathApi: Path.Path,
   scope: TsMorphProjectScope,
   sourceFilePath: string
 ): O.Option<TypeScriptImplementationFilePath> => {
-  const absoluteFilePath = pathApi.normalize(sourceFilePath);
+  const absoluteFilePath = pathApi.normalize(sourceFilePath)
   if (
     scope.referencePolicy === TsMorphReferencePolicy.Enum.workspaceOnly &&
     isOutsideAncestor(pathApi, scope.workspaceDirectoryPath, absoluteFilePath)
   ) {
-    return O.none();
+    return O.none()
   }
-  const repoRelativeFilePath = pathApi.normalize(pathApi.relative(scope.repoRootPath, absoluteFilePath));
+  const repoRelativeFilePath = pathApi.normalize(pathApi.relative(scope.repoRootPath, absoluteFilePath))
   const outsideRepoRoot =
     repoRelativeFilePath.length === 0 ||
     pathApi.isAbsolute(repoRelativeFilePath) ||
-    Str.startsWith("..")(repoRelativeFilePath);
-  return outsideRepoRoot ? O.none() : S.decodeOption(TypeScriptImplementationFilePath)(repoRelativeFilePath);
-};
+    Str.startsWith("..")(repoRelativeFilePath)
+  return outsideRepoRoot ? O.none() : S.decodeOption(TypeScriptImplementationFilePath)(repoRelativeFilePath)
+}
 
 const isMissingDirectoryError = (cause: unknown): boolean =>
   P.isString(cause)
@@ -482,24 +485,24 @@ const isMissingDirectoryError = (cause: unknown): boolean =>
     : P.isObject(cause) &&
       P.hasProperty(cause, "message") &&
       P.isString(cause.message) &&
-      Str.includes("Directory not found:")(cause.message);
+      Str.includes("Directory not found:")(cause.message)
 
 const decodeRepoRelativePath = Effect.fn(function* (
   pathApi: Path.Path,
   repoRootPath: RepoRootPath,
   absolutePath: string
 ): Effect.fn.Return<string, TsMorphScopeResolutionError> {
-  const relativePath = pathApi.normalize(pathApi.relative(repoRootPath, absolutePath));
+  const relativePath = pathApi.normalize(pathApi.relative(repoRootPath, absolutePath))
 
   if (relativePath.length === 0 || pathApi.isAbsolute(relativePath) || Str.startsWith("..")(relativePath)) {
     return yield* TsMorphScopeResolutionError.make({
       entrypoint: absolutePath,
-      message: `Resolved path "${absolutePath}" is outside the repository root "${repoRootPath}".`,
-    });
+      message: `Resolved path "${absolutePath}" is outside the repository root "${repoRootPath}".`
+    })
   }
 
-  return yield* Effect.succeed(relativePath);
-});
+  return yield* Effect.succeed(relativePath)
+})
 
 const ensureExists = Effect.fn("ensureExists")(function* <E extends TSMorphServiceError>(
   fs: FileSystem.FileSystem,
@@ -510,54 +513,54 @@ const ensureExists = Effect.fn("ensureExists")(function* <E extends TSMorphServi
     Effect.orElseSucceed(thunkFalse),
     Effect.flatMap(
       Effect.fnUntraced(function* (exists) {
-        return yield* exists ? Effect.void : Effect.fail(makeError());
+        return yield* exists ? Effect.void : Effect.fail(makeError())
       })
     )
-  );
-});
+  )
+})
 
 const createProjectPool = (pathApi: Path.Path): ProjectPool => {
-  const projects = MutableHashMap.empty<RepoRootPath, MutableHashMap.MutableHashMap<ProjectCacheKey, Project>>();
+  const projects = MutableHashMap.empty<RepoRootPath, MutableHashMap.MutableHashMap<ProjectCacheKey, Project>>()
   const explicitFileProjects = MutableHashMap.empty<
     RepoRootPath,
     MutableHashMap.MutableHashMap<ProjectCacheKey, Project>
-  >();
+  >()
 
   const getOrCreate: ProjectPool["getOrCreate"] = Effect.fn(function* (scope, loadTsconfigFiles) {
-    const rootPools = loadTsconfigFiles === false ? explicitFileProjects : projects;
+    const rootPools = loadTsconfigFiles === false ? explicitFileProjects : projects
     const pool = O.getOrElse(MutableHashMap.get(rootPools, scope.repoRootPath), () => {
-      const created = MutableHashMap.empty<ProjectCacheKey, Project>();
-      MutableHashMap.set(rootPools, scope.repoRootPath, created);
-      return created;
-    });
-    const cachedProject = MutableHashMap.get(pool, scope.cacheKey);
+      const created = MutableHashMap.empty<ProjectCacheKey, Project>()
+      MutableHashMap.set(rootPools, scope.repoRootPath, created)
+      return created
+    })
+    const cachedProject = MutableHashMap.get(pool, scope.cacheKey)
     if (O.isSome(cachedProject)) {
-      return cachedProject.value;
+      return cachedProject.value
     }
 
-    const absoluteTsConfigPath = resolveAbsolutePath(pathApi, scope.repoRootPath, scope.tsConfigPath);
+    const absoluteTsConfigPath = resolveAbsolutePath(pathApi, scope.repoRootPath, scope.tsConfigPath)
     const project = yield* Effect.try({
       try: () =>
         new Project({
           tsConfigFilePath: absoluteTsConfigPath,
           ...(loadTsconfigFiles === false ? { skipAddingFilesFromTsConfig: true } : {}),
           skipFileDependencyResolution: scope.referencePolicy === TsMorphReferencePolicy.Enum.workspaceOnly,
-          skipLoadingLibFiles: scope.mode === TsMorphScopeMode.Enum.syntax,
+          skipLoadingLibFiles: scope.mode === TsMorphScopeMode.Enum.syntax
         }),
       catch: (cause) =>
         TsMorphProjectLoadError.make({
           scopeId: scope.scopeId,
           tsConfigPath: scope.tsConfigPath,
-          message: `Failed to initialize ts-morph Project for "${scope.cacheKey}": ${schemaMessage(cause)}`,
-        }),
-    });
+          message: `Failed to initialize ts-morph Project for "${scope.cacheKey}": ${schemaMessage(cause)}`
+        })
+    })
 
-    MutableHashMap.set(pool, scope.cacheKey, project);
-    return project;
-  });
+    MutableHashMap.set(pool, scope.cacheKey, project)
+    return project
+  })
 
-  return { getOrCreate };
-};
+  return { getOrCreate }
+}
 
 const normalizeOutlineSymbol = Effect.fn("normalizeOutlineSymbol")(function* (
   sourceFileText: string,
@@ -565,22 +568,22 @@ const normalizeOutlineSymbol = Effect.fn("normalizeOutlineSymbol")(function* (
   declaration: OutlineDeclaration,
   parentSymbol: O.Option<TsMorphSymbol>
 ): Effect.fn.Return<O.Option<ScopeSymbolEntry>, TSMorphServiceError, Digest.Digest> {
-  const declarationName = getDeclarationName(declaration);
+  const declarationName = getDeclarationName(declaration)
   if (O.isNone(declarationName)) {
-    return O.none<ScopeSymbolEntry>();
+    return O.none<ScopeSymbolEntry>()
   }
 
   if (!S.is(SymbolNameSegment)(declarationName.value.name)) {
-    return O.none<ScopeSymbolEntry>();
+    return O.none<ScopeSymbolEntry>()
   }
 
-  const qualifiedName = pipeQualifiedName(parentSymbol, declarationName.value.name);
+  const qualifiedName = pipeQualifiedName(parentSymbol, declarationName.value.name)
   if (!S.is(SymbolQualifiedName)(qualifiedName)) {
-    return O.none<ScopeSymbolEntry>();
+    return O.none<ScopeSymbolEntry>()
   }
 
-  const startOffset = declaration.getStart(true);
-  const endOffset = declaration.getEnd();
+  const startOffset = declaration.getStart(true)
+  const endOffset = declaration.getEnd()
   const symbolText = yield* decodeOrFail(
     S.decodeUnknownEffect(SourceText),
     Str.slice(startOffset, endOffset)(sourceFileText),
@@ -589,7 +592,7 @@ const normalizeOutlineSymbol = Effect.fn("normalizeOutlineSymbol")(function* (
         symbolFilePath,
         `Failed to decode extracted symbol source for "${qualifiedName}": ${message}`
       )
-  );
+  )
   const contentHash = yield* S.decodeEffect(ContentHashFromSourceText)(symbolText).pipe(
     Effect.mapError((error) =>
       TsMorphSourceFileError.at(
@@ -597,11 +600,11 @@ const normalizeOutlineSymbol = Effect.fn("normalizeOutlineSymbol")(function* (
         `Failed to hash extracted symbol source for "${qualifiedName}": ${schemaMessage(error)}`
       )
     )
-  );
+  )
 
-  const bytePrefix = utf8Encoder.encode(Str.slice(0, startOffset)(sourceFileText));
-  const byteSpan = utf8Encoder.encode(symbolText);
-  const docstring = readDocstring(declaration);
+  const bytePrefix = utf8Encoder.encode(Str.slice(0, startOffset)(sourceFileText))
+  const byteSpan = utf8Encoder.encode(symbolText)
+  const docstring = readDocstring(declaration)
   const symbol = makeSymbol(
     SymbolInit.make({
       filePath: yield* decodeOrFail(S.decodeUnknownEffect(SymbolFilePath), symbolFilePath, (message) =>
@@ -638,17 +641,17 @@ const normalizeOutlineSymbol = Effect.fn("normalizeOutlineSymbol")(function* (
       byteLength: yield* decodeOrFail(S.decodeUnknownEffect(ByteLength), byteSpan.length, (message) =>
         TsMorphSourceFileError.at(symbolFilePath, `Failed to decode byte length for "${qualifiedName}": ${message}`)
       ),
-      contentHash,
+      contentHash
     })
-  );
+  )
 
   return O.some({
     symbol,
     sourceText: symbolText,
     contentHash,
-    searchText: makeScopeSymbolSearchText(symbol, symbolText),
-  } satisfies ScopeSymbolEntry);
-});
+    searchText: makeScopeSymbolSearchText(symbol, symbolText)
+  } satisfies ScopeSymbolEntry)
+})
 
 const resolveSymbolFilePath = Effect.fn(function* (
   filePath: TypeScriptFilePath
@@ -659,9 +662,9 @@ const resolveSymbolFilePath = Effect.fn(function* (
     (message) =>
       TsMorphUnsupportedFileError.make({
         filePath,
-        message: `File outlines currently support TypeScript implementation files only: ${message}`,
+        message: `File outlines currently support TypeScript implementation files only: ${message}`
       })
-  );
+  )
 
   return yield* decodeOrFail(
     S.decodeUnknownEffect(TypeScriptImplementationFilePathToSymbolFilePath),
@@ -669,23 +672,23 @@ const resolveSymbolFilePath = Effect.fn(function* (
     (message) =>
       TsMorphUnsupportedFileError.make({
         filePath,
-        message: `Failed to normalize implementation file path "${implementationFilePath}" for symbol ids: ${message}`,
+        message: `Failed to normalize implementation file path "${implementationFilePath}" for symbol ids: ${message}`
       })
-  );
-});
+  )
+})
 
 const collectClassOutlineEntries = Effect.fnUntraced(function* (
   sourceText: string,
   symbolFilePath: SymbolFilePath,
   declaration: ClassDeclaration
 ): Effect.fn.Return<ReadonlyArray<ScopeSymbolEntry>, TSMorphServiceError, Digest.Digest> {
-  const classEntry = yield* normalizeOutlineSymbol(sourceText, symbolFilePath, declaration, O.none());
+  const classEntry = yield* normalizeOutlineSymbol(sourceText, symbolFilePath, declaration, O.none())
 
   if (O.isNone(classEntry)) {
-    return A.empty();
+    return A.empty()
   }
 
-  let entries = A.of(classEntry.value);
+  let entries = A.of(classEntry.value)
   for (const member of declaration.getMembers()) {
     if (
       Node.isConstructorDeclaration(member) ||
@@ -698,12 +701,12 @@ const collectClassOutlineEntries = Effect.fnUntraced(function* (
         symbolFilePath,
         member,
         O.some(classEntry.value.symbol)
-      );
-      entries = pipe(memberEntry, O.match({ onNone: () => entries, onSome: (entry) => A.append(entries, entry) }));
+      )
+      entries = pipe(memberEntry, O.match({ onNone: () => entries, onSome: (entry) => A.append(entries, entry) }))
     }
   }
-  return entries;
-});
+  return entries
+})
 
 const collectStatementOutlineEntries = Effect.fnUntraced(function* (
   sourceText: string,
@@ -711,7 +714,7 @@ const collectStatementOutlineEntries = Effect.fnUntraced(function* (
   statement: Statement
 ): Effect.fn.Return<ReadonlyArray<ScopeSymbolEntry>, TSMorphServiceError, Digest.Digest> {
   if (Node.isClassDeclaration(statement)) {
-    return yield* collectClassOutlineEntries(sourceText, symbolFilePath, statement);
+    return yield* collectClassOutlineEntries(sourceText, symbolFilePath, statement)
   }
 
   if (
@@ -720,33 +723,29 @@ const collectStatementOutlineEntries = Effect.fnUntraced(function* (
     !Node.isTypeAliasDeclaration(statement) &&
     !Node.isEnumDeclaration(statement)
   ) {
-    return A.empty();
+    return A.empty()
   }
 
-  const normalizeOutlineSymbol1 = yield* normalizeOutlineSymbol(sourceText, symbolFilePath, statement, O.none());
-  return pipe(normalizeOutlineSymbol1, O.match({ onNone: A.empty<ScopeSymbolEntry>, onSome: A.of }));
-});
+  const normalizeOutlineSymbol1 = yield* normalizeOutlineSymbol(sourceText, symbolFilePath, statement, O.none())
+  return pipe(normalizeOutlineSymbol1, O.match({ onNone: A.empty<ScopeSymbolEntry>, onSome: A.of }))
+})
 
 const collectOutlineEntries = Effect.fn(function* (
   filePath: TypeScriptFilePath,
   sourceFile: SourceFile
 ): Effect.fn.Return<ReadonlyArray<ScopeSymbolEntry>, TSMorphServiceError, Digest.Digest> {
-  const symbolFilePath = yield* resolveSymbolFilePath(filePath);
+  const symbolFilePath = yield* resolveSymbolFilePath(filePath)
 
-  let entries = A.empty<ScopeSymbolEntry>();
-  const sourceText = sourceFile.getFullText();
+  let entries = A.empty<ScopeSymbolEntry>()
+  const sourceText = sourceFile.getFullText()
 
   for (const statement of sourceFile.getStatements()) {
-    const collectStatementOutlineEntries2 = yield* collectStatementOutlineEntries(
-      sourceText,
-      symbolFilePath,
-      statement
-    );
-    entries = A.appendAll(entries, collectStatementOutlineEntries2);
+    const collectStatementOutlineEntries2 = yield* collectStatementOutlineEntries(sourceText, symbolFilePath, statement)
+    entries = A.appendAll(entries, collectStatementOutlineEntries2)
   }
 
-  return entries;
-});
+  return entries
+})
 
 /**
  * Construct the current live implementation for the v1 TSMorphService contract.
@@ -779,19 +778,19 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
   never,
   Digest.Digest | FileSystem.FileSystem | Path.Path
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const pathApi = yield* Path.Path;
-  const cryptoContext = yield* Effect.context<Digest.Digest>();
+  const fs = yield* FileSystem.FileSystem
+  const pathApi = yield* Path.Path
+  const cryptoContext = yield* Effect.context<Digest.Digest>()
 
   const resolvedScopes = MutableHashMap.empty<
     string,
     MutableHashMap.MutableHashMap<RepoRootPath, TsMorphProjectScope>
-  >();
-  const projectPool = createProjectPool(pathApi);
+  >()
+  const projectPool = createProjectPool(pathApi)
   const symbolIndexPool = MutableHashMap.empty<
     RepoRootPath,
     MutableHashMap.MutableHashMap<ProjectCacheKey, ScopeSymbolIndex>
-  >();
+  >()
 
   const resolveRepoRoot = Effect.fn("TSMorphService.resolveRepoRoot")(function* (
     repoRootPath: O.Option<RepoRootPath>
@@ -807,9 +806,9 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
         (message) =>
           TsMorphScopeResolutionError.make({
             entrypoint: repoRootPath.value,
-            message: `Failed to normalize explicit repository root "${repoRootPath.value}": ${message}`,
+            message: `Failed to normalize explicit repository root "${repoRootPath.value}": ${message}`
           })
-      );
+      )
     }
 
     const discoveredRepoRoot = yield* findRepoRoot(process.cwd()).pipe(
@@ -817,56 +816,56 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
       Effect.mapError((error) =>
         TsMorphScopeResolutionError.make({
           entrypoint: process.cwd(),
-          message: error.message,
+          message: error.message
         })
       )
-    );
+    )
 
     return yield* decodeOrFail(S.decodeUnknownEffect(RepoRootPath), pathApi.normalize(discoveredRepoRoot), (message) =>
       TsMorphScopeResolutionError.make({
         entrypoint: discoveredRepoRoot,
-        message: `Failed to normalize discovered repository root "${discoveredRepoRoot}": ${message}`,
+        message: `Failed to normalize discovered repository root "${discoveredRepoRoot}": ${message}`
       })
-    );
-  });
+    )
+  })
 
   const resolveTsConfigPath = Effect.fn(function* (
     repoRootPath: RepoRootPath,
     tsConfigPath: string
   ): Effect.fn.Return<TsConfigFilePath, TSMorphServiceError> {
-    const absoluteTsConfigPath = resolveAbsolutePath(pathApi, repoRootPath, tsConfigPath);
+    const absoluteTsConfigPath = resolveAbsolutePath(pathApi, repoRootPath, tsConfigPath)
     yield* ensureExists(fs, absoluteTsConfigPath, () =>
       TsMorphScopeResolutionError.make({
         entrypoint: tsConfigPath,
-        message: `No tsconfig file exists at "${absoluteTsConfigPath}".`,
+        message: `No tsconfig file exists at "${absoluteTsConfigPath}".`
       })
-    );
+    )
 
-    const repoRelativeTsConfigPath = yield* decodeRepoRelativePath(pathApi, repoRootPath, absoluteTsConfigPath);
+    const repoRelativeTsConfigPath = yield* decodeRepoRelativePath(pathApi, repoRootPath, absoluteTsConfigPath)
     return yield* decodeOrFail(S.decodeUnknownEffect(TsConfigFilePath), repoRelativeTsConfigPath, (message) =>
       TsMorphScopeResolutionError.make({
         entrypoint: tsConfigPath,
-        message: `Resolved tsconfig path "${repoRelativeTsConfigPath}" is not a valid TsConfigFilePath: ${message}`,
+        message: `Resolved tsconfig path "${repoRelativeTsConfigPath}" is not a valid TsConfigFilePath: ${message}`
       })
-    );
-  });
+    )
+  })
 
   const resolveScopedFilePath = Effect.fn("TSMorphService.resolveScopedFilePath")(function* (
     repoRootPath: RepoRootPath,
     filePath: TypeScriptFilePath
   ): Effect.fn.Return<
     {
-      readonly absoluteFilePath: string;
-      readonly filePath: TypeScriptFilePath;
+      readonly absoluteFilePath: string
+      readonly filePath: TypeScriptFilePath
     },
     TSMorphServiceError
   > {
-    const absoluteFilePath = resolveAbsolutePath(pathApi, repoRootPath, filePath);
+    const absoluteFilePath = resolveAbsolutePath(pathApi, repoRootPath, filePath)
     yield* ensureExists(fs, absoluteFilePath, () =>
       TsMorphSourceFileError.at(filePath, `No TypeScript file exists at "${absoluteFilePath}".`)
-    );
+    )
 
-    const repoRelativeFilePath = yield* decodeRepoRelativePath(pathApi, repoRootPath, absoluteFilePath);
+    const repoRelativeFilePath = yield* decodeRepoRelativePath(pathApi, repoRootPath, absoluteFilePath)
     return {
       absoluteFilePath,
       filePath: yield* decodeOrFail(S.decodeUnknownEffect(TypeScriptFilePath), repoRelativeFilePath, (message) =>
@@ -874,38 +873,38 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
           filePath,
           `Resolved file path "${repoRelativeFilePath}" is not a valid TypeScriptFilePath: ${message}`
         )
-      ),
-    };
-  });
+      )
+    }
+  })
 
   const resolveFileEntrypointTsConfig = Effect.fn(function* (
     repoRootPath: RepoRootPath,
     filePath: TypeScriptFilePath
   ): Effect.fn.Return<TsConfigFilePath, TSMorphServiceError> {
-    const { absoluteFilePath } = yield* resolveScopedFilePath(repoRootPath, filePath);
+    const { absoluteFilePath } = yield* resolveScopedFilePath(repoRootPath, filePath)
 
-    let directory = pathApi.dirname(absoluteFilePath);
+    let directory = pathApi.dirname(absoluteFilePath)
     for (;;) {
-      const candidate = pathApi.join(directory, DEFAULT_TSCONFIG_FILE_NAME);
+      const candidate = pathApi.join(directory, DEFAULT_TSCONFIG_FILE_NAME)
       if (yield* fs.exists(candidate).pipe(Effect.orElseSucceed(thunkFalse))) {
-        const repoRelativeTsConfigPath = yield* decodeRepoRelativePath(pathApi, repoRootPath, candidate);
+        const repoRelativeTsConfigPath = yield* decodeRepoRelativePath(pathApi, repoRootPath, candidate)
         return yield* decodeOrFail(S.decodeUnknownEffect(TsConfigFilePath), repoRelativeTsConfigPath, (message) =>
           TsMorphScopeResolutionError.make({
             entrypoint: filePath,
-            message: `Resolved tsconfig path "${repoRelativeTsConfigPath}" is not a valid TsConfigFilePath: ${message}`,
+            message: `Resolved tsconfig path "${repoRelativeTsConfigPath}" is not a valid TsConfigFilePath: ${message}`
           })
-        );
+        )
       }
-      const parent = pathApi.dirname(directory);
-      if (directory === repoRootPath || parent === directory) break;
-      directory = parent;
+      const parent = pathApi.dirname(directory)
+      if (directory === repoRootPath || parent === directory) break
+      directory = parent
     }
 
     return yield* TsMorphScopeResolutionError.make({
       entrypoint: filePath,
-      message: `No owning "${DEFAULT_TSCONFIG_FILE_NAME}" could be found for "${filePath}" within repository root "${repoRootPath}".`,
-    });
-  });
+      message: `No owning "${DEFAULT_TSCONFIG_FILE_NAME}" could be found for "${filePath}" within repository root "${repoRootPath}".`
+    })
+  })
 
   const buildResolvedScope = Effect.fn("TSMorphService.buildResolvedScope")(function* (
     repoRootPath: RepoRootPath,
@@ -913,24 +912,24 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
     mode: TsMorphScopeMode,
     referencePolicy: TsMorphReferencePolicy
   ) {
-    const absoluteTsConfigPath = resolveAbsolutePath(pathApi, repoRootPath, tsConfigPath);
+    const absoluteTsConfigPath = resolveAbsolutePath(pathApi, repoRootPath, tsConfigPath)
     const workspaceDirectoryPath = yield* decodeOrFail(
       S.decodeUnknownEffect(WorkspaceDirectoryPath),
       pathApi.dirname(absoluteTsConfigPath),
       (message) =>
         TsMorphScopeResolutionError.make({
           entrypoint: tsConfigPath,
-          message: `Failed to normalize workspace directory for "${tsConfigPath}": ${message}`,
+          message: `Failed to normalize workspace directory for "${tsConfigPath}": ${message}`
         })
-    );
+    )
 
     const scopeId = makeProjectScopeId(
       ProjectIdentityParts.make({
         tsConfigPath,
         mode,
-        referencePolicy,
+        referencePolicy
       })
-    );
+    )
 
     const scope = TsMorphProjectScope.make({
       scopeId,
@@ -938,24 +937,24 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
         ProjectIdentityParts.make({
           tsConfigPath,
           mode,
-          referencePolicy,
+          referencePolicy
         })
       ),
       repoRootPath,
       workspaceDirectoryPath,
       tsConfigPath,
       mode,
-      referencePolicy,
-    });
+      referencePolicy
+    })
 
     const scopesByRoot = O.getOrElse(MutableHashMap.get(resolvedScopes, scope.scopeId), () => {
-      const created = MutableHashMap.empty<RepoRootPath, TsMorphProjectScope>();
-      MutableHashMap.set(resolvedScopes, scope.scopeId, created);
-      return created;
-    });
-    MutableHashMap.set(scopesByRoot, scope.repoRootPath, scope);
-    return scope;
-  });
+      const created = MutableHashMap.empty<RepoRootPath, TsMorphProjectScope>()
+      MutableHashMap.set(resolvedScopes, scope.scopeId, created)
+      return created
+    })
+    MutableHashMap.set(scopesByRoot, scope.repoRootPath, scope)
+    return scope
+  })
 
   const resolveScopeFromEntrypoint = Effect.fn("TSMorphService.resolveScopeFromEntrypoint")(function* (
     entrypoint: TsMorphScopeEntrypoint,
@@ -963,30 +962,30 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
     mode: TsMorphScopeMode,
     referencePolicy: TsMorphReferencePolicy
   ) {
-    const resolvedRepoRootPath = yield* resolveRepoRoot(repoRootPath);
+    const resolvedRepoRootPath = yield* resolveRepoRoot(repoRootPath)
     const resolvedTsConfigPath = P.isTagged(entrypoint, "tsconfig")
       ? yield* resolveTsConfigPath(resolvedRepoRootPath, entrypoint.tsConfigPath)
-      : yield* resolveFileEntrypointTsConfig(resolvedRepoRootPath, entrypoint.filePath);
+      : yield* resolveFileEntrypointTsConfig(resolvedRepoRootPath, entrypoint.filePath)
 
-    return yield* buildResolvedScope(resolvedRepoRootPath, resolvedTsConfigPath, mode, referencePolicy);
-  });
+    return yield* buildResolvedScope(resolvedRepoRootPath, resolvedTsConfigPath, mode, referencePolicy)
+  })
 
   const resolveScopeById = Effect.fnUntraced(function* (
     scopeId: string
   ): Effect.fn.Return<TsMorphProjectScope, TSMorphServiceError> {
-    const cachedScopes = MutableHashMap.get(resolvedScopes, scopeId);
+    const cachedScopes = MutableHashMap.get(resolvedScopes, scopeId)
     if (O.isSome(cachedScopes)) {
       if (MutableHashMap.size(cachedScopes.value) === 1) {
-        return cachedScopes.value.pipe(MutableHashMap.values, A.fromIterable, A.head, O.getOrThrow);
+        return cachedScopes.value.pipe(MutableHashMap.values, A.fromIterable, A.head, O.getOrThrow)
       }
-      const currentRoot = yield* resolveRepoRoot(O.none()).pipe(Effect.asSome, Effect.orElseSucceed(O.none));
-      const matchingScope = O.flatMap(currentRoot, (root) => MutableHashMap.get(cachedScopes.value, root));
+      const currentRoot = yield* resolveRepoRoot(O.none()).pipe(Effect.asSome, Effect.orElseSucceed(O.none))
+      const matchingScope = O.flatMap(currentRoot, (root) => MutableHashMap.get(cachedScopes.value, root))
       return yield* Effect.fromOption(matchingScope, () =>
         TsMorphScopeResolutionError.make({
           entrypoint: scopeId,
-          message: `Scope id "${scopeId}" is ambiguous across repository roots; run the lookup within its repository or use a separate service instance.`,
+          message: `Scope id "${scopeId}" is ambiguous across repository roots; run the lookup within its repository or use a separate service instance.`
         })
-      );
+      )
     }
 
     const [tsConfigPath, _scopeSeparator, mode, _policySeparator, referencePolicy] = yield* decodeOrFail(
@@ -995,14 +994,14 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
       (message) =>
         TsMorphScopeResolutionError.make({
           entrypoint: scopeId,
-          message: `Failed to parse scope id "${scopeId}": ${message}`,
+          message: `Failed to parse scope id "${scopeId}": ${message}`
         })
-    );
+    )
 
-    const repoRootPath = yield* resolveRepoRoot(O.none());
-    const resolvedTsConfigPath = yield* resolveTsConfigPath(repoRootPath, tsConfigPath);
-    return yield* buildResolvedScope(repoRootPath, resolvedTsConfigPath, mode, referencePolicy);
-  });
+    const repoRootPath = yield* resolveRepoRoot(O.none())
+    const resolvedTsConfigPath = yield* resolveTsConfigPath(repoRootPath, tsConfigPath)
+    return yield* buildResolvedScope(repoRootPath, resolvedTsConfigPath, mode, referencePolicy)
+  })
 
   const loadSourceFile = Effect.fnUntraced(function* (
     scope: TsMorphProjectScope,
@@ -1010,15 +1009,15 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
     loadTsconfigFiles?: boolean
   ): Effect.fn.Return<
     {
-      readonly sourceFile: SourceFile;
-      readonly filePath: TypeScriptFilePath;
+      readonly sourceFile: SourceFile
+      readonly filePath: TypeScriptFilePath
     },
     TSMorphServiceError
   > {
     const { absoluteFilePath, filePath: normalizedFilePath } = yield* resolveScopedFilePath(
       scope.repoRootPath,
       filePath
-    );
+    )
 
     if (
       scope.referencePolicy === TsMorphReferencePolicy.Enum.workspaceOnly &&
@@ -1028,105 +1027,105 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
         normalizedFilePath,
         `File "${normalizedFilePath}" is outside the workspace directory "${scope.workspaceDirectoryPath}" for scope "${scope.scopeId}".`,
         O.some(scope.scopeId)
-      );
+      )
     }
 
-    const project = yield* projectPool.getOrCreate(scope, loadTsconfigFiles);
-    const existingSourceFile = project.getSourceFile(absoluteFilePath);
-    const sourceFile = existingSourceFile ?? project.addSourceFileAtPathIfExists(absoluteFilePath);
+    const project = yield* projectPool.getOrCreate(scope, loadTsconfigFiles)
+    const existingSourceFile = project.getSourceFile(absoluteFilePath)
+    const sourceFile = existingSourceFile ?? project.addSourceFileAtPathIfExists(absoluteFilePath)
 
     if (sourceFile === undefined) {
       return yield* TsMorphSourceFileError.at(
         normalizedFilePath,
         `File "${normalizedFilePath}" could not be loaded into ts-morph project scope "${scope.scopeId}".`,
         O.some(scope.scopeId)
-      );
+      )
     }
 
     if (existingSourceFile === undefined) {
       MutableHashMap.modify(symbolIndexPool, scope.repoRootPath, (indexes) =>
         MutableHashMap.remove(indexes, scope.cacheKey)
-      );
+      )
     }
 
     return {
       sourceFile,
-      filePath: normalizedFilePath,
-    };
-  });
+      filePath: normalizedFilePath
+    }
+  })
 
   const collectScopeSymbolIndex = Effect.fnUntraced(function* (
     scope: TsMorphProjectScope
   ): Effect.fn.Return<ScopeSymbolIndex, TSMorphServiceError> {
-    const project = yield* projectPool.getOrCreate(scope);
+    const project = yield* projectPool.getOrCreate(scope)
     const entriesPerFile = yield* Effect.forEach(
       project.getSourceFiles(),
       (sourceFile) =>
         O.match(scopedImplementationFilePath(pathApi, scope, sourceFile.getFilePath()), {
           onNone: () => Effect.succeed(A.empty<ScopeSymbolEntry>()),
-          onSome: (filePath) => collectOutlineEntries(filePath, sourceFile).pipe(Effect.provide(cryptoContext)),
+          onSome: (filePath) => collectOutlineEntries(filePath, sourceFile).pipe(Effect.provide(cryptoContext))
         }),
       { concurrency: 1 }
-    );
-    const entries = A.flatten(entriesPerFile);
+    )
+    const entries = A.flatten(entriesPerFile)
 
-    const sortedEntries = A.sort(entries, byScopeSymbolEntryAscending);
-    const entriesById = MutableHashMap.empty<string, ScopeSymbolEntry>();
-    const entriesByFilePath = MutableHashMap.empty<string, ReadonlyArray<ScopeSymbolEntry>>();
+    const sortedEntries = A.sort(entries, byScopeSymbolEntryAscending)
+    const entriesById = MutableHashMap.empty<string, ScopeSymbolEntry>()
+    const entriesByFilePath = MutableHashMap.empty<string, ReadonlyArray<ScopeSymbolEntry>>()
 
     for (const entry of entries) {
       const fileEntries = O.getOrElse(
         MutableHashMap.get(entriesByFilePath, entry.symbol.filePath),
         A.empty<ScopeSymbolEntry>
-      );
-      MutableHashMap.set(entriesByFilePath, entry.symbol.filePath, A.append(fileEntries, entry));
+      )
+      MutableHashMap.set(entriesByFilePath, entry.symbol.filePath, A.append(fileEntries, entry))
     }
 
     for (const entry of sortedEntries) {
-      MutableHashMap.set(entriesById, entry.symbol.id, entry);
+      MutableHashMap.set(entriesById, entry.symbol.id, entry)
     }
 
     return {
       entries: sortedEntries,
       entriesById,
-      entriesByFilePath,
-    } satisfies ScopeSymbolIndex;
-  });
+      entriesByFilePath
+    } satisfies ScopeSymbolIndex
+  })
 
   const getOrCreateScopeSymbolIndex = Effect.fnUntraced(function* (
     scope: TsMorphProjectScope
   ): Effect.fn.Return<ScopeSymbolIndex, TSMorphServiceError> {
     const indexesByKey = O.getOrElse(MutableHashMap.get(symbolIndexPool, scope.repoRootPath), () => {
-      const created = MutableHashMap.empty<ProjectCacheKey, ScopeSymbolIndex>();
-      MutableHashMap.set(symbolIndexPool, scope.repoRootPath, created);
-      return created;
-    });
-    const cachedSymbolIndex = MutableHashMap.get(indexesByKey, scope.cacheKey);
+      const created = MutableHashMap.empty<ProjectCacheKey, ScopeSymbolIndex>()
+      MutableHashMap.set(symbolIndexPool, scope.repoRootPath, created)
+      return created
+    })
+    const cachedSymbolIndex = MutableHashMap.get(indexesByKey, scope.cacheKey)
     if (O.isSome(cachedSymbolIndex)) {
-      return cachedSymbolIndex.value;
+      return cachedSymbolIndex.value
     }
 
-    const symbolIndex = yield* collectScopeSymbolIndex(scope);
-    MutableHashMap.set(indexesByKey, scope.cacheKey, symbolIndex);
-    return symbolIndex;
-  });
+    const symbolIndex = yield* collectScopeSymbolIndex(scope)
+    MutableHashMap.set(indexesByKey, scope.cacheKey, symbolIndex)
+    return symbolIndex
+  })
 
   const findScopeSymbolEntry = Effect.fnUntraced(function* (
     scope: TsMorphProjectScope,
     symbolId: SymbolId
   ): Effect.fn.Return<ScopeSymbolEntry, TSMorphServiceError> {
-    const symbolIndex = yield* getOrCreateScopeSymbolIndex(scope);
-    const entry = MutableHashMap.get(symbolIndex.entriesById, symbolId);
+    const symbolIndex = yield* getOrCreateScopeSymbolIndex(scope)
+    const entry = MutableHashMap.get(symbolIndex.entriesById, symbolId)
     if (O.isSome(entry)) {
-      return entry.value;
+      return entry.value
     }
 
     return yield* TsMorphSymbolNotFoundError.make({
       scopeId: scope.scopeId,
       symbolId,
-      message: `Symbol "${symbolId}" could not be resolved within scope "${scope.scopeId}".`,
-    });
-  });
+      message: `Symbol "${symbolId}" could not be resolved within scope "${scope.scopeId}".`
+    })
+  })
 
   const resolveProjectScope: TSMorphServiceShape["resolveProjectScope"] = Effect.fn(function* (request) {
     return yield* resolveScopeFromEntrypoint(
@@ -1134,20 +1133,20 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
       request.repoRootPath,
       request.mode,
       request.referencePolicy
-    );
-  });
+    )
+  })
 
   const readSourceText: TSMorphServiceShape["readSourceText"] = Effect.fn(function* (request) {
     const scope = yield* resolveScopeFromEntrypoint(
       TsMorphScopeEntrypointFile.make({
         _tag: "file",
-        filePath: request.filePath,
+        filePath: request.filePath
       }),
       O.none(),
       DEFAULT_SCOPE_MODE,
       DEFAULT_REFERENCE_POLICY
-    );
-    const loadedSourceFile = yield* loadSourceFile(scope, request.filePath);
+    )
+    const loadedSourceFile = yield* loadSourceFile(scope, request.filePath)
     const sourceText = yield* decodeOrFail(
       S.decodeUnknownEffect(SourceText),
       loadedSourceFile.sourceFile.getFullText(),
@@ -1157,7 +1156,7 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
           `Failed to decode source text for "${loadedSourceFile.filePath}": ${message}`,
           O.some(scope.scopeId)
         )
-    );
+    )
     const contentHash = yield* S.decodeEffect(ContentHashFromSourceText)(sourceText).pipe(
       Effect.mapError((error) =>
         TsMorphSourceFileError.at(
@@ -1167,53 +1166,53 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
         )
       ),
       Effect.provide(cryptoContext)
-    );
+    )
 
     return TsMorphSourceTextResult.make({
       filePath: loadedSourceFile.filePath,
       sourceText,
-      contentHash,
-    });
-  });
+      contentHash
+    })
+  })
 
   const getFileOutline: TSMorphServiceShape["getFileOutline"] = Effect.fn(function* (request) {
-    const scope = yield* resolveScopeById(request.scopeId);
-    const loadedSourceFile = yield* loadSourceFile(scope, request.filePath);
+    const scope = yield* resolveScopeById(request.scopeId)
+    const loadedSourceFile = yield* loadSourceFile(scope, request.filePath)
     const outlineEntries = yield* collectOutlineEntries(loadedSourceFile.filePath, loadedSourceFile.sourceFile).pipe(
       Effect.provide(cryptoContext)
-    );
-    const symbols = A.map(outlineEntries, (entry) => entry.symbol);
+    )
+    const symbols = A.map(outlineEntries, (entry) => entry.symbol)
 
     return TsMorphFileOutline.make({
       scopeId: scope.scopeId,
       filePath: loadedSourceFile.filePath,
-      symbols,
-    });
-  });
+      symbols
+    })
+  })
 
   const getSymbolById: TSMorphServiceShape["getSymbolById"] = Effect.fn(function* (request) {
-    const scope = yield* resolveScopeById(request.scopeId);
-    const entry = yield* findScopeSymbolEntry(scope, request.symbolId);
+    const scope = yield* resolveScopeById(request.scopeId)
+    const entry = yield* findScopeSymbolEntry(scope, request.symbolId)
 
     return TsMorphSymbolLookupResult.make({
       scopeId: scope.scopeId,
-      symbol: entry.symbol,
-    });
-  });
+      symbol: entry.symbol
+    })
+  })
 
   const searchSymbols: TSMorphServiceShape["searchSymbols"] = Effect.fn(function* (request) {
-    const scope = yield* resolveScopeById(request.scopeId);
-    const symbolIndex = yield* getOrCreateScopeSymbolIndex(scope);
-    const normalizedQuery = pipe(request.query, Str.trim, Str.toLowerCase);
-    const searchableEntries = Str.isNonEmpty(normalizedQuery) ? symbolIndex.entries : A.empty<ScopeSymbolEntry>();
+    const scope = yield* resolveScopeById(request.scopeId)
+    const symbolIndex = yield* getOrCreateScopeSymbolIndex(scope)
+    const normalizedQuery = pipe(request.query, Str.trim, Str.toLowerCase)
+    const searchableEntries = Str.isNonEmpty(normalizedQuery) ? symbolIndex.entries : A.empty<ScopeSymbolEntry>()
     const matchesRequestedFilters = (entry: ScopeSymbolEntry): boolean =>
       (A.isReadonlyArrayEmpty(request.categories) ||
         A.some(request.categories, (category) => category === entry.symbol.category)) &&
-      (A.isReadonlyArrayEmpty(request.kinds) || A.some(request.kinds, (kind) => kind === entry.symbol.kind));
+      (A.isReadonlyArrayEmpty(request.kinds) || A.some(request.kinds, (kind) => kind === entry.symbol.kind))
     const filteredEntries = pipe(
       searchableEntries,
       A.filter((entry) => Str.includes(normalizedQuery)(entry.searchText) && matchesRequestedFilters(entry))
-    );
+    )
 
     return TsMorphSymbolSearchResult.make({
       scopeId: scope.scopeId,
@@ -1227,47 +1226,47 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
         TsMorphSourceFileError.make({
           scopeId: O.some(scope.scopeId),
           filePath: O.none(),
-          message: `Failed to decode symbol search total: ${message}`,
+          message: `Failed to decode symbol search total: ${message}`
         })
-      ),
-    });
-  });
+      )
+    })
+  })
 
   const readSymbolSource: TSMorphServiceShape["readSymbolSource"] = Effect.fn(function* (request) {
-    const scope = yield* resolveScopeById(request.scopeId);
-    const entry = yield* findScopeSymbolEntry(scope, request.symbolId);
+    const scope = yield* resolveScopeById(request.scopeId)
+    const entry = yield* findScopeSymbolEntry(scope, request.symbolId)
 
     return TsMorphSymbolSourceResult.make({
       scopeId: scope.scopeId,
       symbol: entry.symbol,
       sourceText: entry.sourceText,
-      contentHash: entry.contentHash,
-    });
-  });
+      contentHash: entry.contentHash
+    })
+  })
 
   const getDiagnostics: TSMorphServiceShape["getDiagnostics"] = Effect.fn(function* (request) {
-    const scope = yield* resolveScopeById(request.scopeId);
-    const loadedSourceFile = yield* loadSourceFile(scope, request.filePath);
-    const normalizedLoadedSourceFilePath = pathApi.normalize(loadedSourceFile.sourceFile.getFilePath());
+    const scope = yield* resolveScopeById(request.scopeId)
+    const loadedSourceFile = yield* loadSourceFile(scope, request.filePath)
+    const normalizedLoadedSourceFilePath = pathApi.normalize(loadedSourceFile.sourceFile.getFilePath())
     const diagnostics = yield* pipe(
       loadedSourceFile.sourceFile.getPreEmitDiagnostics(),
       A.filter((diagnostic) => {
-        const diagnosticSourceFile = diagnostic.getSourceFile();
+        const diagnosticSourceFile = diagnostic.getSourceFile()
 
         return (
           P.isNotUndefined(diagnosticSourceFile) &&
           pathApi.normalize(diagnosticSourceFile.getFilePath()) === normalizedLoadedSourceFilePath
-        );
+        )
       }),
       Effect.forEach(
         Effect.fnUntraced(function* (diagnostic) {
-          const start = diagnostic.getStart() ?? 0;
-          const length = diagnostic.getLength() ?? 0;
-          const end = start + length;
-          const startPosition = loadedSourceFile.sourceFile.getLineAndColumnAtPos(start);
-          const endPosition = loadedSourceFile.sourceFile.getLineAndColumnAtPos(end);
-          const source = diagnostic.getSource();
-          const filePathOption = S.decodeOption(TypeScriptFilePath)(loadedSourceFile.filePath);
+          const start = diagnostic.getStart() ?? 0
+          const length = diagnostic.getLength() ?? 0
+          const end = start + length
+          const startPosition = loadedSourceFile.sourceFile.getLineAndColumnAtPos(start)
+          const endPosition = loadedSourceFile.sourceFile.getLineAndColumnAtPos(end)
+          const source = diagnostic.getSource()
+          const filePathOption = S.decodeOption(TypeScriptFilePath)(loadedSourceFile.filePath)
           const decodeDiagnosticField = <A>(
             decode: (value: unknown) => Effect.Effect<A, S.SchemaError>,
             value: unknown,
@@ -1277,9 +1276,9 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
               TsMorphSourceFileError.make({
                 scopeId: O.some(scope.scopeId),
                 filePath: filePathOption,
-                message: `Failed to normalize diagnostic ${label} for "${loadedSourceFile.filePath}": ${message}`,
+                message: `Failed to normalize diagnostic ${label} for "${loadedSourceFile.filePath}": ${message}`
               })
-            );
+            )
 
           return yield* decodeOrFail(
             S.decodeUnknownEffect(TsMorphDiagnostic),
@@ -1303,27 +1302,27 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
                 S.decodeUnknownEffect(ColumnNumber),
                 endPosition.column,
                 "end column"
-              ),
+              )
             },
             (message) =>
               TsMorphSourceFileError.make({
                 scopeId: O.some(scope.scopeId),
                 filePath: filePathOption,
-                message: `Failed to normalize diagnostic for "${loadedSourceFile.filePath}": ${message}`,
+                message: `Failed to normalize diagnostic for "${loadedSourceFile.filePath}": ${message}`
               })
-          );
+          )
         }),
         { concurrency: 1 }
       ),
       Effect.map(A.sort(byNormalizedDiagnosticAscending))
-    );
+    )
 
     return TsMorphDiagnosticsResult.make({
       scopeId: scope.scopeId,
       filePath: loadedSourceFile.filePath,
-      diagnostics,
-    });
-  });
+      diagnostics
+    })
+  })
 
   const inspectProject: TSMorphServiceShape["inspectProject"] = Effect.fn("TSMorphService.inspectProject")(
     function* (request, inspect) {
@@ -1332,8 +1331,8 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
         request.repoRootPath,
         request.mode,
         request.referencePolicy
-      );
-      const project = yield* projectPool.getOrCreate(scope, request.loadTsconfigFiles);
+      )
+      const project = yield* projectPool.getOrCreate(scope, request.loadTsconfigFiles)
 
       for (const sourceFileGlob of request.sourceFileGlobs) {
         yield* Effect.try({
@@ -1346,61 +1345,61 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
                 P.isObject(cause) && P.hasProperty(cause, "message") && P.isString(cause.message)
                   ? cause.message
                   : Inspectable.toStringUnknown(cause)
-              }`,
-            }),
-        }).pipe(Effect.catchIf(isMissingDirectoryError, constant(Effect.void)));
+              }`
+            })
+        }).pipe(Effect.catchIf(isMissingDirectoryError, constant(Effect.void)))
       }
 
       if (!A.isReadonlyArrayEmpty(request.sourceFileGlobs)) {
         MutableHashMap.modify(symbolIndexPool, scope.repoRootPath, (indexes) =>
           MutableHashMap.remove(indexes, scope.cacheKey)
-        );
+        )
       }
 
       for (const filePath of request.filePaths) {
-        yield* loadSourceFile(scope, filePath, request.loadTsconfigFiles);
+        yield* loadSourceFile(scope, filePath, request.loadTsconfigFiles)
       }
 
       const sourceFiles = A.filter(project.getSourceFiles(), (sourceFile) => {
         if (scope.referencePolicy !== TsMorphReferencePolicy.Enum.workspaceOnly) {
-          return true;
+          return true
         }
 
-        return !isOutsideAncestor(pathApi, scope.workspaceDirectoryPath, pathApi.normalize(sourceFile.getFilePath()));
-      });
+        return !isOutsideAncestor(pathApi, scope.workspaceDirectoryPath, pathApi.normalize(sourceFile.getFilePath()))
+      })
 
       return yield* Effect.try({
         try: () =>
           inspect({
             scope,
             project,
-            sourceFiles,
+            sourceFiles
           }),
         catch: (cause) =>
           TsMorphSourceFileError.make({
             scopeId: O.some(scope.scopeId),
             filePath: O.none(),
-            message: `Read-only project inspection failed for scope "${scope.scopeId}": ${schemaMessage(cause)}`,
-          }),
-      });
+            message: `Read-only project inspection failed for scope "${scope.scopeId}": ${schemaMessage(cause)}`
+          })
+      })
     }
-  );
+  )
 
   const updateSourceFile: TSMorphServiceShape["updateSourceFile"] = Effect.fn("TSMorphService.updateSourceFile")(
     function* (filePath, update, repoRoot) {
-      const safeFilePath = TypeScriptImplementationFilePath.make(filePath);
+      const safeFilePath = TypeScriptImplementationFilePath.make(filePath)
       const scope = yield* resolveScopeFromEntrypoint(
         TsMorphScopeEntrypointFile.make({
           _tag: "file",
-          filePath: safeFilePath,
+          filePath: safeFilePath
         }),
         O.map(O.fromUndefinedOr(repoRoot), (root) => RepoRootPath.make(root)),
         DEFAULT_SCOPE_MODE,
         DEFAULT_REFERENCE_POLICY
-      );
-      const loadedSourceFile = yield* loadSourceFile(scope, safeFilePath);
-      const project = yield* projectPool.getOrCreate(scope);
-      const before = loadedSourceFile.sourceFile.getFullText();
+      )
+      const loadedSourceFile = yield* loadSourceFile(scope, safeFilePath)
+      const project = yield* projectPool.getOrCreate(scope)
+      const before = loadedSourceFile.sourceFile.getFullText()
 
       yield* Effect.try({
         try: () => update(loadedSourceFile.sourceFile, project),
@@ -1409,12 +1408,12 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
             loadedSourceFile.filePath,
             `Failed to update source file "${loadedSourceFile.filePath}": ${schemaMessage(cause)}`,
             O.some(scope.scopeId)
-          ),
-      });
+          )
+      })
 
-      const after = loadedSourceFile.sourceFile.getFullText();
+      const after = loadedSourceFile.sourceFile.getFullText()
       if (before === after) {
-        return false;
+        return false
       }
 
       yield* Effect.tryPromise({
@@ -1424,15 +1423,15 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
             loadedSourceFile.filePath,
             `Failed to save source file "${loadedSourceFile.filePath}": ${schemaMessage(cause)}`,
             O.some(scope.scopeId)
-          ),
-      });
+          )
+      })
 
       MutableHashMap.modify(symbolIndexPool, scope.repoRootPath, (indexes) =>
         MutableHashMap.remove(indexes, scope.cacheKey)
-      );
-      return true;
+      )
+      return true
     }
-  );
+  )
 
   return {
     resolveProjectScope,
@@ -1443,9 +1442,9 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
     readSourceText,
     readSymbolSource,
     getDiagnostics,
-    updateSourceFile,
-  };
-});
+    updateSourceFile
+  }
+})
 
 /**
  * Default live layer for the current TSMorphService contract.
@@ -1464,4 +1463,4 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
  * @since 0.0.0
  */
 export const TSMorphServiceLive: Layer.Layer<TSMorphService, never, Digest.Digest | FileSystem.FileSystem | Path.Path> =
-  Layer.effect(TSMorphService, createTSMorphService().pipe(Effect.map(TSMorphService.of)));
+  Layer.effect(TSMorphService, createTSMorphService().pipe(Effect.map(TSMorphService.of)))

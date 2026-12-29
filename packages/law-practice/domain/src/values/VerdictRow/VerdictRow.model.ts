@@ -1,3 +1,6 @@
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 /**
  * Verdict-row value objects: one append-only entry in the attorney's verdict
  * log for a review item.
@@ -5,13 +8,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { ReviewItemId } from "../ReviewItem/index.ts";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/VerdictRow/VerdictRow.model");
+import { ReviewItemId } from "../ReviewItem/index.ts"
+
+const $I = $LawPracticeDomainId.create("values/VerdictRow/VerdictRow.model")
 
 /**
  * **Details**
@@ -37,16 +39,16 @@ const $I = $LawPracticeDomainId.create("values/VerdictRow/VerdictRow.model");
 export const Verdict = LiteralKit(["right", "wrong", "partly", "withdrawn"]).pipe(
   $I.annoteSchema("Verdict", {
     description:
-      "The attorney's judgement of a review item: right, wrong, partly right, or withdrawn (no current judgement).",
+      "The attorney's judgement of a review item: right, wrong, partly right, or withdrawn (no current judgement)."
   })
-);
+)
 
 /**
  * @see {@link Verdict} for the literal domain.
  * @category models
  * @since 0.0.0
  */
-export type Verdict = typeof Verdict.Type;
+export type Verdict = typeof Verdict.Type
 
 /**
  * **Details**
@@ -72,16 +74,16 @@ export type Verdict = typeof Verdict.Type;
  */
 export const ReviewBatchId = S.NonEmptyString.check(S.isTrimmed()).pipe(
   $I.annoteSchema("ReviewBatchId", {
-    description: "Identifier of one review batch (a single review sitting or queue run); a lock closes one batch.",
+    description: "Identifier of one review batch (a single review sitting or queue run); a lock closes one batch."
   })
-);
+)
 
 /**
  * @see {@link ReviewBatchId} for the batch semantics.
  * @category models
  * @since 0.0.0
  */
-export type ReviewBatchId = typeof ReviewBatchId.Type;
+export type ReviewBatchId = typeof ReviewBatchId.Type
 
 /**
  * **Details**
@@ -128,37 +130,37 @@ export type ReviewBatchId = typeof ReviewBatchId.Type;
 export class VerdictRow extends S.Opaque<VerdictRow, { readonly brand: unique symbol }>()(
   S.Struct({
     itemId: ReviewItemId.annotateKey({
-      description: "Review item this verdict judges.",
+      description: "Review item this verdict judges."
     }),
     batchId: ReviewBatchId.annotateKey({
-      description: "Review batch (sitting or queue run) this row belongs to; a lock closes one batch.",
+      description: "Review batch (sitting or queue run) this row belongs to; a lock closes one batch."
     }),
     verdict: Verdict.annotateKey({
-      description: "The attorney's judgement.",
+      description: "The attorney's judgement."
     }),
     note: S.NonEmptyString.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Optional note the attorney typed with the verdict.",
+        description: "Optional note the attorney typed with the verdict."
       })
     ),
     revision: S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" })).annotateKey({
-      description: "One-based revision for this item; a higher revision supersedes lower ones.",
+      description: "One-based revision for this item; a higher revision supersedes lower ones."
     }),
     recordedAt: S.DateTimeUtcFromMillis.annotateKey({
-      description: "When the verdict was recorded, encoded as epoch milliseconds.",
+      description: "When the verdict was recorded, encoded as epoch milliseconds."
     }),
     lockedAt: S.DateTimeUtcFromMillis.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "When this row's batch was locked; a locked batch accepts no further rows.",
+        description: "When this row's batch was locked; a locked batch accepts no further rows."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("VerdictRow", {
-      description: "One append-only entry in the attorney's verdict log for a review item.",
+      description: "One append-only entry in the attorney's verdict log for a review item."
     })
   )
 ) {}
@@ -191,5 +193,5 @@ export declare namespace VerdictRow {
    * @category value-objects
    * @since 0.0.0
    */
-  export type Encoded = typeof VerdictRow.Encoded;
+  export type Encoded = typeof VerdictRow.Encoded
 }

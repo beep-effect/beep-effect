@@ -1,3 +1,10 @@
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+
 /**
  * Flake-quarantine incidents in gate run history. A quarantined no-location
  * TS2589 failure whose standalone rerun passed is one input with two
@@ -8,24 +15,19 @@
  *
  * @since 0.0.0
  */
-import { GateReport, Totals, Unit } from "@beep/gate-report/GateReport";
-import { Item } from "@beep/gate-report/Item";
-import { ItemKey } from "@beep/gate-report/ItemKey";
-import { HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
+import { GateReport, Totals, Unit } from "@beep/gate-report/GateReport"
+import { Item } from "@beep/gate-report/Item"
+import { ItemKey } from "@beep/gate-report/ItemKey"
+import { HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord"
+
 import {
   GateHistoryTarget,
   HistorySetting,
   historyStoreLayer,
   ingestAfterConsole,
-  resolveHistoryTarget,
-} from "../../Gate/GateHistoryRuntime.ts";
-import type { FlakeQuarantineIncident } from "./FlakeQuarantine.ts";
+  resolveHistoryTarget
+} from "../../Gate/GateHistoryRuntime.ts"
+import type { FlakeQuarantineIncident } from "./FlakeQuarantine.ts"
 
 /**
  * The shape the check item of a quarantined TS2589 carries in place of a
@@ -42,7 +44,7 @@ import type { FlakeQuarantineIncident } from "./FlakeQuarantine.ts";
  * @category constants
  * @since 0.0.0
  */
-export const QUARANTINE_ITEM_SHAPE = "no location";
+export const QUARANTINE_ITEM_SHAPE = "no location"
 
 /**
  * The check item a quarantine incident is about: the package, TS2589, and
@@ -75,14 +77,14 @@ export const QUARANTINE_ITEM_SHAPE = "no location";
  * @since 0.0.0
  */
 export const quarantineItemKey = (incident: FlakeQuarantineIncident) =>
-  ItemKey.cases.DiagnosticKey.make({ file: incident.packageName, code: "TS2589", shape: QUARANTINE_ITEM_SHAPE });
+  ItemKey.cases.DiagnosticKey.make({ file: incident.packageName, code: "TS2589", shape: QUARANTINE_ITEM_SHAPE })
 
 const detectedAt = (incident: FlakeQuarantineIncident): DateTime.Utc =>
   pipe(
     DateTime.make(incident.detectedAt),
     O.map(DateTime.toUtc),
     O.getOrElse(() => DateTime.makeUnsafe(0))
-  );
+  )
 
 /**
  * One incident as a check report: the item failed and then passed on one
@@ -115,7 +117,7 @@ const detectedAt = (incident: FlakeQuarantineIncident): DateTime.Utc =>
  * @since 0.0.0
  */
 export const quarantineHistoryReport = (incident: FlakeQuarantineIncident): GateReport => {
-  const runId = `quarantine-${incident.laneLabel}-${incident.taskId}-${incident.detectedAt}`;
+  const runId = `quarantine-${incident.laneLabel}-${incident.taskId}-${incident.detectedAt}`
   return GateReport.make({
     gate: "check",
     subject: incident.packageName,
@@ -135,12 +137,12 @@ export const quarantineHistoryReport = (incident: FlakeQuarantineIncident): Gate
         name: "TS2589 with no location",
         outcome: "passed",
         attempts: O.some(["failed", "passed"]),
-        code: O.some("TS2589"),
-      }),
+        code: O.some("TS2589")
+      })
     ],
-    totals: Totals.make({ collected: 1, passed: 1 }),
-  });
-};
+    totals: Totals.make({ collected: 1, passed: 1 })
+  })
+}
 
 /**
  * Record a lane's quarantine incidents in history. It never fails and
@@ -173,18 +175,18 @@ export const recordQuarantineHistory = Effect.fn("QualityTasks.recordQuarantineH
   incidents: ReadonlyArray<FlakeQuarantineIncident>,
   setting: HistorySetting = HistorySetting.cases.HistoryAuto.make({})
 ) {
-  if (A.isReadonlyArrayEmpty(incidents)) return;
-  const target = yield* resolveHistoryTarget(repoRoot, setting);
-  if (O.isNone(target)) return;
-  const scope = HistoryScope.make({ ...target.value.scope, partial: true });
-  const ingest = ingestAfterConsole(GateHistoryTarget.make({ ...target.value, scope }));
-  const context = yield* Layer.build(historyStoreLayer(target.value));
+  if (A.isReadonlyArrayEmpty(incidents)) return
+  const target = yield* resolveHistoryTarget(repoRoot, setting)
+  if (O.isNone(target)) return
+  const scope = HistoryScope.make({ ...target.value.scope, partial: true })
+  const ingest = ingestAfterConsole(GateHistoryTarget.make({ ...target.value, scope }))
+  const context = yield* Layer.build(historyStoreLayer(target.value))
   yield* Effect.forEach(
     incidents,
     (incident) => Effect.provideContext(ingest(quarantineHistoryReport(incident)), context),
     {
       concurrency: 1,
-      discard: true,
+      discard: true
     }
-  );
-}, Effect.scoped);
+  )
+}, Effect.scoped)

@@ -1,24 +1,27 @@
+import type * as Effect from "effect/Effect"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import type { NextConfig as NextConfigFromNext } from "next"
+
 /**
  * Schema-backed model for public Next.js configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { isFunctionValue, schemaIssueToError } from "./internal.ts";
-import { AllowedDevOrigin } from "./models/AllowedDevOrigin.schema.ts";
-import { CompilerConfig, ReactCompilerOptions, SassOptions } from "./models/Compiler.schema.ts";
-import { I18NConfig, LoggingConfig, TypeScriptConfig } from "./models/ConfigPrimitives.schema.ts";
-import { ExperimentalConfig } from "./models/ExperimentalConfig.schema.ts";
-import { ImageConfig } from "./models/ImageConfig.schema.ts";
-import { TurbopackOptions } from "./models/Turbopack.schema.ts";
-import type * as Effect from "effect/Effect";
-import type { NextConfig as NextConfigFromNext } from "next";
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $OipWebId.create("next/NextConfig.model");
+import { isFunctionValue, schemaIssueToError } from "./internal.ts"
+import { AllowedDevOrigin } from "./models/AllowedDevOrigin.schema.ts"
+import { CompilerConfig, ReactCompilerOptions, SassOptions } from "./models/Compiler.schema.ts"
+import { I18NConfig, LoggingConfig, TypeScriptConfig } from "./models/ConfigPrimitives.schema.ts"
+import { ExperimentalConfig } from "./models/ExperimentalConfig.schema.ts"
+import { ImageConfig } from "./models/ImageConfig.schema.ts"
+import { TurbopackOptions } from "./models/Turbopack.schema.ts"
+
+const $I = $OipWebId.create("next/NextConfig.model")
 
 const withKeyDocumentation = <Schema extends S.Top>(
   schema: Schema,
@@ -30,78 +33,78 @@ const withKeyDocumentation = <Schema extends S.Top>(
       ? { description }
       : {
           description,
-          documentation,
+          documentation
         }
-  ) as Schema;
+  ) as Schema
 
 const optional = <Schema extends S.Top>(schema: Schema, description: string, documentation?: string) =>
-  S.optionalKey(withKeyDocumentation(schema, description, documentation));
+  S.optionalKey(withKeyDocumentation(schema, description, documentation))
 
 const declaredFunction = <A extends Function>(name: string, description: string) =>
   S.declare<A>(isFunctionValue, {
     expected: "Function",
-    description,
+    description
   }).pipe(
     $I.annoteSchema(name, {
-      description,
+      description
     })
-  );
+  )
 
-const StringArray = S.String.pipe(S.Array, S.mutable);
+const StringArray = S.String.pipe(S.Array, S.mutable)
 class CacheLifeProfile extends S.Opaque<CacheLifeProfile, { readonly brand: unique symbol }>()(
   S.Struct({
     stale: optional(S.Finite, "Seconds that a cache entry may be served stale."),
     revalidate: optional(S.Finite, "Seconds before cached output should be revalidated."),
-    expire: optional(S.Finite, "Seconds before cached output must expire."),
+    expire: optional(S.Finite, "Seconds before cached output must expire.")
   }).pipe(
     $I.annoteSchema("CacheLifeProfile", {
-      description: "Timing values for a Next.js cache life profile.",
+      description: "Timing values for a Next.js cache life profile."
     })
   )
 ) {}
 const CacheLifeConfig = S.Record(S.String, CacheLifeProfile).pipe(
   $I.annoteSchema("CacheLifeConfig", {
-    description: "Named cache life profiles used by Next.js cache components.",
+    description: "Named cache life profiles used by Next.js cache components."
   })
-);
+)
 const CacheHandlersConfig = S.Record(S.String, S.UndefinedOr(S.String)).pipe(
   $I.annoteSchema("CacheHandlersConfig", {
-    description: "Named Next.js cache handler module paths.",
+    description: "Named Next.js cache handler module paths."
   })
-);
+)
 class DevIndicatorsConfigOptions extends S.Opaque<DevIndicatorsConfigOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     position: optional(
       LiteralKit(["top-left", "top-right", "bottom-left", "bottom-right"]),
       "Position of the development tools indicator in the browser window."
-    ),
+    )
   }).pipe(
     $I.annoteSchema("DevIndicatorsConfigOptions", {
-      description: "Development indicator object configuration for Next.js.",
+      description: "Development indicator object configuration for Next.js."
     })
   )
 ) {}
 const DevIndicatorsConfig = S.Union([S.Literal(false), DevIndicatorsConfigOptions]).pipe(
   $I.annoteSchema("DevIndicatorsConfig", {
-    description: "Development indicator configuration for Next.js.",
+    description: "Development indicator configuration for Next.js."
   })
-);
+)
 class OnDemandEntriesConfig extends S.Opaque<OnDemandEntriesConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     maxInactiveAge: optional(S.Finite, "Period in milliseconds where the server keeps pages in the buffer."),
-    pagesBufferLength: optional(S.Finite, "Number of pages kept simultaneously without being disposed."),
+    pagesBufferLength: optional(S.Finite, "Number of pages kept simultaneously without being disposed.")
   }).pipe(
     $I.annoteSchema("OnDemandEntriesConfig", {
-      description: "Development-time on-demand entries cache configuration.",
+      description: "Development-time on-demand entries cache configuration."
     })
   )
 ) {}
 class HttpAgentOptionsConfig extends S.Opaque<HttpAgentOptionsConfig, { readonly brand: unique symbol }>()(
   S.Struct({
-    keepAlive: optional(S.Boolean, "Whether HTTP keep-alive should be enabled."),
+    keepAlive: optional(S.Boolean, "Whether HTTP keep-alive should be enabled.")
   }).pipe(
     $I.annoteSchema("HttpAgentOptionsConfig", {
-      description: "HTTP agent options used by Next.js fetch and server internals.",
+      description: "HTTP agent options used by Next.js fetch and server internals."
     })
   )
 ) {}
@@ -112,29 +115,29 @@ class ModularizeImportsRuleConfig extends S.Opaque<ModularizeImportsRuleConfig, 
       "Import transform string or mapping for the optimized package."
     ),
     preventFullImport: optional(S.Boolean, "Prevent full imports from the optimized package."),
-    skipDefaultConversion: optional(S.Boolean, "Skip default import conversion for the optimized package."),
+    skipDefaultConversion: optional(S.Boolean, "Skip default import conversion for the optimized package.")
   }).pipe(
     $I.annoteSchema("ModularizeImportsRuleConfig", {
-      description: "Package import modularization rule for one optimized package.",
+      description: "Package import modularization rule for one optimized package."
     })
   )
 ) {}
 const ModularizeImportsConfig = S.Record(S.String, ModularizeImportsRuleConfig).pipe(
   $I.annoteSchema("ModularizeImportsConfig", {
-    description: "Package import modularization rules.",
+    description: "Package import modularization rules."
   })
-);
+)
 const OutputFileTracingRules = S.Record(S.String, StringArray).pipe(
   $I.annoteSchema("OutputFileTracingRules", {
-    description: "Per-route file tracing include or exclude globs.",
+    description: "Per-route file tracing include or exclude globs."
   })
-);
+)
 class WatchOptionsConfig extends S.Opaque<WatchOptionsConfig, { readonly brand: unique symbol }>()(
   S.Struct({
-    pollIntervalMs: optional(S.Finite, "Polling interval in milliseconds for file watching."),
+    pollIntervalMs: optional(S.Finite, "Polling interval in milliseconds for file watching.")
   }).pipe(
     $I.annoteSchema("WatchOptionsConfig", {
-      description: "File watching options for Next.js.",
+      description: "File watching options for Next.js."
     })
   )
 ) {}
@@ -142,27 +145,27 @@ class WatchOptionsConfig extends S.Opaque<WatchOptionsConfig, { readonly brand: 
 const ExportPathMapFunction = declaredFunction<NonNullable<NextConfigFromNext["exportPathMap"]>>(
   "ExportPathMapFunction",
   "Function used by next.config.js to customize static export paths."
-);
+)
 const HeadersFunction = declaredFunction<NonNullable<NextConfigFromNext["headers"]>>(
   "HeadersFunction",
   "Function used by next.config.js to provide custom response headers."
-);
+)
 const RewritesFunction = declaredFunction<NonNullable<NextConfigFromNext["rewrites"]>>(
   "RewritesFunction",
   "Function used by next.config.js to provide custom rewrite routes."
-);
+)
 const RedirectsFunction = declaredFunction<NonNullable<NextConfigFromNext["redirects"]>>(
   "RedirectsFunction",
   "Function used by next.config.js to provide custom redirect routes."
-);
+)
 const WebpackFunction = declaredFunction<NonNullable<NextConfigFromNext["webpack"]>>(
   "WebpackFunction",
   "Function used by next.config.js to customize the generated webpack configuration."
-);
+)
 const GenerateBuildIdFunction = declaredFunction<NonNullable<NextConfigFromNext["generateBuildId"]>>(
   "GenerateBuildIdFunction",
   "Function used by next.config.js to customize the production build identifier."
-);
+)
 
 /**
  * **Details**
@@ -393,21 +396,21 @@ export class NextConfig extends S.Opaque<NextConfig, { readonly brand: unique sy
     outputFileTracingExcludes: optional(OutputFileTracingRules, "Per-route traced file exclusions."),
     outputFileTracingIncludes: optional(OutputFileTracingRules, "Per-route traced file inclusions."),
     watchOptions: optional(WatchOptionsConfig, "File watching options."),
-    htmlLimitedBots: optional(S.RegExp, "User agent pattern for bots that cannot handle streaming metadata."),
+    htmlLimitedBots: optional(S.RegExp, "User agent pattern for bots that cannot handle streaming metadata.")
   }).pipe(
     $I.annoteSchema("NextConfig", {
       description: "Public Next.js configuration schema.",
-      documentation: "https://nextjs.org/docs/app/api-reference/config/next-config-js",
+      documentation: "https://nextjs.org/docs/app/api-reference/config/next-config-js"
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(NextConfig);
-  static readonly decodeResult = S.decodeUnknownResult(NextConfig);
-  static readonly encodeResult = S.encodeResult(NextConfig);
+  static readonly decodeEffect = S.decodeUnknownEffect(NextConfig)
+  static readonly decodeResult = S.decodeUnknownResult(NextConfig)
+  static readonly encodeResult = S.encodeResult(NextConfig)
 }
 
-const decodeNextConfigResult = NextConfig.decodeResult;
-const encodeNextConfigResult = NextConfig.encodeResult;
+const decodeNextConfigResult = NextConfig.decodeResult
+const encodeNextConfigResult = NextConfig.encodeResult
 
 /**
  * Decode unknown input into a public Next.js configuration value.
@@ -429,7 +432,7 @@ const encodeNextConfigResult = NextConfig.encodeResult;
  * @category decoding
  * @since 0.0.0
  */
-export const decodeNextConfig: (input: unknown) => Effect.Effect<NextConfig, S.SchemaError> = NextConfig.decodeEffect;
+export const decodeNextConfig: (input: unknown) => Effect.Effect<NextConfig, S.SchemaError> = NextConfig.decodeEffect
 
 /**
  * Synchronously validate and normalize a user-authored Next.js config.
@@ -456,4 +459,4 @@ export const defineNextConfig = (config: unknown): NextConfigFromNext =>
   Result.getOrThrowWith(
     encodeNextConfigResult(Result.getOrThrowWith(decodeNextConfigResult(config), schemaIssueToError)),
     schemaIssueToError
-  );
+  )

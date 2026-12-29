@@ -1,60 +1,60 @@
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Prompt from "effect/cli/Prompt"
+
 /**
  * The theme service: per-stream colour level, glyph set and the paint, SGR and status functions built from them.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import { TerminalEnv } from "@beep/runtime-env";
-import { ColorLevel } from "@beep/runtime-env/ColorLevel";
-import * as O from "@beep/utils/Option";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Prompt from "effect/cli/Prompt";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { GlyphSet, Glyphs } from "./Glyphs.ts";
-import { openSequence, paintStyle } from "./internal/ansi.ts";
-import { Style, Token, TokenName } from "./Token.ts";
-import type { AudienceKind } from "@beep/runtime-env";
-import type { Status } from "./Status.ts";
+import { $CliKitId } from "@beep/identity/packages"
+import type { AudienceKind } from "@beep/runtime-env"
+import { TerminalEnv } from "@beep/runtime-env"
+import { ColorLevel } from "@beep/runtime-env/ColorLevel"
+import * as O from "@beep/utils/Option"
 
-const $I = $CliKitId.create("CliTheme");
+import { GlyphSet, Glyphs } from "./Glyphs.ts"
+import type { Status } from "./Status.ts"
+import { Style, Token, TokenName } from "./Token.ts"
+import { openSequence, paintStyle } from "./internal/ansi.ts"
+
+const $I = $CliKitId.create("CliTheme")
 const StreamThemePaint = S.declare<{
-  (token: TokenName | Style.Encoded, text: string): string;
-  (text: string): (token: TokenName | Style.Encoded) => string;
+  (token: TokenName | Style.Encoded, text: string): string
+  (text: string): (token: TokenName | Style.Encoded) => string
 }>(
   (
     value
   ): value is {
-    (token: TokenName | Style.Encoded, text: string): string;
-    (text: string): (token: TokenName | Style.Encoded) => string;
+    (token: TokenName | Style.Encoded, text: string): string
+    (text: string): (token: TokenName | Style.Encoded) => string
   } => P.isFunction(value)
-).pipe($I.annoteSchema("StreamThemePaint", { description: "Paints text with a token or style for this stream." }));
+).pipe($I.annoteSchema("StreamThemePaint", { description: "Paints text with a token or style for this stream." }))
 const StreamThemeSgr = S.declare<(token: TokenName | Style.Encoded) => string>(
   (value): value is (token: TokenName | Style.Encoded) => string => P.isFunction(value)
-).pipe(
-  $I.annoteSchema("StreamThemeSgr", { description: "The SGR escape that opens a token or style on this stream." })
-);
+).pipe($I.annoteSchema("StreamThemeSgr", { description: "The SGR escape that opens a token or style on this stream." }))
 const StreamThemeStatus = S.declare<{
-  <N extends string>(vocab: Status<N>, name: N, text?: string): string;
-  <N extends string>(name: N, text?: string): (vocab: Status<N>) => string;
+  <N extends string>(vocab: Status<N>, name: N, text?: string): string
+  <N extends string>(name: N, text?: string): (vocab: Status<N>) => string
 }>(
   (
     value
   ): value is {
-    <N extends string>(vocab: Status<N>, name: N, text?: string): string;
-    <N extends string>(name: N, text?: string): (vocab: Status<N>) => string;
+    <N extends string>(vocab: Status<N>, name: N, text?: string): string
+    <N extends string>(name: N, text?: string): (vocab: Status<N>) => string
   } => P.isFunction(value)
-).pipe($I.annoteSchema("StreamThemeStatus", { description: "Renders a status glyph and text from a vocabulary." }));
+).pipe($I.annoteSchema("StreamThemeStatus", { description: "Renders a status glyph and text from a vocabulary." }))
 const StreamThemeStyle = S.declare<(token: TokenName | Style.Encoded) => Style.Encoded>(
   (value): value is (token: TokenName | Style.Encoded) => Style.Encoded => P.isFunction(value)
 ).pipe(
   $I.annoteSchema("StreamThemeStyle", { description: "Resolves a token or style to the style this stream paints." })
-);
+)
 
 /**
  * The shape of the {@link CliTheme} service: a colour level, a glyph set and the functions that use them.
@@ -68,7 +68,7 @@ const StreamThemeStyle = S.declare<(token: TokenName | Style.Encoded) => Style.E
  * @category type-level
  * @since 0.0.0
  */
-export type CliThemeShape = (typeof CliTheme)["Service"];
+export type CliThemeShape = (typeof CliTheme)["Service"]
 
 /**
  * A theme bound to one stream's colour level.
@@ -110,7 +110,7 @@ export class StreamTheme extends S.Opaque<StreamTheme, { readonly brand: unique 
      * Pure data, for a renderer that is not ANSI (an Ink component maps it to its own props). It applies this
      * theme's token overrides, so it is `Token.resolve` with them.
      */
-    style: StreamThemeStyle.pipe($I.annoteKey("StreamTheme.style", { description: "The style field of StreamTheme." })),
+    style: StreamThemeStyle.pipe($I.annoteKey("StreamTheme.style", { description: "The style field of StreamTheme." }))
   }).pipe($I.annoteSchema("StreamTheme", { description: "Plain StreamTheme data." }))
 ) {}
 /**
@@ -131,7 +131,7 @@ export declare namespace StreamTheme {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof StreamTheme.Encoded;
+  export type Encoded = typeof StreamTheme.Encoded
 }
 
 /**
@@ -157,7 +157,7 @@ export class CliThemeOptions extends S.Opaque<CliThemeOptions, { readonly brand:
     /** The glyph set. `auto`, the default, is ASCII only when `TERM=dumb`. */
     glyphs: S.optionalKey(S.Literals(["unicode", "ascii", "auto"])).pipe(
       $I.annoteKey("CliThemeOptions.glyphs", { description: "Glyph selection, with auto following TERM." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CliThemeOptions", { description: "Plain token overrides and glyph selection for a CLI theme." })
   )
@@ -182,7 +182,7 @@ export declare namespace CliThemeOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CliThemeOptions.Encoded;
+  export type Encoded = typeof CliThemeOptions.Encoded
 }
 
 /**
@@ -208,13 +208,13 @@ export class CliThemeTestOptions extends S.Opaque<CliThemeTestOptions, { readonl
     /** The stderr colour level; the same as `color` by default. */
     stderrColor: S.optionalKey(ColorLevel).pipe(
       $I.annoteKey("CliThemeTestOptions.stderrColor", {
-        description: "Fixed stderr colour support, defaulting to stdout.",
+        description: "Fixed stderr colour support, defaulting to stdout."
       })
     ),
     /** The glyph set; Unicode by default. */
     glyphs: S.optionalKey(S.Literals(["unicode", "ascii"])).pipe(
       $I.annoteKey("CliThemeTestOptions.glyphs", { description: "The fixed glyph set used by a test." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CliThemeTestOptions", { description: "Plain colour and glyph answers for a test theme layer." })
   )
@@ -239,7 +239,7 @@ export declare namespace CliThemeTestOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CliThemeTestOptions.Encoded;
+  export type Encoded = typeof CliThemeTestOptions.Encoded
 }
 
 /**
@@ -264,12 +264,12 @@ export const streamThemeAt: {
   (
     glyphs: GlyphSet.Encoded,
     color: ColorLevel
-  ): (resolve: (token: TokenName | Style.Encoded) => Style.Encoded) => StreamTheme.Encoded;
+  ): (resolve: (token: TokenName | Style.Encoded) => Style.Encoded) => StreamTheme.Encoded
   (
     resolve: (token: TokenName | Style.Encoded) => Style.Encoded,
     glyphs: GlyphSet.Encoded,
     color: ColorLevel
-  ): StreamTheme.Encoded;
+  ): StreamTheme.Encoded
 } = dual(
   3,
   (
@@ -279,7 +279,7 @@ export const streamThemeAt: {
   ): StreamTheme.Encoded => {
     const paint: StreamTheme.Encoded["paint"] = dual(2, (token: TokenName | Style.Encoded, text: string): string =>
       paintStyle(resolve(token), color, text)
-    );
+    )
     return {
       paint,
       style: resolve,
@@ -290,36 +290,34 @@ export const streamThemeAt: {
         (args) => P.isObjectKeyword(args[0]),
         <N extends string>(vocab: Status<N>, name: N, text?: string): string => {
           // The glyph comes sanitised from the vocabulary; only the kit's own paint wraps it.
-          const glyph = paint(vocab.def(name).token, vocab.glyph(name, glyphs));
-          return text === undefined || text === "" ? glyph : `${glyph} ${text}`;
+          const glyph = paint(vocab.def(name).token, vocab.glyph(name, glyphs))
+          return text === undefined || text === "" ? glyph : `${glyph} ${text}`
         }
-      ),
-    };
+      )
+    }
   }
-);
+)
 
 /** The audience rule, shared by `CliTheme.forAudience` and the class's own docs. */
 const forAudience: {
-  (theme: StreamTheme.Encoded, audience: AudienceKind | undefined): StreamTheme.Encoded;
-  (audience: AudienceKind | undefined): (theme: StreamTheme.Encoded) => StreamTheme.Encoded;
-} = dual(
-  2,
-  (theme: StreamTheme.Encoded, audience: AudienceKind | undefined): StreamTheme.Encoded =>
-    audience === "agent" && theme.color !== "none" ? streamThemeAt(theme.style, theme.glyphs, "none") : theme
-);
+  (theme: StreamTheme.Encoded, audience: AudienceKind | undefined): StreamTheme.Encoded
+  (audience: AudienceKind | undefined): (theme: StreamTheme.Encoded) => StreamTheme.Encoded
+} = dual(2, (theme: StreamTheme.Encoded, audience: AudienceKind | undefined): StreamTheme.Encoded =>
+  audience === "agent" && theme.color !== "none" ? streamThemeAt(theme.style, theme.glyphs, "none") : theme
+)
 
-type ThemeColors = { readonly stdout: ColorLevel; readonly stderr: ColorLevel };
-type ThemeOverrides = Partial<Record<TokenName, Style.Encoded>> | undefined;
+type ThemeColors = { readonly stdout: ColorLevel; readonly stderr: ColorLevel }
+type ThemeOverrides = Partial<Record<TokenName, Style.Encoded>> | undefined
 
 const make: {
-  (colors: ThemeColors, glyphs: GlyphSet.Encoded, overrides: ThemeOverrides): CliThemeShape;
-  (glyphs: GlyphSet.Encoded, overrides: ThemeOverrides): (colors: ThemeColors) => CliThemeShape;
+  (colors: ThemeColors, glyphs: GlyphSet.Encoded, overrides: ThemeOverrides): CliThemeShape
+  (glyphs: GlyphSet.Encoded, overrides: ThemeOverrides): (colors: ThemeColors) => CliThemeShape
 } = dual(3, (colors: ThemeColors, glyphs: GlyphSet.Encoded, overrides: ThemeOverrides): CliThemeShape => {
-  const resolve = (token: TokenName | Style.Encoded): Style.Encoded => Token.resolve(token, overrides);
-  const stdout = streamThemeAt(resolve, glyphs, colors.stdout);
-  const stderr = streamThemeAt(resolve, glyphs, colors.stderr);
-  return { ...stdout, forStream: (stream) => (stream === "stdout" ? stdout : stderr) };
-});
+  const resolve = (token: TokenName | Style.Encoded): Style.Encoded => Token.resolve(token, overrides)
+  const stdout = streamThemeAt(resolve, glyphs, colors.stdout)
+  const stderr = streamThemeAt(resolve, glyphs, colors.stderr)
+  return { ...stdout, forStream: (stream) => (stream === "stdout" ? stdout : stderr) }
+})
 
 /** The prompt glyphs that differ under ASCII; `Prompt.makeTheme` already holds the Unicode ones. */
 const ASCII_PROMPT_GLYPHS = {
@@ -330,8 +328,8 @@ const ASCII_PROMPT_GLYPHS = {
   checkboxOff: "[ ]",
   tick: "+",
   pointerSmall: ">",
-  pointer: ">",
-} as const;
+  pointer: ">"
+} as const
 
 /**
  * The presentation of a CLI: colour tokens, glyphs and statuses, decided once from the terminal.
@@ -364,24 +362,24 @@ export class CliTheme extends Context.Service<
   CliTheme,
   {
     /** The colour level of the stream. */
-    readonly color: ColorLevel;
+    readonly color: ColorLevel
     /** The glyph set in use. */
-    readonly glyphs: GlyphSet.Encoded;
+    readonly glyphs: GlyphSet.Encoded
     /** Render `text` in a token or an explicit style; the identity when colour is `none`. */
     readonly paint: {
-      (token: TokenName | Style.Encoded, text: string): string;
-      (text: string): (token: TokenName | Style.Encoded) => string;
-    };
+      (token: TokenName | Style.Encoded, text: string): string
+      (text: string): (token: TokenName | Style.Encoded) => string
+    }
     /** The raw opening SGR sequence of a token or style; `""` when colour is `none`. */
-    readonly sgr: (token: TokenName | Style.Encoded) => string;
+    readonly sgr: (token: TokenName | Style.Encoded) => string
     /**
      * Render a status from a vocabulary: its glyph, sanitised (see `Status.glyph`) and painted with its token, then
      * `text` when given, as it is: sanitising `text` is the caller's, as `CliLog.status` does.
      */
     readonly status: {
-      <N extends string>(vocab: Status<N>, name: N, text?: string): string;
-      <N extends string>(name: N, text?: string): (vocab: Status<N>) => string;
-    };
+      <N extends string>(vocab: Status<N>, name: N, text?: string): string
+      <N extends string>(name: N, text?: string): (vocab: Status<N>) => string
+    }
     /**
      * The resolved {@link Style} of a token or style: the one `paint` renders, whatever the colour level.
      *
@@ -390,7 +388,7 @@ export class CliTheme extends Context.Service<
      * Pure data, for a renderer that is not ANSI (an Ink component maps it to its own props). It applies this
      * theme's token overrides, so it is `Token.resolve` with them.
      */
-    readonly style: (token: TokenName | Style.Encoded) => Style.Encoded;
+    readonly style: (token: TokenName | Style.Encoded) => Style.Encoded
     /**
      * The theme of one output stream, painting with THAT stream's colour level.
      *
@@ -400,7 +398,7 @@ export class CliTheme extends Context.Service<
      * `forStream("stderr")`: redirecting one stream (`tool 2>err.log`, `tool | jq`) changes that stream's colour
      * and not the other's.
      */
-    readonly forStream: (stream: "stdout" | "stderr") => StreamTheme.Encoded;
+    readonly forStream: (stream: "stdout" | "stderr") => StreamTheme.Encoded
   }
 >()($I`CliTheme`) {
   /**
@@ -429,8 +427,8 @@ export class CliTheme extends Context.Service<
     Layer.effect(
       CliTheme,
       Effect.gen(function* () {
-        const terminal = yield* TerminalEnv;
-        const choice = options?.glyphs ?? "auto";
+        const terminal = yield* TerminalEnv
+        const choice = options?.glyphs ?? "auto"
         // TERM is read through Config (never process) only when it can matter, and handed to the pure selection.
         const term =
           choice === "auto"
@@ -438,14 +436,14 @@ export class CliTheme extends Context.Service<
                 Config.option(Config.String("TERM")).pipe(Effect.orElseSucceed(O.none<string>)),
                 O.getOrUndefined
               )
-            : undefined;
+            : undefined
         const glyphs = Glyphs.select({
           ascii: choice === "ascii" ? true : choice === "unicode" ? false : "auto",
-          ...O.getSomesStruct({ term: O.fromUndefinedOr(term) }),
-        });
-        return make({ stdout: terminal.stdout.color, stderr: terminal.stderr.color }, glyphs, options?.tokens);
+          ...O.getSomesStruct({ term: O.fromUndefinedOr(term) })
+        })
+        return make({ stdout: terminal.stdout.color, stderr: terminal.stderr.color }, glyphs, options?.tokens)
       })
-    );
+    )
 
   /**
    * The theme an audience sees of `theme`: for an agent, the same theme at colour `none` (`paint` the identity, `sgr`
@@ -484,9 +482,9 @@ export class CliTheme extends Context.Service<
    * @since 0.0.0
    */
   static readonly forAudience: {
-    (theme: StreamTheme.Encoded, audience: AudienceKind | undefined): StreamTheme.Encoded;
-    (audience: AudienceKind | undefined): (theme: StreamTheme.Encoded) => StreamTheme.Encoded;
-  } = forAudience;
+    (theme: StreamTheme.Encoded, audience: AudienceKind | undefined): StreamTheme.Encoded
+    (audience: AudienceKind | undefined): (theme: StreamTheme.Encoded) => StreamTheme.Encoded
+  } = forAudience
 
   /**
    * A fixed theme that needs nothing; `none` colour and Unicode glyphs unless told otherwise.
@@ -517,7 +515,7 @@ export class CliTheme extends Context.Service<
         options?.glyphs === "ascii" ? Glyphs.ascii : Glyphs.unicode,
         undefined
       )
-    );
+    )
 
   /**
    * Sets core's `Prompt.Theme` from the tokens, so built-in prompts match the rest of the output.
@@ -544,8 +542,8 @@ export class CliTheme extends Context.Service<
   static readonly promptTheme: Layer.Layer<never, never, CliTheme> = Layer.effect(
     Prompt.Theme,
     Effect.gen(function* () {
-      const theme = yield* CliTheme;
-      const open = (token: TokenName): string => theme.sgr(token);
+      const theme = yield* CliTheme
+      const open = (token: TokenName): string => theme.sgr(token)
       return Prompt.makeTheme({
         ...(theme.glyphs.kind === "ascii" ? ASCII_PROMPT_GLYPHS : {}),
         ellipsis: theme.glyphs.ellipsis,
@@ -553,8 +551,8 @@ export class CliTheme extends Context.Service<
         mutedColor: open("muted"),
         successColor: open("success"),
         errorColor: open("error"),
-        submittedColor: open("emphasis"),
-      });
+        submittedColor: open("emphasis")
+      })
     })
-  );
+  )
 }

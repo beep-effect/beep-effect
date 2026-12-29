@@ -1,3 +1,12 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+import * as SecureRandom from "effect/crypto/SecureRandom"
+
 /**
  * Recorded git answers for base-merge proofs, replayed without a checkout.
  *
@@ -16,20 +25,12 @@
  * lack commits until a `git fetch`, which it answers by bringing them all,
  * failing, or hanging, and its spawner records every process it was asked to run.
  */
-import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
-import { Git, GitCommandError, MergeTreeResult } from "@beep/git/Git";
-import { YeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove";
-import * as A from "effect/Array";
-import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
+import { Git, GitCommandError, MergeTreeResult } from "@beep/git/Git"
+import { YeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
 
 /** The replay's checkout root; nothing reads it, every answer is recorded. */
-const REPLAY_ROOT = "/replay/base-merge";
+const REPLAY_ROOT = "/replay/base-merge"
 
 /** The recorded commit ids. */
 export const sha = {
@@ -43,8 +44,8 @@ export const sha = {
   HC: "13ded25d33a5560be03807b535d86b8beee4e050",
   HX: "6fe315196a4e81ce5abbe5b06ce23258619401ed",
   HF: "83cedc47f8f9c814fb4095952371cb79c530bb7e",
-  HE: "409ed9fe8e31861d88c9c55ad037974d87a4bb40",
-} as const;
+  HE: "409ed9fe8e31861d88c9c55ad037974d87a4bb40"
+} as const
 
 const featureOld = `diff --git a/src/feature.ts b/src/feature.ts
 index ad7250d4ce646a6242adffe777ae898cebafeb9f..00a768d934b5388addb2630655ba994ae4c06d87 100644
@@ -59,7 +60,7 @@ index ad7250d4ce646a6242adffe777ae898cebafeb9f..00a768d934b5388addb2630655ba994a
  export const line21 = 21;
  export const line22 = 22;
  export const line23 = 23;
-`;
+`
 
 // The same edit four lines lower: only the hunk header and the blob ids moved.
 const featureMerged = `diff --git a/src/feature.ts b/src/feature.ts
@@ -75,7 +76,7 @@ index 3918cde5ceedbf01e46fab2395beca387879b4aa..800224baed0612b96302312ad8b320f9
  export const line21 = 21;
  export const line22 = 22;
  export const line23 = 23;
-`;
+`
 
 // The base edited a context line of the PR hunk: the PR's own lines are equal, the context is not.
 const featureContext = `diff --git a/src/feature.ts b/src/feature.ts
@@ -91,7 +92,7 @@ index b6552804c4026965225bd1a1ce4963e1491bae24..66d8187d24fc80d6ebd9c147b3bd39cc
  export const line21 = 21;
  export const line22 = 22;
  export const line23 = 23;
-`;
+`
 
 const newFile = `diff --git a/src/new.ts b/src/new.ts
 new file mode 100644
@@ -100,35 +101,35 @@ index 0000000000000000000000000000000000000000..4d6969757eccb15b5653fb9857ca47d3
 +++ b/src/new.ts
 @@ -0,0 +1 @@
 +export const added = true;
-`;
+`
 
 const entries = (featureBlobs: string) =>
-  `:100644 100644 ${featureBlobs} M\0src/feature.ts\0:000000 100644 0000000000000000000000000000000000000000 4d6969757eccb15b5653fb9857ca47d338f5b0cc A\0src/new.ts\0`;
+  `:100644 100644 ${featureBlobs} M\0src/feature.ts\0:000000 100644 0000000000000000000000000000000000000000 4d6969757eccb15b5653fb9857ca47d338f5b0cc A\0src/new.ts\0`
 
 /** Everything one replay answers, keyed by the arguments git received. */
 export interface BaseMergeReplay {
   /** `<ancestor> <descendant>` pairs `merge-base --is-ancestor` accepts. */
-  readonly ancestors: ReadonlyArray<string>;
+  readonly ancestors: ReadonlyArray<string>
   /** Per-path `diff` output by `<from> <to> <path>`. */
-  readonly diffs: Readonly<Record<string, string>>;
+  readonly diffs: Readonly<Record<string, string>>
   /** `diff-tree --raw -z` output by `<from> <to>`. */
-  readonly diffTrees: Readonly<Record<string, string>>;
+  readonly diffTrees: Readonly<Record<string, string>>
   /** `merge-base` answers by `<a> <b>`. */
-  readonly mergeBases: Readonly<Record<string, string>>;
+  readonly mergeBases: Readonly<Record<string, string>>
   /** `merge-tree` answers by `<ours> <theirs>`. */
-  readonly mergeTrees: Readonly<Record<string, MergeTreeResult>>;
+  readonly mergeTrees: Readonly<Record<string, MergeTreeResult>>
   /** `show -s --format=%P <sha>` output by commit. */
-  readonly parents: Readonly<Record<string, string>>;
+  readonly parents: Readonly<Record<string, string>>
   /** `rev-parse <ref>` answers. */
-  readonly revisions: Readonly<Record<string, string>>;
-  readonly shallow: boolean;
+  readonly revisions: Readonly<Record<string, string>>
+  readonly shallow: boolean
   /** Per-path `diff` output by `<from> <to> <path>` when the argv omits `--text`, if it differs. */
-  readonly unpinnedDiffs?: Readonly<Record<string, string>>;
+  readonly unpinnedDiffs?: Readonly<Record<string, string>>
   /** `diff-tree` output by `<from> <to>` when the argv omits `--ignore-submodules=none`, if it differs. */
-  readonly unpinnedDiffTrees?: Readonly<Record<string, string>>;
+  readonly unpinnedDiffTrees?: Readonly<Record<string, string>>
 }
 
-const clean = (tree: string) => MergeTreeResult.cases.clean.make({ tree });
+const clean = (tree: string) => MergeTreeResult.cases.clean.make({ tree })
 
 /** The recording: every scenario's answers in one checkout, as git gave them. */
 export const recordedReplay: BaseMergeReplay = {
@@ -138,7 +139,7 @@ export const recordedReplay: BaseMergeReplay = {
     [sha.HC]: `${sha.B} ${sha.MC}`,
     [sha.HX]: `${sha.B} ${sha.MX}`,
     [sha.HF]: `${sha.B} ${sha.MF}`,
-    [sha.HE]: `${sha.B} ${sha.M}`,
+    [sha.HE]: `${sha.B} ${sha.M}`
   },
   ancestors: A.map([sha.M, sha.MC, sha.MX, sha.MF], (merged) => `${merged} ${merged}`),
   mergeTrees: {
@@ -146,16 +147,16 @@ export const recordedReplay: BaseMergeReplay = {
     [`${sha.B} ${sha.MC}`]: MergeTreeResult.cases.conflicted.make({
       tree: "b885fc35bd6bf4488c2585f0f3b0a6370eb1db0e",
       paths: ["src/feature.ts"],
-      messages: ["Auto-merging src/feature.ts", "CONFLICT (content): Merge conflict in src/feature.ts"],
+      messages: ["Auto-merging src/feature.ts", "CONFLICT (content): Merge conflict in src/feature.ts"]
     }),
     [`${sha.B} ${sha.MX}`]: clean("ac0979ac47108368d31e3e840d9d209de6bcc288"),
-    [`${sha.B} ${sha.MF}`]: clean("01398e242e5cd9bac25600c8333bde60932ecef4"),
+    [`${sha.B} ${sha.MF}`]: clean("01398e242e5cd9bac25600c8333bde60932ecef4")
   },
   revisions: {
     [`${sha.H}^{tree}`]: "23cb658e7bc82793bea1863f694f294a366788af",
     [`${sha.HX}^{tree}`]: "ac0979ac47108368d31e3e840d9d209de6bcc288",
     [`${sha.HF}^{tree}`]: "01398e242e5cd9bac25600c8333bde60932ecef4",
-    [`${sha.HE}^{tree}`]: "b510f7ae1870e9509114c310e756484124c7f2e9",
+    [`${sha.HE}^{tree}`]: "b510f7ae1870e9509114c310e756484124c7f2e9"
   },
   mergeBases: {
     [`${sha.M} ${sha.B}`]: sha.O,
@@ -163,7 +164,7 @@ export const recordedReplay: BaseMergeReplay = {
     [`${sha.MX} ${sha.B}`]: sha.O,
     [`${sha.MX} ${sha.HX}`]: sha.MX,
     [`${sha.MF} ${sha.B}`]: sha.O,
-    [`${sha.MF} ${sha.HF}`]: sha.MF,
+    [`${sha.MF} ${sha.HF}`]: sha.MF
   },
   diffTrees: {
     [`${sha.O} ${sha.B}`]: entries("ad7250d4ce646a6242adffe777ae898cebafeb9f 00a768d934b5388addb2630655ba994ae4c06d87"),
@@ -171,7 +172,7 @@ export const recordedReplay: BaseMergeReplay = {
     [`${sha.MX} ${sha.HX}`]: entries(
       "b6552804c4026965225bd1a1ce4963e1491bae24 66d8187d24fc80d6ebd9c147b3bd39ccf7ec75b0"
     ),
-    [`${sha.MF} ${sha.HF}`]: "",
+    [`${sha.MF} ${sha.HF}`]: ""
   },
   diffs: {
     [`${sha.O} ${sha.B} src/feature.ts`]: featureOld,
@@ -179,10 +180,10 @@ export const recordedReplay: BaseMergeReplay = {
     [`${sha.M} ${sha.H} src/feature.ts`]: featureMerged,
     [`${sha.M} ${sha.H} src/new.ts`]: newFile,
     [`${sha.MX} ${sha.HX} src/feature.ts`]: featureContext,
-    [`${sha.MX} ${sha.HX} src/new.ts`]: newFile,
+    [`${sha.MX} ${sha.HX} src/new.ts`]: newFile
   },
-  shallow: false,
-};
+  shallow: false
+}
 
 /**
  * The commits of the gitlink recording, made 2026-11-14 with git 2.56.1 in a
@@ -197,8 +198,8 @@ export const gitlinkSha = {
   O: "99f60ba2504f01660eb04fe55522361705b02c04",
   B: "b424586b0617786631a3ab8d678d4e8561731991",
   M: "6620463aaba0b8dce05e9a3358cf0496bb9d7a75",
-  H: "b0bbe66da14aff1fac91a9c7ce227fe8175f2ac4",
-} as const;
+  H: "b0bbe66da14aff1fac91a9c7ce227fe8175f2ac4"
+} as const
 
 /** The gitlink recording: a base merge that absorbed a PR whose only change moved a submodule pointer. */
 export const gitlinkReplay: BaseMergeReplay = {
@@ -208,17 +209,17 @@ export const gitlinkReplay: BaseMergeReplay = {
   revisions: { [`${gitlinkSha.H}^{tree}`]: "72bbf76ea7484b79de7aa2c40117b4e1f51f2bfa" },
   mergeBases: {
     [`${gitlinkSha.M} ${gitlinkSha.B}`]: gitlinkSha.O,
-    [`${gitlinkSha.M} ${gitlinkSha.H}`]: gitlinkSha.M,
+    [`${gitlinkSha.M} ${gitlinkSha.H}`]: gitlinkSha.M
   },
   diffTrees: {
     [`${gitlinkSha.O} ${gitlinkSha.B}`]:
       ":160000 160000 0000000000000000000000000000000000000001 1111111111111111111111111111111111111111 M\0vendor/lib\0",
-    [`${gitlinkSha.M} ${gitlinkSha.H}`]: "",
+    [`${gitlinkSha.M} ${gitlinkSha.H}`]: ""
   },
   unpinnedDiffTrees: { [`${gitlinkSha.O} ${gitlinkSha.B}`]: "", [`${gitlinkSha.M} ${gitlinkSha.H}`]: "" },
   diffs: {},
-  shallow: false,
-};
+  shallow: false
+}
 
 /**
  * The commits of the binary-diff recording, made 2026-11-14 with git 2.56.1 in a
@@ -238,17 +239,17 @@ export const binarySha = {
   MX: "9f4b95727ff5310679acdb23d7d4577fae82e43d",
   HX: "4b11ec45f5d30e2667fbbcabe4fa4fb0bd1b9473",
   MS: "d764b4d25abefe631538b11da8886e8e5cd4ac49",
-  HS: "5ba173defad399f324925cc3083717f5a111fec0",
-} as const;
+  HS: "5ba173defad399f324925cc3083717f5a111fec0"
+} as const
 
-type Blobs = readonly [string, string];
+type Blobs = readonly [string, string]
 const binaryBlobs = {
   B: ["85661bc8abb00014ea8d608a2eb460e3099280f4", "97d535a71c1e9c1130fdd8d4961b3d0bace12803"],
   HX: ["74db663cf07631e25a36840868a8829372e4c26a", "1d281d4cf1a72678fdd17bb2573e4e6fd61d34fd"],
-  HS: ["26d7583543032bd718fb2d44cfeb4e71f84b4f77", "9ad2c1b08042e2e217acb7bb1bc606b24fbedab4"],
-} as const;
+  HS: ["26d7583543032bd718fb2d44cfeb4e71f84b4f77", "9ad2c1b08042e2e217acb7bb1bc606b24fbedab4"]
+} as const
 
-const dataEntry = ([from, to]: Blobs) => `:100644 100644 ${from} ${to} M\0data.txt\0`;
+const dataEntry = ([from, to]: Blobs) => `:100644 100644 ${from} ${to} M\0data.txt\0`
 
 // The pinned read: the PR hunk at line `at`, with line 118 as the base left it.
 const dataText = ([from, to]: Blobs, at: number, line118: string) => `diff --git a/data.txt b/data.txt
@@ -264,7 +265,7 @@ index ${from}..${to} 100644
  line 121 base
  line 122 base
  line 123 base
-`;
+`
 
 // The `--binary` read: a forward and a reverse delta, each copying the bytes around the edit by offset.
 const dataDeltas = ([from, to]: Blobs, forward: string, reverse: string) => `diff --git a/data.txt b/data.txt
@@ -276,39 +277,39 @@ ${forward}
 delta 15
 ${reverse}
 
-`;
+`
 
 /** The binary-diff recording: a base merge that changed a PR hunk's context, and one that only moved it. */
 export const binaryReplay: BaseMergeReplay = {
   parents: {
     [binarySha.B]: binarySha.O,
     [binarySha.HX]: `${binarySha.B} ${binarySha.MX}`,
-    [binarySha.HS]: `${binarySha.B} ${binarySha.MS}`,
+    [binarySha.HS]: `${binarySha.B} ${binarySha.MS}`
   },
   ancestors: [`${binarySha.MX} ${binarySha.MX}`, `${binarySha.MS} ${binarySha.MS}`],
   mergeTrees: {
     [`${binarySha.B} ${binarySha.MX}`]: clean("c9e6402734b18ed22ece8ff796c6851c6232c9d5"),
-    [`${binarySha.B} ${binarySha.MS}`]: clean("2e7e0b0a2b632edd91db078d6a2107a84ca3fd8a"),
+    [`${binarySha.B} ${binarySha.MS}`]: clean("2e7e0b0a2b632edd91db078d6a2107a84ca3fd8a")
   },
   revisions: {
     [`${binarySha.HX}^{tree}`]: "c9e6402734b18ed22ece8ff796c6851c6232c9d5",
-    [`${binarySha.HS}^{tree}`]: "2e7e0b0a2b632edd91db078d6a2107a84ca3fd8a",
+    [`${binarySha.HS}^{tree}`]: "2e7e0b0a2b632edd91db078d6a2107a84ca3fd8a"
   },
   mergeBases: {
     [`${binarySha.MX} ${binarySha.B}`]: binarySha.O,
     [`${binarySha.MX} ${binarySha.HX}`]: binarySha.MX,
     [`${binarySha.MS} ${binarySha.B}`]: binarySha.O,
-    [`${binarySha.MS} ${binarySha.HS}`]: binarySha.MS,
+    [`${binarySha.MS} ${binarySha.HS}`]: binarySha.MS
   },
   diffTrees: {
     [`${binarySha.O} ${binarySha.B}`]: dataEntry(binaryBlobs.B),
     [`${binarySha.MX} ${binarySha.HX}`]: dataEntry(binaryBlobs.HX),
-    [`${binarySha.MS} ${binarySha.HS}`]: dataEntry(binaryBlobs.HS),
+    [`${binarySha.MS} ${binarySha.HS}`]: dataEntry(binaryBlobs.HS)
   },
   diffs: {
     [`${binarySha.O} ${binarySha.B} data.txt`]: dataText(binaryBlobs.B, 18, "base"),
     [`${binarySha.MX} ${binarySha.HX} data.txt`]: dataText(binaryBlobs.HX, 18, "main"),
-    [`${binarySha.MS} ${binarySha.HS} data.txt`]: dataText(binaryBlobs.HS, 22, "base"),
+    [`${binarySha.MS} ${binarySha.HS} data.txt`]: dataText(binaryBlobs.HS, 22, "base")
   },
   unpinnedDiffs: {
     [`${binarySha.O} ${binarySha.B} data.txt`]: dataDeltas(
@@ -325,33 +326,33 @@ export const binaryReplay: BaseMergeReplay = {
       binaryBlobs.HS,
       "WcmX@We1Lg_EhBSIV%}s2#s&Z?UIhmL",
       "WcmX@We1Lg_EhBSMV)0}L#s&Z?F$Dqu"
-    ),
+    )
   },
-  shallow: false,
-};
+  shallow: false
+}
 
 const unrecorded = (args: ReadonlyArray<string>) =>
-  GitCommandError.make({ kind: "failed", args, cwd: REPLAY_ROOT, exitCode: 128, stderr: "fatal: not recorded" });
+  GitCommandError.make({ kind: "failed", args, cwd: REPLAY_ROOT, exitCode: 128, stderr: "fatal: not recorded" })
 
 const answer = <V>(table: Readonly<Record<string, V>>, key: string, args: ReadonlyArray<string>) =>
-  Effect.fromOption(R.get(table, key)).pipe(Effect.mapError(() => unrecorded(args)));
+  Effect.fromOption(R.get(table, key)).pipe(Effect.mapError(() => unrecorded(args)))
 
 /** What a replayed checkout answers from: the recording, its root, and what its object store lacks. */
 interface CheckoutState {
   /** Commits not in the local object store; a fetch that succeeds brings them all. */
-  readonly absent: MutableHashSet.MutableHashSet<string>;
-  readonly fetchFails: boolean;
-  readonly fetchHangs: boolean;
-  readonly replay: BaseMergeReplay;
-  readonly root: string;
+  readonly absent: MutableHashSet.MutableHashSet<string>
+  readonly fetchFails: boolean
+  readonly fetchHangs: boolean
+  readonly replay: BaseMergeReplay
+  readonly root: string
 }
 
 /** One replayed checkout, with the scripted spawner whose `spawns` list every `git` process it ran. */
 export interface ReplayCheckout extends CheckoutState {
-  readonly spawner: ScriptedSpawner;
+  readonly spawner: ScriptedSpawner
 }
 
-const isLocal = (state: CheckoutState, sha: string): boolean => !MutableHashSet.has(state.absent, sha);
+const isLocal = (state: CheckoutState, sha: string): boolean => !MutableHashSet.has(state.absent, sha)
 
 // The table an argv reads: what git printed without `pin` when it was recorded, else the pinned one.
 const pinnedOr = (
@@ -359,7 +360,7 @@ const pinnedOr = (
   pin: string,
   unpinned: Readonly<Record<string, string>> | undefined,
   pinned: Readonly<Record<string, string>>
-) => (A.contains(args, pin) ? pinned : (unpinned ?? pinned));
+) => (A.contains(args, pin) ? pinned : (unpinned ?? pinned))
 
 // `show -s --format=%P <sha>` prints the parents and a newline (and fails for an absent commit);
 // `diff-tree ... <from> <to> --` and `diff ... <from> <to> -- <path>` print exactly what was recorded.
@@ -371,31 +372,31 @@ const rawRead = (state: CheckoutState, args: ReadonlyArray<string>): O.Option<st
         (commit) => R.get(state.replay.parents, commit)
       ),
       (parents) => `${parents}\n`
-    );
+    )
   if (A.contains(args, "diff-tree")) {
-    const [from, to] = A.takeRight(args, 3);
-    const table = pinnedOr(args, "--ignore-submodules=none", state.replay.unpinnedDiffTrees, state.replay.diffTrees);
-    return R.get(table, `${from} ${to}`);
+    const [from, to] = A.takeRight(args, 3)
+    const table = pinnedOr(args, "--ignore-submodules=none", state.replay.unpinnedDiffTrees, state.replay.diffTrees)
+    return R.get(table, `${from} ${to}`)
   }
-  const [from, to, , path] = A.takeRight(args, 4);
-  return R.get(pinnedOr(args, "--text", state.replay.unpinnedDiffs, state.replay.diffs), `${from} ${to} ${path}`);
-};
+  const [from, to, , path] = A.takeRight(args, 4)
+  return R.get(pinnedOr(args, "--text", state.replay.unpinnedDiffs, state.replay.diffs), `${from} ${to} ${path}`)
+}
 
 // A fetch from origin hangs, fails, or brings every commit the checkout lacked.
 const fetchAnswer = (state: CheckoutState) => {
-  if (state.fetchHangs) return { hang: true };
-  if (state.fetchFails) return { stderr: "fatal: unable to access origin", exit: 128 };
-  MutableHashSet.clear(state.absent);
-  return {};
-};
+  if (state.fetchHangs) return { hang: true }
+  if (state.fetchFails) return { stderr: "fatal: unable to access origin", exit: 128 }
+  MutableHashSet.clear(state.absent)
+  return {}
+}
 
 const scriptFor = (state: CheckoutState) => (_command: string, args: ReadonlyArray<string>) =>
   O.contains(A.head(args), "fetch")
     ? fetchAnswer(state)
     : O.match(rawRead(state, args), {
         onNone: () => ({ stderr: `fatal: not recorded: ${A.join(args, " ")}`, exit: 128 }),
-        onSome: (stdout) => ({ stdout }),
-      });
+        onSome: (stdout) => ({ stdout })
+      })
 
 /**
  * A replayed checkout of the recording.
@@ -408,11 +409,11 @@ const scriptFor = (state: CheckoutState) => (_command: string, args: ReadonlyArr
  */
 export const replayCheckout = (
   options: {
-    readonly replay?: BaseMergeReplay;
-    readonly root?: string;
-    readonly absent?: ReadonlyArray<string>;
-    readonly fetchFails?: boolean;
-    readonly fetchHangs?: boolean;
+    readonly replay?: BaseMergeReplay
+    readonly root?: string
+    readonly absent?: ReadonlyArray<string>
+    readonly fetchFails?: boolean
+    readonly fetchHangs?: boolean
   } = {}
 ): ReplayCheckout => {
   const state: CheckoutState = {
@@ -420,17 +421,17 @@ export const replayCheckout = (
     root: options.root ?? REPLAY_ROOT,
     absent: MutableHashSet.fromIterable(options.absent ?? []),
     fetchFails: options.fetchFails ?? false,
-    fetchHangs: options.fetchHangs ?? false,
-  };
-  return { ...state, spawner: ScriptedSpawner.make(scriptFor(state)) };
-};
+    fetchHangs: options.fetchHangs ?? false
+  }
+  return { ...state, spawner: ScriptedSpawner.make(scriptFor(state)) }
+}
 
 /** The `git fetch` argv lists a checkout ran, in order. */
 export const fetchesOf = (checkout: ReplayCheckout): ReadonlyArray<ReadonlyArray<string>> =>
   A.filter(
     A.map(checkout.spawner.spawns, (spawn) => spawn.args),
     (args) => O.contains(A.head(args), "fetch")
-  );
+  )
 
 /** The Git kit members a base-merge proof reads, answered from a replayed checkout. */
 const replayGit = (checkout: ReplayCheckout) =>
@@ -443,20 +444,20 @@ const replayGit = (checkout: ReplayCheckout) =>
     mergeTree: (_cwd, ours, theirs) =>
       answer(checkout.replay.mergeTrees, `${ours} ${theirs}`, ["merge-tree", ours, theirs]),
     revParse: (_cwd, ref) => answer(checkout.replay.revisions, ref, ["rev-parse", ref]),
-    mergeBase: (_cwd, a, b) => answer(checkout.replay.mergeBases, `${a} ${b}`, ["merge-base", a, b]),
-  });
+    mergeBase: (_cwd, a, b) => answer(checkout.replay.mergeBases, `${a} ${b}`, ["merge-base", a, b])
+  })
 
 /** A deterministic `SecureRandom` for the scripted child processes. */
 const replaySecureRandom = Layer.succeed(
   SecureRandom.SecureRandom,
   SecureRandom.make((size) => new Uint8Array(size))
-);
+)
 
 /** The real classifier over a replayed checkout: no repository, no network, no clock. */
 export const replayClassifier = (checkout: ReplayCheckout): Layer.Layer<YeetHeadMoveClassifier> =>
   YeetHeadMoveClassifier.layer(checkout.root).pipe(
     Layer.provide(Layer.mergeAll(replayGit(checkout), checkout.spawner.layer, replaySecureRandom))
-  );
+  )
 
 /**
  * Provide built layers to one effect, the way the suites hand doubles to a read
@@ -467,4 +468,4 @@ export const provideBuilt =
   <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, Exclude<R, ROut>> =>
     Effect.scopedWith((scope) =>
       Effect.flatMap(Layer.buildWithScope(layer, scope), (context) => Effect.provideContext(effect, context))
-    );
+    )

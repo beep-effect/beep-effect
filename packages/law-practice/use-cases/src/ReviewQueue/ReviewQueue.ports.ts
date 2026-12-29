@@ -6,15 +6,17 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { ReviewBatchId, ReviewItemId, Verdict } from "@beep/law-practice-domain";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import type { ReviewItem, VerdictRow } from "@beep/law-practice-domain";
-import type { VerdictBatchEmptyError, VerdictBatchLockedError, VerdictLogError } from "./ReviewQueue.errors.ts";
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.ports");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import type { ReviewItem, VerdictRow } from "@beep/law-practice-domain"
+import { ReviewBatchId, ReviewItemId, Verdict } from "@beep/law-practice-domain"
+
+import type { VerdictBatchEmptyError, VerdictBatchLockedError, VerdictLogError } from "./ReviewQueue.errors.ts"
+
+const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.ports")
 
 /**
  * Port shape: the append-only store behind the verdict log.
@@ -48,9 +50,9 @@ const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.ports");
  */
 export interface VerdictLogShape {
   /** Append one row to the end of the log. A failure may or may not have stored it. */
-  readonly append: (row: VerdictRow) => Effect.Effect<void, VerdictLogError>;
+  readonly append: (row: VerdictRow) => Effect.Effect<void, VerdictLogError>
   /** Every stored row, in append order. Empty only when the store answered and holds no rows. */
-  readonly rows: Effect.Effect<ReadonlyArray<VerdictRow>, VerdictLogError>;
+  readonly rows: Effect.Effect<ReadonlyArray<VerdictRow>, VerdictLogError>
 }
 
 /**
@@ -103,24 +105,24 @@ export class VerdictLog extends Context.Service<VerdictLog, VerdictLogShape>()($
 export class RecordVerdictInput extends S.Opaque<RecordVerdictInput, { readonly brand: unique symbol }>()(
   S.Struct({
     itemId: ReviewItemId.annotateKey({
-      description: "Review item the verdict judges.",
+      description: "Review item the verdict judges."
     }),
     batchId: ReviewBatchId.annotateKey({
-      description: "Review batch (sitting or queue run) the verdict is recorded in.",
+      description: "Review batch (sitting or queue run) the verdict is recorded in."
     }),
     verdict: Verdict.annotateKey({
-      description: "The attorney's judgement.",
+      description: "The attorney's judgement."
     }),
     note: S.NonEmptyString.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Optional note the attorney typed with the verdict.",
+        description: "Optional note the attorney typed with the verdict."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RecordVerdictInput", {
-      description: "The attorney's verdict on one review item, before the queue assigns its revision and timestamp.",
+      description: "The attorney's verdict on one review item, before the queue assigns its revision and timestamp."
     })
   )
 ) {}
@@ -153,7 +155,7 @@ export declare namespace RecordVerdictInput {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof RecordVerdictInput.Encoded;
+  export type Encoded = typeof RecordVerdictInput.Encoded
 }
 
 /**
@@ -208,7 +210,7 @@ export interface ReviewQueueShape {
    */
   readonly lockBatch: (
     batchId: ReviewBatchId
-  ) => Effect.Effect<VerdictRow, VerdictBatchEmptyError | VerdictBatchLockedError | VerdictLogError>;
+  ) => Effect.Effect<VerdictRow, VerdictBatchEmptyError | VerdictBatchLockedError | VerdictLogError>
   /**
    * The items still awaiting a final verdict, in the order given: those with
    * no row in the log, and those whose latest verdict is `partly` or
@@ -216,9 +218,9 @@ export interface ReviewQueueShape {
    * `AnswerRow`, and the question loop selects them. Producers own the
    * items; the queue stores only verdicts.
    */
-  readonly openItems: (items: ReadonlyArray<ReviewItem>) => Effect.Effect<ReadonlyArray<ReviewItem>, VerdictLogError>;
+  readonly openItems: (items: ReadonlyArray<ReviewItem>) => Effect.Effect<ReadonlyArray<ReviewItem>, VerdictLogError>
   /** Every row of the verdict log, in append order, lock rows and superseded revisions included. */
-  readonly readLog: Effect.Effect<ReadonlyArray<VerdictRow>, VerdictLogError>;
+  readonly readLog: Effect.Effect<ReadonlyArray<VerdictRow>, VerdictLogError>
   /**
    * Append the attorney's verdict, or an undo, as the item's next revision in
    * the batch, stamped with the clock's current time. Returns the appended
@@ -226,7 +228,7 @@ export interface ReviewQueueShape {
    */
   readonly recordVerdict: (
     input: RecordVerdictInput
-  ) => Effect.Effect<VerdictRow, VerdictBatchLockedError | VerdictLogError>;
+  ) => Effect.Effect<VerdictRow, VerdictBatchLockedError | VerdictLogError>
 }
 
 /**

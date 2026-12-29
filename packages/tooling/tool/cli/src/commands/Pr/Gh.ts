@@ -5,10 +5,11 @@
  * @since 0.0.0
  */
 
-import { Run } from "@beep/commands/Run";
-import * as Effect from "effect/Effect";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as Stream from "effect/Stream";
+import * as Effect from "effect/Effect"
+import * as Stream from "effect/Stream"
+import * as ChildProcess from "effect/process/ChildProcess"
+
+import { Run } from "@beep/commands/Run"
 
 /**
  * Runs `gh` in a checkout and answers with what it printed.
@@ -48,5 +49,5 @@ export const gh = Effect.fn("Pr.gh")(function* (cwd: string, args: ReadonlyArray
     // decision: pr-commands-rewritten-from-inventory-import
     ChildProcess.make("gh", args, { cwd, stdin: Stream.make(stdin).pipe(Stream.encodeText) }),
     { timeout: "2 minutes" }
-  );
-});
+  )
+})

@@ -23,29 +23,31 @@
  * @since 0.0.0
  */
 
-import { A, O, Str } from "@beep/utils";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Regex from "effect/RegExp";
-import { closeOutlineGaps, OUTLINE_COINCIDENCE_MM } from "./Outline.rules.ts";
-import { coveringOutlineDistance, ladderPitch, nearestOutlineDistance, sideBySideGap } from "./Shading.rules.ts";
-import { MARGINS_CM, pageSizePt } from "./Sheet.schemas.ts";
-import { SheetFinding, SheetLabel } from "./Validation.schemas.ts";
-import type { Segment2, ShadingCoverage } from "./Geometry.schemas.ts";
-import type { SheetFormat } from "./Sheet.schemas.ts";
-import type { PageMetrics, PdfFacts, ValidationOptions } from "./Validation.schemas.ts";
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Regex from "effect/RegExp"
 
-const PERMITTED_VERSIONS = ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6"];
+import { A, O, Str } from "@beep/utils"
+
+import type { Segment2, ShadingCoverage } from "./Geometry.schemas.ts"
+import { OUTLINE_COINCIDENCE_MM, closeOutlineGaps } from "./Outline.rules.ts"
+import { coveringOutlineDistance, ladderPitch, nearestOutlineDistance, sideBySideGap } from "./Shading.rules.ts"
+import type { SheetFormat } from "./Sheet.schemas.ts"
+import { MARGINS_CM, pageSizePt } from "./Sheet.schemas.ts"
+import type { PageMetrics, PdfFacts, ValidationOptions } from "./Validation.schemas.ts"
+import { SheetFinding, SheetLabel } from "./Validation.schemas.ts"
+
+const PERMITTED_VERSIONS = ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6"]
 
 const fileFinding = (code: SheetFinding["code"], message: string): SheetFinding =>
-  SheetFinding.make({ code, page: O.none(), message });
+  SheetFinding.make({ code, page: O.none(), message })
 
 const pageFinding = (code: SheetFinding["code"], page: number, message: string): SheetFinding =>
-  SheetFinding.make({ code, page: O.some(page), message });
+  SheetFinding.make({ code, page: O.some(page), message })
 
-const fontKey = (name: string): string => Str.replace(/[^a-z0-9]/g, "")(Str.toLowerCase(name));
+const fontKey = (name: string): string => Str.replace(/[^a-z0-9]/g, "")(Str.toLowerCase(name))
 
-const within = (value: number, target: number, tolerance: number): boolean => Math.abs(value - target) <= tolerance;
+const within = (value: number, target: number, tolerance: number): boolean => Math.abs(value - target) <= tolerance
 
 const formatOf = (
   size: { readonly widthPt: number; readonly heightPt: number },
@@ -54,45 +56,45 @@ const formatOf = (
   pipe(
     ["letter", "a4"] as const,
     A.findFirst((format) => {
-      const expected = pageSizePt(format);
-      return within(size.widthPt, expected.width, tolerance) && within(size.heightPt, expected.height, tolerance);
+      const expected = pageSizePt(format)
+      return within(size.widthPt, expected.width, tolerance) && within(size.heightPt, expected.height, tolerance)
     })
-  );
+  )
 
 const streamFindings = (facts: PdfFacts): ReadonlyArray<SheetFinding> => {
-  const limitReached = facts.streamCheck === "limit-reached";
+  const limitReached = facts.streamCheck === "limit-reached"
   if (A.isReadonlyArrayNonEmpty(facts.undecodableStreams)) {
     const listed = A.join(
       A.map(facts.undecodableStreams, (stream) => `${stream.objectNumber} ${stream.generation} R (${stream.reason})`),
       ", "
-    );
+    )
     const unchecked = limitReached
       ? " The check stopped at the inflate limit, so the FlateDecode streams after it were not checked."
-      : "";
+      : ""
     return [
       fileFinding(
         "pdf-stream-undecodable",
         `${A.length(facts.undecodableStreams)} FlateDecode stream(s) fail a strict inflate: ${listed}.${unchecked}`
-      ),
-    ];
+      )
+    ]
   }
   return limitReached
     ? [
         fileFinding(
           "pdf-stream-undecodable",
           "The strict-inflate check stopped at the inflate limit before every FlateDecode stream was checked, so the file is unverified."
-        ),
+        )
       ]
-    : [];
-};
+    : []
+}
 
 const fontFindings = (facts: PdfFacts, options: ValidationOptions): ReadonlyArray<SheetFinding> => {
   const missing = pipe(
     facts.fonts,
     A.filter((font) => !font.embedded),
     A.map((font) => fileFinding("font-not-embedded", `Font "${font.name}" is not embedded.`))
-  );
-  const expectedFamilies = A.map(options.expectedLabelFonts, fontKey);
+  )
+  const expectedFamilies = A.map(options.expectedLabelFonts, fontKey)
   const unexpected = A.isReadonlyArrayNonEmpty(expectedFamilies)
     ? pipe(
         facts.fonts,
@@ -104,9 +106,9 @@ const fontFindings = (facts: PdfFacts, options: ValidationOptions): ReadonlyArra
           )
         )
       )
-    : [];
-  return [...missing, ...unexpected];
-};
+    : []
+  return [...missing, ...unexpected]
+}
 
 const pageFindings = (facts: PdfFacts, options: ValidationOptions): ReadonlyArray<SheetFinding> => {
   const pageCount = pipe(
@@ -114,15 +116,13 @@ const pageFindings = (facts: PdfFacts, options: ValidationOptions): ReadonlyArra
     O.filter((expected) => expected !== facts.pages.length),
     O.map((expected) => fileFinding("page-count", `Expected ${expected} page(s), found ${facts.pages.length}.`)),
     O.toArray
-  );
+  )
   const noPages =
-    A.length(facts.pages) === 0 && A.length(pageCount) === 0
-      ? [fileFinding("page-count", "The PDF has no pages.")]
-      : [];
+    A.length(facts.pages) === 0 && A.length(pageCount) === 0 ? [fileFinding("page-count", "The PDF has no pages.")] : []
   const formats = pipe(
     facts.pages,
     A.map((size) => formatOf(size, options.pageSizeTolerancePt))
-  );
+  )
   const sizes = pipe(
     formats,
     A.map((format, index) =>
@@ -137,12 +137,12 @@ const pageFindings = (facts: PdfFacts, options: ValidationOptions): ReadonlyArra
         : O.none()
     ),
     A.getSomes
-  );
-  const distinct = pipe(formats, A.getSomes, A.dedupe);
+  )
+  const distinct = pipe(formats, A.getSomes, A.dedupe)
   const mixed =
-    A.length(distinct) > 1 ? [fileFinding("page-size-mixed", `Sheets mix formats: ${A.join(distinct, ", ")}.`)] : [];
-  return [...pageCount, ...noPages, ...sizes, ...mixed];
-};
+    A.length(distinct) > 1 ? [fileFinding("page-size-mixed", `Sheets mix formats: ${A.join(distinct, ", ")}.`)] : []
+  return [...pageCount, ...noPages, ...sizes, ...mixed]
+}
 
 /**
  * Findings from the structural facts of a PDF.
@@ -171,15 +171,15 @@ const pageFindings = (facts: PdfFacts, options: ValidationOptions): ReadonlyArra
  * @since 0.0.0
  */
 export const structuralFindings = (input: {
-  readonly facts: PdfFacts;
-  readonly options: ValidationOptions;
+  readonly facts: PdfFacts
+  readonly options: ValidationOptions
 }): ReadonlyArray<SheetFinding> => {
-  const { facts, options } = input;
+  const { facts, options } = input
   const version = A.contains(PERMITTED_VERSIONS, facts.headerVersion)
     ? []
-    : [fileFinding("pdf-version", `PDF header version "${facts.headerVersion}" is outside 1.1–1.6.`)];
-  const encrypted = facts.encrypted ? [fileFinding("encrypted", "The PDF is encrypted.")] : [];
-  const layers = facts.hasOptionalContent ? [fileFinding("optional-content", "The PDF declares layers.")] : [];
+    : [fileFinding("pdf-version", `PDF header version "${facts.headerVersion}" is outside 1.1–1.6.`)]
+  const encrypted = facts.encrypted ? [fileFinding("encrypted", "The PDF is encrypted.")] : []
+  const layers = facts.hasOptionalContent ? [fileFinding("optional-content", "The PDF declares layers.")] : []
   const containers =
     facts.containerDiscovery === "complete" || facts.encrypted
       ? []
@@ -187,12 +187,12 @@ export const structuralFindings = (input: {
           fileFinding(
             "pdf-stream-undecodable",
             `PDF container discovery is ${facts.containerDiscovery}; global stream inspection is incomplete, so the file is unverified.`
-          ),
-        ];
+          )
+        ]
   const annotations =
     facts.annotationCount > 0
       ? [fileFinding("annotations", `The PDF carries ${facts.annotationCount} annotation(s).`)]
-      : [];
+      : []
   return [
     ...version,
     ...encrypted,
@@ -201,12 +201,12 @@ export const structuralFindings = (input: {
     ...fontFindings(facts, options),
     ...streamFindings(facts),
     ...containers,
-    ...pageFindings(facts, options),
-  ];
-};
+    ...pageFindings(facts, options)
+  ]
+}
 
 const carries = (text: string, label: string): boolean =>
-  new RegExp(`(?:^|\\s)${Regex.escape(label)}(?:\\s|$)`).test(text);
+  new RegExp(`(?:^|\\s)${Regex.escape(label)}(?:\\s|$)`).test(text)
 
 /**
  * Findings from the extracted text of one page whose labels are embedded
@@ -235,26 +235,26 @@ const carries = (text: string, label: string): boolean =>
  * @since 0.0.0
  */
 export const labelTextFindings = (input: {
-  readonly page: number;
-  readonly pages: number;
-  readonly text: string;
-  readonly options: ValidationOptions;
+  readonly page: number
+  readonly pages: number
+  readonly text: string
+  readonly options: ValidationOptions
 }): ReadonlyArray<SheetFinding> => {
-  const { page, pages, text, options } = input;
+  const { page, pages, text, options } = input
   const expected = A.map(options.textLabels, (label) =>
     SheetLabel.match(label, {
       figure: () => `FIG. ${page}`,
-      "sheet-number": () => `${page}/${pages}`,
+      "sheet-number": () => `${page}/${pages}`
     })
-  );
+  )
   return pipe(
     expected,
     A.filter((label) => !carries(text, label)),
     A.map((label) => pageFinding("label-missing", page, `The page text does not carry the label "${label}".`))
-  );
-};
+  )
+}
 
-const cm = (pixels: number, dpi: number): number => (pixels / dpi) * 2.54;
+const cm = (pixels: number, dpi: number): number => (pixels / dpi) * 2.54
 
 /**
  * Findings from the anti-aliased render of one page: margins and blankness.
@@ -274,10 +274,10 @@ const cm = (pixels: number, dpi: number): number => (pixels / dpi) * 2.54;
  * @since 0.0.0
  */
 export const marginFindings = (input: {
-  readonly page: number;
-  readonly metrics: PageMetrics;
+  readonly page: number
+  readonly metrics: PageMetrics
 }): ReadonlyArray<SheetFinding> => {
-  const { page, metrics } = input;
+  const { page, metrics } = input
   return pipe(
     metrics.inkBounds,
     O.match({
@@ -287,8 +287,8 @@ export const marginFindings = (input: {
           top: cm(ink.minY, metrics.dpi),
           left: cm(ink.minX, metrics.dpi),
           right: cm(metrics.width - 1 - ink.maxX, metrics.dpi),
-          bottom: cm(metrics.height - 1 - ink.maxY, metrics.dpi),
-        };
+          bottom: cm(metrics.height - 1 - ink.maxY, metrics.dpi)
+        }
         const check = (side: keyof typeof MARGINS_CM, code: SheetFinding["code"]) =>
           measured[side] + 1e-9 < MARGINS_CM[side]
             ? O.some(
@@ -298,17 +298,17 @@ export const marginFindings = (input: {
                   `${side} margin ${measured[side].toFixed(2)} cm is under ${MARGINS_CM[side].toFixed(1)} cm.`
                 )
               )
-            : O.none();
+            : O.none()
         return A.getSomes([
           check("top", "margin-top"),
           check("left", "margin-left"),
           check("right", "margin-right"),
-          check("bottom", "margin-bottom"),
-        ]);
-      },
+          check("bottom", "margin-bottom")
+        ])
+      }
     })
-  );
-};
+  )
+}
 
 /**
  * Findings from a non-anti-aliased render of one page: colour purity and
@@ -329,11 +329,11 @@ export const marginFindings = (input: {
  * @since 0.0.0
  */
 export const purityFindings = (input: {
-  readonly page: number;
-  readonly metrics: PageMetrics;
-  readonly options: ValidationOptions;
+  readonly page: number
+  readonly metrics: PageMetrics
+  readonly options: ValidationOptions
 }): ReadonlyArray<SheetFinding> => {
-  const { page, metrics, options } = input;
+  const { page, metrics, options } = input
   const impure =
     metrics.impurePixels > 0
       ? [
@@ -341,10 +341,10 @@ export const purityFindings = (input: {
             "impure-pixels",
             page,
             `${metrics.impurePixels} pixel(s) at ${metrics.dpi} dpi are neither pure black nor pure white.`
-          ),
+          )
         ]
-      : [];
-  const squareMm = (metrics.largestBlackSquare / metrics.dpi) * 25.4;
+      : []
+  const squareMm = (metrics.largestBlackSquare / metrics.dpi) * 25.4
   const solid =
     squareMm > options.maxSolidBlackMm
       ? [
@@ -352,11 +352,11 @@ export const purityFindings = (input: {
             "solid-black-area",
             page,
             `A solid-black square of ${squareMm.toFixed(2)} mm at ${metrics.dpi} dpi exceeds ${options.maxSolidBlackMm} mm.`
-          ),
+          )
         ]
-      : [];
-  return [...impure, ...solid];
-};
+      : []
+  return [...impure, ...solid]
+}
 
 /**
  * Findings from the shading lines of one sheet, in mm on the sheet: side by
@@ -384,12 +384,12 @@ export const purityFindings = (input: {
  * @since 0.0.0
  */
 export const shadingSpacingFindings = (input: {
-  readonly page: number;
-  readonly segmentsMm: ReadonlyArray<Segment2>;
-  readonly options: ValidationOptions;
+  readonly page: number
+  readonly segmentsMm: ReadonlyArray<Segment2>
+  readonly options: ValidationOptions
 }): ReadonlyArray<SheetFinding> => {
-  const { page, segmentsMm, options } = input;
-  const minSpacing = options.minShadingSpacingMm;
+  const { page, segmentsMm, options } = input
+  const minSpacing = options.minShadingSpacingMm
   const gaps = pipe(
     segmentsMm,
     A.flatMap((a, i) =>
@@ -399,19 +399,19 @@ export const shadingSpacingFindings = (input: {
         A.getSomes
       )
     )
-  );
+  )
   return A.isReadonlyArrayNonEmpty(gaps)
     ? [
         pageFinding(
           "shading-spacing",
           page,
           `${A.length(gaps)} pair(s) of shading lines sit closer than ${minSpacing} mm; the closest are ${Math.min(...gaps).toFixed(2)} mm apart.`
-        ),
+        )
       ]
-    : [];
-};
+    : []
+}
 
-const flooredMm = (mm: number): string => `${Math.floor(mm * 1000 + 1e-9) / 1000}`;
+const flooredMm = (mm: number): string => `${Math.floor(mm * 1000 + 1e-9) / 1000}`
 
 /**
  * Findings from the drawn lines of one sheet (outlines, broken and emphasis
@@ -448,30 +448,30 @@ const flooredMm = (mm: number): string => `${Math.floor(mm * 1000 + 1e-9) / 1000
  * @since 0.0.0
  */
 export const outlineSpacingFindings = (input: {
-  readonly page: number;
-  readonly segmentsMm: ReadonlyArray<Segment2>;
-  readonly options: ValidationOptions;
+  readonly page: number
+  readonly segmentsMm: ReadonlyArray<Segment2>
+  readonly options: ValidationOptions
 }): ReadonlyArray<SheetFinding> => {
-  const minSpacing = input.options.minOutlineSpacingMm;
+  const minSpacing = input.options.minOutlineSpacingMm
   const gaps = closeOutlineGaps({
     segments: input.segmentsMm,
     minSpacing,
     minOverlap: input.options.minOutlineOverlapMm,
-    coincidence: OUTLINE_COINCIDENCE_MM,
-  });
+    coincidence: OUTLINE_COINCIDENCE_MM
+  })
   return A.isReadonlyArrayNonEmpty(gaps)
     ? [
         pageFinding(
           "outline-spacing",
           input.page,
           `${A.length(gaps)} pair(s) of drawn lines run side by side closer than ${minSpacing} mm centre to centre, printing as one heavier line; the closest are ${flooredMm(Math.min(...gaps))} mm apart.`
-        ),
+        )
       ]
-    : [];
-};
+    : []
+}
 
 const skippedStretchFindings = (page: number, coverage: ShadingCoverage): ReadonlyArray<SheetFinding> => {
-  const fitting = A.filter(coverage.skippedStretches, (skip) => skip.fitting > 0);
+  const fitting = A.filter(coverage.skippedStretches, (skip) => skip.fitting > 0)
   return A.isReadonlyArrayNonEmpty(fitting)
     ? [
         pageFinding(
@@ -481,10 +481,10 @@ const skippedStretchFindings = (page: number, coverage: ShadingCoverage): Readon
             A.map(fitting, (skip) => `${skip.reason} ${skip.fitting}`),
             ", "
           )}) though their measured room fits one: legible chords at least 3.4 minimum pitches across.`
-        ),
+        )
       ]
-    : [];
-};
+    : []
+}
 
 /**
  * Findings for shading that was planned but never drawn: a face given lines
@@ -532,8 +532,8 @@ const skippedStretchFindings = (page: number, coverage: ShadingCoverage): Readon
  * @since 0.0.0
  */
 export const shadingCoverageFindings = (input: {
-  readonly page: number;
-  readonly coverage: ShadingCoverage;
+  readonly page: number
+  readonly coverage: ShadingCoverage
 }): ReadonlyArray<SheetFinding> => [
   ...(input.coverage.lostFaces > 0
     ? [
@@ -541,7 +541,7 @@ export const shadingCoverageFindings = (input: {
           "shading-lost-face",
           input.page,
           `${input.coverage.lostFaces} face(s) planned shading lines but drew none after hidden-line removal, the legibility pass, and the re-clip beside separated outlines.`
-        ),
+        )
       ]
     : []),
   ...(input.coverage.lostStretches > 0
@@ -550,11 +550,11 @@ export const shadingCoverageFindings = (input: {
           "shading-lost-stretch",
           input.page,
           `${input.coverage.lostStretches} visible stretch(es) of a face planned shading lines but drew none after hidden-line removal, the legibility pass, and the re-clip beside separated outlines.`
-        ),
+        )
       ]
     : []),
-  ...skippedStretchFindings(input.page, input.coverage),
-];
+  ...skippedStretchFindings(input.page, input.coverage)
+]
 
 /**
  * Findings for shading strokes that touch or nearly touch an outline: every
@@ -580,18 +580,18 @@ export const shadingCoverageFindings = (input: {
  * @since 0.0.0
  */
 export const shadingOutlineClearanceFindings = (input: {
-  readonly page: number;
-  readonly shadingMm: ReadonlyArray<Segment2>;
-  readonly outlineMm: ReadonlyArray<Segment2>;
-  readonly options: ValidationOptions;
+  readonly page: number
+  readonly shadingMm: ReadonlyArray<Segment2>
+  readonly outlineMm: ReadonlyArray<Segment2>
+  readonly options: ValidationOptions
 }): ReadonlyArray<SheetFinding> => {
-  const floor = input.options.minShadingSpacingMm;
-  const nearest = (x: number, y: number): number => nearestOutlineDistance({ x, y, outlines: input.outlineMm });
+  const floor = input.options.minShadingSpacingMm
+  const nearest = (x: number, y: number): number => nearestOutlineDistance({ x, y, outlines: input.outlineMm })
   const close = pipe(
     input.shadingMm,
     A.flatMap((s) => [nearest(s[0], s[1]), nearest(s[2], s[3])]),
     A.filter((d) => d < floor)
-  );
+  )
   const beside = pipe(
     input.shadingMm,
     A.flatMap((s) =>
@@ -601,22 +601,22 @@ export const shadingOutlineClearanceFindings = (input: {
         A.getSomes
       )
     )
-  );
+  )
   const ends = A.isReadonlyArrayNonEmpty(close)
     ? [
-        `${A.length(close)} stroke end(s) sit closer than ${floor} mm to an outline (closest ${Math.min(...close).toFixed(2)} mm)`,
+        `${A.length(close)} stroke end(s) sit closer than ${floor} mm to an outline (closest ${Math.min(...close).toFixed(2)} mm)`
       ]
-    : [];
+    : []
   const sides = A.isReadonlyArrayNonEmpty(beside)
     ? [
-        `${A.length(beside)} stroke(s) run beside an outline closer than ${floor} mm (closest ${Math.min(...beside).toFixed(2)} mm)`,
+        `${A.length(beside)} stroke(s) run beside an outline closer than ${floor} mm (closest ${Math.min(...beside).toFixed(2)} mm)`
       ]
-    : [];
-  const parts = [...ends, ...sides];
+    : []
+  const parts = [...ends, ...sides]
   return A.isReadonlyArrayNonEmpty(parts)
     ? [pageFinding("shading-outline-clearance", input.page, `${A.join(parts, "; ")}.`)]
-    : [];
-};
+    : []
+}
 
 /**
  * Findings for a shading stroke that runs alone beside a parallel outline:
@@ -641,16 +641,16 @@ export const shadingOutlineClearanceFindings = (input: {
  * @since 0.0.0
  */
 export const shadingLoneLineFindings = (input: {
-  readonly page: number;
-  readonly shadingMm: ReadonlyArray<Segment2>;
-  readonly outlineMm: ReadonlyArray<Segment2>;
-  readonly options: ValidationOptions;
+  readonly page: number
+  readonly shadingMm: ReadonlyArray<Segment2>
+  readonly outlineMm: ReadonlyArray<Segment2>
+  readonly options: ValidationOptions
 }): ReadonlyArray<SheetFinding> => {
-  const { loneLineOffsetMm: offset, loneLineCompanionMm: companion, minShadingSpacingMm: minSpacing } = input.options;
+  const { loneLineOffsetMm: offset, loneLineCompanionMm: companion, minShadingSpacingMm: minSpacing } = input.options
   const beside = (a: Segment2, b: Segment2, maxGap: number): boolean =>
     O.isSome(
       sideBySideGap({ first: a, second: b, minSpacing, maxGap, minOverlap: Math.hypot(a[2] - a[0], a[3] - a[1]) / 2 })
-    );
+    )
   const lone = pipe(
     input.shadingMm,
     A.filter(
@@ -658,34 +658,34 @@ export const shadingLoneLineFindings = (input: {
         A.some(input.outlineMm, (e) => beside(s, e, offset)) &&
         !A.some(input.shadingMm, (other) => other !== s && beside(s, other, companion))
     )
-  );
+  )
   return A.isReadonlyArrayNonEmpty(lone)
     ? [
         pageFinding(
           "shading-lone-line",
           input.page,
           `${A.length(lone)} shading stroke(s) run alone within ${offset} mm of a parallel outline with no companion within ${companion} mm; they read as doubled edges.`
-        ),
+        )
       ]
-    : [];
-};
+    : []
+}
 
-const LADDER_TOLERANCE_MM = 0.15;
+const LADDER_TOLERANCE_MM = 0.15
 
-const strokeLength = ([x1, y1, x2, y2]: Segment2): number => Math.hypot(x2 - x1, y2 - y1);
+const strokeLength = ([x1, y1, x2, y2]: Segment2): number => Math.hypot(x2 - x1, y2 - y1)
 
 const sideOf = (stroke: Segment2, other: Segment2): number =>
   Math.sign(
     (stroke[2] - stroke[0]) * ((other[1] + other[3]) / 2 - stroke[1]) -
       (stroke[3] - stroke[1]) * ((other[0] + other[2]) / 2 - stroke[0])
-  );
+  )
 
 const shifted = (stroke: Segment2, distance: number): Segment2 => {
-  const length = strokeLength(stroke);
-  const nx = (-(stroke[3] - stroke[1]) / length) * distance;
-  const ny = ((stroke[2] - stroke[0]) / length) * distance;
-  return [stroke[0] + nx, stroke[1] + ny, stroke[2] + nx, stroke[3] + ny];
-};
+  const length = strokeLength(stroke)
+  const nx = (-(stroke[3] - stroke[1]) / length) * distance
+  const ny = ((stroke[2] - stroke[0]) / length) * distance
+  return [stroke[0] + nx, stroke[1] + ny, stroke[2] + nx, stroke[3] + ny]
+}
 
 /**
  * Findings for a shading band whose first stroke, its edge, and the drawn
@@ -739,67 +739,66 @@ const shifted = (stroke: Segment2, distance: number): Segment2 => {
  * @since 0.0.0
  */
 export const shadingBandLadderFindings = (input: {
-  readonly page: number;
-  readonly shadingMm: ReadonlyArray<Segment2>;
-  readonly outlineMm: ReadonlyArray<Segment2>;
-  readonly options: ValidationOptions;
+  readonly page: number
+  readonly shadingMm: ReadonlyArray<Segment2>
+  readonly outlineMm: ReadonlyArray<Segment2>
+  readonly options: ValidationOptions
 }): ReadonlyArray<SheetFinding> => {
   const {
     loneLineCompanionMm: companion,
     minShadingSpacingMm: minSpacing,
     ladderReachMm: reach,
-    ladderGutterRatio: ratio,
-  } = input.options;
-  type Companion = { readonly gap: number; readonly side: number; readonly index: number };
+    ladderGutterRatio: ratio
+  } = input.options
+  type Companion = { readonly gap: number; readonly side: number; readonly index: number }
   const strokes = A.map(input.shadingMm, (stroke, index) => ({
     stroke,
     companions: pipe(
       input.shadingMm,
-      A.map(
-        (other, j): O.Option<Companion> =>
-          j === index
-            ? O.none()
-            : O.map(
-                sideBySideGap({
-                  first: stroke,
-                  second: other,
-                  minSpacing,
-                  maxGap: companion,
-                  minOverlap: strokeLength(stroke) / 2,
-                }),
-                (gap) => ({ gap, side: sideOf(stroke, other), index: j })
-              )
+      A.map((other, j): O.Option<Companion> =>
+        j === index
+          ? O.none()
+          : O.map(
+              sideBySideGap({
+                first: stroke,
+                second: other,
+                minSpacing,
+                maxGap: companion,
+                minOverlap: strokeLength(stroke) / 2
+              }),
+              (gap) => ({ gap, side: sideOf(stroke, other), index: j })
+            )
       ),
       A.getSomes
-    ),
-  }));
+    )
+  }))
   const nearestGap = (companions: ReadonlyArray<{ readonly gap: number }>): number =>
-    A.reduce(companions, Number.POSITIVE_INFINITY, (least, c) => Math.min(least, c.gap));
+    A.reduce(companions, Number.POSITIVE_INFINITY, (least, c) => Math.min(least, c.gap))
   const companionsOf = (index: number): ReadonlyArray<Companion> =>
-    O.match(A.get(strokes, index), { onNone: A.empty<Companion>, onSome: (s) => s.companions });
-  const gapOf = (index: number): number => nearestGap(companionsOf(index));
+    O.match(A.get(strokes, index), { onNone: A.empty<Companion>, onSome: (s) => s.companions })
+  const gapOf = (index: number): number => nearestGap(companionsOf(index))
   const isPair = (index: number, companions: ReadonlyArray<Companion>): boolean =>
     A.length(companions) === 1 &&
-    A.every(companions, (c) => A.every(companionsOf(c.index), (back) => back.index === index));
+    A.every(companions, (c) => A.every(companionsOf(c.index), (back) => back.index === index))
   const ladders = A.filter(strokes, ({ stroke, companions }, index) => {
     if (!A.isReadonlyArrayNonEmpty(companions) || isPair(index, companions)) {
-      return false;
+      return false
     }
-    const bandGap = nearestGap(companions);
+    const bandGap = nearestGap(companions)
     const isEdgeStroke =
       HashSet.size(HashSet.fromIterable(A.map(companions, (c) => c.side))) === 1 &&
-      A.every(companions, (c) => gapOf(c.index) >= bandGap - LADDER_TOLERANCE_MM);
+      A.every(companions, (c) => gapOf(c.index) >= bandGap - LADDER_TOLERANCE_MM)
     if (!isEdgeStroke) {
-      return false;
+      return false
     }
-    const side = -A.headNonEmpty(companions).side;
+    const side = -A.headNonEmpty(companions).side
     return pipe(
       coveringOutlineDistance({
         stroke,
         side,
         outlines: input.outlineMm,
         within: ratio * Math.max(bandGap, reach),
-        tolerance: LADDER_TOLERANCE_MM,
+        tolerance: LADDER_TOLERANCE_MM
       }),
       O.flatMap((edge) =>
         pipe(
@@ -808,21 +807,21 @@ export const shadingBandLadderFindings = (input: {
             edge: shifted(stroke, side * edge),
             outlines: input.outlineMm,
             reach,
-            tolerance: LADDER_TOLERANCE_MM,
+            tolerance: LADDER_TOLERANCE_MM
           }),
           O.map((spacing) => edge < ratio * Math.max(bandGap, spacing))
         )
       ),
       O.getOrElse(() => false)
-    );
-  });
+    )
+  })
   return A.isReadonlyArrayNonEmpty(ladders)
     ? [
         pageFinding(
           "shading-band-ladder",
           input.page,
           `${A.length(ladders)} band edge stroke(s) sit closer to their edge than ${ratio}x the band's first gap or the spacing of the drawn lines within ${reach} mm beyond that edge; band and lines read as one ladder.`
-        ),
+        )
       ]
-    : [];
-};
+    : []
+}

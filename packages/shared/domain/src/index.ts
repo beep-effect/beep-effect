@@ -19,7 +19,7 @@
  * @category entity-ids
  * @since 0.0.0
  */
-export * as EntityId from "./entity/EntityId.ts";
+export * as EntityId from "./entity/EntityId.ts"
 /**
  * Epistemic entity-id registry namespace.
  *
@@ -34,7 +34,7 @@ export * as EntityId from "./entity/EntityId.ts";
  * @category entity-ids
  * @since 0.0.0
  */
-export * as Epistemic from "./identity/Epistemic/index.ts";
+export * as Epistemic from "./identity/Epistemic/index.ts"
 /**
  * Law-practice entity-id registry namespace.
  *
@@ -49,7 +49,7 @@ export * as Epistemic from "./identity/Epistemic/index.ts";
  * @category entity-ids
  * @since 0.0.0
  */
-export * as LawPractice from "./identity/LawPractice/index.ts";
+export * as LawPractice from "./identity/LawPractice/index.ts"
 /**
  * Shared entity-id registry namespace.
  *
@@ -64,7 +64,7 @@ export * as LawPractice from "./identity/LawPractice/index.ts";
  * @category entity-ids
  * @since 0.0.0
  */
-export * as Shared from "./identity/Shared/index.ts";
+export * as Shared from "./identity/Shared/index.ts"
 /**
  * Admission lifecycle vocabulary for claims.
  *
@@ -79,4 +79,4 @@ export * as Shared from "./identity/Shared/index.ts";
  * @category value-objects
  * @since 0.0.0
  */
-export * as ClaimLifecycle from "./values/ClaimLifecycle/index.ts";
+export * as ClaimLifecycle from "./values/ClaimLifecycle/index.ts"

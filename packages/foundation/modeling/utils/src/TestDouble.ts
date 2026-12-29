@@ -15,12 +15,13 @@
  * @since 0.0.0
  */
 
-import { defect } from "@beep/identity/Defect";
-import { $UtilsId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $UtilsId.create("TestDouble");
+import { defect } from "@beep/identity/Defect"
+import { $UtilsId } from "@beep/identity/packages"
+
+const $I = $UtilsId.create("TestDouble")
 
 /**
  * **Example** (Construct an unstubbed-member error)
@@ -42,12 +43,12 @@ export class UnstubbedMemberError extends S.TaggedError<UnstubbedMemberError, { 
   {
     message: S.String.pipe(
       $I.annoteKey("UnstubbedMemberError.message", {
-        description: "The test-double member that needs an override.",
+        description: "The test-double member that needs an override."
       })
-    ),
+    )
   },
   $I.annoteError<UnstubbedMemberError>("UnstubbedMemberError", {
-    description: "A test-double member was called without an override.",
+    description: "A test-double member was called without an override."
   })
 ) {}
 
@@ -75,9 +76,9 @@ export const unstubbed =
   (member: string): Effect.Effect<never> =>
     Effect.die(
       UnstubbedMemberError.make({
-        message: `${double}: ${member}() was called but not stubbed — pass a \`${member}\` override.`,
+        message: `${double}: ${member}() was called but not stubbed — pass a \`${member}\` override.`
       })
-    );
+    )
 
 /**
  * **Example** (Validate an access kind)
@@ -94,15 +95,15 @@ export const unstubbed =
  */
 export const UnstubbedAccess = S.Literals(["called", "read"]).pipe(
   $I.annoteSchema("UnstubbedAccess", {
-    description: "How a test double's unstubbed member was used: called as a function, or read as a value.",
+    description: "How a test double's unstubbed member was used: called as a function, or read as a value."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type UnstubbedAccess = typeof UnstubbedAccess.Type;
+export type UnstubbedAccess = typeof UnstubbedAccess.Type
 
 /**
  * **Example** (Describe a double whose members are read)
@@ -126,13 +127,13 @@ export class UnstubbedTarget extends S.Opaque<UnstubbedTarget, { readonly brand:
     /** What the caller should do instead; defaults to `pass an override`. */
     hint: S.optionalKey(S.String).pipe(
       $I.annoteKey("UnstubbedTarget.hint", {
-        description: "What the caller should do instead; defaults to `pass an override`.",
+        description: "What the caller should do instead; defaults to `pass an override`."
       })
     ),
     /** How unstubbed members are used; defaults to `called`. */
     access: S.optionalKey(UnstubbedAccess).pipe(
       $I.annoteKey("UnstubbedTarget.access", { description: "How unstubbed members are used; defaults to `called`." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("UnstubbedTarget", { description: "The test double a synchronous unstubbed thrower reports for." })
   )
@@ -149,7 +150,7 @@ export declare namespace UnstubbedTarget {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof UnstubbedTarget.Encoded;
+  export type Encoded = typeof UnstubbedTarget.Encoded
 }
 
 /**
@@ -182,6 +183,6 @@ export declare namespace UnstubbedTarget {
 export const unstubbedFor =
   ({ service, hint = "pass an override", access = "called" }: UnstubbedTarget.Encoded) =>
   (member: string): never => {
-    const used = access === "read" ? `${member} was read` : `${member}() was called`;
-    return defect(UnstubbedMemberError.make({ message: `${service}.makeTest: ${used} but not stubbed — ${hint}.` }));
-  };
+    const used = access === "read" ? `${member} was read` : `${member}() was called`
+    return defect(UnstubbedMemberError.make({ message: `${service}.makeTest: ${used} but not stubbed — ${hint}.` }))
+  }

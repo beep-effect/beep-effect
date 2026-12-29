@@ -1,3 +1,6 @@
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 /**
  * Cache command error shared by the cache tool and the task runners that
  * route ordinary Turbo steps through the cache runtime.
@@ -10,11 +13,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import { $RepoCliId } from "@beep/identity/packages"
 
-const $I = $RepoCliId.create("commands/Cache/Cache.errors");
+const $I = $RepoCliId.create("commands/Cache/Cache.errors")
 
 /**
  * Cache command failure safe to render at the CLI boundary.
@@ -36,7 +37,7 @@ export class CacheCommandError extends S.TaggedError<CacheCommandError, { readon
   "CacheCommandError",
   { message: S.String, cause: S.optionalKey(S.Defect({ includeStack: true })) },
   $I.annoteError<CacheCommandError>("CacheCommandError", {
-    description: "A cache command precondition or subprocess failure.",
+    description: "A cache command precondition or subprocess failure."
   })
 ) {
   /**
@@ -47,7 +48,7 @@ export class CacheCommandError extends S.TaggedError<CacheCommandError, { readon
    * @returns A typed cache command error.
    */
   static readonly new = (message: string, cause?: unknown): CacheCommandError =>
-    cause === undefined ? CacheCommandError.make({ message }) : CacheCommandError.make({ message, cause });
+    cause === undefined ? CacheCommandError.make({ message }) : CacheCommandError.make({ message, cause })
 
   /**
    * Map an Effect error into a cache command error with context.
@@ -60,7 +61,7 @@ export class CacheCommandError extends S.TaggedError<CacheCommandError, { readon
     <A, E, R>(effect: Effect.Effect<A, E, R>) =>
       effect.pipe(
         Effect.mapError((cause) => (isCacheCommandError(cause) ? cause : CacheCommandError.new(message, cause)))
-      );
+      )
 }
 
-const isCacheCommandError = S.is(CacheCommandError);
+const isCacheCommandError = S.is(CacheCommandError)

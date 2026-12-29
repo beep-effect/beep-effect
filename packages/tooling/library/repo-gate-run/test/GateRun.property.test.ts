@@ -1,27 +1,29 @@
-import { GateEvent } from "@beep/gate-report/GateEvent";
-import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
-import { ConsoleSettings, GateConsole } from "@beep/repo-gate-run/GateConsole";
-import { GateHistory } from "@beep/repo-gate-run/GateHistory";
-import { GateRecorder } from "@beep/repo-gate-run/GateRecorder";
-import { GateRunRequest, runGate } from "@beep/repo-gate-run/GateRun";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { assert, describe, it } from "@effect/vitest";
-import * as Arbitrary from "effect/Arbitrary";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { eventsSource, linesOf, packageTarget } from "./support/fixtures.ts";
+import { assert, describe, it } from "@effect/vitest"
+import * as Arbitrary from "effect/Arbitrary"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+
+import { GateEvent } from "@beep/gate-report/GateEvent"
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
+import { ConsoleSettings, GateConsole } from "@beep/repo-gate-run/GateConsole"
+import { GateHistory } from "@beep/repo-gate-run/GateHistory"
+import { GateRecorder } from "@beep/repo-gate-run/GateRecorder"
+import { GateRunRequest, runGate } from "@beep/repo-gate-run/GateRun"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+
+import { eventsSource, linesOf, packageTarget } from "./support/fixtures.ts"
 
 const services = Layer.mergeAll(
   GateConsole.layer(ConsoleSettings.make({ audience: "agent" })),
   GateHistory.layerNone,
   GateRecorder.layer.pipe(Layer.provide(GateRecordStore.layerMemory))
-);
+)
 
-const VERDICTS = [": PASSED,", ": FAILED,", ": ERRORED,", ": CANCELLED,"];
+const VERDICTS = [": PASSED,", ": FAILED,", ": ERRORED,", ": CANCELLED,"]
 
 describe("runGate over any event list", () => {
   it.layer(services, { timeout: "60 seconds" })("with the memory recorder", (it) => {
@@ -33,15 +35,15 @@ describe("runGate over any event list", () => {
           const request = GateRunRequest.make({
             target: packageTarget("test"),
             source: eventsSource(events),
-            exitCode,
-          });
-          const result = yield* runGate(request, Stream.empty);
-          const lines = linesOf(result.output.text);
-          assert.strictEqual(A.headNonEmpty(lines), A.lastNonEmpty(lines));
-          assert.isTrue(A.some(VERDICTS, (word) => Str.includes(word)(A.headNonEmpty(lines))));
-          assert.strictEqual(result.exitCode, exitCode);
+            exitCode
+          })
+          const result = yield* runGate(request, Stream.empty)
+          const lines = linesOf(result.output.text)
+          assert.strictEqual(A.headNonEmpty(lines), A.lastNonEmpty(lines))
+          assert.isTrue(A.some(VERDICTS, (word) => Str.includes(word)(A.headNonEmpty(lines))))
+          assert.strictEqual(result.exitCode, exitCode)
         }),
       { arbitrary: fcRuns(40) }
-    );
-  });
-});
+    )
+  })
+})

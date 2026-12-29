@@ -10,18 +10,19 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
-import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual, flow } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
-import type { GitCommandError, NotARepositoryError, UnknownRefError } from "@beep/git/Git";
-import type { GitInvocation } from "@beep/git/GitCommand";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, flow } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
+
+import type { GitCommandError, NotARepositoryError, UnknownRefError } from "@beep/git/Git"
+import { Git } from "@beep/git/Git"
+import type { GitInvocation } from "@beep/git/GitCommand"
+import { GitCommand } from "@beep/git/GitCommand"
+import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec"
 
 /**
  * Maps a git subprocess failure onto a command group's own error type.
@@ -50,14 +51,14 @@ import type { GitInvocation } from "@beep/git/GitCommand";
  * @since 0.0.0
  */
 export type GitCommandErrorAdapter<E> = {
-  readonly onSpawnFailure: (commandLine: string) => (cause: unknown) => E;
+  readonly onSpawnFailure: (commandLine: string) => (cause: unknown) => E
   readonly onNonZeroExit: (input: {
-    readonly commandLine: string;
-    readonly exitCode: number;
-    readonly output: string;
-  }) => E;
-  readonly onTruncated: O.Option<(commandLine: string) => E>;
-};
+    readonly commandLine: string
+    readonly exitCode: number
+    readonly output: string
+  }) => E
+  readonly onTruncated: O.Option<(commandLine: string) => E>
+}
 
 /**
  * The errors a `@beep/git` member can fail with; {@link adaptGitKitError} folds every one of them.
@@ -65,17 +66,17 @@ export type GitCommandErrorAdapter<E> = {
  * @category models
  * @since 0.0.0
  */
-export type GitKitError = GitCommandError | NotARepositoryError | UnknownRefError;
+export type GitKitError = GitCommandError | NotARepositoryError | UnknownRefError
 
 /** Whether a value is one of the kit's typed git errors (the dual's data-first discriminator). */
 const isGitKitError = (value: unknown): value is GitKitError =>
   P.isTagged("GitCommandError")(value) ||
   P.isTagged("UnknownRefError")(value) ||
-  P.isTagged("NotARepositoryError")(value);
+  P.isTagged("NotARepositoryError")(value)
 
 /** A kit parser refusal: `detail` reads `unparseable <what> output: <reason>` after a zero-exit run. */
 const isUnparseableOutput = (failure: GitCommandError): boolean =>
-  O.exists(O.fromUndefinedOr(failure.detail), Str.startsWith("unparseable"));
+  O.exists(O.fromUndefinedOr(failure.detail), Str.startsWith("unparseable"))
 
 /**
  * Folds a `@beep/git` failure through a command group's {@link GitCommandErrorAdapter}.
@@ -130,12 +131,12 @@ export const adaptGitKitError: {
     invocation: GitInvocation,
     adapter: GitCommandErrorAdapter<E>,
     onMalformed?: O.Option<() => E>
-  ): E;
+  ): E
   <E>(
     invocation: GitInvocation,
     adapter: GitCommandErrorAdapter<E>,
     onMalformed?: O.Option<() => E>
-  ): (error: GitKitError) => E;
+  ): (error: GitKitError) => E
 } = dual(
   (args) => isGitKitError(args[0]),
   <E>(
@@ -144,9 +145,9 @@ export const adaptGitKitError: {
     adapter: GitCommandErrorAdapter<E>,
     onMalformed: O.Option<() => E> = O.none()
   ): E => {
-    const commandLine = formatCommandLine("git", invocation.redactedArgs);
+    const commandLine = formatCommandLine("git", invocation.redactedArgs)
     if (!P.isTagged("GitCommandError")(error)) {
-      return adapter.onNonZeroExit({ commandLine, exitCode: 128, output: error.message });
+      return adapter.onNonZeroExit({ commandLine, exitCode: 128, output: error.message })
     }
     if (error.kind === "truncated") {
       return O.match(adapter.onTruncated, {
@@ -154,20 +155,20 @@ export const adaptGitKitError: {
           adapter.onNonZeroExit({
             commandLine,
             exitCode: 1,
-            output: O.getOrElse(O.fromUndefinedOr(error.detail), () => ""),
+            output: O.getOrElse(O.fromUndefinedOr(error.detail), () => "")
           }),
-        onSome: (toError) => toError(commandLine),
-      });
+        onSome: (toError) => toError(commandLine)
+      })
     }
     if (O.isSome(onMalformed) && isUnparseableOutput(error)) {
-      return onMalformed.value();
+      return onMalformed.value()
     }
     return O.match(O.fromUndefinedOr(error.exitCode), {
       onNone: () => adapter.onSpawnFailure(commandLine)(error),
-      onSome: (exitCode) => adapter.onNonZeroExit({ commandLine, exitCode, output: error.stderr }),
-    });
+      onSome: (exitCode) => adapter.onNonZeroExit({ commandLine, exitCode, output: error.stderr })
+    })
   }
-);
+)
 
 /**
  * Filters empties, dedupes, and sorts a path list into a stable canonical order.
@@ -188,7 +189,7 @@ export const sortedUniquePaths: (paths: ReadonlyArray<string>) => ReadonlyArray<
   A.filter(Str.isNonEmpty),
   A.dedupe,
   A.sort(Order.String)
-);
+)
 
 /**
  * Resolve a ref to a verified commit without allowing option reinterpretation.
@@ -207,11 +208,11 @@ export const resolveGitCommit = Effect.fn("GitExec.resolveGitCommit")(function* 
   ref: string,
   adapter: GitCommandErrorAdapter<E>
 ): Effect.fn.Return<string, E, Git> {
-  const git = yield* Git;
+  const git = yield* Git
   return yield* git
     .revParse(cwd, ref, { peel: "commit" })
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.revParse(ref, { peel: "commit" }), adapter)));
-});
+    .pipe(Effect.mapError(adaptGitKitError(GitCommand.revParse(ref, { peel: "commit" }), adapter)))
+})
 
 /**
  * Resolve the merge base of two refs without allowing option reinterpretation.
@@ -231,11 +232,11 @@ export const resolveGitMergeBase = Effect.fn("GitExec.resolveGitMergeBase")(func
   rightRef: string,
   adapter: GitCommandErrorAdapter<E>
 ): Effect.fn.Return<string, E, Git> {
-  const git = yield* Git;
+  const git = yield* Git
   return yield* git
     .mergeBase(cwd, leftRef, rightRef)
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.mergeBase(leftRef, rightRef), adapter)));
-});
+    .pipe(Effect.mapError(adaptGitKitError(GitCommand.mergeBase(leftRef, rightRef), adapter)))
+})
 
 /**
  * Collects untracked path names via `Git.untrackedFiles` (`git ls-files --others --exclude-standard -z --full-name`).
@@ -271,12 +272,12 @@ export const collectUntrackedPaths = Effect.fn("GitExec.collectUntrackedPaths")(
   cwd: string,
   adapter: GitCommandErrorAdapter<E>
 ): Effect.fn.Return<ReadonlyArray<string>, E, Git> {
-  const git = yield* Git;
+  const git = yield* Git
   const paths = yield* git
     .untrackedFiles(cwd)
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.untrackedFiles(), adapter)));
-  return sortedUniquePaths(paths);
-});
+    .pipe(Effect.mapError(adaptGitKitError(GitCommand.untrackedFiles(), adapter)))
+  return sortedUniquePaths(paths)
+})
 
 /**
  * How {@link currentBranch} reads the checked-out branch name.
@@ -284,7 +285,7 @@ export const collectUntrackedPaths = Effect.fn("GitExec.collectUntrackedPaths")(
  * @category models
  * @since 0.0.0
  */
-export type CurrentBranchRef = "abbrev-ref" | "show-current";
+export type CurrentBranchRef = "abbrev-ref" | "show-current"
 
 /**
  * Reads the current branch name.
@@ -325,23 +326,23 @@ export const currentBranch = Effect.fn("GitExec.currentBranch")(function* <E>(
   adapter: GitCommandErrorAdapter<E>,
   ref: CurrentBranchRef = "abbrev-ref"
 ): Effect.fn.Return<string, E, Git> {
-  const git = yield* Git;
+  const git = yield* Git
   if (ref === "show-current") {
     // `Git.currentBranch({ mode: "show-current" })` is `None` on a detached HEAD, where `branch --show-current`
     // printed an empty line (X1, SPEC D-21).
     const shown = yield* git
       .currentBranch(cwd, { mode: "show-current" })
-      .pipe(Effect.mapError(adaptGitKitError(GitCommand.currentBranch("show-current"), adapter)));
-    return O.getOrElse(shown, () => "");
+      .pipe(Effect.mapError(adaptGitKitError(GitCommand.currentBranch("show-current"), adapter)))
+    return O.getOrElse(shown, () => "")
   }
   const branch = yield* git
     .currentBranch(cwd)
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.currentBranch(), adapter)));
-  return O.getOrElse(branch, () => "HEAD");
-});
+    .pipe(Effect.mapError(adaptGitKitError(GitCommand.currentBranch(), adapter)))
+  return O.getOrElse(branch, () => "HEAD")
+})
 
-const ORIGIN_REMOTE = "origin";
-const ORIGIN_MAIN_REFSPEC = "main:refs/remotes/origin/main";
+const ORIGIN_REMOTE = "origin"
+const ORIGIN_MAIN_REFSPEC = "main:refs/remotes/origin/main"
 
 /**
  * Refreshes `origin/main`, unshallowing the clone first when needed.
@@ -380,14 +381,14 @@ export const ensureOriginMain = Effect.fn("GitExec.ensureOriginMain")(function* 
   cwd: string,
   adapter: GitCommandErrorAdapter<E>
 ): Effect.fn.Return<void, E, Git> {
-  const git = yield* Git;
-  const shallow = yield* git.isShallow(cwd).pipe(Effect.mapError(adaptGitKitError(GitCommand.isShallow(), adapter)));
+  const git = yield* Git
+  const shallow = yield* git.isShallow(cwd).pipe(Effect.mapError(adaptGitKitError(GitCommand.isShallow(), adapter)))
   if (shallow) {
     yield* git
       .fetchUnshallow(cwd, { remote: ORIGIN_REMOTE })
-      .pipe(Effect.mapError(adaptGitKitError(GitCommand.fetchUnshallow(ORIGIN_REMOTE), adapter)));
+      .pipe(Effect.mapError(adaptGitKitError(GitCommand.fetchUnshallow(ORIGIN_REMOTE), adapter)))
   }
   yield* git
     .fetch(cwd, { remote: ORIGIN_REMOTE, ref: ORIGIN_MAIN_REFSPEC })
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.fetch(ORIGIN_REMOTE, ORIGIN_MAIN_REFSPEC), adapter)));
-});
+    .pipe(Effect.mapError(adaptGitKitError(GitCommand.fetch(ORIGIN_REMOTE, ORIGIN_MAIN_REFSPEC), adapter)))
+})

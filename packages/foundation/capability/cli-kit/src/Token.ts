@@ -1,3 +1,7 @@
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 /**
  * Semantic colour tokens (`success`, `failure`, `warning`, `info`, `error`, `muted`, `accent`, `emphasis`), their
  * default styles and the styles a theme can override them with.
@@ -5,13 +9,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
+import { $CliKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $CliKitId.create("Token");
+const $I = $CliKitId.create("Token")
 
 /**
  * A named terminal colour: the eight ANSI colours and their bright variants.
@@ -51,15 +52,15 @@ export const NamedColor = LiteralKit([
   "magentaBright",
   "cyanBright",
   "whiteBright",
-  "gray",
-]).pipe($I.annoteSchema("NamedColor", { description: "Named ANSI colors and their bright variants." }));
+  "gray"
+]).pipe($I.annoteSchema("NamedColor", { description: "Named ANSI colors and their bright variants." }))
 /**
  * The decoded named ANSI colour accepted by {@link NamedColor}.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type NamedColor = typeof NamedColor.Type;
+export type NamedColor = typeof NamedColor.Type
 
 /**
  * A terminal style: an optional foreground colour and text attributes.
@@ -89,7 +90,7 @@ export class Style extends S.Opaque<Style, { readonly brand: unique symbol }>()(
     fg: S.optionalKey(S.Union([NamedColor, S.TemplateLiteral(["#", S.String])])).pipe(
       $I.annoteKey("Style.fg", {
         description:
-          "The foreground colour: a named ANSI colour or a `#`-prefixed hex spelling; a hex that is not `#rgb` or `#rrggbb` is accepted and ignored when rendered.",
+          "The foreground colour: a named ANSI colour or a `#`-prefixed hex spelling; a hex that is not `#rgb` or `#rrggbb` is accepted and ignored when rendered."
       })
     ),
     /** Bold. */
@@ -107,7 +108,7 @@ export class Style extends S.Opaque<Style, { readonly brand: unique symbol }>()(
     /** Underline. */
     underline: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("Style.underline", { description: "Renders the text underlined (SGR 4) when true." })
-    ),
+    )
   }).pipe($I.annoteSchema("Style", { description: "A readonly terminal foreground and text attributes." }))
 ) {}
 /**
@@ -129,7 +130,7 @@ export declare namespace Style {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof Style.Encoded;
+  export type Encoded = typeof Style.Encoded
 }
 
 /**
@@ -156,15 +157,15 @@ export const TokenName = LiteralKit([
   "error",
   "muted",
   "accent",
-  "emphasis",
-]).pipe($I.annoteSchema("TokenName", { description: "Semantic tokens resolved by a CLI theme." }));
+  "emphasis"
+]).pipe($I.annoteSchema("TokenName", { description: "Semantic tokens resolved by a CLI theme." }))
 /**
  * The decoded semantic theme token accepted by {@link TokenName}.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type TokenName = typeof TokenName.Type;
+export type TokenName = typeof TokenName.Type
 
 /** The default style of every token. Readonly data: the record is shared. */
 const DEFAULTS: Readonly<Record<TokenName, Style.Encoded>> = {
@@ -175,8 +176,8 @@ const DEFAULTS: Readonly<Record<TokenName, Style.Encoded>> = {
   info: { fg: "cyan" },
   muted: { dim: true },
   accent: { fg: "cyan" },
-  emphasis: { bold: true },
-} as const;
+  emphasis: { bold: true }
+} as const
 
 /**
  * Constructors for {@link Style} values, and the pure resolution of a token to one.
@@ -215,7 +216,7 @@ export class Token {
    * @category constants
    * @since 0.0.0
    */
-  static readonly defaults: Readonly<Record<TokenName, Style.Encoded>> = DEFAULTS;
+  static readonly defaults: Readonly<Record<TokenName, Style.Encoded>> = DEFAULTS
 
   /**
    * The style a token or style resolves to, as a pure function: no service, no terminal.
@@ -244,14 +245,14 @@ export class Token {
     token: TokenName | Style.Encoded,
     overrides?: Partial<Record<TokenName, Style.Encoded>>
   ): Style.Encoded => {
-    if (!P.isString(token)) return token;
+    if (!P.isString(token)) return token
     const own =
       overrides !== undefined && R.has<string, Style.Encoded | undefined>(overrides, token)
         ? overrides[token]
-        : undefined;
-    if (own !== undefined) return own;
-    return R.has(DEFAULTS, token) ? DEFAULTS[token] : {};
-  };
+        : undefined
+    if (own !== undefined) return own
+    return R.has(DEFAULTS, token) ? DEFAULTS[token] : {}
+  }
 
   /**
    * A foreground from a hex colour.
@@ -268,7 +269,7 @@ export class Token {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly hex = (hex: `#${string}`): Style.Encoded => ({ fg: hex });
+  static readonly hex = (hex: `#${string}`): Style.Encoded => ({ fg: hex })
 
   /**
    * A foreground from a named colour.
@@ -285,7 +286,7 @@ export class Token {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly named = (color: NamedColor): Style.Encoded => ({ fg: color });
+  static readonly named = (color: NamedColor): Style.Encoded => ({ fg: color })
 
   /**
    * A style, as written. Exists so a style reads as a token at a call site.
@@ -303,5 +304,5 @@ export class Token {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly style = (style: Style.Encoded): Style.Encoded => style;
+  static readonly style = (style: Style.Encoded): Style.Encoded => style
 }

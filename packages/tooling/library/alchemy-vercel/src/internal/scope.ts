@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-import * as O from "@beep/utils/Option";
+import * as O from "@beep/utils/Option"
 
 /**
  * The `teamId` query parameter for a request, omitted for a personal account.
@@ -14,4 +14,4 @@ import * as O from "@beep/utils/Option";
  * @internal
  */
 export const teamScope = (teamId: string | undefined): { readonly teamId?: string } =>
-  O.getSomesStruct({ teamId: O.fromUndefinedOr(teamId) });
+  O.getSomesStruct({ teamId: O.fromUndefinedOr(teamId) })

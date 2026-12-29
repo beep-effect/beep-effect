@@ -1,3 +1,14 @@
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 /**
  * Repository settings through GitHub's REST and GraphQL APIs.
  *
@@ -11,27 +22,18 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { unstubbedFor } from "@beep/utils/TestDouble";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { GitHubClient } from "./GitHubClient.ts";
-import { GraphQLDocument } from "./GraphQL.ts";
-import { Repo } from "./Repo.ts";
-import type { GitHubError } from "./GitHubError.ts";
-import type { GitHubGraphQLError } from "./GraphQL.ts";
-import type * as Rest from "./Rest.ts";
+import { $GithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import { unstubbedFor } from "@beep/utils/TestDouble"
 
-const $I = $GithubId.create("GitHubRepository");
+import { GitHubClient } from "./GitHubClient.ts"
+import type { GitHubError } from "./GitHubError.ts"
+import type { GitHubGraphQLError } from "./GraphQL.ts"
+import { GraphQLDocument } from "./GraphQL.ts"
+import { Repo } from "./Repo.ts"
+import type * as Rest from "./Rest.ts"
+
+const $I = $GithubId.create("GitHubRepository")
 
 /**
  * Everything GitHub reports about a repository.
@@ -46,7 +48,7 @@ const $I = $GithubId.create("GitHubRepository");
  * @category type-level
  * @since 0.0.0
  */
-export type RepositorySettings = Rest.Data<"GET /repos/{owner}/{repo}">;
+export type RepositorySettings = Rest.Data<"GET /repos/{owner}/{repo}">
 
 /**
  * The fields `PATCH /repos/{owner}/{repo}` accepts, minus the coordinate.
@@ -55,7 +57,7 @@ export type RepositorySettings = Rest.Data<"GET /repos/{owner}/{repo}">;
  * @category type-level
  * @since 0.0.0
  */
-export type RepositoryPatch = Omit<Rest.Params<"PATCH /repos/{owner}/{repo}">, "owner" | "repo">;
+export type RepositoryPatch = Omit<Rest.Params<"PATCH /repos/{owner}/{repo}">, "owner" | "repo">
 
 /**
  * **Example** (Validate an owner type)
@@ -73,14 +75,14 @@ export type RepositoryPatch = Omit<Rest.Params<"PATCH /repos/{owner}/{repo}">, "
  */
 export const OwnerType = LiteralKit(["User", "Organization"]).pipe(
   $I.annoteSchema("OwnerType", { description: "Whether an account is a user or an organization." })
-);
+)
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type OwnerType = typeof OwnerType.Type;
+export type OwnerType = typeof OwnerType.Type
 
 /**
  * Fields in the user-facing `security_and_analysis` block that GitHub accepts
@@ -113,7 +115,7 @@ export const SECURITY_ANALYSIS_STATUS_FIELDS: HashSet.HashSet<string> = HashSet.
   "secret_scanning_delegated_alert_dismissal",
   "secret_scanning_delegated_bypass",
   "dependabot_security_updates"
-);
+)
 
 /**
  * Settings reachable **only** through the GraphQL `updateRepository` mutation,
@@ -144,39 +146,39 @@ export const SECURITY_ANALYSIS_STATUS_FIELDS: HashSet.HashSet<string> = HashSet.
 export const GRAPHQL_ONLY_SETTINGS: Readonly<Record<string, string>> = {
   has_sponsorships: "hasSponsorshipsEnabled",
   has_pull_requests: "hasPullRequestsEnabled",
-  has_discussions: "hasDiscussionsEnabled",
-};
+  has_discussions: "hasDiscussionsEnabled"
+}
 
 const SecurityStatus = LiteralKit(["enabled", "disabled"]).pipe(
   $I.annoteSchema("SecurityStatus", { description: "Whether a security feature is enabled or disabled." })
-);
-const isSecurityStatus = S.is(SecurityStatus);
+)
+const isSecurityStatus = S.is(SecurityStatus)
 
 const StatusObject = S.Struct({
   status: SecurityStatus.pipe(
     $I.annoteKey("StatusObject.status", { description: "Whether the security feature is enabled or disabled." })
-  ),
+  )
 }).pipe(
   $I.annoteSchema("StatusObject", {
-    description: "The wrapped security-feature status accepted at the repository settings boundary.",
+    description: "The wrapped security-feature status accepted at the repository settings boundary."
   })
-);
-const isStatusObject = S.is(StatusObject);
+)
+const isStatusObject = S.is(StatusObject)
 
 const statusEntry = (key: string, raw: unknown): O.Option<readonly [string, unknown]> => {
-  if (isSecurityStatus(raw)) return O.some([key, { status: raw }]);
-  return isStatusObject(raw) ? O.some([key, raw]) : O.none();
-};
+  if (isSecurityStatus(raw)) return O.some([key, { status: raw }])
+  return isStatusObject(raw) ? O.some([key, raw]) : O.none()
+}
 
 const reviewersEntry = (raw: unknown): O.Option<readonly [string, unknown]> =>
   A.isArray(raw) && A.isArrayNonEmpty(raw)
     ? O.some(["secret_scanning_delegated_bypass_options", { reviewers: raw }])
-    : O.none();
+    : O.none()
 
 const securityEntry = (key: string, raw: unknown): O.Option<readonly [string, unknown]> => {
-  if (HashSet.has(SECURITY_ANALYSIS_STATUS_FIELDS, key)) return statusEntry(key, raw);
-  return key === "delegated_bypass_reviewers" ? reviewersEntry(raw) : O.none();
-};
+  if (HashSet.has(SECURITY_ANALYSIS_STATUS_FIELDS, key)) return statusEntry(key, raw)
+  return key === "delegated_bypass_reviewers" ? reviewersEntry(raw) : O.none()
+}
 
 /**
  * Translate a user-facing `security_and_analysis` block into the shape
@@ -215,22 +217,22 @@ const securityEntry = (key: string, raw: unknown): O.Option<readonly [string, un
  * @since 0.0.0
  */
 export const transformSecurityAndAnalysis = (value: unknown): O.Option<Record<string, unknown>> => {
-  if (!P.isObjectOrArray(value)) return O.none();
-  const input: Record<string, unknown> = { ...value };
+  if (!P.isObjectOrArray(value)) return O.none()
+  const input: Record<string, unknown> = { ...value }
   return pipe(
     R.toEntries(input),
     A.map(([key, raw]) => securityEntry(key, raw)),
     A.getSomes,
     O.liftPredicate(A.isArrayNonEmpty),
     O.map((entries) => R.fromEntries(entries))
-  );
-};
+  )
+}
 
 const UpdateRepositoryResponse = S.Struct({
   updateRepository: S.Struct({
-    repository: S.Struct({ id: S.String }),
-  }),
-});
+    repository: S.Struct({ id: S.String })
+  })
+})
 
 const UpdateRepository = GraphQLDocument.make({
   name: "UpdateRepository",
@@ -239,32 +241,32 @@ const UpdateRepository = GraphQLDocument.make({
 		repository { id }
 	}
 }`,
-  response: UpdateRepositoryResponse,
-})<{ readonly input: Record<string, unknown> }>();
+  response: UpdateRepositoryResponse
+})<{ readonly input: Record<string, unknown> }>()
 
 const DEPENDENT_MERGE_KEYS = {
   allow_merge_commit: ["merge_commit_title", "merge_commit_message"],
-  allow_squash_merge: ["squash_merge_commit_title", "squash_merge_commit_message"],
-} as const;
+  allow_squash_merge: ["squash_merge_commit_title", "squash_merge_commit_message"]
+} as const
 
 const preparePatch = (patch: Record<string, unknown>): Record<string, unknown> => {
-  const out: Record<string, unknown> = { ...patch };
+  const out: Record<string, unknown> = { ...patch }
 
-  const securityAndAnalysis = transformSecurityAndAnalysis(out.security_and_analysis);
+  const securityAndAnalysis = transformSecurityAndAnalysis(out.security_and_analysis)
   if (O.isSome(securityAndAnalysis)) {
-    out.security_and_analysis = securityAndAnalysis.value;
+    out.security_and_analysis = securityAndAnalysis.value
   } else {
-    delete out.security_and_analysis;
+    delete out.security_and_analysis
   }
 
   for (const [strategy, dependents] of R.toEntries(DEPENDENT_MERGE_KEYS)) {
     if (out[strategy] === false) {
-      for (const dependent of dependents) delete out[dependent];
+      for (const dependent of dependents) delete out[dependent]
     }
   }
 
-  return out;
-};
+  return out
+}
 
 /**
  * What {@link GitHubRepositoryShape.applySettings} actually sent.
@@ -302,17 +304,17 @@ export class AppliedSettings extends S.Opaque<AppliedSettings, { readonly brand:
   S.Struct({
     rest: S.Array(S.String).pipe(
       $I.annoteKey("AppliedSettings.rest", {
-        description: "Keys sent on the REST patch after preparation dropped anything GitHub would refuse.",
+        description: "Keys sent on the REST patch after preparation dropped anything GitHub would refuse."
       })
     ),
     graphql: S.Array(S.String).pipe(
       $I.annoteKey("AppliedSettings.graphql", {
-        description: "Keys sent through the GraphQL mutation, named as the caller supplied them.",
+        description: "Keys sent through the GraphQL mutation, named as the caller supplied them."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("AppliedSettings", {
-      description: "The fields actually sent through REST and GraphQL when applying repository settings.",
+      description: "The fields actually sent through REST and GraphQL when applying repository settings."
     })
   )
 ) {}
@@ -360,7 +362,7 @@ export interface GitHubRepositoryShape {
    */
   readonly applySettings: (
     settings: Record<string, unknown>
-  ) => Effect.Effect<AppliedSettings, GitHubError | GitHubGraphQLError, Repo>;
+  ) => Effect.Effect<AppliedSettings, GitHubError | GitHubGraphQLError, Repo>
   /**
    * The default branch's name.
    *
@@ -368,7 +370,7 @@ export interface GitHubRepositoryShape {
    *
    * Reads the repository payload and returns `default_branch`.
    */
-  readonly defaultBranch: Effect.Effect<string, GitHubError, Repo>;
+  readonly defaultBranch: Effect.Effect<string, GitHubError, Repo>
   /**
    * The repository's GraphQL node id.
    *
@@ -377,7 +379,7 @@ export interface GitHubRepositoryShape {
    * Needed as `repositoryId` by the `createLinkedBranch` and `createPullRequest`
    * mutations.
    */
-  readonly nodeId: Effect.Effect<string, GitHubError, Repo>;
+  readonly nodeId: Effect.Effect<string, GitHubError, Repo>
 
   /**
    * Whether the repository's owner is a user or an organization.
@@ -394,11 +396,11 @@ export interface GitHubRepositoryShape {
    * Shaping the API around the route instead of the question would hand every
    * caller a login to thread for no reason.
    */
-  readonly ownerType: Effect.Effect<OwnerType, GitHubError, Repo>;
+  readonly ownerType: Effect.Effect<OwnerType, GitHubError, Repo>
   /** The full, faithfully typed repository payload. */
-  readonly settings: Effect.Effect<RepositorySettings, GitHubError, Repo>;
+  readonly settings: Effect.Effect<RepositorySettings, GitHubError, Repo>
   /** Apply a settings patch and return what GitHub then reports. */
-  readonly updateSettings: (patch: RepositoryPatch) => Effect.Effect<RepositorySettings, GitHubError, Repo>;
+  readonly updateSettings: (patch: RepositoryPatch) => Effect.Effect<RepositorySettings, GitHubError, Repo>
 }
 
 /**
@@ -449,7 +451,7 @@ export class GitHubRepository extends Context.Service<GitHubRepository, GitHubRe
   static readonly layer: Layer.Layer<GitHubRepository, never, GitHubClient> = Layer.effect(
     this,
     Effect.map(GitHubClient, (client) => make(client))
-  );
+  )
 
   /**
    * An in-memory double; unstubbed members die naming themselves.
@@ -473,8 +475,8 @@ export class GitHubRepository extends Context.Service<GitHubRepository, GitHubRe
     defaultBranch: overrides.defaultBranch ?? Effect.sync(() => unstubbed("defaultBranch")),
     nodeId: overrides.nodeId ?? Effect.sync(() => unstubbed("nodeId")),
     ownerType: overrides.ownerType ?? Effect.sync(() => unstubbed("ownerType")),
-    applySettings: overrides.applySettings ?? (() => unstubbed("applySettings")),
-  });
+    applySettings: overrides.applySettings ?? (() => unstubbed("applySettings"))
+  })
 
   /**
    * {@link GitHubRepository.makeTest} behind a `Layer`.
@@ -492,86 +494,86 @@ export class GitHubRepository extends Context.Service<GitHubRepository, GitHubRe
    * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<GitHubRepositoryShape> = {}): Layer.Layer<GitHubRepository> =>
-    Layer.succeed(GitHubRepository, GitHubRepository.makeTest(overrides));
+    Layer.succeed(GitHubRepository, GitHubRepository.makeTest(overrides))
 }
 
-const unstubbed = unstubbedFor({ service: "GitHubRepository", access: "read" });
+const unstubbed = unstubbedFor({ service: "GitHubRepository", access: "read" })
 
 const graphqlFieldOf = (key: string): O.Option<string> =>
-  R.has(GRAPHQL_ONLY_SETTINGS, key) ? O.fromUndefinedOr(GRAPHQL_ONLY_SETTINGS[key]) : O.none();
+  R.has(GRAPHQL_ONLY_SETTINGS, key) ? O.fromUndefinedOr(GRAPHQL_ONLY_SETTINGS[key]) : O.none()
 
 const routeSettings = (
   input: Record<string, unknown>
 ): {
-  readonly rest: Record<string, unknown>;
-  readonly graphql: Record<string, unknown>;
-  readonly graphqlKeys: ReadonlyArray<string>;
+  readonly rest: Record<string, unknown>
+  readonly graphql: Record<string, unknown>
+  readonly graphqlKeys: ReadonlyArray<string>
 } => {
-  const rest: Record<string, unknown> = {};
-  const graphql: Record<string, unknown> = {};
-  const graphqlKeys: Array<string> = [];
+  const rest: Record<string, unknown> = {}
+  const graphql: Record<string, unknown> = {}
+  const graphqlKeys: Array<string> = []
   for (const [key, value] of R.toEntries(input)) {
-    if (P.isUndefined(value)) continue;
-    const graphqlField = graphqlFieldOf(key);
+    if (P.isUndefined(value)) continue
+    const graphqlField = graphqlFieldOf(key)
     if (O.isSome(graphqlField)) {
-      graphql[graphqlField.value] = value;
-      graphqlKeys.push(key);
+      graphql[graphqlField.value] = value
+      graphqlKeys.push(key)
     } else {
-      rest[key] = value;
+      rest[key] = value
     }
   }
-  return { rest, graphql, graphqlKeys };
-};
+  return { rest, graphql, graphqlKeys }
+}
 
 const make = (client: GitHubClient["Service"]): GitHubRepositoryShape => {
   const settings = Effect.gen(function* () {
-    const { owner, repo } = yield* Repo;
-    yield* Effect.annotateCurrentSpan({ owner, repo });
-    return yield* client.request("GET /repos/{owner}/{repo}", { owner, repo });
-  }).pipe(Effect.withSpan("GitHubRepository.settings"));
+    const { owner, repo } = yield* Repo
+    yield* Effect.annotateCurrentSpan({ owner, repo })
+    return yield* client.request("GET /repos/{owner}/{repo}", { owner, repo })
+  }).pipe(Effect.withSpan("GitHubRepository.settings"))
 
   const ownerType = Effect.gen(function* () {
-    const { owner } = yield* Repo;
-    yield* Effect.annotateCurrentSpan({ owner });
-    const user = yield* client.request("GET /users/{username}", { username: owner });
-    return user.type === "Organization" ? "Organization" : "User";
-  }).pipe(Effect.withSpan("GitHubRepository.ownerType"));
+    const { owner } = yield* Repo
+    yield* Effect.annotateCurrentSpan({ owner })
+    const user = yield* client.request("GET /users/{username}", { username: owner })
+    return user.type === "Organization" ? "Organization" : "User"
+  }).pipe(Effect.withSpan("GitHubRepository.ownerType"))
 
   return {
     settings,
     updateSettings: Effect.fn("GitHubRepository.updateSettings")(function* (patch: RepositoryPatch) {
-      const { owner, repo } = yield* Repo;
-      yield* Effect.annotateCurrentSpan({ owner, repo, fields: R.keys<string, unknown>(patch).length });
-      return yield* client.request("PATCH /repos/{owner}/{repo}", { ...preparePatch({ ...patch }), owner, repo });
+      const { owner, repo } = yield* Repo
+      yield* Effect.annotateCurrentSpan({ owner, repo, fields: R.keys<string, unknown>(patch).length })
+      return yield* client.request("PATCH /repos/{owner}/{repo}", { ...preparePatch({ ...patch }), owner, repo })
     }),
     defaultBranch: Effect.map(settings, (repository) => repository.default_branch),
     nodeId: Effect.map(settings, (repository) => repository.node_id),
     ownerType,
     applySettings: Effect.fn("GitHubRepository.applySettings")(function* (input: Record<string, unknown>) {
-      const { owner, repo } = yield* Repo;
-      yield* Effect.annotateCurrentSpan({ owner, repo });
+      const { owner, repo } = yield* Repo
+      yield* Effect.annotateCurrentSpan({ owner, repo })
 
-      const { rest, graphql, graphqlKeys } = routeSettings(input);
+      const { rest, graphql, graphqlKeys } = routeSettings(input)
 
-      const prepared = preparePatch(rest);
-      const restKeys = R.keys(prepared);
+      const prepared = preparePatch(rest)
+      const restKeys = R.keys(prepared)
 
       if (restKeys.length > 0) {
         yield* client.request("PATCH /repos/{owner}/{repo}", {
           ...prepared,
           owner,
-          repo,
-        });
+          repo
+        })
       }
 
       if (R.keys(graphql).length > 0) {
-        const repository = yield* client.request("GET /repos/{owner}/{repo}", { owner, repo });
+        const repository = yield* client.request("GET /repos/{owner}/{repo}", { owner, repo })
         yield* client.graphql(UpdateRepository, {
-          input: { repositoryId: repository.node_id, ...graphql },
-        });
+          input: { repositoryId: repository.node_id, ...graphql }
+        })
       }
 
-      return AppliedSettings.make({ rest: restKeys, graphql: graphqlKeys });
-    }),
-  };
-};
+      return AppliedSettings.make({ rest: restKeys, graphql: graphqlKeys })
+    })
+  }
+}

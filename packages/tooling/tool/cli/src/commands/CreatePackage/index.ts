@@ -9,4 +9,4 @@
  * @category cli-commands
  * @since 0.0.0
  */
-export * from "./CreatePackage.command.ts";
+export * from "./CreatePackage.command.ts"

@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next"
 
 /**
  * Returns the static web manifest for oip web.
@@ -38,50 +38,50 @@ export default function manifest(): MetadataRoute.Manifest {
         name: "Contact",
         short_name: "Contact",
         url: "/?source=pwa#contact",
-        icons: [{ src: "/oip/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: "/oip/icon-192.png", sizes: "192x192", type: "image/png" }]
       },
       {
         name: "Practice areas",
         short_name: "Practice",
         url: "/?source=pwa#practice",
-        icons: [{ src: "/oip/icon-192.png", sizes: "192x192", type: "image/png" }],
-      },
+        icons: [{ src: "/oip/icon-192.png", sizes: "192x192", type: "image/png" }]
+      }
     ],
     icons: [
       {
         src: "/oip/apple-touch-icon.png",
         sizes: "180x180",
-        type: "image/png",
+        type: "image/png"
       },
       {
         src: "/oip/apple-touch-icon-dark.png",
         sizes: "180x180",
-        type: "image/png",
+        type: "image/png"
       },
       {
         src: "/oip/icon-192.png",
         sizes: "192x192",
         type: "image/png",
-        purpose: "maskable",
+        purpose: "maskable"
       },
       {
         src: "/oip/icon-512.png",
         sizes: "512x512",
         type: "image/png",
-        purpose: "maskable",
+        purpose: "maskable"
       },
       {
         src: "/oip/icon-192-dark.png",
         sizes: "192x192",
         type: "image/png",
-        purpose: "maskable",
+        purpose: "maskable"
       },
       {
         src: "/oip/icon-512-dark.png",
         sizes: "512x512",
         type: "image/png",
-        purpose: "maskable",
-      },
-    ],
-  };
+        purpose: "maskable"
+      }
+    ]
+  }
 }

@@ -4,8 +4,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts";
-import type { ThemeComponents } from "../types.ts";
+import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts"
+import type { ThemeComponents } from "../types.ts"
 
 /**
  * Select theme theme value.
@@ -24,7 +24,7 @@ import type { ThemeComponents } from "../types.ts";
 export const selectTheme: ThemeComponents = {
   MuiSelect: {
     defaultProps: {
-      variant: "outlined",
+      variant: "outlined"
     },
     styleOverrides: {
       root: {
@@ -33,11 +33,11 @@ export const selectTheme: ThemeComponents = {
             paddingBlock: CONTROL_HEIGHTS.lg / 2 - 12,
             ...(CONTROL_HEIGHTS.lg !== CONTROL_TOUCH_HEIGHTS.lg && {
               [TOUCH_MEDIA_QUERY]: {
-                paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 11.5,
-              },
-            }),
-          },
-        },
+                paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 11.5
+              }
+            })
+          }
+        }
       },
       select: {
         "&.MuiOutlinedInput-input": {
@@ -46,18 +46,18 @@ export const selectTheme: ThemeComponents = {
           minHeight: "1.42857em",
           ...(CONTROL_HEIGHTS.md !== CONTROL_TOUCH_HEIGHTS.md && {
             [TOUCH_MEDIA_QUERY]: {
-              paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 11.5,
-            },
+              paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 11.5
+            }
           }),
           "&.MuiInputBase-inputSizeSmall": {
             paddingBlock: CONTROL_HEIGHTS.sm / 2 - 10,
             paddingInline: 12,
             ...(CONTROL_HEIGHTS.sm !== CONTROL_TOUCH_HEIGHTS.sm && {
               [TOUCH_MEDIA_QUERY]: {
-                paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 11.5,
-              },
-            }),
-          },
+                paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 11.5
+              }
+            })
+          }
         },
         "&.MuiFilledInput-input": {
           paddingTop: CONTROL_HEIGHTS.md / 2 + 5,
@@ -66,8 +66,8 @@ export const selectTheme: ThemeComponents = {
           ...(CONTROL_HEIGHTS.md !== CONTROL_TOUCH_HEIGHTS.md && {
             [TOUCH_MEDIA_QUERY]: {
               paddingTop: CONTROL_TOUCH_HEIGHTS.md / 2 + 5,
-              paddingBottom: CONTROL_TOUCH_HEIGHTS.md / 2 - 12,
-            },
+              paddingBottom: CONTROL_TOUCH_HEIGHTS.md / 2 - 12
+            }
           }),
           "&.MuiInputBase-inputSizeSmall": {
             paddingTop: CONTROL_HEIGHTS.sm / 2 + 4,
@@ -76,25 +76,25 @@ export const selectTheme: ThemeComponents = {
             ...(CONTROL_HEIGHTS.sm !== CONTROL_TOUCH_HEIGHTS.sm && {
               [TOUCH_MEDIA_QUERY]: {
                 paddingTop: CONTROL_TOUCH_HEIGHTS.sm / 2 + 4,
-                paddingBottom: CONTROL_TOUCH_HEIGHTS.sm / 2 - 13,
-              },
-            }),
-          },
+                paddingBottom: CONTROL_TOUCH_HEIGHTS.sm / 2 - 13
+              }
+            })
+          }
         },
         "&.MuiInputBase-input.MuiInputBase-input": {
-          paddingRight: 32,
-        },
+          paddingRight: 32
+        }
       },
       icon: ({ theme }) => ({
         color: (theme.vars || theme).palette.text.secondary,
         right: 8,
         transition: theme.transitions.create(["transform"], {
-          duration: theme.transitions.duration.shorter,
-        }),
+          duration: theme.transitions.duration.shorter
+        })
       }),
       iconOpen: {
-        transform: "rotate(180deg)",
-      },
-    },
-  },
-};
+        transform: "rotate(180deg)"
+      }
+    }
+  }
+}

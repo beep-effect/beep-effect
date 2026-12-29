@@ -1,3 +1,7 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 /**
  * Schemas for the verification route: the change taxonomy, the per-lane
  * footprint with its refinements, the per-lane route decision and the task
@@ -13,17 +17,15 @@
  *
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { CiLaneId } from "./CiLaneId.ts";
+import { $RepoCliId } from "@beep/identity/packages"
+import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $RepoCliId.create("commands/Ci/Route");
+import { CiLaneId } from "./CiLaneId.ts"
 
-const OptionalText = S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone));
+const $I = $RepoCliId.create("commands/Ci/Route")
+
+const OptionalText = S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
 
 /**
  * Literal values of {@link ChangeAtomKind}, in domain order.
@@ -67,8 +69,8 @@ export const CHANGE_ATOM_KIND_VALUES = [
   "env",
   "asset",
   "commits",
-  "unknown",
-] as const;
+  "unknown"
+] as const
 
 /**
  * **Details**
@@ -90,15 +92,15 @@ export const CHANGE_ATOM_KIND_VALUES = [
  */
 export const ChangeAtomKind = LiteralKit(CHANGE_ATOM_KIND_VALUES).pipe(
   $I.annoteSchema("ChangeAtomKind", {
-    description: "The kind of one classified unit of a diff; unknown is the total catch-all.",
+    description: "The kind of one classified unit of a diff; unknown is the total catch-all."
   })
-);
+)
 
 /**
  * @category schemas
  * @since 0.0.0
  */
-export type ChangeAtomKind = typeof ChangeAtomKind.Type;
+export type ChangeAtomKind = typeof ChangeAtomKind.Type
 
 /**
  * One classified unit of a diff: its kind, the path it came from, the owning
@@ -129,10 +131,10 @@ export class ChangeAtom extends S.Opaque<ChangeAtom, { readonly brand: unique sy
     path: S.NonEmptyString,
     pkg: OptionalText,
     detail: OptionalText,
-    digest: S.NonEmptyString,
+    digest: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("ChangeAtom", {
-      description: "One classified unit of a diff with its kind, path, owning package, detail and digest.",
+      description: "One classified unit of a diff with its kind, path, owning package, detail and digest."
     })
   )
 ) {}
@@ -155,10 +157,10 @@ export class ChangeSet extends S.Opaque<ChangeSet, { readonly brand: unique symb
     base: S.NonEmptyString,
     head: S.NonEmptyString,
     changedPaths: S.Array(S.String),
-    atoms: S.Array(ChangeAtom),
+    atoms: S.Array(ChangeAtom)
   }).pipe(
     $I.annoteSchema("ChangeSet", {
-      description: "The classified diff of one head against its merge base: changed paths and atoms.",
+      description: "The classified diff of one head against its merge base: changed paths and atoms."
     })
   )
 ) {}
@@ -181,15 +183,15 @@ export class ChangeSet extends S.Opaque<ChangeSet, { readonly brand: unique symb
 export const FootprintPropagation = LiteralKit(["none", "reverse-deps", "covered-pkgs"]).pipe(
   $I.annoteSchema("FootprintPropagation", {
     description:
-      "none: the owning package only; reverse-deps: transitive dependents; covered-pkgs: packages whose coverage baseline the change can move.",
+      "none: the owning package only; reverse-deps: transitive dependents; covered-pkgs: packages whose coverage baseline the change can move."
   })
-);
+)
 
 /**
  * @category schemas
  * @since 0.0.0
  */
-export type FootprintPropagation = typeof FootprintPropagation.Type;
+export type FootprintPropagation = typeof FootprintPropagation.Type
 
 /**
  * The footprint of one lane: every atom kind that can change its verdict, how
@@ -234,7 +236,7 @@ export class CheckFootprint extends S.Opaque<CheckFootprint, { readonly brand: u
         $I.annote("FootprintKinds", {
           title: "Footprint kinds",
           description: "The atom kinds that can change the lane's verdict; always includes unknown.",
-          message: "A footprint must include the unknown kind.",
+          message: "A footprint must include the unknown kind."
         })
       )
     ),
@@ -242,11 +244,11 @@ export class CheckFootprint extends S.Opaque<CheckFootprint, { readonly brand: u
     transformer: S.Boolean,
     external: S.Boolean,
     fixtures: S.Array(S.NonEmptyString),
-    basis: S.NonEmptyString,
+    basis: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("CheckFootprint", {
       description:
-        "Atom kinds that can change one lane's verdict, its propagation class, transformer and external-input flags, and fixture refs.",
+        "Atom kinds that can change one lane's verdict, its propagation class, transformer and external-input flags, and fixture refs."
     })
   )
 ) {}
@@ -269,15 +271,15 @@ export class CheckFootprint extends S.Opaque<CheckFootprint, { readonly brand: u
  */
 export const RouteRefinementMode = LiteralKit(["shadow", "enforced"]).pipe(
   $I.annoteSchema("RouteRefinementMode", {
-    description: "shadow: measured and reported, the lane still runs; enforced: the route skips the lane.",
+    description: "shadow: measured and reported, the lane still runs; enforced: the route skips the lane."
   })
-);
+)
 
 /**
  * @category schemas
  * @since 0.0.0
  */
-export type RouteRefinementMode = typeof RouteRefinementMode.Type;
+export type RouteRefinementMode = typeof RouteRefinementMode.Type
 
 /**
  * One admitted footprint refinement: the atom kinds removed from a set of
@@ -319,16 +321,16 @@ export class RouteRefinement extends S.Opaque<RouteRefinement, { readonly brand:
         $I.annote("RefinementRemovedKinds", {
           title: "Refinement removed kinds",
           description: "The atom kinds a refinement removes from its lanes; never the unknown catch-all.",
-          message: "A refinement cannot remove the unknown kind.",
+          message: "A refinement cannot remove the unknown kind."
         })
       )
     ),
     mode: RouteRefinementMode,
     fixtures: S.NonEmptyArray(S.NonEmptyString),
-    evidence: S.NonEmptyString,
+    evidence: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("RouteRefinement", {
-      description: "Atom kinds removed from lanes, with mutation fixtures, replay evidence and an enforcement mode.",
+      description: "Atom kinds removed from lanes, with mutation fixtures, replay evidence and an enforcement mode."
     })
   )
 ) {}
@@ -352,15 +354,15 @@ export class RouteRefinement extends S.Opaque<RouteRefinement, { readonly brand:
 export const RouteDecision = LiteralKit(["selected", "skipped", "shadow-skipped"]).pipe(
   $I.annoteSchema("RouteDecision", {
     description:
-      "selected: the lane runs; skipped: enforced refinements remove it; shadow-skipped: a shadow or revoked refinement would remove it, so it still runs.",
+      "selected: the lane runs; skipped: enforced refinements remove it; shadow-skipped: a shadow or revoked refinement would remove it, so it still runs."
   })
-);
+)
 
 /**
  * @category schemas
  * @since 0.0.0
  */
-export type RouteDecision = typeof RouteDecision.Type;
+export type RouteDecision = typeof RouteDecision.Type
 
 /**
  * **Example** (A selected lane)
@@ -379,10 +381,10 @@ export class RouteLaneDecision extends S.Opaque<RouteLaneDecision, { readonly br
   S.Struct({
     lane: CiLaneId,
     decision: RouteDecision,
-    refinements: S.Array(S.NonEmptyString),
+    refinements: S.Array(S.NonEmptyString)
   }).pipe(
     $I.annoteSchema("RouteLaneDecision", {
-      description: "One lane's route decision with the refinement ids responsible for a skip.",
+      description: "One lane's route decision with the refinement ids responsible for a skip."
     })
   )
 ) {}
@@ -410,15 +412,15 @@ export class RouteLaneDecision extends S.Opaque<RouteLaneDecision, { readonly br
 export const RouteTaskOutcome = LiteralKit(["pass", "fail", "not-run", "unknown"]).pipe(
   $I.annoteSchema("RouteTaskOutcome", {
     description:
-      "pass: ran or replayed and exited 0; fail: exited non-zero; not-run: planned, never ran; unknown: not recorded.",
+      "pass: ran or replayed and exited 0; fail: exited non-zero; not-run: planned, never ran; unknown: not recorded."
   })
-);
+)
 
 /**
  * @category schemas
  * @since 0.0.0
  */
-export type RouteTaskOutcome = typeof RouteTaskOutcome.Type;
+export type RouteTaskOutcome = typeof RouteTaskOutcome.Type
 
 /**
  * The outcome of one Turbo task a hosted job ran, keyed by its task id
@@ -439,10 +441,10 @@ export type RouteTaskOutcome = typeof RouteTaskOutcome.Type;
 export class HostedTaskOutcome extends S.Opaque<HostedTaskOutcome, { readonly brand: unique symbol }>()(
   S.Struct({
     task: S.NonEmptyString,
-    outcome: RouteTaskOutcome,
+    outcome: RouteTaskOutcome
   }).pipe(
     $I.annoteSchema("HostedTaskOutcome", {
-      description: "One Turbo task of a hosted job, by task id, with the outcome it ended in.",
+      description: "One Turbo task of a hosted job, by task id, with the outcome it ended in."
     })
   )
 ) {}
@@ -461,15 +463,15 @@ export class HostedTaskOutcome extends S.Opaque<HostedTaskOutcome, { readonly br
  */
 export const RouteErrorReason = LiteralKit(["git", "classify", "footprint"]).pipe(
   $I.annoteSchema("RouteErrorReason", {
-    description: "The route operation that failed.",
+    description: "The route operation that failed."
   })
-);
+)
 
 /**
  * @category schemas
  * @since 0.0.0
  */
-export type RouteErrorReason = typeof RouteErrorReason.Type;
+export type RouteErrorReason = typeof RouteErrorReason.Type
 
 /**
  * **Example** (Construct a route error)
@@ -489,19 +491,19 @@ export class RouteError extends S.TaggedError<RouteError, { readonly brand: uniq
   {
     reason: RouteErrorReason,
     message: S.String,
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<RouteError>("RouteError", {
-    description: "Failure raised by the verification route (git, classify or footprint).",
+    description: "Failure raised by the verification route (git, classify or footprint)."
   })
 ) {
   static readonly new: {
-    (reason: RouteErrorReason, message: string): RouteError;
-    (reason: RouteErrorReason, message: string, cause: unknown): RouteError;
+    (reason: RouteErrorReason, message: string): RouteError
+    (reason: RouteErrorReason, message: string, cause: unknown): RouteError
   } = (reason: RouteErrorReason, message: string, cause?: unknown): RouteError =>
-    cause === undefined ? RouteError.make({ reason, message }) : RouteError.make({ reason, message, cause });
+    cause === undefined ? RouteError.make({ reason, message }) : RouteError.make({ reason, message, cause })
 
   static readonly mapError: (reason: RouteErrorReason, message: string) => (cause: unknown) => RouteError =
     (reason, message) => (cause) =>
-      RouteError.new(reason, message, cause);
+      RouteError.new(reason, message, cause)
 }

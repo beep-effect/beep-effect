@@ -5,31 +5,33 @@
  * @since 0.0.0
  */
 
-import { A } from "@beep/utils";
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as Config from "effect/Config";
-import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as Effect from "effect/Effect";
-import * as Base64 from "effect/encoding/Base64";
-import { pipe } from "effect/Function";
-import * as ManagedRuntime from "effect/ManagedRuntime";
-import * as O from "effect/Option";
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as ManagedRuntime from "effect/ManagedRuntime"
+import * as O from "effect/Option"
+import * as SecureRandom from "effect/crypto/SecureRandom"
+import * as Base64 from "effect/encoding/Base64"
+
+import type { NextRequest } from "next/server"
+import { NextResponse } from "next/server"
+
+import { A } from "@beep/utils"
 
 const configStringOptionSync = (name: string): O.Option<string> =>
-  Config.String(name).pipe(Config.option, Effect.runSync);
+  Config.String(name).pipe(Config.option, Effect.runSync)
 const configStringEqualsSync = (name: string, expected: string): boolean =>
   pipe(
     configStringOptionSync(name),
     O.exists((value) => value === expected)
-  );
-const isDevelopment = !configStringEqualsSync("NODE_ENV", "production");
-const developmentScriptSources = isDevelopment ? " 'unsafe-eval' https://unpkg.com" : "";
-const developmentStyleSources = isDevelopment ? " https://fonts.googleapis.com" : "";
-const developmentFontSources = isDevelopment ? " https://fonts.gstatic.com" : "";
-const developmentConnectSources = isDevelopment ? " ws: wss: https://react-grab.com https://www.react-grab.com" : "";
-const vercelLiveSource = " https://vercel.live";
+  )
+const isDevelopment = !configStringEqualsSync("NODE_ENV", "production")
+const developmentScriptSources = isDevelopment ? " 'unsafe-eval' https://unpkg.com" : ""
+const developmentStyleSources = isDevelopment ? " https://fonts.googleapis.com" : ""
+const developmentFontSources = isDevelopment ? " https://fonts.gstatic.com" : ""
+const developmentConnectSources = isDevelopment ? " ws: wss: https://react-grab.com https://www.react-grab.com" : ""
+const vercelLiveSource = " https://vercel.live"
 
 const buildCspHeader = (nonce: string): string =>
   A.join(
@@ -51,40 +53,40 @@ const buildCspHeader = (nonce: string): string =>
       `frame-src${vercelLiveSource}`,
       "frame-ancestors 'none'",
       "object-src 'none'",
-      ...(isDevelopment ? [] : ["upgrade-insecure-requests"]),
+      ...(isDevelopment ? [] : ["upgrade-insecure-requests"])
     ],
     "; "
-  );
+  )
 
 const withCsp = (cspHeader: string) => (response: NextResponse) => {
-  response.headers.set("Content-Security-Policy", cspHeader);
-  return response;
-};
+  response.headers.set("Content-Security-Policy", cspHeader)
+  return response
+}
 
-const proxyRuntime = ManagedRuntime.make(NodeCrypto.layer);
+const proxyRuntime = ManagedRuntime.make(NodeCrypto.layer)
 
 const nextNonce = Effect.gen(function* () {
-  const crypto = yield* SecureRandom.SecureRandom;
-  const uuidV41 = yield* crypto.uuidV4();
-  return Base64.encode(uuidV41);
-});
+  const crypto = yield* SecureRandom.SecureRandom
+  const uuidV41 = yield* crypto.uuidV4()
+  return Base64.encode(uuidV41)
+})
 
 const respondWithNonce = (request: NextRequest, nonce: string): NextResponse => {
-  const cspHeader = buildCspHeader(nonce);
-  const requestHeaders = new Headers(request.headers);
+  const cspHeader = buildCspHeader(nonce)
+  const requestHeaders = new Headers(request.headers)
 
-  requestHeaders.set("Content-Security-Policy", cspHeader);
-  requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("x-url", request.url);
+  requestHeaders.set("Content-Security-Policy", cspHeader)
+  requestHeaders.set("x-nonce", nonce)
+  requestHeaders.set("x-url", request.url)
 
   return withCsp(cspHeader)(
     NextResponse.next({
       request: {
-        headers: requestHeaders,
-      },
+        headers: requestHeaders
+      }
     })
-  );
-};
+  )
+}
 
 /**
  * Adds a per-request CSP nonce to OIP document responses.
@@ -108,7 +110,7 @@ const respondWithNonce = (request: NextRequest, nonce: string): NextResponse => 
  * @since 0.0.0
  */
 export const proxy = (request: NextRequest): Promise<NextResponse> =>
-  proxyRuntime.runPromise(Effect.map(nextNonce, (nonce) => respondWithNonce(request, nonce)));
+  proxyRuntime.runPromise(Effect.map(nextNonce, (nonce) => respondWithNonce(request, nonce)))
 
 /**
  * Route matcher for the OIP CSP proxy.
@@ -130,8 +132,8 @@ export const config = {
       source: "/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|workbox-.*|oip/.*).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
-};
+        { type: "header", key: "purpose", value: "prefetch" }
+      ]
+    }
+  ]
+}

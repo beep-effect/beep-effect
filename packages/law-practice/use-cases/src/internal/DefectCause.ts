@@ -6,9 +6,10 @@
  * @since 0.0.0
  */
 
-import { SchemaUtils } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { SchemaUtils } from "@beep/schema"
 
 /**
  * Optional captured defect kept on a typed error for diagnostics only.
@@ -36,4 +37,4 @@ import * as S from "effect/Schema";
  */
 export const DefectCause = S.OptionFromOptionalKey(
   S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))
-).pipe(S.withConstructorDefault(Effect.succeedNone));
+).pipe(S.withConstructorDefault(Effect.succeedNone))

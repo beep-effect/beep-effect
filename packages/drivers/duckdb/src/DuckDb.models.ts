@@ -11,10 +11,11 @@
  * @since 0.0.0
  */
 
-import { $DuckdbId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $DuckdbId.create("DuckDb.models");
+import { $DuckdbId } from "@beep/identity/packages"
+
+const $I = $DuckdbId.create("DuckDb.models")
 
 /**
  * **Details**
@@ -41,14 +42,14 @@ const $I = $DuckdbId.create("DuckDb.models");
 export class DuckDbConnectionOptions extends S.Opaque<DuckDbConnectionOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     databaseOptions: S.optionalKey(S.Record(S.String, S.String)).annotateKey({
-      description: "Native DuckDB database option map passed through when present.",
+      description: "Native DuckDB database option map passed through when present."
     }),
     databasePath: S.String.annotateKey({
-      description: "DuckDB database path, including ':memory:' for an in-memory database.",
-    }),
+      description: "DuckDB database path, including ':memory:' for an in-memory database."
+    })
   }).pipe(
     $I.annoteSchema("DuckDbConnectionOptions", {
-      description: "Connection options for a DuckDB database.",
+      description: "Connection options for a DuckDB database."
     })
   )
 ) {}
@@ -75,9 +76,9 @@ export class DuckDbConnectionOptions extends S.Opaque<DuckDbConnectionOptions, {
  */
 export const DuckDbRow = S.JsonObject.pipe(
   $I.annoteSchema("DuckDbRow", {
-    description: "JSON-compatible row returned from DuckDB queries.",
+    description: "JSON-compatible row returned from DuckDB queries."
   })
-);
+)
 
 /**
  * **Example** (Satisfy DuckDbRow type)
@@ -92,7 +93,7 @@ export const DuckDbRow = S.JsonObject.pipe(
  * @category models
  * @since 0.0.0
  */
-export type DuckDbRow = typeof DuckDbRow.Type;
+export type DuckDbRow = typeof DuckDbRow.Type
 
 /**
  * **Details**
@@ -117,9 +118,9 @@ export type DuckDbRow = typeof DuckDbRow.Type;
  */
 export const DuckDbRows = S.Array(DuckDbRow).pipe(
   $I.annoteSchema("DuckDbRows", {
-    description: "JSON-compatible rows returned from DuckDB queries.",
+    description: "JSON-compatible rows returned from DuckDB queries."
   })
-);
+)
 
 /**
  * **Example** (Satisfy DuckDbRows type)
@@ -134,4 +135,4 @@ export const DuckDbRows = S.Array(DuckDbRow).pipe(
  * @category models
  * @since 0.0.0
  */
-export type DuckDbRows = typeof DuckDbRows.Type;
+export type DuckDbRows = typeof DuckDbRows.Type

@@ -16,24 +16,26 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { Dpi, InkCoverage, PageNumber, PdfRect } from "@beep/pdf-tools";
-import { LiteralKit, SchemaUtils, Sha256Hex } from "@beep/schema";
-import { A, O } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { DrawingQaLens, QaFindingOrdinal, QaSeverity, RoundNumber } from "./Drawings.inventory.schemas.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Drawings/Drawings.review.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { Dpi, InkCoverage, PageNumber, PdfRect } from "@beep/pdf-tools"
+import { LiteralKit, SchemaUtils, Sha256Hex } from "@beep/schema"
+import { A, O } from "@beep/utils"
+
+import { DrawingQaLens, QaFindingOrdinal, QaSeverity, RoundNumber } from "./Drawings.inventory.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Drawings/Drawings.review.schemas")
 
 const optionalText = (description: string) =>
   S.OptionFromOptionalKey(S.NonEmptyString).pipe(
     S.withConstructorDefault(Effect.succeedNone),
     S.annotateKey({ description })
-  );
+  )
 
 const optionalHash = (description: string) =>
-  S.OptionFromOptionalKey(Sha256Hex).pipe(S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }));
+  S.OptionFromOptionalKey(Sha256Hex).pipe(S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
 
 /**
  * **Example** (FIG. 3)
@@ -54,14 +56,14 @@ export const FigureNumber = S.Int.check(
     $I.annote("FigureNumberCheck", {
       title: "Figure Number",
       description: "FIG. numbers start at 1.",
-      message: "Expected a FIG. number of at least 1",
+      message: "Expected a FIG. number of at least 1"
     })
   )
 ).pipe(
   $I.annoteSchema("FigureNumber", {
-    description: "One-based FIG. number of a sheet.",
+    description: "One-based FIG. number of a sheet."
   })
-);
+)
 
 /**
  * **Example** (Annotate a figure)
@@ -76,7 +78,7 @@ export const FigureNumber = S.Int.check(
  * @category type-level
  * @since 0.0.0
  */
-export type FigureNumber = typeof FigureNumber.Type;
+export type FigureNumber = typeof FigureNumber.Type
 
 /**
  * **Details**
@@ -100,9 +102,9 @@ export type FigureNumber = typeof FigureNumber.Type;
 export const ReviewFindingId = S.TemplateLiteral(["A", RoundNumber, "-", QaFindingOrdinal]).pipe(
   S.brand("ReviewFindingId"),
   $I.annoteSchema("ReviewFindingId", {
-    description: "Branded A<round>-<nn> identifier of one attorney review finding.",
+    description: "Branded A<round>-<nn> identifier of one attorney review finding."
   })
-);
+)
 
 /**
  * **Example** (Make an id)
@@ -118,7 +120,7 @@ export const ReviewFindingId = S.TemplateLiteral(["A", RoundNumber, "-", QaFindi
  * @category type-level
  * @since 0.0.0
  */
-export type ReviewFindingId = typeof ReviewFindingId.Type;
+export type ReviewFindingId = typeof ReviewFindingId.Type
 
 /**
  * Branded `A<round>-<nn>@<sheet set>` reference to one review finding: the
@@ -150,15 +152,15 @@ export const ReviewFindingRef = S.String.check(
     $I.annote("ReviewFindingRefPatternCheck", {
       title: "Review Finding Ref Pattern",
       description: "A<round>-<nn>@ followed by the first 12 hex digits of the reviewed sheet-set hash.",
-      message: "Expected A<round>-<nn>@<12 hex digits>",
+      message: "Expected A<round>-<nn>@<12 hex digits>"
     })
   )
 ).pipe(
   S.brand("ReviewFindingRef"),
   $I.annoteSchema("ReviewFindingRef", {
-    description: "Branded A<round>-<nn>@<sheet set> reference to one review finding outside its round's files.",
+    description: "Branded A<round>-<nn>@<sheet set> reference to one review finding outside its round's files."
   })
-);
+)
 
 /**
  * **Example** (Make a reference)
@@ -174,9 +176,9 @@ export const ReviewFindingRef = S.String.check(
  * @category type-level
  * @since 0.0.0
  */
-export type ReviewFindingRef = typeof ReviewFindingRef.Type;
+export type ReviewFindingRef = typeof ReviewFindingRef.Type
 
-const MarkupNoteOriginBase = LiteralKit(["annotation", "text-layer"]);
+const MarkupNoteOriginBase = LiteralKit(["annotation", "text-layer"])
 
 /**
  * Where a reviewer note was read from: a PDF annotation object (Acrobat-style
@@ -195,10 +197,10 @@ const MarkupNoteOriginBase = LiteralKit(["annotation", "text-layer"]);
  */
 export const MarkupNoteOrigin = MarkupNoteOriginBase.pipe(
   $I.annoteSchema("MarkupNoteOrigin", {
-    description: "Whether a reviewer note came from an annotation object or the page's own text layer.",
+    description: "Whether a reviewer note came from an annotation object or the page's own text layer."
   }),
   SchemaUtils.withLiteralKitStatics(MarkupNoteOriginBase)
-);
+)
 
 /**
  * **Example** (Annotate an origin)
@@ -213,7 +215,7 @@ export const MarkupNoteOrigin = MarkupNoteOriginBase.pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type MarkupNoteOrigin = typeof MarkupNoteOrigin.Type;
+export type MarkupNoteOrigin = typeof MarkupNoteOrigin.Type
 
 /**
  * A page of a reviewer's file, by file name and page.
@@ -232,7 +234,7 @@ export type MarkupNoteOrigin = typeof MarkupNoteOrigin.Type;
 export class ReviewPageRef extends S.Opaque<ReviewPageRef, { readonly brand: unique symbol }>()(
   S.Struct({
     file: S.NonEmptyString.annotateKey({ description: "Base name of the reviewer's PDF." }),
-    page: PageNumber.annotateKey({ description: "One-based page in that PDF." }),
+    page: PageNumber.annotateKey({ description: "One-based page in that PDF." })
   }).pipe($I.annoteSchema("ReviewPageRef", { description: "A reviewer PDF's base name and a page in it." }))
 ) {}
 
@@ -262,13 +264,13 @@ export class MarkupNote extends S.Opaque<MarkupNote, { readonly brand: unique sy
     text: S.NonEmptyString.annotateKey({ description: "The note exactly as extracted; never paraphrased." }),
     rect: PdfRect.annotateKey({ description: "Where the note sits, in points from the page's top-left corner." }),
     origin: MarkupNoteOrigin.annotateKey({ description: "Annotation object or page text layer." }),
-    source: ReviewPageRef.annotateKey({ description: "Reviewer page the note was read from." }),
+    source: ReviewPageRef.annotateKey({ description: "Reviewer page the note was read from." })
   }).pipe(
     $I.annoteSchema("MarkupNote", { description: "A verbatim reviewer note with its rectangle, origin, and page." })
   )
 ) {}
 
-const SheetMatchBasisBase = LiteralKit(["ink-coverage", "operator"]);
+const SheetMatchBasisBase = LiteralKit(["ink-coverage", "operator"])
 
 /**
  * How a reviewer page was tied to a sheet: by raster ink coverage, or by an
@@ -287,10 +289,10 @@ const SheetMatchBasisBase = LiteralKit(["ink-coverage", "operator"]);
  */
 export const SheetMatchBasis = SheetMatchBasisBase.pipe(
   $I.annoteSchema("SheetMatchBasis", {
-    description: "Whether a page-to-sheet match came from ink coverage or an operator override.",
+    description: "Whether a page-to-sheet match came from ink coverage or an operator override."
   }),
   SchemaUtils.withLiteralKitStatics(SheetMatchBasisBase)
-);
+)
 
 /**
  * **Example** (Annotate a basis)
@@ -305,7 +307,7 @@ export const SheetMatchBasis = SheetMatchBasisBase.pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type SheetMatchBasis = typeof SheetMatchBasis.Type;
+export type SheetMatchBasis = typeof SheetMatchBasis.Type
 
 /**
  * The sheet of the sent set a reviewer page was matched to.
@@ -335,15 +337,15 @@ export class SheetMatch extends S.Opaque<SheetMatch, { readonly brand: unique sy
     figure: FigureNumber.annotateKey({ description: "FIG. number of the matched sheet." }),
     page: PageNumber.annotateKey({ description: "Page of the sheet-set PDF that holds the sheet." }),
     coverage: S.Finite.annotateKey({ description: "Share of the sheet's ink the reviewer page covers." }),
-    basis: SheetMatchBasis.annotateKey({ description: "Ink coverage, or an operator override." }),
+    basis: SheetMatchBasis.annotateKey({ description: "Ink coverage, or an operator override." })
   }).pipe(
     $I.annoteSchema("SheetMatch", {
-      description: "Sheet set, FIG., page, coverage, and basis of a page-to-sheet match.",
+      description: "Sheet set, FIG., page, coverage, and basis of a page-to-sheet match."
     })
   )
 ) {}
 
-const FindingScopeBase = LiteralKit(["sheet", "all-sheets"]);
+const FindingScopeBase = LiteralKit(["sheet", "all-sheets"])
 
 /**
  * Whether a finding applies to the sheets it names or to every sheet: notes
@@ -363,7 +365,7 @@ const FindingScopeBase = LiteralKit(["sheet", "all-sheets"]);
 export const FindingScope = FindingScopeBase.pipe(
   $I.annoteSchema("FindingScope", { description: "The named sheets, or every sheet of the set." }),
   SchemaUtils.withLiteralKitStatics(FindingScopeBase)
-);
+)
 
 /**
  * **Example** (Annotate a scope)
@@ -378,9 +380,9 @@ export const FindingScope = FindingScopeBase.pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type FindingScope = typeof FindingScope.Type;
+export type FindingScope = typeof FindingScope.Type
 
-const ReviewFindingStatusBase = LiteralKit(["open", "planned", "resolved", "declined", "clarify"]);
+const ReviewFindingStatusBase = LiteralKit(["open", "planned", "resolved", "declined", "clarify"])
 
 /**
  * Where a review finding stands.
@@ -405,7 +407,7 @@ const ReviewFindingStatusBase = LiteralKit(["open", "planned", "resolved", "decl
 export const ReviewFindingStatus = ReviewFindingStatusBase.pipe(
   $I.annoteSchema("ReviewFindingStatus", { description: "Lifecycle state of one review finding." }),
   SchemaUtils.withLiteralKitStatics(ReviewFindingStatusBase)
-);
+)
 
 /**
  * **Example** (Annotate a status)
@@ -420,9 +422,9 @@ export const ReviewFindingStatus = ReviewFindingStatusBase.pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type ReviewFindingStatus = typeof ReviewFindingStatus.Type;
+export type ReviewFindingStatus = typeof ReviewFindingStatus.Type
 
-const DispositionKindBase = LiteralKit(["spec-change", "code-change", "decision", "clarify", "decline"]);
+const DispositionKindBase = LiteralKit(["spec-change", "code-change", "decision", "clarify", "decline"])
 
 /**
  * **Example** (Read the kinds)
@@ -439,7 +441,7 @@ const DispositionKindBase = LiteralKit(["spec-change", "code-change", "decision"
 export const DispositionKind = DispositionKindBase.pipe(
   $I.annoteSchema("DispositionKind", { description: "How a review finding is disposed of." }),
   SchemaUtils.withLiteralKitStatics(DispositionKindBase)
-);
+)
 
 /**
  * **Example** (Annotate a kind)
@@ -454,7 +456,7 @@ export const DispositionKind = DispositionKindBase.pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type DispositionKind = typeof DispositionKind.Type;
+export type DispositionKind = typeof DispositionKind.Type
 
 /**
  * How one finding is handled, tagged on `kind`: a spec change (a pointer into
@@ -480,27 +482,27 @@ export type DispositionKind = typeof DispositionKind.Type;
 export const Disposition = DispositionKind.toTaggedUnion("kind")({
   "spec-change": {
     pointer: S.NonEmptyString.annotateKey({ description: "Spec file and JSON pointer that changes." }),
-    summary: S.NonEmptyString.annotateKey({ description: "What changes, in one line." }),
+    summary: S.NonEmptyString.annotateKey({ description: "What changes, in one line." })
   },
   "code-change": {
     pr: S.NonEmptyString.annotateKey({ description: "PR (number or planned PR name) that makes the change." }),
-    summary: S.NonEmptyString.annotateKey({ description: "What changes, in one line." }),
+    summary: S.NonEmptyString.annotateKey({ description: "What changes, in one line." })
   },
   decision: {
     decisionRow: S.NonEmptyString.annotateKey({ description: "Decision Log row that records the call." }),
-    reverses: optionalText("Earlier Decision Log row this one reverses, if any."),
+    reverses: optionalText("Earlier Decision Log row this one reverses, if any.")
   },
   clarify: {
-    question: S.NonEmptyString.annotateKey({ description: "Question for the attorney." }),
+    question: S.NonEmptyString.annotateKey({ description: "Question for the attorney." })
   },
   decline: {
-    reason: S.NonEmptyString.annotateKey({ description: "Why the request is not taken." }),
-  },
+    reason: S.NonEmptyString.annotateKey({ description: "Why the request is not taken." })
+  }
 }).pipe(
   $I.annoteSchema("Disposition", {
-    description: "Spec change, code change, decision row, clarification question, or decline for one finding.",
+    description: "Spec change, code change, decision row, clarification question, or decline for one finding."
   })
-);
+)
 
 /**
  * **Example** (A clarification)
@@ -515,7 +517,7 @@ export const Disposition = DispositionKind.toTaggedUnion("kind")({
  * @category type-level
  * @since 0.0.0
  */
-export type Disposition = typeof Disposition.Type;
+export type Disposition = typeof Disposition.Type
 
 const ScopeFigureCheck = S.makeFilter(
   (finding: { readonly scope: FindingScope; readonly figures: ReadonlyArray<number> }) =>
@@ -523,9 +525,9 @@ const ScopeFigureCheck = S.makeFilter(
   $I.annote("ReviewFindingScopeFigureCheck", {
     title: "Review Finding Scope Figure",
     description: "A sheet finding names at least one FIG.; an all-sheets finding names none.",
-    message: "Expected figures exactly when the scope is sheet",
+    message: "Expected figures exactly when the scope is sheet"
   })
-);
+)
 
 const StatusDispositionCheck = S.makeFilter(
   (finding: { readonly status: ReviewFindingStatus; readonly disposition: O.Option<unknown> }) =>
@@ -533,9 +535,9 @@ const StatusDispositionCheck = S.makeFilter(
   $I.annote("ReviewFindingStatusDispositionCheck", {
     title: "Review Finding Status Disposition",
     description: "Only an open finding may lack a disposition.",
-    message: "Expected a disposition on every finding that is not open",
+    message: "Expected a disposition on every finding that is not open"
   })
-);
+)
 
 /**
  * One attorney review finding: the verbatim notes it comes from, where it
@@ -586,25 +588,25 @@ export class ReviewFinding extends S.Opaque<ReviewFinding, { readonly brand: uni
     ),
     scope: FindingScope.annotateKey({ description: "The named sheets, or every sheet." }),
     figures: S.Array(FigureNumber).annotateKey({
-      description: "FIG.s a sheet finding applies to, ascending; empty for an all-sheets finding.",
+      description: "FIG.s a sheet finding applies to, ascending; empty for an all-sheets finding."
     }),
     notes: S.NonEmptyArray(MarkupNote).annotateKey({ description: "Every note this finding merges, verbatim." }),
     status: ReviewFindingStatus.annotateKey({ description: "Where the finding stands." }),
     disposition: S.OptionFromOptionalKey(Disposition).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({ description: "How the finding is handled; absent while open." })
-    ),
+    )
   })
     .check(ScopeFigureCheck, StatusDispositionCheck)
     .pipe(
       $I.annoteSchema("ReviewFinding", {
         description:
-          "Id, severity, lens, scope, figures, verbatim notes, status, and disposition of one review finding.",
+          "Id, severity, lens, scope, figures, verbatim notes, status, and disposition of one review finding."
       })
     )
 ) {}
 
-const ReviewRoundStatusBase = LiteralKit(["open", "ingested", "planned", "rendered", "verified", "replied", "closed"]);
+const ReviewRoundStatusBase = LiteralKit(["open", "ingested", "planned", "rendered", "verified", "replied", "closed"])
 
 /**
  * Where a review round stands.
@@ -623,7 +625,7 @@ const ReviewRoundStatusBase = LiteralKit(["open", "ingested", "planned", "render
 export const ReviewRoundStatus = ReviewRoundStatusBase.pipe(
   $I.annoteSchema("ReviewRoundStatus", { description: "Lifecycle state of one review round." }),
   SchemaUtils.withLiteralKitStatics(ReviewRoundStatusBase)
-);
+)
 
 /**
  * **Example** (Annotate a status)
@@ -638,7 +640,7 @@ export const ReviewRoundStatus = ReviewRoundStatusBase.pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type ReviewRoundStatus = typeof ReviewRoundStatus.Type;
+export type ReviewRoundStatus = typeof ReviewRoundStatus.Type
 
 /**
  * `round.json` of one review round: the sheet set reviewed (by hash), the
@@ -681,11 +683,11 @@ export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique 
     inventorySha256: optionalHash("Hash of inventory.json as last written."),
     dispositionsSha256: optionalHash("Hash of dispositions.json once the round is planned."),
     renderedSheetSetSha256: optionalHash("Hash of the re-rendered sheet set that answers the round."),
-    judgeInventorySha256: optionalHash("Hash of the judge inventory that checked the re-render."),
+    judgeInventorySha256: optionalHash("Hash of the judge inventory that checked the re-render.")
   }).pipe(
     $I.annoteSchema("ReviewRound", {
       description:
-        "Round number, status, reviewed sheet-set and spec hashes, and produced-file hashes of a review round.",
+        "Round number, status, reviewed sheet-set and spec hashes, and produced-file hashes of a review round."
     })
   )
 ) {}
@@ -720,7 +722,7 @@ export class ReviewedPage extends S.Opaque<ReviewedPage, { readonly brand: uniqu
     pdfSha256: Sha256Hex.annotateKey({ description: "Hash of the reviewer's PDF." }),
     page: PageNumber.annotateKey({ description: "One-based page in that PDF." }),
     match: SheetMatch.annotateKey({ description: "Sheet of the sent set the page was matched to." }),
-    notes: S.Array(MarkupNote).annotateKey({ description: "Notes read from the page, top to bottom." }),
+    notes: S.Array(MarkupNote).annotateKey({ description: "Notes read from the page, top to bottom." })
   }).pipe($I.annoteSchema("ReviewedPage", { description: "A reviewer page, its sheet match, and its notes." }))
 ) {}
 
@@ -748,7 +750,7 @@ export class ReviewIntake extends S.Opaque<ReviewIntake, { readonly brand: uniqu
     schemaVersion: S.tag("drawing-review-intake/v1").annotateKey({ description: "Schema version." }),
     round: RoundNumber.annotateKey({ description: "One-based review round." }),
     reviewedSheetSetSha256: Sha256Hex.annotateKey({ description: "Hash of the sheet-set PDF that was sent." }),
-    pages: S.Array(ReviewedPage).annotateKey({ description: "Every reviewer page, in file then page order." }),
+    pages: S.Array(ReviewedPage).annotateKey({ description: "Every reviewer page, in file then page order." })
   }).pipe(
     $I.annoteSchema("ReviewIntake", { description: "The reviewer pages of one round and what was read from them." })
   )
@@ -780,7 +782,7 @@ export class ReviewInventory extends S.Opaque<ReviewInventory, { readonly brand:
     schemaVersion: S.tag("drawing-review-inventory/v1").annotateKey({ description: "Schema version." }),
     round: RoundNumber.annotateKey({ description: "One-based review round." }),
     reviewedSheetSetSha256: Sha256Hex.annotateKey({ description: "Hash of the sheet-set PDF that was sent." }),
-    findings: S.Array(ReviewFinding).annotateKey({ description: "Every finding, in id order." }),
+    findings: S.Array(ReviewFinding).annotateKey({ description: "Every finding, in id order." })
   }).pipe($I.annoteSchema("ReviewInventory", { description: "The findings of one review round." }))
 ) {}
 
@@ -809,7 +811,7 @@ export class DispositionEntry extends S.Opaque<DispositionEntry, { readonly bran
     id: ReviewFindingId.annotateKey({ description: "Finding this row disposes of." }),
     severity: QaSeverity.annotateKey({ description: "Severity after triage." }),
     lens: DrawingQaLens.annotateKey({ description: "Drawing-rubric lens after triage." }),
-    disposition: Disposition.annotateKey({ description: "How the finding is handled." }),
+    disposition: Disposition.annotateKey({ description: "How the finding is handled." })
   }).pipe($I.annoteSchema("DispositionEntry", { description: "Severity, lens, and disposition of one finding." }))
 ) {}
 
@@ -830,7 +832,7 @@ export class ReviewDispositions extends S.Opaque<ReviewDispositions, { readonly 
   S.Struct({
     schemaVersion: S.tag("drawing-review-dispositions/v1").annotateKey({ description: "Schema version." }),
     round: RoundNumber.annotateKey({ description: "One-based review round." }),
-    entries: S.Array(DispositionEntry).annotateKey({ description: "One entry per finding." }),
+    entries: S.Array(DispositionEntry).annotateKey({ description: "One entry per finding." })
   }).pipe($I.annoteSchema("ReviewDispositions", { description: "The triage of every finding in one review round." }))
 ) {}
 
@@ -853,7 +855,7 @@ export class DeliveryAttachment extends S.Opaque<DeliveryAttachment, { readonly 
   S.Struct({
     name: S.NonEmptyString.annotateKey({ description: "Attachment file name." }),
     size: S.Natural.annotateKey({ description: "Attachment size in bytes." }),
-    sha256: Sha256Hex.annotateKey({ description: "Hash of the stored attachment bytes." }),
+    sha256: Sha256Hex.annotateKey({ description: "Hash of the stored attachment bytes." })
   }).pipe($I.annoteSchema("DeliveryAttachment", { description: "Name, size, and hash of one delivered attachment." }))
 ) {}
 
@@ -897,10 +899,10 @@ export class DeliveryRecord extends S.Opaque<DeliveryRecord, { readonly brand: u
     sentMessageId: optionalText("Graph id of the sent message, when known."),
     internetMessageId: optionalText("Internet Message-ID of the sent message, when known."),
     attachments: S.Array(DeliveryAttachment).annotateKey({ description: "Every attachment the message carried." }),
-    deliveredAt: S.NonEmptyString.annotateKey({ description: "ISO-8601 time the record was written." }),
+    deliveredAt: S.NonEmptyString.annotateKey({ description: "ISO-8601 time the record was written." })
   }).pipe(
     $I.annoteSchema("DeliveryRecord", {
-      description: "Sheet-set hash, message ids, and attachment digests of one delivery to the reviewer.",
+      description: "Sheet-set hash, message ids, and attachment digests of one delivery to the reviewer."
     })
   )
 ) {}
@@ -925,7 +927,7 @@ export class DeliveryRecord extends S.Opaque<DeliveryRecord, { readonly brand: u
 export class DeliveryDraftFacts extends S.Opaque<DeliveryDraftFacts, { readonly brand: unique symbol }>()(
   S.Struct({
     draftId: optionalText("Outbox draft id."),
-    attachments: S.Array(DeliveryAttachment).annotateKey({ description: "Attachments as the draft stores them." }),
+    attachments: S.Array(DeliveryAttachment).annotateKey({ description: "Attachments as the draft stores them." })
   }).pipe(
     $I.annoteSchema("DeliveryDraftFacts", { description: "Draft id and attachment digests returned by the outbox." })
   )
@@ -955,10 +957,10 @@ export class SheetCandidate extends S.Opaque<SheetCandidate, { readonly brand: u
   S.Struct({
     figure: FigureNumber.annotateKey({ description: "FIG. number of the sheet." }),
     page: PageNumber.annotateKey({ description: "Page of the sheet-set PDF that holds the sheet." }),
-    coverage: InkCoverage.annotateKey({ description: "How much of the sheet's ink the reviewer page covers." }),
+    coverage: InkCoverage.annotateKey({ description: "How much of the sheet's ink the reviewer page covers." })
   }).pipe(
     $I.annoteSchema("SheetCandidate", {
-      description: "One sheet of the sent set and its ink coverage by a reviewer page.",
+      description: "One sheet of the sent set and its ink coverage by a reviewer page."
     })
   )
 ) {}
@@ -982,7 +984,7 @@ export class FigureOverride extends S.Opaque<FigureOverride, { readonly brand: u
   S.Struct({
     file: S.NonEmptyString.annotateKey({ description: "Base name of the reviewer's PDF." }),
     page: PageNumber.annotateKey({ description: "Page in that PDF." }),
-    figure: FigureNumber.annotateKey({ description: "FIG. the page shows." }),
+    figure: FigureNumber.annotateKey({ description: "FIG. the page shows." })
   }).pipe($I.annoteSchema("FigureOverride", { description: "Operator-named sheet for one reviewer page." }))
 ) {}
 
@@ -1005,7 +1007,7 @@ export class ReviewRoundLocation extends S.Opaque<ReviewRoundLocation, { readonl
   S.Struct({
     corpusRoot: S.NonEmptyString.annotateKey({ description: "Corpus root every round file must live under." }),
     matter: S.NonEmptyString.annotateKey({ description: "Matter directory, absolute or relative to the root." }),
-    round: RoundNumber.annotateKey({ description: "One-based review round." }),
+    round: RoundNumber.annotateKey({ description: "One-based review round." })
   }).pipe($I.annoteSchema("ReviewRoundLocation", { description: "Corpus root, matter directory, and round number." }))
 ) {}
 
@@ -1033,10 +1035,10 @@ export class ReviewOpenRequest extends S.Opaque<ReviewOpenRequest, { readonly br
   S.Struct({
     location: ReviewRoundLocation.annotateKey({ description: "Round to open." }),
     manifestPath: S.NonEmptyString.annotateKey({ description: "Render manifest of the set that was sent." }),
-    deliveryPath: S.Option(S.NonEmptyString).annotateKey({ description: "delivery.json of that send, if any." }),
+    deliveryPath: S.Option(S.NonEmptyString).annotateKey({ description: "delivery.json of that send, if any." })
   }).pipe(
     $I.annoteSchema("ReviewOpenRequest", {
-      description: "Round location, sent manifest, and optional delivery record.",
+      description: "Round location, sent manifest, and optional delivery record."
     })
   )
 ) {}
@@ -1080,10 +1082,10 @@ export class ReviewIngestRequest extends S.Opaque<ReviewIngestRequest, { readonl
     dilatePx: S.Natural.pipe(
       S.withConstructorDefault(Effect.succeed(2)),
       S.annotateKey({ description: "Pixels the reviewer ink is grown by before comparing. Defaults to 2." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ReviewIngestRequest", {
-      description: "Round location, sent manifest, reviewer PDFs, overrides, and raster settings of an ingest.",
+      description: "Round location, sent manifest, reviewer PDFs, overrides, and raster settings of an ingest."
     })
   )
 ) {}
@@ -1107,7 +1109,7 @@ export class ReviewIngestRequest extends S.Opaque<ReviewIngestRequest, { readonl
 export class ReviewPlanRequest extends S.Opaque<ReviewPlanRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     location: ReviewRoundLocation.annotateKey({ description: "Round to plan." }),
-    dispositionsPath: S.NonEmptyString.annotateKey({ description: "dispositions.json with one entry per finding." }),
+    dispositionsPath: S.NonEmptyString.annotateKey({ description: "dispositions.json with one entry per finding." })
   }).pipe($I.annoteSchema("ReviewPlanRequest", { description: "Round location and dispositions file of a plan." }))
 ) {}
 
@@ -1144,10 +1146,10 @@ export class ReviewStatus extends S.Opaque<ReviewStatus, { readonly brand: uniqu
     roundDir: S.NonEmptyString.annotateKey({ description: "Directory of the round." }),
     round: ReviewRound.annotateKey({ description: "round.json." }),
     intake: S.Option(ReviewIntake).annotateKey({ description: "intake.json, once ingested." }),
-    inventory: S.Option(ReviewInventory).annotateKey({ description: "inventory.json, once ingested." }),
+    inventory: S.Option(ReviewInventory).annotateKey({ description: "inventory.json, once ingested." })
   }).pipe(
     $I.annoteSchema("ReviewStatus", {
-      description: "Directory, round record, intake, and inventory of a review round.",
+      description: "Directory, round record, intake, and inventory of a review round."
     })
   )
 ) {}
@@ -1181,11 +1183,11 @@ export class DeliverRequest extends S.Opaque<DeliverRequest, { readonly brand: u
     sentMessageId: S.Option(S.NonEmptyString).annotateKey({ description: "Graph id of the sent message." }),
     internetMessageId: S.Option(S.NonEmptyString).annotateKey({ description: "Internet Message-ID, if known." }),
     outPath: S.Option(S.NonEmptyString).annotateKey({
-      description: "Where to write; defaults to delivery.json next to the manifest.",
-    }),
+      description: "Where to write; defaults to delivery.json next to the manifest."
+    })
   }).pipe(
     $I.annoteSchema("DeliverRequest", {
-      description: "Manifest, draft facts, message ids, and output of a delivery record.",
+      description: "Manifest, draft facts, message ids, and output of a delivery record."
     })
   )
 ) {}
@@ -1207,7 +1209,7 @@ export class DeliverRequest extends S.Opaque<DeliverRequest, { readonly brand: u
 export class DeliveryWritten extends S.Opaque<DeliveryWritten, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.NonEmptyString.annotateKey({ description: "File the record was written to." }),
-    record: DeliveryRecord.annotateKey({ description: "The record." }),
+    record: DeliveryRecord.annotateKey({ description: "The record." })
   }).pipe($I.annoteSchema("DeliveryWritten", { description: "Path and content of a written delivery record." }))
 ) {}
 
@@ -1229,6 +1231,6 @@ export class DeliveryWritten extends S.Opaque<DeliveryWritten, { readonly brand:
 export class ReviewGuardVerdict extends S.Opaque<ReviewGuardVerdict, { readonly brand: unique symbol }>()(
   S.Struct({
     refusals: S.Array(S.String).annotateKey({ description: "Why the statement must not be printed." }),
-    warnings: S.Array(S.String).annotateKey({ description: "What to print alongside the statement." }),
+    warnings: S.Array(S.String).annotateKey({ description: "What to print alongside the statement." })
   }).pipe($I.annoteSchema("ReviewGuardVerdict", { description: "Refusals and warnings for an approval statement." }))
 ) {}

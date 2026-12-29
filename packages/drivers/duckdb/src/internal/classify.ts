@@ -15,11 +15,12 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
+import type { SqlErrorReason } from "effect/sql/SqlError"
 import {
   AuthorizationError,
   ConnectionError,
@@ -30,27 +31,26 @@ import {
   SqlSyntaxError,
   StatementTimeoutError,
   UniqueViolation,
-  UnknownError,
-} from "effect/sql/SqlError";
-import type { SqlErrorReason } from "effect/sql/SqlError";
+  UnknownError
+} from "effect/sql/SqlError"
 
 type ReasonBase = {
-  readonly cause: unknown;
-  readonly message: string;
-  readonly operation: string;
-};
+  readonly cause: unknown
+  readonly message: string
+  readonly operation: string
+}
 
-type ClassifyRule = readonly [RegExp, (match: RegExpMatchArray, base: ReasonBase) => SqlErrorReason];
+type ClassifyRule = readonly [RegExp, (match: RegExpMatchArray, base: ReasonBase) => SqlErrorReason]
 
-const EXECUTE_MESSAGE = "Failed to execute statement";
+const EXECUTE_MESSAGE = "Failed to execute statement"
 
-const WRAPPER_PREFIX = /^(?:Failed to extract statements|Failed to bind value): /;
+const WRAPPER_PREFIX = /^(?:Failed to extract statements|Failed to bind value): /
 
 const nativeText = (cause: unknown): string =>
   pipe(
     P.hasProperty(cause, "message") && P.isString(cause.message) ? cause.message : String(cause),
     Str.replace(WRAPPER_PREFIX, "")
-  );
+  )
 
 const uniqueViolation = (match: RegExpMatchArray, base: ReasonBase): SqlErrorReason =>
   UniqueViolation.make({
@@ -58,8 +58,8 @@ const uniqueViolation = (match: RegExpMatchArray, base: ReasonBase): SqlErrorRea
     constraint: pipe(
       A.get(match, 1),
       O.getOrElse(() => match[0])
-    ),
-  });
+    )
+  })
 
 const RULES: ReadonlyArray<ClassifyRule> = [
   [/^INTERRUPT Error:/, (_, base) => StatementTimeoutError.make(base)],
@@ -68,11 +68,11 @@ const RULES: ReadonlyArray<ClassifyRule> = [
   [/^Constraint Error:/, (_, base) => ConstraintError.make(base)],
   [
     /^TransactionContext Error: (?:Conflict on|Failed to commit|Catalog write-write conflict|Transaction conflict)/,
-    (_, base) => SerializationError.make(base),
+    (_, base) => SerializationError.make(base)
   ],
   [
     /^TransactionContext Error: Cannot write to database .* transaction is launched in read-only mode/,
-    (_, base) => AuthorizationError.make(base),
+    (_, base) => AuthorizationError.make(base)
   ],
   [/^TransactionContext Error:/, (_, base) => UnknownError.make(base)],
   [/^IO Error: Could not set lock on file/, (_, base) => LockTimeoutError.make(base)],
@@ -81,14 +81,14 @@ const RULES: ReadonlyArray<ClassifyRule> = [
   [/^Connection Error:/, (_, base) => ConnectionError.make(base)],
   [
     /^(?:(?:Failed to (?:connect|query|prepare): )?(?:instance closed|connection disconnected)|Failed to execute prepared statement)/,
-    (_, base) => ConnectionError.make(base),
+    (_, base) => ConnectionError.make(base)
   ],
-  [/^(?:Parser|Catalog|Binder) Error:/, (_, base) => SqlSyntaxError.make(base)],
-];
+  [/^(?:Parser|Catalog|Binder) Error:/, (_, base) => SqlSyntaxError.make(base)]
+]
 
 const classifyDuckDbError = (cause: unknown, operation: string): SqlErrorReason => {
-  const base: ReasonBase = { cause, message: EXECUTE_MESSAGE, operation };
-  const text = nativeText(cause);
+  const base: ReasonBase = { cause, message: EXECUTE_MESSAGE, operation }
+  const text = nativeText(cause)
   return pipe(
     RULES,
     A.findFirst(([pattern, make]) =>
@@ -98,8 +98,8 @@ const classifyDuckDbError = (cause: unknown, operation: string): SqlErrorReason 
       )
     ),
     O.getOrElse((): SqlErrorReason => UnknownError.make(base))
-  );
-};
+  )
+}
 
 /**
  * Classify a raw DuckDB native failure into an `effect/sql` `SqlError`.
@@ -133,9 +133,8 @@ const classifyDuckDbError = (cause: unknown, operation: string): SqlErrorReason 
  * @since 0.0.0
  */
 export const toSqlError: {
-  (operation: string): (cause: unknown) => SqlError;
-  (cause: unknown, operation: string): SqlError;
-} = dual(
-  2,
-  (cause: unknown, operation: string): SqlError => SqlError.make({ reason: classifyDuckDbError(cause, operation) })
-);
+  (operation: string): (cause: unknown) => SqlError
+  (cause: unknown, operation: string): SqlError
+} = dual(2, (cause: unknown, operation: string): SqlError =>
+  SqlError.make({ reason: classifyDuckDbError(cause, operation) })
+)

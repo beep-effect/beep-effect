@@ -13,12 +13,13 @@
  * @since 0.0.0
  */
 
-import { A, flow, O, P, pipe, R } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
+import { dual } from "effect/Function"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
 
-const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown));
+import { A, O, P, R, flow, pipe } from "@beep/utils"
+
+const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown))
 
 /**
  * Type guard narrowing an unknown value to a readonly, non-array record.
@@ -37,7 +38,7 @@ const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unk
  * @category guards
  * @since 0.0.0
  */
-export const isUnknownRecord = (value: unknown): value is Readonly<Record<string, unknown>> => P.isObject(value);
+export const isUnknownRecord = (value: unknown): value is Readonly<Record<string, unknown>> => P.isObject(value)
 
 /**
  * Read a single property from an unknown record, rejecting arrays and
@@ -57,18 +58,18 @@ export const isUnknownRecord = (value: unknown): value is Readonly<Record<string
  * @since 0.0.0
  */
 export const unknownRecordProperty: {
-  (value: unknown, key: string): O.Option<unknown>;
-  (key: string): (value: unknown) => O.Option<unknown>;
+  (value: unknown, key: string): O.Option<unknown>
+  (key: string): (value: unknown) => O.Option<unknown>
 } = dual(2, (value: unknown, key: string): O.Option<unknown> => {
   if (A.isArray(value)) {
-    return O.none();
+    return O.none()
   }
 
   return pipe(
     decodeUnknownRecordOption(value),
     O.flatMap((record) => O.fromUndefinedOr(record[key]))
-  );
-});
+  )
+})
 
 /**
  * List the sorted string keys of an unknown record, treating arrays and
@@ -91,4 +92,4 @@ export const unknownRecordProperty: {
 export const unknownRecordKeys = (value: unknown): ReadonlyArray<string> =>
   A.isArray(value)
     ? A.empty<string>()
-    : pipe(decodeUnknownRecordOption(value), O.map(flow(R.keys, A.sort(Order.String))), O.getOrElse(A.empty<string>));
+    : pipe(decodeUnknownRecordOption(value), O.map(flow(R.keys, A.sort(Order.String))), O.getOrElse(A.empty<string>))

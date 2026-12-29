@@ -5,27 +5,29 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Fn from "effect/Function";
-import { pipe } from "effect/Function";
-import * as Str from "effect/String";
-import * as Struct from "effect/Struct";
-import mimeDb from "mime-db";
-import { $SchemaId } from "./internal/SchemaId.ts";
-import { LiteralKit } from "./LiteralKit/index.ts";
-import type { LiteralKit as LiteralKitSchema } from "./LiteralKit/index.ts";
+import * as A from "effect/Array"
+import * as Fn from "effect/Function"
+import { pipe } from "effect/Function"
+import * as Str from "effect/String"
+import * as Struct from "effect/Struct"
 
-const $I = $SchemaId.create("MimeType");
+import mimeDb from "mime-db"
 
-type MimeTypeNames = A.NonEmptyReadonlyArray<string>;
+import type { LiteralKit as LiteralKitSchema } from "./LiteralKit/index.ts"
+import { LiteralKit } from "./LiteralKit/index.ts"
+import { $SchemaId } from "./internal/SchemaId.ts"
 
-const mimeTypeNames = Struct.keys(mimeDb);
-const namedKinds = ["application/", "video/", "text/", "image/", "audio/"] as const;
+const $I = $SchemaId.create("MimeType")
+
+type MimeTypeNames = A.NonEmptyReadonlyArray<string>
+
+const mimeTypeNames = Struct.keys(mimeDb)
+const namedKinds = ["application/", "video/", "text/", "image/", "audio/"] as const
 
 const kitOf = (names: ReadonlyArray<string>): LiteralKitSchema<MimeTypeNames> =>
-  LiteralKit(Fn.cast<ReadonlyArray<string>, MimeTypeNames>(names));
+  LiteralKit(Fn.cast<ReadonlyArray<string>, MimeTypeNames>(names))
 
-const kindOf = (prefix: (typeof namedKinds)[number]) => kitOf(A.filter(mimeTypeNames, Str.startsWith(prefix)));
+const kindOf = (prefix: (typeof namedKinds)[number]) => kitOf(A.filter(mimeTypeNames, Str.startsWith(prefix)))
 
 const mimeTypeKinds = {
   Application: kindOf("application/"),
@@ -33,12 +35,12 @@ const mimeTypeKinds = {
   Text: kindOf("text/"),
   Image: kindOf("image/"),
   Audio: kindOf("audio/"),
-  Misc: kitOf(A.filter(mimeTypeNames, (name) => !A.some(namedKinds, (prefix) => Str.startsWith(prefix)(name)))),
-} as const;
+  Misc: kitOf(A.filter(mimeTypeNames, (name) => !A.some(namedKinds, (prefix) => Str.startsWith(prefix)(name))))
+} as const
 
 type MimeTypeSchema = LiteralKitSchema<MimeTypeNames> & {
-  readonly kinds: typeof mimeTypeKinds;
-};
+  readonly kinds: typeof mimeTypeKinds
+}
 
 /**
  * Schema kit that covers the media types of `mime-db` with per-category sub-schemas.
@@ -59,12 +61,12 @@ type MimeTypeSchema = LiteralKitSchema<MimeTypeNames> & {
 export const MimeType: MimeTypeSchema = pipe(mimeTypeKinds, (kinds) => {
   const base = kitOf(mimeTypeNames).pipe(
     $I.annoteSchema("MimeType", {
-      description: "A media type known to the IANA, Apache or nginx lists.",
+      description: "A media type known to the IANA, Apache or nginx lists."
     })
-  );
-  Reflect.set(base, "kinds", kinds);
-  return Fn.cast(base);
-});
+  )
+  Reflect.set(base, "kinds", kinds)
+  return Fn.cast(base)
+})
 
 /**
  * A media type that {@link MimeType} accepts.
@@ -82,4 +84,4 @@ export const MimeType: MimeTypeSchema = pipe(mimeTypeKinds, (kinds) => {
  * @since 0.0.0
  * @category models
  */
-export type MimeType = typeof MimeType.Type;
+export type MimeType = typeof MimeType.Type

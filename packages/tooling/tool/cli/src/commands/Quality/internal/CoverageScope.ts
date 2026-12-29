@@ -5,28 +5,30 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { A, Str } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { dual, memoize, pipe } from "effect/Function";
-import * as Glob from "effect/Glob";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { oncePerKey, routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
-import { QualityTaskConfigurationError } from "../Quality.errors.ts";
-import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts";
-import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
-import type * as FileSystem from "effect/FileSystem";
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { dual, memoize, pipe } from "effect/Function"
+import * as Glob from "effect/Glob"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Quality/internal/CoverageScope");
+import { $RepoCliId } from "@beep/identity/packages"
+import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead"
+import { LiteralKit } from "@beep/schema"
+import { A, Str } from "@beep/utils"
 
-const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
+import { oncePerKey, routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts"
+import { QualityTaskConfigurationError } from "../Quality.errors.ts"
+import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts"
+
+const $I = $RepoCliId.create("commands/Quality/internal/CoverageScope")
+
+const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath
 
 /**
  * Owner rows for generated ledgers, derived from a reader scan.
@@ -56,12 +58,8 @@ const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
  */
 export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ["ledgers/fallow.boundaries.generated.jsonc", "ledgers/fallow.boundaries.generated.jsonc", "@beep/repo-cli"],
-  [
-    "ledgers/root-package.projection.generated.json",
-    "ledgers/root-package.projection.generated.json",
-    "@beep/repo-cli",
-  ],
-];
+  ["ledgers/root-package.projection.generated.json", "ledgers/root-package.projection.generated.json", "@beep/repo-cli"]
+]
 
 /**
  * Owner rows for tooling inputs at the repository root, derived from the
@@ -103,8 +101,8 @@ export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, 
     (owner) => [".claude", ".claude/skills/**", owner] as const
   ),
   ["skills-lock.json", "skills-lock.json", "@beep/repo-cli"],
-  [".oxfmtrc.json", ".oxfmtrc.json", "@beep/repo-cli"],
-];
+  [".oxfmtrc.json", ".oxfmtrc.json", "@beep/repo-cli"]
+]
 
 /**
  * Every owner row the reader scan derives: the generated ledger rows and
@@ -126,7 +124,7 @@ export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, 
 export const COVERAGE_SCANNED_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = A.appendAll(
   COVERAGE_GENERATED_STANDARDS_OWNER_ROWS,
   COVERAGE_TOOLING_INPUT_OWNER_ROWS
-);
+)
 
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, string]> = [
   ["ledgers/branch-protection-contexts.json", "@beep/repo-cli"],
@@ -137,21 +135,21 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
   ["package.json", "@beep/repo-cli"],
   ["turbo.json", "@beep/repo-cli"],
   ["packages/foundation/**/package.json", "@beep/repo-cli"],
-  ...A.map(COVERAGE_SCANNED_OWNER_ROWS, ([, pattern, owner]) => [pattern, owner] as const),
-];
+  ...A.map(COVERAGE_SCANNED_OWNER_ROWS, ([, pattern, owner]) => [pattern, owner] as const)
+]
 
 // decision: coverage-globs-dot-dialect
-const fixtureOwnerGlob = { dot: true } as const;
+const fixtureOwnerGlob = { dot: true } as const
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_PATTERNS: ReadonlyArray<readonly [Glob.Glob, string]> = A.map(
   COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES,
   ([pattern, owner]) => [Glob.make(pattern, fixtureOwnerGlob), owner] as const
-);
+)
 
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_PREFIXES: ReadonlyArray<readonly [string, string]> = [
   ["scripts/", "@beep/repo-cli"],
   [".github/", "@beep/repo-cli"],
-  [".claude/helpers/", "@beep/repo-cli"],
-];
+  [".claude/helpers/", "@beep/repo-cli"]
+]
 
 // decision: coverage-task-weights-local-upper-bounds
 const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
@@ -204,10 +202,10 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/ui": 5,
   "@beep/uspto": 2.6,
   "@beep/utils": 6.7,
-  "@beep/xdg": 4.1,
-} as const;
+  "@beep/xdg": 4.1
+} as const
 
-const DEFAULT_COVERAGE_TASK_WEIGHT_SECONDS = 15;
+const DEFAULT_COVERAGE_TASK_WEIGHT_SECONDS = 15
 
 /**
  * Workspace metadata needed to map a changed file to a coverage owner.
@@ -241,28 +239,28 @@ export class CoverageScopeOwner extends S.Opaque<CoverageScopeOwner, { readonly 
     hasCoverage: S.Boolean,
     packageName: S.String,
     packagePath: S.String,
-    workspaceDependencies: S.Array(S.String).pipe(S.withConstructorDefault(Effect.succeed<ReadonlyArray<string>>([]))),
+    workspaceDependencies: S.Array(S.String).pipe(S.withConstructorDefault(Effect.succeed<ReadonlyArray<string>>([])))
   }).pipe(
     $I.annoteSchema("CoverageScopeOwner", {
       description:
-        "Workspace path, coverage capability, and workspace-internal dependencies used by pull-request scope planning.",
+        "Workspace path, coverage capability, and workspace-internal dependencies used by pull-request scope planning."
     })
   )
 ) {}
 
 const workspacePackageHasCoverage = (scripts: Readonly<Record<string, string>> | undefined): boolean =>
-  pipe(scripts ?? {}, R.get("coverage"), O.isSome);
+  pipe(scripts ?? {}, R.get("coverage"), O.isSome)
 
-const WORKSPACE_ROOT_PACKAGE_PATH = ".";
+const WORKSPACE_ROOT_PACKAGE_PATH = "."
 
-const isWorkspaceRootPackage = (info: { readonly path: string }): boolean => info.path === WORKSPACE_ROOT_PACKAGE_PATH;
+const isWorkspaceRootPackage = (info: { readonly path: string }): boolean => info.path === WORKSPACE_ROOT_PACKAGE_PATH
 
 const PACKAGE_JSON_DEPENDENCY_BUCKETS = [
   "dependencies",
   "devDependencies",
   "peerDependencies",
-  "optionalDependencies",
-] as const;
+  "optionalDependencies"
+] as const
 
 const workspaceDependencyNames = (
   packageJson: RepoManifest,
@@ -274,7 +272,7 @@ const workspaceDependencyNames = (
     A.filter((name) => MutableHashSet.has(workspaceNames, name) && name !== packageJson.name),
     A.dedupe,
     A.sort(Order.String)
-  );
+  )
 
 /**
  * Discover the workspace owners consumed by affected coverage planning.
@@ -309,11 +307,11 @@ export const workspaceCoverageScopeOwners = Effect.fn("CoverageScope.workspaceCo
   QualityTaskConfigurationError,
   FileSystem.FileSystem | Path.Path
 > {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   const packageMap = yield* discoverWorkspacePackages(repoRoot, path).pipe(
     QualityTaskConfigurationError.mapError("Failed to discover workspace packages for coverage scope planning.")
-  );
-  const workspaceNames = packageMap.pipe(MutableHashMap.keys, MutableHashSet.fromIterable);
+  )
+  const workspaceNames = packageMap.pipe(MutableHashMap.keys, MutableHashSet.fromIterable)
 
   return packageMap.pipe(
     MutableHashMap.values,
@@ -324,12 +322,12 @@ export const workspaceCoverageScopeOwners = Effect.fn("CoverageScope.workspaceCo
         hasCoverage: workspacePackageHasCoverage(info.packageJson.scripts),
         packageName: info.name,
         packagePath: info.path,
-        workspaceDependencies: workspaceDependencyNames(info.packageJson, workspaceNames),
+        workspaceDependencies: workspaceDependencyNames(info.packageJson, workspaceNames)
       })
     ),
     A.sort(Order.mapInput(Order.String, (owner: CoverageScopeOwner) => owner.packageName))
-  );
-});
+  )
+})
 
 /**
  * @category models
@@ -338,7 +336,7 @@ export const workspaceCoverageScopeOwners = Effect.fn("CoverageScope.workspaceCo
 export class CoverageFullScope extends S.Opaque<CoverageFullScope, { readonly brand: unique symbol }>()(
   S.TaggedStruct("full", { reasons: S.Array(S.String) }).pipe(
     $I.annoteSchema("CoverageFullScope", {
-      description: "Coverage plan that falls back to the complete workspace because a global or unknown input changed.",
+      description: "Coverage plan that falls back to the complete workspace because a global or unknown input changed."
     })
   )
 ) {}
@@ -350,11 +348,11 @@ export class CoverageFullScope extends S.Opaque<CoverageFullScope, { readonly br
 export class CoverageSelectedScope extends S.Opaque<CoverageSelectedScope, { readonly brand: unique symbol }>()(
   S.TaggedStruct("selected", {
     packageNames: S.Array(S.String),
-    dependentPackageNames: S.Array(S.String).pipe(S.withConstructorDefault(Effect.succeed<ReadonlyArray<string>>([]))),
+    dependentPackageNames: S.Array(S.String).pipe(S.withConstructorDefault(Effect.succeed<ReadonlyArray<string>>([])))
   }).pipe(
     $I.annoteSchema("CoverageSelectedScope", {
       description:
-        "Coverage plan containing every coverage owner to measure: the directly changed owners plus the coverage-bearing workspace dependents listed in dependentPackageNames.",
+        "Coverage plan containing every coverage owner to measure: the directly changed owners plus the coverage-bearing workspace dependents listed in dependentPackageNames."
     })
   )
 ) {}
@@ -366,7 +364,7 @@ export class CoverageSelectedScope extends S.Opaque<CoverageSelectedScope, { rea
 export class CoverageNoopScope extends S.Opaque<CoverageNoopScope, { readonly brand: unique symbol }>()(
   S.TaggedStruct("noop", {}).pipe(
     $I.annoteSchema("CoverageNoopScope", {
-      description: "Coverage plan for a change set with no coverage-bearing or global inputs.",
+      description: "Coverage plan for a change set with no coverage-bearing or global inputs."
     })
   )
 ) {}
@@ -389,9 +387,9 @@ export class CoverageNoopScope extends S.Opaque<CoverageNoopScope, { readonly br
  */
 export const CoverageAffectedScope = S.Union([CoverageFullScope, CoverageSelectedScope, CoverageNoopScope]).pipe(
   $I.annoteSchema("CoverageAffectedScope", {
-    description: "Safe coverage execution scope derived from pull-request changed files.",
+    description: "Safe coverage execution scope derived from pull-request changed files."
   })
-);
+)
 
 /**
  * Pull-request coverage scope: complete fallback, exact owners, or no work.
@@ -400,7 +398,7 @@ export const CoverageAffectedScope = S.Union([CoverageFullScope, CoverageSelecte
  * @category models
  * @since 0.0.0
  */
-export type CoverageAffectedScope = typeof CoverageAffectedScope.Type;
+export type CoverageAffectedScope = typeof CoverageAffectedScope.Type
 
 /**
  * How a root `coverage` invocation chose its scope.
@@ -427,9 +425,9 @@ export type CoverageAffectedScope = typeof CoverageAffectedScope.Type;
 export const CoverageScopeMode = LiteralKit(["affected", "full", "explicit"]).pipe(
   $I.annoteSchema("CoverageScopeMode", {
     description:
-      "Scope a root coverage invocation resolved: caller-pinned, the full sharded proof, or the affected merge-base plan.",
+      "Scope a root coverage invocation resolved: caller-pinned, the full sharded proof, or the affected merge-base plan."
   })
-);
+)
 
 /**
  * **Example** (Type a mode)
@@ -444,7 +442,7 @@ export const CoverageScopeMode = LiteralKit(["affected", "full", "explicit"]).pi
  * @category models
  * @since 0.0.0
  */
-export type CoverageScopeMode = typeof CoverageScopeMode.Type;
+export type CoverageScopeMode = typeof CoverageScopeMode.Type
 
 /**
  * One stable full-run coverage shard and its estimated sequential weight.
@@ -465,35 +463,35 @@ export class CoverageFullShard extends S.Opaque<CoverageFullShard, { readonly br
   S.Struct({
     index: S.Int,
     packageNames: S.Array(S.String),
-    weightSeconds: S.Finite,
+    weightSeconds: S.Finite
   }).pipe(
     $I.annoteSchema("CoverageFullShard", {
-      description: "Deterministic least-loaded coverage shard derived from measured task weights.",
+      description: "Deterministic least-loaded coverage shard derived from measured task weights."
     })
   )
 ) {}
 
 type MutableCoverageShard = {
-  readonly index: number;
-  readonly packageNames: Array<string>;
-  weightSeconds: number;
-};
+  readonly index: number
+  readonly packageNames: Array<string>
+  weightSeconds: number
+}
 
 const coverageTaskWeightSeconds = (packageName: string): number =>
   pipe(
     O.fromUndefinedOr(COVERAGE_TASK_WEIGHT_SECONDS[packageName]),
     O.getOrElse(() => DEFAULT_COVERAGE_TASK_WEIGHT_SECONDS)
-  );
+  )
 
 const packageByWeightDescending = Order.combine(
   Order.mapInput(Order.Number, (packageName: string) => -coverageTaskWeightSeconds(packageName)),
   Order.String
-);
+)
 
 const shardByWeightAscending = Order.combine(
   Order.mapInput(Order.Number, (shard: MutableCoverageShard) => shard.weightSeconds),
   Order.mapInput(Order.Number, (shard: MutableCoverageShard) => shard.index)
-);
+)
 
 /**
  * Partition package names into deterministic least-loaded full-run shards.
@@ -514,24 +512,21 @@ const shardByWeightAscending = Order.combine(
  * @since 0.0.0
  */
 export const planCoverageFullShards: {
-  (shardCount: number): (packageNames: ReadonlyArray<string>) => ReadonlyArray<CoverageFullShard>;
-  (packageNames: ReadonlyArray<string>, shardCount: number): ReadonlyArray<CoverageFullShard>;
+  (shardCount: number): (packageNames: ReadonlyArray<string>) => ReadonlyArray<CoverageFullShard>
+  (packageNames: ReadonlyArray<string>, shardCount: number): ReadonlyArray<CoverageFullShard>
 } = dual(2, (packageNames: ReadonlyArray<string>, shardCount: number): ReadonlyArray<CoverageFullShard> => {
-  const count = Math.max(1, Math.floor(shardCount));
-  const shards = A.makeBy(
-    count,
-    (index): MutableCoverageShard => ({
-      index: index + 1,
-      packageNames: [],
-      weightSeconds: 0,
-    })
-  );
+  const count = Math.max(1, Math.floor(shardCount))
+  const shards = A.makeBy(count, (index): MutableCoverageShard => ({
+    index: index + 1,
+    packageNames: [],
+    weightSeconds: 0
+  }))
 
   for (const packageName of A.sort(A.dedupe(packageNames), packageByWeightDescending)) {
-    const shard = A.sort(shards, shardByWeightAscending)[0];
+    const shard = A.sort(shards, shardByWeightAscending)[0]
     if (shard !== undefined) {
-      shard.packageNames.push(packageName);
-      shard.weightSeconds += coverageTaskWeightSeconds(packageName);
+      shard.packageNames.push(packageName)
+      shard.weightSeconds += coverageTaskWeightSeconds(packageName)
     }
   }
 
@@ -541,21 +536,21 @@ export const planCoverageFullShards: {
       CoverageFullShard.make({
         index: shard.index,
         packageNames: A.sort(shard.packageNames, Order.String),
-        weightSeconds: shard.weightSeconds,
+        weightSeconds: shard.weightSeconds
       })
     ),
     A.sort(Order.mapInput(Order.Number, (shard: CoverageFullShard) => shard.index))
-  );
-});
+  )
+})
 
 const pathThenParentDirectories = (filePath: string): ReadonlyArray<string> =>
   A.unfold(
     O.some(filePath),
     O.map((path: string) => {
-      const parent = O.map(Str.lastIndexOf(path, "/"), (cut) => Str.slice(0, cut)(path));
-      return [path, parent] as const;
+      const parent = O.map(Str.lastIndexOf(path, "/"), (cut) => Str.slice(0, cut)(path))
+      return [path, parent] as const
     })
-  );
+  )
 
 const repositoryFixtureOwnerNamesForFile = (filePath: string): ReadonlyArray<string> =>
   pipe(
@@ -565,38 +560,38 @@ const repositoryFixtureOwnerNamesForFile = (filePath: string): ReadonlyArray<str
     ),
     A.map(([, packageName]) => packageName),
     A.dedupe
-  );
+  )
 
-const packageJsonPath = (owner: CoverageScopeOwner): string => `${owner.packagePath}/package.json`;
+const packageJsonPath = (owner: CoverageScopeOwner): string => `${owner.packagePath}/package.json`
 
-const isMeasurableOwner = (owner: CoverageScopeOwner): boolean => owner.hasCoverage;
+const isMeasurableOwner = (owner: CoverageScopeOwner): boolean => owner.hasCoverage
 
 const isOwnerTestPath = (owner: CoverageScopeOwner, filePath: string): boolean =>
-  Str.startsWith(`${owner.packagePath}/test/`)(filePath);
+  Str.startsWith(`${owner.packagePath}/test/`)(filePath)
 
 const dependentsByPackageName = (
   owners: ReadonlyArray<CoverageScopeOwner>
 ): MutableHashMap.MutableHashMap<string, ReadonlyArray<string>> => {
-  const dependents = MutableHashMap.empty<string, ReadonlyArray<string>>();
+  const dependents = MutableHashMap.empty<string, ReadonlyArray<string>>()
   for (const owner of owners) {
     for (const dependency of owner.workspaceDependencies) {
       MutableHashMap.set(
         dependents,
         dependency,
         A.append(O.getOrElse(MutableHashMap.get(dependents, dependency), A.empty<string>), owner.packageName)
-      );
+      )
     }
   }
-  return dependents;
-};
+  return dependents
+}
 
 const coverageOwnerIndex = memoize((owners: ReadonlyArray<CoverageScopeOwner>) => {
   const firstOwnerByPath = MutableHashMap.fromIterable(
     A.map(A.reverse(owners), (owner) => [owner.packagePath, owner] as const)
-  );
-  const manifestPaths = MutableHashSet.fromIterable(A.map(owners, packageJsonPath));
-  const measurableInOwnerOrder = A.map(A.filter(owners, isMeasurableOwner), (owner) => owner.packageName);
-  const measurable = MutableHashSet.fromIterable(measurableInOwnerOrder);
+  )
+  const manifestPaths = MutableHashSet.fromIterable(A.map(owners, packageJsonPath))
+  const measurableInOwnerOrder = A.map(A.filter(owners, isMeasurableOwner), (owner) => owner.packageName)
+  const measurable = MutableHashSet.fromIterable(measurableInOwnerOrder)
 
   const fullReason = (
     filePath: string,
@@ -604,32 +599,32 @@ const coverageOwnerIndex = memoize((owners: ReadonlyArray<CoverageScopeOwner>) =
     owner: O.Option<CoverageScopeOwner>
   ): O.Option<string> => {
     if (routePlanRegistry.isGlobalCoverageInput(filePath)) {
-      return O.some(`${filePath}: global coverage input changed`);
+      return O.some(`${filePath}: global coverage input changed`)
     }
 
     if (MutableHashSet.has(manifestPaths, filePath)) {
-      return O.some(`${filePath}: package identity or coverage task may have changed`);
+      return O.some(`${filePath}: package identity or coverage task may have changed`)
     }
 
     if (A.isReadonlyArrayNonEmpty(fixtureOwners)) {
       return A.every(fixtureOwners, (name) => MutableHashSet.has(measurable, name))
         ? O.none()
-        : O.some(`${filePath}: configured repository fixture coverage owner is unavailable`);
+        : O.some(`${filePath}: configured repository fixture coverage owner is unavailable`)
     }
 
     return routePlanRegistry.isCoverageNoopInput(filePath) || O.isSome(owner)
       ? O.none()
-      : O.some(`${filePath}: no current workspace owner`);
-  };
+      : O.some(`${filePath}: no current workspace owner`)
+  }
 
   const factsForFile = oncePerKey((filePath) => {
-    const fixtureOwners = repositoryFixtureOwnerNamesForFile(filePath);
+    const fixtureOwners = repositoryFixtureOwnerNamesForFile(filePath)
     const owner = A.findFirst(pathThenParentDirectories(filePath), (directory) =>
       MutableHashMap.get(firstOwnerByPath, directory)
-    );
+    )
     const fixtureSelection = A.isReadonlyArrayEmpty(fixtureOwners)
       ? A.empty<string>()
-      : A.filter(measurableInOwnerOrder, (name) => A.contains(fixtureOwners, name));
+      : A.filter(measurableInOwnerOrder, (name) => A.contains(fixtureOwners, name))
 
     return {
       dependentSeed: O.map(
@@ -639,39 +634,39 @@ const coverageOwnerIndex = memoize((owners: ReadonlyArray<CoverageScopeOwner>) =
       fullReason: fullReason(filePath, fixtureOwners, owner),
       selectedOwners: A.dedupe([
         ...fixtureSelection,
-        ...O.toArray(O.map(O.filter(owner, isMeasurableOwner), (found) => found.packageName)),
-      ]),
-    };
-  });
+        ...O.toArray(O.map(O.filter(owner, isMeasurableOwner), (found) => found.packageName))
+      ])
+    }
+  })
 
-  return { dependents: dependentsByPackageName(owners), factsForFile, measurable };
-});
+  return { dependents: dependentsByPackageName(owners), factsForFile, measurable }
+})
 
 const fullReasonForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<string> =>
-  coverageOwnerIndex(owners).factsForFile(filePath).fullReason;
+  coverageOwnerIndex(owners).factsForFile(filePath).fullReason
 
 const selectedOwnersForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): ReadonlyArray<string> =>
-  coverageOwnerIndex(owners).factsForFile(filePath).selectedOwners;
+  coverageOwnerIndex(owners).factsForFile(filePath).selectedOwners
 
 const dependentSeedOwnerForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<string> =>
-  coverageOwnerIndex(owners).factsForFile(filePath).dependentSeed;
+  coverageOwnerIndex(owners).factsForFile(filePath).dependentSeed
 
 const dependentOriginByPackageName = (
   owners: ReadonlyArray<CoverageScopeOwner>,
   seedPackageNames: ReadonlyArray<string>
 ): ReadonlyArray<readonly [string, string]> => {
-  const { dependents, measurable } = coverageOwnerIndex(owners);
-  const visited = MutableHashSet.fromIterable(seedPackageNames);
-  const origins = MutableHashMap.empty<string, string>();
-  const pending = A.copy(A.map(seedPackageNames, (packageName) => [packageName, packageName] as const));
+  const { dependents, measurable } = coverageOwnerIndex(owners)
+  const visited = MutableHashSet.fromIterable(seedPackageNames)
+  const origins = MutableHashMap.empty<string, string>()
+  const pending = A.copy(A.map(seedPackageNames, (packageName) => [packageName, packageName] as const))
 
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    const [current, seed] = next;
+    const [current, seed] = next
     for (const dependent of O.getOrElse(MutableHashMap.get(dependents, current), A.empty<string>)) {
       if (!MutableHashSet.has(visited, dependent)) {
-        MutableHashSet.add(visited, dependent);
-        MutableHashMap.set(origins, dependent, seed);
-        pending.push([dependent, seed] as const);
+        MutableHashSet.add(visited, dependent)
+        MutableHashMap.set(origins, dependent, seed)
+        pending.push([dependent, seed] as const)
       }
     }
   }
@@ -681,8 +676,8 @@ const dependentOriginByPackageName = (
     A.map(([packageName, seed]) => [packageName, seed] as const),
     A.filter(([packageName]) => MutableHashSet.has(measurable, packageName)),
     A.sort(Order.mapInput(Order.String, ([packageName]: readonly [string, string]) => packageName))
-  );
-};
+  )
+}
 
 /**
  * Collect the coverage-bearing workspace packages that transitively depend on
@@ -722,13 +717,13 @@ const dependentOriginByPackageName = (
  * @since 0.0.0
  */
 export const coverageDependentOwners: {
-  (seedPackageNames: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>;
-  (owners: ReadonlyArray<CoverageScopeOwner>, seedPackageNames: ReadonlyArray<string>): ReadonlyArray<string>;
+  (seedPackageNames: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>
+  (owners: ReadonlyArray<CoverageScopeOwner>, seedPackageNames: ReadonlyArray<string>): ReadonlyArray<string>
 } = dual(
   2,
   (owners: ReadonlyArray<CoverageScopeOwner>, seedPackageNames: ReadonlyArray<string>): ReadonlyArray<string> =>
     A.map(dependentOriginByPackageName(owners, seedPackageNames), ([packageName]) => packageName)
-);
+)
 
 /**
  * Sum the measured task weights of the given coverage owners.
@@ -757,7 +752,7 @@ export const coverageScopeWeightSeconds = (packageNames: ReadonlyArray<string>):
     A.dedupe(packageNames),
     A.map(coverageTaskWeightSeconds),
     A.reduce(0, (total, weight) => total + weight)
-  );
+  )
 
 /**
  * Map changed files to the coverage-owning workspace packages whose measured
@@ -799,17 +794,15 @@ export const coverageScopeWeightSeconds = (packageNames: ReadonlyArray<string>):
  * @since 0.0.0
  */
 export const changedCoverageOwners: {
-  (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>;
-  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): ReadonlyArray<string>;
-} = dual(
-  2,
-  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): ReadonlyArray<string> =>
-    pipe(
-      A.flatMap(changedFiles, (filePath) => selectedOwnersForFile(owners, filePath)),
-      A.dedupe,
-      A.sort(Order.String)
-    )
-);
+  (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>
+  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): ReadonlyArray<string>
+} = dual(2, (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): ReadonlyArray<string> =>
+  pipe(
+    A.flatMap(changedFiles, (filePath) => selectedOwnersForFile(owners, filePath)),
+    A.dedupe,
+    A.sort(Order.String)
+  )
+)
 
 /**
  * Find workspace owners whose changed files can affect their dependents.
@@ -832,17 +825,15 @@ export const changedCoverageOwners: {
  * @since 0.0.0
  */
 export const dependentSeedOwners: {
-  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): ReadonlyArray<string>;
-  (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>;
-} = dual(
-  2,
-  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): ReadonlyArray<string> =>
-    pipe(
-      A.getSomes(A.map(changedFiles, (filePath) => dependentSeedOwnerForFile(owners, filePath))),
-      A.dedupe,
-      A.sort(Order.String)
-    )
-);
+  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): ReadonlyArray<string>
+  (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>
+} = dual(2, (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): ReadonlyArray<string> =>
+  pipe(
+    A.getSomes(A.map(changedFiles, (filePath) => dependentSeedOwnerForFile(owners, filePath))),
+    A.dedupe,
+    A.sort(Order.String)
+  )
+)
 
 /**
  * @category models
@@ -854,7 +845,7 @@ export class CoverageSelfJudgeChangedFileExclusion extends S.Opaque<
 >()(
   S.TaggedStruct("owns-changed-file", { filePath: S.String }).pipe(
     $I.annoteSchema("CoverageSelfJudgeChangedFileExclusion", {
-      description: "The package owns a file the change set touched, so the change set could have moved its rows.",
+      description: "The package owns a file the change set touched, so the change set could have moved its rows."
     })
   )
 ) {}
@@ -869,7 +860,7 @@ export class CoverageSelfJudgeDependentExclusion extends S.Opaque<
 >()(
   S.TaggedStruct("dependent-of-changed-package", { packageName: S.String }).pipe(
     $I.annoteSchema("CoverageSelfJudgeDependentExclusion", {
-      description: "The package depends on a workspace package the change set touched.",
+      description: "The package depends on a workspace package the change set touched."
     })
   )
 ) {}
@@ -884,7 +875,7 @@ export class CoverageSelfJudgeGlobalInputExclusion extends S.Opaque<
 >()(
   S.TaggedStruct("global-input-changed", { filePath: S.String, reason: S.String }).pipe(
     $I.annoteSchema("CoverageSelfJudgeGlobalInputExclusion", {
-      description: "A changed path that forces the full run, which can move every measured row.",
+      description: "A changed path that forces the full run, which can move every measured row."
     })
   )
 ) {}
@@ -918,13 +909,13 @@ export class CoverageSelfJudgeGlobalInputExclusion extends S.Opaque<
 export const CoverageSelfJudgeExclusion = S.Union([
   CoverageSelfJudgeChangedFileExclusion,
   CoverageSelfJudgeDependentExclusion,
-  CoverageSelfJudgeGlobalInputExclusion,
+  CoverageSelfJudgeGlobalInputExclusion
 ]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("CoverageSelfJudgeExclusion", {
-    description: "Tagged reason a package's coverage rows are not judged at the pull request's own values.",
+    description: "Tagged reason a package's coverage rows are not judged at the pull request's own values."
   })
-);
+)
 
 /**
  * Decoded reason a package cannot be judged at the pull request's own rows.
@@ -933,7 +924,7 @@ export const CoverageSelfJudgeExclusion = S.Union([
  * @category type-level
  * @since 0.0.0
  */
-export type CoverageSelfJudgeExclusion = typeof CoverageSelfJudgeExclusion.Type;
+export type CoverageSelfJudgeExclusion = typeof CoverageSelfJudgeExclusion.Type
 
 /**
  * Which measured packages a change set could have moved, and why.
@@ -966,10 +957,10 @@ export class CoverageSelfJudgeScope extends S.Opaque<CoverageSelfJudgeScope, { r
     globalExclusion: CoverageSelfJudgeExclusion.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone)
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CoverageSelfJudgeScope", {
-      description: "Packages whose coverage rows a change set could have moved, keyed by the witness that says so.",
+      description: "Packages whose coverage rows a change set could have moved, keyed by the witness that says so."
     })
   )
 ) {}
@@ -1011,12 +1002,12 @@ export class CoverageSelfJudgeScope extends S.Opaque<CoverageSelfJudgeScope, { r
  * @since 0.0.0
  */
 export const planCoverageSelfJudgeScope: {
-  (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => CoverageSelfJudgeScope;
-  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): CoverageSelfJudgeScope;
+  (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => CoverageSelfJudgeScope
+  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): CoverageSelfJudgeScope
 } = dual(
   2,
   (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): CoverageSelfJudgeScope => {
-    const sortedFiles = pipe(changedFiles, A.dedupe, A.sort(Order.String));
+    const sortedFiles = pipe(changedFiles, A.dedupe, A.sort(Order.String))
     const globalExclusion = pipe(
       sortedFiles,
       A.filter((filePath) => !isCoverageBaselinePath(filePath)),
@@ -1027,26 +1018,26 @@ export const planCoverageSelfJudgeScope: {
       ),
       A.getSomes,
       A.head
-    );
-    const packageExclusions = R.empty<string, CoverageSelfJudgeExclusion>();
+    )
+    const packageExclusions = R.empty<string, CoverageSelfJudgeExclusion>()
 
     for (const [packageName, seed] of dependentOriginByPackageName(owners, dependentSeedOwners(owners, sortedFiles))) {
-      R.assignProperty(packageExclusions, packageName, CoverageSelfJudgeDependentExclusion.make({ packageName: seed }));
+      R.assignProperty(packageExclusions, packageName, CoverageSelfJudgeDependentExclusion.make({ packageName: seed }))
     }
 
-    const ownedByPackageName = R.empty<string, string>();
+    const ownedByPackageName = R.empty<string, string>()
     for (const filePath of sortedFiles) {
       for (const packageName of selectedOwnersForFile(owners, filePath)) {
-        if (!R.has(ownedByPackageName, packageName)) R.assignProperty(ownedByPackageName, packageName, filePath);
+        if (!R.has(ownedByPackageName, packageName)) R.assignProperty(ownedByPackageName, packageName, filePath)
       }
     }
     for (const [packageName, filePath] of R.toEntries(ownedByPackageName)) {
-      R.assignProperty(packageExclusions, packageName, CoverageSelfJudgeChangedFileExclusion.make({ filePath }));
+      R.assignProperty(packageExclusions, packageName, CoverageSelfJudgeChangedFileExclusion.make({ filePath }))
     }
 
-    return CoverageSelfJudgeScope.make({ packageExclusions, globalExclusion });
+    return CoverageSelfJudgeScope.make({ packageExclusions, globalExclusion })
   }
-);
+)
 
 /**
  * The witness that stops one package from being judged at a pull request's own
@@ -1068,13 +1059,11 @@ export const planCoverageSelfJudgeScope: {
  * @since 0.0.0
  */
 export const coverageSelfJudgeExclusion: {
-  (packageName: string): (scope: CoverageSelfJudgeScope) => O.Option<CoverageSelfJudgeExclusion>;
-  (scope: CoverageSelfJudgeScope, packageName: string): O.Option<CoverageSelfJudgeExclusion>;
-} = dual(
-  2,
-  (scope: CoverageSelfJudgeScope, packageName: string): O.Option<CoverageSelfJudgeExclusion> =>
-    O.orElse(R.get(scope.packageExclusions, packageName), () => scope.globalExclusion)
-);
+  (packageName: string): (scope: CoverageSelfJudgeScope) => O.Option<CoverageSelfJudgeExclusion>
+  (scope: CoverageSelfJudgeScope, packageName: string): O.Option<CoverageSelfJudgeExclusion>
+} = dual(2, (scope: CoverageSelfJudgeScope, packageName: string): O.Option<CoverageSelfJudgeExclusion> =>
+  O.orElse(R.get(scope.packageExclusions, packageName), () => scope.globalExclusion)
+)
 
 /**
  * Derive a conservative coverage plan from changed files and current workspace owners.
@@ -1129,15 +1118,13 @@ export const coverageSelfJudgeExclusion: {
  * @since 0.0.0
  */
 export const planCoverageAffectedScope: {
-  (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => CoverageAffectedScope;
-  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): CoverageAffectedScope;
-} = dual(
-  2,
-  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): CoverageAffectedScope =>
-    planCoverageAffectedScopeWithBaseline(owners, changedFiles, O.none())
-);
+  (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => CoverageAffectedScope
+  (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): CoverageAffectedScope
+} = dual(2, (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): CoverageAffectedScope =>
+  planCoverageAffectedScopeWithBaseline(owners, changedFiles, O.none())
+)
 
-const isCoverageBaselinePath = (filePath: string): boolean => filePath === COVERAGE_BASELINE_PATH;
+const isCoverageBaselinePath = (filePath: string): boolean => filePath === COVERAGE_BASELINE_PATH
 
 /**
  * Which coverage-baseline rows a pull request changed, split by direction.
@@ -1167,10 +1154,10 @@ const isCoverageBaselinePath = (filePath: string): boolean => filePath === COVER
 export class CoverageBaselineRowDelta extends S.Opaque<CoverageBaselineRowDelta, { readonly brand: unique symbol }>()(
   S.Struct({
     present: S.Array(S.String),
-    removed: S.Array(S.String),
+    removed: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("CoverageBaselineRowDelta", {
-      description: "Coverage baseline package rows added or changed (present) and deleted (removed) by a change set.",
+      description: "Coverage baseline package rows added or changed (present) and deleted (removed) by a change set."
     })
   )
 ) {}
@@ -1183,9 +1170,9 @@ const presentBaselineRowReason = (owners: ReadonlyArray<CoverageScopeOwner>, pac
       onSome: (owner) =>
         isMeasurableOwner(owner)
           ? O.none()
-          : O.some(`${COVERAGE_BASELINE_PATH}: row for ${packageName} names a package that cannot be measured`),
+          : O.some(`${COVERAGE_BASELINE_PATH}: row for ${packageName} names a package that cannot be measured`)
     })
-  );
+  )
 
 const measurableBaselineRowOwners = (
   owners: ReadonlyArray<CoverageScopeOwner>,
@@ -1195,7 +1182,7 @@ const measurableBaselineRowOwners = (
     owners,
     A.filter((owner) => isMeasurableOwner(owner) && A.contains(packageNames, owner.packageName)),
     A.map((owner) => owner.packageName)
-  );
+  )
 
 /**
  * Plan affected coverage scope with knowledge of which baseline rows changed.
@@ -1248,12 +1235,12 @@ export const planCoverageAffectedScopeWithBaseline: {
   (
     changedFiles: ReadonlyArray<string>,
     baselineRowPackages: O.Option<CoverageBaselineRowDelta>
-  ): (owners: ReadonlyArray<CoverageScopeOwner>) => CoverageAffectedScope;
+  ): (owners: ReadonlyArray<CoverageScopeOwner>) => CoverageAffectedScope
   (
     owners: ReadonlyArray<CoverageScopeOwner>,
     changedFiles: ReadonlyArray<string>,
     baselineRowPackages: O.Option<CoverageBaselineRowDelta>
-  ): CoverageAffectedScope;
+  ): CoverageAffectedScope
 } = dual(
   3,
   (
@@ -1265,13 +1252,13 @@ export const planCoverageAffectedScopeWithBaseline: {
       baselineRowPackages,
       O.map((delta) => delta.present),
       O.getOrElse(A.empty<string>)
-    );
+    )
     const removedRows = pipe(
       baselineRowPackages,
       O.map((delta) => delta.removed),
       O.getOrElse(A.empty<string>)
-    );
-    const scopedBaselineEdit = O.isSome(baselineRowPackages);
+    )
+    const scopedBaselineEdit = O.isSome(baselineRowPackages)
     const reasons = pipe(
       A.appendAll(
         A.getSomes(
@@ -1283,9 +1270,9 @@ export const planCoverageAffectedScopeWithBaseline: {
       ),
       A.dedupe,
       A.sort(Order.String)
-    );
+    )
     if (A.isReadonlyArrayNonEmpty(reasons)) {
-      return CoverageFullScope.make({ reasons });
+      return CoverageFullScope.make({ reasons })
     }
 
     const directPackageNames = pipe(
@@ -1294,17 +1281,17 @@ export const planCoverageAffectedScopeWithBaseline: {
         measurableBaselineRowOwners(owners, A.appendAll(presentRows, removedRows))
       ),
       A.sort(Order.String)
-    );
+    )
     const dependentPackageNames = pipe(
       coverageDependentOwners(owners, dependentSeedOwners(owners, changedFiles)),
       A.difference(directPackageNames)
-    );
-    const packageNames = pipe(A.union(directPackageNames, dependentPackageNames), A.sort(Order.String));
+    )
+    const packageNames = pipe(A.union(directPackageNames, dependentPackageNames), A.sort(Order.String))
     return A.isReadonlyArrayNonEmpty(packageNames)
       ? CoverageSelectedScope.make({ packageNames, dependentPackageNames })
-      : CoverageNoopScope.make({});
+      : CoverageNoopScope.make({})
   }
-);
+)
 
 /**
  * Derive affected coverage scope from changed files using live workspace ownership.
@@ -1329,7 +1316,7 @@ export const planWorkspaceCoverageAffectedScope = Effect.fn("CoverageScope.planW
     changedFiles: ReadonlyArray<string>,
     baselineRowPackages: O.Option<CoverageBaselineRowDelta> = O.none()
   ): Effect.fn.Return<CoverageAffectedScope, QualityTaskConfigurationError, FileSystem.FileSystem | Path.Path> {
-    const workspaceCoverageScopeOwners1 = yield* workspaceCoverageScopeOwners(repoRoot);
-    return planCoverageAffectedScopeWithBaseline(workspaceCoverageScopeOwners1, changedFiles, baselineRowPackages);
+    const workspaceCoverageScopeOwners1 = yield* workspaceCoverageScopeOwners(repoRoot)
+    return planCoverageAffectedScopeWithBaseline(workspaceCoverageScopeOwners1, changedFiles, baselineRowPackages)
   }
-);
+)

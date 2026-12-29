@@ -12,29 +12,30 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity";
-import { LiteralKit } from "@beep/schema";
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { $LawPracticeDomainId } from "@beep/identity"
+import { LiteralKit } from "@beep/schema"
+import type { LocalDate } from "@beep/schema/LocalDate"
 import {
+  LocalDateFromString,
   addDays,
   addMonths,
   diffInDays,
   isBefore,
-  equals as isSameDate,
-  LocalDateFromString,
-} from "@beep/schema/LocalDate";
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import type { LocalDate } from "@beep/schema/LocalDate";
+  equals as isSameDate
+} from "@beep/schema/LocalDate"
 
-const $I = $LawPracticeDomainId.create("values/DocketDeadline/DocketDeadline.model");
+const $I = $LawPracticeDomainId.create("values/DocketDeadline/DocketDeadline.model")
 
 const PositiveCount = S.Int.check(S.isBetween({ maximum: 3660, minimum: 1 })).pipe(
   $I.annoteSchema("PositiveCount", {
-    description: "A positive whole number of days or months, bounded to ten years of days.",
+    description: "A positive whole number of days or months, bounded to ten years of days."
   })
-);
+)
 
 /**
  * **Example** (Guard a unit)
@@ -50,9 +51,9 @@ const PositiveCount = S.Int.check(S.isBetween({ maximum: 3660, minimum: 1 })).pi
  */
 export const DocketResponsePeriodUnit = LiteralKit(["days", "months"]).pipe(
   $I.annoteSchema("DocketResponsePeriodUnit", {
-    description: "Unit of a response period as stated by a source document.",
+    description: "Unit of a response period as stated by a source document."
   })
-);
+)
 
 /**
  * **Example** (Type a unit)
@@ -67,7 +68,7 @@ export const DocketResponsePeriodUnit = LiteralKit(["days", "months"]).pipe(
  * @category value-objects
  * @since 0.0.0
  */
-export type DocketResponsePeriodUnit = typeof DocketResponsePeriodUnit.Type;
+export type DocketResponsePeriodUnit = typeof DocketResponsePeriodUnit.Type
 
 /**
  * A response period exactly as a source document states it, for example
@@ -88,10 +89,10 @@ export type DocketResponsePeriodUnit = typeof DocketResponsePeriodUnit.Type;
 export class DocketResponsePeriod extends S.Opaque<DocketResponsePeriod, { readonly brand: unique symbol }>()(
   S.Struct({
     amount: PositiveCount.annotateKey({ description: "How many units the document allows." }),
-    unit: DocketResponsePeriodUnit.annotateKey({ description: "Whether the amount counts days or months." }),
+    unit: DocketResponsePeriodUnit.annotateKey({ description: "Whether the amount counts days or months." })
   }).pipe(
     $I.annoteSchema("DocketResponsePeriod", {
-      description: "A response period as stated by a source document.",
+      description: "A response period as stated by a source document."
     })
   )
 ) {}
@@ -122,15 +123,13 @@ export class DocketResponsePeriod extends S.Opaque<DocketResponsePeriod, { reado
  * @since 0.0.0
  */
 export const addDocketResponsePeriod: {
-  (period: DocketResponsePeriod): (mailDate: LocalDate) => LocalDate;
-  (mailDate: LocalDate, period: DocketResponsePeriod): LocalDate;
-} = dual(
-  2,
-  (mailDate: LocalDate, period: DocketResponsePeriod): LocalDate =>
-    DocketResponsePeriodUnit.is.months(period.unit)
-      ? addMonths(mailDate, period.amount)
-      : addDays(mailDate, period.amount)
-);
+  (period: DocketResponsePeriod): (mailDate: LocalDate) => LocalDate
+  (mailDate: LocalDate, period: DocketResponsePeriod): LocalDate
+} = dual(2, (mailDate: LocalDate, period: DocketResponsePeriod): LocalDate =>
+  DocketResponsePeriodUnit.is.months(period.unit)
+    ? addMonths(mailDate, period.amount)
+    : addDays(mailDate, period.amount)
+)
 
 /**
  * **Details**
@@ -153,9 +152,9 @@ export const addDocketResponsePeriod: {
  */
 export const DocketDueDateBasis = LiteralKit(["stated", "computed", "agreed", "earlier-of-differing"]).pipe(
   $I.annoteSchema("DocketDueDateBasis", {
-    description: "How a docket due date was arrived at from its two candidate dates.",
+    description: "How a docket due date was arrived at from its two candidate dates."
   })
-);
+)
 
 /**
  * **Example** (Type a basis)
@@ -170,9 +169,9 @@ export const DocketDueDateBasis = LiteralKit(["stated", "computed", "agreed", "e
  * @category value-objects
  * @since 0.0.0
  */
-export type DocketDueDateBasis = typeof DocketDueDateBasis.Type;
+export type DocketDueDateBasis = typeof DocketDueDateBasis.Type
 
-const optionalDate = (description: string) => S.OptionFromOptionalKey(LocalDateFromString).annotateKey({ description });
+const optionalDate = (description: string) => S.OptionFromOptionalKey(LocalDateFromString).annotateKey({ description })
 
 /**
  * The date a docket entry goes on, with both candidate dates kept for display.
@@ -199,10 +198,10 @@ export class DocketDueDate extends S.Opaque<DocketDueDate, { readonly brand: uni
     basis: DocketDueDateBasis.annotateKey({ description: "How the date was arrived at." }),
     computed: optionalDate("Date recomputed from the source document, when it could be."),
     date: LocalDateFromString.annotateKey({ description: "The date the entry goes on." }),
-    stated: optionalDate("Date the message itself stated, when it stated one."),
+    stated: optionalDate("Date the message itself stated, when it stated one.")
   }).pipe(
     $I.annoteSchema("DocketDueDate", {
-      description: "The date a docket entry goes on, with both candidate dates.",
+      description: "The date a docket entry goes on, with both candidate dates."
     })
   )
 ) {}
@@ -224,10 +223,10 @@ export class DocketDueDate extends S.Opaque<DocketDueDate, { readonly brand: uni
 export class DocketDueDateCandidates extends S.Opaque<DocketDueDateCandidates, { readonly brand: unique symbol }>()(
   S.Struct({
     computed: optionalDate("Date recomputed from the source document, when it could be."),
-    stated: optionalDate("Date the message itself stated, when it stated one."),
+    stated: optionalDate("Date the message itself stated, when it stated one.")
   }).pipe(
     $I.annoteSchema("DocketDueDateCandidates", {
-      description: "The two candidate dates a docket due date is resolved from.",
+      description: "The two candidate dates a docket due date is resolved from."
     })
   )
 ) {}
@@ -255,7 +254,7 @@ export class DocketDueDateCandidates extends S.Opaque<DocketDueDateCandidates, {
  * @since 0.0.0
  */
 export const docketDatesDiffer = (dueDate: DocketDueDate): boolean =>
-  DocketDueDateBasis.is["earlier-of-differing"](dueDate.basis);
+  DocketDueDateBasis.is["earlier-of-differing"](dueDate.basis)
 
 /**
  * Resolve the date a docket entry goes on from its two candidate dates.
@@ -279,7 +278,7 @@ export const docketDatesDiffer = (dueDate: DocketDueDate): boolean =>
  * @since 0.0.0
  */
 export const resolveDocketDueDate = (candidates: DocketDueDateCandidates): O.Option<DocketDueDate> => {
-  const { computed, stated } = candidates;
+  const { computed, stated } = candidates
 
   return pipe(
     O.all({ computed, stated }),
@@ -298,12 +297,12 @@ export const resolveDocketDueDate = (candidates: DocketDueDateCandidates): O.Opt
                 basis: "earlier-of-differing",
                 computed,
                 date: isBefore(both.stated, both.computed) ? both.stated : both.computed,
-                stated,
+                stated
               })
-        ),
+        )
     })
-  );
-};
+  )
+}
 
 /**
  * Days before the due date at which a reminder event is placed.
@@ -319,7 +318,7 @@ export const resolveDocketDueDate = (candidates: DocketDueDateCandidates): O.Opt
  * @category value-objects
  * @since 0.0.0
  */
-export const DOCKET_REMINDER_OFFSETS: A.NonEmptyReadonlyArray<number> = [30, 14, 7, 1];
+export const DOCKET_REMINDER_OFFSETS: A.NonEmptyReadonlyArray<number> = [30, 14, 7, 1]
 
 /**
  * One reminder of a ladder: its distance from the due date and its own date.
@@ -340,10 +339,10 @@ export const DOCKET_REMINDER_OFFSETS: A.NonEmptyReadonlyArray<number> = [30, 14,
 export class DocketReminderRung extends S.Opaque<DocketReminderRung, { readonly brand: unique symbol }>()(
   S.Struct({
     date: LocalDateFromString.annotateKey({ description: "The day the reminder falls on." }),
-    daysBefore: PositiveCount.annotateKey({ description: "How many days before the due date it falls." }),
+    daysBefore: PositiveCount.annotateKey({ description: "How many days before the due date it falls." })
   }).pipe(
     $I.annoteSchema("DocketReminderRung", {
-      description: "One reminder of a docket reminder ladder.",
+      description: "One reminder of a docket reminder ladder."
     })
   )
 ) {}
@@ -368,14 +367,14 @@ export class DocketReminderRung extends S.Opaque<DocketReminderRung, { readonly 
 export class DocketReminderLadder extends S.Opaque<DocketReminderLadder, { readonly brand: unique symbol }>()(
   S.Struct({
     rungs: S.Array(DocketReminderRung).annotateKey({
-      description: "Reminders still ahead, furthest from the due date first.",
+      description: "Reminders still ahead, furthest from the due date first."
     }),
     truncated: S.Boolean.annotateKey({
-      description: "Whether a reminder was left out because its day is today or already past.",
-    }),
+      description: "Whether a reminder was left out because its day is today or already past."
+    })
   }).pipe(
     $I.annoteSchema("DocketReminderLadder", {
-      description: "The reminders placed ahead of one docket due date.",
+      description: "The reminders placed ahead of one docket due date."
     })
   )
 ) {}
@@ -406,21 +405,21 @@ export class DocketReminderLadder extends S.Opaque<DocketReminderLadder, { reado
  * @since 0.0.0
  */
 export const docketReminderLadder: {
-  (today: LocalDate): (dueDate: LocalDate) => DocketReminderLadder;
-  (dueDate: LocalDate, today: LocalDate): DocketReminderLadder;
+  (today: LocalDate): (dueDate: LocalDate) => DocketReminderLadder
+  (dueDate: LocalDate, today: LocalDate): DocketReminderLadder
 } = dual(2, (dueDate: LocalDate, today: LocalDate): DocketReminderLadder => {
-  const daysUntilDue = diffInDays(dueDate, today);
+  const daysUntilDue = diffInDays(dueDate, today)
   const rungs = pipe(
     DOCKET_REMINDER_OFFSETS,
     A.filter((daysBefore) => daysUntilDue > daysBefore),
     A.map((daysBefore) => DocketReminderRung.make({ date: addDays(dueDate, -daysBefore), daysBefore }))
-  );
+  )
 
   return DocketReminderLadder.make({
     rungs,
-    truncated: A.length(rungs) < A.length(DOCKET_REMINDER_OFFSETS),
-  });
-});
+    truncated: A.length(rungs) < A.length(DOCKET_REMINDER_OFFSETS)
+  })
+})
 
 /**
  * Outlook categories the docket intake overlay owns. It adds and removes only
@@ -453,12 +452,12 @@ export const DocketCategory = LiteralKit([
   "Docket - reminder",
   "Docket - digest",
   "Docket - verified",
-  "Docket - entered",
+  "Docket - entered"
 ]).pipe(
   $I.annoteSchema("DocketCategory", {
-    description: "Outlook category names owned by the docket intake overlay.",
+    description: "Outlook category names owned by the docket intake overlay."
   })
-);
+)
 
 /**
  * **Example** (Type a category)
@@ -473,4 +472,4 @@ export const DocketCategory = LiteralKit([
  * @category value-objects
  * @since 0.0.0
  */
-export type DocketCategory = typeof DocketCategory.Type;
+export type DocketCategory = typeof DocketCategory.Type

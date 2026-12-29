@@ -5,18 +5,22 @@
  * @since 0.0.0
  */
 
-import * as NodeOS from "node:os";
-import { $RepoCliId } from "@beep/identity/packages";
-import { isCiSync } from "@beep/repo-cli-kit/cli/EnvConfig";
-import { A } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
+import * as NodeOS from "node:os"
+
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import type * as Scope from "effect/Scope"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { isCiSync } from "@beep/repo-cli-kit/cli/EnvConfig"
+import { A } from "@beep/utils"
+
 import {
   QualityCheckConcurrency,
   QualityConcurrencyPlan,
@@ -27,11 +31,10 @@ import {
   QualityPositiveWidth,
   QualityProfileConfig,
   QualityProfileDetection,
-  QualityProfileDetectionInput,
-} from "./Quality.schemas.ts";
-import type * as Scope from "effect/Scope";
+  QualityProfileDetectionInput
+} from "./Quality.schemas.ts"
 
-const $I = $RepoCliId.create("commands/Quality/Quality.plan");
+const $I = $RepoCliId.create("commands/Quality/Quality.plan")
 
 /**
  * Path of the fleet host-budget file, relative to the home directory.
@@ -47,12 +50,12 @@ const $I = $RepoCliId.create("commands/Quality/Quality.plan");
  * @category configuration
  * @since 0.0.0
  */
-export const QUALITY_HOST_BUDGET_FILE = ".config/beep/host-budget.json";
+export const QUALITY_HOST_BUDGET_FILE = ".config/beep/host-budget.json"
 
-const QUALITY_HOST_BUDGET_READ_TIMEOUT = "2 seconds";
-const QUALITY_HOST_BUDGET_FILE_BYTE_LIMIT = BigInt(64 * 1024);
+const QUALITY_HOST_BUDGET_READ_TIMEOUT = "2 seconds"
+const QUALITY_HOST_BUDGET_FILE_BYTE_LIMIT = BigInt(64 * 1024)
 
-const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityHostBudgetFile));
+const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityHostBudgetFile))
 
 /**
  * Read the fleet host-budget file under a home directory.
@@ -81,10 +84,10 @@ const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityH
 export const readQualityHostBudgetFile = Effect.fn("QualityPlan.readQualityHostBudgetFile")(function* (
   homeDirectory: string
 ): Effect.fn.Return<O.Option<QualityHostBudgetFile>, never, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(homeDirectory, QUALITY_HOST_BUDGET_FILE);
-  const none = O.none<QualityHostBudgetFile>();
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const file = path.join(homeDirectory, QUALITY_HOST_BUDGET_FILE)
+  const none = O.none<QualityHostBudgetFile>()
   return yield* fs.stat(file).pipe(
     Effect.flatMap((info) =>
       info.type === "File" && info.size <= QUALITY_HOST_BUDGET_FILE_BYTE_LIMIT
@@ -94,10 +97,10 @@ export const readQualityHostBudgetFile = Effect.fn("QualityPlan.readQualityHostB
     Effect.orElseSucceed(() => none),
     Effect.timeoutOption(QUALITY_HOST_BUDGET_READ_TIMEOUT),
     Effect.map(O.flatten)
-  );
-});
+  )
+})
 
-const gibibytes = (bytes: number): number => Math.round((bytes / 1024 / 1024 / 1024) * 10) / 10;
+const gibibytes = (bytes: number): number => Math.round((bytes / 1024 / 1024 / 1024) * 10) / 10
 
 /**
  * Return static quality scheduling settings for a hardware profile.
@@ -139,7 +142,7 @@ export const qualityProfileConfigForTesting = (profile: QualityHardwareProfile):
         cheapGateConcurrency: 4,
         prePushLaneConcurrency: 1,
         oxlintThreads: 4,
-        notes: ["CI keeps conservative parallelism and relies on hosted job sharding."],
+        notes: ["CI keeps conservative parallelism and relies on hosted job sharding."]
       }),
     current: () =>
       QualityProfileConfig.make({
@@ -149,7 +152,7 @@ export const qualityProfileConfigForTesting = (profile: QualityHardwareProfile):
         cheapGateConcurrency: 4,
         prePushLaneConcurrency: 1,
         oxlintThreads: 4,
-        notes: ["Local commands use the host budget."],
+        notes: ["Local commands use the host budget."]
       }),
     workstation: () =>
       QualityProfileConfig.make({
@@ -159,15 +162,15 @@ export const qualityProfileConfigForTesting = (profile: QualityHardwareProfile):
         cheapGateConcurrency: 8,
         prePushLaneConcurrency: 4,
         oxlintThreads: 8,
-        notes: ["Workstations use wider lint groups."],
-      }),
-  });
+        notes: ["Workstations use wider lint groups."]
+      })
+  })
 
-const GIB = 1024 * 1024 * 1024;
-const HOST_BUDGET_RESERVE_FRACTION = 0.15;
-const HOST_BUDGET_MEMORY_BASE_GIB = 4;
-const HOST_BUDGET_MEMORY_PER_WORKER_GIB = 1.5;
-const HOST_BUDGET_RUN_CPU_CEILING = 16;
+const GIB = 1024 * 1024 * 1024
+const HOST_BUDGET_RESERVE_FRACTION = 0.15
+const HOST_BUDGET_MEMORY_BASE_GIB = 4
+const HOST_BUDGET_MEMORY_PER_WORKER_GIB = 1.5
+const HOST_BUDGET_RUN_CPU_CEILING = 16
 
 /**
  * Derive the host budget of one local check run from effective CPUs and memory.
@@ -197,36 +200,36 @@ const HOST_BUDGET_RUN_CPU_CEILING = 16;
  * @since 0.0.0
  */
 export const deriveQualityHostBudget: {
-  (effectiveCpus: number, totalMemoryBytes: number): QualityHostBudget;
-  (totalMemoryBytes: number): (effectiveCpus: number) => QualityHostBudget;
+  (effectiveCpus: number, totalMemoryBytes: number): QualityHostBudget
+  (totalMemoryBytes: number): (effectiveCpus: number) => QualityHostBudget
 } = dual(2, (effectiveCpus: number, totalMemoryBytes: number): QualityHostBudget => {
-  const cpus = Math.max(1, Math.floor(effectiveCpus));
-  const reserve = Math.max(1, Math.ceil(cpus * HOST_BUDGET_RESERVE_FRACTION));
-  const pool = Math.max(1, cpus - reserve);
+  const cpus = Math.max(1, Math.floor(effectiveCpus))
+  const reserve = Math.max(1, Math.ceil(cpus * HOST_BUDGET_RESERVE_FRACTION))
+  const pool = Math.max(1, cpus - reserve)
   const byMemory = Math.max(
     2,
     Math.floor((totalMemoryBytes / GIB - HOST_BUDGET_MEMORY_BASE_GIB) / HOST_BUDGET_MEMORY_PER_WORKER_GIB)
-  );
-  const runCpus = Math.min(pool, byMemory, HOST_BUDGET_RUN_CPU_CEILING);
-  const turboConcurrency = Math.max(2, Math.floor(Math.sqrt(runCpus) + 0.5));
+  )
+  const runCpus = Math.min(pool, byMemory, HOST_BUDGET_RUN_CPU_CEILING)
+  const turboConcurrency = Math.max(2, Math.floor(Math.sqrt(runCpus) + 0.5))
   return QualityHostBudget.make({
     source: "derived",
     runCpus,
     turboConcurrency,
-    vitestMaxWorkers: Math.max(1, Math.floor(runCpus / turboConcurrency)),
-  });
-});
+    vitestMaxWorkers: Math.max(1, Math.floor(runCpus / turboConcurrency))
+  })
+})
 
 const hostBudgetOfFile = (file: QualityHostBudgetFile): QualityHostBudget => {
-  const runCpus = file.budget.run_cpus;
-  const turboConcurrency = Math.min(file.budget.turbo_concurrency, runCpus);
+  const runCpus = file.budget.run_cpus
+  const turboConcurrency = Math.min(file.budget.turbo_concurrency, runCpus)
   return QualityHostBudget.make({
     source: "host-file",
     runCpus,
     turboConcurrency,
-    vitestMaxWorkers: Math.min(file.budget.vitest_max_workers, Math.max(1, Math.floor(runCpus / turboConcurrency))),
-  });
-};
+    vitestMaxWorkers: Math.min(file.budget.vitest_max_workers, Math.max(1, Math.floor(runCpus / turboConcurrency)))
+  })
+}
 
 /**
  * Detect the quality hardware profile from host facts.
@@ -263,7 +266,7 @@ export const detectQualityProfileForTesting = (input: QualityProfileDetectionInp
     ? "ci"
     : input.cpuCount >= 32 && input.totalMemoryBytes >= 64 * 1024 * 1024 * 1024
       ? "workstation"
-      : "current";
+      : "current"
 
   return QualityProfileDetection.make({
     profile,
@@ -275,11 +278,11 @@ export const detectQualityProfileForTesting = (input: QualityProfileDetectionInp
       : O.some(
           O.match(input.hostBudgetFile, {
             onNone: () => deriveQualityHostBudget(input.cpuCount, input.totalMemoryBytes),
-            onSome: hostBudgetOfFile,
+            onSome: hostBudgetOfFile
           })
-        ),
-  });
-};
+        )
+  })
+}
 
 /**
  * Detect the quality hardware profile from the current process environment.
@@ -311,9 +314,9 @@ export const detectQualityProfile = (
       ci: isCiSync(),
       cpuCount: NodeOS.availableParallelism(),
       totalMemoryBytes: NodeOS.totalmem(),
-      hostBudgetFile,
+      hostBudgetFile
     })
-  );
+  )
 
 /**
  * Environment name of the Turbo task width the fleet host budget exports.
@@ -329,7 +332,7 @@ export const detectQualityProfile = (
  * @category configuration
  * @since 0.0.0
  */
-export const TURBO_CONCURRENCY_ENV = "TURBO_CONCURRENCY";
+export const TURBO_CONCURRENCY_ENV = "TURBO_CONCURRENCY"
 
 /**
  * Environment name of the per-task Vitest worker count the fleet host budget exports.
@@ -345,7 +348,7 @@ export const TURBO_CONCURRENCY_ENV = "TURBO_CONCURRENCY";
  * @category configuration
  * @since 0.0.0
  */
-export const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS";
+export const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS"
 
 /**
  * Environment name of the Check and policy lint width override.
@@ -361,7 +364,7 @@ export const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS";
  * @category configuration
  * @since 0.0.0
  */
-export const QUALITY_CHECK_CONCURRENCY_ENV = "BEEP_QUALITY_CHECK_CONCURRENCY";
+export const QUALITY_CHECK_CONCURRENCY_ENV = "BEEP_QUALITY_CHECK_CONCURRENCY"
 /**
  * Environment name of the cheap-gate lane width override.
  *
@@ -376,22 +379,22 @@ export const QUALITY_CHECK_CONCURRENCY_ENV = "BEEP_QUALITY_CHECK_CONCURRENCY";
  * @category configuration
  * @since 0.0.0
  */
-export const QUALITY_CHEAP_GATE_CONCURRENCY_ENV = "BEEP_QUALITY_CHEAP_GATE_CONCURRENCY";
+export const QUALITY_CHEAP_GATE_CONCURRENCY_ENV = "BEEP_QUALITY_CHEAP_GATE_CONCURRENCY"
 
-const HostedPolicyLintConcurrency = S.Literals([...QualityCheckConcurrency.literals, "4", "6"]);
-const HostedCheapGateConcurrency = S.Literals(["1", "2", "3", "4"]);
-const decodeHostedPolicyLintConcurrency = S.decodeUnknownOption(HostedPolicyLintConcurrency);
-const decodeHostedCheapGateConcurrency = S.decodeUnknownOption(HostedCheapGateConcurrency);
-const decodeLocalConcurrencyOverride = S.decodeUnknownOption(QualityLocalConcurrencyOverride);
+const HostedPolicyLintConcurrency = S.Literals([...QualityCheckConcurrency.literals, "4", "6"])
+const HostedCheapGateConcurrency = S.Literals(["1", "2", "3", "4"])
+const decodeHostedPolicyLintConcurrency = S.decodeUnknownOption(HostedPolicyLintConcurrency)
+const decodeHostedCheapGateConcurrency = S.decodeUnknownOption(HostedCheapGateConcurrency)
+const decodeLocalConcurrencyOverride = S.decodeUnknownOption(QualityLocalConcurrencyOverride)
 
 type ConcurrencyOverrideOutcome = {
-  readonly width: O.Option<number>;
-  readonly note: O.Option<string>;
-};
+  readonly width: O.Option<number>
+  readonly note: O.Option<string>
+}
 
-const noOverride: ConcurrencyOverrideOutcome = { width: O.none(), note: O.none() };
+const noOverride: ConcurrencyOverrideOutcome = { width: O.none(), note: O.none() }
 
-const decodePositiveWidthString = S.decodeUnknownOption(S.FiniteFromString.pipe(S.decodeTo(QualityPositiveWidth)));
+const decodePositiveWidthString = S.decodeUnknownOption(S.FiniteFromString.pipe(S.decodeTo(QualityPositiveWidth)))
 
 const hostBudgetEnvOutcome = (
   name: string,
@@ -403,11 +406,11 @@ const hostBudgetEnvOutcome = (
       O.match(decodePositiveWidthString(raw), {
         onNone: () => ({
           width: O.none(),
-          note: O.some(`[quality] Invalid ${name}; expected a positive integer. Using the host budget.`),
+          note: O.some(`[quality] Invalid ${name}; expected a positive integer. Using the host budget.`)
         }),
-        onSome: (width) => ({ width: O.some(width), note: O.none() }),
-      }),
-  });
+        onSome: (width) => ({ width: O.some(width), note: O.none() })
+      })
+  })
 
 const overrideOutcome = (
   name: string,
@@ -425,13 +428,13 @@ const overrideOutcome = (
           note: O.some(
             `[quality] Invalid ${name}; expected ${domain}. ${O.match(onMalformed, {
               onNone: () => "Using the profile width.",
-              onSome: (width) => `Using ${width} lane.`,
+              onSome: (width) => `Using ${width} lane.`
             })}`
-          ),
+          )
         }),
-        onSome: (literal) => ({ width: O.some(Number(literal)), note: O.none() }),
-      }),
-  });
+        onSome: (literal) => ({ width: O.some(Number(literal)), note: O.none() })
+      })
+  })
 
 /**
  * Resolve the concurrency plan for a detected profile and environment.
@@ -479,30 +482,30 @@ const overrideOutcome = (
  * @since 0.0.0
  */
 export const resolveQualityConcurrencyPlan: {
-  (detection: QualityProfileDetection, env: Readonly<Record<string, string | undefined>>): QualityConcurrencyPlan;
-  (env: Readonly<Record<string, string | undefined>>): (detection: QualityProfileDetection) => QualityConcurrencyPlan;
+  (detection: QualityProfileDetection, env: Readonly<Record<string, string | undefined>>): QualityConcurrencyPlan
+  (env: Readonly<Record<string, string | undefined>>): (detection: QualityProfileDetection) => QualityConcurrencyPlan
 } = dual(
   2,
   (detection: QualityProfileDetection, env: Readonly<Record<string, string | undefined>>): QualityConcurrencyPlan =>
     resolveQualityConcurrencyPlanInternal(detection, env)
-);
+)
 
-const HOSTED_HEAVY_RUNNER_CPUS = 8;
-const HOSTED_HEAVY_RUNNER_MEMORY_GIB = 48;
+const HOSTED_HEAVY_RUNNER_CPUS = 8
+const HOSTED_HEAVY_RUNNER_MEMORY_GIB = 48
 // decision: hosted-policy-steps-run-abreast
-const HOSTED_HEAVY_RUNNER_POLICY_LINT_WIDTH = 6;
+const HOSTED_HEAVY_RUNNER_POLICY_LINT_WIDTH = 6
 
 const hostedPolicyLintWidth = ({ config, cpuCount, memoryGiB }: QualityProfileDetection): number =>
   cpuCount >= HOSTED_HEAVY_RUNNER_CPUS && memoryGiB >= HOSTED_HEAVY_RUNNER_MEMORY_GIB
     ? HOSTED_HEAVY_RUNNER_POLICY_LINT_WIDTH
-    : config.policyLintConcurrency;
+    : config.policyLintConcurrency
 
 const resolveQualityConcurrencyPlanInternal = (
   detection: QualityProfileDetection,
   env: Readonly<Record<string, string | undefined>>
 ): QualityConcurrencyPlan => {
-  const config = detection.config;
-  const hosted = QualityHardwareProfile.is.ci(config.profile);
+  const config = detection.config
+  const hosted = QualityHardwareProfile.is.ci(config.profile)
   const policyLint = hosted
     ? overrideOutcome(
         QUALITY_CHECK_CONCURRENCY_ENV,
@@ -517,7 +520,7 @@ const resolveQualityConcurrencyPlanInternal = (
         decodeLocalConcurrencyOverride,
         "an integer from 1 to 16",
         O.none()
-      );
+      )
   const cheapGates = hosted
     ? overrideOutcome(
         QUALITY_CHEAP_GATE_CONCURRENCY_ENV,
@@ -532,21 +535,21 @@ const resolveQualityConcurrencyPlanInternal = (
         decodeLocalConcurrencyOverride,
         "an integer from 1 to 16",
         O.some(1)
-      );
-  const turboEnv = hosted ? noOverride : hostBudgetEnvOutcome(TURBO_CONCURRENCY_ENV, env);
-  const vitestEnv = hosted ? noOverride : hostBudgetEnvOutcome(VITEST_MAX_WORKERS_ENV, env);
-  const hostBudget = hosted ? O.none<QualityHostBudget>() : detection.hostBudget;
+      )
+  const turboEnv = hosted ? noOverride : hostBudgetEnvOutcome(TURBO_CONCURRENCY_ENV, env)
+  const vitestEnv = hosted ? noOverride : hostBudgetEnvOutcome(VITEST_MAX_WORKERS_ENV, env)
+  const hostBudget = hosted ? O.none<QualityHostBudget>() : detection.hostBudget
   const withinRunCpus = (width: number): number =>
-    O.match(hostBudget, { onNone: () => width, onSome: (budget) => Math.min(width, budget.runCpus) });
+    O.match(hostBudget, { onNone: () => width, onSome: (budget) => Math.min(width, budget.runCpus) })
   const turboWidth = pipe(
     turboEnv.width,
     O.orElse(() => O.map(hostBudget, (budget) => budget.turboConcurrency)),
     O.getOrElse(() => config.turboConcurrency)
-  );
+  )
   const vitestMaxWorkers = pipe(
     vitestEnv.width,
     O.orElse(() => O.map(hostBudget, (budget) => budget.vitestMaxWorkers))
-  );
+  )
   return QualityConcurrencyPlan.make({
     profile: config.profile,
     rootTurbo: turboWidth,
@@ -557,9 +560,9 @@ const resolveQualityConcurrencyPlanInternal = (
     prePushLanes: withinRunCpus(config.prePushLaneConcurrency),
     oxlintThreads: withinRunCpus(config.oxlintThreads),
     vitestMaxWorkers,
-    notes: A.getSomes([policyLint.note, cheapGates.note, turboEnv.note, vitestEnv.note]),
-  });
-};
+    notes: A.getSomes([policyLint.note, cheapGates.note, turboEnv.note, vitestEnv.note])
+  })
+}
 
 /**
  * Resolve the concurrency plan from the live environment.
@@ -586,12 +589,12 @@ const resolveQualityConcurrencyPlanInternal = (
  * @since 0.0.0
  */
 export const localQualityConcurrencyPlan = (): QualityConcurrencyPlan => {
-  const plan = resolveQualityConcurrencyPlan(detectQualityProfile(), Bun.env);
+  const plan = resolveQualityConcurrencyPlan(detectQualityProfile(), Bun.env)
   for (const note of plan.notes) {
-    Effect.runSync(Console.warn(note));
+    Effect.runSync(Console.warn(note))
   }
-  return plan;
-};
+  return plan
+}
 
 /**
  * Resolve the plan from the live host.
@@ -617,12 +620,12 @@ export const localQualityConcurrencyPlan = (): QualityConcurrencyPlan => {
 export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveLiveQualityConcurrencyPlan")(function* (
   homeDirectory = NodeOS.homedir()
 ): Effect.fn.Return<QualityConcurrencyPlan, never, FileSystem.FileSystem | Path.Path> {
-  const hostBudgetFile = isCiSync() ? O.none<QualityHostBudgetFile>() : yield* readQualityHostBudgetFile(homeDirectory);
-  const detected = detectQualityProfile(hostBudgetFile);
-  const plan = resolveQualityConcurrencyPlan(detected, Bun.env);
-  yield* Effect.forEach(plan.notes, Console.warn, { concurrency: 1, discard: true });
-  return plan;
-});
+  const hostBudgetFile = isCiSync() ? O.none<QualityHostBudgetFile>() : yield* readQualityHostBudgetFile(homeDirectory)
+  const detected = detectQualityProfile(hostBudgetFile)
+  const plan = resolveQualityConcurrencyPlan(detected, Bun.env)
+  yield* Effect.forEach(plan.notes, Console.warn, { concurrency: 1, discard: true })
+  return plan
+})
 
 /**
  * Resolved local concurrency plan for the running quality command.
@@ -653,7 +656,7 @@ export class QualityConcurrency extends Context.Service<
   { readonly plan: QualityConcurrencyPlan }
 >()($I`QualityConcurrency`, {
   make: (plan: QualityConcurrencyPlan): Effect.Effect<{ readonly plan: QualityConcurrencyPlan }> =>
-    Effect.succeed({ plan }),
+    Effect.succeed({ plan })
 }) {}
 
 /**
@@ -675,7 +678,7 @@ export const liveQualityConcurrency: Effect.Effect<
   { readonly plan: QualityConcurrencyPlan },
   never,
   FileSystem.FileSystem | Path.Path
-> = Effect.flatMap(resolveLiveQualityConcurrencyPlan(), QualityConcurrency.make);
+> = Effect.flatMap(resolveLiveQualityConcurrencyPlan(), QualityConcurrency.make)
 
 /**
  * Run an effect under the live {@link QualityConcurrency} service.
@@ -697,7 +700,7 @@ export const liveQualityConcurrency: Effect.Effect<
 export const provideQualityConcurrency = <A, E, R>(
   self: Effect.Effect<A, E, R>
 ): Effect.Effect<A, E, Exclude<Exclude<R, QualityConcurrency>, Scope.Scope> | FileSystem.FileSystem | Path.Path> =>
-  Effect.scoped(Effect.provideServiceEffect(self, QualityConcurrency, liveQualityConcurrency));
+  Effect.scoped(Effect.provideServiceEffect(self, QualityConcurrency, liveQualityConcurrency))
 
 /**
  * The plan the current fiber runs under: the provided {@link QualityConcurrency}
@@ -718,4 +721,4 @@ export const provideQualityConcurrency = <A, E, R>(
 export const qualityConcurrencyPlan: Effect.Effect<QualityConcurrencyPlan> = Effect.map(
   Effect.serviceOption(QualityConcurrency),
   O.match({ onNone: localQualityConcurrencyPlan, onSome: (service) => service.plan })
-);
+)

@@ -1,19 +1,20 @@
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Order from "effect/Order";
-import * as PathFilter from "effect/PathFilter";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import type * as PlatformError from "effect/PlatformError";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as PathFilter from "effect/PathFilter"
+import type * as PlatformError from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 import type {
   MemoryFileSystemFaults,
   MemoryFileSystemFaultsFactory,
-  MemoryFileSystemTransientFault,
-} from "../MemoryFileSystem.ts";
+  MemoryFileSystemTransientFault
+} from "../MemoryFileSystem.ts"
 
 /**
  * **Example** (Inspect an unknown fault key)
@@ -33,10 +34,10 @@ export class UnknownFaultKeyError extends S.TaggedError<UnknownFaultKeyError, { 
 )(
   "UnknownFaultKeyError",
   {
-    message: S.String.pipe(S.annotateKey({ description: "The unknown fault keys and available members." })),
+    message: S.String.pipe(S.annotateKey({ description: "The unknown fault keys and available members." }))
   },
   {
-    description: "A fault key does not name a function-valued member.",
+    description: "A fault key does not name a function-valued member."
   }
 ) {}
 
@@ -66,34 +67,34 @@ export class UnknownFaultKeyError extends S.TaggedError<UnknownFaultKeyError, { 
  * @since 0.0.0
  */
 export const assertKnownFaultKeys: {
-  (target: object, subject: string): (faults: object) => void;
-  (faults: object, target: object, subject: string): void;
+  (target: object, subject: string): (faults: object) => void
+  (faults: object, target: object, subject: string): void
 } = dual(3, (faults: object, target: object, subject: string): void => {
   const members = HashSet.fromIterable(
     A.filter(R.keys(target), (key) => P.hasProperty(target, key) && P.isFunction(target[key]))
-  );
-  const unknown = A.filter(R.keys(faults), (key) => !HashSet.has(members, key));
+  )
+  const unknown = A.filter(R.keys(faults), (key) => !HashSet.has(members, key))
   if (unknown.length > 0) {
     throw UnknownFaultKeyError.make({
       message: `${subject}: unknown fault key(s) ${pipe(
         unknown,
         A.map((key) => `"${key}"`),
         A.join(", ")
-      )}; expected one of ${pipe(A.sort(members, Order.String), A.join(", "))}`,
-    });
+      )}; expected one of ${pipe(A.sort(members, Order.String), A.join(", "))}`
+    })
   }
-});
+})
 
 const replayableGlobInput = (input: PathFilter.Input): PathFilter.Input =>
-  P.isString(input) || PathFilter.isPathFilter(input) ? input : A.fromIterable(input);
+  P.isString(input) || PathFilter.isPathFilter(input) ? input : A.fromIterable(input)
 
 const wrapFaultyWith = (
   base: FileSystem.FileSystem,
   registration: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory,
   globOf: (base: FileSystem.FileSystem, core: FileSystem.FileSystem) => FileSystem.FileSystem["glob"]
 ): FileSystem.FileSystem => {
-  const faults = { ...(P.isFunction(registration) ? registration(base) : registration) };
-  assertKnownFaultKeys(faults, base, "MemoryFileSystem faults");
+  const faults = { ...(P.isFunction(registration) ? registration(base) : registration) }
+  assertKnownFaultKeys(faults, base, "MemoryFileSystem faults")
   const intercept: {
     <Args extends ReadonlyArray<unknown>, Value, Requirements>(
       target: (...args: Args) => Effect.Effect<Value, PlatformError.PlatformError, Requirements>,
@@ -101,7 +102,7 @@ const wrapFaultyWith = (
         | ((...args: Args) => Effect.Effect<Value, PlatformError.PlatformError, Requirements> | undefined)
         | MemoryFileSystemTransientFault
         | undefined
-    ): (...args: Args) => Effect.Effect<Value, PlatformError.PlatformError, Requirements>;
+    ): (...args: Args) => Effect.Effect<Value, PlatformError.PlatformError, Requirements>
     <Args extends ReadonlyArray<unknown>, Value, Requirements>(
       fault:
         | ((...args: Args) => Effect.Effect<Value, PlatformError.PlatformError, Requirements> | undefined)
@@ -109,7 +110,7 @@ const wrapFaultyWith = (
         | undefined
     ): (
       target: (...args: Args) => Effect.Effect<Value, PlatformError.PlatformError, Requirements>
-    ) => (...args: Args) => Effect.Effect<Value, PlatformError.PlatformError, Requirements>;
+    ) => (...args: Args) => Effect.Effect<Value, PlatformError.PlatformError, Requirements>
   } = dual(
     2,
     <Args extends ReadonlyArray<unknown>, Value, Requirements>(
@@ -119,35 +120,35 @@ const wrapFaultyWith = (
         | MemoryFileSystemTransientFault
         | undefined
     ): ((...args: Args) => Effect.Effect<Value, PlatformError.PlatformError, Requirements>) => {
-      if (fault === undefined) return target;
-      let remaining = P.isFunction(fault) ? 0 : fault.times;
+      if (fault === undefined) return target
+      let remaining = P.isFunction(fault) ? 0 : fault.times
       return (...args) => {
-        let delegated: Effect.Effect<Value, PlatformError.PlatformError, Requirements> | undefined;
-        const delegate = () => (delegated ??= target(...args));
+        let delegated: Effect.Effect<Value, PlatformError.PlatformError, Requirements> | undefined
+        const delegate = () => (delegated ??= target(...args))
         return Effect.suspend(() => {
-          if (P.isFunction(fault)) return fault(...args) ?? delegate();
-          if (remaining <= 0) return delegate();
-          remaining -= 1;
-          return Effect.fail(fault.error);
-        });
-      };
+          if (P.isFunction(fault)) return fault(...args) ?? delegate()
+          if (remaining <= 0) return delegate()
+          remaining -= 1
+          return Effect.fail(fault.error)
+        })
+      }
     }
-  );
+  )
   const interceptLazy: {
     <Args extends ReadonlyArray<unknown>, Value>(
       target: (...args: Args) => Value,
       fault: ((...args: Args) => Value | undefined) | undefined
-    ): (...args: Args) => Value;
+    ): (...args: Args) => Value
     <Args extends ReadonlyArray<unknown>, Value>(
       fault: ((...args: Args) => Value | undefined) | undefined
-    ): (target: (...args: Args) => Value) => (...args: Args) => Value;
+    ): (target: (...args: Args) => Value) => (...args: Args) => Value
   } = dual(
     2,
     <Args extends ReadonlyArray<unknown>, Value>(
       target: (...args: Args) => Value,
       fault: ((...args: Args) => Value | undefined) | undefined
     ): ((...args: Args) => Value) => (fault === undefined ? target : (...args) => fault(...args) ?? target(...args))
-  );
+  )
   const {
     exists: _exists,
     glob: _glob,
@@ -156,7 +157,7 @@ const wrapFaultyWith = (
     stream: _stream,
     writeFileString: _writeFileString,
     ...primitives
-  } = base;
+  } = base
   const core = FileSystem.make({
     ...primitives,
     access: intercept(base.access, faults.access),
@@ -184,9 +185,9 @@ const wrapFaultyWith = (
     truncate: intercept(base.truncate, faults.truncate),
     utimes: intercept(base.utimes, faults.utimes),
     watch: interceptLazy(base.watch, faults.watch),
-    writeFile: intercept(base.writeFile, faults.writeFile),
-  });
-  const interceptedGlob = intercept(globOf(base, core), faults.glob);
+    writeFile: intercept(base.writeFile, faults.writeFile)
+  })
+  const interceptedGlob = intercept(globOf(base, core), faults.glob)
   return {
     ...core,
     exists: intercept(core.exists, faults.exists),
@@ -194,9 +195,9 @@ const wrapFaultyWith = (
     readFileString: intercept(core.readFileString, faults.readFileString),
     sink: interceptLazy(core.sink, faults.sink),
     stream: interceptLazy(core.stream, faults.stream),
-    writeFileString: intercept(core.writeFileString, faults.writeFileString),
-  };
-};
+    writeFileString: intercept(core.writeFileString, faults.writeFileString)
+  }
+}
 
 /**
  * Wraps a filesystem with fault handlers that delegate to the base when they
@@ -241,18 +242,18 @@ const wrapFaultyWith = (
 export const wrapFaulty: {
   (
     registration: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
-  ): (base: FileSystem.FileSystem) => FileSystem.FileSystem;
+  ): (base: FileSystem.FileSystem) => FileSystem.FileSystem
   (
     base: FileSystem.FileSystem,
     registration: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
-  ): FileSystem.FileSystem;
+  ): FileSystem.FileSystem
 } = dual(
   2,
   (
     base: FileSystem.FileSystem,
     registration: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
   ): FileSystem.FileSystem => wrapFaultyWith(base, registration, (wrapped) => wrapped.glob)
-);
+)
 
 /**
  * Wraps a filesystem with fault handlers and rebuilds `glob` from the
@@ -283,15 +284,15 @@ export const wrapFaulty: {
 export const wrapFaultyDerivingGlob: {
   (
     registration: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
-  ): (base: FileSystem.FileSystem) => FileSystem.FileSystem;
+  ): (base: FileSystem.FileSystem) => FileSystem.FileSystem
   (
     base: FileSystem.FileSystem,
     registration: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
-  ): FileSystem.FileSystem;
+  ): FileSystem.FileSystem
 } = dual(
   2,
   (
     base: FileSystem.FileSystem,
     registration: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
   ): FileSystem.FileSystem => wrapFaultyWith(base, registration, (_wrapped, core) => core.glob)
-);
+)

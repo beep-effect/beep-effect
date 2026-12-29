@@ -10,7 +10,7 @@
  * @since 0.0.0
  */
 
-export { AbsolutePath, AbsolutePosixPath, isAbsolutePosix, isAbsoluteWin32 } from "./Absolute.ts";
+export { AbsolutePath, AbsolutePosixPath, isAbsolutePosix, isAbsoluteWin32 } from "./Absolute.ts"
 export {
   AppDirKind,
   AppDirOverrides,
@@ -19,8 +19,8 @@ export {
   AppDirsNamespaceError,
   AppDirsOptions,
   AppDirsOverrideError,
-  ResolvedAppDirs,
-} from "./AppDirs.ts";
-export { NativeDirs } from "./NativeDirs.ts";
-export { currentPlatform, Xdg, XdgEnvError, XdgPaths, XdgPlatform } from "./Xdg.ts";
-export { XdgBase, XdgBaseKind } from "./XdgBase.ts";
+  ResolvedAppDirs
+} from "./AppDirs.ts"
+export { NativeDirs } from "./NativeDirs.ts"
+export { currentPlatform, Xdg, XdgEnvError, XdgPaths, XdgPlatform } from "./Xdg.ts"
+export { XdgBase, XdgBaseKind } from "./XdgBase.ts"

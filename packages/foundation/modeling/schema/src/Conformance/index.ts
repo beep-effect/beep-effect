@@ -9,19 +9,19 @@
  * @category specifications
  * @since 0.0.0
  */
-export * from "./Conformance.annotations.ts";
+export * from "./Conformance.annotations.ts"
 /**
  * Concise canonical names for conformance annotation operations.
  *
  * @category getters
  * @since 0.0.0
  */
-export { annotateConformance as annotate } from "./Conformance.annotations.ts";
+export { annotateConformance as annotate } from "./Conformance.annotations.ts"
 /**
  * @category getters
  * @since 0.0.0
  */
-export * from "./Conformance.collector.ts";
+export * from "./Conformance.collector.ts"
 /**
  * Concise canonical names for conformance annotation collection.
  *
@@ -30,13 +30,13 @@ export * from "./Conformance.collector.ts";
  */
 export {
   collectConformanceAnnotations as collectAnnotations,
-  collectConformanceAnnotationsResult as collectAnnotationsResult,
-} from "./Conformance.collector.ts";
+  collectConformanceAnnotationsResult as collectAnnotationsResult
+} from "./Conformance.collector.ts"
 /**
  * @category specifications
  * @since 0.0.0
  */
-export * from "./Conformance.invariant.schema.ts";
+export * from "./Conformance.invariant.schema.ts"
 /**
  * Concise canonical names for invariants and their enforcement evidence.
  *
@@ -45,37 +45,37 @@ export * from "./Conformance.invariant.schema.ts";
  */
 export {
   InvariantDescriptor as Invariant,
-  InvariantEnforcement as Enforcement,
-} from "./Conformance.invariant.schema.ts";
+  InvariantEnforcement as Enforcement
+} from "./Conformance.invariant.schema.ts"
 /**
  * @category specifications
  * @since 0.0.0
  */
-export * from "./Conformance.profile.schema.ts";
+export * from "./Conformance.profile.schema.ts"
 /**
  * Concise canonical name for {@link ConformanceProfile} in the Conformance namespace.
  *
  * @category specifications
  * @since 0.0.0
  */
-export { ConformanceProfile as Profile } from "./Conformance.profile.schema.ts";
+export { ConformanceProfile as Profile } from "./Conformance.profile.schema.ts"
 /**
  * @category diagnostics
  * @since 0.0.0
  */
-export * from "./Conformance.report.schema.ts";
+export * from "./Conformance.report.schema.ts"
 /**
  * Concise canonical names for conformance diagnostics.
  *
  * @category diagnostics
  * @since 0.0.0
  */
-export { ConformanceIssue as Issue, ConformanceReport as Report } from "./Conformance.report.schema.ts";
+export { ConformanceIssue as Issue, ConformanceReport as Report } from "./Conformance.report.schema.ts"
 /**
  * @category specifications
  * @since 0.0.0
  */
-export * from "./Conformance.source.schema.ts";
+export * from "./Conformance.source.schema.ts"
 /**
  * Concise canonical names for registered specification provenance.
  *
@@ -85,5 +85,5 @@ export * from "./Conformance.source.schema.ts";
 export {
   SpecificationReference as Reference,
   SpecificationRevision as Revision,
-  SpecificationSource as Source,
-} from "./Conformance.source.schema.ts";
+  SpecificationSource as Source
+} from "./Conformance.source.schema.ts"

@@ -17,17 +17,19 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { StreamCheck, UndecodableStream } from "@beep/pdf-tools";
-import { Sha256Hex } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { FigureNumber } from "./Drawings.review.schemas.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Drawings/Drawings.measurements.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { StreamCheck, UndecodableStream } from "@beep/pdf-tools"
+import { Sha256Hex } from "@beep/schema"
 
-const Mm = (description: string) => S.Finite.annotateKey({ description });
-const OptionalMm = (description: string) => S.OptionFromNullOr(S.Finite).annotateKey({ description });
+import { FigureNumber } from "./Drawings.review.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Drawings/Drawings.measurements.schemas")
+
+const Mm = (description: string) => S.Finite.annotateKey({ description })
+const OptionalMm = (description: string) => S.OptionFromNullOr(S.Finite).annotateKey({ description })
 
 /**
  * One page box of the sheet-set PDF (MediaBox or CropBox): its corners in
@@ -54,7 +56,7 @@ export class CriticPdfBox extends S.Opaque<CriticPdfBox, { readonly brand: uniqu
     widthPt: S.Finite.annotateKey({ description: "Width, in points." }),
     heightPt: S.Finite.annotateKey({ description: "Height, in points." }),
     widthMm: Mm("Width, in millimetres."),
-    heightMm: Mm("Height, in millimetres."),
+    heightMm: Mm("Height, in millimetres.")
   }).pipe($I.annoteSchema("CriticPdfBox", { description: "Corners and size of one PDF page box." }))
 ) {}
 
@@ -77,7 +79,7 @@ export class CriticPdfPage extends S.Opaque<CriticPdfPage, { readonly brand: uni
   S.Struct({
     page: S.Int.check(S.isGreaterThanOrEqualTo(1)).annotateKey({ description: "One-based page number." }),
     mediaBox: CriticPdfBox.annotateKey({ description: "The page's MediaBox." }),
-    cropBox: CriticPdfBox.annotateKey({ description: "The page's CropBox; the MediaBox when the page sets none." }),
+    cropBox: CriticPdfBox.annotateKey({ description: "The page's CropBox; the MediaBox when the page sets none." })
   }).pipe($I.annoteSchema("CriticPdfPage", { description: "Page number, MediaBox, and CropBox of one PDF page." }))
 ) {}
 
@@ -101,7 +103,7 @@ export class CriticPdfFont extends S.Opaque<CriticPdfFont, { readonly brand: uni
     name: S.NonEmptyString.annotateKey({ description: "BaseFont name, subset tag included." }),
     type: S.String.annotateKey({ description: "Font type (TrueType, Type 1C, CID TrueType, …)." }),
     embedded: S.Boolean.annotateKey({ description: "Whether the font program is embedded." }),
-    subset: S.Boolean.annotateKey({ description: "Whether the embedded program is a subset." }),
+    subset: S.Boolean.annotateKey({ description: "Whether the embedded program is a subset." })
   }).pipe(
     $I.annoteSchema("CriticPdfFont", { description: "Name, type, and embedding of one font of the sheet-set PDF." })
   )
@@ -148,22 +150,22 @@ export class CriticPdfMeasurements extends S.Opaque<CriticPdfMeasurements, { rea
     pages: S.Array(CriticPdfPage).annotateKey({ description: "MediaBox and CropBox of every page, in order." }),
     fonts: S.Array(CriticPdfFont).annotateKey({ description: "Every font the pages reference." }),
     undecodableStreams: S.Array(UndecodableStream).annotateKey({
-      description: "FlateDecode streams a strict inflate refuses, in object order.",
+      description: "FlateDecode streams a strict inflate refuses, in object order."
     }),
     containerDiscovery: StreamCheck.pipe(
       S.withConstructorDefault(Effect.succeed("complete" as const)),
       S.annotateKey({
-        description: "Raw object/cross-reference container discovery completeness, separate from the inflate check.",
+        description: "Raw object/cross-reference container discovery completeness, separate from the inflate check."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("complete" as const))
     ),
     streamCheck: StreamCheck.annotateKey({
       description:
-        "Whether every discovered FlateDecode stream was checked, none (encrypted), or only those before the inflate limit.",
-    }),
+        "Whether every discovered FlateDecode stream was checked, none (encrypted), or only those before the inflate limit."
+    })
   }).pipe(
     $I.annoteSchema("CriticPdfMeasurements", {
-      description: "Version, page count, page boxes, fonts, and undecodable streams of the sheet-set PDF.",
+      description: "Version, page count, page boxes, fonts, and undecodable streams of the sheet-set PDF."
     })
   )
 ) {}
@@ -187,10 +189,10 @@ export class CriticEdgeClearance extends S.Opaque<CriticEdgeClearance, { readonl
   S.Struct({
     distanceMm: Mm("Distance from the ink to the sheet edge, in mm."),
     minimumMm: Mm("The 37 CFR 1.84(g) minimum margin of that edge, in mm."),
-    meets: S.Boolean.annotateKey({ description: "Whether the distance is at least the minimum." }),
+    meets: S.Boolean.annotateKey({ description: "Whether the distance is at least the minimum." })
   }).pipe(
     $I.annoteSchema("CriticEdgeClearance", {
-      description: "Distance from the ink to one sheet edge, the 1.84(g) minimum, and whether it holds.",
+      description: "Distance from the ink to one sheet edge, the 1.84(g) minimum, and whether it holds."
     })
   )
 ) {}
@@ -233,10 +235,10 @@ export class CriticInkBox extends S.Opaque<CriticInkBox, { readonly brand: uniqu
     top: CriticEdgeClearance.annotateKey({ description: "Clearance to the top edge (minimum 2.5 cm)." }),
     left: CriticEdgeClearance.annotateKey({ description: "Clearance to the left edge (minimum 2.5 cm)." }),
     right: CriticEdgeClearance.annotateKey({ description: "Clearance to the right edge (minimum 1.5 cm)." }),
-    bottom: CriticEdgeClearance.annotateKey({ description: "Clearance to the bottom edge (minimum 1.0 cm)." }),
+    bottom: CriticEdgeClearance.annotateKey({ description: "Clearance to the bottom edge (minimum 1.0 cm)." })
   }).pipe(
     $I.annoteSchema("CriticInkBox", {
-      description: "Ink bounding box in sheet mm and its clearance to each edge against the 1.84(g) margins.",
+      description: "Ink bounding box in sheet mm and its clearance to each edge against the 1.84(g) margins."
     })
   )
 ) {}
@@ -267,10 +269,10 @@ export class CriticPathLayer extends S.Opaque<CriticPathLayer, { readonly brand:
     strokeWidthMm: OptionalMm("Stroke width in mm; null for an unstroked (filled) path."),
     dashArrayMm: S.Array(S.Finite).annotateKey({ description: "Dash pattern in mm; empty for a solid line." }),
     segments: S.Natural.annotateKey({ description: "Drawn segments (lines, curves, closings)." }),
-    lengthMm: Mm("Total drawn length, in mm."),
+    lengthMm: Mm("Total drawn length, in mm.")
   }).pipe(
     $I.annoteSchema("CriticPathLayer", {
-      description: "Id, stroke width, dash pattern, segment count, and drawn length of one SVG path layer.",
+      description: "Id, stroke width, dash pattern, segment count, and drawn length of one SVG path layer."
     })
   )
 ) {}
@@ -310,10 +312,10 @@ export class CriticShadingStats extends S.Opaque<CriticShadingStats, { readonly 
     maxLengthMm: OptionalMm("Longest stroke, in mm; null without shading."),
     minParallelGapMm: OptionalMm(
       "Smallest perpendicular gap between facing strokes whose directions differ by at most 2.5°, in mm; null when none."
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CriticShadingStats", {
-      description: "Count, length extremes and median, and the smallest parallel gap of a figure's shading strokes.",
+      description: "Count, length extremes and median, and the smallest parallel gap of a figure's shading strokes."
     })
   )
 ) {}
@@ -341,10 +343,10 @@ export class CriticTextLabel extends S.Opaque<CriticTextLabel, { readonly brand:
     sizePt: S.Finite.annotateKey({ description: "Font size, in points." }),
     xMm: Mm("Anchor x, mm from the page's left edge."),
     yMm: Mm("Baseline y, mm from the page's top edge."),
-    anchor: S.String.annotateKey({ description: "The `text-anchor` (start, middle, end)." }),
+    anchor: S.String.annotateKey({ description: "The `text-anchor` (start, middle, end)." })
   }).pipe(
     $I.annoteSchema("CriticTextLabel", {
-      description: "Text, font family, size, anchor position, and anchor of one SVG text label.",
+      description: "Text, font family, size, anchor position, and anchor of one SVG text label."
     })
   )
 ) {}
@@ -380,17 +382,17 @@ export class CriticFigureMeasurements extends S.Opaque<CriticFigureMeasurements,
     sheetWidthMm: Mm("Sheet width, in mm."),
     sheetHeightMm: Mm("Sheet height, in mm."),
     drawing: S.OptionFromNullOr(CriticInkBox).annotateKey({
-      description: "Ink box of the view's own layers (every path but labels and label-outlines); null when empty.",
+      description: "Ink box of the view's own layers (every path but labels and label-outlines); null when empty."
     }),
     ink: S.OptionFromNullOr(CriticInkBox).annotateKey({
-      description: "Ink box of every path layer, labels included; null when the sheet draws nothing.",
+      description: "Ink box of every path layer, labels included; null when the sheet draws nothing."
     }),
     layers: S.Array(CriticPathLayer).annotateKey({ description: "Every path layer, in drawing order." }),
     shading: CriticShadingStats.annotateKey({ description: "Statistics of the shading strokes." }),
-    labels: S.Array(CriticTextLabel).annotateKey({ description: "Every text label, in document order." }),
+    labels: S.Array(CriticTextLabel).annotateKey({ description: "Every text label, in document order." })
   }).pipe(
     $I.annoteSchema("CriticFigureMeasurements", {
-      description: "Sheet size, ink boxes against the margins, path layers, shading stats, and labels of one figure.",
+      description: "Sheet size, ink boxes against the margins, path layers, shading stats, and labels of one figure."
     })
   )
 ) {}
@@ -432,17 +434,17 @@ export class CriticMeasurements extends S.Opaque<CriticMeasurements, { readonly 
     sheetSetSha256: Sha256Hex.annotateKey({ description: "Hash of the sheet-set PDF measured." }),
     specSha256: Sha256Hex.annotateKey({ description: "Hash of the spec the set was rendered from." }),
     pdf: CriticPdfMeasurements.annotateKey({ description: "Facts of the sheet-set PDF." }),
-    figures: S.Array(CriticFigureMeasurements).annotateKey({ description: "Every figure, in FIG. order." }),
+    figures: S.Array(CriticFigureMeasurements).annotateKey({ description: "Every figure, in FIG. order." })
   }).pipe(
     $I.annoteSchema("CriticMeasurements", {
-      description: "PDF facts and per-figure margins, layers, shading stats, and labels of a critic pack's render.",
+      description: "PDF facts and per-figure margins, layers, shading stats, and labels of a critic pack's render."
     })
   )
 ) {}
 
-const measurementsCodec = S.fromJsonString(CriticMeasurements);
-const decodeCriticMeasurementsJson = S.decodeEffect(measurementsCodec);
-const encodeCriticMeasurementsJson = S.encodeEffect(measurementsCodec);
+const measurementsCodec = S.fromJsonString(CriticMeasurements)
+const decodeCriticMeasurementsJson = S.decodeEffect(measurementsCodec)
+const encodeCriticMeasurementsJson = S.encodeEffect(measurementsCodec)
 
 /**
  * Decode `render/measurements.json` text.
@@ -466,7 +468,7 @@ const encodeCriticMeasurementsJson = S.encodeEffect(measurementsCodec);
  * @category decoding
  * @since 0.0.0
  */
-export const decodeCriticMeasurements = (text: string) => decodeCriticMeasurementsJson(text);
+export const decodeCriticMeasurements = (text: string) => decodeCriticMeasurementsJson(text)
 
 /**
  * Encode measurements as `render/measurements.json` text.
@@ -490,5 +492,4 @@ export const decodeCriticMeasurements = (text: string) => decodeCriticMeasuremen
  * @category encoding
  * @since 0.0.0
  */
-export const encodeCriticMeasurements = (measurements: CriticMeasurements) =>
-  encodeCriticMeasurementsJson(measurements);
+export const encodeCriticMeasurements = (measurements: CriticMeasurements) => encodeCriticMeasurementsJson(measurements)

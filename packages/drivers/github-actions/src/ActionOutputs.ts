@@ -6,23 +6,25 @@
  * @since 0.0.0
  */
 
-import { CommandNeutralizer, WorkflowCommand } from "@beep/github-commands";
-import { $GithubActionsId } from "@beep/identity/packages";
-import * as O from "@beep/utils/Option";
-import { unstubbed } from "@beep/utils/TestDouble";
-import * as Bool from "effect/Boolean";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
-import { ActionEnvironment } from "./ActionEnvironment.ts";
-import { isWindowsRunner } from "./internal/runner.ts";
-import { heredocBlock, isUsableName } from "./internal/runnerFile.ts";
+import * as Bool from "effect/Boolean"
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
 
-const $I = $GithubActionsId.create("ActionOutputs");
+import { CommandNeutralizer, WorkflowCommand } from "@beep/github-commands"
+import { $GithubActionsId } from "@beep/identity/packages"
+import * as O from "@beep/utils/Option"
+import { unstubbed } from "@beep/utils/TestDouble"
+
+import { ActionEnvironment } from "./ActionEnvironment.ts"
+import { isWindowsRunner } from "./internal/runner.ts"
+import { heredocBlock, isUsableName } from "./internal/runnerFile.ts"
+
+const $I = $GithubActionsId.create("ActionOutputs")
 
 /**
  * **Example** (Identify RunnerFileUnavailableError)
@@ -47,18 +49,18 @@ export class RunnerFileUnavailableError extends S.TaggedError<
     /** The runner file involved, by environment variable name. */
     file: S.String.pipe(
       $I.annoteKey("RunnerFileUnavailableError.file", {
-        description: "The runner file involved, by environment variable name.",
+        description: "The runner file involved, by environment variable name."
       })
     ),
     /** The underlying failure, preserved structurally. */
     cause: S.optionalKey(S.Defect()).pipe(
       $I.annoteKey("RunnerFileUnavailableError.cause", {
-        description: "The underlying failure, preserved structurally.",
+        description: "The underlying failure, preserved structurally."
       })
-    ),
+    )
   },
   $I.annoteError<RunnerFileUnavailableError>("RunnerFileUnavailableError", {
-    description: "Raised when an action cannot publish an output.",
+    description: "Raised when an action cannot publish an output."
   })
 ) {
   /**
@@ -77,7 +79,7 @@ export class RunnerFileUnavailableError extends S.TaggedError<
    * @since 0.0.0
    */
   override get message(): string {
-    return `Runner file "${this.file}" is not available; is this running on a GitHub runner?`;
+    return `Runner file "${this.file}" is not available; is this running on a GitHub runner?`
   }
 }
 
@@ -103,16 +105,16 @@ export class RunnerFileWriteError extends S.TaggedError<RunnerFileWriteError, { 
     /** The runner file involved, by environment variable name. */
     file: S.String.pipe(
       $I.annoteKey("RunnerFileWriteError.file", {
-        description: "The runner file involved, by environment variable name.",
+        description: "The runner file involved, by environment variable name."
       })
     ),
     /** The underlying failure, preserved structurally. */
     cause: S.optionalKey(S.Defect()).pipe(
       $I.annoteKey("RunnerFileWriteError.cause", { description: "The underlying failure, preserved structurally." })
-    ),
+    )
   },
   $I.annoteError<RunnerFileWriteError>("RunnerFileWriteError", {
-    description: "Raised when a runner file exists but could not be appended to.",
+    description: "Raised when a runner file exists but could not be appended to."
   })
 ) {
   /**
@@ -131,7 +133,7 @@ export class RunnerFileWriteError extends S.TaggedError<RunnerFileWriteError, { 
    * @since 0.0.0
    */
   override get message(): string {
-    return `Failed to write to runner file "${this.file}"`;
+    return `Failed to write to runner file "${this.file}"`
   }
 }
 
@@ -161,16 +163,16 @@ export class InvalidOutputNameError extends S.TaggedError<InvalidOutputNameError
     /** The runner file involved, by environment variable name. */
     file: S.optionalKey(S.String).pipe(
       $I.annoteKey("InvalidOutputNameError.file", {
-        description: "The runner file involved, by environment variable name.",
+        description: "The runner file involved, by environment variable name."
       })
     ),
     /** The underlying failure, preserved structurally. */
     cause: S.optionalKey(S.Defect()).pipe(
       $I.annoteKey("InvalidOutputNameError.cause", { description: "The underlying failure, preserved structurally." })
-    ),
+    )
   },
   $I.annoteError<InvalidOutputNameError>("InvalidOutputNameError", {
-    description: "Raised when a name would corrupt the runner file's block structure.",
+    description: "Raised when a name would corrupt the runner file's block structure."
   })
 ) {
   /**
@@ -189,7 +191,7 @@ export class InvalidOutputNameError extends S.TaggedError<InvalidOutputNameError
    * @since 0.0.0
    */
   override get message(): string {
-    return `"${this.outputName}" is not a usable output name`;
+    return `"${this.outputName}" is not a usable output name`
   }
 }
 
@@ -215,16 +217,16 @@ export class OutputEncodeError extends S.TaggedError<OutputEncodeError, { readon
     /** The output or variable name whose value would not encode. */
     outputName: S.String.pipe(
       $I.annoteKey("OutputEncodeError.outputName", {
-        description: "The output or variable name whose value would not encode.",
+        description: "The output or variable name whose value would not encode."
       })
     ),
     /** The underlying failure, preserved structurally. */
     cause: S.optionalKey(S.Defect()).pipe(
       $I.annoteKey("OutputEncodeError.cause", { description: "The underlying failure, preserved structurally." })
-    ),
+    )
   },
   $I.annoteError<OutputEncodeError>("OutputEncodeError", {
-    description: "Raised when a value did not satisfy its schema.",
+    description: "Raised when a value did not satisfy its schema."
   })
 ) {
   /**
@@ -243,7 +245,7 @@ export class OutputEncodeError extends S.TaggedError<OutputEncodeError, { readon
    * @since 0.0.0
    */
   override get message(): string {
-    return `Failed to encode the value for "${this.outputName}"`;
+    return `Failed to encode the value for "${this.outputName}"`
   }
 }
 
@@ -269,22 +271,22 @@ export class DetachedOutputError extends S.TaggedError<DetachedOutputError, { re
     /** The runner file involved, by environment variable name. */
     file: S.String.pipe(
       $I.annoteKey("DetachedOutputError.file", {
-        description: "The runner file involved, by environment variable name.",
+        description: "The runner file involved, by environment variable name."
       })
     ),
     /** The output or variable name, when one is involved. */
     outputName: S.optionalKey(S.String).pipe(
       $I.annoteKey("DetachedOutputError.outputName", {
-        description: "The output or variable name, when one is involved.",
+        description: "The output or variable name, when one is involved."
       })
     ),
     /** The underlying failure, preserved structurally. */
     cause: S.optionalKey(S.Defect()).pipe(
       $I.annoteKey("DetachedOutputError.cause", { description: "The underlying failure, preserved structurally." })
-    ),
+    )
   },
   $I.annoteError<DetachedOutputError>("DetachedOutputError", {
-    description: "Raised when an output member was called under ActionOutputs.layerDetached.",
+    description: "Raised when an output member was called under ActionOutputs.layerDetached."
   })
 ) {
   /**
@@ -303,7 +305,7 @@ export class DetachedOutputError extends S.TaggedError<DetachedOutputError, { re
    * @since 0.0.0
    */
   override get message(): string {
-    return `Runner file "${this.file}" cannot be reached from a detached worker — it configures the parent job's later steps, and a worker has none and may outlive the job. Publish this from the parent process instead.`;
+    return `Runner file "${this.file}" cannot be reached from a detached worker — it configures the parent job's later steps, and a worker has none and may outlive the job. Publish this from the parent process instead.`
   }
 }
 
@@ -326,7 +328,7 @@ export type ActionOutputError =
   | RunnerFileWriteError
   | InvalidOutputNameError
   | OutputEncodeError
-  | DetachedOutputError;
+  | DetachedOutputError
 
 /**
  * The runner file each member appends to — spelled once, so the real layer,
@@ -338,8 +340,8 @@ const RUNNER_FILE = {
   setJson: "GITHUB_OUTPUT",
   exportVariable: "GITHUB_ENV",
   summary: "GITHUB_STEP_SUMMARY",
-  addPath: "GITHUB_PATH",
-} as const;
+  addPath: "GITHUB_PATH"
+} as const
 
 /**
  * Run `effect` only if `name` can head a heredoc block; otherwise fail typed,
@@ -347,15 +349,11 @@ const RUNNER_FILE = {
  * applies before a named write.
  */
 const withUsableName: {
-  <A, E, R>(
-    file: string,
-    name: string,
-    effect: Effect.Effect<A, E, R>
-  ): Effect.Effect<A, E | InvalidOutputNameError, R>;
+  <A, E, R>(file: string, name: string, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | InvalidOutputNameError, R>
   <A, E, R>(
     name: string,
     effect: Effect.Effect<A, E, R>
-  ): (file: string) => Effect.Effect<A, E | InvalidOutputNameError, R>;
+  ): (file: string) => Effect.Effect<A, E | InvalidOutputNameError, R>
 } = dual(
   3,
   <A, E, R>(
@@ -365,26 +363,24 @@ const withUsableName: {
   ): Effect.Effect<A, E | InvalidOutputNameError, R> =>
     Bool.match(isUsableName(name), {
       onTrue: () => effect,
-      onFalse: () => Effect.fail(InvalidOutputNameError.make({ file, outputName: name })),
+      onFalse: () => Effect.fail(InvalidOutputNameError.make({ file, outputName: name }))
     })
-);
+)
 
 const SingleLinePath = S.String.check(S.isPattern(/^[^\r\n]*$/u)).pipe(
   $I.annoteSchema("SingleLinePath", { description: "A runner PATH entry without carriage returns or line feeds." })
-);
-const isSingleLinePath = S.is(SingleLinePath);
+)
+const isSingleLinePath = S.is(SingleLinePath)
 
 const withUsablePath: {
-  <A, E, R>(path: string, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | InvalidOutputNameError, R>;
-  <A, E, R>(effect: Effect.Effect<A, E, R>): (path: string) => Effect.Effect<A, E | InvalidOutputNameError, R>;
-} = dual(
-  2,
-  <A, E, R>(path: string, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | InvalidOutputNameError, R> =>
-    Bool.match(isSingleLinePath(path), {
-      onTrue: () => effect,
-      onFalse: () => Effect.fail(InvalidOutputNameError.make({ file: RUNNER_FILE.addPath, outputName: path })),
-    })
-);
+  <A, E, R>(path: string, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | InvalidOutputNameError, R>
+  <A, E, R>(effect: Effect.Effect<A, E, R>): (path: string) => Effect.Effect<A, E | InvalidOutputNameError, R>
+} = dual(2, <A, E, R>(path: string, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | InvalidOutputNameError, R> =>
+  Bool.match(isSingleLinePath(path), {
+    onTrue: () => effect,
+    onFalse: () => Effect.fail(InvalidOutputNameError.make({ file: RUNNER_FILE.addPath, outputName: path }))
+  })
+)
 
 /**
  * The JSON text `setJson` publishes for `value`: encoded through `schema`,
@@ -392,15 +388,13 @@ const withUsablePath: {
  * real layer and both test doubles so that none of them can skip it.
  */
 const encodeJson: {
-  <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<string, OutputEncodeError>;
-  <A, I>(value: A, schema: S.Codec<A, I>): (name: string) => Effect.Effect<string, OutputEncodeError>;
-} = dual(
-  3,
-  <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<string, OutputEncodeError> =>
-    S.encodeUnknownEffect(S.fromJsonString(schema))(value).pipe(
-      Effect.mapError((cause) => OutputEncodeError.make({ outputName: name, cause }))
-    )
-);
+  <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<string, OutputEncodeError>
+  <A, I>(value: A, schema: S.Codec<A, I>): (name: string) => Effect.Effect<string, OutputEncodeError>
+} = dual(3, <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<string, OutputEncodeError> =>
+  S.encodeUnknownEffect(S.fromJsonString(schema))(value).pipe(
+    Effect.mapError((cause) => OutputEncodeError.make({ outputName: name, cause }))
+  )
+)
 
 /**
  * **Details**
@@ -434,15 +428,15 @@ export class RecordedOutput extends S.Opaque<RecordedOutput, { readonly brand: u
     /** The output or variable name, for the members that take one. */
     name: S.optionalKey(S.String).pipe(
       $I.annoteKey("RecordedOutput.name", {
-        description: "The output or variable name, for the members that take one.",
+        description: "The output or variable name, for the members that take one."
       })
     ),
     /** What was published — value, message, path, content or secret — as the runner would have read it. */
     value: S.String.pipe(
       $I.annoteKey("RecordedOutput.value", {
-        description: "What was published — value, message, path, content or secret — as the runner would have read it.",
+        description: "What was published — value, message, path, content or secret — as the runner would have read it."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("RecordedOutput", { description: "One call an ActionOutputs.recording double observed." }))
 ) {}
 
@@ -457,7 +451,7 @@ export declare namespace RecordedOutput {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RecordedOutput.Encoded;
+  export type Encoded = typeof RecordedOutput.Encoded
 }
 
 /**
@@ -467,7 +461,7 @@ export declare namespace RecordedOutput {
  * @category type-level
  * @since 0.0.0
  */
-export type RecordedOutputMember = RecordedOutput["member"];
+export type RecordedOutputMember = RecordedOutput["member"]
 
 /**
  * What {@link ActionOutputs.recording} returns: the layer to provide and the
@@ -479,9 +473,9 @@ export type RecordedOutputMember = RecordedOutput["member"];
  */
 export interface RecordingOutputs {
   /** A snapshot of every recorded call so far, in call order. */
-  readonly entries: () => ReadonlyArray<RecordedOutput>;
+  readonly entries: () => ReadonlyArray<RecordedOutput>
   /** An {@link ActionOutputs} whose every member records into this journal. */
-  readonly layer: Layer.Layer<ActionOutputs>;
+  readonly layer: Layer.Layer<ActionOutputs>
 }
 
 /**
@@ -506,82 +500,76 @@ export interface ActionOutputsShape {
    * absolute path instead. The runner applies the addition when the next step
    * starts, exactly as it does for {@link ActionOutputsShape.exportVariable}.
    */
-  readonly addPath: (path: string) => Effect.Effect<void, ActionOutputError>;
+  readonly addPath: (path: string) => Effect.Effect<void, ActionOutputError>
   /** Export an environment variable to **subsequent** steps. */
   readonly exportVariable: {
-    (name: string, value: string): Effect.Effect<void, ActionOutputError>;
-    (value: string): (name: string) => Effect.Effect<void, ActionOutputError>;
-  };
+    (name: string, value: string): Effect.Effect<void, ActionOutputError>
+    (value: string): (name: string) => Effect.Effect<void, ActionOutputError>
+  }
   /** Publish a step output. */
   readonly set: {
-    (name: string, value: string): Effect.Effect<void, ActionOutputError>;
-    (value: string): (name: string) => Effect.Effect<void, ActionOutputError>;
-  };
+    (name: string, value: string): Effect.Effect<void, ActionOutputError>
+    (value: string): (name: string) => Effect.Effect<void, ActionOutputError>
+  }
   /** Emit an error annotation. Does not itself set the exit code. */
-  readonly setFailed: (message: string) => Effect.Effect<void>;
+  readonly setFailed: (message: string) => Effect.Effect<void>
   /** Publish a step output as JSON, encoded through a schema. */
   readonly setJson: {
-    <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError>;
-    <A, I>(value: A, schema: S.Codec<A, I>): (name: string) => Effect.Effect<void, ActionOutputError>;
-  };
+    <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError>
+    <A, I>(value: A, schema: S.Codec<A, I>): (name: string) => Effect.Effect<void, ActionOutputError>
+  }
   /** Register a value for redaction in the runner log. */
-  readonly setSecret: (value: string) => Effect.Effect<void>;
+  readonly setSecret: (value: string) => Effect.Effect<void>
   /** Append to the job summary. */
-  readonly summary: (content: string) => Effect.Effect<void, ActionOutputError>;
+  readonly summary: (content: string) => Effect.Effect<void, ActionOutputError>
 }
 
 const make = Effect.gen(function* () {
-  const env = yield* ActionEnvironment;
-  const fs = yield* FileSystem.FileSystem;
-  const lineEnding = (yield* isWindowsRunner(env)) ? "\r\n" : "\n";
+  const env = yield* ActionEnvironment
+  const fs = yield* FileSystem.FileSystem
+  const lineEnding = (yield* isWindowsRunner(env)) ? "\r\n" : "\n"
 
   const append: {
-    (file: string, content: string): Effect.Effect<void, RunnerFileUnavailableError | RunnerFileWriteError>;
-    (content: string): (file: string) => Effect.Effect<void, RunnerFileUnavailableError | RunnerFileWriteError>;
+    (file: string, content: string): Effect.Effect<void, RunnerFileUnavailableError | RunnerFileWriteError>
+    (content: string): (file: string) => Effect.Effect<void, RunnerFileUnavailableError | RunnerFileWriteError>
   } = dual(
     2,
     Effect.fnUntraced(function* (file: string, content: string) {
-      const path = yield* env.get(file).pipe(Effect.mapError(() => RunnerFileUnavailableError.make({ file })));
+      const path = yield* env.get(file).pipe(Effect.mapError(() => RunnerFileUnavailableError.make({ file })))
       yield* fs
         .writeFileString(path, content, { flag: "a" })
-        .pipe(Effect.mapError((cause) => RunnerFileWriteError.make({ file, cause })));
+        .pipe(Effect.mapError((cause) => RunnerFileWriteError.make({ file, cause })))
     })
-  );
+  )
 
   const appendBlock: {
-    (file: string, name: string, value: string): Effect.Effect<void, ActionOutputError>;
-    (name: string, value: string): (file: string) => Effect.Effect<void, ActionOutputError>;
-  } = dual(
-    3,
-    (file: string, name: string, value: string): Effect.Effect<void, ActionOutputError> =>
-      withUsableName(file, name, append(file, heredocBlock({ name, value, lineEnding })))
-  );
+    (file: string, name: string, value: string): Effect.Effect<void, ActionOutputError>
+    (name: string, value: string): (file: string) => Effect.Effect<void, ActionOutputError>
+  } = dual(3, (file: string, name: string, value: string): Effect.Effect<void, ActionOutputError> =>
+    withUsableName(file, name, append(file, heredocBlock({ name, value, lineEnding })))
+  )
 
   const set: ActionOutputsShape["set"] = dual(
     2,
     (name: string, value: string): Effect.Effect<void, ActionOutputError> => appendBlock(RUNNER_FILE.set, name, value)
-  );
+  )
 
   return {
     set,
-    setJson: dual(
-      3,
-      <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
-        encodeJson(name, value, schema).pipe(Effect.flatMap((json) => set(name, json)))
+    setJson: dual(3, <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
+      encodeJson(name, value, schema).pipe(Effect.flatMap((json) => set(name, json)))
     ),
     summary: (content: string) => append(RUNNER_FILE.summary, content),
-    exportVariable: dual(
-      2,
-      (name: string, value: string): Effect.Effect<void, ActionOutputError> =>
-        appendBlock(RUNNER_FILE.exportVariable, name, value)
+    exportVariable: dual(2, (name: string, value: string): Effect.Effect<void, ActionOutputError> =>
+      appendBlock(RUNNER_FILE.exportVariable, name, value)
     ),
     addPath: (path: string) => withUsablePath(path, append(RUNNER_FILE.addPath, `${path}\n`)),
     setFailed: (message: string) => Console.log(WorkflowCommand.error(message)),
-    setSecret: (value: string) => Console.log(WorkflowCommand.addMask(value)),
-  } satisfies ActionOutputsShape;
-});
+    setSecret: (value: string) => Console.log(WorkflowCommand.addMask(value))
+  } satisfies ActionOutputsShape
+})
 
-const dies = unstubbed("ActionOutputs.makeTest");
+const dies = unstubbed("ActionOutputs.makeTest")
 
 /**
  * Everything an action publishes: step outputs, exported variables, `PATH`
@@ -639,7 +627,7 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
   static readonly layer: Layer.Layer<ActionOutputs, never, ActionEnvironment | FileSystem.FileSystem> = Layer.effect(
     this,
     make
-  );
+  )
 
   /**
    * The outputs surface that is correct inside a **detached worker**.
@@ -696,26 +684,20 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * @since 0.0.0
    */
   static readonly layerDetached: Layer.Layer<ActionOutputs> = Layer.succeed(this, {
-    set: dual(
-      2,
-      (name: string, _value: string): Effect.Effect<void, ActionOutputError> =>
-        Effect.fail(DetachedOutputError.make({ file: RUNNER_FILE.set, outputName: name }))
+    set: dual(2, (name: string, _value: string): Effect.Effect<void, ActionOutputError> =>
+      Effect.fail(DetachedOutputError.make({ file: RUNNER_FILE.set, outputName: name }))
     ),
-    setJson: dual(
-      3,
-      <A, I>(name: string, _value: A, _schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
-        Effect.fail(DetachedOutputError.make({ file: RUNNER_FILE.setJson, outputName: name }))
+    setJson: dual(3, <A, I>(name: string, _value: A, _schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
+      Effect.fail(DetachedOutputError.make({ file: RUNNER_FILE.setJson, outputName: name }))
     ),
     summary: () => Effect.fail(DetachedOutputError.make({ file: RUNNER_FILE.summary })),
-    exportVariable: dual(
-      2,
-      (name: string, _value: string): Effect.Effect<void, ActionOutputError> =>
-        Effect.fail(DetachedOutputError.make({ file: RUNNER_FILE.exportVariable, outputName: name }))
+    exportVariable: dual(2, (name: string, _value: string): Effect.Effect<void, ActionOutputError> =>
+      Effect.fail(DetachedOutputError.make({ file: RUNNER_FILE.exportVariable, outputName: name }))
     ),
     addPath: () => Effect.fail(DetachedOutputError.make({ file: RUNNER_FILE.addPath })),
     setFailed: (message) => Console.error(CommandNeutralizer.text(message)),
-    setSecret: () => Effect.void,
-  } satisfies ActionOutputsShape);
+    setSecret: () => Effect.void
+  } satisfies ActionOutputsShape)
 
   /**
    * A test double. Unstubbed members die rather than silently succeeding.
@@ -750,29 +732,24 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
   static readonly makeTest = (overrides: Partial<ActionOutputsShape> = {}): ActionOutputsShape => {
     const setJson: ActionOutputsShape["setJson"] =
       overrides.setJson ??
-      dual(
-        3,
-        <A, I>(_name: string, _value: A, _schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
-          dies("setJson")
-      );
+      dual(3, <A, I>(_name: string, _value: A, _schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
+        dies("setJson")
+      )
     return {
       set: dual(2, (_name: string, _value: string): Effect.Effect<void, ActionOutputError> => dies("set")),
       summary: () => dies("summary"),
-      exportVariable: dual(
-        2,
-        (_name: string, _value: string): Effect.Effect<void, ActionOutputError> => dies("exportVariable")
+      exportVariable: dual(2, (_name: string, _value: string): Effect.Effect<void, ActionOutputError> =>
+        dies("exportVariable")
       ),
       addPath: () => dies("addPath"),
       setFailed: () => dies("setFailed"),
       setSecret: () => dies("setSecret"),
       ...overrides,
-      setJson: dual(
-        3,
-        <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
-          encodeJson(name, value, schema).pipe(Effect.flatMap(() => setJson(name, value, schema)))
-      ),
-    };
-  };
+      setJson: dual(3, <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
+        encodeJson(name, value, schema).pipe(Effect.flatMap(() => setJson(name, value, schema)))
+      )
+    }
+  }
 
   /**
    * {@link ActionOutputs.makeTest} behind `Layer.succeed`.
@@ -796,7 +773,7 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<ActionOutputsShape> = {}): Layer.Layer<ActionOutputs> =>
-    Layer.succeed(ActionOutputs, ActionOutputs.makeTest(overrides));
+    Layer.succeed(ActionOutputs, ActionOutputs.makeTest(overrides))
 
   /**
    * A recording double: every member appends a {@link RecordedOutput} to a
@@ -844,36 +821,30 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * @since 0.0.0
    */
   static readonly recording = (): RecordingOutputs => {
-    const entries: Array<RecordedOutput> = [];
+    const entries: Array<RecordedOutput> = []
     const record = (member: RecordedOutputMember, value: string, name?: string): Effect.Effect<void> =>
       Effect.sync(() => {
-        entries.push(RecordedOutput.make({ member, value, ...O.getSomesStruct({ name: O.fromUndefinedOr(name) }) }));
-      });
+        entries.push(RecordedOutput.make({ member, value, ...O.getSomesStruct({ name: O.fromUndefinedOr(name) }) }))
+      })
     const layer = Layer.succeed(ActionOutputs, {
-      set: dual(
-        2,
-        (name: string, value: string): Effect.Effect<void, ActionOutputError> =>
-          withUsableName(RUNNER_FILE.set, name, record("set", value, name))
+      set: dual(2, (name: string, value: string): Effect.Effect<void, ActionOutputError> =>
+        withUsableName(RUNNER_FILE.set, name, record("set", value, name))
       ),
-      setJson: dual(
-        3,
-        <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
-          withUsableName(
-            RUNNER_FILE.setJson,
-            name,
-            encodeJson(name, value, schema).pipe(Effect.flatMap((json) => record("setJson", json, name)))
-          )
+      setJson: dual(3, <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<void, ActionOutputError> =>
+        withUsableName(
+          RUNNER_FILE.setJson,
+          name,
+          encodeJson(name, value, schema).pipe(Effect.flatMap((json) => record("setJson", json, name)))
+        )
       ),
       summary: (content) => record("summary", content),
-      exportVariable: dual(
-        2,
-        (name: string, value: string): Effect.Effect<void, ActionOutputError> =>
-          withUsableName(RUNNER_FILE.exportVariable, name, record("exportVariable", value, name))
+      exportVariable: dual(2, (name: string, value: string): Effect.Effect<void, ActionOutputError> =>
+        withUsableName(RUNNER_FILE.exportVariable, name, record("exportVariable", value, name))
       ),
       addPath: (path) => withUsablePath(path, record("addPath", path)),
       setFailed: (message) => record("setFailed", message),
-      setSecret: (value) => record("setSecret", value),
-    } satisfies ActionOutputsShape);
-    return { layer, entries: () => entries.slice() };
-  };
+      setSecret: (value) => record("setSecret", value)
+    } satisfies ActionOutputsShape)
+    return { layer, entries: () => entries.slice() }
+  }
 }

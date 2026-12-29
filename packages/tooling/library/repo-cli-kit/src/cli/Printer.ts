@@ -4,12 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as R from "effect/Record";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as R from "effect/Record"
 
-const logLineWithoutIndex = (line: string) => Console.log(line);
+const logLineWithoutIndex = (line: string) => Console.log(line)
 
 /**
  * Print each line in order.
@@ -37,8 +37,8 @@ const logLineWithoutIndex = (line: string) => Console.log(line);
 export const printLines = Effect.fn("RepoCli.Printer.printLines")(function* (
   lines: ReadonlyArray<string>
 ): Effect.fn.Return<void> {
-  yield* Effect.forEach(lines, logLineWithoutIndex, { concurrency: 1, discard: true });
-});
+  yield* Effect.forEach(lines, logLineWithoutIndex, { concurrency: 1, discard: true })
+})
 
 /**
  * Build a logger that prefixes every message with a `[tag]` marker.
@@ -69,7 +69,7 @@ export const printLines = Effect.fn("RepoCli.Printer.printLines")(function* (
 export const makeTaggedLogger =
   (tag: string): ((message: string) => Effect.Effect<void>) =>
   (message: string) =>
-    Console.log(`[${tag}] ${message}`);
+    Console.log(`[${tag}] ${message}`)
 
 /**
  * Log each record entry as a `[tag] key=value` line, in insertion order.
@@ -106,9 +106,9 @@ export const logTaggedSummary = Effect.fn("RepoCli.Printer.logTaggedSummary")(fu
 ): Effect.fn.Return<void> {
   yield* Effect.forEach(R.toEntries(record), ([key, value]) => Console.log(`[${tag}] ${key}=${value}`), {
     concurrency: 1,
-    discard: true,
-  });
-});
+    discard: true
+  })
+})
 
 /**
  * Render a millisecond duration as fixed-precision seconds with an `s` suffix.
@@ -135,6 +135,6 @@ export const logTaggedSummary = Effect.fn("RepoCli.Printer.logTaggedSummary")(fu
  * @since 0.0.0
  */
 export const formatDurationSeconds: {
-  (ms: number, precision: number): string;
-  (precision: number): (ms: number) => string;
-} = dual(2, (ms: number, precision: number): string => `${(ms / 1000).toFixed(precision)}s`);
+  (ms: number, precision: number): string
+  (precision: number): (ms: number) => string
+} = dual(2, (ms: number, precision: number): string => `${(ms / 1000).toFixed(precision)}s`)

@@ -7,23 +7,25 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { KgAttributionSource } from "@beep/law-practice-domain/values";
-import { extractPracticeKgPathEvidence } from "@beep/law-practice-use-cases/server";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { PracticeKgDocketRegisterRow, practiceKgRegisterDocketClients } from "./PracticeKg.register.ts";
-import { PracticeKgCatalogRow, PracticeKgDocketReferenceRow, PracticeKgNumberMentionRow } from "./PracticeKg.rows.ts";
-import type { PracticeKgEnrichmentRow } from "./PracticeKg.rows.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $LawPracticeServerId.create("PracticeKg.families");
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { KgAttributionSource } from "@beep/law-practice-domain/values"
+import { extractPracticeKgPathEvidence } from "@beep/law-practice-use-cases/server"
+import * as O from "@beep/utils/Option"
+
+import { PracticeKgDocketRegisterRow, practiceKgRegisterDocketClients } from "./PracticeKg.register.ts"
+import type { PracticeKgEnrichmentRow } from "./PracticeKg.rows.ts"
+import { PracticeKgCatalogRow, PracticeKgDocketReferenceRow, PracticeKgNumberMentionRow } from "./PracticeKg.rows.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.families")
 
 /**
  * Where one catalogued document sits in the spine after attribution.
@@ -69,10 +71,10 @@ export class PracticeKgDocumentAttribution extends S.Opaque<
     docketKey: S.NullOr(S.String),
     family: S.NullOr(S.String),
     familyKey: S.NullOr(S.String),
-    recycled: S.Boolean,
+    recycled: S.Boolean
   }).pipe(
     $I.annoteSchema("PracticeKgDocumentAttribution", {
-      description: "Client, family key, docket key, and attribution source resolved for one catalogued document.",
+      description: "Client, family key, docket key, and attribution source resolved for one catalogued document."
     })
   )
 ) {}
@@ -108,9 +110,9 @@ export const practiceKgDocumentKey = (
     O.orElse(O.fromNullishOr(attribution.docketKey), () => O.fromNullishOr(attribution.familyKey)),
     {
       onNone: () => attribution.digest,
-      onSome: (placement) => `${attribution.digest}@${placement}`,
+      onSome: (placement) => `${attribution.digest}@${placement}`
     }
-  );
+  )
 
 /**
  * One USPTO anchor after dual-key reconciliation.
@@ -154,10 +156,10 @@ export class PracticeKgAnchorRecord extends S.Opaque<PracticeKgAnchorRecord, { r
     inventionTitle: S.NullOr(S.String),
     numbers: S.Array(S.String),
     parentApplicationNumbers: S.Array(S.String),
-    patentNumber: S.NullOr(S.String),
+    patentNumber: S.NullOr(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgAnchorRecord", {
-      description: "USPTO anchor merged across its application-keyed and patent-keyed enrichment rows.",
+      description: "USPTO anchor merged across its application-keyed and patent-keyed enrichment rows."
     })
   )
 ) {}
@@ -213,19 +215,19 @@ export class PracticeKgAnchorResolution extends S.Opaque<
     memberDocketKeys: S.Array(S.String),
     memberFamily: S.NullOr(S.String),
     memberFamilyKey: S.NullOr(S.String),
-    mentionedFamilyKeys: S.Array(S.String),
+    mentionedFamilyKeys: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgAnchorResolution", {
-      description: "Membership-or-mention placement of one USPTO anchor across keyed docket families.",
+      description: "Membership-or-mention placement of one USPTO anchor across keyed docket families."
     })
   )
 ) {}
 
-const recycleStubPattern = /^\$R/u;
+const recycleStubPattern = /^\$R/u
 
-const directoryPrefixPattern = /^.*[\\/]/u;
+const directoryPrefixPattern = /^.*[\\/]/u
 
-const basenameOf = Str.replace(directoryPrefixPattern, "");
+const basenameOf = Str.replace(directoryPrefixPattern, "")
 
 /**
  * Whether a catalogued path names a recycle-bin restore stub (`$R…`).
@@ -244,49 +246,48 @@ const basenameOf = Str.replace(directoryPrefixPattern, "");
  * @category predicates
  * @since 0.0.0
  */
-export const isRecycleStubPath = (relativePath: string): boolean => recycleStubPattern.test(basenameOf(relativePath));
+export const isRecycleStubPath = (relativePath: string): boolean => recycleStubPattern.test(basenameOf(relativePath))
 
-const keyedWithClient = (client: string | null, bare: string): string => (client === null ? bare : `${client}.${bare}`);
+const keyedWithClient = (client: string | null, bare: string): string => (client === null ? bare : `${client}.${bare}`)
 
-const soleOf = (values: ReadonlyArray<string>): O.Option<string> =>
-  A.length(values) === 1 ? A.head(values) : O.none();
+const soleOf = (values: ReadonlyArray<string>): O.Option<string> => (A.length(values) === 1 ? A.head(values) : O.none())
 
-const uniqueMember: (values: HashSet.HashSet<string>) => O.Option<string> = flow(A.fromIterable, soleOf);
+const uniqueMember: (values: HashSet.HashSet<string>) => O.Option<string> = flow(A.fromIterable, soleOf)
 
 const sortedUnique = (values: Iterable<string>): ReadonlyArray<string> =>
-  A.sort(A.dedupe(A.fromIterable(values)), Order.String);
+  A.sort(A.dedupe(A.fromIterable(values)), Order.String)
 
-const nationalStageBaseCodeOf = (docket: string): O.Option<string> => A.head(Str.split(docket, "-"));
+const nationalStageBaseCodeOf = (docket: string): O.Option<string> => A.head(Str.split(docket, "-"))
 
 const exactDocketOrItsNationalStageBase = (reference: string, docket: string): boolean =>
   reference === docket ||
   pipe(
     nationalStageBaseCodeOf(docket),
     O.exists((base) => base === reference)
-  );
+  )
 
 const ownDocketEvidenceNotCrossClientCitations = (
   row: PracticeKgCatalogRow,
   references: ReadonlyArray<PracticeKgDocketReferenceRow>
 ): ReadonlyArray<PracticeKgDocketReferenceRow> => {
-  const { docket } = row;
-  const familyLevelDocument = docket === null;
+  const { docket } = row
+  const familyLevelDocument = docket === null
   if (familyLevelDocument) {
-    return references;
+    return references
   }
   return A.filter(references, (reference) =>
     exactDocketOrItsNationalStageBase(reference.docket, Str.toUpperCase(docket))
-  );
-};
+  )
+}
 
 const rowTextKey = (row: PracticeKgCatalogRow): string =>
-  `${row.digest}\u0000${row.docketFamily ?? ""}\u0000${row.docket ?? ""}`;
+  `${row.digest}\u0000${row.docketFamily ?? ""}\u0000${row.docket ?? ""}`
 
 const clientsByRowFor = (
   catalogRows: ReadonlyArray<PracticeKgCatalogRow>,
   docketReferences: ReadonlyArray<PracticeKgDocketReferenceRow>
 ): MutableHashMap.MutableHashMap<string, HashSet.HashSet<string>> => {
-  const referencesByDigest = MutableHashMap.empty<string, ReadonlyArray<PracticeKgDocketReferenceRow>>();
+  const referencesByDigest = MutableHashMap.empty<string, ReadonlyArray<PracticeKgDocketReferenceRow>>()
   A.forEach(docketReferences, (reference) => {
     MutableHashMap.set(
       referencesByDigest,
@@ -298,14 +299,14 @@ const clientsByRowFor = (
         ),
         reference
       )
-    );
-  });
-  const clients = MutableHashMap.empty<string, HashSet.HashSet<string>>();
+    )
+  })
+  const clients = MutableHashMap.empty<string, HashSet.HashSet<string>>()
   A.forEach(catalogRows, (row) => {
     const references = A.filter(
       pipe(MutableHashMap.get(referencesByDigest, row.digest), O.getOrElse(A.empty<PracticeKgDocketReferenceRow>)),
       (reference) => reference.family === row.docketFamily
-    );
+    )
     if (A.isReadonlyArrayNonEmpty(references)) {
       MutableHashMap.set(
         clients,
@@ -313,11 +314,11 @@ const clientsByRowFor = (
         HashSet.fromIterable(
           A.map(ownDocketEvidenceNotCrossClientCitations(row, references), (reference) => reference.client)
         )
-      );
+      )
     }
-  });
-  return clients;
-};
+  })
+  return clients
+}
 
 /**
  * **Example** (Make an empty attribution input)
@@ -342,10 +343,10 @@ export class PracticeKgAttributeDocumentsInput extends S.Opaque<
     docketReferences: S.Array(PracticeKgDocketReferenceRow),
     registerRows: S.Array(PracticeKgDocketRegisterRow).pipe(
       S.withConstructorDefault(Effect.succeed(A.empty<PracticeKgDocketRegisterRow>()))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("PracticeKgAttributeDocumentsInput", {
-      description: "Catalog rows, the client-prefixed docket references scanned from their text, and register rows.",
+      description: "Catalog rows, the client-prefixed docket references scanned from their text, and register rows."
     })
   )
 ) {}
@@ -371,15 +372,15 @@ export class PracticeKgResolveAnchorsInput extends S.Opaque<
   S.Struct({
     anchors: S.Array(PracticeKgAnchorRecord),
     attributions: S.Array(PracticeKgDocumentAttribution),
-    numberMentions: S.Array(PracticeKgNumberMentionRow),
+    numberMentions: S.Array(PracticeKgNumberMentionRow)
   }).pipe(
     $I.annoteSchema("PracticeKgResolveAnchorsInput", {
-      description: "Reconciled anchors, scanned number mentions, and document attributions for anchor placement.",
+      description: "Reconciled anchors, scanned number mentions, and document attributions for anchor placement."
     })
   )
 ) {}
 
-const afterFamilyPattern = /[^0-9].*$/u;
+const afterFamilyPattern = /[^0-9].*$/u
 
 const folderClientOnlyWhenKeyNamesOwnFamily = (familyKeys: ReadonlyArray<string>, family: string): string | null =>
   pipe(
@@ -387,27 +388,27 @@ const folderClientOnlyWhenKeyNamesOwnFamily = (familyKeys: ReadonlyArray<string>
     O.filter(Str.endsWith(`.${family}`)),
     O.map((familyKey) => Str.slice(0, Str.length(familyKey) - Str.length(family) - 1)(familyKey)),
     O.getOrNull
-  );
+  )
 
 const withPathEvidence = (row: PracticeKgCatalogRow): PracticeKgCatalogRow => {
-  const evidence = extractPracticeKgPathEvidence(row.sourceRelativePath);
+  const evidence = extractPracticeKgPathEvidence(row.sourceRelativePath)
   return pipe(
     soleOf(evidence.dockets),
     O.match({
       onNone: () => row,
       onSome: (docket) => {
-        const docketFamily = Str.replace(afterFamilyPattern, "")(docket);
+        const docketFamily = Str.replace(afterFamilyPattern, "")(docket)
         return PracticeKgCatalogRow.make({
           ...row,
           category: "docket",
           docket,
           docketFamily,
-          folderClient: folderClientOnlyWhenKeyNamesOwnFamily(evidence.familyKeys, docketFamily),
-        });
-      },
+          folderClient: folderClientOnlyWhenKeyNamesOwnFamily(evidence.familyKeys, docketFamily)
+        })
+      }
     })
-  );
-};
+  )
+}
 
 /**
  * Read docket and client evidence from the folder paths of folded-in run rows.
@@ -465,14 +466,14 @@ export const applyPracticeKgPathEvidence = (
 ): ReadonlyArray<PracticeKgCatalogRow> =>
   A.map(catalogRows, (row) =>
     row.runFolded && row.docket === null && row.docketFamily === null ? withPathEvidence(row) : row
-  );
+  )
 
-type DirectClient = { readonly client: string; readonly source: KgAttributionSource };
+type DirectClient = { readonly client: string; readonly source: KgAttributionSource }
 
-type ClientLookup = (row: PracticeKgCatalogRow) => O.Option<string>;
+type ClientLookup = (row: PracticeKgCatalogRow) => O.Option<string>
 
 const registerClientLookup = (registerRows: ReadonlyArray<PracticeKgDocketRegisterRow>): ClientLookup => {
-  const clientOf = practiceKgRegisterDocketClients(registerRows);
+  const clientOf = practiceKgRegisterDocketClients(registerRows)
   return (row) =>
     pipe(
       O.fromNullishOr(row.docket),
@@ -482,14 +483,14 @@ const registerClientLookup = (registerRows: ReadonlyArray<PracticeKgDocketRegist
           O.orElse(() => O.flatMap(nationalStageBaseCodeOf(docket), clientOf))
         )
       )
-    );
-};
+    )
+}
 
-const folderClientOf: ClientLookup = (row) => O.fromNullishOr(row.folderClient);
+const folderClientOf: ClientLookup = (row) => O.fromNullishOr(row.folderClient)
 
 const tagged =
   (source: KgAttributionSource) =>
-  (client: string): DirectClient => ({ client, source });
+  (client: string): DirectClient => ({ client, source })
 
 // decision: docket-register-attributes-last-and-never-votes
 const directClientLookup =
@@ -498,18 +499,18 @@ const directClientLookup =
     pipe(
       O.map(folderClientOf(row), tagged("folder-path")),
       O.orElse(() => O.map(textClient(row), tagged("text-reference")))
-    );
+    )
 
 const familyVotes = (
   catalogRows: ReadonlyArray<PracticeKgCatalogRow>,
   directClient: (row: PracticeKgCatalogRow) => O.Option<DirectClient>
 ): MutableHashMap.MutableHashMap<string, HashSet.HashSet<string>> => {
-  const votes = MutableHashMap.empty<string, HashSet.HashSet<string>>();
-  const voters = A.filter(catalogRows, (row) => !isRecycleStubPath(row.sourceRelativePath));
+  const votes = MutableHashMap.empty<string, HashSet.HashSet<string>>()
+  const voters = A.filter(catalogRows, (row) => !isRecycleStubPath(row.sourceRelativePath))
   A.forEach(voters, (row) => {
-    const vote = O.all({ direct: directClient(row), family: O.fromNullishOr(row.docketFamily) });
+    const vote = O.all({ direct: directClient(row), family: O.fromNullishOr(row.docketFamily) })
     if (O.isSome(vote)) {
-      const { direct, family } = vote.value;
+      const { direct, family } = vote.value
       MutableHashMap.set(
         votes,
         family,
@@ -520,14 +521,14 @@ const familyVotes = (
           ),
           direct.client
         )
-      );
+      )
     }
-  });
-  return votes;
-};
+  })
+  return votes
+}
 
 const fallbackClient = (row: PracticeKgCatalogRow): O.Option<DirectClient> =>
-  O.map(O.fromNullishOr(row.client), tagged("client-map"));
+  O.map(O.fromNullishOr(row.client), tagged("client-map"))
 
 /**
  * Attribute every catalogued document to a client-keyed family and docket.
@@ -584,27 +585,27 @@ const fallbackClient = (row: PracticeKgCatalogRow): O.Option<DirectClient> =>
 export const attributeCatalogRows = (
   input: PracticeKgAttributeDocumentsInput
 ): ReadonlyArray<PracticeKgDocumentAttribution> => {
-  const { catalogRows, docketReferences, registerRows } = input;
-  const clientsByRow = clientsByRowFor(catalogRows, docketReferences);
+  const { catalogRows, docketReferences, registerRows } = input
+  const clientsByRow = clientsByRowFor(catalogRows, docketReferences)
   const textClient: ClientLookup = (row) =>
-    pipe(MutableHashMap.get(clientsByRow, rowTextKey(row)), O.flatMap(uniqueMember));
-  const directClient = directClientLookup(textClient);
-  const registerClient = registerClientLookup(registerRows);
-  const votesByFamily = familyVotes(catalogRows, directClient);
+    pipe(MutableHashMap.get(clientsByRow, rowTextKey(row)), O.flatMap(uniqueMember))
+  const directClient = directClientLookup(textClient)
+  const registerClient = registerClientLookup(registerRows)
+  const votesByFamily = familyVotes(catalogRows, directClient)
   const votesFor = (row: PracticeKgCatalogRow): HashSet.HashSet<string> =>
     pipe(
       O.fromNullishOr(row.docketFamily),
       O.flatMap((family) => MutableHashMap.get(votesByFamily, family)),
       O.getOrElse(() => HashSet.empty<string>())
-    );
+    )
   const consensusClient = (row: PracticeKgCatalogRow): O.Option<DirectClient> =>
-    O.map(uniqueMember(votesFor(row)), tagged("family-consensus"));
+    O.map(uniqueMember(votesFor(row)), tagged("family-consensus"))
   const unvotedRegisterClient = (row: PracticeKgCatalogRow): O.Option<DirectClient> =>
     pipe(
       O.liftPredicate(row, (candidate) => HashSet.size(votesFor(candidate)) === 0),
       O.flatMap(registerClient),
       O.map(tagged("docket-register"))
-    );
+    )
 
   const attributeRow = (row: PracticeKgCatalogRow): PracticeKgDocumentAttribution => {
     const resolved = pipe(
@@ -612,8 +613,8 @@ export const attributeCatalogRows = (
       O.orElse(() => fallbackClient(row)),
       O.orElse(() => consensusClient(row)),
       O.orElse(() => unvotedRegisterClient(row))
-    );
-    const client = O.getOrNull(O.map(resolved, (direct) => direct.client));
+    )
+    const client = O.getOrNull(O.map(resolved, (direct) => direct.client))
     return PracticeKgDocumentAttribution.make({
       attributionSource: pipe(
         O.map(resolved, (direct) => direct.source),
@@ -625,17 +626,17 @@ export const attributeCatalogRows = (
       docketKey: row.docket === null ? null : keyedWithClient(client, row.docket),
       family: row.docketFamily,
       familyKey: row.docketFamily === null ? null : keyedWithClient(client, row.docketFamily),
-      recycled: isRecycleStubPath(row.sourceRelativePath),
-    });
-  };
+      recycled: isRecycleStubPath(row.sourceRelativePath)
+    })
+  }
 
-  return A.map(catalogRows, attributeRow);
-};
+  return A.map(catalogRows, attributeRow)
+}
 
 const splitList = (value: string): ReadonlyArray<string> =>
-  A.filter(A.map(Str.split(value, " | "), Str.trim), Str.isNonEmpty);
+  A.filter(A.map(Str.split(value, " | "), Str.trim), Str.isNonEmpty)
 
-const firstNonNull = (left: string | null, right: string | null): string | null => left ?? right;
+const firstNonNull = (left: string | null, right: string | null): string | null => left ?? right
 
 /**
  * Merge resolved enrichment rows into one anchor per matter.
@@ -664,17 +665,17 @@ const firstNonNull = (left: string | null, right: string | null): string | null 
 export const reconcileAnchors = (
   enrichmentRows: ReadonlyArray<PracticeKgEnrichmentRow>
 ): ReadonlyArray<PracticeKgAnchorRecord> => {
-  const anchors = MutableHashMap.empty<string, PracticeKgAnchorRecord>();
+  const anchors = MutableHashMap.empty<string, PracticeKgAnchorRecord>()
   A.forEach(
     A.filter(enrichmentRows, (row) => row.status === "resolved"),
     (row) => {
-      const key = row.applicationNumber ?? `patent:${row.patentNumber ?? row.candidate}`;
+      const key = row.applicationNumber ?? `patent:${row.patentNumber ?? row.candidate}`
       const numbers = A.getSomes([
         O.fromNullishOr(row.applicationNumber),
         O.fromNullishOr(row.patentNumber),
-        O.some(row.candidate),
-      ]);
-      const existing = MutableHashMap.get(anchors, key);
+        O.some(row.candidate)
+      ])
+      const existing = MutableHashMap.get(anchors, key)
       MutableHashMap.set(
         anchors,
         key,
@@ -688,7 +689,7 @@ export const reconcileAnchors = (
               inventionTitle: row.inventionTitle,
               numbers: sortedUnique(numbers),
               parentApplicationNumbers: sortedUnique(splitList(row.parentApplicationNumbers)),
-              patentNumber: row.patentNumber,
+              patentNumber: row.patentNumber
             }),
           onSome: (anchor) =>
             PracticeKgAnchorRecord.make({
@@ -701,20 +702,20 @@ export const reconcileAnchors = (
               parentApplicationNumbers: sortedUnique(
                 A.appendAll(anchor.parentApplicationNumbers, splitList(row.parentApplicationNumbers))
               ),
-              patentNumber: firstNonNull(anchor.patentNumber, row.patentNumber),
-            }),
+              patentNumber: firstNonNull(anchor.patentNumber, row.patentNumber)
+            })
         })
-      );
+      )
     }
-  );
+  )
   return A.sort(
     anchors.pipe(MutableHashMap.values, A.fromIterable),
     Order.mapInput(
       Order.String,
       (anchor: PracticeKgAnchorRecord) => `${anchor.applicationNumber ?? ""}\u0000${anchor.patentNumber ?? ""}`
     )
-  );
-};
+  )
+}
 
 /**
  * Thresholds at which one family's share of an anchor's mentions makes it the
@@ -740,48 +741,48 @@ export const reconcileAnchors = (
  */
 export const PRACTICE_KG_ANCHOR_DOMINANCE = {
   minimumDocuments: 3,
-  minimumShare: 0.8,
-} as const;
+  minimumShare: 0.8
+} as const
 
 type AnchorMention = {
-  readonly attribution: PracticeKgDocumentAttribution;
-  readonly source: PracticeKgNumberMentionRow["source"];
-};
+  readonly attribution: PracticeKgDocumentAttribution
+  readonly source: PracticeKgNumberMentionRow["source"]
+}
 
-type AnchorMember = { readonly familyKey: string; readonly source: KgAttributionSource };
+type AnchorMember = { readonly familyKey: string; readonly source: KgAttributionSource }
 
-const familyKeyOf = (mention: AnchorMention): O.Option<string> => O.fromNullishOr(mention.attribution.familyKey);
+const familyKeyOf = (mention: AnchorMention): O.Option<string> => O.fromNullishOr(mention.attribution.familyKey)
 
 const familyKeysWhere = (
   mentions: ReadonlyArray<AnchorMention>,
   keep: (mention: AnchorMention) => boolean
-): HashSet.HashSet<string> => HashSet.fromIterable(A.getSomes(A.map(A.filter(mentions, keep), familyKeyOf)));
+): HashSet.HashSet<string> => HashSet.fromIterable(A.getSomes(A.map(A.filter(mentions, keep), familyKeyOf)))
 
 const filenameFamiliesOf = (mentions: ReadonlyArray<AnchorMention>): HashSet.HashSet<string> =>
-  familyKeysWhere(mentions, (mention) => mention.source === "filename");
+  familyKeysWhere(mentions, (mention) => mention.source === "filename")
 
 const clientKeyedFamiliesOf = (mentions: ReadonlyArray<AnchorMention>): HashSet.HashSet<string> =>
-  familyKeysWhere(mentions, (mention) => mention.attribution.client !== null);
+  familyKeysWhere(mentions, (mention) => mention.attribution.client !== null)
 
 const uniqueAnchorMember = (mentions: ReadonlyArray<AnchorMention>): O.Option<AnchorMember> => {
-  const filenameFamilies = filenameFamiliesOf(mentions);
+  const filenameFamilies = filenameFamiliesOf(mentions)
   return pipe(
     uniqueMember(familyKeysWhere(mentions, () => true)),
     O.filter((familyKey) => HashSet.has(clientKeyedFamiliesOf(mentions), familyKey)),
     O.map((familyKey) => ({
       familyKey,
-      source: HashSet.has(filenameFamilies, familyKey) ? ("filename" as const) : ("text-reference" as const),
+      source: HashSet.has(filenameFamilies, familyKey) ? ("filename" as const) : ("text-reference" as const)
     }))
-  );
-};
+  )
+}
 
-type FamilyDocuments = { readonly documents: number; readonly familyKey: string };
+type FamilyDocuments = { readonly documents: number; readonly familyKey: string }
 
-const byDocumentsDescending = Order.mapInput(Order.flip(Order.Number), (entry: FamilyDocuments) => entry.documents);
-const byFamilyKey = Order.mapInput(Order.String, (entry: FamilyDocuments) => entry.familyKey);
+const byDocumentsDescending = Order.mapInput(Order.flip(Order.Number), (entry: FamilyDocuments) => entry.documents)
+const byFamilyKey = Order.mapInput(Order.String, (entry: FamilyDocuments) => entry.familyKey)
 
 const documentsByFamily = (mentions: ReadonlyArray<AnchorMention>): ReadonlyArray<FamilyDocuments> => {
-  const digests = MutableHashMap.empty<string, HashSet.HashSet<string>>();
+  const digests = MutableHashMap.empty<string, HashSet.HashSet<string>>()
   A.forEach(mentions, (mention) =>
     O.map(familyKeyOf(mention), (familyKey) =>
       MutableHashMap.set(
@@ -796,18 +797,18 @@ const documentsByFamily = (mentions: ReadonlyArray<AnchorMention>): ReadonlyArra
         )
       )
     )
-  );
+  )
   return A.sort(
     A.map(A.fromIterable(digests), ([familyKey, documents]) => ({ documents: HashSet.size(documents), familyKey })),
     Order.combine(byDocumentsDescending, byFamilyKey)
-  );
-};
+  )
+}
 
 const dominantAnchorMember = (mentions: ReadonlyArray<AnchorMention>): O.Option<AnchorMember> => {
   const total = HashSet.size(
     HashSet.fromIterable(A.map(mentions, (mention) => practiceKgDocumentKey(mention.attribution)))
-  );
-  const filenameFamilies = filenameFamiliesOf(mentions);
+  )
+  const filenameFamilies = filenameFamiliesOf(mentions)
   return pipe(
     A.head(documentsByFamily(mentions)),
     O.filter(({ documents }) => documents >= PRACTICE_KG_ANCHOR_DOMINANCE.minimumDocuments),
@@ -815,8 +816,8 @@ const dominantAnchorMember = (mentions: ReadonlyArray<AnchorMention>): O.Option<
     O.filter(({ familyKey }) => HashSet.has(clientKeyedFamiliesOf(mentions), familyKey)),
     O.filter(({ familyKey }) => HashSet.every(filenameFamilies, (other) => other === familyKey)),
     O.map(({ familyKey }) => ({ familyKey, source: "mention-dominance" as const }))
-  );
-};
+  )
+}
 
 /**
  * Decide membership or mention-only placement for every reconciled anchor.
@@ -858,8 +859,8 @@ const dominantAnchorMember = (mentions: ReadonlyArray<AnchorMention>): O.Option<
  * @since 0.0.0
  */
 export const resolveAnchors = (input: PracticeKgResolveAnchorsInput): ReadonlyArray<PracticeKgAnchorResolution> => {
-  const { anchors, attributions, numberMentions } = input;
-  const attributionsByDigest = MutableHashMap.empty<string, ReadonlyArray<PracticeKgDocumentAttribution>>();
+  const { anchors, attributions, numberMentions } = input
+  const attributionsByDigest = MutableHashMap.empty<string, ReadonlyArray<PracticeKgDocumentAttribution>>()
   A.forEach(attributions, (attribution) => {
     MutableHashMap.set(
       attributionsByDigest,
@@ -871,9 +872,9 @@ export const resolveAnchors = (input: PracticeKgResolveAnchorsInput): ReadonlyAr
         ),
         attribution
       )
-    );
-  });
-  const mentionsByNumber = MutableHashMap.empty<string, ReadonlyArray<PracticeKgNumberMentionRow>>();
+    )
+  })
+  const mentionsByNumber = MutableHashMap.empty<string, ReadonlyArray<PracticeKgNumberMentionRow>>()
   A.forEach(numberMentions, (mention) => {
     MutableHashMap.set(
       mentionsByNumber,
@@ -882,8 +883,8 @@ export const resolveAnchors = (input: PracticeKgResolveAnchorsInput): ReadonlyAr
         pipe(MutableHashMap.get(mentionsByNumber, mention.number), O.getOrElse(A.empty<PracticeKgNumberMentionRow>)),
         mention
       )
-    );
-  });
+    )
+  })
   const anchorMentions = (anchor: PracticeKgAnchorRecord): ReadonlyArray<AnchorMention> =>
     A.flatMap(
       A.flatMap(anchor.numbers, (number) =>
@@ -900,23 +901,23 @@ export const resolveAnchors = (input: PracticeKgResolveAnchorsInput): ReadonlyAr
           ),
           (attribution) => ({ attribution, source: mention.source })
         )
-    );
+    )
 
   return A.map(anchors, (anchor) => {
-    const mentions = anchorMentions(anchor);
+    const mentions = anchorMentions(anchor)
     const member = pipe(
       uniqueAnchorMember(mentions),
       O.orElse(() => dominantAnchorMember(mentions))
-    );
+    )
     const memberAttributions = O.match(member, {
       onNone: A.empty<PracticeKgDocumentAttribution>,
       onSome: ({ familyKey }) =>
         A.map(
           A.filter(mentions, (mention) => mention.attribution.familyKey === familyKey),
           (mention) => mention.attribution
-        ),
-    });
-    const memberHead = A.head(memberAttributions);
+        )
+    })
+    const memberHead = A.head(memberAttributions)
     return PracticeKgAnchorResolution.make({
       anchor,
       attributionSource: O.match(member, { onNone: () => "mention" as const, onSome: ({ source }) => source }),
@@ -926,7 +927,7 @@ export const resolveAnchors = (input: PracticeKgResolveAnchorsInput): ReadonlyAr
       ),
       memberFamily: O.match(memberHead, { onNone: () => null, onSome: (attribution) => attribution.family }),
       memberFamilyKey: O.match(member, { onNone: () => null, onSome: ({ familyKey }) => familyKey }),
-      mentionedFamilyKeys: sortedUnique(A.getSomes(A.map(mentions, familyKeyOf))),
-    });
-  });
-};
+      mentionedFamilyKeys: sortedUnique(A.getSomes(A.map(mentions, familyKeyOf)))
+    })
+  })
+}

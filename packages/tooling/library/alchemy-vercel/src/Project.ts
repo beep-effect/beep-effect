@@ -6,26 +6,29 @@
  * @since 0.0.0
  */
 
-import { $AlchemyVercelId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as O from "@beep/utils/Option";
-import * as projects from "@distilled.cloud/vercel/projects";
-import { Unowned } from "alchemy/AdoptPolicy";
-import { isResolved } from "alchemy/Diff";
-import { createPhysicalName } from "alchemy/PhysicalName";
-import * as Provider from "alchemy/Provider";
-import { Resource } from "alchemy/Resource";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as Match from "effect/Match";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { teamScope } from "./internal/scope.ts";
-import type { DeclaredResource } from "./internal/resource.ts";
-import type { Providers } from "./Providers.ts";
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as Match from "effect/Match"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $AlchemyVercelId.create("Project");
+import * as projects from "@distilled.cloud/vercel/projects"
+import { Unowned } from "alchemy/AdoptPolicy"
+import { isResolved } from "alchemy/Diff"
+import { createPhysicalName } from "alchemy/PhysicalName"
+import * as Provider from "alchemy/Provider"
+import { Resource } from "alchemy/Resource"
+
+import { $AlchemyVercelId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import * as O from "@beep/utils/Option"
+
+import type { Providers } from "./Providers.ts"
+import type { DeclaredResource } from "./internal/resource.ts"
+import { teamScope } from "./internal/scope.ts"
+
+const $I = $AlchemyVercelId.create("Project")
 
 /**
  * **Example** (Guard a git provider)
@@ -41,15 +44,15 @@ const $I = $AlchemyVercelId.create("Project");
  */
 export const GitProvider = LiteralKit(["github", "gitlab", "bitbucket"]).pipe(
   $I.annoteSchema("GitProvider", {
-    description: "Git provider of a Vercel project's linked repository.",
+    description: "Git provider of a Vercel project's linked repository."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GitProvider = typeof GitProvider.Type;
+export type GitProvider = typeof GitProvider.Type
 
 /**
  * Who must sign in to Vercel before a deployment answers (Vercel
@@ -79,18 +82,18 @@ export const DeploymentProtection = LiteralKit([
   "all",
   "preview",
   "prod_deployment_urls_and_all_previews",
-  "all_except_custom_domains",
+  "all_except_custom_domains"
 ]).pipe(
   $I.annoteSchema("DeploymentProtection", {
-    description: "Vercel Authentication scope for a project's deployments; `none` disables it.",
+    description: "Vercel Authentication scope for a project's deployments; `none` disables it."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DeploymentProtection = typeof DeploymentProtection.Type;
+export type DeploymentProtection = typeof DeploymentProtection.Type
 
 /**
  * Node.js major line a project builds and runs on.
@@ -108,15 +111,15 @@ export type DeploymentProtection = typeof DeploymentProtection.Type;
  */
 export const NodeVersion = LiteralKit(["24.x", "22.x", "20.x", "18.x"]).pipe(
   $I.annoteSchema("NodeVersion", {
-    description: "Node.js major line accepted by Vercel for builds and functions.",
+    description: "Node.js major line accepted by Vercel for builds and functions."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type NodeVersion = typeof NodeVersion.Type;
+export type NodeVersion = typeof NodeVersion.Type
 
 /**
  * **Example** (A GitHub repository)
@@ -134,18 +137,18 @@ export type NodeVersion = typeof NodeVersion.Type;
  */
 export const ProjectGitRepository = S.Struct({
   type: GitProvider,
-  repo: S.NonEmptyString.annotateKey({ description: "Repository as `owner/name`." }),
+  repo: S.NonEmptyString.annotateKey({ description: "Repository as `owner/name`." })
 }).pipe(
   $I.annoteSchema("ProjectGitRepository", {
-    description: "Git repository a Vercel project is linked to at creation.",
+    description: "Git repository a Vercel project is linked to at creation."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ProjectGitRepository = typeof ProjectGitRepository.Type;
+export type ProjectGitRepository = typeof ProjectGitRepository.Type
 
 /**
  * **Details**
@@ -174,7 +177,7 @@ export type ProjectGitRepository = typeof ProjectGitRepository.Type;
 export const ProjectProps = S.Struct({
   name: S.optionalKey(
     S.NonEmptyString.annotateKey({
-      description: "Project name. Generated from the stack, stage and logical id when omitted.",
+      description: "Project name. Generated from the stack, stage and logical id when omitted."
     })
   ),
   teamId: S.optionalKey(
@@ -193,18 +196,18 @@ export const ProjectProps = S.Struct({
   nodeVersion: S.optionalKey(NodeVersion),
   autoExposeSystemEnvs: S.optionalKey(
     S.Boolean.annotateKey({ description: "Expose Vercel's system environment variables to builds." })
-  ),
+  )
 }).pipe(
   $I.annoteSchema("ProjectProps", {
-    description: "Desired configuration of a Vercel project.",
+    description: "Desired configuration of a Vercel project."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ProjectProps = typeof ProjectProps.Type;
+export type ProjectProps = typeof ProjectProps.Type
 
 /**
  * **Example** (A reported link)
@@ -224,10 +227,10 @@ export class ProjectLink extends S.Opaque<ProjectLink, { readonly brand: unique 
   S.Struct({
     type: S.String,
     repo: S.String,
-    productionBranch: S.String,
+    productionBranch: S.String
   }).pipe(
     $I.annoteSchema("ProjectLink", {
-      description: "Git repository link reported by Vercel, with its production branch.",
+      description: "Git repository link reported by Vercel, with its production branch."
     })
   )
 ) {}
@@ -264,10 +267,10 @@ export class ProjectAttributes extends S.Opaque<ProjectAttributes, { readonly br
     nodeVersion: S.String,
     deploymentProtection: DeploymentProtection,
     autoExposeSystemEnvs: S.optionalKey(S.Boolean),
-    link: S.optionalKey(ProjectLink),
+    link: S.optionalKey(ProjectLink)
   }).pipe(
     $I.annoteSchema("ProjectAttributes", {
-      description: "Observed state of a Vercel project.",
+      description: "Observed state of a Vercel project."
     })
   )
 ) {}
@@ -303,11 +306,11 @@ export class ProjectRepositoryMismatch extends S.TaggedError<
     projectId: S.String.annotateKey({ description: "The existing project." }),
     declared: S.String.annotateKey({ description: "Repository declared in the props, as `provider:owner/name`." }),
     linked: S.String.annotateKey({
-      description: "Repository Vercel reports, as `provider:owner/name`, or empty when none is linked.",
-    }),
+      description: "Repository Vercel reports, as `provider:owner/name`, or empty when none is linked."
+    })
   },
   $I.annoteError<ProjectRepositoryMismatch>("ProjectRepositoryMismatch", {
-    description: "An existing Vercel project is linked to a different repository than the declared one.",
+    description: "An existing Vercel project is linked to a different repository than the declared one."
   })
 ) {}
 
@@ -319,7 +322,7 @@ export class ProjectRepositoryMismatch extends S.TaggedError<
  */
 export interface Project extends Resource<"Vercel.Project", ProjectProps, ProjectAttributes, never, Providers> {}
 
-const ProjectClass = Resource<Project>("Vercel.Project");
+const ProjectClass = Resource<Project>("Vercel.Project")
 
 /**
  * A Vercel project.
@@ -357,28 +360,28 @@ const ProjectClass = Resource<Project>("Vercel.Project");
  * @category resources
  * @since 0.0.0
  */
-export const Project: DeclaredResource<Project> = ProjectClass;
+export const Project: DeclaredResource<Project> = ProjectClass
 
-const gitRepositoryEquivalence = S.toEquivalence(S.UndefinedOr(ProjectGitRepository));
+const gitRepositoryEquivalence = S.toEquivalence(S.UndefinedOr(ProjectGitRepository))
 
 const replacesProject = (news: ProjectProps, olds: ProjectProps): boolean =>
-  news.teamId !== olds.teamId || !gitRepositoryEquivalence(news.gitRepository, olds.gitRepository);
+  news.teamId !== olds.teamId || !gitRepositoryEquivalence(news.gitRepository, olds.gitRepository)
 
-const gitProviderOf = (linkType: string): string => (Str.startsWith("github")(linkType) ? "github" : linkType);
+const gitProviderOf = (linkType: string): string => (Str.startsWith("github")(linkType) ? "github" : linkType)
 
 const assertRepository = Effect.fn("Vercel.Project.assertRepository")(function* (
   news: ProjectProps,
   observed: ProjectAttributes | undefined
 ) {
-  if (observed === undefined || news.gitRepository === undefined) return;
-  const declared = `${news.gitRepository.type}:${Str.toLowerCase(news.gitRepository.repo)}`;
+  if (observed === undefined || news.gitRepository === undefined) return
+  const declared = `${news.gitRepository.type}:${Str.toLowerCase(news.gitRepository.repo)}`
   const linked = O.match(O.fromUndefinedOr(observed.link), {
     onNone: () => "",
-    onSome: (link) => `${gitProviderOf(link.type)}:${Str.toLowerCase(link.repo)}`,
-  });
-  if (declared === linked) return;
-  return yield* ProjectRepositoryMismatch.make({ projectId: observed.projectId, declared, linked });
-});
+    onSome: (link) => `${gitProviderOf(link.type)}:${Str.toLowerCase(link.repo)}`
+  })
+  if (declared === linked) return
+  return yield* ProjectRepositoryMismatch.make({ projectId: observed.projectId, declared, linked })
+})
 
 const projectName = Effect.fn("Vercel.Project.name")(function* (
   id: string,
@@ -393,51 +396,51 @@ const projectName = Effect.fn("Vercel.Project.name")(function* (
           id,
           maxLength: 100,
           lowercase: true,
-          ...O.getSomesStruct({ instanceId: O.fromUndefinedOr(instanceId) }),
-        }),
+          ...O.getSomesStruct({ instanceId: O.fromUndefinedOr(instanceId) })
+        })
     })
-  );
-});
+  )
+})
 
 const toLink = Match.type<projects.GetProjectResponseLink>().pipe(
   Match.discriminatorsExhaustive("type")({
     github: (link) => ({
       type: link.type,
       repo: `${link.org}/${link.repo ?? ""}`,
-      productionBranch: link.productionBranch,
+      productionBranch: link.productionBranch
     }),
     "github-limited": (link) => ({
       type: link.type,
       repo: `${link.org}/${link.repo ?? ""}`,
-      productionBranch: link.productionBranch,
+      productionBranch: link.productionBranch
     }),
     "github-custom-host": (link) => ({
       type: link.type,
       repo: `${link.org}/${link.repo ?? ""}`,
-      productionBranch: link.productionBranch,
+      productionBranch: link.productionBranch
     }),
     gitlab: (link) => ({
       type: link.type,
       repo: link.projectNameWithNamespace,
-      productionBranch: link.productionBranch,
+      productionBranch: link.productionBranch
     }),
     bitbucket: (link) => ({
       type: link.type,
       repo: `${link.owner}/${link.slug}`,
-      productionBranch: link.productionBranch,
+      productionBranch: link.productionBranch
     }),
     vercel: (link) => ({ type: link.type, repo: "", productionBranch: link.productionBranch }),
     v0: (link) => ({ type: link.type, repo: "", productionBranch: link.productionBranch }),
-    "cursor-origin": (link) => ({ type: link.type, repo: "", productionBranch: link.productionBranch }),
+    "cursor-origin": (link) => ({ type: link.type, repo: "", productionBranch: link.productionBranch })
   })
-);
+)
 
 const toProtection = (protection: projects.GetProjectResponse["ssoProtection"]): DeploymentProtection =>
   O.fromNullishOr(protection).pipe(
     O.map((sso) => sso.deploymentType),
     O.filter(S.is(DeploymentProtection)),
     O.getOrElse(() => DeploymentProtection.Enum.none)
-  );
+  )
 
 const toAttributes = (project: projects.GetProjectResponse): ProjectAttributes =>
   ProjectAttributes.make({
@@ -452,23 +455,23 @@ const toAttributes = (project: projects.GetProjectResponse): ProjectAttributes =
       installCommand: O.fromNullishOr(project.installCommand),
       rootDirectory: O.fromNullishOr(project.rootDirectory),
       autoExposeSystemEnvs: O.fromUndefinedOr(project.autoExposeSystemEnvs),
-      link: O.map(O.fromUndefinedOr(project.link), flow(toLink, ProjectLink.make)),
-    }),
-  });
+      link: O.map(O.fromUndefinedOr(project.link), flow(toLink, ProjectLink.make))
+    })
+  })
 
 const readProject = Effect.fn("Vercel.Project.read")(function* (idOrName: string, teamId: string | undefined) {
   return yield* projects.getProject({ idOrName, ...teamScope(teamId) }).pipe(
     Effect.map(toAttributes),
     Effect.catchTag("NotFound", () => Effect.undefined)
-  );
-});
+  )
+})
 
 const protectionBody = (protection: DeploymentProtection): projects.UpdateProjectRequestSsoProtection | null =>
-  DeploymentProtection.is.none(protection) ? null : { deploymentType: protection };
+  DeploymentProtection.is.none(protection) ? null : { deploymentType: protection }
 
 const projectPatch = (name: string, news: ProjectProps, current: ProjectAttributes) => {
   const differs = <A>(desired: A | undefined, observed: A | undefined): O.Option<A> =>
-    O.filter(O.fromUndefinedOr(desired), (value) => value !== observed);
+    O.filter(O.fromUndefinedOr(desired), (value) => value !== observed)
   return O.getSomesStruct({
     name: differs(name, current.name),
     framework: differs(news.framework, current.framework),
@@ -477,9 +480,9 @@ const projectPatch = (name: string, news: ProjectProps, current: ProjectAttribut
     rootDirectory: differs(news.rootDirectory, current.rootDirectory),
     nodeVersion: differs<string>(news.nodeVersion, current.nodeVersion),
     autoExposeSystemEnvs: differs(news.autoExposeSystemEnvs, current.autoExposeSystemEnvs),
-    ssoProtection: O.map(differs(news.deploymentProtection, current.deploymentProtection), protectionBody),
-  });
-};
+    ssoProtection: O.map(differs(news.deploymentProtection, current.deploymentProtection), protectionBody)
+  })
+}
 
 /**
  * Provider layer for {@link Project}.
@@ -499,24 +502,24 @@ const projectPatch = (name: string, news: ProjectProps, current: ProjectAttribut
 export const ProjectProvider = Provider.succeed(ProjectClass, {
   stables: ["projectId", "accountId"],
   read: Effect.fn("Vercel.Project.provider.read")(function* ({ id, instanceId, olds, output, previous }) {
-    const idOrName = output?.projectId ?? (yield* projectName(id, olds, instanceId));
-    const state = yield* readProject(idOrName, olds?.teamId);
-    if (state === undefined) return undefined;
-    return output !== undefined || state.projectId === previous?.projectId ? state : Unowned(state);
+    const idOrName = output?.projectId ?? (yield* projectName(id, olds, instanceId))
+    const state = yield* readProject(idOrName, olds?.teamId)
+    if (state === undefined) return undefined
+    return output !== undefined || state.projectId === previous?.projectId ? state : Unowned(state)
   }),
   diff: Effect.fn("Vercel.Project.provider.diff")(function* ({ news, olds, output }) {
-    if (!isResolved(news)) return undefined;
-    if (!replacesProject(news, olds)) return yield* assertRepository(news, output);
-    return { action: "replace", deleteFirst: news.teamId === olds.teamId && news.name === olds.name } as const;
+    if (!isResolved(news)) return undefined
+    if (!replacesProject(news, olds)) return yield* assertRepository(news, output)
+    return { action: "replace", deleteFirst: news.teamId === olds.teamId && news.name === olds.name } as const
   }),
   reconcile: Effect.fn("Vercel.Project.provider.reconcile")(function* ({ id, instanceId, news, output, session }) {
-    const name = output?.name ?? (yield* projectName(id, news, instanceId));
-    const desiredName = news.name ?? name;
-    const scope = teamScope(news.teamId);
+    const name = output?.name ?? (yield* projectName(id, news, instanceId))
+    const desiredName = news.name ?? name
+    const scope = teamScope(news.teamId)
     const observed =
       (output === undefined ? undefined : yield* readProject(output.projectId, news.teamId)) ??
-      (yield* readProject(name, news.teamId));
-    yield* assertRepository(news, observed);
+      (yield* readProject(name, news.teamId))
+    yield* assertRepository(news, observed)
     const current =
       observed ??
       (yield* projects
@@ -528,27 +531,27 @@ export const ProjectProvider = Provider.succeed(ProjectClass, {
             buildCommand: O.fromUndefinedOr(news.buildCommand),
             installCommand: O.fromUndefinedOr(news.installCommand),
             rootDirectory: O.fromUndefinedOr(news.rootDirectory),
-            gitRepository: O.fromUndefinedOr(news.gitRepository),
-          }),
+            gitRepository: O.fromUndefinedOr(news.gitRepository)
+          })
         })
         .pipe(
           Effect.flatMap((created) => projects.getProject({ idOrName: created.id, ...scope })),
           Effect.map(toAttributes)
-        ));
-    const patch = projectPatch(desiredName, news, current);
+        ))
+    const patch = projectPatch(desiredName, news, current)
     const reconciled = R.isEmptyRecord<string, unknown>(patch)
       ? current
       : yield* projects.updateProject({ idOrName: current.projectId, ...scope, ...patch }).pipe(
           Effect.flatMap(() => projects.getProject({ idOrName: current.projectId, ...scope })),
           Effect.map(toAttributes)
-        );
-    yield* session.note(`Vercel project ${reconciled.name} (${reconciled.projectId})`);
-    return reconciled;
+        )
+    yield* session.note(`Vercel project ${reconciled.name} (${reconciled.projectId})`)
+    return reconciled
   }),
   delete: Effect.fn("Vercel.Project.provider.delete")(function* ({ olds, output, session }) {
     yield* projects
       .deleteProject({ idOrName: output.projectId, ...teamScope(olds?.teamId) })
-      .pipe(Effect.catchTag("NotFound", () => Effect.void));
-    yield* session.note(`Deleted Vercel project ${output.name}`);
-  }),
-});
+      .pipe(Effect.catchTag("NotFound", () => Effect.void))
+    yield* session.note(`Deleted Vercel project ${output.name}`)
+  })
+})

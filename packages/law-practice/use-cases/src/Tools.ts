@@ -4,7 +4,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Toolkit from "effect/ai/Toolkit";
+import * as Toolkit from "effect/ai/Toolkit"
+
 import {
   CorpusGetDocumentTool,
   CorpusSearchTextTool,
@@ -15,8 +16,8 @@ import {
   KgDocketFamilyTool,
   KgFindTool,
   KgMatterLookupTool,
-  KgProvenanceTool,
-} from "./PracticeKg.tools.ts";
+  KgProvenanceTool
+} from "./PracticeKg.tools.ts"
 
 /**
  * Complete ten-tool read-only practice toolkit declaration.
@@ -43,7 +44,7 @@ export const PracticeKgToolkit = Toolkit.make(
   KgProvenanceTool,
   KgMatterLookupTool,
   KgCorrespondentLookupTool
-);
+)
 
 /**
  * Type of {@link PracticeKgToolkit}.
@@ -61,4 +62,4 @@ export const PracticeKgToolkit = Toolkit.make(
  * @category type-level
  * @since 0.0.0
  */
-export type PracticeKgToolkit = typeof PracticeKgToolkit;
+export type PracticeKgToolkit = typeof PracticeKgToolkit

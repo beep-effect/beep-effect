@@ -1,19 +1,20 @@
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { constant, dual, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import { badArgument } from "effect/PlatformError";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
-import type * as FileSystem from "effect/FileSystem";
-import type { PlatformError } from "effect/PlatformError";
-import type { MemoryFileSystemOptionsInput } from "../MemoryFileSystem.ts";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { constant, dual, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import type { PlatformError } from "effect/PlatformError"
+import { badArgument } from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
+
+import type { MemoryFileSystemOptionsInput } from "../MemoryFileSystem.ts"
 
 /**
  * A seed entry describing a file, optionally carrying its initial permission
@@ -48,12 +49,12 @@ export class MemoryFileSystemSeedFile extends S.Opaque<MemoryFileSystemSeedFile,
      */
     mtime: S.optionalKey(S.Finite).pipe(
       S.annotateKey({
-        description: "Initial epoch-millisecond modification time.",
+        description: "Initial epoch-millisecond modification time."
       })
-    ),
+    )
   }).pipe(
     S.annotate({
-      description: "The upstream MemoryFileSystemSeedFile plain-object payload.",
+      description: "The upstream MemoryFileSystemSeedFile plain-object payload."
     })
   )
 ) {}
@@ -82,10 +83,10 @@ export class MemoryFileSystemSeedDirectory extends S.Opaque<
 >()(
   S.TaggedStruct("MemoryFileSystemSeedDirectory", {
     /** Initial permission bits (defaults to the volume's `0o755`). */
-    mode: S.optionalKey(S.Finite).pipe(S.annotateKey({ description: "Initial permission bits." })),
+    mode: S.optionalKey(S.Finite).pipe(S.annotateKey({ description: "Initial permission bits." }))
   }).pipe(
     S.annotate({
-      description: "The upstream MemoryFileSystemSeedDirectory plain-object payload.",
+      description: "The upstream MemoryFileSystemSeedDirectory plain-object payload."
     })
   )
 ) {}
@@ -113,10 +114,10 @@ export class MemoryFileSystemSeedSymlink extends S.Opaque<
 >()(
   S.TaggedStruct("MemoryFileSystemSeedSymlink", {
     /** The link target, stored verbatim; it may dangle. */
-    target: S.String.pipe(S.annotateKey({ description: "The stored link target." })),
+    target: S.String.pipe(S.annotateKey({ description: "The stored link target." }))
   }).pipe(
     S.annotate({
-      description: "The upstream MemoryFileSystemSeedSymlink plain-object payload.",
+      description: "The upstream MemoryFileSystemSeedSymlink plain-object payload."
     })
   )
 ) {}
@@ -144,14 +145,14 @@ export const MemoryFileSystemSeedEntry = S.Union([
   S.Uint8Array,
   MemoryFileSystemSeedFile,
   MemoryFileSystemSeedDirectory,
-  MemoryFileSystemSeedSymlink,
-]).pipe(S.annotate({ description: "File contents or a tagged upstream seed entry." }));
+  MemoryFileSystemSeedSymlink
+]).pipe(S.annotate({ description: "File contents or a tagged upstream seed entry." }))
 /**
  * @see {@link MemoryFileSystemSeedEntry} for the runtime schema and accepted values.
  * @category type-level
  * @since 0.0.0
  */
-export type MemoryFileSystemSeedEntry = typeof MemoryFileSystemSeedEntry.Type;
+export type MemoryFileSystemSeedEntry = typeof MemoryFileSystemSeedEntry.Type
 
 /**
  * A volume seed: absolute POSIX paths mapped to seed entries.
@@ -183,21 +184,21 @@ export type MemoryFileSystemSeedEntry = typeof MemoryFileSystemSeedEntry.Type;
  */
 export const MemoryFileSystemSeed = S.Record(S.String, MemoryFileSystemSeedEntry).pipe(
   S.annotate({ description: "Paths mapped to seed entries in application order." })
-);
+)
 /**
  * @see {@link MemoryFileSystemSeed} for the runtime schema and accepted values.
  * @category type-level
  * @since 0.0.0
  */
-export type MemoryFileSystemSeed = typeof MemoryFileSystemSeed.Type;
+export type MemoryFileSystemSeed = typeof MemoryFileSystemSeed.Type
 
-const encoder = new TextEncoder();
+const encoder = new TextEncoder()
 
 const seedParent = (fs: FileSystem.FileSystem, path: string): Effect.Effect<void, PlatformError> => {
-  const separator = pipe(path, Str.lastIndexOf("/"), O.getOrElse(constant(-1)));
-  const parent = separator <= 0 ? "/" : Str.slice(0, separator)(path);
-  return parent === "/" ? Effect.void : fs.makeDirectory(parent, { recursive: true });
-};
+  const separator = pipe(path, Str.lastIndexOf("/"), O.getOrElse(constant(-1)))
+  const parent = separator <= 0 ? "/" : Str.slice(0, separator)(path)
+  return parent === "/" ? Effect.void : fs.makeDirectory(parent, { recursive: true })
+}
 
 const seedEntry = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -205,27 +206,27 @@ const seedEntry = Effect.fnUntraced(function* (
   entry: MemoryFileSystemSeedEntry
 ) {
   if (P.isString(entry) || entry instanceof Uint8Array) {
-    return yield* fs.writeFile(path, P.isString(entry) ? encoder.encode(entry) : entry);
+    return yield* fs.writeFile(path, P.isString(entry) ? encoder.encode(entry) : entry)
   }
   return yield* Match.valueTags(entry, {
     MemoryFileSystemSeedFile: Effect.fnUntraced(function* (entry) {
-      const data = P.isString(entry.content) ? encoder.encode(entry.content) : entry.content;
-      yield* fs.writeFile(path, data, entry.mode !== undefined ? { mode: entry.mode } : undefined);
+      const data = P.isString(entry.content) ? encoder.encode(entry.content) : entry.content
+      yield* fs.writeFile(path, data, entry.mode !== undefined ? { mode: entry.mode } : undefined)
       if (entry.mtime !== undefined) {
-        const millisecondStamp = DateTime.toDateUtc(DateTime.makeUnsafe(0));
-        millisecondStamp.setTime(entry.mtime);
-        yield* fs.utimes(path, millisecondStamp, millisecondStamp);
+        const millisecondStamp = DateTime.toDateUtc(DateTime.makeUnsafe(0))
+        millisecondStamp.setTime(entry.mtime)
+        yield* fs.utimes(path, millisecondStamp, millisecondStamp)
       }
     }),
     MemoryFileSystemSeedDirectory: Effect.fnUntraced(function* (entry) {
-      yield* fs.makeDirectory(path, { recursive: true });
+      yield* fs.makeDirectory(path, { recursive: true })
       if (entry.mode !== undefined) {
-        yield* fs.chmod(path, entry.mode);
+        yield* fs.chmod(path, entry.mode)
       }
     }),
-    MemoryFileSystemSeedSymlink: (entry) => fs.symlink(entry.target, path),
-  });
-});
+    MemoryFileSystemSeedSymlink: (entry) => fs.symlink(entry.target, path)
+  })
+})
 
 /**
  * Populates a filesystem from seed entries, creating their parent directories before writing files or links.
@@ -254,17 +255,17 @@ const seedEntry = Effect.fnUntraced(function* (
  * @since 0.0.0
  */
 export const seedVolume: {
-  (fs: FileSystem.FileSystem, seed: MemoryFileSystemSeed): Effect.Effect<void, PlatformError>;
-  (seed: MemoryFileSystemSeed): (fs: FileSystem.FileSystem) => Effect.Effect<void, PlatformError>;
+  (fs: FileSystem.FileSystem, seed: MemoryFileSystemSeed): Effect.Effect<void, PlatformError>
+  (seed: MemoryFileSystemSeed): (fs: FileSystem.FileSystem) => Effect.Effect<void, PlatformError>
 } = dual(
   2,
   Effect.fnUntraced(function* (fs: FileSystem.FileSystem, seed: MemoryFileSystemSeed) {
     for (const [path, entry] of R.toEntries(seed)) {
-      yield* seedParent(fs, path);
-      yield* seedEntry(fs, path, entry);
+      yield* seedParent(fs, path)
+      yield* seedEntry(fs, path, entry)
     }
   })
-);
+)
 
 /**
  * Normalizes a path lexically to the volume's canonical absolute spelling.
@@ -289,17 +290,17 @@ export const seedVolume: {
  * @since 0.0.0
  */
 export const normalizeAbsolute = (path: string): string => {
-  const segments: Array<string> = [];
+  const segments: Array<string> = []
   for (const segment of Str.split("/")(path)) {
-    if (segment === "" || segment === ".") continue;
+    if (segment === "" || segment === ".") continue
     if (segment === "..") {
-      segments.pop();
-      continue;
+      segments.pop()
+      continue
     }
-    segments.push(segment);
+    segments.push(segment)
   }
-  return `/${A.join(segments, "/")}`;
-};
+  return `/${A.join(segments, "/")}`
+}
 
 /**
  * Describes what was wrong with a seed's `root` or one of its keys, retaining the offending root or key.
@@ -319,31 +320,31 @@ export const normalizeAbsolute = (path: string): string => {
 export class SeedRootError extends S.Opaque<SeedRootError, { readonly brand: unique symbol }>()(
   S.Struct({
     description: S.String.pipe(S.annotateKey({ description: "The root or seed-key validation failure." })),
-    subject: S.String.pipe(S.annotateKey({ description: "The offending root or seed key." })),
+    subject: S.String.pipe(S.annotateKey({ description: "The offending root or seed key." }))
   }).pipe(S.annotate({ description: "The plain-object failure payload from applying a seed root." }))
 ) {}
 
 const SeedEntryTag = S.Literals([
   "MemoryFileSystemSeedFile",
   "MemoryFileSystemSeedDirectory",
-  "MemoryFileSystemSeedSymlink",
-]).pipe(S.annotate({ description: "The tags of the structured seed entries." }));
+  "MemoryFileSystemSeedSymlink"
+]).pipe(S.annotate({ description: "The tags of the structured seed entries." }))
 const isSeedShape = S.is(
   S.Record(S.String, S.Union([S.String, S.Uint8Array, S.Struct({ _tag: SeedEntryTag })])).pipe(
     S.annotate({
       description:
-        "Paths mapped to plain contents or tagged seed entries; entry fields are left for the volume to reject.",
+        "Paths mapped to plain contents or tagged seed entries; entry fields are left for the volume to reject."
     })
   )
-);
+)
 
 const SeedReference = S.declare((u: unknown): u is MemoryFileSystemSeed => isSeedShape(u)).pipe(
   S.annotate({
     description: "A MemoryFileSystemSeed held by reference, never rebuilt the way a structural Record would be.",
     toCodecArbitrary: () =>
-      S.link<MemoryFileSystemSeed>()(MemoryFileSystemSeed, SchemaTransformation.passthroughSupertype()),
+      S.link<MemoryFileSystemSeed>()(MemoryFileSystemSeed, SchemaTransformation.passthroughSupertype())
   })
-);
+)
 
 /**
  * The seed and normalized join base returned after root application.
@@ -369,9 +370,9 @@ export class AppliedSeed extends S.Opaque<AppliedSeed, { readonly brand: unique 
     seed: SeedReference.pipe(S.annotateKey({ description: "The original seed or its lexically rooted entries." })),
     root: S.UndefinedOr(S.String).pipe(
       S.annotateKey({
-        description: "The normalized absolute join base, or undefined when no root was supplied.",
+        description: "The normalized absolute join base, or undefined when no root was supplied."
       })
-    ),
+    )
   }).pipe(S.annotate({ description: "The plain-object success payload from applying a seed root." }))
 ) {}
 
@@ -400,27 +401,27 @@ export class AppliedSeed extends S.Opaque<AppliedSeed, { readonly brand: unique 
  * @since 0.0.0
  */
 export const applyRoot: {
-  (root: string | undefined): (seed: MemoryFileSystemSeed) => Result.Result<AppliedSeed, SeedRootError>;
-  (seed: MemoryFileSystemSeed, root: string | undefined): Result.Result<AppliedSeed, SeedRootError>;
+  (root: string | undefined): (seed: MemoryFileSystemSeed) => Result.Result<AppliedSeed, SeedRootError>
+  (seed: MemoryFileSystemSeed, root: string | undefined): Result.Result<AppliedSeed, SeedRootError>
 } = dual(2, (seed: MemoryFileSystemSeed, root: string | undefined): Result.Result<AppliedSeed, SeedRootError> => {
-  if (root === undefined) return Result.succeed(AppliedSeed.make({ seed, root: undefined }));
+  if (root === undefined) return Result.succeed(AppliedSeed.make({ seed, root: undefined }))
   if (!Str.startsWith("/")(root))
-    return Result.fail(SeedRootError.make({ description: `root must be absolute, got "${root}"`, subject: root }));
-  const base = normalizeAbsolute(root);
-  const rooted: Record<string, MemoryFileSystemSeedEntry> = {};
+    return Result.fail(SeedRootError.make({ description: `root must be absolute, got "${root}"`, subject: root }))
+  const base = normalizeAbsolute(root)
+  const rooted: Record<string, MemoryFileSystemSeedEntry> = {}
   for (const [key, entry] of R.toEntries(seed)) {
     if (Str.startsWith("/")(key)) {
       return Result.fail(
         SeedRootError.make({
           description: `seed key "${key}" is absolute but a root "${root}" was given`,
-          subject: key,
+          subject: key
         })
-      );
+      )
     }
-    rooted[key === "" ? base : normalizeAbsolute(`${base}/${key}`)] = entry;
+    rooted[key === "" ? base : normalizeAbsolute(`${base}/${key}`)] = entry
   }
-  return Result.succeed(AppliedSeed.make({ seed: rooted, root: base }));
-});
+  return Result.succeed(AppliedSeed.make({ seed: rooted, root: base }))
+})
 
 /**
  * Applies the root, creates it, then seeds.
@@ -449,11 +450,11 @@ export const seedWith: {
     fs: FileSystem.FileSystem,
     seed: MemoryFileSystemSeed,
     options: MemoryFileSystemOptionsInput | undefined
-  ): Effect.Effect<undefined, PlatformError>;
+  ): Effect.Effect<undefined, PlatformError>
   (
     seed: MemoryFileSystemSeed,
     options: MemoryFileSystemOptionsInput | undefined
-  ): (fs: FileSystem.FileSystem) => Effect.Effect<undefined, PlatformError>;
+  ): (fs: FileSystem.FileSystem) => Effect.Effect<undefined, PlatformError>
 } = dual(
   3,
   Effect.fnUntraced(function* (
@@ -461,13 +462,13 @@ export const seedWith: {
     seed: MemoryFileSystemSeed,
     options: MemoryFileSystemOptionsInput | undefined
   ) {
-    const applied = applyRoot(seed, options?.root);
+    const applied = applyRoot(seed, options?.root)
     if (Result.isFailure(applied)) {
-      return yield* badArgument({ module: "FileSystem", method: "seed", description: applied.failure.description });
+      return yield* badArgument({ module: "FileSystem", method: "seed", description: applied.failure.description })
     }
     if (applied.success.root !== undefined) {
-      yield* fs.makeDirectory(applied.success.root, { recursive: true });
+      yield* fs.makeDirectory(applied.success.root, { recursive: true })
     }
-    yield* seedVolume(fs, applied.success.seed);
+    yield* seedVolume(fs, applied.success.seed)
   })
-);
+)

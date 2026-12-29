@@ -5,4 +5,4 @@
  * @since 0.0.0
  */
 
-export * from "../commands/Skills/internal/SkillTree.ts";
+export * from "../commands/Skills/internal/SkillTree.ts"

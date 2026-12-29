@@ -11,12 +11,12 @@
  * @since 0.0.0
  */
 
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import { constant, identity, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
-import type * as Arbitrary from "effect/Arbitrary";
+import type * as Arbitrary from "effect/Arbitrary"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { constant, identity, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
 
 /**
  * The historical default run count, used when a site passes no inline value.
@@ -32,7 +32,7 @@ import type * as Arbitrary from "effect/Arbitrary";
  * @category testing
  * @since 0.0.0
  */
-export const DEFAULT_FC_NUM_RUNS = 100;
+export const DEFAULT_FC_NUM_RUNS = 100
 
 /**
  * Parse a raw `BEEP_FC_NUM_RUNS` value into a usable floor.
@@ -60,17 +60,17 @@ export const DEFAULT_FC_NUM_RUNS = 100;
 export const parseFcNumRunsFloor = (raw: string | undefined): number =>
   O.match(O.flatMap(O.fromNullishOr(raw), parsePositiveInteger), {
     onNone: constant(0),
-    onSome: identity,
-  });
+    onSome: identity
+  })
 
 const parsePositiveInteger = (raw: string): O.Option<number> => {
-  const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed > 0 ? O.some(parsed) : O.none();
-};
+  const parsed = Number(raw)
+  return Number.isInteger(parsed) && parsed > 0 ? O.some(parsed) : O.none()
+}
 
-const fcNumRunsConfig = Config.option(Config.String("BEEP_FC_NUM_RUNS"));
+const fcNumRunsConfig = Config.option(Config.String("BEEP_FC_NUM_RUNS"))
 
-const fcSeedConfig = Config.option(Config.String("BEEP_FC_SEED"));
+const fcSeedConfig = Config.option(Config.String("BEEP_FC_SEED"))
 
 /**
  * Parse a raw `BEEP_FC_SEED` value into a seed.
@@ -102,13 +102,13 @@ const fcSeedConfig = Config.option(Config.String("BEEP_FC_SEED"));
  * @since 0.0.0
  */
 export const parseFcSeed = (raw: string | undefined): O.Option<number> =>
-  pipe(O.fromNullishOr(raw), O.map(Str.trim), O.filter(Str.isNonEmpty), O.map(Number), O.filter(isInt32));
+  pipe(O.fromNullishOr(raw), O.map(Str.trim), O.filter(Str.isNonEmpty), O.map(Number), O.filter(isInt32))
 
-const INT32_MIN = -2_147_483_648;
-const INT32_MAX = 2_147_483_647;
+const INT32_MIN = -2_147_483_648
+const INT32_MAX = 2_147_483_647
 
 function isInt32(seed: number): boolean {
-  return Number.isInteger(seed) && seed >= INT32_MIN && seed <= INT32_MAX;
+  return Number.isInteger(seed) && seed >= INT32_MIN && seed <= INT32_MAX
 }
 
 /**
@@ -135,7 +135,7 @@ function isInt32(seed: number): boolean {
  * @category testing
  * @since 0.0.0
  */
-export const envFcSeed = (): O.Option<number> => pipe(Effect.runSync(fcSeedConfig), O.getOrUndefined, parseFcSeed);
+export const envFcSeed = (): O.Option<number> => pipe(Effect.runSync(fcSeedConfig), O.getOrUndefined, parseFcSeed)
 
 /**
  * Read the `BEEP_FC_NUM_RUNS` environment floor.
@@ -165,7 +165,7 @@ export const envFcSeed = (): O.Option<number> => pipe(Effect.runSync(fcSeedConfi
  * @since 0.0.0
  */
 export const envFcNumRunsFloor = (): number =>
-  pipe(Effect.runSync(fcNumRunsConfig), O.getOrUndefined, parseFcNumRunsFloor);
+  pipe(Effect.runSync(fcNumRunsConfig), O.getOrUndefined, parseFcNumRunsFloor)
 
 /**
  * Build Effect Arbitrary run options whose effective `runs` is
@@ -196,11 +196,11 @@ export const envFcNumRunsFloor = (): number =>
  */
 export const fcRuns = (inline?: number): Arbitrary.CheckOptions & { readonly runs: number } => ({
   runs: Math.max(inline ?? DEFAULT_FC_NUM_RUNS, envFcNumRunsFloor()),
-  ...envSeedOption(),
-});
+  ...envSeedOption()
+})
 
 const envSeedOption = (): { readonly seed: number } | undefined =>
-  O.getOrUndefined(O.map(envFcSeed(), (seed) => ({ seed })));
+  O.getOrUndefined(O.map(envFcSeed(), (seed) => ({ seed })))
 
 /**
  * Build Effect Arbitrary run options with a fixed `runs` that the
@@ -235,5 +235,5 @@ const envSeedOption = (): { readonly seed: number } | undefined =>
  */
 export const fcRunsCapped = (runs: number): Arbitrary.CheckOptions & { readonly runs: number } => ({
   runs,
-  ...envSeedOption(),
-});
+  ...envSeedOption()
+})

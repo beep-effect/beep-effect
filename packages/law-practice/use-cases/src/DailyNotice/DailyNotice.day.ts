@@ -5,9 +5,10 @@
  * @since 0.0.0
  */
 
-import { LocalDate } from "@beep/schema/LocalDate";
-import * as DateTime from "effect/DateTime";
-import { dual } from "effect/Function";
+import * as DateTime from "effect/DateTime"
+import { dual } from "effect/Function"
+
+import { LocalDate } from "@beep/schema/LocalDate"
 
 /**
  * The calendar day an instant falls on in a time zone.
@@ -36,9 +37,9 @@ import { dual } from "effect/Function";
  * @since 0.0.0
  */
 export const docketDayInZone: {
-  (zone: DateTime.TimeZone): (instant: DateTime.DateTime) => LocalDate;
-  (instant: DateTime.DateTime, zone: DateTime.TimeZone): LocalDate;
+  (zone: DateTime.TimeZone): (instant: DateTime.DateTime) => LocalDate
+  (instant: DateTime.DateTime, zone: DateTime.TimeZone): LocalDate
 } = dual(2, (instant: DateTime.DateTime, zone: DateTime.TimeZone): LocalDate => {
-  const parts = DateTime.toParts(DateTime.setZone(instant, zone));
-  return LocalDate.make({ day: parts.day, month: parts.month, year: parts.year });
-});
+  const parts = DateTime.toParts(DateTime.setZone(instant, zone))
+  return LocalDate.make({ day: parts.day, month: parts.month, year: parts.year })
+})

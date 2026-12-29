@@ -9,32 +9,37 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
-import { $RepoCliId } from "@beep/identity/packages";
-import { reportCommandError } from "@beep/repo-cli-kit/cli/CommandErrorFields";
-import { findRepoRoot } from "@beep/repo-utils";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "@beep/utils/Array";
-import * as O from "@beep/utils/Option";
-import * as Str from "@beep/utils/Str";
-import * as Config from "effect/Config";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constFalse, dual } from "effect/Function";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
-import { patientGit } from "../../internal/repo-run/PatientGit.ts";
-import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts";
-import { runRepoCommandCapture, runRepoCommandStreamingCapture } from "../../internal/repo-run/RepoRun.executor.ts";
-import { resolveWorktreeRemovalRoots, worktreeRemovalCandidates } from "./internal/RemovalRoots.ts";
-import { WORKTREES_ROOT_SUFFIX } from "./Worktree.constants.ts";
-import { WorktreeCommandError, WorktreeExistsError } from "./Worktree.errors.ts";
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constFalse, dual } from "effect/Function"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { Git } from "@beep/git/Git"
+import { GitCommand } from "@beep/git/GitCommand"
+import { $RepoCliId } from "@beep/identity/packages"
+import { reportCommandError } from "@beep/repo-cli-kit/cli/CommandErrorFields"
+import { findRepoRoot } from "@beep/repo-utils"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import * as A from "@beep/utils/Array"
+import * as O from "@beep/utils/Option"
+import * as Str from "@beep/utils/Str"
+
+import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts"
+import { patientGit } from "../../internal/repo-run/PatientGit.ts"
+import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts"
+import { runRepoCommandCapture, runRepoCommandStreamingCapture } from "../../internal/repo-run/RepoRun.executor.ts"
+import { WORKTREES_ROOT_SUFFIX } from "./Worktree.constants.ts"
+import type { WorktreeDirtyError, WorktreePreservationError } from "./Worktree.errors.ts"
+import { WorktreeCommandError, WorktreeExistsError } from "./Worktree.errors.ts"
+import type { WorktreeInotifyWatcher, WorktreeRemovalReceipt, WorktreeUnpushedInspection } from "./Worktree.schemas.ts"
 import {
   WorktreeInvokerExemption,
   WorktreeListEntry,
@@ -42,32 +47,29 @@ import {
   WorktreeResidueManifest,
   WorktreeSessionMarker,
   WorktreeUpstreamState,
-  WorktreeUpstreamVerdict,
-} from "./Worktree.schemas.ts";
+  WorktreeUpstreamVerdict
+} from "./Worktree.schemas.ts"
 import {
+  WorktreeRemovalService,
+  WorktreeRemovalServiceLive,
   branchDeleteCommand,
   listRepositoryWorktrees,
   prepareWorktree,
   restoreBeepMaterial,
-  WorktreeRemovalService,
-  WorktreeRemovalServiceLive,
-  worktreeGitErrorAdapter,
-} from "./Worktree.service.ts";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { WorktreeDirtyError, WorktreePreservationError } from "./Worktree.errors.ts";
-import type { WorktreeInotifyWatcher, WorktreeRemovalReceipt, WorktreeUnpushedInspection } from "./Worktree.schemas.ts";
+  worktreeGitErrorAdapter
+} from "./Worktree.service.ts"
+import { resolveWorktreeRemovalRoots, worktreeRemovalCandidates } from "./internal/RemovalRoots.ts"
 
-const $I = $RepoCliId.create("commands/Worktree/Worktree.command");
-const decodeWorktreeName = S.decodeUnknownEffect(WorktreeRemovalRequest.fields.name);
-const isProcessPid = S.is(ProcessPid);
-const decodeResidueManifest = S.decodeUnknownEffect(S.fromJsonString(WorktreeResidueManifest));
+const $I = $RepoCliId.create("commands/Worktree/Worktree.command")
+const decodeWorktreeName = S.decodeUnknownEffect(WorktreeRemovalRequest.fields.name)
+const isProcessPid = S.is(ProcessPid)
+const decodeResidueManifest = S.decodeUnknownEffect(S.fromJsonString(WorktreeResidueManifest))
 
 // Claude Code exports its own pid under this name to every tool shell it
 // spawns; that harness key lives here, in the command layer that runs under
 // it, so the removal service only ever learns "the marker that names the
 // session".
-const SESSION_PID_ENV = "CLAUDE_PID";
+const SESSION_PID_ENV = "CLAUDE_PID"
 
 // A malformed value is no session, not a failed removal; the fence itself
 // proves the marker against /proc before honouring the pid it names.
@@ -76,12 +78,12 @@ const invokerSessionMarker = Config.option(Config.Int(SESSION_PID_ENV)).pipe(
   Effect.map((named) =>
     O.map(O.filter(named, isProcessPid), (pid) => WorktreeSessionMarker.make({ name: SESSION_PID_ENV, pid }))
   )
-);
+)
 
 // Two absolute paths on one filesystem relate by a relative path; only a
 // leading `..` means the candidate lies outside the root.
 const isWithin = (path: Path.Path, root: string, candidate: string): boolean =>
-  !Str.startsWith("..")(path.relative(root, candidate));
+  !Str.startsWith("..")(path.relative(root, candidate))
 
 /**
  * Step out of the checkout about to be removed and say who is asking for the removal.
@@ -120,14 +122,14 @@ export const invokerExemption = Effect.fn("Worktree.invokerExemption")(function*
   targetPath: string,
   mainCheckout: string
 ): Effect.fn.Return<WorktreeInvokerExemption, never, Path.Path> {
-  const path = yield* Path.Path;
-  const selfRetirement = isWithin(path, targetPath, process.cwd());
+  const path = yield* Path.Path
+  const selfRetirement = isWithin(path, targetPath, process.cwd())
   if (selfRetirement) {
-    yield* Effect.sync(() => process.chdir(mainCheckout));
+    yield* Effect.sync(() => process.chdir(mainCheckout))
   }
-  const sessionMarker = yield* invokerSessionMarker;
-  return WorktreeInvokerExemption.make({ sessionMarker, selfRetirement });
-});
+  const sessionMarker = yield* invokerSessionMarker
+  return WorktreeInvokerExemption.make({ sessionMarker, selfRetirement })
+})
 
 /**
  * Name an inotify watcher the archive fence left running, as the removal reports print it.
@@ -148,7 +150,7 @@ export const invokerExemption = Effect.fn("Worktree.invokerExemption")(function*
  * @since 0.0.0
  */
 export const describeInotifyWatcher = (watcher: WorktreeInotifyWatcher): string =>
-  `pid ${watcher.pid}${O.match(watcher.command, { onNone: () => "", onSome: (command) => ` (${command})` })}`;
+  `pid ${watcher.pid}${O.match(watcher.command, { onNone: () => "", onSome: (command) => ` (${command})` })}`
 
 /**
  * Local-only files copied from the main checkout into a fresh worktree.
@@ -175,8 +177,8 @@ export const WORKTREE_LOCAL_FILE_ENTRIES = [
   ".claude/settings.local.json",
   "CLAUDE.local.md",
   ".idea/compiler.xml",
-  ".idea/effect.intellij.xml",
-] as const;
+  ".idea/effect.intellij.xml"
+] as const
 
 /**
  * Default branch name created for a new worktree when `--branch` is omitted.
@@ -194,7 +196,7 @@ export const WORKTREE_LOCAL_FILE_ENTRIES = [
  * @category utilities
  * @since 0.0.0
  */
-export const defaultWorktreeBranch = (name: string): string => `feat/${name}`;
+export const defaultWorktreeBranch = (name: string): string => `feat/${name}`
 
 /**
  * **Details**
@@ -224,10 +226,10 @@ export class WorktreeContext extends S.Opaque<WorktreeContext, { readonly brand:
     currentRoot: S.String,
     mainCheckout: S.String,
     worktreesRoot: S.String,
-    entries: S.Array(WorktreeListEntry),
+    entries: S.Array(WorktreeListEntry)
   }).pipe(
     $I.annoteSchema("WorktreeContext", {
-      description: "Resolved worktree layout (invoking root, main checkout, worktrees root) plus listed worktrees.",
+      description: "Resolved worktree layout (invoking root, main checkout, worktrees root) plus listed worktrees."
     })
   )
 ) {}
@@ -261,15 +263,15 @@ export class WorktreeCopyOutcome extends S.Opaque<WorktreeCopyOutcome, { readonl
   S.Struct({
     entry: S.String,
     status: LiteralKit(["copied", "skipped"]),
-    reason: S.optionalKey(S.String),
+    reason: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("WorktreeCopyOutcome", {
-      description: "Outcome of copying one local-only file from the main checkout into a fresh worktree.",
+      description: "Outcome of copying one local-only file from the main checkout into a fresh worktree."
     })
   )
 ) {}
 
-const ORIGIN_MAIN_REFSPEC = "+main:refs/remotes/origin/main";
+const ORIGIN_MAIN_REFSPEC = "+main:refs/remotes/origin/main"
 
 const failOnNonZeroExit = Effect.fn("Worktree.failOnNonZeroExit")(function* (
   commandText: string,
@@ -280,10 +282,10 @@ const failOnNonZeroExit = Effect.fn("Worktree.failOnNonZeroExit")(function* (
     return yield* WorktreeCommandError.make({
       message: `${failMessage} (exit ${exitCode}).`,
       command: commandText,
-      exitCode,
-    });
+      exitCode
+    })
   }
-});
+})
 
 const runStreamingStep = Effect.fn("Worktree.runStreamingStep")(function* (
   command: string,
@@ -291,12 +293,12 @@ const runStreamingStep = Effect.fn("Worktree.runStreamingStep")(function* (
   cwd: string,
   failMessage: string
 ): Effect.fn.Return<void, WorktreeCommandError, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  const commandText = A.join([command, ...args], " ");
+  const commandText = A.join([command, ...args], " ")
   const result = yield* runRepoCommandStreamingCapture(command, args, cwd).pipe(
     Effect.mapError(WorktreeCommandError.new(failMessage, { command: commandText }))
-  );
-  yield* failOnNonZeroExit(commandText, failMessage, result.exitCode);
-});
+  )
+  yield* failOnNonZeroExit(commandText, failMessage, result.exitCode)
+})
 
 /**
  * Resolve the worktree layout for the invoking repository.
@@ -326,15 +328,15 @@ export const resolveWorktreeContext = Effect.fn("Worktree.resolveWorktreeContext
   WorktreeCommandError,
   FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
-  const path = yield* Path.Path;
-  const { currentRoot, entries } = yield* listRepositoryWorktrees(startFrom, "Failed to list git worktrees.");
+  const path = yield* Path.Path
+  const { currentRoot, entries } = yield* listRepositoryWorktrees(startFrom, "Failed to list git worktrees.")
   const mainCheckout = O.match(A.head(entries), {
     onNone: () => currentRoot,
-    onSome: (entry) => entry.path,
-  });
-  const worktreesRoot = path.join(path.dirname(mainCheckout), `${path.basename(mainCheckout)}${WORKTREES_ROOT_SUFFIX}`);
-  return WorktreeContext.make({ currentRoot, mainCheckout, worktreesRoot, entries });
-});
+    onSome: (entry) => entry.path
+  })
+  const worktreesRoot = path.join(path.dirname(mainCheckout), `${path.basename(mainCheckout)}${WORKTREES_ROOT_SUFFIX}`)
+  return WorktreeContext.make({ currentRoot, mainCheckout, worktreesRoot, entries })
+})
 
 /**
  * Add a sibling worktree under the resolved worktrees root.
@@ -378,15 +380,15 @@ export const addWorktree = Effect.fn("Worktree.addWorktree")(function* (
   WorktreeCommandError | WorktreeExistsError,
   FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const git = yield* Git;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const git = yield* Git
   // The fetch reaches the network and the add checks out a whole tree: both get the patient timeout.
-  const patient = yield* patientGit;
-  const targetPath = path.join(context.worktreesRoot, name);
-  const exists = yield* fs.exists(targetPath).pipe(Effect.orElseSucceed(() => false));
+  const patient = yield* patientGit
+  const targetPath = path.join(context.worktreesRoot, name)
+  const exists = yield* fs.exists(targetPath).pipe(Effect.orElseSucceed(() => false))
   if (exists) {
-    return yield* WorktreeExistsError.new(targetPath);
+    return yield* WorktreeExistsError.new(targetPath)
   }
   if (base === "origin/main") {
     // The leading `+` is `--force` for this one refspec.
@@ -409,13 +411,13 @@ export const addWorktree = Effect.fn("Worktree.addWorktree")(function* (
                   worktreeGitErrorAdapter("Failed to fetch origin/main and no usable tracking base exists.")
                 )
               )
-            );
+            )
           yield* Console.warn(
             "  warning: Failed to fetch origin/main; using the existing tracking commit, which may be stale."
-          );
+          )
         })
       )
-    );
+    )
   }
   const baseSha = yield* git
     .revParse(context.currentRoot, base, { peel: "commit" })
@@ -426,8 +428,8 @@ export const addWorktree = Effect.fn("Worktree.addWorktree")(function* (
           worktreeGitErrorAdapter("Failed to resolve the worktree base.")
         )
       )
-    );
-  yield* Console.log(`  base: ${base} (${baseSha})`);
+    )
+  yield* Console.log(`  base: ${base} (${baseSha})`)
   yield* patient
     .worktreeAdd(context.currentRoot, targetPath, { ref: baseSha, newBranch: branch })
     .pipe(
@@ -437,9 +439,9 @@ export const addWorktree = Effect.fn("Worktree.addWorktree")(function* (
           worktreeGitErrorAdapter("Failed to add the git worktree.")
         )
       )
-    );
-  return targetPath;
-});
+    )
+  return targetPath
+})
 
 /**
  * Copy local-only files from the main checkout into a fresh worktree.
@@ -466,37 +468,37 @@ export const copyLocalFiles = Effect.fn("Worktree.copyLocalFiles")(function* (
   mainCheckout: string,
   targetPath: string
 ): Effect.fn.Return<ReadonlyArray<WorktreeCopyOutcome>, WorktreeCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const outcomes: Array<WorktreeCopyOutcome> = [];
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const outcomes: Array<WorktreeCopyOutcome> = []
 
   for (const entry of WORKTREE_LOCAL_FILE_ENTRIES) {
-    const source = path.join(mainCheckout, entry);
-    const present = yield* fs.exists(source).pipe(Effect.orElseSucceed(() => false));
+    const source = path.join(mainCheckout, entry)
+    const present = yield* fs.exists(source).pipe(Effect.orElseSucceed(() => false))
     if (!present) {
-      outcomes.push(WorktreeCopyOutcome.make({ entry, status: "skipped", reason: "not present in main checkout" }));
-      continue;
+      outcomes.push(WorktreeCopyOutcome.make({ entry, status: "skipped", reason: "not present in main checkout" }))
+      continue
     }
-    const destination = path.join(targetPath, entry);
+    const destination = path.join(targetPath, entry)
     yield* fs
       .makeDirectory(path.dirname(destination), { recursive: true })
       .pipe(
         Effect.mapError(
           WorktreeCommandError.new(`Failed to prepare the directory for ${entry}.`, { path: destination })
         )
-      );
+      )
     yield* fs
       .copy(source, destination)
       .pipe(
         Effect.mapError(
           WorktreeCommandError.new(`Failed to copy ${entry} into the new worktree.`, { path: destination })
         )
-      );
-    outcomes.push(WorktreeCopyOutcome.make({ entry, status: "copied" }));
+      )
+    outcomes.push(WorktreeCopyOutcome.make({ entry, status: "copied" }))
   }
 
-  return outcomes;
-});
+  return outcomes
+})
 
 const renderCreationSummary = Effect.fn("Worktree.renderCreationSummary")(function* (
   name: string,
@@ -505,12 +507,12 @@ const renderCreationSummary = Effect.fn("Worktree.renderCreationSummary")(functi
   copies: ReadonlyArray<WorktreeCopyOutcome>,
   references: ReadonlyArray<string>
 ) {
-  const copied = A.filter(copies, (copy) => copy.status === "copied");
-  const skipped = A.filter(copies, (copy) => copy.status === "skipped");
-  yield* Console.log("");
-  yield* Console.log(`Worktree ready: ${targetPath}`);
-  yield* Console.log(`  name:   ${name}`);
-  yield* Console.log(`  branch: ${branch}`);
+  const copied = A.filter(copies, (copy) => copy.status === "copied")
+  const skipped = A.filter(copies, (copy) => copy.status === "skipped")
+  yield* Console.log("")
+  yield* Console.log(`Worktree ready: ${targetPath}`)
+  yield* Console.log(`  name:   ${name}`)
+  yield* Console.log(`  branch: ${branch}`)
   yield* Console.log(
     `  copied local files:    ${
       copied.length === 0
@@ -520,7 +522,7 @@ const renderCreationSummary = Effect.fn("Worktree.renderCreationSummary")(functi
             ", "
           )
     }`
-  );
+  )
   yield* Console.log(
     `  skipped (not present): ${
       skipped.length === 0
@@ -530,10 +532,10 @@ const renderCreationSummary = Effect.fn("Worktree.renderCreationSummary")(functi
             ", "
           )
     }`
-  );
-  for (const reference of references) yield* Console.log(`  reference: ${reference}`);
-  yield* Console.log(`  next: cd ${targetPath}`);
-});
+  )
+  for (const reference of references) yield* Console.log(`  reference: ${reference}`)
+  yield* Console.log(`  next: cd ${targetPath}`)
+})
 
 /**
  * Links the shared references after local files have been copied into a worktree.
@@ -558,32 +560,32 @@ export const linkReferences = Effect.fn("Worktree.linkReferences")(
       "machine-tools",
       ["refs", "provision", "--checkout", targetPath],
       checkoutRoot
-    );
+    )
     return result.exitCode === 0
       ? A.filter(Str.split(Str.trim(result.output), "\n"), Str.isNonEmpty)
-      : [`warning: machine-tools refs provision exited with code ${result.exitCode}.`];
+      : [`warning: machine-tools refs provision exited with code ${result.exitCode}.`]
   },
   Effect.orElseSucceed(() => ["warning: could not run machine-tools refs provision."])
-);
+)
 
 const runWorktreeNew = Effect.fn("Worktree.runWorktreeNew")(function* (options: {
-  readonly name: string;
-  readonly branch: O.Option<string>;
-  readonly base: O.Option<string>;
+  readonly name: string
+  readonly branch: O.Option<string>
+  readonly base: O.Option<string>
 }): Effect.fn.Return<
   void,
   WorktreeCommandError | WorktreeExistsError,
   FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
-  const context = yield* resolveWorktreeContext();
-  const branch = O.getOrElse(options.branch, () => defaultWorktreeBranch(options.name));
+  const context = yield* resolveWorktreeContext()
+  const branch = O.getOrElse(options.branch, () => defaultWorktreeBranch(options.name))
   const targetPath = yield* addWorktree(
     context,
     options.name,
     branch,
     O.getOrElse(options.base, () => "origin/main")
-  );
-  const patient = yield* patientGit;
+  )
+  const patient = yield* patientGit
   yield* patient
     .submoduleUpdate(targetPath, { init: true, recursive: true })
     .pipe(
@@ -593,20 +595,20 @@ const runWorktreeNew = Effect.fn("Worktree.runWorktreeNew")(function* (options: 
           worktreeGitErrorAdapter("Failed to update submodules in the new worktree.")
         )
       )
-    );
-  yield* runStreamingStep("bun", ["install"], targetPath, "Failed to run bun install in the new worktree.");
-  yield* prepareWorktree(targetPath);
-  const copies = yield* copyLocalFiles(context.mainCheckout, targetPath);
-  const references = yield* linkReferences(context.currentRoot, targetPath);
-  yield* renderCreationSummary(options.name, branch, targetPath, copies, references);
-});
+    )
+  yield* runStreamingStep("bun", ["install"], targetPath, "Failed to run bun install in the new worktree.")
+  yield* prepareWorktree(targetPath)
+  const copies = yield* copyLocalFiles(context.mainCheckout, targetPath)
+  const references = yield* linkReferences(context.currentRoot, targetPath)
+  yield* renderCreationSummary(options.name, branch, targetPath, copies, references)
+})
 
 const upstreamVerdictLabel = (verdict: WorktreeUpstreamVerdict): string =>
   WorktreeUpstreamVerdict.match(verdict, {
     "ancestor-of-base": ({ base }) => `tip is already on ${base}`,
     "merged-pull-request": ({ number }) => `merged as PR #${number} at this head`,
-    unverified: () => "tip not proven pushed",
-  });
+    unverified: () => "tip not proven pushed"
+  })
 
 const renderUnpushedInspection = Effect.fn("Worktree.renderUnpushedInspection")(function* (
   inspection: O.Option<WorktreeUnpushedInspection>
@@ -620,39 +622,39 @@ const renderUnpushedInspection = Effect.fn("Worktree.renderUnpushedInspection")(
         pruned: ({ ref, verdict }) =>
           Console.log(
             `  upstream: ${ref} no longer resolves (pruned); unpushed commits were counted against ${baseRange} instead; ${upstreamVerdictLabel(verdict)}`
-          ),
-      }),
-  });
-});
+          )
+      })
+  })
+})
 
 const renderRemovalReceipt = Effect.fn("Worktree.renderRemovalReceipt")(function* (
   receipt: WorktreeRemovalReceipt,
   archive: boolean
 ) {
   if (!archive) {
-    yield* Console.log(`Removed worktree ${receipt.targetPath}`);
+    yield* Console.log(`Removed worktree ${receipt.targetPath}`)
     yield* Console.log(
       O.match(receipt.branch, {
         onNone: () => "Branch retained; delete it manually when ready.",
-        onSome: (branch) => `Branch retained. Delete it when ready:\n  ${branchDeleteCommand(branch)}`,
+        onSome: (branch) => `Branch retained. Delete it when ready:\n  ${branchDeleteCommand(branch)}`
       })
-    );
-    return;
+    )
+    return
   }
 
-  yield* Console.log("");
-  yield* Console.log(`Worktree retirement complete: ${receipt.targetPath}`);
-  yield* Console.log(`  reason: ${receipt.reason}`);
-  yield* renderUnpushedInspection(receipt.unpushedInspection);
+  yield* Console.log("")
+  yield* Console.log(`Worktree retirement complete: ${receipt.targetPath}`)
+  yield* Console.log(`  reason: ${receipt.reason}`)
+  yield* renderUnpushedInspection(receipt.unpushedInspection)
   yield* O.match(receipt.manifest, {
     onNone: Effect.fn("Worktree.renderCleanRemovalReceipt")(function* () {
-      yield* Console.log("  archived: no residue needed (clean with no unpushed commits)");
+      yield* Console.log("  archived: no residue needed (clean with no unpushed commits)")
     }),
     onSome: Effect.fn("Worktree.renderArchivedRemovalReceipt")(function* (manifest) {
-      yield* Console.log(`  archive ref: ${manifest.archiveRef}`);
-      yield* Console.log(`  repository hash: ${manifest.repositoryHash}`);
-      yield* Console.log(`  tracked patch: ${O.getOrElse(manifest.patchPath, () => "(none)")}`);
-      yield* Console.log(`  untracked files: ${manifest.untrackedFiles.length}`);
+      yield* Console.log(`  archive ref: ${manifest.archiveRef}`)
+      yield* Console.log(`  repository hash: ${manifest.repositoryHash}`)
+      yield* Console.log(`  tracked patch: ${O.getOrElse(manifest.patchPath, () => "(none)")}`)
+      yield* Console.log(`  untracked files: ${manifest.untrackedFiles.length}`)
       yield* Console.log(
         `  .beep material: ${
           A.isReadonlyArrayNonEmpty(manifest.materialEntries)
@@ -662,25 +664,25 @@ const renderRemovalReceipt = Effect.fn("Worktree.renderRemovalReceipt")(function
               )
             : "(none)"
         }`
-      );
-      yield* Console.log(`  residue root: ${manifest.residueRoot}`);
-      yield* Console.log(`  manifest: ${manifest.residueRoot}/manifest.json`);
-      yield* Console.log("  restore:");
-      yield* Console.log(`    git worktree add <restore-path> ${manifest.archiveRef}`);
+      )
+      yield* Console.log(`  residue root: ${manifest.residueRoot}`)
+      yield* Console.log(`  manifest: ${manifest.residueRoot}/manifest.json`)
+      yield* Console.log("  restore:")
+      yield* Console.log(`    git worktree add <restore-path> ${manifest.archiveRef}`)
       if (O.isSome(manifest.patchPath)) {
-        yield* Console.log(`    git -C <restore-path> apply ${manifest.patchPath.value}`);
+        yield* Console.log(`    git -C <restore-path> apply ${manifest.patchPath.value}`)
       }
       if (manifest.untrackedFiles.length > 0) {
-        yield* Console.log(`    copy ${manifest.residueRoot}/untracked/ contents back into <restore-path>`);
+        yield* Console.log(`    copy ${manifest.residueRoot}/untracked/ contents back into <restore-path>`)
       }
       if (A.isReadonlyArrayNonEmpty(manifest.materialEntries)) {
         yield* Console.log(
           `    bun run beep worktree restore-material ${quoteShellArgument(manifest.residueRoot)} <restore-path>`
-        );
+        )
       }
-    }),
-  });
-  yield* Console.log(`  removed: ${receipt.targetPath}`);
+    })
+  })
+  yield* Console.log(`  removed: ${receipt.targetPath}`)
   yield* Effect.forEach(
     receipt.idleTerminalShells,
     (pid) =>
@@ -688,7 +690,7 @@ const renderRemovalReceipt = Effect.fn("Worktree.renderRemovalReceipt")(function
         `  note: the idle Claude Desktop Terminal panel shell (pid ${pid}) stood in the worktree and was left running; the worktree was removed under it, so run \`cd ~\` in that Terminal tab before using it`
       ),
     { concurrency: 1, discard: true }
-  );
+  )
   yield* Effect.forEach(
     receipt.inotifyWatchers,
     (watcher) =>
@@ -696,18 +698,18 @@ const renderRemovalReceipt = Effect.fn("Worktree.renderRemovalReceipt")(function
         `  warning: ${describeInotifyWatcher(watcher)} held only an inotify watch on the worktree, which cannot write into it, so the worktree was removed under it; an editor watching the clone (WebStorm's fsnotifier, for one) stops doing this once the worktree root is excluded from its project`
       ),
     { concurrency: 1, discard: true }
-  );
+  )
   if (receipt.branchDeleted) {
-    yield* Console.log(`  branch deleted: ${O.getOrElse(receipt.branch, () => "(detached HEAD)")}`);
-    return;
+    yield* Console.log(`  branch deleted: ${O.getOrElse(receipt.branch, () => "(detached HEAD)")}`)
+    return
   }
   yield* Console.log(
     O.match(receipt.branch, {
       onNone: () => "  branch: detached HEAD (no branch to delete)",
-      onSome: (branch) => `  branch retained. Delete it when ready:\n    ${branchDeleteCommand(branch)}`,
+      onSome: (branch) => `  branch retained. Delete it when ready:\n    ${branchDeleteCommand(branch)}`
     })
-  );
-});
+  )
+})
 
 /**
  * Write a completed worktree-removal receipt to the Effect console.
@@ -743,14 +745,14 @@ const renderRemovalReceipt = Effect.fn("Worktree.renderRemovalReceipt")(function
  * @since 0.0.0
  */
 export const renderWorktreeRemovalReceipt: {
-  (archive: boolean): (receipt: WorktreeRemovalReceipt) => Effect.Effect<void>;
-  (receipt: WorktreeRemovalReceipt, archive: boolean): Effect.Effect<void>;
-} = dual(2, renderRemovalReceipt);
+  (archive: boolean): (receipt: WorktreeRemovalReceipt) => Effect.Effect<void>
+  (receipt: WorktreeRemovalReceipt, archive: boolean): Effect.Effect<void>
+} = dual(2, renderRemovalReceipt)
 
 const runWorktreeRemove = Effect.fn("Worktree.runWorktreeRemove")(function* (options: {
-  readonly name: string;
-  readonly archive: boolean;
-  readonly deleteBranch: boolean;
+  readonly name: string
+  readonly archive: boolean
+  readonly deleteBranch: boolean
 }): Effect.fn.Return<
   void,
   WorktreeCommandError | WorktreeDirtyError | WorktreePreservationError,
@@ -761,47 +763,47 @@ const runWorktreeRemove = Effect.fn("Worktree.runWorktreeRemove")(function* (opt
   | Git
   | WorktreeRemovalService
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const removalService = yield* WorktreeRemovalService;
-  const context = yield* resolveWorktreeContext();
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const removalService = yield* WorktreeRemovalService
+  const context = yield* resolveWorktreeContext()
   const name = yield* decodeWorktreeName(options.name).pipe(
     Effect.mapError(
       WorktreeCommandError.new("Worktree name must be one non-empty path component without control characters.")
     )
-  );
+  )
   // A lane lives under one of the clone's worktree roots: the sibling root,
   // Claude Code's nested root, the T3 Code root, or a fleet roots registry
   // entry. Only registered worktrees count, in that order (sibling first), so a
   // stale directory never shadows a registered lane and a name that is
   // registered in two places is refused rather than guessed.
-  const roots = yield* resolveWorktreeRemovalRoots(context.mainCheckout);
-  const candidates = A.map(worktreeRemovalCandidates({ path, roots, name }), (candidate) => candidate.target);
-  const managedTarget = path.join(context.worktreesRoot, name);
-  const registered = A.filter(candidates, (candidate) => A.some(context.entries, (entry) => entry.path === candidate));
+  const roots = yield* resolveWorktreeRemovalRoots(context.mainCheckout)
+  const candidates = A.map(worktreeRemovalCandidates({ path, roots, name }), (candidate) => candidate.target)
+  const managedTarget = path.join(context.worktreesRoot, name)
+  const registered = A.filter(candidates, (candidate) => A.some(context.entries, (entry) => entry.path === candidate))
   if (A.length(registered) > 1) {
     return yield* WorktreeCommandError.make({
       message: `${A.join(registered, " and ")} are registered worktrees named ${name}; rename one.`,
-      path: managedTarget,
-    });
+      path: managedTarget
+    })
   }
-  const targetPath = O.getOrElse(A.head(registered), () => managedTarget);
-  const exists = yield* fs.exists(targetPath).pipe(Effect.orElseSucceed(constFalse));
+  const targetPath = O.getOrElse(A.head(registered), () => managedTarget)
+  const exists = yield* fs.exists(targetPath).pipe(Effect.orElseSucceed(constFalse))
   if (!exists) {
     return yield* WorktreeCommandError.make({
       message: `No worktree found at ${A.join(candidates, " or ")}.`,
-      path: managedTarget,
-    });
+      path: managedTarget
+    })
   }
-  const removed = A.findFirst(context.entries, (entry) => entry.path === targetPath);
+  const removed = A.findFirst(context.entries, (entry) => entry.path === targetPath)
   if (O.isNone(removed)) {
     return yield* WorktreeCommandError.make({
       message: "Removal target is not a registered managed worktree.",
-      path: targetPath,
-    });
+      path: targetPath
+    })
   }
-  const branch = O.flatMap(removed, (entry) => O.fromNullishOr(entry.branch));
-  const exemptInvoker = yield* invokerExemption(targetPath, context.mainCheckout);
+  const branch = O.flatMap(removed, (entry) => O.fromNullishOr(entry.branch))
+  const exemptInvoker = yield* invokerExemption(targetPath, context.mainCheckout)
   const receipt = yield* removalService.remove(
     WorktreeRemovalRequest.make({
       name,
@@ -811,11 +813,11 @@ const runWorktreeRemove = Effect.fn("Worktree.runWorktreeRemove")(function* (opt
       archive: options.archive,
       deleteBranch: options.deleteBranch,
       expectedHead: O.none(),
-      exemptInvoker,
+      exemptInvoker
     })
-  );
-  yield* renderWorktreeRemovalReceipt(receipt, options.archive);
-});
+  )
+  yield* renderWorktreeRemovalReceipt(receipt, options.archive)
+})
 
 const worktreeNewCommand = Command.make(
   "new",
@@ -831,19 +833,19 @@ const worktreeNewCommand = Command.make(
       Flag.withAlias("b"),
       Flag.withDescription("Branch to create for the new worktree (default: feat/<name>)"),
       Flag.optional
-    ),
+    )
   },
   Effect.fn(function* ({ name, branch, base }) {
     yield* runWorktreeNew({ name, branch, base }).pipe(
       Effect.catchTags({
         WorktreeCommandError: reportCommandError("worktree new"),
-        WorktreeExistsError: reportCommandError("worktree new"),
+        WorktreeExistsError: reportCommandError("worktree new")
       })
-    );
+    )
   })
 ).pipe(
   Command.withDescription("Create a sibling worktree, bootstrap it, and copy local-only files from the main checkout")
-);
+)
 
 const worktreeRemoveCommand = Command.make(
   "remove",
@@ -858,25 +860,25 @@ const worktreeRemoveCommand = Command.make(
     deleteBranch: Flag.Boolean("delete-branch").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Delete the local branch after archive retirement (requires --archive)")
-    ),
+    )
   },
   Effect.fn(function* ({ name, archive, deleteBranch }) {
     yield* runWorktreeRemove({ name, archive, deleteBranch }).pipe(
       Effect.catchTags({
         WorktreeCommandError: reportCommandError("worktree remove"),
         WorktreeDirtyError: reportCommandError("worktree remove"),
-        WorktreePreservationError: reportCommandError("worktree remove"),
+        WorktreePreservationError: reportCommandError("worktree remove")
       })
-    );
+    )
   })
 ).pipe(
   Command.withDescription(
     "Remove a sibling, nested or T3 worktree, optionally preserving dirty or unpushed residue first; the archive fence exempts the invoking session"
   ),
   Command.provide(WorktreeRemovalServiceLive)
-);
+)
 
-const quoteShellArgument = (value: string): string => `'${Str.replaceAll("'", "'\\''")(value)}'`;
+const quoteShellArgument = (value: string): string => `'${Str.replaceAll("'", "'\\''")(value)}'`
 
 const worktreeRestoreMaterialCommand = Command.make(
   "restore-material",
@@ -886,40 +888,40 @@ const worktreeRestoreMaterialCommand = Command.make(
     ),
     restorePath: Argument.String("restore-path").pipe(
       Argument.withDescription("Checkout restored from the archive ref")
-    ),
+    )
   },
   Effect.fn("Worktree.restoreMaterial")(function* ({ archive, restorePath }) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const manifestPath = path.join(path.resolve(archive), "manifest.json");
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const manifestPath = path.join(path.resolve(archive), "manifest.json")
     const restore = Effect.gen(function* () {
       const manifest = yield* fs.readFileString(manifestPath).pipe(
         Effect.flatMap(decodeResidueManifest),
         Effect.mapError((cause) =>
           WorktreeCommandError.make({
             message: `Could not read the residue manifest at ${manifestPath}.`,
-            cause,
+            cause
           })
         )
-      );
+      )
       if (!Str.Equivalence(path.resolve(manifest.residueRoot), path.resolve(archive))) {
         return yield* WorktreeCommandError.make({
-          message: "The manifest residue root does not match the archive directory.",
-        });
+          message: "The manifest residue root does not match the archive directory."
+        })
       }
-      const entries = yield* restoreBeepMaterial(manifest, path.resolve(restorePath));
+      const entries = yield* restoreBeepMaterial(manifest, path.resolve(restorePath))
       yield* Console.log(
         `Restored ${A.length(entries)} .beep material entries into ${path.resolve(restorePath)} (digests verified).`
-      );
-    });
+      )
+    })
     yield* restore.pipe(
       Effect.catchTags({
         WorktreeCommandError: reportCommandError("worktree restore-material"),
-        WorktreePreservationError: reportCommandError("worktree restore-material"),
+        WorktreePreservationError: reportCommandError("worktree restore-material")
       })
-    );
+    )
   })
-).pipe(Command.withDescription("Restore archived .beep material after validating every entry against its manifest"));
+).pipe(Command.withDescription("Restore archived .beep material after validating every entry against its manifest"))
 
 /**
  * Worktree command group.
@@ -950,7 +952,7 @@ export const worktreeCommand = Command.make("worktree", {}, () =>
         "- bun run beep worktree prepare",
         "- bun run beep worktree new <name> [--branch <branch>]",
         "- bun run beep worktree remove <name> [--archive] [--delete-branch]",
-        "- bun run beep worktree restore-material <archive> <restore-path>",
+        "- bun run beep worktree restore-material <archive> <restore-path>"
       ],
       "\n"
     )
@@ -962,12 +964,12 @@ export const worktreeCommand = Command.make("worktree", {}, () =>
       "prepare",
       {},
       Effect.fn("Worktree.prepare")(function* () {
-        const foundRepoRoot = yield* findRepoRoot();
-        yield* prepareWorktree(foundRepoRoot);
+        const foundRepoRoot = yield* findRepoRoot()
+        yield* prepareWorktree(foundRepoRoot)
       })
     ).pipe(Command.withDescription("Clear legacy merge.regenerate settings from the local Git config")),
     worktreeNewCommand,
     worktreeRemoveCommand,
-    worktreeRestoreMaterialCommand,
+    worktreeRestoreMaterialCommand
   ])
-);
+)

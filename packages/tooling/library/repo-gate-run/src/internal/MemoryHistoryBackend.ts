@@ -1,3 +1,16 @@
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import type { HistoryConfig } from "@beep/gate-report/History"
 /**
  * The in-memory history backend: the store's runs and observations held in
  * a `Ref` for the life of a layer, with the same idempotence, absent-key and
@@ -5,40 +18,29 @@
  *
  * @since 0.0.0
  */
-import { DeltaRun, isFlaky, Observation } from "@beep/gate-report/History";
-import { Text } from "@beep/gate-report/Scalars";
-import { $RepoGateRunId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import {
-  BaselineSnapshot,
-  HistoryItemSeries,
-  HistoryRunRecord,
-  HistoryRunView,
-  KnownKey,
-  withAbsentPassed,
-} from "../GateHistoryRecord.ts";
-import type { HistoryConfig } from "@beep/gate-report/History";
-import type { HistoryAnswer } from "../GateHistory.ts";
+import { DeltaRun, Observation, isFlaky } from "@beep/gate-report/History"
+import { Text } from "@beep/gate-report/Scalars"
+import { $RepoGateRunId } from "@beep/identity/packages"
+
+import type { HistoryAnswer } from "../GateHistory.ts"
 import type {
   HistoryBackend,
   HistoryItemQuery,
   HistoryRunsQuery,
   LaneQuery,
   PreviousRunQuery,
-  RecordedRunQuery,
-} from "../GateHistoryRecord.ts";
+  RecordedRunQuery
+} from "../GateHistoryRecord.ts"
+import {
+  BaselineSnapshot,
+  HistoryItemSeries,
+  HistoryRunRecord,
+  HistoryRunView,
+  KnownKey,
+  withAbsentPassed
+} from "../GateHistoryRecord.ts"
 
-const $I = $RepoGateRunId.create("internal/MemoryHistoryBackend");
+const $I = $RepoGateRunId.create("internal/MemoryHistoryBackend")
 
 /**
  * One stored observation with its series coordinates.
@@ -52,37 +54,37 @@ export class StoredObservation extends S.Opaque<StoredObservation, { readonly br
     fingerprint: Text,
     unit: Text,
     title: S.String,
-    observation: Observation,
+    observation: Observation
   }).pipe(
     $I.annoteSchema("StoredObservation", {
-      description: "One observation the in-memory backend holds, with its gate, subject, key, unit and title.",
+      description: "One observation the in-memory backend holds, with its gate, subject, key, unit and title."
     })
   )
 ) {}
 
 type State = {
-  readonly baselines: ReadonlyArray<BaselineSnapshot>;
-  readonly runs: ReadonlyArray<HistoryRunRecord>;
-  readonly rows: ReadonlyArray<StoredObservation>;
-  readonly ingested: HashMap.HashMap<string, HistoryRunRecord>;
-};
+  readonly baselines: ReadonlyArray<BaselineSnapshot>
+  readonly runs: ReadonlyArray<HistoryRunRecord>
+  readonly rows: ReadonlyArray<StoredObservation>
+  readonly ingested: HashMap.HashMap<string, HistoryRunRecord>
+}
 
 const newestRunFirst: Order.Order<HistoryRunRecord> = Order.flip(
   Order.mapInput(DateTime.Order, (run: HistoryRunRecord) => run.at)
-);
+)
 
 const newestObservationFirst: Order.Order<StoredObservation> = Order.flip(
   Order.combine(
     Order.mapInput(DateTime.Order, (row: StoredObservation) => row.observation.at),
     Order.mapInput(Order.Number, (row: StoredObservation) => row.observation.attempt)
   )
-);
+)
 
 const sameRunSeries = (left: HistoryRunRecord) => (right: HistoryRunRecord) =>
-  left.gate === right.gate && left.subject === right.subject && left.branch === right.branch;
+  left.gate === right.gate && left.subject === right.subject && left.branch === right.branch
 
 const seriesKey = (row: StoredObservation): string =>
-  A.join([row.gate, row.subject, row.fingerprint, row.observation.branch, row.observation.origin], "\u0000");
+  A.join([row.gate, row.subject, row.fingerprint, row.observation.branch, row.observation.origin], "\u0000")
 
 const rowsOf = (record: HistoryRunRecord): ReadonlyArray<StoredObservation> =>
   A.map(record.entries, (entry) =>
@@ -100,10 +102,10 @@ const rowsOf = (record: HistoryRunRecord): ReadonlyArray<StoredObservation> =>
         origin: record.origin,
         outcome: entry.outcome,
         attempt: entry.attempt,
-        at: record.at,
-      }),
+        at: record.at
+      })
     })
-  );
+  )
 
 const knownIn = (state: State, record: HistoryRunRecord): ReadonlyArray<KnownKey> =>
   pipe(
@@ -116,28 +118,25 @@ const knownIn = (state: State, record: HistoryRunRecord): ReadonlyArray<KnownKey
         row.observation.origin === record.origin
     ),
     A.map((row) => KnownKey.make({ fingerprint: row.fingerprint, unit: row.unit, title: row.title }))
-  );
+  )
 
 const pruneRuns = (runs: ReadonlyArray<HistoryRunRecord>, record: HistoryRunRecord, keep: number) => {
-  const inSeries = sameRunSeries(record);
-  return [
-    ...A.filter(runs, (run) => !inSeries(run)),
-    ...A.take(A.sort(A.filter(runs, inSeries), newestRunFirst), keep),
-  ];
-};
+  const inSeries = sameRunSeries(record)
+  return [...A.filter(runs, (run) => !inSeries(run)), ...A.take(A.sort(A.filter(runs, inSeries), newestRunFirst), keep)]
+}
 
 const pruneRows = (rows: ReadonlyArray<StoredObservation>, window: number): ReadonlyArray<StoredObservation> =>
-  A.flatMap(R.values(A.groupBy(rows, seriesKey)), (series) => A.take(A.sort(series, newestObservationFirst), window));
+  A.flatMap(R.values(A.groupBy(rows, seriesKey)), (series) => A.take(A.sort(series, newestObservationFirst), window))
 
 const inserted = (state: State, record: HistoryRunRecord, config: HistoryConfig): State => {
-  const full = withAbsentPassed(record, knownIn(state, record));
+  const full = withAbsentPassed(record, knownIn(state, record))
   return {
     ...state,
     runs: pruneRuns([...state.runs, full], full, config.retainRuns),
     rows: pruneRows([...state.rows, ...rowsOf(full)], config.window),
-    ingested: HashMap.set(state.ingested, record.runId, record),
-  };
-};
+    ingested: HashMap.set(state.ingested, record.runId, record)
+  }
+}
 
 const earlierLocal =
   (query: { readonly excludeRunId: string; readonly before: DateTime.Utc; readonly branch: string }) =>
@@ -145,7 +144,7 @@ const earlierLocal =
     observation.origin === "local" &&
     observation.branch === query.branch &&
     observation.runId !== query.excludeRunId &&
-    DateTime.isLessThan(observation.at, query.before);
+    DateTime.isLessThan(observation.at, query.before)
 
 const laneOf = (state: State, query: LaneQuery): HashMap.HashMap<string, ReadonlyArray<Observation>> =>
   pipe(
@@ -160,14 +159,14 @@ const laneOf = (state: State, query: LaneQuery): HashMap.HashMap<string, Readonl
     A.groupBy((row) => row.fingerprint),
     R.map((rows) => A.map(A.take(A.sort(rows, newestObservationFirst), query.window), (row) => row.observation)),
     (byKey) => HashMap.fromIterable(R.toEntries(byKey))
-  );
+  )
 
 const recordedOf = (state: State, query: RecordedRunQuery): O.Option<HistoryAnswer> =>
   pipe(
     HashMap.get(state.ingested, query.runId),
     O.filter((run) => run.branch === query.branch),
     O.flatMap((run) => run.answer)
-  );
+  )
 
 const previousOf = (state: State, query: PreviousRunQuery): O.Option<DeltaRun> =>
   pipe(
@@ -185,7 +184,7 @@ const previousOf = (state: State, query: PreviousRunQuery): O.Option<DeltaRun> =
     A.sort(newestRunFirst),
     A.head,
     O.map((run) => DeltaRun.make({ units: run.units, failed: run.failed }))
-  );
+  )
 
 const viewOf = (run: HistoryRunRecord): HistoryRunView =>
   HistoryRunView.make({
@@ -197,8 +196,8 @@ const viewOf = (run: HistoryRunRecord): HistoryRunView =>
     at: run.at,
     units: A.length(run.units),
     failed: A.length(run.failed),
-    observations: A.length(run.entries),
-  });
+    observations: A.length(run.entries)
+  })
 
 const runsOf = (state: State, query: HistoryRunsQuery): ReadonlyArray<HistoryRunView> =>
   pipe(
@@ -211,20 +210,20 @@ const runsOf = (state: State, query: HistoryRunsQuery): ReadonlyArray<HistoryRun
     ),
     A.sort(newestRunFirst),
     A.map(viewOf)
-  );
+  )
 
 const seriesOf = (rows: A.NonEmptyReadonlyArray<StoredObservation>): HistoryItemSeries => {
-  const first = A.headNonEmpty(rows);
-  const observations = A.map(A.sort(rows, newestObservationFirst), (row) => row.observation);
+  const first = A.headNonEmpty(rows)
+  const observations = A.map(A.sort(rows, newestObservationFirst), (row) => row.observation)
   return HistoryItemSeries.make({
     fingerprint: first.fingerprint,
     title: first.title,
     branch: first.observation.branch,
     origin: first.observation.origin,
     flaky: isFlaky(observations),
-    observations,
-  });
-};
+    observations
+  })
+}
 
 const itemSeriesOf = (state: State, query: HistoryItemQuery): ReadonlyArray<HistoryItemSeries> =>
   pipe(
@@ -238,7 +237,7 @@ const itemSeriesOf = (state: State, query: HistoryItemQuery): ReadonlyArray<Hist
     A.groupBy(seriesKey),
     R.values,
     A.map(seriesOf)
-  );
+  )
 
 /**
  * Build an in-memory backend that lives as long as the effect's caller holds
@@ -247,8 +246,8 @@ const itemSeriesOf = (state: State, query: HistoryItemQuery): ReadonlyArray<Hist
  * @since 0.0.0
  */
 export const makeMemoryBackend = Effect.fnUntraced(function* (config: HistoryConfig) {
-  const state = yield* Ref.make<State>({ baselines: [], runs: [], rows: [], ingested: HashMap.empty() });
-  const read = <A>(f: (current: State) => A) => Effect.map(Ref.get(state), f);
+  const state = yield* Ref.make<State>({ baselines: [], runs: [], rows: [], ingested: HashMap.empty() })
+  const read = <A>(f: (current: State) => A) => Effect.map(Ref.get(state), f)
   const backend: HistoryBackend = {
     baseline: (query) =>
       read((current) =>
@@ -262,30 +261,30 @@ export const makeMemoryBackend = Effect.fnUntraced(function* (config: HistoryCon
       ),
     insert: (record, baseline) =>
       Ref.modify(state, (current): readonly [boolean, State] => {
-        const exists = HashMap.has(current.ingested, record.runId);
-        const next = exists ? current : inserted(current, HistoryRunRecord.make(record), config);
-        if (baseline === undefined) return [!exists, next];
+        const exists = HashMap.has(current.ingested, record.runId)
+        const next = exists ? current : inserted(current, HistoryRunRecord.make(record), config)
+        if (baseline === undefined) return [!exists, next]
         const sameRun = (held: BaselineSnapshot) =>
           held.coordinates.mergeBase === baseline.mergeBase &&
           held.record.gate === record.gate &&
           held.record.subject === record.subject &&
-          held.record.runId === record.runId;
-        const previous = A.findFirst(next.baselines, sameRun);
-        if (O.isSome(previous) && previous.value.coordinates.distance <= baseline.distance) return [!exists, next];
-        const snapshot = BaselineSnapshot.make({ coordinates: baseline, record });
+          held.record.runId === record.runId
+        const previous = A.findFirst(next.baselines, sameRun)
+        if (O.isSome(previous) && previous.value.coordinates.distance <= baseline.distance) return [!exists, next]
+        const snapshot = BaselineSnapshot.make({ coordinates: baseline, record })
         return [
           !exists,
           {
             ...next,
-            baselines: [...A.filter(next.baselines, (held) => !sameRun(held)), snapshot],
-          },
-        ];
+            baselines: [...A.filter(next.baselines, (held) => !sameRun(held)), snapshot]
+          }
+        ]
       }),
     recorded: (query) => read((current) => recordedOf(current, query)),
     lane: (query) => read((current) => laneOf(current, query)),
     previous: (query) => read((current) => previousOf(current, query)),
     runs: (query) => read((current) => runsOf(current, query)),
-    series: (query) => read((current) => itemSeriesOf(current, query)),
-  };
-  return backend;
-});
+    series: (query) => read((current) => itemSeriesOf(current, query))
+  }
+  return backend
+})

@@ -1,3 +1,17 @@
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Ref from "effect/Ref"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+
 /**
  * The recorder: persists one finished gate run. It writes the raw tool
  * stream to the log in full while keeping a bounded excerpt, settles the
@@ -8,36 +22,24 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { RecordPaths } from "@beep/gate-report/ConsoleDocument";
-import { GateEvent } from "@beep/gate-report/GateEvent";
-import { GateRecord } from "@beep/gate-report/GateRecord";
-import { GateReport } from "@beep/gate-report/GateReport";
-import { reduceEvents } from "@beep/gate-report/Reducer";
-import { $RepoGateRunId } from "@beep/identity/packages";
-import { boundedChunkReducer, emptyBoundedOutput } from "@beep/repo-cli-kit/process/OutputBound";
-import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
-import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Ref from "effect/Ref";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { excerptBound } from "./Excerpt.ts";
-import { Omission } from "./Omission.ts";
-import type { IncompleteRunError } from "@beep/gate-report/Reducer";
-import type { OutputBound } from "@beep/repo-cli-kit/process/OutputBound";
-import type { GateRecordWriteError } from "@beep/repo-gate-record/GateRecordFile";
-import type { GateRecordStoreShape, WrittenFile } from "@beep/repo-gate-record/GateRecordStore";
+import { RecordPaths } from "@beep/gate-report/ConsoleDocument"
+import { GateEvent } from "@beep/gate-report/GateEvent"
+import { GateRecord } from "@beep/gate-report/GateRecord"
+import { GateReport } from "@beep/gate-report/GateReport"
+import type { IncompleteRunError } from "@beep/gate-report/Reducer"
+import { reduceEvents } from "@beep/gate-report/Reducer"
+import { $RepoGateRunId } from "@beep/identity/packages"
+import type { OutputBound } from "@beep/repo-cli-kit/process/OutputBound"
+import { boundedChunkReducer, emptyBoundedOutput } from "@beep/repo-cli-kit/process/OutputBound"
+import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
+import type { GateRecordWriteError } from "@beep/repo-gate-record/GateRecordFile"
+import type { GateRecordStoreShape, WrittenFile } from "@beep/repo-gate-record/GateRecordStore"
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
 
-const $I = $RepoGateRunId.create("GateRecorder");
+import { excerptBound } from "./Excerpt.ts"
+import { Omission } from "./Omission.ts"
+
+const $I = $RepoGateRunId.create("GateRecorder")
 
 /**
  * **Example** (Wrap events)
@@ -53,25 +55,25 @@ const $I = $RepoGateRunId.create("GateRecorder");
  */
 export const RunSource = S.TaggedUnion({
   RunEvents: { events: S.Array(GateEvent) },
-  FinishedReport: { report: GateReport },
+  FinishedReport: { report: GateReport }
 }).pipe(
   $I.annoteSchema("RunSource", {
-    description: "What a gate run produced: adapter events or a finished report.",
+    description: "What a gate run produced: adapter events or a finished report."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RunSource = typeof RunSource.Type;
+export type RunSource = typeof RunSource.Type
 
 const withExcerpt =
   (excerpt: string) =>
   (event: GateEvent): GateEvent =>
     GateEvent.guards.RunFinished(event) && O.isNone(event.logExcerpt)
       ? GateEvent.cases.RunFinished.make({ ...event, logExcerpt: O.some(excerpt) })
-      : event;
+      : event
 
 /**
  * Settle a run's report: reduce its events, giving a `RunFinished` that has
@@ -100,22 +102,20 @@ const withExcerpt =
  * @since 0.0.0
  */
 export const settleSource: {
-  (source: RunSource, excerpt: O.Option<string>): Result.Result<GateReport, IncompleteRunError>;
-  (excerpt: O.Option<string>): (source: RunSource) => Result.Result<GateReport, IncompleteRunError>;
-} = dual(
-  2,
-  (source: RunSource, excerpt: O.Option<string>): Result.Result<GateReport, IncompleteRunError> =>
-    RunSource.match(source, {
-      RunEvents: (run) =>
-        reduceEvents(
-          O.match(excerpt, {
-            onNone: () => run.events,
-            onSome: (text) => A.map(run.events, withExcerpt(text)),
-          })
-        ),
-      FinishedReport: (finished) => Result.succeed(finished.report),
-    })
-);
+  (source: RunSource, excerpt: O.Option<string>): Result.Result<GateReport, IncompleteRunError>
+  (excerpt: O.Option<string>): (source: RunSource) => Result.Result<GateReport, IncompleteRunError>
+} = dual(2, (source: RunSource, excerpt: O.Option<string>): Result.Result<GateReport, IncompleteRunError> =>
+  RunSource.match(source, {
+    RunEvents: (run) =>
+      reduceEvents(
+        O.match(excerpt, {
+          onNone: () => run.events,
+          onSome: (text) => A.map(run.events, withExcerpt(text))
+        })
+      ),
+    FinishedReport: (finished) => Result.succeed(finished.report)
+  })
+)
 
 /**
  * What the recorder is asked to persist: whose record, and the run's source.
@@ -139,10 +139,10 @@ export const settleSource: {
 export class RecordRequest extends S.Opaque<RecordRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     target: RecordTarget,
-    source: RunSource,
+    source: RunSource
   }).pipe(
     $I.annoteSchema("RecordRequest", {
-      description: "Whose record to write and the run's events or finished report.",
+      description: "Whose record to write and the run's events or finished report."
     })
   )
 ) {}
@@ -173,10 +173,10 @@ export class Recorded extends S.Opaque<Recorded, { readonly brand: unique symbol
   S.Struct({
     report: GateReport,
     paths: S.OptionFromOptionalKey(RecordPaths).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    omissions: S.Array(Omission).pipe(S.withConstructorDefault(Effect.succeed([]))),
+    omissions: S.Array(Omission).pipe(S.withConstructorDefault(Effect.succeed([])))
   }).pipe(
     $I.annoteSchema("Recorded", {
-      description: "The settled report, the record paths with the log size, and what was not written.",
+      description: "The settled report, the record paths with the log size, and what was not written."
     })
   )
 ) {}
@@ -201,7 +201,7 @@ export class GateRecorderError extends S.TaggedError<GateRecorderError, { readon
   "GateRecorderError",
   { message: S.String },
   $I.annoteError<GateRecorderError>("GateRecorderError", {
-    description: "The gate recorder could not run at all.",
+    description: "The gate recorder could not run at all."
   })
 ) {}
 
@@ -232,23 +232,23 @@ export interface GateRecorderShape {
   readonly record: <E, R>(
     request: RecordRequest,
     log: Stream.Stream<Uint8Array, E, R>
-  ) => Effect.Effect<Recorded, IncompleteRunError | GateRecorderError | E, R>;
+  ) => Effect.Effect<Recorded, IncompleteRunError | GateRecorderError | E, R>
 }
 
-const isWriteError = (error: unknown): error is GateRecordWriteError => P.isTagged(error, "GateRecordWriteError");
+const isWriteError = (error: unknown): error is GateRecordWriteError => P.isTagged(error, "GateRecordWriteError")
 
 const written = <E, R>(effect: Effect.Effect<WrittenFile, GateRecordWriteError | E, R>) =>
   effect.pipe(
     Effect.map(Result.succeed),
     Effect.catchIf(isWriteError, (error) => Effect.succeed(Result.fail(error.message)))
-  );
+  )
 
 const omissionOf = (part: Omission["part"], outcome: Result.Result<WrittenFile, string>) =>
   pipe(
     Result.getFailure(outcome),
     O.map((reason) => Omission.make({ part, reason })),
     A.fromOption
-  );
+  )
 
 const pathsOf = (log: Result.Result<WrittenFile, string>, record: Result.Result<WrittenFile, string>) =>
   pipe(
@@ -256,30 +256,30 @@ const pathsOf = (log: Result.Result<WrittenFile, string>, record: Result.Result<
     O.map(([logFile, recordFile]) =>
       RecordPaths.make({ record: recordFile.path, log: logFile.path, logBytes: logFile.bytes })
     )
-  );
+  )
 
 const makeRecorder = (store: GateRecordStoreShape, bound: OutputBound): GateRecorderShape => ({
   record: Effect.fnUntraced(function* <E, R>(request: RecordRequest, log: Stream.Stream<Uint8Array, E, R>) {
-    const decoder = new TextDecoder();
-    const excerpt = yield* Ref.make(emptyBoundedOutput);
-    const fold = boundedChunkReducer(bound);
+    const decoder = new TextDecoder()
+    const excerpt = yield* Ref.make(emptyBoundedOutput)
+    const fold = boundedChunkReducer(bound)
     const logged = yield* written(
       store.writeLog(
         request.target,
         Stream.tap(log, (chunk) => Ref.update(excerpt, (state) => fold(state, decoder.decode(chunk, { stream: true }))))
       )
-    );
-    const kept = yield* Ref.get(excerpt);
-    const report = yield* Effect.fromResult(settleSource(request.source, O.liftPredicate(kept.text, Str.isNonEmpty)));
-    const generatedAt = yield* DateTime.now;
-    const recorded = yield* written(store.writeRecord(request.target, GateRecord.make({ generatedAt, report })));
+    )
+    const kept = yield* Ref.get(excerpt)
+    const report = yield* Effect.fromResult(settleSource(request.source, O.liftPredicate(kept.text, Str.isNonEmpty)))
+    const generatedAt = yield* DateTime.now
+    const recorded = yield* written(store.writeRecord(request.target, GateRecord.make({ generatedAt, report })))
     return Recorded.make({
       report,
       paths: pathsOf(logged, recorded),
-      omissions: [...omissionOf("log", logged), ...omissionOf("record", recorded)],
-    });
-  }),
-});
+      omissions: [...omissionOf("log", logged), ...omissionOf("record", recorded)]
+    })
+  })
+})
 
 /**
  * The recorder service.
@@ -317,7 +317,7 @@ export class GateRecorder extends Context.Service<GateRecorder, GateRecorderShap
   static readonly layer: Layer.Layer<GateRecorder, never, GateRecordStore> = Layer.effect(
     GateRecorder,
     GateRecordStore.use((store) => Effect.succeed(GateRecorder.of(makeRecorder(store, excerptBound))))
-  );
+  )
 
   /**
    * A recorder that cannot run at all, for tests: every call fails with
@@ -341,8 +341,8 @@ export class GateRecorder extends Context.Service<GateRecorder, GateRecorderShap
       GateRecorder,
       GateRecorder.of({
         record: Effect.fn("GateRecorder.record")(function* () {
-          return yield* GateRecorderError.make({ message });
-        }),
+          return yield* GateRecorderError.make({ message })
+        })
       })
-    );
+    )
 }

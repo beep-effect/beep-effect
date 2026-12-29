@@ -6,12 +6,12 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
 
-const FOOTER = /(?:---\s+)?<!-- yeet-provenance:start -->[\s\S]*?<!-- yeet-provenance:end -->\s*/gu;
+const FOOTER = /(?:---\s+)?<!-- yeet-provenance:start -->[\s\S]*?<!-- yeet-provenance:end -->\s*/gu
 
 /**
  * The footer of a pull request that `beep pr open` opens.
@@ -26,7 +26,7 @@ export const OPEN_FOOTER = `---
 ## Provenance
 
 Opened with \`bun run beep pr open\`.
-<!-- yeet-provenance:end -->`;
+<!-- yeet-provenance:end -->`
 
 /**
  * Joins the parts of a body that hold text, with one empty line between them.
@@ -38,7 +38,7 @@ Opened with \`bun run beep pr open\`.
  * @since 0.0.0
  */
 export const joinBlocks = (...blocks: ReadonlyArray<string>): string =>
-  A.join(A.filter(A.map(blocks, Str.trimEnd), Str.isNonEmpty), "\n\n");
+  A.join(A.filter(A.map(blocks, Str.trimEnd), Str.isNonEmpty), "\n\n")
 
 /**
  * Ends a text with the footer of the live body, in place of any footer of its own.
@@ -59,4 +59,4 @@ export const withFooterOf =
         O.map((match) => match[0]),
         O.getOrElse(() => "")
       )
-    );
+    )

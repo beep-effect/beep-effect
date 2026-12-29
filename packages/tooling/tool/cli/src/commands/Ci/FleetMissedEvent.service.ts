@@ -7,20 +7,23 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Redacted from "effect/Redacted";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Redacted from "effect/Redacted"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $RepoCliId } from "@beep/identity/packages"
+
+import type { FleetDeliveryId } from "./FleetMissedEvent.schemas.ts"
 import {
   FleetCheckJob,
   FleetDeliveryDetail,
@@ -32,11 +35,10 @@ import {
   FleetRunnersPage,
   FleetRunsPage,
   FleetRunsQuery,
-  FleetWorkflowRun,
-} from "./FleetMissedEvent.schemas.ts";
-import type { FleetDeliveryId } from "./FleetMissedEvent.schemas.ts";
+  FleetWorkflowRun
+} from "./FleetMissedEvent.schemas.ts"
 
-const $I = $RepoCliId.create("commands/Ci/FleetMissedEvent.service");
+const $I = $RepoCliId.create("commands/Ci/FleetMissedEvent.service")
 
 /**
  * A GitHub read that failed: the endpoint, GitHub's status when it answered,
@@ -60,7 +62,7 @@ export class FleetReadError extends S.TaggedError<FleetReadError, { readonly bra
   "FleetReadError",
   { endpoint: S.String, message: S.String, status: S.optionalKey(S.Finite) },
   $I.annoteError<FleetReadError>("FleetReadError", {
-    description: "A GitHub read of the fleet missed-event check that failed.",
+    description: "A GitHub read of the fleet missed-event check that failed."
   })
 ) {}
 
@@ -80,20 +82,20 @@ export class FleetReadError extends S.TaggedError<FleetReadError, { readonly bra
  * @since 0.0.0
  */
 export interface FleetGithubReadsShape {
-  readonly checkJob: (runId: number) => Effect.Effect<FleetCheckJob, FleetReadError>;
+  readonly checkJob: (runId: number) => Effect.Effect<FleetCheckJob, FleetReadError>
   readonly deliveriesPage: (
     hookId: FleetDeliveryId,
     cursor: O.Option<string>
-  ) => Effect.Effect<FleetHookDeliveriesPage, FleetReadError>;
+  ) => Effect.Effect<FleetHookDeliveriesPage, FleetReadError>
   readonly deliveryDetail: (
     hookId: FleetDeliveryId,
     deliveryId: FleetDeliveryId
-  ) => Effect.Effect<FleetDeliveryDetail, FleetReadError>;
-  readonly jobsPage: (runId: number, page: number) => Effect.Effect<FleetJobsPage, FleetReadError>;
-  readonly requestCount: Effect.Effect<number>;
-  readonly runnersPage: (page: number) => Effect.Effect<FleetRunnersPage, FleetReadError>;
-  readonly runsPage: (query: FleetRunsQuery, page: number) => Effect.Effect<FleetRunsPage, FleetReadError>;
-  readonly workflowRuns: (workflowFile: string) => Effect.Effect<ReadonlyArray<FleetWorkflowRun>, FleetReadError>;
+  ) => Effect.Effect<FleetDeliveryDetail, FleetReadError>
+  readonly jobsPage: (runId: number, page: number) => Effect.Effect<FleetJobsPage, FleetReadError>
+  readonly requestCount: Effect.Effect<number>
+  readonly runnersPage: (page: number) => Effect.Effect<FleetRunnersPage, FleetReadError>
+  readonly runsPage: (query: FleetRunsQuery, page: number) => Effect.Effect<FleetRunsPage, FleetReadError>
+  readonly workflowRuns: (workflowFile: string) => Effect.Effect<ReadonlyArray<FleetWorkflowRun>, FleetReadError>
 }
 
 /**
@@ -137,7 +139,7 @@ export class FleetGithubFixture extends S.Opaque<FleetGithubFixture, { readonly 
       S.withConstructorDefault(Effect.succeed([]))
     ),
     failingCheckJobs: S.Array(S.Finite).pipe(S.withConstructorDefault(Effect.succeed([]))),
-    pageSize: S.Finite.pipe(S.withConstructorDefault(Effect.succeed(100))),
+    pageSize: S.Finite.pipe(S.withConstructorDefault(Effect.succeed(100)))
   }).pipe($I.annoteSchema("FleetGithubFixture", { description: "The GitHub state the fake fleet reads serve." }))
 ) {}
 
@@ -147,7 +149,7 @@ export class FleetGithubFixture extends S.Opaque<FleetGithubFixture, { readonly 
  * @category services
  * @since 0.0.0
  */
-export type FleetGithubReadCalls = Omit<FleetGithubReadsShape, "requestCount">;
+export type FleetGithubReadCalls = Omit<FleetGithubReadsShape, "requestCount">
 
 /**
  * Count every read made through a set of read calls, so the run can report
@@ -182,14 +184,14 @@ export type FleetGithubReadCalls = Omit<FleetGithubReadsShape, "requestCount">;
  * @since 0.0.0
  */
 export const withFleetRequestCount = Effect.fnUntraced(function* (calls: FleetGithubReadCalls) {
-  const count = yield* Ref.make(0);
+  const count = yield* Ref.make(0)
   const counted =
     <Args extends ReadonlyArray<unknown>, A>(read: (...args: Args) => Effect.Effect<A, FleetReadError>) =>
     (...args: Args): Effect.Effect<A, FleetReadError> =>
       Effect.andThen(
         Ref.update(count, (n) => n + 1),
         Effect.suspend(() => read(...args))
-      );
+      )
   return FleetGithubReads.of({
     requestCount: Ref.get(count),
     checkJob: counted(calls.checkJob),
@@ -198,76 +200,76 @@ export const withFleetRequestCount = Effect.fnUntraced(function* (calls: FleetGi
     jobsPage: counted(calls.jobsPage),
     runnersPage: counted(calls.runnersPage),
     runsPage: counted(calls.runsPage),
-    workflowRuns: counted(calls.workflowRuns),
-  });
-});
+    workflowRuns: counted(calls.workflowRuns)
+  })
+})
 
 const pageOf = <A>(items: ReadonlyArray<A>, size: number, page: number): ReadonlyArray<A> =>
-  pipe(items, A.drop((page - 1) * size), A.take(size));
+  pipe(items, A.drop((page - 1) * size), A.take(size))
 
 const fixtureFailure = (endpoint: string): FleetReadError =>
-  FleetReadError.make({ endpoint, message: "fixture failure", status: 502 });
+  FleetReadError.make({ endpoint, message: "fixture failure", status: 502 })
 
 const makeFakeReads = Effect.fnUntraced(function* (fixture: FleetGithubFixture) {
-  const runnerReadIndex = yield* Ref.make(0);
-  const failing = HashSet.fromIterable(fixture.failingDetails);
-  const size = fixture.pageSize;
+  const runnerReadIndex = yield* Ref.make(0)
+  const failing = HashSet.fromIterable(fixture.failingDetails)
+  const size = fixture.pageSize
   const runnersPage = Effect.fnUntraced(function* (page: number) {
     const index =
-      page === 1 ? yield* Ref.getAndUpdate(runnerReadIndex, (n) => n + 1) : (yield* Ref.get(runnerReadIndex)) - 1;
+      page === 1 ? yield* Ref.getAndUpdate(runnerReadIndex, (n) => n + 1) : (yield* Ref.get(runnerReadIndex)) - 1
     const read = pipe(
       A.get(fixture.runnerReads, index),
       O.orElse(() => A.last(fixture.runnerReads)),
       O.getOrElse(A.empty<FleetRunner>)
-    );
-    return FleetRunnersPage.make({ runners: pageOf(read, size, page), totalCount: A.length(read) });
-  });
+    )
+    return FleetRunnersPage.make({ runners: pageOf(read, size, page), totalCount: A.length(read) })
+  })
   const runIdsOf = (query: FleetRunsQuery): ReadonlyArray<number> =>
     FleetRunsQuery.match(query, {
       ByStatus: ({ status }) => (status === "queued" ? fixture.queuedRuns : fixture.inProgressRuns),
-      CreatedSince: () => fixture.recentRuns,
-    });
+      CreatedSince: () => fixture.recentRuns
+    })
   const deliveryPageIndex = (cursor: O.Option<string>): number =>
-    O.match(cursor, { onNone: () => 0, onSome: (value) => Number(Str.slice(1)(value)) });
+    O.match(cursor, { onNone: () => 0, onSome: (value) => Number(Str.slice(1)(value)) })
   return yield* withFleetRequestCount({
     runnersPage,
     runsPage: Effect.fn("FleetGithubReads.fake.runsPage")(function* (query: FleetRunsQuery, page: number) {
-      const ids = runIdsOf(query);
-      return FleetRunsPage.make({ runIds: pageOf(ids, size, page), totalCount: A.length(ids) });
+      const ids = runIdsOf(query)
+      return FleetRunsPage.make({ runIds: pageOf(ids, size, page), totalCount: A.length(ids) })
     }),
     jobsPage: Effect.fn("FleetGithubReads.fake.jobsPage")(function* (runId: number, page: number) {
-      const jobs = A.filter(fixture.jobs, (job) => job.runId === runId);
-      return FleetJobsPage.make({ jobs: pageOf(jobs, size, page), totalCount: A.length(jobs) });
+      const jobs = A.filter(fixture.jobs, (job) => job.runId === runId)
+      return FleetJobsPage.make({ jobs: pageOf(jobs, size, page), totalCount: A.length(jobs) })
     }),
     deliveriesPage: Effect.fn("FleetGithubReads.fake.deliveriesPage")(function* (
       hookId: FleetDeliveryId,
       cursor: O.Option<string>
     ) {
-      const index = deliveryPageIndex(cursor);
+      const index = deliveryPageIndex(cursor)
       if (O.exists(fixture.failDeliveryPageAt, (at) => at === index)) {
-        return yield* fixtureFailure(`hooks/${hookId}/deliveries`);
+        return yield* fixtureFailure(`hooks/${hookId}/deliveries`)
       }
-      const more = (index + 1) * size < A.length(fixture.deliveries);
+      const more = (index + 1) * size < A.length(fixture.deliveries)
       return FleetHookDeliveriesPage.make({
         deliveries: pageOf(fixture.deliveries, size, index + 1),
-        nextCursor: more ? O.some(`c${index + 1}`) : O.none(),
-      });
+        nextCursor: more ? O.some(`c${index + 1}`) : O.none()
+      })
     }),
     deliveryDetail: Effect.fn("FleetGithubReads.fake.deliveryDetail")(function* (
       hookId: FleetDeliveryId,
       deliveryId: FleetDeliveryId
     ) {
-      const failure = fixtureFailure(`hooks/${hookId}/deliveries/${deliveryId}`);
+      const failure = fixtureFailure(`hooks/${hookId}/deliveries/${deliveryId}`)
       return HashSet.has(failing, deliveryId)
         ? yield* failure
         : yield* Effect.fromOption(A.findFirst(fixture.details, (detail) => detail.id === deliveryId)).pipe(
             Effect.mapError(() => failure)
-          );
+          )
     }),
     workflowRuns: Effect.fn("FleetGithubReads.fake.workflowRuns")(function* (workflowFile: string) {
       return yield* Effect.fromOption(fixture.workflowRuns).pipe(
         Effect.mapError(() => fixtureFailure(`workflows/${workflowFile}/runs`))
-      );
+      )
     }),
     checkJob: Effect.fn("FleetGithubReads.fake.checkJob")(function* (runId: number) {
       return A.contains(fixture.failingCheckJobs, runId)
@@ -275,10 +277,10 @@ const makeFakeReads = Effect.fnUntraced(function* (fixture: FleetGithubFixture) 
         : pipe(
             A.findFirst(fixture.checkJobs, (entry) => entry.runId === runId),
             O.match({ onNone: () => FleetCheckJob.cases.NotRan.make({}), onSome: (entry) => entry.job })
-          );
-    }),
-  });
-});
+          )
+    })
+  })
+})
 
 /**
  * The GitHub reads service.
@@ -303,7 +305,7 @@ export class FleetGithubReads extends Context.Service<FleetGithubReads, FleetGit
    * @since 0.0.0
    */
   static readonly layerFake = (fixture: FleetGithubFixture): Layer.Layer<FleetGithubReads> =>
-    Layer.effect(FleetGithubReads, makeFakeReads(fixture));
+    Layer.effect(FleetGithubReads, makeFakeReads(fixture))
 }
 
 /**
@@ -335,8 +337,8 @@ export class FleetWatchToken extends Context.Service<
   static readonly layerEnv: Layer.Layer<FleetWatchToken> = Layer.succeed(FleetWatchToken, {
     token: Config.Redacted("GH_TOKEN").pipe(
       Effect.mapError(() => FleetReadError.make({ endpoint: "GH_TOKEN", message: "GH_TOKEN is not set" }))
-    ),
-  });
+    )
+  })
 
   /**
    * A fixed token.
@@ -346,8 +348,8 @@ export class FleetWatchToken extends Context.Service<
    */
   static readonly layerFake = (token: string): Layer.Layer<FleetWatchToken> =>
     Layer.succeed(FleetWatchToken, {
-      token: Effect.succeed(Redacted.make(token)),
-    });
+      token: Effect.succeed(Redacted.make(token))
+    })
 }
 
 /**
@@ -377,7 +379,7 @@ export class FleetSleep extends Context.Service<
    * @category layers
    * @since 0.0.0
    */
-  static readonly layerLive: Layer.Layer<FleetSleep> = Layer.succeed(FleetSleep, { sleep: Effect.sleep });
+  static readonly layerLive: Layer.Layer<FleetSleep> = Layer.succeed(FleetSleep, { sleep: Effect.sleep })
 
   /**
    * Return at once, recording each requested sleep in milliseconds.
@@ -388,7 +390,7 @@ export class FleetSleep extends Context.Service<
   static readonly layerFake = (slept: Ref.Ref<ReadonlyArray<number>>): Layer.Layer<FleetSleep> =>
     Layer.succeed(FleetSleep, {
       sleep: Effect.fn("FleetSleep.fake.sleep")(function* (duration: Duration.Duration) {
-        yield* Ref.update(slept, A.append(Duration.toMillis(duration)));
-      }),
-    });
+        yield* Ref.update(slept, A.append(Duration.toMillis(duration)))
+      })
+    })
 }

@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
+import * as Effect from "effect/Effect"
 
 /**
  * Run a requirement-free effect once, synchronously, while a test module
@@ -41,7 +41,7 @@ import * as Effect from "effect/Effect";
  * @category testing
  * @since 0.0.0
  */
-export const atRegistration = <A, E>(effect: Effect.Effect<A, E>): A => Effect.runSync(effect);
+export const atRegistration = <A, E>(effect: Effect.Effect<A, E>): A => Effect.runSync(effect)
 
 /**
  * Run a requirement-free effect once while a test module registers its
@@ -68,4 +68,4 @@ export const atRegistration = <A, E>(effect: Effect.Effect<A, E>): A => Effect.r
  * @category testing
  * @since 0.0.0
  */
-export const atRegistrationAsync = <A, E>(effect: Effect.Effect<A, E>): Promise<A> => Effect.runPromise(effect);
+export const atRegistrationAsync = <A, E>(effect: Effect.Effect<A, E>): Promise<A> => Effect.runPromise(effect)

@@ -1,22 +1,24 @@
+import * as A from "effect/Array"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * Synchronous JSON line parsing with UTF-8 byte offsets.
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $JsonlId } from "@beep/identity/packages";
-import { thunk0 } from "@beep/utils/thunk";
-import * as A from "effect/Array";
-import { flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { utf8Length } from "./internal/utf8.ts";
-import { MalformedLine } from "./JsonlError.ts";
-import { LineSlice } from "./LineSlice.ts";
+import { $JsonlId } from "@beep/identity/packages"
+import { thunk0 } from "@beep/utils/thunk"
 
-const $I = $JsonlId.create("Line");
+import { MalformedLine } from "./JsonlError.ts"
+import { LineSlice } from "./LineSlice.ts"
+import { utf8Length } from "./internal/utf8.ts"
+
+const $I = $JsonlId.create("Line")
 
 /**
  * **Details**
@@ -46,26 +48,26 @@ export class ParsedLine extends S.Opaque<ParsedLine, { readonly brand: unique sy
     /** Where this line lives in the source. */
     line: LineSlice.pipe(
       $I.annoteKey("ParsedLine.line", {
-        description: "Where this line lives in the source.",
+        description: "Where this line lives in the source."
       })
     ),
     /** The parsed JSON value — any JSON value, not necessarily an object. */
     value: S.Unknown.pipe(
       $I.annoteKey("ParsedLine.value", {
-        description: "The parsed JSON value — any JSON value, not necessarily an object.",
+        description: "The parsed JSON value — any JSON value, not necessarily an object."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ParsedLine", {
       description: "A line that parsed as JSON, paired with the slice it came from.",
       documentation:
-        "`value` is deliberately `unknown`: this layer knows JSON, not envelopes.\nValidating `event`, `at`, `scope` and the registered payload schema is the\nenvelope layer's job, and keeping the split means a malformed *envelope* and\na malformed *line* stay distinguishable failures.",
+        "`value` is deliberately `unknown`: this layer knows JSON, not envelopes.\nValidating `event`, `at`, `scope` and the registered payload schema is the\nenvelope layer's job, and keeping the split means a malformed *envelope* and\na malformed *line* stay distinguishable failures."
     })
   )
 ) {}
 
-const isBlank = (line: LineSlice): boolean => Str.isEmpty(Str.trim(line.text));
-const decodeJson = S.decodeResult(S.fromJsonString(S.Unknown));
+const isBlank = (line: LineSlice): boolean => Str.isEmpty(Str.trim(line.text))
+const decodeJson = S.decodeResult(S.fromJsonString(S.Unknown))
 
 /**
  * Splitting, parsing and corrupt-tail walk-back over JSONL text.
@@ -160,16 +162,16 @@ export const Line = {
    * @since 0.0.0
    */
   split(text: string): ReadonlyArray<LineSlice> {
-    if (Str.isEmpty(text)) return A.empty();
-    const parts = Str.split(text, "\n");
-    const terminatedCount = A.length(parts) - 1;
-    const candidates = Str.endsWith("\n")(text) ? A.dropRight(parts, 1) : parts;
+    if (Str.isEmpty(text)) return A.empty()
+    const parts = Str.split(text, "\n")
+    const terminatedCount = A.length(parts) - 1
+    const candidates = Str.endsWith("\n")(text) ? A.dropRight(parts, 1) : parts
     return A.mapAccum(candidates, 0, (offset, raw, index) => {
-      const terminated = index < terminatedCount;
-      const hadCarriageReturn = terminated && Str.endsWith("\r")(raw);
-      const content = hadCarriageReturn ? Str.slice(0, -1)(raw) : raw;
-      const length = utf8Length(content);
-      const end = offset + length + (terminated ? (hadCarriageReturn ? 2 : 1) : 0);
+      const terminated = index < terminatedCount
+      const hadCarriageReturn = terminated && Str.endsWith("\r")(raw)
+      const content = hadCarriageReturn ? Str.slice(0, -1)(raw) : raw
+      const length = utf8Length(content)
+      const end = offset + length + (terminated ? (hadCarriageReturn ? 2 : 1) : 0)
       return [
         end,
         LineSlice.make({
@@ -177,10 +179,10 @@ export const Line = {
           end,
           length,
           text: content,
-          terminated,
-        }),
-      ];
-    })[1];
+          terminated
+        })
+      ]
+    })[1]
   },
 
   /**
@@ -210,7 +212,7 @@ export const Line = {
       A.last,
       O.map((last) => (last.terminated ? last.end : last.offset)),
       O.getOrElse(thunk0)
-    );
+    )
   },
 
   /**
@@ -341,7 +343,7 @@ export const Line = {
     return decodeJson(line.text).pipe(
       Result.map((value) => ParsedLine.make({ line, value })),
       Result.mapError(() => MalformedLine.make({ line }))
-    );
+    )
   },
 
   /**
@@ -373,7 +375,7 @@ export const Line = {
    * @since 0.0.0
    */
   parseAll(text: string): ReadonlyArray<Result.Result<ParsedLine, MalformedLine>> {
-    return pipe(Line.split(text), A.filter(P.not(isBlank)), A.map(Line.parseResult));
+    return pipe(Line.split(text), A.filter(P.not(isBlank)), A.map(Line.parseResult))
   },
 
   /**
@@ -415,8 +417,8 @@ export const Line = {
     pipe(
       Line.split(text),
       A.findLast(flow(O.liftPredicate(P.not(isBlank)), O.flatMap(flow(Line.parseResult, Result.getSuccess))))
-    ),
-};
+    )
+}
 
 /**
  * The shape of the {@link Line} namespace: its pure, synchronous line
@@ -432,4 +434,4 @@ export const Line = {
  * @category type-level
  * @since 0.0.0
  */
-export type Line = typeof Line;
+export type Line = typeof Line

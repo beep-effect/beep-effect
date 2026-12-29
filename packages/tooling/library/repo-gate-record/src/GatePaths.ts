@@ -1,3 +1,7 @@
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 /**
  * Where a gate run's record and raw log live: one overwritten pair per
  * package gate, and a run-keyed pair per gate at the repository root.
@@ -5,12 +9,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoGateRecordId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import { $RepoGateRecordId } from "@beep/identity/packages"
 
-const $I = $RepoGateRecordId.create("GatePaths");
+const $I = $RepoGateRecordId.create("GatePaths")
 
 /**
  * The directory every gate writes under, relative to a package or to the
@@ -27,7 +28,7 @@ const $I = $RepoGateRecordId.create("GatePaths");
  * @category constants
  * @since 0.0.0
  */
-export const GATES_DIR = ".beep/gates";
+export const GATES_DIR = ".beep/gates"
 
 /**
  * **Example** (Check a gate name)
@@ -47,19 +48,19 @@ export const GateName = S.String.check(
   S.isPattern(/^[a-z][a-z0-9-]*$/u, {
     identifier: "GateNamePattern",
     title: "Gate Name Pattern",
-    description: "A lower-case gate name usable as one path segment.",
+    description: "A lower-case gate name usable as one path segment."
   })
 ).pipe(
   $I.annoteSchema("GateName", {
-    description: "A gate's name as one path segment: lower case letters, digits and dashes.",
+    description: "A gate's name as one path segment: lower case letters, digits and dashes."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GateName = typeof GateName.Type;
+export type GateName = typeof GateName.Type
 
 /**
  * A run id usable as a file name: letters, digits, dots, dashes and
@@ -88,23 +89,23 @@ export const RunId = S.String.check(
   S.isPattern(/^[0-9A-Za-z][0-9A-Za-z._-]*$/u, {
     identifier: "RunIdPattern",
     title: "Run Id Pattern",
-    description: "A run id usable as one file name.",
+    description: "A run id usable as one file name."
   })
 ).pipe(
   $I.annoteSchema("RunId", {
-    description: "A run id usable as a file name; minted run ids sort by time.",
+    description: "A run id usable as a file name; minted run ids sort by time."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RunId = typeof RunId.Type;
+export type RunId = typeof RunId.Type
 
 const isRelativeDir = (dir: string): boolean =>
   !Str.startsWith("/")(dir) &&
-  !A.some(Str.split(dir, "/"), (segment) => segment === ".." || segment === "." || segment === "");
+  !A.some(Str.split(dir, "/"), (segment) => segment === ".." || segment === "." || segment === "")
 
 /**
  * **Example** (Check a package directory)
@@ -125,19 +126,19 @@ export const RepoRelativeDir = S.String.check(
     identifier: "RepoRelativeDirShape",
     title: "Repository Relative Directory",
     description: "A relative directory with no empty, `.` or `..` segment.",
-    message: "expected a repository-relative directory with no empty, `.` or `..` segment",
+    message: "expected a repository-relative directory with no empty, `.` or `..` segment"
   })
 ).pipe(
   $I.annoteSchema("RepoRelativeDir", {
-    description: "A package directory relative to the repository root, never climbing out of it.",
+    description: "A package directory relative to the repository root, never climbing out of it."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RepoRelativeDir = typeof RepoRelativeDir.Type;
+export type RepoRelativeDir = typeof RepoRelativeDir.Type
 
 /**
  * Whose record a write or read addresses: one package's gate, overwritten
@@ -157,18 +158,18 @@ export type RepoRelativeDir = typeof RepoRelativeDir.Type;
  */
 export const RecordTarget = S.TaggedUnion({
   PackageTarget: { packageDir: RepoRelativeDir, gate: GateName },
-  RootTarget: { gate: GateName, runId: RunId },
+  RootTarget: { gate: GateName, runId: RunId }
 }).pipe(
   $I.annoteSchema("RecordTarget", {
-    description: "A package gate record, overwritten each run, or one root run of a gate.",
+    description: "A package gate record, overwritten each run, or one root run of a gate."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RecordTarget = typeof RecordTarget.Type;
+export type RecordTarget = typeof RecordTarget.Type
 
 /**
  * The record and raw log paths of a target, relative to the repository root.
@@ -188,10 +189,10 @@ export type RecordTarget = typeof RecordTarget.Type;
 export class RecordLocation extends S.Opaque<RecordLocation, { readonly brand: unique symbol }>()(
   S.Struct({
     record: S.NonEmptyString,
-    log: S.NonEmptyString,
+    log: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("RecordLocation", {
-      description: "The repository-relative record and raw log paths of one gate run.",
+      description: "The repository-relative record and raw log paths of one gate run."
     })
   )
 ) {}
@@ -212,7 +213,7 @@ export class RecordLocation extends S.Opaque<RecordLocation, { readonly brand: u
  * @category utilities
  * @since 0.0.0
  */
-export const rootGateDir = (gate: GateName): string => `${GATES_DIR}/${gate}`;
+export const rootGateDir = (gate: GateName): string => `${GATES_DIR}/${gate}`
 
 /**
  * The record and log paths of a target.
@@ -238,11 +239,11 @@ export const rootGateDir = (gate: GateName): string => `${GATES_DIR}/${gate}`;
  */
 export const recordLocation: (target: RecordTarget) => RecordLocation = RecordTarget.match({
   PackageTarget: (target) => {
-    const base = `${target.packageDir}/${GATES_DIR}/${target.gate}/report`;
-    return RecordLocation.make({ record: `${base}.json`, log: `${base}.log` });
+    const base = `${target.packageDir}/${GATES_DIR}/${target.gate}/report`
+    return RecordLocation.make({ record: `${base}.json`, log: `${base}.log` })
   },
   RootTarget: (target) => {
-    const base = `${rootGateDir(target.gate)}/${target.runId}`;
-    return RecordLocation.make({ record: `${base}.json`, log: `${base}.log` });
-  },
-});
+    const base = `${rootGateDir(target.gate)}/${target.runId}`
+    return RecordLocation.make({ record: `${base}.json`, log: `${base}.log` })
+  }
+})

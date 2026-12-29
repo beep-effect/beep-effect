@@ -4,10 +4,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import { identityRegistryCommand } from "./Registry.command.ts";
-import { identityDeprecateCommand, identityRebindCommand } from "./ShardEdit.ts";
+import * as Console from "effect/Console"
+import * as Command from "effect/cli/Command"
+
+import { identityRegistryCommand } from "./Registry.command.ts"
+import { identityDeprecateCommand, identityRebindCommand } from "./ShardEdit.ts"
 
 /**
  * `beep identity`: the identity registry command group.
@@ -30,4 +31,4 @@ export const identityCommand = Command.make("identity", {}, () =>
 ).pipe(
   Command.withDescription("Declared terms: generate and check the identity registry, rebind codes, deprecate terms"),
   Command.withSubcommands([identityRegistryCommand, identityRebindCommand, identityDeprecateCommand])
-);
+)

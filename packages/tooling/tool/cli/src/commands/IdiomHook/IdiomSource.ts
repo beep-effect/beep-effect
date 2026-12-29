@@ -14,22 +14,24 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { constTrue, dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { IdiomScanSource } from "./IdiomHook.model.ts";
+import * as A from "effect/Array"
+import { constTrue, dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("commands/IdiomHook/IdiomSource");
+import { $RepoCliId } from "@beep/identity/packages"
 
-const LINE_BREAK = /(\r\n|[\n\r\u2028\u2029])/;
+import type { IdiomScanSource } from "./IdiomHook.model.ts"
 
-const SOURCE_EXTENSION = /\.(?:ts|tsx|mts|cts)$/;
+const $I = $RepoCliId.create("commands/IdiomHook/IdiomSource")
+
+const LINE_BREAK = /(\r\n|[\n\r\u2028\u2029])/
+
+const SOURCE_EXTENSION = /\.(?:ts|tsx|mts|cts)$/
 
 const EXCLUDED_PATH =
-  /(?:^|\/)(?:test|tests|__tests__|_generated)\/|\.(?:test|spec)\.[cm]?tsx?$|\.gen\.[cm]?tsx?$|\.d\.[cm]?ts$/;
+  /(?:^|\/)(?:test|tests|__tests__|_generated)\/|\.(?:test|spec)\.[cm]?tsx?$|\.gen\.[cm]?tsx?$|\.d\.[cm]?ts$/
 
 /**
  * **Example** (Describe a written span)
@@ -47,10 +49,10 @@ const EXCLUDED_PATH =
 export class IdiomTextSpan extends S.Opaque<IdiomTextSpan, { readonly brand: unique symbol }>()(
   S.Struct({
     start: S.Int,
-    end: S.Int,
+    end: S.Int
   }).pipe(
     $I.annoteSchema("IdiomTextSpan", {
-      description: "A half-open [start, end) character range of the edited file that one Edit fragment wrote.",
+      description: "A half-open [start, end) character range of the edited file that one Edit fragment wrote."
     })
   )
 ) {}
@@ -74,7 +76,7 @@ export class IdiomTextSpan extends S.Opaque<IdiomTextSpan, { readonly brand: uni
  * @category predicates
  * @since 0.0.0
  */
-export const isIdiomHintPath = (file: string): boolean => SOURCE_EXTENSION.test(file) && !EXCLUDED_PATH.test(file);
+export const isIdiomHintPath = (file: string): boolean => SOURCE_EXTENSION.test(file) && !EXCLUDED_PATH.test(file)
 
 /**
  * The offset of the first character of every line of a text, in order,
@@ -98,7 +100,7 @@ export const idiomLineStarts = (text: string): ReadonlyArray<number> =>
   A.filter(
     A.scan(Str.split(text, LINE_BREAK), 0, (offset, piece) => offset + Str.length(piece)),
     (_, index) => index % 2 === 0
-  );
+  )
 
 /**
  * The 1-based line holding a character offset, given the
@@ -119,11 +121,11 @@ export const idiomLineStarts = (text: string): ReadonlyArray<number> =>
  * @since 0.0.0
  */
 export const idiomLineAt: {
-  (offset: number): (starts: ReadonlyArray<number>) => number;
-  (starts: ReadonlyArray<number>, offset: number): number;
+  (offset: number): (starts: ReadonlyArray<number>) => number
+  (starts: ReadonlyArray<number>, offset: number): number
 } = dual(2, (starts: ReadonlyArray<number>, offset: number): number =>
   A.length(A.takeWhile(starts, (start) => start <= offset))
-);
+)
 
 const uniqueSpanOf =
   (text: string) =>
@@ -133,7 +135,7 @@ const uniqueSpanOf =
       O.filter(([first, last]) => first === last),
       O.map(([start]) => IdiomTextSpan.make({ start, end: start + Str.length(fragment) })),
       A.fromOption
-    );
+    )
 
 /**
  * Whether a scanner may hint a node of the edited file: always for a `Write`,
@@ -166,7 +168,7 @@ export const idiomWrittenCover = (
   O.match(source.written, {
     onNone: () => constTrue,
     onSome: (fragments) => {
-      const spans = A.flatMap(fragments, uniqueSpanOf(source.text));
-      return (node) => A.some(spans, (span) => span.start <= node.start && node.end <= span.end);
-    },
-  });
+      const spans = A.flatMap(fragments, uniqueSpanOf(source.text))
+      return (node) => A.some(spans, (span) => span.start <= node.start && node.end <= span.end)
+    }
+  })

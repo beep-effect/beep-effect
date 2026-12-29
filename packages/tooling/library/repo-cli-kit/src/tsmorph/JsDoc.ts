@@ -5,11 +5,13 @@
  * @since 0.0.0
  */
 
-import { Str, thunkEmptyStr } from "@beep/utils";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import type { Node, SourceFile } from "ts-morph";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+
+import type { Node, SourceFile } from "ts-morph"
+
+import { Str, thunkEmptyStr } from "@beep/utils"
 
 /**
  * Extract leading JSDoc text attached to a declaration node.
@@ -37,7 +39,7 @@ export const leadingJsDocText = (node: Node): string =>
     A.filter(Str.startsWith("/**")),
     A.last,
     O.getOrElse(thunkEmptyStr)
-  );
+  )
 
 /**
  * Return the top-level file overview JSDoc block, when one exists.
@@ -60,7 +62,7 @@ export const leadingJsDocText = (node: Node): string =>
  * @since 0.0.0
  */
 export const topFileoverview = (sourceFile: SourceFile): O.Option<string> => {
-  const text = sourceFile.getFullText();
-  const match = /^(?:#![^\n]*\n)?\s*(\/\*\*[\s\S]*?\*\/)/.exec(text);
-  return match === null ? O.none() : O.fromUndefinedOr(match[1]);
-};
+  const text = sourceFile.getFullText()
+  const match = /^(?:#![^\n]*\n)?\s*(\/\*\*[\s\S]*?\*\/)/.exec(text)
+  return match === null ? O.none() : O.fromUndefinedOr(match[1])
+}

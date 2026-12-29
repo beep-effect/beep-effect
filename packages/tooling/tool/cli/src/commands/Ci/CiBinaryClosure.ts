@@ -1,3 +1,14 @@
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import type * as Digest from "effect/crypto/Digest"
+
 /**
  * `beep ci binary-closure`: the content digest of everything that shapes the
  * compiled pre-toolchain CI binary.
@@ -28,51 +39,42 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
-import { findRepoRoot } from "@beep/repo-utils/Root";
-import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
-import { A, O, Str } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as HashSet from "effect/HashSet";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
-import { directoryOf, joinPath, makePolicyGraph } from "./PolicyFingerprintGraph.ts";
-import { livePolicySourceTree, readPolicyWorkspaces } from "./PolicySources.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type { PolicySourceTree } from "./PolicyFingerprintGraph.ts";
+import { $RepoCliId } from "@beep/identity/packages"
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
+import { findRepoRoot } from "@beep/repo-utils/Root"
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex"
+import { A, O, Str } from "@beep/utils"
 
-const $I = $RepoCliId.create("commands/Ci/CiBinaryClosure");
+import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
+import type { PolicySourceTree } from "./PolicyFingerprintGraph.ts"
+import { directoryOf, joinPath, makePolicyGraph } from "./PolicyFingerprintGraph.ts"
+import { livePolicySourceTree, readPolicyWorkspaces } from "./PolicySources.ts"
 
-const CLOSURE_VERSION = "beep-ci-binary-closure/v1";
+const $I = $RepoCliId.create("commands/Ci/CiBinaryClosure")
 
-const CI_BINARY_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts";
+const CLOSURE_VERSION = "beep-ci-binary-closure/v1"
+
+const CI_BINARY_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts"
 
 const CI_BINARY_BUILD_INPUTS = [
   ".bun-version",
   ".github/workflows/beep-ci-binary.yml",
   "bun.lock",
   "bunfig.toml",
-  "packages/tooling/tool/cli/src/commands/Ci/CiCompileBinary.ts",
-] as const;
+  "packages/tooling/tool/cli/src/commands/Ci/CiCompileBinary.ts"
+] as const
 
-const PATCHES_DIRECTORY = "patches";
+const PATCHES_DIRECTORY = "patches"
 
-const ROOT_TSCONFIG = "tsconfig.json";
+const ROOT_TSCONFIG = "tsconfig.json"
 
 class TsconfigExtends extends S.Opaque<TsconfigExtends, { readonly brand: unique symbol }>()(
   S.Struct({
-    extends: S.optionalKey(S.Union([S.String, S.Array(S.String)])),
+    extends: S.optionalKey(S.Union([S.String, S.Array(S.String)]))
   }).pipe($I.annoteSchema("TsconfigExtends", { description: "The `extends` field of a TypeScript configuration." }))
 ) {}
 
-const decodeTsconfigExtends = decodeJsoncText(TsconfigExtends);
+const decodeTsconfigExtends = decodeJsoncText(TsconfigExtends)
 
 /**
  * One file of the CI binary closure and the sha256 of its content.
@@ -94,7 +96,7 @@ export class CiBinaryClosureFile extends S.Opaque<CiBinaryClosureFile, { readonl
     path: S.NonEmptyString.pipe($I.annoteKey("CiBinaryClosureFile.path", { description: "Repo-relative POSIX path." })),
     sha256: S.NonEmptyString.pipe(
       $I.annoteKey("CiBinaryClosureFile.sha256", { description: "Lowercase hex sha256 of the file content." })
-    ),
+    )
   }).pipe($I.annoteSchema("CiBinaryClosureFile", { description: "One file of the CI binary closure." }))
 ) {}
 
@@ -130,75 +132,73 @@ export class CiBinaryClosure extends S.Opaque<CiBinaryClosure, { readonly brand:
     ),
     digest: S.NonEmptyString.pipe(
       $I.annoteKey("CiBinaryClosure.digest", { description: "sha256 of the canonical closure listing." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CiBinaryClosure", {
-      description: "Content digest of every input that shapes the compiled CI binary.",
+      description: "Content digest of every input that shapes the compiled CI binary."
     })
   )
 ) {}
 
-const encodeClosureJson = S.encodeEffect(S.fromJsonString(CiBinaryClosure, { space: 2 }));
+const encodeClosureJson = S.encodeEffect(S.fromJsonString(CiBinaryClosure, { space: 2 }))
 
 const readRequired = Effect.fnUntraced(function* (tree: PolicySourceTree, file: string) {
-  const text = yield* tree.read(file).pipe(Effect.mapError(CiCommandError.new(`Cannot read ${file}.`)));
-  if (O.isSome(text)) return text.value;
-  return yield* CiCommandError.make({ message: `CI binary closure file ${file} does not exist.` });
-});
+  const text = yield* tree.read(file).pipe(Effect.mapError(CiCommandError.new(`Cannot read ${file}.`)))
+  if (O.isSome(text)) return text.value
+  return yield* CiCommandError.make({ message: `CI binary closure file ${file} does not exist.` })
+})
 
 const extendedConfigs = (file: string, config: TsconfigExtends): ReadonlyArray<string> => {
-  const targets = A.ensure(config.extends ?? []);
+  const targets = A.ensure(config.extends ?? [])
   return A.map(A.filter(targets, Str.startsWith(".")), (target) => {
-    const path = joinPath(directoryOf(file), target);
-    return Str.endsWith(".json")(path) ? path : `${path}.json`;
-  });
-};
+    const path = joinPath(directoryOf(file), target)
+    return Str.endsWith(".json")(path) ? path : `${path}.json`
+  })
+}
 
 const tsconfigChain = Effect.fnUntraced(function* (tree: PolicySourceTree, starts: ReadonlyArray<string>) {
-  let visited = HashSet.empty<string>();
-  const pending = [...starts];
+  let visited = HashSet.empty<string>()
+  const pending = [...starts]
   for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
-    if (HashSet.has(visited, file)) continue;
-    const text = yield* tree.read(file);
-    if (O.isNone(text)) continue;
-    visited = HashSet.add(visited, file);
-    const config = yield* decodeTsconfigExtends(text.value);
-    pending.push(...extendedConfigs(file, config));
+    if (HashSet.has(visited, file)) continue
+    const text = yield* tree.read(file)
+    if (O.isNone(text)) continue
+    visited = HashSet.add(visited, file)
+    const config = yield* decodeTsconfigExtends(text.value)
+    pending.push(...extendedConfigs(file, config))
   }
-  return A.fromIterable(visited);
-});
+  return A.fromIterable(visited)
+})
 
 const listFiles = (tree: PolicySourceTree, directory: string) =>
-  tree.files(directory).pipe(Effect.mapError(CiCommandError.new(`Cannot list ${directory}.`)));
+  tree.files(directory).pipe(Effect.mapError(CiCommandError.new(`Cannot list ${directory}.`)))
 
-type PolicyGraphSource = Parameters<typeof makePolicyGraph>[0];
+type PolicyGraphSource = Parameters<typeof makePolicyGraph>[0]
 
 const closurePaths = Effect.fnUntraced(function* (source: PolicyGraphSource) {
-  const { tree } = source;
-  const graph = makePolicyGraph(source);
+  const { tree } = source
+  const graph = makePolicyGraph(source)
   const reached = yield* graph
     .moduleClosure([CI_BINARY_ENTRY])
-    .pipe(Effect.mapError(CiCommandError.new("Failed to walk the CI binary import closure.")));
-  const modules = A.fromIterable(reached.modules);
-  const directories = A.dedupe(
-    A.map(A.getSomes(A.map(modules, graph.workspaceOf)), (workspace) => workspace.directory)
-  );
-  const manifests = A.map(directories, (directory) => `${directory}/package.json`);
+    .pipe(Effect.mapError(CiCommandError.new("Failed to walk the CI binary import closure.")))
+  const modules = A.fromIterable(reached.modules)
+  const directories = A.dedupe(A.map(A.getSomes(A.map(modules, graph.workspaceOf)), (workspace) => workspace.directory))
+  const manifests = A.map(directories, (directory) => `${directory}/package.json`)
   const tsconfigs = yield* tsconfigChain(tree, [
     ROOT_TSCONFIG,
-    ...A.map(directories, (directory) => `${directory}/tsconfig.json`),
-  ]).pipe(Effect.mapError(CiCommandError.new("Cannot read the TypeScript configurations of the CI binary closure.")));
+    ...A.map(directories, (directory) => `${directory}/tsconfig.json`)
+  ]).pipe(Effect.mapError(CiCommandError.new("Cannot read the TypeScript configurations of the CI binary closure.")))
   const opaque = yield* Effect.forEach(
     A.fromIterable(reached.opaqueWorkspaces),
     (directory) => listFiles(tree, `${directory}/src`),
     { concurrency: 1 }
-  );
-  const patches = yield* listFiles(tree, PATCHES_DIRECTORY);
+  )
+  const patches = yield* listFiles(tree, PATCHES_DIRECTORY)
   return A.sort(
     A.dedupe([...modules, ...manifests, ...tsconfigs, ...A.flatten(opaque), ...patches, ...CI_BINARY_BUILD_INPUTS]),
     Order.String
-  );
-});
+  )
+})
 
 /**
  * Compute the CI binary closure over a source tree.
@@ -241,7 +241,7 @@ export const ciBinaryClosureOf: (
 ) => Effect.Effect<CiBinaryClosure, CiCommandError, Digest.Digest> = Effect.fn("Ci.ciBinaryClosureOf")(function* (
   source: PolicyGraphSource
 ) {
-  const paths = yield* closurePaths(source);
+  const paths = yield* closurePaths(source)
   const files = yield* Effect.forEach(
     paths,
     (path) =>
@@ -249,11 +249,11 @@ export const ciBinaryClosureOf: (
         Effect.map(sha256Hex(text), (sha256) => CiBinaryClosureFile.make({ path, sha256 }))
       ),
     { concurrency: 1 }
-  );
-  const listing = A.join([CLOSURE_VERSION, ...A.map(files, (file) => `${file.sha256}  ${file.path}`), ""], "\n");
-  const digest = yield* sha256Hex(listing);
-  return CiBinaryClosure.make({ schemaVersion: CLOSURE_VERSION, entry: CI_BINARY_ENTRY, files, digest });
-});
+  )
+  const listing = A.join([CLOSURE_VERSION, ...A.map(files, (file) => `${file.sha256}  ${file.path}`), ""], "\n")
+  const digest = yield* sha256Hex(listing)
+  return CiBinaryClosure.make({ schemaVersion: CLOSURE_VERSION, entry: CI_BINARY_ENTRY, files, digest })
+})
 
 /**
  * Compute the CI binary closure of the live checkout under `root`.
@@ -273,24 +273,24 @@ export const ciBinaryClosureOf: (
  * @since 0.0.0
  */
 export const computeCiBinaryClosure = Effect.fn("Ci.computeCiBinaryClosure")(function* (root: string) {
-  const tree = yield* livePolicySourceTree(root);
+  const tree = yield* livePolicySourceTree(root)
   const workspaces = yield* readPolicyWorkspaces(root).pipe(
     Effect.mapError(CiCommandError.new(`Cannot read the workspaces under ${root}.`))
-  );
-  return yield* ciBinaryClosureOf({ tree, workspaces });
-});
+  )
+  return yield* ciBinaryClosureOf({ tree, workspaces })
+})
 
 const writeClosure = Effect.fnUntraced(
   function* (closure: CiBinaryClosure, out: string) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const target = path.resolve(out);
-    const json = yield* encodeClosureJson(closure);
-    yield* fs.makeDirectory(path.dirname(target), { recursive: true });
-    yield* fs.writeFileString(target, `${json}\n`);
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const target = path.resolve(out)
+    const json = yield* encodeClosureJson(closure)
+    yield* fs.makeDirectory(path.dirname(target), { recursive: true })
+    yield* fs.writeFileString(target, `${json}\n`)
   },
   (effect, _closure, out) => effect.pipe(Effect.mapError(CiCommandError.new(`Failed to write ${out}.`)))
-);
+)
 
 /**
  * `beep ci binary-closure [--out <path>] [--list]`.
@@ -322,15 +322,15 @@ export const ciBinaryClosureCommand = Command.make(
     list: Flag.Boolean("list").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Print every closure file after the digest")
-    ),
+    )
   },
   ({ out, list }) =>
     Effect.gen(function* () {
-      const root = yield* findRepoRoot().pipe(Effect.mapError(CiCommandError.new("Cannot find the repository root.")));
-      const closure = yield* computeCiBinaryClosure(root);
-      if (O.isSome(out)) yield* writeClosure(closure, out.value);
-      yield* Console.log(closure.digest);
+      const root = yield* findRepoRoot().pipe(Effect.mapError(CiCommandError.new("Cannot find the repository root.")))
+      const closure = yield* computeCiBinaryClosure(root)
+      if (O.isSome(out)) yield* writeClosure(closure, out.value)
+      yield* Console.log(closure.digest)
       if (list)
-        yield* Effect.forEach(closure.files, (file) => Console.log(`${file.sha256}  ${file.path}`), { concurrency: 1 });
+        yield* Effect.forEach(closure.files, (file) => Console.log(`${file.sha256}  ${file.path}`), { concurrency: 1 })
     }).pipe(Effect.catchTag("CiCommandError", reportCiCommandError))
-).pipe(Command.withDescription("Print the content digest of the compiled CI binary's closure"));
+).pipe(Command.withDescription("Print the content digest of the compiled CI binary's closure"))

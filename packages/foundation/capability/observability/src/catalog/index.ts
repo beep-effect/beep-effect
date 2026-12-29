@@ -15,25 +15,25 @@
  * @category constants
  * @since 0.0.0
  */
-export * from "../Observability.instruments.ts";
-export * from "./Catalog.behavior.ts";
+export * from "../Observability.instruments.ts"
+export * from "./Catalog.behavior.ts"
 /**
  * @category errors
  * @since 0.0.0
  */
-export * from "./Catalog.errors.ts";
+export * from "./Catalog.errors.ts"
 /**
  * @category models
  * @since 0.0.0
  */
-export * from "./Catalog.literals.ts";
+export * from "./Catalog.literals.ts"
 /**
  * @category models
  * @since 0.0.0
  */
-export * from "./Catalog.models.ts";
+export * from "./Catalog.models.ts"
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export * from "./Catalog.names.ts";
+export * from "./Catalog.names.ts"

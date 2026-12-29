@@ -1,3 +1,5 @@
+import * as S from "effect/Schema"
+
 /**
  * The absolute-path predicates and schemas the XDG reads share, public so
  * callers that keep a Windows rung beside `XdgBase` test roots the same way.
@@ -16,14 +18,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $XdgId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import { $XdgId } from "@beep/identity/packages"
 
-const $I = $XdgId.create("Absolute");
+const $I = $XdgId.create("Absolute")
 
-const posixAbsolute = /^\//;
+const posixAbsolute = /^\//
 
-const win32Absolute = /^(?:[A-Za-z]:[\\/]|[\\/]{2})/;
+const win32Absolute = /^(?:[A-Za-z]:[\\/]|[\\/]{2})/
 
 /**
  * Whether a value is an absolute POSIX path, the only form the XDG spec admits.
@@ -44,7 +45,7 @@ const win32Absolute = /^(?:[A-Za-z]:[\\/]|[\\/]{2})/;
  * @category predicates
  * @since 0.0.0
  */
-export const isAbsolutePosix = (value: string): boolean => posixAbsolute.test(value);
+export const isAbsolutePosix = (value: string): boolean => posixAbsolute.test(value)
 
 /**
  * Whether a value is an absolute Windows path: a drive root or a UNC share.
@@ -67,9 +68,9 @@ export const isAbsolutePosix = (value: string): boolean => posixAbsolute.test(va
  * @category predicates
  * @since 0.0.0
  */
-export const isAbsoluteWin32 = (value: string): boolean => win32Absolute.test(value);
+export const isAbsoluteWin32 = (value: string): boolean => win32Absolute.test(value)
 
-const absolutePathPattern = new RegExp(`${posixAbsolute.source}|${win32Absolute.source}`);
+const absolutePathPattern = new RegExp(`${posixAbsolute.source}|${win32Absolute.source}`)
 
 /**
  * An absolute POSIX path: the form an `$XDG_*` value must take to count.
@@ -91,10 +92,10 @@ export const AbsolutePosixPath = S.String.check(
     posixAbsolute,
     $I.annote("AbsolutePosixPathCheck", {
       description: "An XDG base directory value is an absolute POSIX path.",
-      message: "Expected an absolute path",
+      message: "Expected an absolute path"
     })
   )
-).pipe($I.annoteSchema("AbsolutePosixPath", { description: "An absolute POSIX path." }));
+).pipe($I.annoteSchema("AbsolutePosixPath", { description: "An absolute POSIX path." }))
 
 /**
  * An absolute path of either platform: what `$HOME` in `Xdg.layer` and an `AppDirs` override must be.
@@ -117,7 +118,7 @@ export const AbsolutePath = S.String.check(
     absolutePathPattern,
     $I.annote("AbsolutePathCheck", {
       description: "An absolute POSIX path, a Windows drive root or a UNC share.",
-      message: "Expected an absolute path",
+      message: "Expected an absolute path"
     })
   )
-).pipe($I.annoteSchema("AbsolutePath", { description: "An absolute path of either platform." }));
+).pipe($I.annoteSchema("AbsolutePath", { description: "An absolute path of either platform." }))

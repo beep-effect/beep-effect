@@ -13,54 +13,54 @@
  * @since 0.0.0
  * @category models
  */
-export * from "./Approval.rules.ts";
+export * from "./Approval.rules.ts"
 /**
  * Sheet-set approval domain.
  *
  * @since 0.0.0
  * @category models
  */
-export * from "./Approval.schemas.ts";
+export * from "./Approval.schemas.ts"
 /**
  * Sheet-set approval service.
  *
  * @since 0.0.0
  * @category models
  */
-export * from "./Approval.service.ts";
+export * from "./Approval.service.ts"
 /**
  * Figure-set renderer and validator service.
  *
  * @since 0.0.0
  * @category services
  */
-export * from "./FigureSet.service.ts";
+export * from "./FigureSet.service.ts"
 /**
  * Geometry vocabulary: model, primitives, cameras, projected segments.
  *
  * @since 0.0.0
  * @category models
  */
-export * from "./Geometry.schemas.ts";
+export * from "./Geometry.schemas.ts"
 /**
  * Canonical segment forms for view comparison.
  *
  * @since 0.0.0
  * @category models
  */
-export * from "./Geometry.segments.ts";
+export * from "./Geometry.segments.ts"
 /**
  * SHA-256 digests of recorded bytes.
  *
  * @since 0.0.0
  * @category utilities
  */
-export * from "./Manifest.digest.ts";
+export * from "./Manifest.digest.ts"
 /**
  * @since 0.0.0
  * @category models
  */
-export * from "./Manifest.schemas.ts";
+export * from "./Manifest.schemas.ts"
 /**
  * Pure outline-spacing rules: drawn lines side by side closer than a legible
  * spacing, and their separation.
@@ -68,63 +68,63 @@ export * from "./Manifest.schemas.ts";
  * @since 0.0.0
  * @category utilities
  */
-export * from "./Outline.rules.ts";
+export * from "./Outline.rules.ts"
 /**
  * Pure 1.84(m) surface-shading rules.
  *
  * @since 0.0.0
  * @category utilities
  */
-export * from "./Shading.rules.ts";
+export * from "./Shading.rules.ts"
 /**
  * Surface-shading facts, classes, tones, and treatments.
  *
  * @since 0.0.0
  * @category models
  */
-export * from "./Shading.schemas.ts";
+export * from "./Shading.schemas.ts"
 /**
  * @since 0.0.0
  * @category models
  */
-export * from "./Sheet.compose.ts";
+export * from "./Sheet.compose.ts"
 /**
  * Sheet rules and options.
  *
  * @since 0.0.0
  * @category models
  */
-export * from "./Sheet.schemas.ts";
+export * from "./Sheet.schemas.ts"
 /**
  * @since 0.0.0
  * @category errors
  */
-export * from "./TechnicalDrawing.errors.ts";
+export * from "./TechnicalDrawing.errors.ts"
 /**
  * Ports an adapter implements.
  *
  * @since 0.0.0
  * @category ports
  */
-export * from "./TechnicalDrawing.ports.ts";
+export * from "./TechnicalDrawing.ports.ts"
 /**
  * Pure filing rules.
  *
  * @since 0.0.0
  * @category validation
  */
-export * from "./Validation.rules.ts";
+export * from "./Validation.rules.ts"
 /**
  * Validator inputs and outputs.
  *
  * @since 0.0.0
  * @category validation
  */
-export * from "./Validation.schemas.ts";
+export * from "./Validation.schemas.ts"
 /**
  * View domain and figure-set spec.
  *
  * @since 0.0.0
  * @category models
  */
-export * from "./View.schemas.ts";
+export * from "./View.schemas.ts"

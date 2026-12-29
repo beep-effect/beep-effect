@@ -1,4 +1,4 @@
-import * as HashSet from "effect/HashSet";
+import * as HashSet from "effect/HashSet"
 
 // decision: shared-internal-leaves
 
@@ -24,7 +24,7 @@ import * as HashSet from "effect/HashSet";
  * @category constants
  * @since 0.0.0
  */
-export const MAX_ENUMERATION_DEPTH = 32;
+export const MAX_ENUMERATION_DEPTH = 32
 
 /**
  * Hard ceiling on directories the enumerator will visit for one pattern set.
@@ -46,7 +46,7 @@ export const MAX_ENUMERATION_DEPTH = 32;
  * @category constants
  * @since 0.0.0
  */
-export const MAX_ENUMERATION_ENTRIES = 100_000;
+export const MAX_ENUMERATION_ENTRIES = 100_000
 
 /**
  * Directory names never descended into.
@@ -72,4 +72,4 @@ export const MAX_ENUMERATION_ENTRIES = 100_000;
  * @category constants
  * @since 0.0.0
  */
-export const PRUNED_DIRECTORIES: HashSet.HashSet<string> = HashSet.make(".git", "node_modules");
+export const PRUNED_DIRECTORIES: HashSet.HashSet<string> = HashSet.make(".git", "node_modules")

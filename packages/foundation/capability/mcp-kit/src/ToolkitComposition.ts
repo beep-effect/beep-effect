@@ -17,13 +17,14 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import { decideSourceAuthMount, SourceAuthDecision } from "./SourceAuth.ts";
-import type * as Config from "effect/Config";
-import type { SourceAuthRegistration } from "./SourceAuth.ts";
+import * as A from "effect/Array"
+import type * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+
+import type { SourceAuthRegistration } from "./SourceAuth.ts"
+import { SourceAuthDecision, decideSourceAuthMount } from "./SourceAuth.ts"
 
 /**
  * One credential-gated layer entry: a {@link SourceAuth.SourceAuthRegistration}
@@ -54,11 +55,11 @@ export interface GatedLayer<ROut, E, RIn> {
   /**
    * The layer to fold in when the registration decides to mount.
    */
-  readonly layer: Layer.Layer<ROut, E, RIn>;
+  readonly layer: Layer.Layer<ROut, E, RIn>
   /**
    * The credential-gate registration that governs whether `layer` mounts.
    */
-  readonly registration: SourceAuthRegistration;
+  readonly registration: SourceAuthRegistration
 }
 
 /**
@@ -88,15 +89,15 @@ export interface GatedLayer<ROut, E, RIn> {
  * @since 0.0.0
  */
 export const gatedLayer: {
-  <ROut, E, RIn>(registration: SourceAuthRegistration, layer: Layer.Layer<ROut, E, RIn>): GatedLayer<ROut, E, RIn>;
-  <ROut, E, RIn>(layer: Layer.Layer<ROut, E, RIn>): (registration: SourceAuthRegistration) => GatedLayer<ROut, E, RIn>;
+  <ROut, E, RIn>(registration: SourceAuthRegistration, layer: Layer.Layer<ROut, E, RIn>): GatedLayer<ROut, E, RIn>
+  <ROut, E, RIn>(layer: Layer.Layer<ROut, E, RIn>): (registration: SourceAuthRegistration) => GatedLayer<ROut, E, RIn>
 } = dual(
   2,
   <ROut, E, RIn>(registration: SourceAuthRegistration, layer: Layer.Layer<ROut, E, RIn>): GatedLayer<ROut, E, RIn> => ({
     registration,
-    layer,
+    layer
   })
-);
+)
 
 /**
  * Folds credential-gated layers into a single layer, applying the hybrid
@@ -139,18 +140,18 @@ export const composeGatedLayers = <E = never, RIn = never>(
 ): Layer.Layer<never, Config.ConfigError | E, RIn> =>
   Layer.unwrap(
     Effect.gen(function* () {
-      const mounted: Array<Layer.Layer<never, E, RIn>> = [];
+      const mounted: Array<Layer.Layer<never, E, RIn>> = []
 
       for (const entry of entries) {
-        const decision = yield* decideSourceAuthMount(entry.registration);
+        const decision = yield* decideSourceAuthMount(entry.registration)
         if (SourceAuthDecision.$is("Mount")(decision)) {
-          mounted.push(entry.layer);
+          mounted.push(entry.layer)
         }
       }
 
       return A.match(mounted, {
         onEmpty: () => Layer.empty,
-        onNonEmpty: (nonEmpty) => Layer.mergeAll(...nonEmpty),
-      });
+        onNonEmpty: (nonEmpty) => Layer.mergeAll(...nonEmpty)
+      })
     })
-  );
+  )

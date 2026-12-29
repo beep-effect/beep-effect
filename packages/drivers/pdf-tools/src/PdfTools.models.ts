@@ -7,16 +7,17 @@
  * @since 0.0.0
  */
 
-import { $PdfToolsId } from "@beep/identity/packages";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $PdfToolsId.create("PdfTools.models");
+import { $PdfToolsId } from "@beep/identity/packages"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
 
-const PdfVersionBase = LiteralKit(["1.4", "1.5", "1.6", "1.7"]);
+const $I = $PdfToolsId.create("PdfTools.models")
+
+const PdfVersionBase = LiteralKit(["1.4", "1.5", "1.6", "1.7"])
 
 /**
  * PDF versions `rsvg-convert` can be asked to emit.
@@ -41,10 +42,10 @@ const PdfVersionBase = LiteralKit(["1.4", "1.5", "1.6", "1.7"]);
  */
 export const PdfVersion = PdfVersionBase.pipe(
   $I.annoteSchema("PdfVersion", {
-    description: "PDF version selectable on rsvg-convert output.",
+    description: "PDF version selectable on rsvg-convert output."
   }),
   SchemaUtils.withLiteralKitStatics(PdfVersionBase)
-);
+)
 
 /**
  * **Example** (Annotate a version)
@@ -59,7 +60,7 @@ export const PdfVersion = PdfVersionBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type PdfVersion = typeof PdfVersion.Type;
+export type PdfVersion = typeof PdfVersion.Type
 
 /**
  * **Example** (Make a page number)
@@ -79,14 +80,14 @@ export const PageNumber = S.Int.check(
     $I.annote("PageNumberCheck", {
       title: "Page Number",
       description: "PDF pages are numbered from one.",
-      message: "Expected a page number of at least 1",
+      message: "Expected a page number of at least 1"
     })
   )
 ).pipe(
   $I.annoteSchema("PageNumber", {
-    description: "One-based PDF page number.",
+    description: "One-based PDF page number."
   })
-);
+)
 
 /**
  * **Example** (Annotate a page number)
@@ -101,7 +102,7 @@ export const PageNumber = S.Int.check(
  * @category models
  * @since 0.0.0
  */
-export type PageNumber = typeof PageNumber.Type;
+export type PageNumber = typeof PageNumber.Type
 
 /**
  * **Example** (Make a dpi)
@@ -121,14 +122,14 @@ export const Dpi = S.Int.check(
     $I.annote("DpiCheck", {
       title: "Dpi",
       description: "Raster resolutions below 36 dpi are not useful for measurement.",
-      message: "Expected a resolution of at least 36 dpi",
+      message: "Expected a resolution of at least 36 dpi"
     })
   )
 ).pipe(
   $I.annoteSchema("Dpi", {
-    description: "Raster resolution in dots per inch.",
+    description: "Raster resolution in dots per inch."
   })
-);
+)
 
 /**
  * **Example** (Annotate a dpi)
@@ -143,7 +144,7 @@ export const Dpi = S.Int.check(
  * @category models
  * @since 0.0.0
  */
-export type Dpi = typeof Dpi.Type;
+export type Dpi = typeof Dpi.Type
 
 const AbsoluteDirectory = S.NonEmptyString.check(
   S.makeFilter(
@@ -151,10 +152,10 @@ const AbsoluteDirectory = S.NonEmptyString.check(
     $I.annote("AbsoluteFontDirectoryCheck", {
       title: "Font Directory",
       description: "A pinned font directory is an absolute path.",
-      message: "Expected an absolute font directory",
+      message: "Expected an absolute font directory"
     })
   )
-);
+)
 
 /**
  * A font family the converter must bind: the family an SVG requests and the
@@ -174,10 +175,10 @@ const AbsoluteDirectory = S.NonEmptyString.check(
 export class FontFamilyAlias extends S.Opaque<FontFamilyAlias, { readonly brand: unique symbol }>()(
   S.Struct({
     requested: S.NonEmptyString.annotateKey({ description: "Family name an SVG `font-family` requests." }),
-    family: S.NonEmptyString.annotateKey({ description: "Family name of the font file in the pinned directory." }),
+    family: S.NonEmptyString.annotateKey({ description: "Family name of the font file in the pinned directory." })
   }).pipe(
     $I.annoteSchema("FontFamilyAlias", {
-      description: "A requested font family and the pinned family it is bound to.",
+      description: "A requested font family and the pinned family it is bound to."
     })
   )
 ) {}
@@ -213,10 +214,10 @@ export class FontFamilyAlias extends S.Opaque<FontFamilyAlias, { readonly brand:
 export class PinnedFonts extends S.Opaque<PinnedFonts, { readonly brand: unique symbol }>()(
   S.Struct({
     directory: AbsoluteDirectory.annotateKey({ description: "The only directory fonts are read from." }),
-    families: S.Array(FontFamilyAlias).annotateKey({ description: "Requested families and their bindings." }),
+    families: S.Array(FontFamilyAlias).annotateKey({ description: "Requested families and their bindings." })
   }).pipe(
     $I.annoteSchema("PinnedFonts", {
-      description: "Font directory and family bindings an SVG to PDF conversion is pinned to.",
+      description: "Font directory and family bindings an SVG to PDF conversion is pinned to."
     })
   )
 ) {}
@@ -240,10 +241,10 @@ export class PinnedFonts extends S.Opaque<PinnedFonts, { readonly brand: unique 
 export class PinnedFontconfigRequest extends S.Opaque<PinnedFontconfigRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     fonts: PinnedFonts.annotateKey({ description: "The font directory and family bindings to pin." }),
-    cacheDirectory: AbsoluteDirectory.annotateKey({ description: "Where fontconfig keeps its cache for this run." }),
+    cacheDirectory: AbsoluteDirectory.annotateKey({ description: "Where fontconfig keeps its cache for this run." })
   }).pipe(
     $I.annoteSchema("PinnedFontconfigRequest", {
-      description: "Pinned fonts and the cache directory a fontconfig file is written from.",
+      description: "Pinned fonts and the cache directory a fontconfig file is written from."
     })
   )
 ) {}
@@ -285,7 +286,7 @@ export class SvgToPdfRequest extends S.Opaque<SvgToPdfRequest, { readonly brand:
           $I.annote("SvgToPdfRequestPagesCheck", {
             title: "SVG Pages",
             description: "A conversion needs at least one SVG page.",
-            message: "Expected at least one SVG path",
+            message: "Expected at least one SVG path"
           })
         )
       )
@@ -304,7 +305,7 @@ export class SvgToPdfRequest extends S.Opaque<SvgToPdfRequest, { readonly brand:
     fonts: S.OptionFromOptionalKey(PinnedFonts).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({ description: "Font directory and bindings for `<text>`. Absent, the host fontconfig is used." })
-    ),
+    )
   })
     .check(
       S.makeFilter(
@@ -313,14 +314,13 @@ export class SvgToPdfRequest extends S.Opaque<SvgToPdfRequest, { readonly brand:
           title: "PDF 1.4 Pages",
           description:
             "rsvg-convert writes several pages only at PDF 1.5 or later, so a PDF 1.4 conversion takes one SVG.",
-          message: "Expected exactly one SVG path for PDF 1.4 output",
+          message: "Expected exactly one SVG path for PDF 1.4 output"
         })
       )
     )
     .pipe(
       $I.annoteSchema("SvgToPdfRequest", {
-        description:
-          "SVG pages to convert into one PDF with a fixed version, creation date, and optional pinned fonts.",
+        description: "SVG pages to convert into one PDF with a fixed version, creation date, and optional pinned fonts."
       })
     )
 ) {}
@@ -341,10 +341,10 @@ export class SvgToPdfResult extends S.Opaque<SvgToPdfResult, { readonly brand: u
   S.Struct({
     outputPath: S.NonEmptyString.annotateKey({ description: "Written PDF path." }),
     pageCount: S.Natural.annotateKey({ description: "Pages written." }),
-    bytes: S.Natural.annotateKey({ description: "Size of the written PDF in bytes." }),
+    bytes: S.Natural.annotateKey({ description: "Size of the written PDF in bytes." })
   }).pipe(
     $I.annoteSchema("SvgToPdfResult", {
-      description: "Written PDF path, page count, and size.",
+      description: "Written PDF path, page count, and size."
     })
   )
 ) {}
@@ -364,10 +364,10 @@ export class SvgToPdfResult extends S.Opaque<SvgToPdfResult, { readonly brand: u
 export class PageSize extends S.Opaque<PageSize, { readonly brand: unique symbol }>()(
   S.Struct({
     widthPt: S.Finite.annotateKey({ description: "MediaBox width in points." }),
-    heightPt: S.Finite.annotateKey({ description: "MediaBox height in points." }),
+    heightPt: S.Finite.annotateKey({ description: "MediaBox height in points." })
   }).pipe(
     $I.annoteSchema("PageSize", {
-      description: "MediaBox size in points.",
+      description: "MediaBox size in points."
     })
   )
 ) {}
@@ -389,10 +389,10 @@ export class PageSize extends S.Opaque<PageSize, { readonly brand: unique symbol
 export class PdfFont extends S.Class<PdfFont, { readonly brand: unique symbol }>($I`PdfFont`)(
   {
     name: S.String.annotateKey({ description: "BaseFont name, possibly subset-prefixed." }),
-    embedded: S.Boolean.annotateKey({ description: "Whether a font program is embedded." }),
+    embedded: S.Boolean.annotateKey({ description: "Whether a font program is embedded." })
   },
   $I.annote("PdfFont", {
-    description: "Font name and embedding status.",
+    description: "Font name and embedding status."
   })
 ) {
   /**
@@ -410,7 +410,7 @@ export class PdfFont extends S.Class<PdfFont, { readonly brand: unique symbol }>
    * @since 0.0.0
    */
   get baseName(): string {
-    return Str.replace(/^[A-Z]{6}\+/, "")(this.name);
+    return Str.replace(/^[A-Z]{6}\+/, "")(this.name)
   }
 }
 
@@ -441,15 +441,15 @@ export class UndecodableStream extends S.Opaque<UndecodableStream, { readonly br
   S.Struct({
     objectNumber: S.Natural.annotateKey({ description: "Object number of the stream." }),
     generation: S.Natural.annotateKey({ description: "Generation number of the stream." }),
-    reason: S.NonEmptyString.annotateKey({ description: "Why the inflate failed, as zlib reports it." }),
+    reason: S.NonEmptyString.annotateKey({ description: "Why the inflate failed, as zlib reports it." })
   }).pipe(
     $I.annoteSchema("UndecodableStream", {
-      description: "Object number, generation, and zlib error of a FlateDecode stream that fails a strict inflate.",
+      description: "Object number, generation, and zlib error of a FlateDecode stream that fails a strict inflate."
     })
   )
 ) {}
 
-const StreamCheckBase = LiteralKit(["complete", "encrypted", "limit-reached"]);
+const StreamCheckBase = LiteralKit(["complete", "encrypted", "limit-reached"])
 
 /**
  * How far the strict-inflate check of a file's FlateDecode streams got.
@@ -475,10 +475,10 @@ const StreamCheckBase = LiteralKit(["complete", "encrypted", "limit-reached"]);
  */
 export const StreamCheck = StreamCheckBase.pipe(
   $I.annoteSchema("StreamCheck", {
-    description: "Whether the strict-inflate check covered every FlateDecode stream, skipped them, or stopped early.",
+    description: "Whether the strict-inflate check covered every FlateDecode stream, skipped them, or stopped early."
   }),
   SchemaUtils.withLiteralKitStatics(StreamCheckBase)
-);
+)
 
 /**
  * **Example** (Annotate an outcome)
@@ -493,7 +493,7 @@ export const StreamCheck = StreamCheckBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type StreamCheck = typeof StreamCheck.Type;
+export type StreamCheck = typeof StreamCheck.Type
 
 /**
  * Structural facts about a PDF file.
@@ -524,21 +524,21 @@ export class PdfStructure extends S.Opaque<PdfStructure, { readonly brand: uniqu
     fonts: S.Array(PdfFont).annotateKey({ description: "Distinct fonts referenced by page resources." }),
     annotationCount: S.Natural.annotateKey({ description: "Total `/Annots` entries across pages." }),
     hasOptionalContent: S.Boolean.annotateKey({
-      description: "Whether the catalog declares layers (`/OCProperties`).",
+      description: "Whether the catalog declares layers (`/OCProperties`)."
     }),
     encrypted: S.Boolean.annotateKey({ description: "Whether the file is encrypted." }),
     undecodableStreams: S.Array(UndecodableStream).pipe(
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
         description:
-          "FlateDecode streams, object and cross-reference streams included, that fail a strict inflate, in object order. `streamCheck` and `containerDiscovery` describe separate inflate and discovery completeness.",
+          "FlateDecode streams, object and cross-reference streams included, that fail a strict inflate, in object order. `streamCheck` and `containerDiscovery` describe separate inflate and discovery completeness."
       })
     ),
     containerDiscovery: S.Literals(["complete", "limit-reached", "encrypted"]).pipe(
       S.withConstructorDefault(Effect.succeed("complete" as const)),
       S.annotateKey({
         description:
-          "Whether raw object/cross-reference container discovery completed, stopped at its candidate budget, or was skipped for encryption. Global stream inspection is complete only when this and streamCheck are complete.",
+          "Whether raw object/cross-reference container discovery completed, stopped at its candidate budget, or was skipped for encryption. Global stream inspection is complete only when this and streamCheck are complete."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("complete" as const))
     ),
@@ -546,13 +546,13 @@ export class PdfStructure extends S.Opaque<PdfStructure, { readonly brand: uniqu
       S.withConstructorDefault(Effect.succeed("complete" as const)),
       S.annotateKey({
         description:
-          "Whether every discovered FlateDecode stream was checked (`complete`), none were because the file is encrypted (`encrypted`), or the check stopped at the inflate limit (`limit-reached`).",
+          "Whether every discovered FlateDecode stream was checked (`complete`), none were because the file is encrypted (`encrypted`), or the check stopped at the inflate limit (`limit-reached`)."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("PdfStructure", {
       description:
-        "Header version, page sizes, fonts, annotations, layers, encryption, undecodable streams, and separate discovery/inflate completeness, of a PDF.",
+        "Header version, page sizes, fonts, annotations, layers, encryption, undecodable streams, and separate discovery/inflate completeness, of a PDF."
     })
   )
 ) {}
@@ -587,10 +587,10 @@ export class RasterRequest extends S.Opaque<RasterRequest, { readonly brand: uni
       S.withConstructorDefault(Effect.succeed(128)),
       S.annotateKey({ description: "Luminance below which a pixel counts as ink (0–255). Defaults to 128." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(128))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RasterRequest", {
-      description: "One page, resolution, anti-aliasing switch, and ink threshold.",
+      description: "One page, resolution, anti-aliasing switch, and ink threshold."
     })
   )
 ) {}
@@ -614,10 +614,10 @@ export class PixelBox extends S.Opaque<PixelBox, { readonly brand: unique symbol
     minX: S.Natural.annotateKey({ description: "Leftmost ink column." }),
     minY: S.Natural.annotateKey({ description: "Topmost ink row." }),
     maxX: S.Natural.annotateKey({ description: "Rightmost ink column." }),
-    maxY: S.Natural.annotateKey({ description: "Bottommost ink row." }),
+    maxY: S.Natural.annotateKey({ description: "Bottommost ink row." })
   }).pipe(
     $I.annoteSchema("PixelBox", {
-      description: "Inclusive pixel bounds of the ink on a page.",
+      description: "Inclusive pixel bounds of the ink on a page."
     })
   )
 ) {}
@@ -663,10 +663,10 @@ export class RasterMetrics extends S.Opaque<RasterMetrics, { readonly brand: uni
     inkPixels: S.Natural.annotateKey({ description: "Pixels at or below the ink threshold." }),
     impurePixels: S.Natural.annotateKey({ description: "Pixels that are neither pure black nor pure white." }),
     chromaPixels: S.Natural.annotateKey({ description: "Pixels whose RGB channels differ." }),
-    largestBlackSquare: S.Natural.annotateKey({ description: "Side of the largest all-ink square, in pixels." }),
+    largestBlackSquare: S.Natural.annotateKey({ description: "Side of the largest all-ink square, in pixels." })
   }).pipe(
     $I.annoteSchema("RasterMetrics", {
-      description: "Size, ink bounds, purity counts, and largest solid-ink square of a rendered page.",
+      description: "Size, ink bounds, purity counts, and largest solid-ink square of a rendered page."
     })
   )
 ) {}
@@ -688,10 +688,10 @@ export class PngRequest extends S.Opaque<PngRequest, { readonly brand: unique sy
     pdfPath: S.NonEmptyString.annotateKey({ description: "PDF to render." }),
     page: PageNumber.annotateKey({ description: "One-based page to render." }),
     dpi: Dpi.annotateKey({ description: "Resolution." }),
-    outputPath: S.NonEmptyString.annotateKey({ description: "Destination PNG path; overwritten." }),
+    outputPath: S.NonEmptyString.annotateKey({ description: "Destination PNG path; overwritten." })
   }).pipe(
     $I.annoteSchema("PngRequest", {
-      description: "One page rendered to a PNG file at a resolution.",
+      description: "One page rendered to a PNG file at a resolution."
     })
   )
 ) {}
@@ -711,10 +711,10 @@ export class PngRequest extends S.Opaque<PngRequest, { readonly brand: unique sy
 export class PageTextRequest extends S.Opaque<PageTextRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     pdfPath: S.NonEmptyString.annotateKey({ description: "PDF to read." }),
-    page: PageNumber.annotateKey({ description: "One-based page whose text is extracted." }),
+    page: PageNumber.annotateKey({ description: "One-based page whose text is extracted." })
   }).pipe(
     $I.annoteSchema("PageTextRequest", {
-      description: "One page of a PDF whose text is extracted.",
+      description: "One page of a PDF whose text is extracted."
     })
   )
 ) {}
@@ -744,10 +744,10 @@ export class PdfRect extends S.Opaque<PdfRect, { readonly brand: unique symbol }
     xMin: S.Finite.annotateKey({ description: "Left edge, points from the page's left edge." }),
     yMin: S.Finite.annotateKey({ description: "Top edge, points down from the page's top edge." }),
     xMax: S.Finite.annotateKey({ description: "Right edge, points from the page's left edge." }),
-    yMax: S.Finite.annotateKey({ description: "Bottom edge, points down from the page's top edge." }),
+    yMax: S.Finite.annotateKey({ description: "Bottom edge, points down from the page's top edge." })
   }).pipe(
     $I.annoteSchema("PdfRect", {
-      description: "Rectangle in points from the page's top-left corner, as pdftotext reports it.",
+      description: "Rectangle in points from the page's top-left corner, as pdftotext reports it."
     })
   )
 ) {}
@@ -778,10 +778,10 @@ export class PdfRect extends S.Opaque<PdfRect, { readonly brand: unique symbol }
 export class TextBlock extends S.Opaque<TextBlock, { readonly brand: unique symbol }>()(
   S.Struct({
     text: S.String.annotateKey({ description: "Words joined by spaces, lines joined by newlines." }),
-    rect: PdfRect.annotateKey({ description: "Bounding rectangle of the block." }),
+    rect: PdfRect.annotateKey({ description: "Bounding rectangle of the block." })
   }).pipe(
     $I.annoteSchema("TextBlock", {
-      description: "A text block from `pdftotext -bbox-layout` and its rectangle.",
+      description: "A text block from `pdftotext -bbox-layout` and its rectangle."
     })
   )
 ) {}
@@ -801,10 +801,10 @@ export class TextBlock extends S.Opaque<TextBlock, { readonly brand: unique symb
 export class PdfPageRef extends S.Opaque<PdfPageRef, { readonly brand: unique symbol }>()(
   S.Struct({
     pdfPath: S.NonEmptyString.annotateKey({ description: "PDF file." }),
-    page: PageNumber.annotateKey({ description: "One-based page." }),
+    page: PageNumber.annotateKey({ description: "One-based page." })
   }).pipe(
     $I.annoteSchema("PdfPageRef", {
-      description: "A PDF file and a one-based page in it.",
+      description: "A PDF file and a one-based page in it."
     })
   )
 ) {}
@@ -841,10 +841,10 @@ export class InkCoverageRequest extends S.Opaque<InkCoverageRequest, { readonly 
     base: PdfPageRef.annotateKey({ description: "Page whose ink must be covered (the sheet that was sent)." }),
     marked: PdfPageRef.annotateKey({ description: "Page that may cover it (the page that came back)." }),
     dpi: Dpi.annotateKey({ description: "Resolution both pages are rasterised at." }),
-    dilatePx: S.Natural.annotateKey({ description: "Pixels the marked ink is grown by before comparing." }),
+    dilatePx: S.Natural.annotateKey({ description: "Pixels the marked ink is grown by before comparing." })
   }).pipe(
     $I.annoteSchema("InkCoverageRequest", {
-      description: "Two pages, a resolution, and a tolerance for a raster ink-coverage comparison.",
+      description: "Two pages, a resolution, and a tolerance for a raster ink-coverage comparison."
     })
   )
 ) {}
@@ -876,10 +876,10 @@ export class InkCoverage extends S.Opaque<InkCoverage, { readonly brand: unique 
     baseInkPixels: S.Natural.annotateKey({ description: "Ink pixels on the base page." }),
     coveredPixels: S.Natural.annotateKey({ description: "Base ink pixels the dilated marked ink covers." }),
     markedInkPixels: S.Natural.annotateKey({ description: "Ink pixels on the marked page, before dilation." }),
-    coverage: S.Finite.annotateKey({ description: "coveredPixels / baseInkPixels; 0 for a blank base page." }),
+    coverage: S.Finite.annotateKey({ description: "coveredPixels / baseInkPixels; 0 for a blank base page." })
   }).pipe(
     $I.annoteSchema("InkCoverage", {
-      description: "Base ink, covered ink, marked ink, and the covered fraction of a raster comparison.",
+      description: "Base ink, covered ink, marked ink, and the covered fraction of a raster comparison."
     })
   )
 ) {}
@@ -912,10 +912,10 @@ export class PdfAnnotation extends S.Opaque<PdfAnnotation, { readonly brand: uni
     subtype: S.String.annotateKey({ description: "`/Subtype` name, such as Text, FreeText, or Highlight." }),
     rect: PdfRect.annotateKey({ description: "`/Rect`, converted to points from the page's top-left corner." }),
     contents: S.Option(S.String).annotateKey({ description: "`/Contents` text, when present." }),
-    author: S.Option(S.String).annotateKey({ description: "`/T` author, when present." }),
+    author: S.Option(S.String).annotateKey({ description: "`/T` author, when present." })
   }).pipe(
     $I.annoteSchema("PdfAnnotation", {
-      description: "Page, subtype, rectangle, contents, and author of one PDF annotation.",
+      description: "Page, subtype, rectangle, contents, and author of one PDF annotation."
     })
   )
 ) {}

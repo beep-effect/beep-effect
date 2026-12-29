@@ -8,22 +8,25 @@
  * @since 0.0.0
  */
 
-import * as AWS from "@alchemy.run/aws";
-import * as AwsExtras from "@beep/alchemy-aws-extras";
-import * as Alchemy from "alchemy";
-import { adopt } from "alchemy/AdoptPolicy";
-import * as RemovalPolicy from "alchemy/RemovalPolicy";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+
+import * as AWS from "@alchemy.run/aws"
+import * as Alchemy from "alchemy"
+import { adopt } from "alchemy/AdoptPolicy"
+import * as RemovalPolicy from "alchemy/RemovalPolicy"
+
+import * as AwsExtras from "@beep/alchemy-aws-extras"
+
+import type { CostControlsConfig } from "./Config.ts"
 import {
   CostAllocationTagKey,
   NotificationPhase,
   notificationRecipients,
   productionStage,
-  resolveStageConfig,
-} from "./Config.ts";
-import { requireCiForProduction, requireExpectedAccount } from "./Guards.ts";
-import type { CostControlsConfig } from "./Config.ts";
+  resolveStageConfig
+} from "./Config.ts"
+import { requireCiForProduction, requireExpectedAccount } from "./Guards.ts"
 
 /**
  * Pinned physical names. New names for the two named resources (D12): a
@@ -45,8 +48,8 @@ import type { CostControlsConfig } from "./Config.ts";
 export const PhysicalNames = {
   budget: "beep-account-monthly-cost",
   anomalySubscription: "beep-account-anomaly-alerts",
-  servicesMonitor: "beep-account-services",
-} as const;
+  servicesMonitor: "beep-account-services"
+} as const
 
 /**
  * Budget name of a stage: the pinned name in `prod`, the pinned name
@@ -66,7 +69,7 @@ export const PhysicalNames = {
  * @since 0.0.0
  */
 export const budgetName = (stage: string): string =>
-  stage === productionStage ? PhysicalNames.budget : `${PhysicalNames.budget}-${stage}`;
+  stage === productionStage ? PhysicalNames.budget : `${PhysicalNames.budget}-${stage}`
 
 const pulumiBudgetCostTypes = {
   includeTax: true,
@@ -79,28 +82,28 @@ const pulumiBudgetCostTypes = {
   includeOtherSubscription: true,
   includeSupport: true,
   includeDiscount: true,
-  useAmortized: false,
-};
+  useAmortized: false
+}
 
 const budgetNotifications = (recipients: ReadonlyArray<string>) => {
-  const subscribers = A.map(recipients, (address) => ({ subscriptionType: "EMAIL", address }));
+  const subscribers = A.map(recipients, (address) => ({ subscriptionType: "EMAIL", address }))
   return [
     ...A.map([50, 80, 100], (threshold) => ({
       notificationType: "ACTUAL",
       comparisonOperator: "GREATER_THAN",
       thresholdType: "PERCENTAGE",
       threshold,
-      subscribers,
+      subscribers
     })),
     {
       notificationType: "FORECASTED",
       comparisonOperator: "GREATER_THAN",
       thresholdType: "PERCENTAGE",
       threshold: 100,
-      subscribers,
-    },
-  ];
-};
+      subscribers
+    }
+  ]
+}
 
 const tagLogicalId = (tagKey: CostAllocationTagKey) =>
   CostAllocationTagKey.match(tagKey, {
@@ -109,8 +112,8 @@ const tagLogicalId = (tagKey: CostAllocationTagKey) =>
     DataClass: () => "DataClassTag",
     "ghr:environment": () => "GhrEnvironmentTag",
     ManagedBy: () => "ManagedByTag",
-    Project: () => "ProjectTag",
-  });
+    Project: () => "ProjectTag"
+  })
 
 /**
  * Logical ids of the nine adopted account singletons: the six cost
@@ -133,8 +136,8 @@ export const SingletonIds: ReadonlyArray<string> = [
   ...A.map(CostAllocationTagKey.literals, tagLogicalId),
   "ComputeOptimizer",
   "CostOptimizationHub",
-  "AccountServicesMonitor",
-];
+  "AccountServicesMonitor"
+]
 
 /**
  * Every resource type the stack may declare. None of them can stop,
@@ -159,31 +162,31 @@ export const DeclaredResourceTypes: ReadonlyArray<string> = [
   "AWS.CostExplorer.AnomalySubscription",
   "BeepAWS.CostExplorer.CostAllocationTag",
   "BeepAWS.ComputeOptimizer.Enrollment",
-  "BeepAWS.CostOptimizationHub.Enrollment",
-];
+  "BeepAWS.CostOptimizationHub.Enrollment"
+]
 
 const accountSingletons = Effect.fn("CostControls.accountSingletons")(function* () {
   const tags = yield* Effect.forEach(
     CostAllocationTagKey.literals,
     (tagKey) => AwsExtras.CostAllocationTag.CostAllocationTag(tagLogicalId(tagKey), { tagKey }),
     { concurrency: 1 }
-  );
+  )
   const computeOptimizer = yield* AwsExtras.ComputeOptimizerEnrollment.ComputeOptimizerEnrollment("ComputeOptimizer", {
     status: "Active",
-    includeMemberAccounts: false,
-  });
+    includeMemberAccounts: false
+  })
   const costOptimizationHub = yield* AwsExtras.CostOptimizationHubEnrollment.CostOptimizationHubEnrollment(
     "CostOptimizationHub",
     { status: "Active", includeMemberAccounts: false }
-  );
-  return { tags, computeOptimizer, costOptimizationHub };
-});
+  )
+  return { tags, computeOptimizer, costOptimizationHub }
+})
 
 const servicesMonitor = AWS.CostExplorer.AnomalyMonitor("AccountServicesMonitor", {
   monitorName: PhysicalNames.servicesMonitor,
   monitorType: "DIMENSIONAL",
-  monitorDimension: "SERVICE",
-}).pipe(adopt(true), RemovalPolicy.retain());
+  monitorDimension: "SERVICE"
+}).pipe(adopt(true), RemovalPolicy.retain())
 
 /**
  * Declare the stack's resources for one stage.
@@ -229,8 +232,8 @@ export const declareCostControls = Effect.fn("CostControls.declare")(function* (
   config: CostControlsConfig,
   stage: string
 ) {
-  const isProduction = stage === productionStage;
-  const recipients = NotificationPhase.is.live(config.notifications) ? yield* notificationRecipients : [];
+  const isProduction = stage === productionStage
+  const recipients = NotificationPhase.is.live(config.notifications) ? yield* notificationRecipients : []
 
   const budget = yield* AWS.Budgets.Budget("MonthlyBudget", {
     budgetName: budgetName(stage),
@@ -238,19 +241,19 @@ export const declareCostControls = Effect.fn("CostControls.declare")(function* (
     timeUnit: "MONTHLY",
     budgetLimit: { amount: `${config.monthlyBudgetUsd}`, unit: "USD" },
     costTypes: pulumiBudgetCostTypes,
-    notifications: A.isReadonlyArrayNonEmpty(recipients) ? budgetNotifications(recipients) : [],
-  }).pipe(RemovalPolicy.retain(isProduction));
+    notifications: A.isReadonlyArrayNonEmpty(recipients) ? budgetNotifications(recipients) : []
+  }).pipe(RemovalPolicy.retain(isProduction))
 
-  const singletons = isProduction ? yield* accountSingletons() : undefined;
+  const singletons = isProduction ? yield* accountSingletons() : undefined
 
-  const monitor = isProduction ? yield* servicesMonitor : undefined;
+  const monitor = isProduction ? yield* servicesMonitor : undefined
   const thresholdExpressionInApiKeyOrder = {
     Dimensions: {
       Key: "ANOMALY_TOTAL_IMPACT_ABSOLUTE",
       Values: [`${config.anomalyImpactUsd}`],
-      MatchOptions: ["GREATER_THAN_OR_EQUAL"],
-    },
-  };
+      MatchOptions: ["GREATER_THAN_OR_EQUAL"]
+    }
+  }
   const subscription =
     monitor !== undefined && A.isReadonlyArrayNonEmpty(recipients)
       ? yield* AWS.CostExplorer.AnomalySubscription("AnomalyAlerts", {
@@ -258,9 +261,9 @@ export const declareCostControls = Effect.fn("CostControls.declare")(function* (
           monitorArnList: [monitor.monitorArn],
           subscribers: A.map(recipients, (address) => ({ type: "EMAIL", address })),
           frequency: "DAILY",
-          thresholdExpression: thresholdExpressionInApiKeyOrder,
+          thresholdExpression: thresholdExpressionInApiKeyOrder
         })
-      : undefined;
+      : undefined
 
   return {
     budgetName: budget.budgetName,
@@ -270,9 +273,9 @@ export const declareCostControls = Effect.fn("CostControls.declare")(function* (
     anomalySubscriptionArn: subscription?.subscriptionArn,
     costAllocationTags: A.map(singletons?.tags ?? [], (tag) => tag.tagKey),
     computeOptimizer: singletons?.computeOptimizer.status,
-    costOptimizationHub: singletons?.costOptimizationHub.status,
-  };
-});
+    costOptimizationHub: singletons?.costOptimizationHub.status
+  }
+})
 
 /**
  * The stack program: the `CI` guard on `prod`, the account guard on every
@@ -290,9 +293,9 @@ export const declareCostControls = Effect.fn("CostControls.declare")(function* (
  * @since 0.0.0
  */
 export const program = Effect.gen(function* () {
-  const stack = yield* Alchemy.Stack;
-  yield* requireCiForProduction(stack.stage);
-  const config = yield* resolveStageConfig(stack.stage);
-  yield* requireExpectedAccount(config);
-  return yield* declareCostControls(config, stack.stage);
-});
+  const stack = yield* Alchemy.Stack
+  yield* requireCiForProduction(stack.stage)
+  const config = yield* resolveStageConfig(stack.stage)
+  yield* requireExpectedAccount(config)
+  return yield* declareCostControls(config, stack.stage)
+})

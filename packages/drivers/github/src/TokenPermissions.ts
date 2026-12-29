@@ -1,3 +1,10 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 /**
  * Token permission levels and the comparison between what a token holds and
  * what a caller requires.
@@ -12,16 +19,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
+import { $GithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $GithubId.create("TokenPermissions");
+const $I = $GithubId.create("TokenPermissions")
 
 /**
  * **Example** (Validate a supported permission level)
@@ -39,18 +40,18 @@ const $I = $GithubId.create("TokenPermissions");
  */
 export const PermissionLevel = LiteralKit(["read", "write", "admin"]).pipe(
   $I.annoteSchema("PermissionLevel", { description: "How much access a permission grants." })
-);
+)
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type PermissionLevel = typeof PermissionLevel.Type;
+export type PermissionLevel = typeof PermissionLevel.Type
 
-const isPermissionLevel = S.is(PermissionLevel);
+const isPermissionLevel = S.is(PermissionLevel)
 
-const RANK: Record<PermissionLevel, number> = { read: 1, write: 2, admin: 3 };
+const RANK: Record<PermissionLevel, number> = { read: 1, write: 2, admin: 3 }
 
 /**
  * **Example** (Record a permission below the required level)
@@ -77,7 +78,7 @@ export class PermissionGap extends S.Opaque<PermissionGap, { readonly brand: uni
     /** What the token has, when it has any at all. */
     granted: S.optionalKey(PermissionLevel).pipe(
       $I.annoteKey("PermissionGap.granted", { description: "What the token has, when it has any at all." })
-    ),
+    )
   }).pipe($I.annoteSchema("PermissionGap", { description: "A permission the token does not have enough of." }))
 ) {}
 
@@ -106,7 +107,7 @@ export class ExtraPermission extends S.Opaque<ExtraPermission, { readonly brand:
     /** What was asked for, when anything was. */
     required: S.optionalKey(PermissionLevel).pipe(
       $I.annoteKey("ExtraPermission.required", { description: "What was asked for, when anything was." })
-    ),
+    )
   }).pipe($I.annoteSchema("ExtraPermission", { description: "A permission the token has and did not need." }))
 ) {}
 
@@ -135,7 +136,7 @@ export class PermissionResult extends S.Class<PermissionResult, { readonly brand
     /** Permissions granted beyond what was asked for. */
     extra: S.Array(ExtraPermission).pipe(
       $I.annoteKey("PermissionResult.extra", { description: "Permissions granted beyond what was asked for." })
-    ),
+    )
   },
   $I.annote("PermissionResult", { description: "What comparing a token's permissions against a requirement found." })
 ) {
@@ -154,7 +155,7 @@ export class PermissionResult extends S.Class<PermissionResult, { readonly brand
    * @since 0.0.0
    */
   get satisfied(): boolean {
-    return this.missing.length === 0;
+    return this.missing.length === 0
   }
 
   /**
@@ -176,7 +177,7 @@ export class PermissionResult extends S.Class<PermissionResult, { readonly brand
    * @since 0.0.0
    */
   get exact(): boolean {
-    return this.satisfied && this.extra.length === 0;
+    return this.satisfied && this.extra.length === 0
   }
 }
 
@@ -210,10 +211,10 @@ export class TokenPermissionError extends S.TaggedError<TokenPermissionError, { 
     /** The comparison that produced it. */
     result: PermissionResult.pipe(
       $I.annoteKey("TokenPermissionError.result", { description: "The comparison that produced it." })
-    ),
+    )
   },
   $I.annoteError<TokenPermissionError>("TokenPermissionError", {
-    description: "A token asked for access it does not have, or has access it did not ask for.",
+    description: "A token asked for access it does not have, or has access it did not ask for."
   })
 ) {
   /**
@@ -245,7 +246,7 @@ export class TokenPermissionError extends S.TaggedError<TokenPermissionError, { 
           this.result.extra,
           A.map((extra) => `${extra.permission}:${extra.granted}`),
           A.join(", ")
-        )}`;
+        )}`
   }
 }
 
@@ -287,7 +288,7 @@ export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand
     /** Permission name to level. */
     granted: S.Record(S.String, PermissionLevel).pipe(
       $I.annoteKey("TokenPermissions.granted", { description: "Permission name to level." })
-    ),
+    )
   },
   $I.annote("TokenPermissions", { description: "The permissions a token was granted, and what they satisfy." })
 ) {
@@ -316,8 +317,8 @@ export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand
   static fromGitHub(permissions: Readonly<Record<string, string>>): TokenPermissions {
     const granted = R.fromEntries(
       A.flatMap(R.toEntries(permissions), ([name, level]) => (isPermissionLevel(level) ? [[name, level] as const] : []))
-    );
-    return TokenPermissions.make({ granted });
+    )
+    return TokenPermissions.make({ granted })
   }
 
   /**
@@ -336,37 +337,37 @@ export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand
    * @since 0.0.0
    */
   compare(required: Readonly<Record<string, PermissionLevel>>): PermissionResult {
-    const missing: Array<PermissionGap> = [];
-    const extra: Array<ExtraPermission> = [];
+    const missing: Array<PermissionGap> = []
+    const extra: Array<ExtraPermission> = []
     for (const [permission, want] of R.toEntries(required)) {
-      const have = R.get(this.granted, permission);
+      const have = R.get(this.granted, permission)
       if (O.isNone(have)) {
-        missing.push(PermissionGap.make({ permission, required: want }));
+        missing.push(PermissionGap.make({ permission, required: want }))
       } else if (RANK[have.value] < RANK[want]) {
         missing.push(
           PermissionGap.make({
             permission,
             required: want,
-            granted: have.value,
+            granted: have.value
           })
-        );
+        )
       }
     }
     for (const [permission, have] of R.toEntries(this.granted)) {
-      const want = R.get(required, permission);
+      const want = R.get(required, permission)
       if (O.isNone(want)) {
-        extra.push(ExtraPermission.make({ permission, granted: have }));
+        extra.push(ExtraPermission.make({ permission, granted: have }))
       } else if (RANK[have] > RANK[want.value]) {
         extra.push(
           ExtraPermission.make({
             permission,
             granted: have,
-            required: want.value,
+            required: want.value
           })
-        );
+        )
       }
     }
-    return PermissionResult.make({ missing, extra });
+    return PermissionResult.make({ missing, extra })
   }
 
   /**
@@ -387,15 +388,15 @@ export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand
    * @since 0.0.0
    */
   assertSufficient(required: Readonly<Record<string, PermissionLevel>>): Effect.Effect<void, TokenPermissionError> {
-    const result = this.compare(required);
+    const result = this.compare(required)
     return result.satisfied
       ? Effect.void
       : Effect.fail(
           TokenPermissionError.make({
             kind: "insufficient",
-            result,
+            result
           })
-        );
+        )
   }
 
   /**
@@ -421,21 +422,21 @@ export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand
    * @since 0.0.0
    */
   assertExact(required: Readonly<Record<string, PermissionLevel>>): Effect.Effect<void, TokenPermissionError> {
-    const result = this.compare(required);
+    const result = this.compare(required)
     if (!result.satisfied)
       return Effect.fail(
         TokenPermissionError.make({
           kind: "insufficient",
-          result,
+          result
         })
-      );
+      )
     return result.extra.length === 0
       ? Effect.void
       : Effect.fail(
           TokenPermissionError.make({
             kind: "excess",
-            result,
+            result
           })
-        );
+        )
   }
 }

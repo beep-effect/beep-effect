@@ -4,31 +4,32 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { switchClasses } from "@mui/material/Switch";
-import { styled } from "@mui/material/styles";
-import { jsx } from "react/jsx-runtime";
+import { switchClasses } from "@mui/material/Switch"
+import { styled } from "@mui/material/styles"
+import { jsx } from "react/jsx-runtime"
+
 import {
   CONTROL_HEIGHTS,
   CONTROL_TOUCH_HEIGHTS,
   SWITCH_SIZES,
   SWITCH_TOUCH_SIZES,
-  TOUCH_MEDIA_QUERY,
-} from "../scales.ts";
-import type { ThemeComponents } from "../types.ts";
+  TOUCH_MEDIA_QUERY
+} from "../scales.ts"
+import type { ThemeComponents } from "../types.ts"
 
 declare module "@mui/material/Radio" {
   interface RadioPropsSizeOverrides {
-    large: true;
+    large: true
   }
 }
 
 declare module "@mui/material/Switch" {
   interface SwitchPropsSizeOverrides {
-    large: true;
+    large: true
   }
 }
 
-const borderWidth = 1;
+const borderWidth = 1
 
 const Uncheckbox = styled("span")(({ theme }) => ({
   display: "inline-block",
@@ -38,7 +39,7 @@ const Uncheckbox = styled("span")(({ theme }) => ({
   borderRadius: 4,
   color: (theme.vars || theme).palette.text.icon,
   ".MuiCheckbox-root:hover &, .MuiFormControlLabel-root:hover &": {
-    color: (theme.vars || theme).palette.text.primary,
+    color: (theme.vars || theme).palette.text.primary
   },
   "&::before": {
     content: '""',
@@ -47,13 +48,13 @@ const Uncheckbox = styled("span")(({ theme }) => ({
     height: "100%",
     border: "1px solid",
     borderColor: "currentColor",
-    borderRadius: "inherit",
+    borderRadius: "inherit"
   },
   '&[font-size="large"]': {
     width: "1.75rem",
-    height: "1.75rem",
-  },
-}));
+    height: "1.75rem"
+  }
+}))
 
 const Unradio = styled("span")(({ theme }) => ({
   display: "inline-block",
@@ -63,7 +64,7 @@ const Unradio = styled("span")(({ theme }) => ({
   borderRadius: "50%",
   color: (theme.vars || theme).palette.text.icon,
   ".MuiRadio-root:hover &, .MuiFormControlLabel-root:hover &": {
-    color: (theme.vars || theme).palette.text.primary,
+    color: (theme.vars || theme).palette.text.primary
   },
   "&::before": {
     content: '""',
@@ -74,15 +75,15 @@ const Unradio = styled("span")(({ theme }) => ({
     height: "calc(100% - 2px)",
     border: "1px solid",
     borderColor: "currentColor",
-    borderRadius: "inherit",
+    borderRadius: "inherit"
   },
   '&[font-size="large"]': {
     width: "1.75rem",
-    height: "1.75rem",
-  },
-}));
+    height: "1.75rem"
+  }
+}))
 
-const iconSize = 24;
+const iconSize = 24
 
 /**
  * Controls theme theme value.
@@ -101,7 +102,7 @@ const iconSize = 24;
 export const controlsTheme: ThemeComponents = {
   MuiCheckbox: {
     defaultProps: {
-      icon: jsx(Uncheckbox, {}),
+      icon: jsx(Uncheckbox, {})
     },
     styleOverrides: {
       root: {
@@ -112,10 +113,10 @@ export const controlsTheme: ThemeComponents = {
               padding: (CONTROL_HEIGHTS.sm - iconSize) / 2,
               [TOUCH_MEDIA_QUERY]: {
                 ...(CONTROL_HEIGHTS.sm !== CONTROL_TOUCH_HEIGHTS.sm && {
-                  padding: (CONTROL_TOUCH_HEIGHTS.sm - iconSize) / 2,
-                }),
-              },
-            },
+                  padding: (CONTROL_TOUCH_HEIGHTS.sm - iconSize) / 2
+                })
+              }
+            }
           },
           {
             props: { size: "medium" },
@@ -123,10 +124,10 @@ export const controlsTheme: ThemeComponents = {
               padding: (CONTROL_HEIGHTS.md - iconSize) / 2,
               [TOUCH_MEDIA_QUERY]: {
                 ...(CONTROL_HEIGHTS.md !== CONTROL_TOUCH_HEIGHTS.md && {
-                  padding: (CONTROL_TOUCH_HEIGHTS.md - iconSize) / 2,
-                }),
-              },
-            },
+                  padding: (CONTROL_TOUCH_HEIGHTS.md - iconSize) / 2
+                })
+              }
+            }
           },
           {
             props: { size: "large" },
@@ -135,18 +136,18 @@ export const controlsTheme: ThemeComponents = {
               padding: (CONTROL_HEIGHTS.lg - iconSize) / 2 - 2,
               [TOUCH_MEDIA_QUERY]: {
                 ...(CONTROL_HEIGHTS.lg !== CONTROL_TOUCH_HEIGHTS.lg && {
-                  padding: (CONTROL_TOUCH_HEIGHTS.lg - iconSize) / 2 - 2,
-                }),
-              },
-            },
-          },
-        ],
-      },
-    },
+                  padding: (CONTROL_TOUCH_HEIGHTS.lg - iconSize) / 2 - 2
+                })
+              }
+            }
+          }
+        ]
+      }
+    }
   },
   MuiRadio: {
     defaultProps: {
-      icon: jsx(Unradio, {}),
+      icon: jsx(Unradio, {})
     },
     styleOverrides: {
       root: {
@@ -157,10 +158,10 @@ export const controlsTheme: ThemeComponents = {
               padding: (CONTROL_HEIGHTS.sm - iconSize) / 2,
               [TOUCH_MEDIA_QUERY]: {
                 ...(CONTROL_HEIGHTS.sm !== CONTROL_TOUCH_HEIGHTS.sm && {
-                  padding: (CONTROL_TOUCH_HEIGHTS.sm - iconSize) / 2,
-                }),
-              },
-            },
+                  padding: (CONTROL_TOUCH_HEIGHTS.sm - iconSize) / 2
+                })
+              }
+            }
           },
           {
             props: { size: "medium" },
@@ -168,10 +169,10 @@ export const controlsTheme: ThemeComponents = {
               padding: (CONTROL_HEIGHTS.md - iconSize) / 2,
               [TOUCH_MEDIA_QUERY]: {
                 ...(CONTROL_HEIGHTS.md !== CONTROL_TOUCH_HEIGHTS.md && {
-                  padding: (CONTROL_TOUCH_HEIGHTS.md - iconSize) / 2,
-                }),
-              },
-            },
+                  padding: (CONTROL_TOUCH_HEIGHTS.md - iconSize) / 2
+                })
+              }
+            }
           },
           {
             props: { size: "large" },
@@ -180,19 +181,19 @@ export const controlsTheme: ThemeComponents = {
               padding: (CONTROL_HEIGHTS.lg - iconSize) / 2 - 2,
               [TOUCH_MEDIA_QUERY]: {
                 ...(CONTROL_HEIGHTS.lg !== CONTROL_TOUCH_HEIGHTS.lg && {
-                  padding: (CONTROL_TOUCH_HEIGHTS.lg - iconSize) / 2 - 2,
-                }),
-              },
-            },
-          },
-        ],
-      },
-    },
+                  padding: (CONTROL_TOUCH_HEIGHTS.lg - iconSize) / 2 - 2
+                })
+              }
+            }
+          }
+        ]
+      }
+    }
   },
   MuiSwitch: {
     styleOverrides: {
       root: ({ theme }) => {
-        const palette = (theme.vars || theme).palette;
+        const palette = (theme.vars || theme).palette
         return {
           "--_h": `${SWITCH_SIZES.md.height}px`,
           "--_w": `${SWITCH_SIZES.md.width}px`,
@@ -209,18 +210,18 @@ export const controlsTheme: ThemeComponents = {
           "&:has(.Mui-focusVisible)": {
             outline: "2px solid",
             outlineOffset: "4px",
-            outlineColor: palette.text.primary,
+            outlineColor: palette.text.primary
           },
           [TOUCH_MEDIA_QUERY]: {
             ...(SWITCH_SIZES.md.height !== SWITCH_TOUCH_SIZES.md.height && {
-              "--_h": `${SWITCH_TOUCH_SIZES.md.height}px`,
+              "--_h": `${SWITCH_TOUCH_SIZES.md.height}px`
             }),
             ...(SWITCH_SIZES.md.width !== SWITCH_TOUCH_SIZES.md.width && {
-              "--_w": `${SWITCH_TOUCH_SIZES.md.width}px`,
+              "--_w": `${SWITCH_TOUCH_SIZES.md.width}px`
             }),
             ...(SWITCH_SIZES.md.inset !== SWITCH_TOUCH_SIZES.md.inset && {
-              "--_inset": `${SWITCH_TOUCH_SIZES.md.inset}px`,
-            }),
+              "--_inset": `${SWITCH_TOUCH_SIZES.md.inset}px`
+            })
           },
           variants: [
             {
@@ -231,16 +232,16 @@ export const controlsTheme: ThemeComponents = {
                 "--_inset": `${SWITCH_SIZES.sm.inset}px`,
                 [TOUCH_MEDIA_QUERY]: {
                   ...(SWITCH_SIZES.sm.height !== SWITCH_TOUCH_SIZES.sm.height && {
-                    "--_h": `${SWITCH_TOUCH_SIZES.sm.height}px`,
+                    "--_h": `${SWITCH_TOUCH_SIZES.sm.height}px`
                   }),
                   ...(SWITCH_SIZES.sm.width !== SWITCH_TOUCH_SIZES.sm.width && {
-                    "--_w": `${SWITCH_TOUCH_SIZES.sm.width}px`,
+                    "--_w": `${SWITCH_TOUCH_SIZES.sm.width}px`
                   }),
                   ...(SWITCH_SIZES.sm.inset !== SWITCH_TOUCH_SIZES.sm.inset && {
-                    "--_inset": `${SWITCH_TOUCH_SIZES.sm.inset}px`,
-                  }),
-                },
-              },
+                    "--_inset": `${SWITCH_TOUCH_SIZES.sm.inset}px`
+                  })
+                }
+              }
             },
             {
               props: { size: "large" },
@@ -250,17 +251,17 @@ export const controlsTheme: ThemeComponents = {
                 "--_inset": `${SWITCH_SIZES.lg.inset}px`,
                 [TOUCH_MEDIA_QUERY]: {
                   ...(SWITCH_SIZES.lg.height !== SWITCH_TOUCH_SIZES.lg.height && {
-                    "--_h": `${SWITCH_TOUCH_SIZES.lg.height}px`,
+                    "--_h": `${SWITCH_TOUCH_SIZES.lg.height}px`
                   }),
                   ...(SWITCH_SIZES.lg.width !== SWITCH_TOUCH_SIZES.lg.width && {
-                    "--_w": `${SWITCH_TOUCH_SIZES.lg.width}px`,
+                    "--_w": `${SWITCH_TOUCH_SIZES.lg.width}px`
                   }),
                   ...(SWITCH_SIZES.lg.inset !== SWITCH_TOUCH_SIZES.lg.inset && {
-                    "--_inset": `${SWITCH_TOUCH_SIZES.lg.inset}px`,
-                  }),
-                },
-              },
-            },
+                    "--_inset": `${SWITCH_TOUCH_SIZES.lg.inset}px`
+                  })
+                }
+              }
+            }
           ],
           [`& .${switchClasses.switchBase}`]: {
             padding: borderWidth,
@@ -271,22 +272,22 @@ export const controlsTheme: ThemeComponents = {
               transform: `translateX(calc(var(--_w) - var(--_thumb-w) - var(--_b) * 2 - var(--_inset) * 2))`,
               ...theme.applyStyles("dark", {
                 [`& .${switchClasses.thumb}`]: {
-                  background: palette.grey[900],
-                },
-              }),
+                  background: palette.grey[900]
+                }
+              })
             },
             [`&.${switchClasses.checked}:not(.Mui-disabled) + .${switchClasses.track}`]: {
               opacity: 1,
-              border: "none",
+              border: "none"
             },
             "&:active": {
-              "--_thumb-w": "calc(var(--_thumb-size) + 4px)",
+              "--_thumb-w": "calc(var(--_thumb-size) + 4px)"
             },
             "&.Mui-disabled": {
               [`& .${switchClasses.thumb}`]: {
-                opacity: "var(--plus-opacity-switchTrackDisabled)",
-              },
-            },
+                opacity: "var(--plus-opacity-switchTrackDisabled)"
+              }
+            }
           },
           [`& .${switchClasses.thumb}`]: {
             borderRadius: "var(--_thumb-size)",
@@ -294,7 +295,7 @@ export const controlsTheme: ThemeComponents = {
             width: "var(--_thumb-w)",
             height: "var(--_thumb-h)",
             boxShadow: "0 3px 8px 0 rgba(0,0,0,0.1), 0 1px 1px 0 rgba(0,0,0,0.12), 0 3px 1px 0 rgba(0,0,0,0.08)",
-            transition: "width 120ms ease-out 0ms",
+            transition: "width 120ms ease-out 0ms"
           },
           [`& .${switchClasses.track}`]: {
             borderRadius: "var(--_thumb-size)",
@@ -305,12 +306,12 @@ export const controlsTheme: ThemeComponents = {
             transition: "none",
             ...theme.applyStyles("dark", {
               border: `solid ${palette.grey[700]}`,
-              backgroundColor: palette.grey[900],
-            }),
-          },
-        };
-      },
-    },
+              backgroundColor: palette.grey[900]
+            })
+          }
+        }
+      }
+    }
   },
   MuiFormControlLabel: {
     styleOverrides: {
@@ -319,9 +320,9 @@ export const controlsTheme: ThemeComponents = {
         marginLeft: -4,
         [`&:has(.${switchClasses.root})`]: {
           "--_gap": theme.spacing(1),
-          margin: 0,
-        },
-      }),
-    },
-  },
-};
+          margin: 0
+        }
+      })
+    }
+  }
+}

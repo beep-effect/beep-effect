@@ -6,9 +6,10 @@
  * @since 0.0.0
  */
 
-import type { PropsInput } from "alchemy/Input";
-import type { ResourceClassLike, ResourceLike } from "alchemy/Resource";
-import type * as Effect from "effect/Effect";
+import type * as Effect from "effect/Effect"
+
+import type { PropsInput } from "alchemy/Input"
+import type { ResourceClassLike, ResourceLike } from "alchemy/Resource"
 
 /**
  * The `Resource(...)` constructor narrowed to its declaration form,
@@ -26,9 +27,9 @@ import type * as Effect from "effect/Effect";
  * @since 0.0.0
  */
 export interface ExtrasResource<R extends ResourceLike> extends ResourceClassLike<R> {
-  ref(id: string, options?: { stage?: string; stack?: string }): Effect.Effect<R>;
+  ref(id: string, options?: { stage?: string; stack?: string }): Effect.Effect<R>
   (
     id: string,
     ...args: {} extends R["Props"] ? [props?: PropsInput<R["Props"]>] : [props: PropsInput<R["Props"]>]
-  ): Effect.Effect<R, never, R["Providers"]>;
+  ): Effect.Effect<R, never, R["Providers"]>
 }

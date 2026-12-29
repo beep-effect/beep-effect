@@ -1,3 +1,11 @@
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import { constant, dual, pipe } from "effect/Function"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
+
 /**
  * Git command output parsers, preserving each command's framing and path rules.
  *
@@ -18,14 +26,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import { constant, dual, pipe } from "effect/Function";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
+import * as O from "@beep/utils/Option"
+
 import {
   BranchEntry,
   CommitInfo,
@@ -40,10 +42,10 @@ import {
   StashEntry,
   StatusEntry,
   SubmoduleStatusEntry,
-  WorktreeEntry,
-} from "../Git.models.ts";
+  WorktreeEntry
+} from "../Git.models.ts"
 
-type NameStatusCode = NameStatusEntry["status"];
+type NameStatusCode = NameStatusEntry["status"]
 
 /**
  * Splits `-z` (NUL-terminated) output into its constituent entries.
@@ -61,7 +63,7 @@ type NameStatusCode = NameStatusEntry["status"];
  * @since 0.0.0
  */
 export const parseNulSeparated = (output: string): ReadonlyArray<string> =>
-  A.filter(Str.split("\0")(output), (entry) => entry.length > 0);
+  A.filter(Str.split("\0")(output), (entry) => entry.length > 0)
 
 /**
  * Config values may be empty; only the final NUL terminator is discarded.
@@ -78,42 +80,42 @@ export const parseNulSeparated = (output: string): ReadonlyArray<string> =>
  * @since 0.0.0
  */
 export const parseConfigGetAll = (output: string): ReadonlyArray<string> => {
-  if (output === "") return [];
-  const tokens = Str.split(output, "\0");
-  return Str.endsWith("\0")(output) ? A.dropRight(tokens, 1) : tokens;
-};
+  if (output === "") return []
+  const tokens = Str.split(output, "\0")
+  return Str.endsWith("\0")(output) ? A.dropRight(tokens, 1) : tokens
+}
 
-const encodeJsonString = S.encodeOption(S.fromJsonString(S.String));
+const encodeJsonString = S.encodeOption(S.fromJsonString(S.String))
 
-const QUOTED_RECORD_LIMIT = 80;
+const QUOTED_RECORD_LIMIT = 80
 
 const quoteRecord = (record: string): string => {
-  const shown = record.length > QUOTED_RECORD_LIMIT ? `${Str.slice(0, QUOTED_RECORD_LIMIT)(record)}…` : record;
-  return O.getOrElse(encodeJsonString(shown), constant(`"${shown}"`));
-};
+  const shown = record.length > QUOTED_RECORD_LIMIT ? `${Str.slice(0, QUOTED_RECORD_LIMIT)(record)}…` : record
+  return O.getOrElse(encodeJsonString(shown), constant(`"${shown}"`))
+}
 
 const nulRecords = (output: string, what: string): Result.Result<ReadonlyArray<string>, string> => {
-  if (output === "") return Result.succeed([]);
+  if (output === "") return Result.succeed([])
   if (!Str.endsWith("\0")(output)) {
     return Result.fail(
       `${what} output did not end with a NUL terminator (truncated, or not -z output): ${quoteRecord(Str.slice(-QUOTED_RECORD_LIMIT)(output))}`
-    );
+    )
   }
-  return Result.succeed(A.dropRight(Str.split(output, "\0"), 1));
-};
+  return Result.succeed(A.dropRight(Str.split(output, "\0"), 1))
+}
 
 const parseRecords = <A>(
   records: ReadonlyArray<string>,
   parseRecord: (record: string) => Result.Result<A, string>
-): Result.Result<ReadonlyArray<A>, string> => Result.all(A.map(records, parseRecord));
+): Result.Result<ReadonlyArray<A>, string> => Result.all(A.map(records, parseRecord))
 
 const splitAtTab = (record: string): O.Option<readonly [header: ReadonlyArray<string>, path: string]> =>
   O.map(Str.indexOf("\t")(record), (tabIndex) => [
     Str.split(Str.slice(0, tabIndex)(record), " "),
-    Str.slice(tabIndex + 1)(record),
-  ]);
+    Str.slice(tabIndex + 1)(record)
+  ])
 
-const lsTreeInput = S.decodeUnknownOption(S.Struct(LsTreeEntry.fields));
+const lsTreeInput = S.decodeUnknownOption(S.Struct(LsTreeEntry.fields))
 
 const parseLsTreeRecord = (record: string): Result.Result<LsTreeEntry, string> =>
   pipe(
@@ -122,9 +124,9 @@ const parseLsTreeRecord = (record: string): Result.Result<LsTreeEntry, string> =
     O.flatMap(([header, path]) => lsTreeInput({ mode: header[0], type: header[1], oid: header[2], path })),
     O.match({
       onNone: () => Result.fail(`an ls-tree record was not \`<mode> <type> <oid>\\t<path>\`: ${quoteRecord(record)}`),
-      onSome: (fields) => Result.succeed(LsTreeEntry.make(fields)),
+      onSome: (fields) => Result.succeed(LsTreeEntry.make(fields))
     })
-  );
+  )
 
 /**
  * Parses `git ls-tree -r -z` output: each NUL-terminated entry is
@@ -155,7 +157,7 @@ const parseLsTreeRecord = (record: string): Result.Result<LsTreeEntry, string> =
  * @since 0.0.0
  */
 export const parseLsTree = (output: string): Result.Result<ReadonlyArray<LsTreeEntry>, string> =>
-  Result.flatMap(nulRecords(output, "ls-tree"), (records) => parseRecords(records, parseLsTreeRecord));
+  Result.flatMap(nulRecords(output, "ls-tree"), (records) => parseRecords(records, parseLsTreeRecord))
 
 const NAME_STATUS_CODES: Record<string, NameStatusCode | undefined> = {
   A: "added",
@@ -166,12 +168,12 @@ const NAME_STATUS_CODES: Record<string, NameStatusCode | undefined> = {
   R: "renamed",
   T: "typeChanged",
   U: "unmerged",
-  X: "unknown",
-};
+  X: "unknown"
+}
 
-const NAME_STATUS_CODE_TOKEN = /^([ABCDMRTUX])(\d*)$/;
+const NAME_STATUS_CODE_TOKEN = /^([ABCDMRTUX])(\d*)$/
 
-const similarityScore = S.decodeUnknownOption(S.FiniteFromString.check(S.isInt(), S.isGreaterThanOrEqualTo(0)));
+const similarityScore = S.decodeUnknownOption(S.FiniteFromString.check(S.isInt(), S.isGreaterThanOrEqualTo(0)))
 
 const nameStatusOf = (code: string): O.Option<{ readonly status: NameStatusCode; readonly score: O.Option<number> }> =>
   pipe(
@@ -179,33 +181,33 @@ const nameStatusOf = (code: string): O.Option<{ readonly status: NameStatusCode;
     O.flatMap((matched) => O.fromUndefinedOr(matched[1])),
     O.flatMap((letter) => O.fromUndefinedOr(NAME_STATUS_CODES[letter])),
     O.flatMap((status) => {
-      const digits = Str.slice(1)(code);
-      if ((status !== "renamed" && status !== "copied") || digits === "") return O.some({ status, score: O.none() });
-      return O.map(similarityScore(digits), (score) => ({ status, score: O.some(score) }));
+      const digits = Str.slice(1)(code)
+      if ((status !== "renamed" && status !== "copied") || digits === "") return O.some({ status, score: O.none() })
+      return O.map(similarityScore(digits), (score) => ({ status, score: O.some(score) }))
     })
-  );
+  )
 
 const parseNameStatusEntryAt = (
   tokens: ReadonlyArray<string>,
   index: number
 ): Result.Result<{ readonly entry: NameStatusEntry; readonly next: number }, string> => {
-  const code = A.getUnsafe(tokens, index);
-  const decoded = nameStatusOf(code);
+  const code = A.getUnsafe(tokens, index)
+  const decoded = nameStatusOf(code)
   if (O.isNone(decoded)) {
-    return Result.fail(`a name-status record opened with a code git does not emit: ${quoteRecord(code)}`);
+    return Result.fail(`a name-status record opened with a code git does not emit: ${quoteRecord(code)}`)
   }
-  const { score, status } = decoded.value;
-  const pathTokens = status === "renamed" || status === "copied" ? 2 : 1;
+  const { score, status } = decoded.value
+  const pathTokens = status === "renamed" || status === "copied" ? 2 : 1
   const paths = pipe(
     tokens,
     A.drop(index + 1),
     A.take(pathTokens),
     A.filter((path) => path !== "")
-  );
+  )
   if (paths.length !== pathTokens) {
     return Result.fail(
       `a name-status record carried fewer path tokens than its code ${quoteRecord(code)} declares (${pathTokens})`
-    );
+    )
   }
   const entry =
     pathTokens === 2
@@ -213,25 +215,25 @@ const parseNameStatusEntryAt = (
           status,
           oldPath: A.getUnsafe(paths, 0),
           path: A.getUnsafe(paths, 1),
-          ...O.getSomesStruct({ score }),
+          ...O.getSomesStruct({ score })
         })
-      : NameStatusEntry.make({ status, path: A.getUnsafe(paths, 0) });
-  return Result.succeed({ entry, next: index + 1 + pathTokens });
-};
+      : NameStatusEntry.make({ status, path: A.getUnsafe(paths, 0) })
+  return Result.succeed({ entry, next: index + 1 + pathTokens })
+}
 
 const parseNameStatusTokens = (
   tokens: ReadonlyArray<string>
 ): Result.Result<ReadonlyArray<NameStatusEntry>, string> => {
-  const entries: Array<NameStatusEntry> = [];
-  let index = 0;
+  const entries: Array<NameStatusEntry> = []
+  let index = 0
   while (index < tokens.length) {
-    const record = parseNameStatusEntryAt(tokens, index);
-    if (Result.isFailure(record)) return Result.fail(record.failure);
-    entries.push(record.success.entry);
-    index = record.success.next;
+    const record = parseNameStatusEntryAt(tokens, index)
+    if (Result.isFailure(record)) return Result.fail(record.failure)
+    entries.push(record.success.entry)
+    index = record.success.next
   }
-  return Result.succeed(entries);
-};
+  return Result.succeed(entries)
+}
 
 /**
  * Parses `git diff --name-status -z` output. A plain entry is two NUL tokens
@@ -263,69 +265,69 @@ const parseNameStatusTokens = (
  * @since 0.0.0
  */
 export const parseNameStatus = (output: string): Result.Result<ReadonlyArray<NameStatusEntry>, string> =>
-  Result.flatMap(nulRecords(output, "name-status"), parseNameStatusTokens);
+  Result.flatMap(nulRecords(output, "name-status"), parseNameStatusTokens)
 
-const LOG_RECORD_SEPARATOR = "\0";
+const LOG_RECORD_SEPARATOR = "\0"
 
-const LOG_HEADER_FIELDS = 6;
+const LOG_HEADER_FIELDS = 6
 
 type LogShape = {
-  readonly nameStatus?: boolean;
-  readonly includeBody?: boolean;
-};
+  readonly nameStatus?: boolean
+  readonly includeBody?: boolean
+}
 
 const readLogBody = (
   tokens: ReadonlyArray<string>,
   from: number
 ): { readonly next: number; readonly body: Array<string> } => {
-  const body: Array<string> = [];
-  let index = from;
+  const body: Array<string> = []
+  let index = from
   while (index < tokens.length) {
-    const token = A.getUnsafe(tokens, index);
-    if (token === "") break;
-    body.push(body.length === 0 && Str.startsWith("\n")(token) ? Str.slice(1)(token) : token);
-    index += 1;
+    const token = A.getUnsafe(tokens, index)
+    if (token === "") break
+    body.push(body.length === 0 && Str.startsWith("\n")(token) ? Str.slice(1)(token) : token)
+    index += 1
   }
-  return { body, next: index + 1 };
-};
+  return { body, next: index + 1 }
+}
 
-type LogBody = Pick<CommitLogEntry, "paths" | "changes">;
+type LogBody = Pick<CommitLogEntry, "paths" | "changes">
 
-const nameOnlyBody = (body: ReadonlyArray<string>): Result.Result<LogBody, string> => Result.succeed({ paths: body });
+const nameOnlyBody = (body: ReadonlyArray<string>): Result.Result<LogBody, string> => Result.succeed({ paths: body })
 
 const nameStatusBody = (body: ReadonlyArray<string>): Result.Result<LogBody, string> =>
   Result.map(parseNameStatusTokens(body), (changes) => ({
     paths: A.map(changes, (change) => change.path),
-    changes,
-  }));
+    changes
+  }))
 
 type LogHeader = {
-  readonly authoredAtIso: string;
-  readonly committedAtIso: string;
-  readonly authorName: string;
-  readonly authorEmail: string;
-  readonly subject: string;
-  readonly message: O.Option<string>;
-};
+  readonly authoredAtIso: string
+  readonly committedAtIso: string
+  readonly authorName: string
+  readonly authorEmail: string
+  readonly subject: string
+  readonly message: O.Option<string>
+}
 
 const readLogHeader = (
   tokens: ReadonlyArray<string>,
   index: number,
   includeBody: boolean
 ): Result.Result<LogHeader, string> => {
-  const width = includeBody ? LOG_HEADER_FIELDS : LOG_HEADER_FIELDS - 1;
-  const fields = A.take(A.drop(tokens, index + 1), width);
-  if (fields.length < width) return Result.fail("a log record carried fewer fields than the format declares");
-  const field = (offset: number): string => A.getUnsafe(fields, offset);
+  const width = includeBody ? LOG_HEADER_FIELDS : LOG_HEADER_FIELDS - 1
+  const fields = A.take(A.drop(tokens, index + 1), width)
+  if (fields.length < width) return Result.fail("a log record carried fewer fields than the format declares")
+  const field = (offset: number): string => A.getUnsafe(fields, offset)
   return Result.succeed({
     authoredAtIso: field(0),
     committedAtIso: field(1),
     authorName: field(2),
     authorEmail: field(3),
     subject: field(4),
-    message: includeBody ? O.some(field(5)) : O.none(),
-  });
-};
+    message: includeBody ? O.some(field(5)) : O.none()
+  })
+}
 
 const parseLogRecord = (
   tokens: ReadonlyArray<string>,
@@ -335,7 +337,7 @@ const parseLogRecord = (
 ): Result.Result<{ readonly entry: CommitLogEntry; readonly next: number }, string> =>
   Result.flatMap(readLogHeader(tokens, index, includeBody), (header) =>
     parseLogRecordWith(tokens, index, readBody, includeBody, header)
-  );
+  )
 
 const parseLogRecordWith = (
   tokens: ReadonlyArray<string>,
@@ -344,13 +346,13 @@ const parseLogRecordWith = (
   includeBody: boolean,
   { authoredAtIso, authorEmail, authorName, committedAtIso, message, subject }: LogHeader
 ): Result.Result<{ readonly entry: CommitLogEntry; readonly next: number }, string> => {
-  const sha = A.getUnsafe(tokens, index);
-  const authoredAt = DateTime.make(authoredAtIso);
-  const committedAt = DateTime.make(committedAtIso);
+  const sha = A.getUnsafe(tokens, index)
+  const authoredAt = DateTime.make(authoredAtIso)
+  const committedAt = DateTime.make(committedAtIso)
   if (O.isNone(authoredAt) || O.isNone(committedAt)) {
-    return Result.fail(`a log record carried an undecodable date ("${authoredAtIso}", "${committedAtIso}")`);
+    return Result.fail(`a log record carried an undecodable date ("${authoredAtIso}", "${committedAtIso}")`)
   }
-  const { next, body } = readLogBody(tokens, index + LOG_HEADER_FIELDS + (includeBody ? 1 : 0));
+  const { next, body } = readLogBody(tokens, index + LOG_HEADER_FIELDS + (includeBody ? 1 : 0))
   return Result.map(readBody(body), (read) => ({
     entry: CommitLogEntry.make({
       sha,
@@ -360,30 +362,30 @@ const parseLogRecordWith = (
       authorEmail,
       subject,
       ...read,
-      ...O.getSomesStruct({ body: message }),
+      ...O.getSomesStruct({ body: message })
     }),
-    next,
-  }));
-};
+    next
+  }))
+}
 
 const parseLogWith =
   (readBody: (body: ReadonlyArray<string>) => Result.Result<LogBody, string>, includeBody = false) =>
   (output: string): Result.Result<ReadonlyArray<CommitLogEntry>, string> => {
-    if (output === "") return Result.succeed([]);
+    if (output === "") return Result.succeed([])
     if (!Str.startsWith(LOG_RECORD_SEPARATOR)(output)) {
-      return Result.fail("log output did not open with a record separator");
+      return Result.fail("log output did not open with a record separator")
     }
-    const tokens = Str.split(output, "\0");
-    const entries: Array<CommitLogEntry> = [];
-    let index = 1;
+    const tokens = Str.split(output, "\0")
+    const entries: Array<CommitLogEntry> = []
+    let index = 1
     while (index < tokens.length) {
-      const record = parseLogRecord(tokens, index, readBody, includeBody);
-      if (Result.isFailure(record)) return Result.fail(record.failure);
-      entries.push(record.success.entry);
-      index = record.success.next;
+      const record = parseLogRecord(tokens, index, readBody, includeBody)
+      if (Result.isFailure(record)) return Result.fail(record.failure)
+      entries.push(record.success.entry)
+      index = record.success.next
     }
-    return Result.succeed(entries);
-  };
+    return Result.succeed(entries)
+  }
 
 /**
  * The `GitCommand.log` parser for a listing's shape: `--name-only` paths, or
@@ -432,11 +434,11 @@ const parseLogWith =
 export const parseLogFor = (
   shape: LogShape
 ): ((output: string) => Result.Result<ReadonlyArray<CommitLogEntry>, string>) =>
-  parseLogWith(shape.nameStatus === true ? nameStatusBody : nameOnlyBody, shape.includeBody === true);
+  parseLogWith(shape.nameStatus === true ? nameStatusBody : nameOnlyBody, shape.includeBody === true)
 
 const decodeDecimalCount = S.decodeUnknownOption(
   S.String.check(S.isPattern(/^\d+$/)).pipe(S.decodeTo(S.Int, SchemaTransformation.numberFromString))
-);
+)
 
 /**
  * Parses `GitCommand.revListCount`'s output: one decimal count, its trailing
@@ -459,31 +461,31 @@ export const parseRevListCount = (output: string): Result.Result<number, string>
   Result.fromOption(
     decodeDecimalCount(Str.trim(output)),
     () => `expected one decimal count, received ${quoteRecord(output)}`
-  );
+  )
 
-const isObjectId = S.is(S.String.check(S.isPattern(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)));
+const isObjectId = S.is(S.String.check(S.isPattern(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)))
 
-const stripMessageNewline = Str.replace(/\n$/, "");
+const stripMessageNewline = Str.replace(/\n$/, "")
 
 const parseMergeTreeMessages = (tokens: ReadonlyArray<string>): Result.Result<ReadonlyArray<string>, string> => {
-  const messages: Array<string> = [];
-  let index = 0;
+  const messages: Array<string> = []
+  let index = 0
   while (index < tokens.length) {
-    const count = decodeDecimalCount(A.getUnsafe(tokens, index));
+    const count = decodeDecimalCount(A.getUnsafe(tokens, index))
     if (O.isNone(count)) {
       return Result.fail(
         `a merge-tree message group opened without a path count: ${quoteRecord(A.getUnsafe(tokens, index))}`
-      );
+      )
     }
-    const message = tokens[index + count.value + 2];
+    const message = tokens[index + count.value + 2]
     if (message === undefined) {
-      return Result.fail("a merge-tree message group carried fewer fields than its path count declares");
+      return Result.fail("a merge-tree message group carried fewer fields than its path count declares")
     }
-    messages.push(stripMessageNewline(message));
-    index += count.value + 3;
+    messages.push(stripMessageNewline(message))
+    index += count.value + 3
   }
-  return Result.succeed(messages);
-};
+  return Result.succeed(messages)
+}
 
 /**
  * Parses `GitCommand.mergeTree`'s `-z --name-only` output into a
@@ -505,31 +507,29 @@ const parseMergeTreeMessages = (tokens: ReadonlyArray<string>): Result.Result<Re
  * @since 0.0.0
  */
 export const parseMergeTree: {
-  (output: string, conflicted: boolean): Result.Result<MergeTreeResult, string>;
-  (conflicted: boolean): (output: string) => Result.Result<MergeTreeResult, string>;
-} = dual(
-  2,
-  (output: string, conflicted: boolean): Result.Result<MergeTreeResult, string> =>
-    Result.flatMap(nulRecords(output, "merge-tree"), (tokens): Result.Result<MergeTreeResult, string> => {
-      const tree = O.getOrElse(A.head(tokens), constant(""));
-      if (!isObjectId(tree)) {
-        return Result.fail(`merge-tree output did not open with a tree object id: ${quoteRecord(tree)}`);
-      }
-      if (!conflicted) {
-        return tokens.length === 1
-          ? Result.succeed(MergeTreeResult.cases.clean.make({ tree }))
-          : Result.fail("a clean merge-tree answer carried more than its tree object id");
-      }
-      const rest = A.drop(tokens, 1);
-      const separator = A.findFirstIndex(rest, Str.isEmpty);
-      if (O.isNone(separator)) {
-        return Result.fail("a conflicted merge-tree answer carried no end to its conflicted paths");
-      }
-      return Result.map(parseMergeTreeMessages(A.drop(rest, separator.value + 1)), (messages) =>
-        MergeTreeResult.cases.conflicted.make({ tree, paths: A.take(rest, separator.value), messages })
-      );
-    })
-);
+  (output: string, conflicted: boolean): Result.Result<MergeTreeResult, string>
+  (conflicted: boolean): (output: string) => Result.Result<MergeTreeResult, string>
+} = dual(2, (output: string, conflicted: boolean): Result.Result<MergeTreeResult, string> =>
+  Result.flatMap(nulRecords(output, "merge-tree"), (tokens): Result.Result<MergeTreeResult, string> => {
+    const tree = O.getOrElse(A.head(tokens), constant(""))
+    if (!isObjectId(tree)) {
+      return Result.fail(`merge-tree output did not open with a tree object id: ${quoteRecord(tree)}`)
+    }
+    if (!conflicted) {
+      return tokens.length === 1
+        ? Result.succeed(MergeTreeResult.cases.clean.make({ tree }))
+        : Result.fail("a clean merge-tree answer carried more than its tree object id")
+    }
+    const rest = A.drop(tokens, 1)
+    const separator = A.findFirstIndex(rest, Str.isEmpty)
+    if (O.isNone(separator)) {
+      return Result.fail("a conflicted merge-tree answer carried no end to its conflicted paths")
+    }
+    return Result.map(parseMergeTreeMessages(A.drop(rest, separator.value + 1)), (messages) =>
+      MergeTreeResult.cases.conflicted.make({ tree, paths: A.take(rest, separator.value), messages })
+    )
+  })
+)
 
 /**
  * Parses `GitCommand.upstream`'s `<refname>\0<upstream>` lines and answers
@@ -552,56 +552,56 @@ export const parseMergeTree: {
  * @since 0.0.0
  */
 export const parseUpstream: {
-  (output: string, refname: string): Result.Result<O.Option<string>, string>;
-  (refname: string): (output: string) => Result.Result<O.Option<string>, string>;
+  (output: string, refname: string): Result.Result<O.Option<string>, string>
+  (refname: string): (output: string) => Result.Result<O.Option<string>, string>
 } = dual(2, (output: string, refname: string): Result.Result<O.Option<string>, string> => {
-  const lines = A.filter(Str.split("\n")(output), Str.isNonEmpty);
+  const lines = A.filter(Str.split("\n")(output), Str.isNonEmpty)
   const rows = Result.all(
     A.map(lines, (line) =>
       O.match(Str.indexOf("\0")(line), {
         onNone: () => Result.fail(`a for-each-ref upstream line carried no NUL separator: ${quoteRecord(line)}`),
-        onSome: (at) => Result.succeed<readonly [string, string]>([Str.slice(0, at)(line), Str.slice(at + 1)(line)]),
+        onSome: (at) => Result.succeed<readonly [string, string]>([Str.slice(0, at)(line), Str.slice(at + 1)(line)])
       })
     )
-  );
+  )
   return Result.map(rows, (parsed) =>
     pipe(
       A.findFirst(parsed, ([name]) => name === refname),
       O.flatMap(([, value]) => O.liftPredicate(value, Str.isNonEmpty))
     )
-  );
-});
+  )
+})
 
-const commitInfoInput = S.Struct(CommitInfo.fields);
+const commitInfoInput = S.Struct(CommitInfo.fields)
 
-const statusInput = S.decodeUnknownOption(S.Struct(StatusEntry.fields));
+const statusInput = S.decodeUnknownOption(S.Struct(StatusEntry.fields))
 
-const isStatusRename = (x: string, y: string): boolean => x === "R" || x === "C" || y === "R" || y === "C";
+const isStatusRename = (x: string, y: string): boolean => x === "R" || x === "C" || y === "R" || y === "C"
 
 const parseStatusEntryAt = (
   records: ReadonlyArray<string>,
   index: number
 ): Result.Result<{ readonly entry: StatusEntry; readonly next: number }, string> => {
-  const record = A.getUnsafe(records, index);
-  const x = Str.slice(0, 1)(record);
-  const y = Str.slice(1, 2)(record);
-  const path = Str.slice(3)(record);
+  const record = A.getUnsafe(records, index)
+  const x = Str.slice(0, 1)(record)
+  const y = Str.slice(1, 2)(record)
+  const path = Str.slice(3)(record)
   if (record.length < 4 || Str.slice(2, 3)(record) !== " ") {
-    return Result.fail(`a status record was not \`XY <path>\`: ${quoteRecord(record)}`);
+    return Result.fail(`a status record was not \`XY <path>\`: ${quoteRecord(record)}`)
   }
-  const origPath = isStatusRename(x, y) ? O.fromUndefinedOr(records[index + 1]) : O.none<string>();
+  const origPath = isStatusRename(x, y) ? O.fromUndefinedOr(records[index + 1]) : O.none<string>()
   if (isStatusRename(x, y) && O.isNone(O.filter(origPath, (orig) => orig !== ""))) {
-    return Result.fail(`a status rename record carried no original path: ${quoteRecord(record)}`);
+    return Result.fail(`a status rename record carried no original path: ${quoteRecord(record)}`)
   }
   return pipe(
     statusInput({ x, y, path, ...O.getSomesStruct({ origPath }) }),
     O.match({
       onNone: () => Result.fail(`a status record carried a code porcelain does not emit: ${quoteRecord(record)}`),
       onSome: (fields) =>
-        Result.succeed({ entry: StatusEntry.make(fields), next: index + (O.isSome(origPath) ? 2 : 1) }),
+        Result.succeed({ entry: StatusEntry.make(fields), next: index + (O.isSome(origPath) ? 2 : 1) })
     })
-  );
-};
+  )
+}
 
 /**
  * Parses `git log -1 --format=%H%x00%G?%x00%B` output: exactly two NUL
@@ -622,19 +622,19 @@ const parseStatusEntryAt = (
  * @since 0.0.0
  */
 export const parseCommitInfo = (output: string): O.Option<CommitInfo> => {
-  const first = pipe(output, Str.indexOf("\0"), O.getOrElse(constant(-1)));
-  if (first < 0) return O.none();
-  const separator = /\0/g;
-  separator.lastIndex = first + 1;
-  const second = separator.exec(output);
-  if (second === null) return O.none();
+  const first = pipe(output, Str.indexOf("\0"), O.getOrElse(constant(-1)))
+  if (first < 0) return O.none()
+  const separator = /\0/g
+  separator.lastIndex = first + 1
+  const second = separator.exec(output)
+  if (second === null) return O.none()
   const parsed = {
     sha: Str.slice(0, first)(output),
     signatureStatus: Str.slice(first + 1, second.index)(output),
-    message: Str.slice(second.index + 1)(output),
-  };
-  return O.map(S.decodeUnknownOption(commitInfoInput)(parsed), (input) => CommitInfo.make(input));
-};
+    message: Str.slice(second.index + 1)(output)
+  }
+  return O.map(S.decodeUnknownOption(commitInfoInput)(parsed), (input) => CommitInfo.make(input))
+}
 
 /**
  * Parses `git status --porcelain -z` output: each entry is `XY <path>`, and a
@@ -666,43 +666,43 @@ export const parseCommitInfo = (output: string): O.Option<CommitInfo> => {
  */
 export const parseStatus = (output: string): Result.Result<ReadonlyArray<StatusEntry>, string> =>
   Result.flatMap(nulRecords(output, "status"), (records) => {
-    const entries: Array<StatusEntry> = [];
-    let index = 0;
+    const entries: Array<StatusEntry> = []
+    let index = 0
     while (index < records.length) {
-      const record = parseStatusEntryAt(records, index);
-      if (Result.isFailure(record)) return Result.fail(record.failure);
-      entries.push(record.success.entry);
-      index = record.success.next;
+      const record = parseStatusEntryAt(records, index)
+      if (Result.isFailure(record)) return Result.fail(record.failure)
+      entries.push(record.success.entry)
+      index = record.success.next
     }
-    return Result.succeed(entries);
-  });
+    return Result.succeed(entries)
+  })
 
 const SUBMODULE_STATE_PREFIXES: Record<string, SubmoduleStatusEntry["state"] | undefined> = {
   " ": "current",
   "-": "uninitialized",
   "+": "outOfSync",
-  U: "conflict",
-};
+  U: "conflict"
+}
 
 const parseSubmoduleStatusLine = (line: string): SubmoduleStatusEntry => {
-  const prefixed = SUBMODULE_STATE_PREFIXES[Str.slice(0, 1)(line)];
-  const state = prefixed ?? "current";
-  const rest = prefixed === undefined ? line : Str.slice(1)(line);
-  const shaEnd = pipe(rest, Str.indexOf(" "), O.getOrElse(constant(-1)));
-  const sha = shaEnd === -1 ? rest : Str.slice(0, shaEnd)(rest);
-  const remainder = shaEnd === -1 ? "" : Str.slice(shaEnd + 1)(rest);
+  const prefixed = SUBMODULE_STATE_PREFIXES[Str.slice(0, 1)(line)]
+  const state = prefixed ?? "current"
+  const rest = prefixed === undefined ? line : Str.slice(1)(line)
+  const shaEnd = pipe(rest, Str.indexOf(" "), O.getOrElse(constant(-1)))
+  const sha = shaEnd === -1 ? rest : Str.slice(0, shaEnd)(rest)
+  const remainder = shaEnd === -1 ? "" : Str.slice(shaEnd + 1)(rest)
   const describeStart = Str.endsWith(")")(remainder)
     ? pipe(remainder, Str.lastIndexOf(" ("), O.getOrElse(constant(-1)))
-    : -1;
+    : -1
   return describeStart === -1
     ? SubmoduleStatusEntry.make({ state, sha, path: remainder })
     : SubmoduleStatusEntry.make({
         state,
         sha,
         path: Str.slice(0, describeStart)(remainder),
-        describe: Str.slice(describeStart + 2, -1)(remainder),
-      });
-};
+        describe: Str.slice(describeStart + 2, -1)(remainder)
+      })
+}
 
 /**
  * Parses `git submodule status` output. Line-based — the one parser in this
@@ -726,9 +726,9 @@ const parseSubmoduleStatusLine = (line: string): SubmoduleStatusEntry => {
  */
 export const parseSubmoduleStatus = (output: string): ReadonlyArray<SubmoduleStatusEntry> =>
   A.filterMap(Str.split("\n")(output), (line) => {
-    const trimmedEnd = Str.endsWith("\r")(line) ? Str.slice(0, -1)(line) : line;
-    return trimmedEnd === "" ? Result.failVoid : Result.succeed(parseSubmoduleStatusLine(trimmedEnd));
-  });
+    const trimmedEnd = Str.endsWith("\r")(line) ? Str.slice(0, -1)(line) : line
+    return trimmedEnd === "" ? Result.failVoid : Result.succeed(parseSubmoduleStatusLine(trimmedEnd))
+  })
 
 /**
  * Parses `git ls-remote` output: one `<sha>\t<refname>` line per advertised
@@ -752,13 +752,13 @@ export const parseLsRemote = (output: string): ReadonlyArray<LsRemoteEntry> =>
     Str.split("\n")(output),
     A.filter((line) => line.length > 0),
     A.map((line) => {
-      const tabIndex = pipe(line, Str.indexOf("\t"), O.getOrElse(constant(-1)));
+      const tabIndex = pipe(line, Str.indexOf("\t"), O.getOrElse(constant(-1)))
       return LsRemoteEntry.make({
         sha: Str.slice(0, tabIndex)(line),
-        ref: Str.slice(tabIndex + 1)(line),
-      });
+        ref: Str.slice(tabIndex + 1)(line)
+      })
     })
-  );
+  )
 
 /**
  * Parses `git stash list -z --format=%gd%x1f%H%x1f%gs` output: NUL-terminated
@@ -778,9 +778,9 @@ export const parseLsRemote = (output: string): ReadonlyArray<LsRemoteEntry> =>
  */
 export const parseStashList = (output: string): ReadonlyArray<StashEntry> =>
   A.map(parseNulSeparated(output), (record) => {
-    const [ref = "", sha = "", ...rest] = Str.split("\u001f")(record);
-    return StashEntry.make({ ref, sha, message: A.join(rest, "\u001f") });
-  });
+    const [ref = "", sha = "", ...rest] = Str.split("\u001f")(record)
+    return StashEntry.make({ ref, sha, message: A.join(rest, "\u001f") })
+  })
 
 /**
  * Parses `git branch --list --format=%(HEAD)%00%(refname:short)%00%(objectname)`
@@ -805,12 +805,12 @@ export const parseBranchList = (output: string): ReadonlyArray<BranchEntry> =>
     Str.split("\n")(output),
     A.filter((line) => line.length > 0),
     A.map((line) => {
-      const [marker = "", name = "", sha = ""] = Str.split("\0")(line);
-      return BranchEntry.make({ name, sha, current: marker === "*" });
+      const [marker = "", name = "", sha = ""] = Str.split("\0")(line)
+      return BranchEntry.make({ name, sha, current: marker === "*" })
     })
-  );
+  )
 
-const refEntryInput = S.Struct(RefEntry.fields);
+const refEntryInput = S.Struct(RefEntry.fields)
 
 /**
  * Parses `git for-each-ref --format=%(refname)%00%(objectname)%00%(objecttype)`
@@ -834,16 +834,16 @@ export const parseForEachRef = (output: string): ReadonlyArray<RefEntry> =>
     Str.split("\n")(output),
     A.filter((line) => line.length > 0),
     A.map((line) => {
-      const [ref = "", sha = "", objectType = "commit"] = Str.split("\0")(line);
+      const [ref = "", sha = "", objectType = "commit"] = Str.split("\0")(line)
       const parsed = {
         ref,
         sha,
-        objectType,
-      };
-      S.asserts(refEntryInput, parsed);
-      return RefEntry.make(parsed);
+        objectType
+      }
+      S.asserts(refEntryInput, parsed)
+      return RefEntry.make(parsed)
     })
-  );
+  )
 
 /**
  * Parses `git config --list -z` output: NUL-terminated records, key separated
@@ -864,24 +864,24 @@ export const parseForEachRef = (output: string): ReadonlyArray<RefEntry> =>
  */
 export const parseConfigList = (output: string): ReadonlyArray<ConfigListEntry> =>
   A.map(parseNulSeparated(output), (record) => {
-    const newlineIndex = pipe(record, Str.indexOf("\n"), O.getOrElse(constant(-1)));
+    const newlineIndex = pipe(record, Str.indexOf("\n"), O.getOrElse(constant(-1)))
     return newlineIndex === -1
       ? ConfigListEntry.make({ key: record, value: "" })
       : ConfigListEntry.make({
           key: Str.slice(0, newlineIndex)(record),
-          value: Str.slice(newlineIndex + 1)(record),
-        });
-  });
+          value: Str.slice(newlineIndex + 1)(record)
+        })
+  })
 
 interface WorktreeDraft {
-  bare: boolean;
-  branch: string | undefined;
-  detached: boolean;
-  head: string | undefined;
-  locked: string | undefined;
-  opened: string | undefined;
-  path: string | undefined;
-  prunable: boolean;
+  bare: boolean
+  branch: string | undefined
+  detached: boolean
+  head: string | undefined
+  locked: string | undefined
+  opened: string | undefined
+  path: string | undefined
+  prunable: boolean
 }
 
 const emptyWorktreeDraft = (): WorktreeDraft => ({
@@ -892,13 +892,13 @@ const emptyWorktreeDraft = (): WorktreeDraft => ({
   head: undefined,
   locked: undefined,
   path: undefined,
-  prunable: false,
-});
+  prunable: false
+})
 
 const flushWorktree = (draft: WorktreeDraft): Result.Result<WorktreeEntry, string> => {
-  const { bare, branch, detached, head, locked, path, prunable } = draft;
+  const { bare, branch, detached, head, locked, path, prunable } = draft
   if (path === undefined) {
-    return Result.fail(`a worktree block carried no \`worktree <path>\` line: ${quoteRecord(draft.opened ?? "")}`);
+    return Result.fail(`a worktree block carried no \`worktree <path>\` line: ${quoteRecord(draft.opened ?? "")}`)
   }
   return Result.succeed(
     WorktreeEntry.make({
@@ -908,37 +908,37 @@ const flushWorktree = (draft: WorktreeDraft): Result.Result<WorktreeEntry, strin
       prunable,
       ...O.getSomesStruct({ head: O.fromUndefinedOr(head) }),
       ...O.getSomesStruct({ branch: O.fromUndefinedOr(branch) }),
-      ...O.getSomesStruct({ locked: O.fromUndefinedOr(locked) }),
+      ...O.getSomesStruct({ locked: O.fromUndefinedOr(locked) })
     })
-  );
-};
+  )
+}
 
 const WORKTREE_VALUE_ATTRIBUTES = [
   ["worktree ", "path"],
   ["HEAD ", "head"],
-  ["branch ", "branch"],
-] as const;
+  ["branch ", "branch"]
+] as const
 
 const isWorktreeAnnotation = (name: string, attribute: string): boolean =>
-  attribute === name || Str.startsWith(`${name} `)(attribute);
+  attribute === name || Str.startsWith(`${name} `)(attribute)
 
 const applyWorktreeAttribute = (draft: WorktreeDraft, attribute: string): void => {
-  draft.opened ??= attribute;
+  draft.opened ??= attribute
   if (attribute === "detached" || attribute === "bare") {
-    draft[attribute] = true;
-    return;
+    draft[attribute] = true
+    return
   }
   if (isWorktreeAnnotation("prunable", attribute)) {
-    draft.prunable = true;
-    return;
+    draft.prunable = true
+    return
   }
   if (isWorktreeAnnotation("locked", attribute)) {
-    draft.locked = Str.slice("locked ".length)(attribute);
-    return;
+    draft.locked = Str.slice("locked ".length)(attribute)
+    return
   }
-  const valued = A.findFirst(WORKTREE_VALUE_ATTRIBUTES, ([prefix]) => Str.startsWith(prefix)(attribute));
-  if (O.isSome(valued)) draft[valued.value[1]] = Str.slice(valued.value[0].length)(attribute);
-};
+  const valued = A.findFirst(WORKTREE_VALUE_ATTRIBUTES, ([prefix]) => Str.startsWith(prefix)(attribute))
+  if (O.isSome(valued)) draft[valued.value[1]] = Str.slice(valued.value[0].length)(attribute)
+}
 
 /**
  * Parses `git worktree list --porcelain -z` output: NUL-terminated attribute
@@ -973,26 +973,24 @@ const applyWorktreeAttribute = (draft: WorktreeDraft, attribute: string): void =
  */
 export const parseWorktreeList = (output: string): Result.Result<ReadonlyArray<WorktreeEntry>, string> =>
   Result.flatMap(nulRecords(output, "worktree list"), (attributes) => {
-    const entries: Array<WorktreeEntry> = [];
-    let draft = emptyWorktreeDraft();
+    const entries: Array<WorktreeEntry> = []
+    let draft = emptyWorktreeDraft()
     for (const attribute of attributes) {
       if (attribute === "") {
-        const flushed = flushWorktree(draft);
-        if (Result.isFailure(flushed)) return Result.fail(flushed.failure);
-        entries.push(flushed.success);
-        draft = emptyWorktreeDraft();
+        const flushed = flushWorktree(draft)
+        if (Result.isFailure(flushed)) return Result.fail(flushed.failure)
+        entries.push(flushed.success)
+        draft = emptyWorktreeDraft()
       } else {
-        applyWorktreeAttribute(draft, attribute);
+        applyWorktreeAttribute(draft, attribute)
       }
     }
     return draft.opened === undefined
       ? Result.succeed(entries)
-      : Result.fail(`a worktree block was not terminated by a blank attribute: ${quoteRecord(draft.opened)}`);
-  });
+      : Result.fail(`a worktree block was not terminated by a blank attribute: ${quoteRecord(draft.opened)}`)
+  })
 
-const lsFilesStage = S.decodeUnknownOption(
-  S.FiniteFromString.check(S.isInt(), S.isBetween({ minimum: 0, maximum: 3 }))
-);
+const lsFilesStage = S.decodeUnknownOption(S.FiniteFromString.check(S.isInt(), S.isBetween({ minimum: 0, maximum: 3 })))
 
 const parseLsFilesRecord = (record: string): Result.Result<LsFilesEntry, string> =>
   pipe(
@@ -1005,9 +1003,9 @@ const parseLsFilesRecord = (record: string): Result.Result<LsFilesEntry, string>
     ),
     O.match({
       onNone: () => Result.fail(`an ls-files record was not \`<mode> <oid> <stage>\\t<path>\`: ${quoteRecord(record)}`),
-      onSome: Result.succeed,
+      onSome: Result.succeed
     })
-  );
+  )
 
 /**
  * Parses `git ls-files --stage -z` output: each NUL-terminated entry is
@@ -1038,4 +1036,4 @@ const parseLsFilesRecord = (record: string): Result.Result<LsFilesEntry, string>
  * @since 0.0.0
  */
 export const parseLsFiles = (output: string): Result.Result<ReadonlyArray<LsFilesEntry>, string> =>
-  Result.flatMap(nulRecords(output, "ls-files"), (records) => parseRecords(records, parseLsFilesRecord));
+  Result.flatMap(nulRecords(output, "ls-files"), (records) => parseRecords(records, parseLsFilesRecord))

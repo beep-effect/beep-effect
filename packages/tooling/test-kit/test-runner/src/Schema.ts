@@ -5,12 +5,13 @@
  * @since 0.0.0
  */
 
-import { assert } from "@effect/vitest";
-import * as Arbitrary from "effect/Arbitrary";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import { fcRuns } from "./FastCheckRuns.ts";
+import { assert } from "@effect/vitest"
+import * as Arbitrary from "effect/Arbitrary"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
+import { fcRuns } from "./FastCheckRuns.ts"
 
 /**
  * Assert that a schema-derived arbitrary only emits values accepted by the same schema without transformation.
@@ -37,15 +38,15 @@ import { fcRuns } from "./FastCheckRuns.ts";
  * @since 0.0.0
  */
 export const assertSchemaArbitraryDecodesToSelf: {
-  (options?: Arbitrary.CheckOptions): <Schema extends S.Codec<unknown>>(schema: Schema) => void;
-  <Schema extends S.Codec<unknown>>(schema: Schema, options?: Arbitrary.CheckOptions): void;
+  (options?: Arbitrary.CheckOptions): <Schema extends S.Codec<unknown>>(schema: Schema) => void
+  <Schema extends S.Codec<unknown>>(schema: Schema, options?: Arbitrary.CheckOptions): void
 } = dual(
   (args) => S.isSchema(args[0]),
   <Schema extends S.Codec<unknown>>(schema: Schema, options?: Arbitrary.CheckOptions): void => {
-    const arbitrary = Arbitrary.schema(schema);
-    const decode = S.decodeUnknownEffect(schema);
-    const equivalent = S.toEquivalence(schema);
-    const isValue = S.is(schema);
+    const arbitrary = Arbitrary.schema(schema)
+    const decode = S.decodeUnknownEffect(schema)
+    const equivalent = S.toEquivalence(schema)
+    const isValue = S.is(schema)
 
     const result = Effect.runSync(
       Arbitrary.checkEffect(
@@ -53,7 +54,7 @@ export const assertSchemaArbitraryDecodesToSelf: {
         (value) => Effect.map(decode(value), (decoded) => isValue(value) && equivalent(decoded, value)),
         { ...options, ...fcRuns(options?.runs ?? 50) }
       )
-    );
-    assert.deepInclude(result, { _tag: "Passed" });
+    )
+    assert.deepInclude(result, { _tag: "Passed" })
   }
-);
+)

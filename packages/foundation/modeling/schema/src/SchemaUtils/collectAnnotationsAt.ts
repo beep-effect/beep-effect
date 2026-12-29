@@ -5,78 +5,78 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Equivalence from "effect/Equivalence";
-import { dual } from "effect/Function";
-import * as Match from "effect/Match";
-import type * as S from "effect/Schema";
-import type * as SchemaAST from "effect/SchemaAST";
+import * as A from "effect/Array"
+import * as Equivalence from "effect/Equivalence"
+import { dual } from "effect/Function"
+import * as Match from "effect/Match"
+import type * as S from "effect/Schema"
+import type * as SchemaAST from "effect/SchemaAST"
 
 type AnnotationBag = {
-  readonly [key: string]: unknown;
-};
+  readonly [key: string]: unknown
+}
 
 const collect = (schema: S.Top, key: string): ReadonlyArray<unknown> => {
-  const containsAst = A.containsWith(Equivalence.strictEqual<SchemaAST.AST>());
-  const containsCheck = A.containsWith(Equivalence.strictEqual<SchemaAST.Check<unknown>>());
-  let visited = A.empty<SchemaAST.AST>();
-  let annotations = A.empty<unknown>();
+  const containsAst = A.containsWith(Equivalence.strictEqual<SchemaAST.AST>())
+  const containsCheck = A.containsWith(Equivalence.strictEqual<SchemaAST.Check<unknown>>())
+  let visited = A.empty<SchemaAST.AST>()
+  let annotations = A.empty<unknown>()
 
   const collectFrom = (bag: AnnotationBag | undefined): void => {
-    const annotation = bag?.[key];
+    const annotation = bag?.[key]
     if (annotation !== undefined) {
-      annotations = A.append(annotations, annotation);
+      annotations = A.append(annotations, annotation)
     }
-  };
+  }
 
   const visitChecks = (checks: ReadonlyArray<SchemaAST.Check<unknown>>): void => {
-    let visitedChecks = A.empty<SchemaAST.Check<unknown>>();
+    let visitedChecks = A.empty<SchemaAST.Check<unknown>>()
 
     const visitCheck = (check: SchemaAST.Check<unknown>): void => {
       if (containsCheck(visitedChecks, check)) {
-        return;
+        return
       }
 
-      visitedChecks = A.append(visitedChecks, check);
-      collectFrom(check.annotations);
+      visitedChecks = A.append(visitedChecks, check)
+      collectFrom(check.annotations)
       if (check._tag === "FilterGroup") {
-        A.forEach(check.checks, visitCheck);
+        A.forEach(check.checks, visitCheck)
       }
-    };
+    }
 
-    A.forEach(checks, visitCheck);
-  };
+    A.forEach(checks, visitCheck)
+  }
 
   const visit = (ast: SchemaAST.AST): void => {
     if (containsAst(visited, ast)) {
-      return;
+      return
     }
 
-    visited = A.append(visited, ast);
+    visited = A.append(visited, ast)
 
-    collectFrom(ast.annotations);
-    visitChecks(ast.checks ?? A.empty());
-    collectFrom(ast.context?.annotations);
+    collectFrom(ast.annotations)
+    visitChecks(ast.checks ?? A.empty())
+    collectFrom(ast.context?.annotations)
 
-    visitChildren(ast, visit);
-  };
+    visitChildren(ast, visit)
+  }
 
-  visit(schema.ast);
-  return annotations;
-};
+  visit(schema.ast)
+  return annotations
+}
 
 const pipeAstArrays = (ast: SchemaAST.Arrays, visit: (ast: SchemaAST.AST) => void): void => {
-  A.forEach(ast.elements, visit);
-  A.forEach(ast.rest, visit);
-};
+  A.forEach(ast.elements, visit)
+  A.forEach(ast.rest, visit)
+}
 
 const pipeAstObjects = (ast: SchemaAST.Objects, visit: (ast: SchemaAST.AST) => void): void => {
-  A.forEach(ast.propertySignatures, (property) => visit(property.type));
+  A.forEach(ast.propertySignatures, (property) => visit(property.type))
   A.forEach(ast.indexSignatures, (index) => {
-    visit(index.parameter);
-    visit(index.type);
-  });
-};
+    visit(index.parameter)
+    visit(index.type)
+  })
+}
 
 const visitStructure = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void): void =>
   Match.typeTags<SchemaAST.AST, void>()({
@@ -100,16 +100,16 @@ const visitStructure = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void)
     Arrays: (arrays) => pipeAstArrays(arrays, visit),
     Objects: (objects) => pipeAstObjects(objects, visit),
     Union: ({ types }) => A.forEach(types, visit),
-    Suspend: ({ thunk }) => visit(thunk()),
-  })(ast);
+    Suspend: ({ thunk }) => visit(thunk())
+  })(ast)
 
 // Structural children first, then the targets of every encoding link.
 const visitChildren = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void): void => {
-  visitStructure(ast, visit);
+  visitStructure(ast, visit)
   if (ast.encoding !== undefined) {
-    A.forEach(ast.encoding, (link) => visit(link.to));
+    A.forEach(ast.encoding, (link) => visit(link.to))
   }
-};
+}
 
 /**
  * Collect every defined value for an annotation key across a schema AST.
@@ -148,6 +148,6 @@ const visitChildren = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void):
  * @since 0.0.0
  */
 export const collectAnnotationsAt: {
-  (key: string): (schema: S.Top) => ReadonlyArray<unknown>;
-  (schema: S.Top, key: string): ReadonlyArray<unknown>;
-} = dual(2, collect);
+  (key: string): (schema: S.Top) => ReadonlyArray<unknown>
+  (schema: S.Top, key: string): ReadonlyArray<unknown>
+} = dual(2, collect)

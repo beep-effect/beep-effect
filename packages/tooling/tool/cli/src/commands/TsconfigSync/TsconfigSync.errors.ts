@@ -1,15 +1,16 @@
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
 /**
  * Tagged errors for the TsconfigSync command suite.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { Err } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import { $RepoCliId } from "@beep/identity/packages"
+import { Err } from "@beep/utils"
 
-const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.errors");
+const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.errors")
 
 /**
  * Drift error raised in check mode when changes are required.
@@ -32,11 +33,11 @@ export class TsconfigSyncDriftError extends S.TaggedError<TsconfigSyncDriftError
   "TsconfigSyncDriftError",
   {
     fileCount: S.Finite,
-    summary: S.String,
+    summary: S.String
   },
   $I.annoteError<TsconfigSyncDriftError>("TsconfigSyncDriftError", {
     title: "Tsconfig Sync Drift Error",
-    description: "Raised when tsconfig-sync --check detects one or more files that are out of sync.",
+    description: "Raised when tsconfig-sync --check detects one or more files that are out of sync."
   })
 ) {
   /**
@@ -45,20 +46,18 @@ export class TsconfigSyncDriftError extends S.TaggedError<TsconfigSyncDriftError
    * @category constructors
    */
   static readonly new: {
-    (fileCount: number, summary: string): TsconfigSyncDriftError;
-    (summary: string): (fileCount: number) => TsconfigSyncDriftError;
-  } = dual(
-    2,
-    (fileCount: number, summary: string): TsconfigSyncDriftError =>
-      TsconfigSyncDriftError.make({
-        fileCount,
-        summary,
-      })
-  );
+    (fileCount: number, summary: string): TsconfigSyncDriftError
+    (summary: string): (fileCount: number) => TsconfigSyncDriftError
+  } = dual(2, (fileCount: number, summary: string): TsconfigSyncDriftError =>
+    TsconfigSyncDriftError.make({
+      fileCount,
+      summary
+    })
+  )
 
   static readonly mapError = Err.mapToError<TsconfigSyncDriftError, [fileCount: number, summary: string]>(
     (fileCount, summary) => TsconfigSyncDriftError.new(fileCount, summary)
-  );
+  )
 }
 
 /**
@@ -80,11 +79,11 @@ export class TsconfigSyncCycleError extends S.TaggedError<TsconfigSyncCycleError
   "TsconfigSyncCycleError",
   {
     cycles: S.String.pipe(S.Array, S.Array),
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<TsconfigSyncCycleError>("TsconfigSyncCycleError", {
     title: "Tsconfig Sync Cycle Error",
-    description: "Raised when workspace dependency graph contains one or more cycles.",
+    description: "Raised when workspace dependency graph contains one or more cycles."
   })
 ) {
   /**
@@ -93,18 +92,16 @@ export class TsconfigSyncCycleError extends S.TaggedError<TsconfigSyncCycleError
    * @category constructors
    */
   static readonly new: {
-    (cycles: string[][], message: string): TsconfigSyncCycleError;
-    (message: string): (cycles: string[][]) => TsconfigSyncCycleError;
-  } = dual(
-    2,
-    (cycles: string[][], message: string): TsconfigSyncCycleError =>
-      TsconfigSyncCycleError.make({
-        cycles,
-        message,
-      })
-  );
+    (cycles: string[][], message: string): TsconfigSyncCycleError
+    (message: string): (cycles: string[][]) => TsconfigSyncCycleError
+  } = dual(2, (cycles: string[][], message: string): TsconfigSyncCycleError =>
+    TsconfigSyncCycleError.make({
+      cycles,
+      message
+    })
+  )
 
   static readonly mapError = Err.mapToError<TsconfigSyncCycleError, [cycles: string[][], message: string]>(
     (cycles, message) => TsconfigSyncCycleError.new(cycles, message)
-  );
+  )
 }

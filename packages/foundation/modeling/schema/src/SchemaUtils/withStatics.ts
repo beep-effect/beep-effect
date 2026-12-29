@@ -4,11 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import { staticDescriptorInstaller } from "./internal/staticDescriptors.ts";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+
+import { staticDescriptorInstaller } from "./internal/staticDescriptors.ts"
 
 /**
  * The schema object returned by {@link withStatics}: the original schema with
@@ -17,39 +18,39 @@ import { staticDescriptorInstaller } from "./internal/staticDescriptors.ts";
  * Spelled as a named alias (rather than an inline `Schema & Statics`) so the
  * pipeable-signature analysis can relate the data-first and data-last returns.
  */
-type WithStatics<Schema extends object, Statics extends Record<string, unknown>> = Schema & Statics;
+type WithStatics<Schema extends object, Statics extends Record<string, unknown>> = Schema & Statics
 
 const attachStatics = <S extends object, M extends Record<string, unknown>>(
   schema: S,
   methods: (schema: S) => M,
   schemaOwnedKeys: ReadonlyArray<string> = []
 ): WithStatics<S, M> => {
-  const originalAnnotate = Reflect.get(schema, "annotate");
-  const statics = methods(schema);
+  const originalAnnotate = Reflect.get(schema, "annotate")
+  const statics = methods(schema)
   const nextSchemaOwnedKeys = A.dedupe(
     A.appendAll(
       schemaOwnedKeys,
       A.filter(R.keys(statics), (key) => {
-        const descriptor = Reflect.getOwnPropertyDescriptor(schema, key);
-        return descriptor !== undefined && Object.is(Reflect.get(schema, key), Reflect.get(statics, key));
+        const descriptor = Reflect.getOwnPropertyDescriptor(schema, key)
+        return descriptor !== undefined && Object.is(Reflect.get(schema, key), Reflect.get(statics, key))
       })
     )
-  );
-  staticDescriptorInstaller.install(schema, statics, (key) => A.contains(nextSchemaOwnedKeys, key));
+  )
+  staticDescriptorInstaller.install(schema, statics, (key) => A.contains(nextSchemaOwnedKeys, key))
 
   if (P.isFunction(originalAnnotate)) {
     Reflect.defineProperty(schema, "annotate", {
       value(annotation: unknown) {
-        return attachStatics(originalAnnotate.call(schema, annotation), methods, nextSchemaOwnedKeys);
+        return attachStatics(originalAnnotate.call(schema, annotation), methods, nextSchemaOwnedKeys)
       },
       enumerable: false,
       writable: false,
-      configurable: true,
-    });
+      configurable: true
+    })
   }
 
-  return schema as S & M;
-};
+  return schema as S & M
+}
 
 /**
  * Attach static methods to a schema object while preserving them across later
@@ -87,6 +88,6 @@ const attachStatics = <S extends object, M extends Record<string, unknown>>(
  * @since 0.0.0
  */
 export const withStatics: {
-  <S extends object, M extends Record<string, unknown>>(methods: (schema: S) => M): (schema: S) => WithStatics<S, M>;
-  <S extends object, M extends Record<string, unknown>>(schema: S, methods: (schema: S) => M): WithStatics<S, M>;
-} = dual(2, attachStatics);
+  <S extends object, M extends Record<string, unknown>>(methods: (schema: S) => M): (schema: S) => WithStatics<S, M>
+  <S extends object, M extends Record<string, unknown>>(schema: S, methods: (schema: S) => M): WithStatics<S, M>
+} = dual(2, attachStatics)

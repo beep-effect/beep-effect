@@ -1,81 +1,83 @@
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
 /**
  * Schemas for Next.js image configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { Struct } from "@beep/utils";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { schemaIssueToError } from "../internal.ts";
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { Struct } from "@beep/utils"
 
-const $I = $OipWebId.create("next/models/ImageConfig.schema");
+import { schemaIssueToError } from "../internal.ts"
+
+const $I = $OipWebId.create("next/models/ImageConfig.schema")
 
 const LoaderValue = LiteralKit(["default", "imgix", "cloudinary", "akamai", "custom"]).pipe(
   $I.annoteSchema("LoaderValue", {
-    description: "Valid values for the loader configuration in the image component.",
+    description: "Valid values for the loader configuration in the image component."
   })
-);
+)
 
-type LoaderValue = typeof LoaderValue.Type;
+type LoaderValue = typeof LoaderValue.Type
 
 const ImageQuality = S.Int.check(S.isBetween({ minimum: 1, maximum: 100 })).pipe(
   $I.annoteSchema("ImageQuality", {
-    description: "Next.js image quality value from 1 through 100.",
+    description: "Next.js image quality value from 1 through 100."
   })
-);
+)
 
 const LocalPattern = S.Struct({
   pathname: S.optionalKey(S.String).annotateKey({
     description:
-      "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
+      "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments."
   }),
   search: S.optionalKey(S.String).annotateKey({
-    description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
-  }),
+    description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string."
+  })
 }).pipe(
   $I.annoteSchema("LocalPattern", {
-    description: "Next.js local image matching pattern.",
+    description: "Next.js local image matching pattern."
   })
-);
+)
 
 const RemotePattern = S.Struct({
   protocol: S.optionalKey(
     LiteralKit(["http", "https"]).annotateKey({
-      description: "Must be `http` or `https`.",
+      description: "Must be `http` or `https`."
     })
   ),
   hostname: S.String.annotateKey({
     description:
-      "Can be literal or wildcard.\nSingle `*` matches a single subdomain.\nDouble `**` matches any number of subdomains.",
+      "Can be literal or wildcard.\nSingle `*` matches a single subdomain.\nDouble `**` matches any number of subdomains."
   }),
   port: S.optionalKey(S.String).annotateKey({
-    description: "Can be literal port such as `8080` or empty string\nmeaning no port.",
+    description: "Can be literal port such as `8080` or empty string\nmeaning no port."
   }),
 
   pathname: S.optionalKey(S.String).annotateKey({
     description:
-      "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
+      "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments."
   }),
 
   search: S.optionalKey(S.String).annotateKey({
-    description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
-  }),
+    description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string."
+  })
 }).pipe(
   $I.annoteSchema("RemotePattern", {
-    description: "Next.js remote image matching pattern.",
+    description: "Next.js remote image matching pattern."
   })
-);
+)
 
 const ImageFormat = LiteralKit(["image/avif", "image/webp"]).pipe(
   $I.annoteSchema("ImageFormat", {
-    description: "Supported image formats for Next.js Image component.",
+    description: "Supported image formats for Next.js Image component."
   })
-);
+)
 
-type ImageFormat = typeof ImageFormat.Type;
+type ImageFormat = typeof ImageFormat.Type
 
 /**
  * **Example** (Import complete image config)
@@ -97,7 +99,7 @@ export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonl
       S.Array,
       S.mutable,
       S.annotateKey({
-        documentation: "https://nextjs.org/docs/api-reference/next/image#device-sizes",
+        documentation: "https://nextjs.org/docs/api-reference/next/image#device-sizes"
       })
     ),
 
@@ -106,33 +108,33 @@ export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonl
       S.Array,
       S.mutable,
       S.annotateKey({
-        documentation: "https://nextjs.org/docs/app/building-your-application/optimizing/images#image-sizing",
+        documentation: "https://nextjs.org/docs/app/building-your-application/optimizing/images#image-sizing"
       })
     ),
 
     /** @see [Image loaders configuration](https://nextjs.org/docs/api-reference/next/legacy/image#loader) */
     loader: LoaderValue.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/legacy/image#loader",
+      documentation: "https://nextjs.org/docs/api-reference/next/legacy/image#loader"
     }),
 
     /** @see [Image loader configuration](https://nextjs.org/docs/app/api-reference/components/image#path) */
     path: S.String.annotateKey({
-      documentation: "https://nextjs.org/docs/app/api-reference/components/image#path",
+      documentation: "https://nextjs.org/docs/app/api-reference/components/image#path"
     }),
 
     /** @see [Image loader configuration](https://nextjs.org/docs/api-reference/next/image#loader-configuration) */
     loaderFile: S.String.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#loader-configuration",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#loader-configuration"
     }),
 
     /** @see [Disable static image import configuration](https://nextjs.org/docs/api-reference/next/image#disable-static-imports) */
     disableStaticImages: S.Boolean.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#disable-static-imports",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#disable-static-imports"
     }),
 
     /** @see [Cache behavior](https://nextjs.org/docs/api-reference/next/image#caching-behavior) */
     minimumCacheTTL: S.Natural.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#caching-behavior",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#caching-behavior"
     }),
 
     /** @see [Acceptable formats](https://nextjs.org/docs/api-reference/next/image#acceptable-formats) */
@@ -140,44 +142,44 @@ export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonl
       S.Array,
       S.mutable,
       S.annotateKey({
-        documentation: "https://nextjs.org/docs/api-reference/next/image#acceptable-formats",
+        documentation: "https://nextjs.org/docs/api-reference/next/image#acceptable-formats"
       })
     ),
 
     /** @see [Maximum Disk Cache Size (in bytes)](https://nextjs.org/docs/api-reference/next/image#maximumdiskcachesize) */
     maximumDiskCacheSize: S.UndefinedOr(S.Natural).annotateKey({
       description: "Disk cache cap in bytes; undefined lets Next.js detect it.",
-      documentation: "https://nextjs.org/docs/api-reference/next/image#maximumdiskcachesize",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#maximumdiskcachesize"
     }),
 
     /** @see [Maximum Redirects](https://nextjs.org/docs/api-reference/next/image#maximumredirects) */
     maximumRedirects: S.Natural.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#maximumredirects",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#maximumredirects"
     }),
 
     /** @see [Maximum Response Body](https://nextjs.org/docs/api-reference/next/image#maximumresponsebody) */
     maximumResponseBody: S.Natural.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#maximumresponsebody",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#maximumresponsebody"
     }),
 
     /** @see [Dangerously Allow Local IP](https://nextjs.org/docs/api-reference/next/image#dangerously-allow-local-ip) */
     dangerouslyAllowLocalIP: S.Boolean.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#dangerously-allow-local-ip",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#dangerously-allow-local-ip"
     }),
 
     /** @see [Dangerously Allow SVG](https://nextjs.org/docs/api-reference/next/image#dangerously-allow-svg) */
     dangerouslyAllowSVG: S.Boolean.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#dangerously-allow-svg",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#dangerously-allow-svg"
     }),
 
     /** @see [Content Security Policy](https://nextjs.org/docs/api-reference/next/image#contentsecuritypolicy) */
     contentSecurityPolicy: S.String.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#contentsecuritypolicy",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#contentsecuritypolicy"
     }),
 
     /** @see [Content Disposition Type](https://nextjs.org/docs/api-reference/next/image#contentdispositiontype) */
     contentDispositionType: LiteralKit(["inline", "attachment"]).annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#contentdispositiontype",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#contentdispositiontype"
     }),
 
     /** @see [Remote Patterns](https://nextjs.org/docs/api-reference/next/image#remotepatterns) */
@@ -186,7 +188,7 @@ export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonl
       S.mutable,
       S.annotateKey({
         description: "Remote images Next.js may optimize; an empty list allows none.",
-        documentation: "https://nextjs.org/docs/api-reference/next/image#remotepatterns",
+        documentation: "https://nextjs.org/docs/api-reference/next/image#remotepatterns"
       })
     ),
 
@@ -197,7 +199,7 @@ export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonl
       S.UndefinedOr,
       S.annotateKey({
         description: "Local images Next.js may optimize; undefined allows every local image.",
-        documentation: "https://nextjs.org/docs/api-reference/next/image#localPatterns",
+        documentation: "https://nextjs.org/docs/api-reference/next/image#localPatterns"
       })
     ),
 
@@ -207,13 +209,13 @@ export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonl
       S.mutable,
       S.UndefinedOr,
       S.annotateKey({
-        documentation: "https://nextjs.org/docs/api-reference/next/image#qualities",
+        documentation: "https://nextjs.org/docs/api-reference/next/image#qualities"
       })
     ),
 
     /** @see [Unoptimized](https://nextjs.org/docs/api-reference/next/image#unoptimized) */
     unoptimized: S.Boolean.annotateKey({
-      documentation: "https://nextjs.org/docs/api-reference/next/image#unoptimized",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#unoptimized"
     }),
 
     /**
@@ -228,12 +230,12 @@ export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonl
         "for caching optimized images. When false, images use the default filesystem cache.\n" +
         "",
       documentation:
-        "https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheHandler#image-optimization-caching",
-    }),
+        "https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheHandler#image-optimization-caching"
+    })
   }).pipe(
     $I.annoteSchema("ImageConfigComplete", {
       description: "Image configurations",
-      documentation: "https://nextjs.org/docs/api-reference/next/image#configuration-options",
+      documentation: "https://nextjs.org/docs/api-reference/next/image#configuration-options"
     })
   )
 ) {}
@@ -273,15 +275,15 @@ export const ImageConfig = ImageConfigComplete.mapFields(Struct.map(S.optionalKe
         remotePatterns: [],
         qualities: [75],
         unoptimized: false,
-        customCacheHandler: false,
+        customCacheHandler: false
       }),
       schemaIssueToError
-    ),
+    )
   })),
   $I.annoteSchema("ImageConfig", {
     description: "Partial Next.js image configuration with repo-default statics.",
-    documentation: "https://nextjs.org/docs/api-reference/next/image#configuration-options",
+    documentation: "https://nextjs.org/docs/api-reference/next/image#configuration-options"
   })
-);
+)
 
-type ImageConfig = typeof ImageConfig.Type;
+type ImageConfig = typeof ImageConfig.Type

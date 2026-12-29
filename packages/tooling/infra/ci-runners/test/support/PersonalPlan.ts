@@ -83,4 +83,4 @@ export const personalPlanLog = `
 [00:00:00.000] INFO: [Runners/Webhook] create
 [00:00:00.000] INFO: [Runners/Webhook/Webhook] create
 [00:00:00.000] INFO: [Runners/WebhookSecret] create
-`;
+`

@@ -12,39 +12,40 @@
  * @since 0.0.0
  */
 
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
-import * as PlatformError from "effect/PlatformError";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { nodeErrno } from "./internal/errno.ts";
-import { wrapFaulty, wrapFaultyDerivingGlob } from "./internal/faults.ts";
-import { runNode, syscallForMethod } from "./internal/ports.ts";
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+import * as PlatformError from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import type { NodeErrno } from "./internal/errno.ts"
+import { nodeErrno } from "./internal/errno.ts"
+import { wrapFaulty, wrapFaultyDerivingGlob } from "./internal/faults.ts"
+import type { MemoryFileSystemVolumeStat } from "./internal/ports.ts"
+import { runNode, syscallForMethod } from "./internal/ports.ts"
+import type { MemoryFileSystemSeed } from "./internal/seed.ts"
 import {
-  applyRoot,
   MemoryFileSystemSeedDirectory,
   MemoryFileSystemSeedFile,
   MemoryFileSystemSeedSymlink,
-  seedWith,
-} from "./internal/seed.ts";
-import { makeVolumeService } from "./internal/view.ts";
-import * as internal from "./internal/volume.ts";
-import type { NodeErrno } from "./internal/errno.ts";
-import type { MemoryFileSystemVolumeStat } from "./internal/ports.ts";
-import type { MemoryFileSystemSeed } from "./internal/seed.ts";
+  applyRoot,
+  seedWith
+} from "./internal/seed.ts"
+import { makeVolumeService } from "./internal/view.ts"
+import * as internal from "./internal/volume.ts"
 
-export { MemoryFileSystemVolumeStat } from "./internal/ports.ts";
+export { MemoryFileSystemVolumeStat } from "./internal/ports.ts"
 export {
   MemoryFileSystemSeed,
   MemoryFileSystemSeedDirectory,
   MemoryFileSystemSeedEntry,
   MemoryFileSystemSeedFile,
-  MemoryFileSystemSeedSymlink,
-} from "./internal/seed.ts";
+  MemoryFileSystemSeedSymlink
+} from "./internal/seed.ts"
 
 /**
  * Reports an invalid failure count passed to `MemoryFileSystem.failTimes`.
@@ -70,12 +71,12 @@ export class InvalidFaultCountError extends S.TaggedError<InvalidFaultCountError
   {
     message: S.String.pipe(
       S.annotateKey({
-        description: "The invalid failure count and its required range.",
+        description: "The invalid failure count and its required range."
       })
-    ),
+    )
   },
   {
-    description: "The failure count is not a non-negative integer.",
+    description: "The failure count is not a non-negative integer."
   }
 ) {}
 
@@ -116,12 +117,12 @@ export interface MemoryFileSystemVolume {
    * The raw contents of the regular file at `path`, or `undefined` when the
    * path is absent or not a regular file.
    */
-  readonly bytes: (path: string) => Uint8Array | undefined;
+  readonly bytes: (path: string) => Uint8Array | undefined
   /**
    * Whether anything lives at `path` — a regular file, a directory, or a
    * symbolic link (the link itself; its target is not consulted).
    */
-  readonly has: (path: string) => boolean;
+  readonly has: (path: string) => boolean
   /**
    * Whether `path` holds a directory.
    *
@@ -132,7 +133,7 @@ export interface MemoryFileSystemVolume {
    * deliberate divergence from `statSync(p).isDirectory()`, which resolves
    * the link first.
    */
-  readonly isDirectory: (path: string) => boolean;
+  readonly isDirectory: (path: string) => boolean
   /**
    * A literal `lstat` of `path`, or `undefined` when nothing lives there.
    *
@@ -144,7 +145,7 @@ export interface MemoryFileSystemVolume {
    * is `0`. `mtimeMs` is the same clock {@link MemoryFileSystemVolume.mtime}
    * reads.
    */
-  readonly lstat: (path: string) => MemoryFileSystemVolumeStat | undefined;
+  readonly lstat: (path: string) => MemoryFileSystemVolumeStat | undefined
   /**
    * The modification time of the entry at `path` as epoch milliseconds, or
    * `undefined` when nothing lives there — the same clock `stat` reports
@@ -161,12 +162,12 @@ export interface MemoryFileSystemVolume {
    * modification time (the epoch), and a signature built over mtimes must not
    * read an absent file as one modified in 1970.
    */
-  readonly mtime: (path: string) => number | undefined;
+  readonly mtime: (path: string) => number | undefined
   /**
    * The absolute paths of every regular file, sorted lexicographically —
    * exactly the key set of {@link MemoryFileSystemVolume.snapshot}.
    */
-  readonly paths: () => ReadonlyArray<string>;
+  readonly paths: () => ReadonlyArray<string>
   /**
    * The entry names directly inside the directory at `path`, sorted
    * lexicographically, or `undefined` when the path is absent or holds
@@ -179,7 +180,7 @@ export interface MemoryFileSystemVolume {
    * Names only, not paths, matching `readdir`. Symbolic links are listed by
    * their own name and never followed.
    */
-  readonly readDirectory: (path: string) => ReadonlyArray<string> | undefined;
+  readonly readDirectory: (path: string) => ReadonlyArray<string> | undefined
   /**
    * The stored target of the symbolic link at `path`, or `undefined` when the
    * path is absent or holds something else. The target is returned verbatim —
@@ -190,22 +191,22 @@ export interface MemoryFileSystemVolume {
    * Literal, like the rest of this view: this reports the link, it does not
    * resolve it.
    */
-  readonly readLink: (path: string) => string | undefined;
+  readonly readLink: (path: string) => string | undefined
   /**
    * Every regular file as absolute path → contents. Directories and symbolic
    * links do not appear; a file reached by several hard links appears once
    * per path.
    */
-  readonly snapshot: () => Record<string, Uint8Array>;
+  readonly snapshot: () => Record<string, Uint8Array>
   /**
    * The UTF-8 decoded contents of the regular file at `path`, or `undefined`
    * when the path is absent or not a regular file. `""` means an empty file,
    * never an absent one.
    */
-  readonly text: (path: string) => string | undefined;
+  readonly text: (path: string) => string | undefined
 }
 
-const isVolume = (u: unknown): u is MemoryFileSystemVolume => P.hasProperty(u, "snapshot") && P.hasProperty(u, "paths");
+const isVolume = (u: unknown): u is MemoryFileSystemVolume => P.hasProperty(u, "snapshot") && P.hasProperty(u, "paths")
 
 /**
  * The error a synchronous `node:fs` call throws: an `Error` carrying `code`,
@@ -222,7 +223,7 @@ const isVolume = (u: unknown): u is MemoryFileSystemVolume => P.hasProperty(u, "
  * @category type-level
  * @since 0.0.0
  */
-export type MemoryFileSystemErrnoError = NodeErrno;
+export type MemoryFileSystemErrnoError = NodeErrno
 
 /**
  * A filesystem, stable layer and synchronous view sharing one volume.
@@ -254,16 +255,16 @@ export class MemoryFileSystemHandle extends S.Opaque<MemoryFileSystemHandle, { r
       Layer.isLayer(u)
     ).pipe(
       S.annotateKey({
-        description: "A stable layer providing FileSystem, the Volume view and Path.",
+        description: "A stable layer providing FileSystem, the Volume view and Path."
       })
     ),
     /** The synchronous inspection view of the same volume. */
     volume: S.declare((u): u is MemoryFileSystemVolume => isVolume(u)).pipe(
       S.annotateKey({ description: "The synchronous inspection view of the volume." })
-    ),
+    )
   }).pipe(
     S.annotate({
-      description: "One synchronously built memory volume with a stable layer and inspection view over it.",
+      description: "One synchronously built memory volume with a stable layer and inspection view over it."
     })
   )
 ) {}
@@ -271,9 +272,9 @@ const FaultsOption = S.declare(
   (u: unknown): u is MemoryFileSystemFaults | MemoryFileSystemFaultsFactory => P.isFunction(u) || P.isObject(u)
 ).pipe(
   S.annotate({
-    description: "A fault registration map or a factory returning one.",
+    description: "A fault registration map or a factory returning one."
   })
-);
+)
 
 /**
  * **Details**
@@ -316,7 +317,7 @@ export class MemoryFileSystemOptions extends S.Opaque<MemoryFileSystemOptions, {
      */
     caseSensitive: S.optionalKey(S.Boolean).pipe(
       S.annotateKey({
-        description: "Whether path lookups are case-sensitive (default true).",
+        description: "Whether path lookups are case-sensitive (default true)."
       })
     ),
     /**
@@ -328,7 +329,7 @@ export class MemoryFileSystemOptions extends S.Opaque<MemoryFileSystemOptions, {
      */
     faults: S.optionalKey(FaultsOption).pipe(
       S.annotateKey({
-        description: "Faults injected into the built FileSystem service.",
+        description: "Faults injected into the built FileSystem service."
       })
     ),
     /**
@@ -348,9 +349,9 @@ export class MemoryFileSystemOptions extends S.Opaque<MemoryFileSystemOptions, {
      */
     root: S.optionalKey(S.String).pipe(
       S.annotateKey({
-        description: "The absolute directory the seed is rooted at.",
+        description: "The absolute directory the seed is rooted at."
       })
-    ),
+    )
   }).pipe(S.annotate({ description: "Options shared by every seeded constructor." }))
 ) {}
 
@@ -362,10 +363,10 @@ export class MemoryFileSystemOptions extends S.Opaque<MemoryFileSystemOptions, {
  * @category type-level
  * @since 0.0.0
  */
-export type MemoryFileSystemOptionsInput = typeof MemoryFileSystemOptions.Encoded;
+export type MemoryFileSystemOptionsInput = typeof MemoryFileSystemOptions.Encoded
 
 const engineOptions = (options: MemoryFileSystemOptionsInput | undefined): internal.EngineOptions =>
-  internal.EngineOptions.make({ caseSensitive: options?.caseSensitive ?? true });
+  internal.EngineOptions.make({ caseSensitive: options?.caseSensitive ?? true })
 
 /**
  * The members of `FileSystem.FileSystem` that a fault handler can intercept:
@@ -381,8 +382,8 @@ const engineOptions = (options: MemoryFileSystemOptionsInput | undefined): inter
 export type MemoryFileSystemFaultMethod = {
   [Method in keyof FileSystem.FileSystem]: FileSystem.FileSystem[Method] extends (...args: never) => unknown
     ? Method
-    : never;
-}[keyof FileSystem.FileSystem];
+    : never
+}[keyof FileSystem.FileSystem]
 
 /**
  * A fault handler for one `FileSystem` method. It receives the real call
@@ -402,7 +403,7 @@ export type MemoryFileSystemFaultMethod = {
  */
 export type MemoryFileSystemFaultHandler<Method extends MemoryFileSystemFaultMethod> = (
   ...args: Parameters<FileSystem.FileSystem[Method]>
-) => ReturnType<FileSystem.FileSystem[Method]> | undefined;
+) => ReturnType<FileSystem.FileSystem[Method]> | undefined
 
 /**
  * A transient fault built with {@link MemoryFileSystem.failTimes}: usable
@@ -440,18 +441,18 @@ export class MemoryFileSystemTransientFault extends S.Opaque<
     /** The typed failure each of those calls fails with. */
     error: S.declare(PlatformError.isPlatformError).pipe(
       S.annotateKey({
-        description: "The typed failure each failing call fails with.",
+        description: "The typed failure each failing call fails with."
       })
     ),
     /** How many calls fail before the fault starts delegating. */
     times: S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
       S.annotateKey({
-        description: "How many calls fail before the fault starts delegating.",
+        description: "How many calls fail before the fault starts delegating."
       })
-    ),
+    )
   }).pipe(
     S.annotate({
-      description: "A fault that fails a fixed number of calls, then delegates.",
+      description: "A fault that fails a fixed number of calls, then delegates."
     })
   )
 ) {}
@@ -472,8 +473,8 @@ export type MemoryFileSystemFaults = {
     | MemoryFileSystemFaultHandler<Method>
     | (Effect.Effect<never, PlatformError.PlatformError> extends ReturnType<FileSystem.FileSystem[Method]>
         ? MemoryFileSystemTransientFault
-        : never);
-};
+        : never)
+}
 
 /**
  * The factory form of {@link MemoryFileSystemFaults}: called with the
@@ -492,41 +493,41 @@ export type MemoryFileSystemFaults = {
  * @category type-level
  * @since 0.0.0
  */
-export type MemoryFileSystemFaultsFactory = (base: FileSystem.FileSystem) => MemoryFileSystemFaults;
+export type MemoryFileSystemFaultsFactory = (base: FileSystem.FileSystem) => MemoryFileSystemFaults
 
 const handleContext = ({
   fileSystem,
-  volume,
+  volume
 }: Pick<MemoryFileSystemHandle, "fileSystem" | "volume">): Context.Context<
   FileSystem.FileSystem | MemoryFileSystemVolume
-> => Context.make(FileSystem.FileSystem, fileSystem).pipe(Context.add(MemoryFileSystem.Volume, volume));
+> => Context.make(FileSystem.FileSystem, fileSystem).pipe(Context.add(MemoryFileSystem.Volume, volume))
 
 const buildHandle: {
   (
     seed: MemoryFileSystemSeed,
     options: MemoryFileSystemOptionsInput | undefined
-  ): Effect.Effect<MemoryFileSystemHandle, PlatformError.PlatformError>;
+  ): Effect.Effect<MemoryFileSystemHandle, PlatformError.PlatformError>
   (
     options: MemoryFileSystemOptionsInput | undefined
-  ): (seed: MemoryFileSystemSeed) => Effect.Effect<MemoryFileSystemHandle, PlatformError.PlatformError>;
+  ): (seed: MemoryFileSystemSeed) => Effect.Effect<MemoryFileSystemHandle, PlatformError.PlatformError>
 } = dual(
   2,
   Effect.fn("MemoryFileSystem.buildHandle")(function* (
     seed: MemoryFileSystemSeed,
     options: MemoryFileSystemOptionsInput | undefined
   ) {
-    const engine = yield* internal.makeInspectableWith(engineOptions(options));
-    const raw = engine.fileSystem;
-    yield* seedWith(raw, seed, options);
-    const volume = makeVolumeService(engine);
-    const fileSystem = options?.faults === undefined ? raw : wrapFaultyDerivingGlob(raw, options.faults);
+    const engine = yield* internal.makeInspectableWith(engineOptions(options))
+    const raw = engine.fileSystem
+    yield* seedWith(raw, seed, options)
+    const volume = makeVolumeService(engine)
+    const fileSystem = options?.faults === undefined ? raw : wrapFaultyDerivingGlob(raw, options.faults)
     return MemoryFileSystemHandle.make({
       fileSystem,
       volume,
-      layer: Layer.merge(Layer.succeedContext(handleContext({ fileSystem, volume })), Path.layer),
-    });
+      layer: Layer.merge(Layer.succeedContext(handleContext({ fileSystem, volume })), Path.layer)
+    })
   })
-);
+)
 
 /**
  * An in-memory implementation of core Effect's `FileSystem` service: an
@@ -629,7 +630,7 @@ export class MemoryFileSystem {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly make: Effect.Effect<FileSystem.FileSystem> = internal.make;
+  static readonly make: Effect.Effect<FileSystem.FileSystem> = internal.make
 
   /**
    * Builds a `FileSystem` service backed by a fresh volume, optionally
@@ -666,7 +667,7 @@ export class MemoryFileSystem {
     seed: MemoryFileSystemSeed = {},
     options?: MemoryFileSystemOptionsInput
   ): Effect.Effect<FileSystem.FileSystem, PlatformError.PlatformError> =>
-    Effect.map(buildHandle(seed, options), (handle) => handle.fileSystem);
+    Effect.map(buildHandle(seed, options), (handle) => handle.fileSystem)
 
   /**
    * Wraps an existing `FileSystem` so that registered faults can intercept
@@ -711,20 +712,17 @@ export class MemoryFileSystem {
    * @since 0.0.0
    */
   static readonly makeFaulty: {
-    (
-      base: FileSystem.FileSystem,
-      faults: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
-    ): FileSystem.FileSystem;
+    (base: FileSystem.FileSystem, faults: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory): FileSystem.FileSystem
     (
       faults: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
-    ): (base: FileSystem.FileSystem) => FileSystem.FileSystem;
+    ): (base: FileSystem.FileSystem) => FileSystem.FileSystem
   } = dual(
     2,
     (
       base: FileSystem.FileSystem,
       faults: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
     ): FileSystem.FileSystem => wrapFaulty(base, faults)
-  );
+  )
 
   /**
    * A layer that wraps whatever `FileSystem` is provided to it with fault
@@ -813,10 +811,10 @@ export class MemoryFileSystem {
     Layer.effect(
       FileSystem.FileSystem,
       Effect.gen(function* () {
-        const base = yield* FileSystem.FileSystem;
-        return wrapFaulty(base, faults);
+        const base = yield* FileSystem.FileSystem
+        return wrapFaulty(base, faults)
       })
-    );
+    )
 
   /**
    * A transient fault: fails the first `times` intercepted calls with `error`,
@@ -877,16 +875,16 @@ export class MemoryFileSystem {
    * @since 0.0.0
    */
   static readonly failTimes: {
-    (times: number, error: PlatformError.PlatformError): MemoryFileSystemTransientFault;
-    (error: PlatformError.PlatformError): (times: number) => MemoryFileSystemTransientFault;
+    (times: number, error: PlatformError.PlatformError): MemoryFileSystemTransientFault
+    (error: PlatformError.PlatformError): (times: number) => MemoryFileSystemTransientFault
   } = dual(2, (times: number, error: PlatformError.PlatformError): MemoryFileSystemTransientFault => {
     if (!Number.isInteger(times) || times < 0) {
       throw InvalidFaultCountError.make({
-        message: `failTimes: times must be a non-negative integer, got ${String(times)}`,
-      });
+        message: `failTimes: times must be a non-negative integer, got ${String(times)}`
+      })
     }
-    return MemoryFileSystemTransientFault.make({ times, error });
-  });
+    return MemoryFileSystemTransientFault.make({ times, error })
+  })
 
   /**
    * A fault handler that fails its member as a DEFECT (`Effect.die`) rather
@@ -928,7 +926,7 @@ export class MemoryFileSystem {
   static readonly die =
     (defect: unknown): (() => Effect.Effect<never>) =>
     () =>
-      Effect.die(defect);
+      Effect.die(defect)
 
   /**
    * A seed entry for a file, optionally carrying its initial permission mode.
@@ -963,11 +961,11 @@ export class MemoryFileSystem {
     (
       content: string | Uint8Array,
       options?: { readonly mode?: number | undefined; readonly mtime?: number | undefined }
-    ): MemoryFileSystemSeedFile;
+    ): MemoryFileSystemSeedFile
     (options?: {
-      readonly mode?: number | undefined;
-      readonly mtime?: number | undefined;
-    }): (content: string | Uint8Array) => MemoryFileSystemSeedFile;
+      readonly mode?: number | undefined
+      readonly mtime?: number | undefined
+    }): (content: string | Uint8Array) => MemoryFileSystemSeedFile
   } = dual(
     (args) => P.isString(args[0]) || P.isUint8Array(args[0]),
     (
@@ -978,11 +976,11 @@ export class MemoryFileSystem {
         {
           content,
           ...(options?.mode === undefined ? {} : { mode: options.mode }),
-          ...(options?.mtime === undefined ? {} : { mtime: options.mtime }),
+          ...(options?.mtime === undefined ? {} : { mtime: options.mtime })
         },
         { disableChecks: true }
       )
-  );
+  )
 
   /**
    * A seed entry for a directory — the way a seed expresses an *empty*
@@ -1009,8 +1007,8 @@ export class MemoryFileSystem {
    */
   static readonly directory = (options?: { readonly mode?: number | undefined }): MemoryFileSystemSeedDirectory =>
     MemoryFileSystemSeedDirectory.make(options?.mode === undefined ? {} : { mode: options.mode }, {
-      disableChecks: true,
-    });
+      disableChecks: true
+    })
 
   /**
    * A seed entry for a symbolic link to `target`.
@@ -1034,7 +1032,7 @@ export class MemoryFileSystem {
    * @since 0.0.0
    */
   static readonly symlink = (target: string): MemoryFileSystemSeedSymlink =>
-    MemoryFileSystemSeedSymlink.make({ target });
+    MemoryFileSystemSeedSymlink.make({ target })
 
   /**
    * Provides `FileSystem.FileSystem` backed by a fresh, empty volume, and
@@ -1064,7 +1062,7 @@ export class MemoryFileSystem {
    */
   static readonly layer: Layer.Layer<FileSystem.FileSystem | MemoryFileSystemVolume> = Layer.effectContext(
     buildHandle({}, undefined).pipe(Effect.orDie, Effect.map(handleContext))
-  );
+  )
 
   /**
    * Provides `FileSystem.FileSystem` backed by a fresh volume pre-populated
@@ -1126,7 +1124,7 @@ export class MemoryFileSystem {
     seed: MemoryFileSystemSeed = {},
     options?: MemoryFileSystemOptionsInput
   ): Layer.Layer<FileSystem.FileSystem | MemoryFileSystemVolume> =>
-    buildHandle(seed, options).pipe(Effect.orDie, Effect.map(handleContext), Layer.effectContext);
+    buildHandle(seed, options).pipe(Effect.orDie, Effect.map(handleContext), Layer.effectContext)
 
   /**
    * The context key for {@link MemoryFileSystemVolume}, mirroring the shape
@@ -1158,7 +1156,7 @@ export class MemoryFileSystem {
    */
   static readonly Volume: Context.Service<MemoryFileSystemVolume, MemoryFileSystemVolume> = Context.Service(
     "@beep/test-runner/MemoryFileSystem/MemoryFileSystemVolume"
-  );
+  )
 
   /**
    * Builds a volume synchronously and returns every view over it as a
@@ -1197,13 +1195,13 @@ export class MemoryFileSystem {
     seed: MemoryFileSystemSeed = {},
     options?: MemoryFileSystemOptionsInput
   ): MemoryFileSystemHandle => {
-    const applied = applyRoot(seed, options?.root);
-    if (applied._tag === "Failure") throw nodeErrno("EINVAL", "seed", applied.failure.subject);
+    const applied = applyRoot(seed, options?.root)
+    if (applied._tag === "Failure") throw nodeErrno("EINVAL", "seed", applied.failure.subject)
     return runNode(buildHandle(seed, options), (error) => ({
       syscall: syscallForMethod(error.reason.method),
-      path: "pathOrDescriptor" in error.reason ? String(error.reason.pathOrDescriptor) : "",
-    }));
-  };
+      path: "pathOrDescriptor" in error.reason ? String(error.reason.pathOrDescriptor) : ""
+    }))
+  }
 
   /**
    * Builds a volume and returns every view over it as a
@@ -1248,5 +1246,5 @@ export class MemoryFileSystem {
   static readonly makeHandle = (
     seed: MemoryFileSystemSeed = {},
     options?: MemoryFileSystemOptionsInput
-  ): Effect.Effect<MemoryFileSystemHandle, PlatformError.PlatformError> => buildHandle(seed, options);
+  ): Effect.Effect<MemoryFileSystemHandle, PlatformError.PlatformError> => buildHandle(seed, options)
 }

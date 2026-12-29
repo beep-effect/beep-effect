@@ -11,25 +11,25 @@
  * @category configuration
  * @since 0.0.0
  */
-export * from "./Uspto.config.ts";
+export * from "./Uspto.config.ts"
 /**
  * Typed USPTO driver errors.
  *
  * @category errors
  * @since 0.0.0
  */
-export * from "./Uspto.errors.ts";
+export * from "./Uspto.errors.ts"
 /**
  * Schema models for USPTO responses and identifiers.
  *
  * @category schemas
  * @since 0.0.0
  */
-export * from "./Uspto.models.ts";
+export * from "./Uspto.models.ts"
 /**
  * Effect service for USPTO Open Data Portal endpoints.
  *
  * @category services
  * @since 0.0.0
  */
-export * from "./Uspto.service.ts";
+export * from "./Uspto.service.ts"

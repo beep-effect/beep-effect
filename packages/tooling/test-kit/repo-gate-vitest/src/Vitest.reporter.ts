@@ -15,40 +15,42 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as Inspectable from "effect/Inspectable";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
-import type { Reporter } from "vitest/node";
-import type { GateVitestRun } from "./internal/GateVitestRun.ts";
-import type { VitestConsoleLog, VitestError, VitestModule } from "./internal/VitestShapes.ts";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as Inspectable from "effect/Inspectable"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
+
+import type { Reporter } from "vitest/node"
+
+import type { GateVitestRun } from "./internal/GateVitestRun.ts"
+import type { VitestConsoleLog, VitestError, VitestModule } from "./internal/VitestShapes.ts"
 
 type VitestInstance = {
-  readonly config: { readonly root: string; readonly watch?: boolean };
-  readonly logger: unknown;
-};
+  readonly config: { readonly root: string; readonly watch?: boolean }
+  readonly logger: unknown
+}
 
-const PREFIX = "[@beep/repo-gate-vitest]";
+const PREFIX = "[@beep/repo-gate-vitest]"
 
 const firstLine = (error: unknown): string =>
-  A.headNonEmpty(Str.split(P.isError(error) ? error.message : Inspectable.toStringUnknown(error, 0), "\n"));
+  A.headNonEmpty(Str.split(P.isError(error) ? error.message : Inspectable.toStringUnknown(error, 0), "\n"))
 
 const switchedOff = (error: unknown): undefined => {
-  Effect.runSync(Console.error(`${PREFIX} off for this run: ${firstLine(error)}`));
-  return undefined;
-};
+  Effect.runSync(Console.error(`${PREFIX} off for this run: ${firstLine(error)}`))
+  return undefined
+}
 
-type Started = { readonly run: GateVitestRun; readonly logger: unknown; readonly watching: boolean };
+type Started = { readonly run: GateVitestRun; readonly logger: unknown; readonly watching: boolean }
 
 const startRun =
   (vitest: VitestInstance, argv: ReadonlyArray<string>) =>
   (module: typeof import("./internal/GateVitestRun.ts")): Started => ({
     logger: vitest.logger,
     run: module.makeGateVitestRun({ root: vitest.config.root, argv }),
-    watching: vitest.config.watch ?? false,
-  });
+    watching: vitest.config.watch ?? false
+  })
 
 /**
  * The gate reporter: one per Vitest instance.
@@ -67,7 +69,7 @@ const startRun =
  * @since 0.0.0
  */
 export default class GateVitestReporter implements Reporter {
-  #started: Promise<Started | undefined> = Promise.resolve(undefined);
+  #started: Promise<Started | undefined> = Promise.resolve(undefined)
 
   /**
    * Load the implementation for this Vitest instance.
@@ -92,7 +94,7 @@ export default class GateVitestReporter implements Reporter {
    * @since 0.0.0
    */
   onInit(vitest: VitestInstance): void {
-    this.#started = import("./internal/GateVitestRun.ts").then(startRun(vitest, process.argv)).catch(switchedOff);
+    this.#started = import("./internal/GateVitestRun.ts").then(startRun(vitest, process.argv)).catch(switchedOff)
   }
 
   /**
@@ -112,7 +114,7 @@ export default class GateVitestReporter implements Reporter {
    * @since 0.0.0
    */
   onTestRunStart(): Promise<void> {
-    return this.#started.then((started) => started?.run.start());
+    return this.#started.then((started) => started?.run.start())
   }
 
   /**
@@ -133,7 +135,7 @@ export default class GateVitestReporter implements Reporter {
    * @since 0.0.0
    */
   onUserConsoleLog(log: VitestConsoleLog): Promise<void> {
-    return this.#started.then((started) => started?.run.console(log));
+    return this.#started.then((started) => started?.run.console(log))
   }
 
   /**
@@ -160,7 +162,7 @@ export default class GateVitestReporter implements Reporter {
     unhandledErrors: ReadonlyArray<VitestError>,
     reason: string
   ): Promise<void> {
-    const exitCode = Number(process.exitCode ?? 0);
+    const exitCode = Number(process.exitCode ?? 0)
     return this.#started
       .then((started) =>
         started?.run.finish({
@@ -168,9 +170,9 @@ export default class GateVitestReporter implements Reporter {
           unhandledErrors,
           reason,
           exitCode: started.watching ? undefined : exitCode,
-          logger: started.logger,
+          logger: started.logger
         })
       )
-      .catch(switchedOff);
+      .catch(switchedOff)
   }
 }

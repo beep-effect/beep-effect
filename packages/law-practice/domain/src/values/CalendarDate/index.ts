@@ -16,4 +16,4 @@
  * @category value-objects
  * @since 0.0.0
  */
-export * from "./CalendarDate.model.ts";
+export * from "./CalendarDate.model.ts"

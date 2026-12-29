@@ -9,27 +9,28 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import type { CheckoutRepository, CheckoutRepositoryKey } from "../../../internal/state/WorkstationState.ts"
 import {
   checkoutRepositoryFromRemoteUrl,
   checkoutRepositoryStateKey,
-  resolveWorkstationStateDir,
-} from "../../../internal/state/WorkstationState.ts";
-import { WorktreeCommandError } from "../Worktree.errors.ts";
-import { ConfiguredFleetRoots, FleetRootEntry, FleetRootsDocument } from "./FleetRoots.schemas.ts";
-import type { CheckoutRepository, CheckoutRepositoryKey } from "../../../internal/state/WorkstationState.ts";
+  resolveWorkstationStateDir
+} from "../../../internal/state/WorkstationState.ts"
+import { WorktreeCommandError } from "../Worktree.errors.ts"
+import { ConfiguredFleetRoots, FleetRootEntry, FleetRootsDocument } from "./FleetRoots.schemas.ts"
 
-const FLEET_ROOTS_ENV = "BEEP_FLEET_ROOTS";
+const FLEET_ROOTS_ENV = "BEEP_FLEET_ROOTS"
 
-const FLEET_STATE_ROOT_ENV = "BEEP_FLEET_STATE_ROOT";
+const FLEET_STATE_ROOT_ENV = "BEEP_FLEET_STATE_ROOT"
 
 // `/p/beep-effect*` is the root `/p` with prefix `beep-effect`; any other entry is an unfiltered root.
 // Entries stay in encoded form: `readConfiguredFleetRoots` decodes them, which refuses a relative path.
@@ -39,9 +40,9 @@ const parseRootEntry = (entry: string): typeof FleetRootEntry.Encoded =>
     O.filter((slash) => slash > 0 && Str.endsWith("*")(entry)),
     O.match({
       onNone: () => ({ path: entry }),
-      onSome: (slash) => ({ path: Str.slice(0, slash)(entry), namePrefix: Str.slice(slash + 1, -1)(entry) }),
+      onSome: (slash) => ({ path: Str.slice(0, slash)(entry), namePrefix: Str.slice(slash + 1, -1)(entry) })
     })
-  );
+  )
 
 /**
  * Parse a `BEEP_FLEET_ROOTS` path list.
@@ -72,9 +73,9 @@ const parseRootEntry = (entry: string): typeof FleetRootEntry.Encoded =>
 export const parseFleetRootsPathList = (
   value: string
 ): O.Option<A.NonEmptyReadonlyArray<typeof FleetRootEntry.Encoded>> => {
-  const entries = pipe(Str.split(value, ":"), A.map(Str.trim), A.filter(Str.isNonEmpty), A.map(parseRootEntry));
-  return A.isReadonlyArrayNonEmpty(entries) ? O.some(entries) : O.none();
-};
+  const entries = pipe(Str.split(value, ":"), A.map(Str.trim), A.filter(Str.isNonEmpty), A.map(parseRootEntry))
+  return A.isReadonlyArrayNonEmpty(entries) ? O.some(entries) : O.none()
+}
 
 /**
  * The shared repository key is `host__owner__name`.
@@ -93,20 +94,20 @@ export const parseFleetRootsPathList = (
  * @category formatting
  * @since 0.0.0
  */
-export const fleetRepositoryKey: (repository: CheckoutRepositoryKey) => string = checkoutRepositoryStateKey;
+export const fleetRepositoryKey: (repository: CheckoutRepositoryKey) => string = checkoutRepositoryStateKey
 
 const fleetStateDirectory = Effect.fn("FleetRoots.stateDirectory")(function* (repository: CheckoutRepositoryKey) {
   const root = yield* resolveWorkstationStateDir({ override: FLEET_STATE_ROOT_ENV, store: "fleet" }).pipe(
     Effect.mapError(WorktreeCommandError.new("Failed to resolve the fleet state directory."))
-  );
-  return `${root}/${fleetRepositoryKey(repository)}`;
-});
+  )
+  return `${root}/${fleetRepositoryKey(repository)}`
+})
 
-const decodeRootsDocument = S.decodeUnknownEffect(S.fromJsonString(FleetRootsDocument));
-const decodeRootEntries = S.decodeUnknownEffect(S.NonEmptyArray(FleetRootEntry));
+const decodeRootsDocument = S.decodeUnknownEffect(S.fromJsonString(FleetRootsDocument))
+const decodeRootEntries = S.decodeUnknownEffect(S.NonEmptyArray(FleetRootEntry))
 
 const readOptionalFleetStateFile = Effect.fn("FleetRoots.readOptionalStateFile")(function* (file: string) {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
   return yield* fs.readFileString(file).pipe(
     Effect.asSome,
     Effect.catchTag("PlatformError", (error) =>
@@ -114,22 +115,22 @@ const readOptionalFleetStateFile = Effect.fn("FleetRoots.readOptionalStateFile")
         ? Effect.succeedNone
         : Effect.fail(WorktreeCommandError.make({ message: `Failed to read ${file}.`, path: file, cause: error }))
     )
-  );
-});
+  )
+})
 
 const readRootsFile = Effect.fn("FleetRoots.readFile")(function* (repository: CheckoutRepository) {
-  const path = yield* Path.Path;
-  const directory = yield* fleetStateDirectory(repository);
-  const file = path.join(directory, "roots.json");
-  const content = yield* readOptionalFleetStateFile(file);
+  const path = yield* Path.Path
+  const directory = yield* fleetStateDirectory(repository)
+  const file = path.join(directory, "roots.json")
+  const content = yield* readOptionalFleetStateFile(file)
   if (O.isNone(content)) {
-    return O.none<ConfiguredFleetRoots>();
+    return O.none<ConfiguredFleetRoots>()
   }
   const document = yield* decodeRootsDocument(content.value).pipe(
     Effect.mapError(WorktreeCommandError.new(`Failed to decode ${file} as a fleet roots document.`, { path: file }))
-  );
-  return ConfiguredFleetRoots.makeOption({ source: "file", roots: document.roots });
-});
+  )
+  return ConfiguredFleetRoots.makeOption({ source: "file", roots: document.roots })
+})
 
 /**
  * Read the configured roots list: `BEEP_FLEET_ROOTS`, then `roots.json`.
@@ -161,20 +162,20 @@ export const readConfiguredFleetRoots = Effect.fn("FleetRoots.readConfigured")(f
 ): Effect.fn.Return<O.Option<ConfiguredFleetRoots>, WorktreeCommandError, FileSystem.FileSystem | Path.Path> {
   const fromEnv = yield* Config.option(Config.String(FLEET_ROOTS_ENV)).pipe(
     Effect.mapError(WorktreeCommandError.new(`Failed to read ${FLEET_ROOTS_ENV}.`))
-  );
-  const envRoots = O.flatMap(fromEnv, parseFleetRootsPathList);
+  )
+  const envRoots = O.flatMap(fromEnv, parseFleetRootsPathList)
   if (O.isSome(envRoots)) {
     const roots = yield* decodeRootEntries(envRoots.value).pipe(
       Effect.mapError(WorktreeCommandError.new(`${FLEET_ROOTS_ENV} must list absolute directories.`))
-    );
-    return ConfiguredFleetRoots.makeOption({ source: "env", roots });
+    )
+    return ConfiguredFleetRoots.makeOption({ source: "env", roots })
   }
-  return O.isSome(repository) ? yield* readRootsFile(repository.value) : O.none();
-});
+  return O.isSome(repository) ? yield* readRootsFile(repository.value) : O.none()
+})
 
 // The `[remote "origin"]` section body runs to the next `[` section header or the end of the text.
-const ORIGIN_SECTION = /^\s*\[\s*remote\s+"origin"\s*\]\s*$([^[]*)/mu;
-const URL_ENTRY = /^\s*url\s*=\s*(.+?)\s*$/mu;
+const ORIGIN_SECTION = /^\s*\[\s*remote\s+"origin"\s*\]\s*$([^[]*)/mu
+const URL_ENTRY = /^\s*url\s*=\s*(.+?)\s*$/mu
 
 /**
  * Read the `origin` URL from git config text without spawning git.
@@ -200,7 +201,7 @@ export const originUrlFromGitConfig = (config: string): O.Option<string> =>
     O.flatMap((section) => O.fromUndefinedOr(section[1])),
     O.flatMap(Str.match(URL_ENTRY)),
     O.flatMap((entry) => O.fromUndefinedOr(entry[1]))
-  );
+  )
 
 /**
  * Read the fetch URL when the clone metadata is available.
@@ -219,12 +220,12 @@ export const originUrlFromGitConfig = (config: string): O.Option<string> =>
  * @since 0.0.0
  */
 export const readCloneOriginUrl = Effect.fnUntraced(function* (clone: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   return yield* fs
     .readFileString(path.join(clone, ".git", "config"))
-    .pipe(Effect.map(originUrlFromGitConfig), Effect.orElseSucceed(O.none<string>));
-});
+    .pipe(Effect.map(originUrlFromGitConfig), Effect.orElseSucceed(O.none<string>))
+})
 
 /**
  * Resolve a clone's fleet repository identity from its `.git/config`.
@@ -251,6 +252,6 @@ export const readCloneOriginUrl = Effect.fnUntraced(function* (clone: string) {
  * @since 0.0.0
  */
 export const readCloneFleetRepository = Effect.fn("FleetRoots.readCloneRepository")(function* (clone: string) {
-  const url = yield* readCloneOriginUrl(clone);
-  return O.flatMap(url, checkoutRepositoryFromRemoteUrl);
-});
+  const url = yield* readCloneOriginUrl(clone)
+  return O.flatMap(url, checkoutRepositoryFromRemoteUrl)
+})

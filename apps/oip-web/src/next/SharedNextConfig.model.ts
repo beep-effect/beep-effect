@@ -1,36 +1,39 @@
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import { dual, flow, pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import bundleAnalyzer from "@next/bundle-analyzer"
+import createMDX from "@next/mdx"
+import withSerwistInit from "@serwist/next"
+import type { NextConfig as NextConfigFromNext } from "next"
+
 /**
  * Shared repo-owned Next.js configuration preset.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { A, O } from "@beep/utils";
-import bundleAnalyzer from "@next/bundle-analyzer";
-import createMDX from "@next/mdx";
-import withSerwistInit from "@serwist/next";
-import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
-import { dual, flow, pipe } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { schemaIssueToError } from "./internal.ts";
-import { AllowedDevOrigin } from "./models/AllowedDevOrigin.schema.ts";
-import { TypeScriptConfig } from "./models/ConfigPrimitives.schema.ts";
-import { ExperimentalConfig } from "./models/ExperimentalConfig.schema.ts";
-import { TurbopackOptions } from "./models/Turbopack.schema.ts";
-import { defineNextConfig, NextConfig, NextConfig as NextConfigModel } from "./NextConfig.model.ts";
-import { SecureHeadersConfig, withSecureHeaders } from "./security/index.ts";
-import type { NextConfig as NextConfigFromNext } from "next";
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { A, O } from "@beep/utils"
 
-const $I = $OipWebId.create("next/SharedNextConfig.model");
-const isFalse = (value: unknown): value is false => Eq.equals(false)(value);
+import { NextConfig, NextConfig as NextConfigModel, defineNextConfig } from "./NextConfig.model.ts"
+import { schemaIssueToError } from "./internal.ts"
+import { AllowedDevOrigin } from "./models/AllowedDevOrigin.schema.ts"
+import { TypeScriptConfig } from "./models/ConfigPrimitives.schema.ts"
+import { ExperimentalConfig } from "./models/ExperimentalConfig.schema.ts"
+import { TurbopackOptions } from "./models/Turbopack.schema.ts"
+import { SecureHeadersConfig, withSecureHeaders } from "./security/index.ts"
+
+const $I = $OipWebId.create("next/SharedNextConfig.model")
+const isFalse = (value: unknown): value is false => Eq.equals(false)(value)
 
 const optional = <Schema extends S.Top>(schema: Schema, description: string) =>
-  S.optionalKey(schema).annotateKey({ description });
-const emptyStringList: Array<string> = [];
+  S.optionalKey(schema).annotateKey({ description })
+const emptyStringList: Array<string> = []
 const stringListWithEmptyDefault = (description: string) =>
   S.String.pipe(
     S.Array,
@@ -38,10 +41,10 @@ const stringListWithEmptyDefault = (description: string) =>
     S.withConstructorDefault(Effect.succeed(emptyStringList)),
     S.annotateKey({ description }),
     S.withDecodingDefaultTypeKey(Effect.succeed(emptyStringList))
-  );
+  )
 
-const DEFAULT_PAGE_EXTENSIONS: ReadonlyArray<string> = ["ts", "tsx", "md", "mdx"];
-const DEFAULT_TRANSPILE_PACKAGES: ReadonlyArray<string> = ["@beep/ui", "@beep/identity", "@beep/schema", "@beep/utils"];
+const DEFAULT_PAGE_EXTENSIONS: ReadonlyArray<string> = ["ts", "tsx", "md", "mdx"]
+const DEFAULT_TRANSPILE_PACKAGES: ReadonlyArray<string> = ["@beep/ui", "@beep/identity", "@beep/schema", "@beep/utils"]
 const DEFAULT_OPTIMIZE_PACKAGE_IMPORTS: ReadonlyArray<string> = [
   "@base-ui/react",
   "@mui/material",
@@ -50,33 +53,33 @@ const DEFAULT_OPTIMIZE_PACKAGE_IMPORTS: ReadonlyArray<string> = [
   "@mui/x-date-pickers",
   "@mui/x-date-pickers-pro",
   "@mui/x-tree-view",
-  "@phosphor-icons/react",
-];
-const DEFAULT_MDX_EXTENSION = /\.(md|mdx)$/;
+  "@phosphor-icons/react"
+]
+const DEFAULT_MDX_EXTENSION = /\.(md|mdx)$/
 
 const AnalyzerMode = LiteralKit(["json", "static"]).pipe(
   $I.annoteSchema("AnalyzerMode", {
-    description: "Bundle analyzer report output mode.",
+    description: "Bundle analyzer report output mode."
   })
-);
+)
 const AnalyzerLogLevel = LiteralKit(["info", "warn", "error", "silent"]).pipe(
   $I.annoteSchema("AnalyzerLogLevel", {
-    description: "Bundle analyzer logging level.",
+    description: "Bundle analyzer logging level."
   })
-);
+)
 
 class BeepNextConfigEnv extends S.Opaque<BeepNextConfigEnv, { readonly brand: unique symbol }>()(
   S.Struct({
     ANALYZE: optional(S.String, "Enables bundle analyzer output when set to 1."),
-    NEXT_DISABLE_PWA: optional(S.String, "Keeps PWA disabled unless set to 0."),
+    NEXT_DISABLE_PWA: optional(S.String, "Keeps PWA disabled unless set to 0.")
   }).pipe(
     $I.annoteSchema("BeepNextConfigEnv", {
-      description: "Environment snapshot understood by the shared Next.js config preset.",
+      description: "Environment snapshot understood by the shared Next.js config preset."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(BeepNextConfigEnv);
-  static readonly decodeResult = S.decodeUnknownResult(BeepNextConfigEnv);
+  static readonly decodeEffect = S.decodeUnknownEffect(BeepNextConfigEnv)
+  static readonly decodeResult = S.decodeUnknownResult(BeepNextConfigEnv)
 }
 
 class BeepNextBundleAnalyzerConfigOptions extends S.Opaque<
@@ -87,34 +90,34 @@ class BeepNextBundleAnalyzerConfigOptions extends S.Opaque<
     enabled: optional(S.Boolean, "Overrides the decoded ANALYZE env toggle."),
     openAnalyzer: optional(S.Boolean, "Automatically open analyzer output in a browser."),
     analyzerMode: optional(AnalyzerMode, "Bundle analyzer output mode."),
-    logLevel: optional(AnalyzerLogLevel, "Bundle analyzer logging level."),
+    logLevel: optional(AnalyzerLogLevel, "Bundle analyzer logging level.")
   }).pipe(
     $I.annoteSchema("BeepNextBundleAnalyzerConfigOptions", {
-      description: "Bundle analyzer object configuration for the shared Next.js preset.",
+      description: "Bundle analyzer object configuration for the shared Next.js preset."
     })
   )
 ) {}
 
 const BeepNextBundleAnalyzerConfig = S.Union([S.Literal(false), BeepNextBundleAnalyzerConfigOptions]).pipe(
   $I.annoteSchema("BeepNextBundleAnalyzerConfig", {
-    description: "Bundle analyzer feature configuration for the shared Next.js preset.",
+    description: "Bundle analyzer feature configuration for the shared Next.js preset."
   })
-);
+)
 
-type BeepNextBundleAnalyzerConfig = typeof BeepNextBundleAnalyzerConfig.Type;
+type BeepNextBundleAnalyzerConfig = typeof BeepNextBundleAnalyzerConfig.Type
 
 class BeepNextMdxConfigOptions extends S.Opaque<BeepNextMdxConfigOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     extension: S.RegExp.pipe(
       S.withConstructorDefault(Effect.succeed(DEFAULT_MDX_EXTENSION)),
       S.annotateKey({
-        description: "Webpack rule condition for MDX file extensions.",
+        description: "Webpack rule condition for MDX file extensions."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(DEFAULT_MDX_EXTENSION))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("BeepNextMdxConfigOptions", {
-      description: "MDX object configuration for the shared Next.js preset.",
+      description: "MDX object configuration for the shared Next.js preset."
     })
   )
 ) {}
@@ -135,11 +138,11 @@ class BeepNextMdxConfigOptions extends S.Opaque<BeepNextMdxConfigOptions, { read
  */
 export const BeepNextMdxConfig = S.Union([S.Literal(false), BeepNextMdxConfigOptions]).pipe(
   $I.annoteSchema("BeepNextMdxConfig", {
-    description: "MDX feature configuration for the shared Next.js preset.",
+    description: "MDX feature configuration for the shared Next.js preset."
   })
-);
+)
 
-type BeepNextMdxConfig = typeof BeepNextMdxConfig.Type;
+type BeepNextMdxConfig = typeof BeepNextMdxConfig.Type
 
 class BeepNextPwaConfigOptions extends S.Opaque<BeepNextPwaConfigOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -147,23 +150,23 @@ class BeepNextPwaConfigOptions extends S.Opaque<BeepNextPwaConfigOptions, { read
     swSrc: S.String.pipe(
       S.withConstructorDefault(Effect.succeed("src/app/sw.ts")),
       S.annotateKey({
-        description: "Service worker source file passed to serwist (swSrc).",
+        description: "Service worker source file passed to serwist (swSrc)."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("src/app/sw.ts"))
     ),
     swDest: S.String.pipe(
       S.withConstructorDefault(Effect.succeed("public/sw.js")),
       S.annotateKey({
-        description: "Compiled service worker output path passed to serwist (swDest).",
+        description: "Compiled service worker output path passed to serwist (swDest)."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("public/sw.js"))
     ),
     register: optional(S.Boolean, "Whether serwist auto-registers the generated service worker."),
     cacheOnNavigation: optional(S.Boolean, "Cache additional routes on next/link navigation (serwist)."),
-    reloadOnOnline: optional(S.Boolean, "Reload the app when the browser comes back online (serwist)."),
+    reloadOnOnline: optional(S.Boolean, "Reload the app when the browser comes back online (serwist).")
   }).pipe(
     $I.annoteSchema("BeepNextPwaConfigOptions", {
-      description: "PWA (serwist) object configuration for the shared Next.js preset.",
+      description: "PWA (serwist) object configuration for the shared Next.js preset."
     })
   )
 ) {}
@@ -190,19 +193,19 @@ class BeepNextPwaConfigOptions extends S.Opaque<BeepNextPwaConfigOptions, { read
  */
 export const BeepNextPwaConfig = S.Union([S.Literal(false), BeepNextPwaConfigOptions]).pipe(
   $I.annoteSchema("BeepNextPwaConfig", {
-    description: "PWA feature configuration for the shared Next.js preset.",
+    description: "PWA feature configuration for the shared Next.js preset."
   })
-);
+)
 
-type BeepNextPwaConfig = typeof BeepNextPwaConfig.Type;
+type BeepNextPwaConfig = typeof BeepNextPwaConfig.Type
 
 class BeepNextConfigOptions extends S.Opaque<BeepNextConfigOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     repoRoot: S.String.annotateKey({
-      description: "Absolute repository root used for tracing and Turbopack roots.",
+      description: "Absolute repository root used for tracing and Turbopack roots."
     }),
     allowedDevOrigins: AllowedDevOrigin.pipe(S.Array, S.mutable).annotateKey({
-      description: "App-local development origins allowed by the Next.js dev server.",
+      description: "App-local development origins allowed by the Next.js dev server."
     }),
     env: optional(BeepNextConfigEnv, "Environment snapshot for shared feature toggles."),
     additionalPageExtensions: stringListWithEmptyDefault("Additional page extensions appended to the shared defaults."),
@@ -214,14 +217,14 @@ class BeepNextConfigOptions extends S.Opaque<BeepNextConfigOptions, { readonly b
     mdx: optional(BeepNextMdxConfig, "MDX feature configuration."),
     pwa: optional(BeepNextPwaConfig, "PWA feature configuration."),
     bundleAnalyzer: optional(BeepNextBundleAnalyzerConfig, "Bundle analyzer feature configuration."),
-    next: optional(NextConfigModel, "Raw Next.js config overrides merged with the shared preset."),
+    next: optional(NextConfigModel, "Raw Next.js config overrides merged with the shared preset.")
   }).pipe(
     $I.annoteSchema("BeepNextConfigOptions", {
-      description: "Input options for the shared repo-owned Next.js config preset.",
+      description: "Input options for the shared repo-owned Next.js config preset."
     })
   )
 ) {
-  static readonly decodeResult = S.decodeUnknownResult(BeepNextConfigOptions);
+  static readonly decodeResult = S.decodeUnknownResult(BeepNextConfigOptions)
 }
 
 /**
@@ -248,8 +251,8 @@ class BeepNextConfigOptions extends S.Opaque<BeepNextConfigOptions, { readonly b
  * @since 0.0.0
  */
 export type BeepNextConfigOptionsInput = Omit<typeof BeepNextConfigOptions.Encoded, "env"> & {
-  readonly env?: unknown;
-};
+  readonly env?: unknown
+}
 
 /**
  * A pure Next.js config plugin function.
@@ -265,56 +268,56 @@ export type BeepNextConfigOptionsInput = Omit<typeof BeepNextConfigOptions.Encod
  * @category models
  * @since 0.0.0
  */
-export type NextConfigPlugin = (config: NextConfigFromNext) => NextConfigFromNext;
+export type NextConfigPlugin = (config: NextConfigFromNext) => NextConfigFromNext
 
-const decodeBeepNextConfigEnvResult = BeepNextConfigEnv.decodeResult;
-const decodeBeepNextConfigOptionsResult = BeepNextConfigOptions.decodeResult;
+const decodeBeepNextConfigEnvResult = BeepNextConfigEnv.decodeResult
+const decodeBeepNextConfigOptionsResult = BeepNextConfigOptions.decodeResult
 
 const withDefault = <A>(value: A | undefined, fallback: A): A =>
   pipe(
     O.fromNullishOr(value),
     O.getOrElse(() => fallback)
-  );
+  )
 const mergeUniqueStrings = (...groups: ReadonlyArray<ReadonlyArray<string> | undefined>): Array<string> =>
-  pipe(groups, A.flatMap(flow(O.fromNullishOr, O.getOrElse(A.empty))), A.dedupe);
+  pipe(groups, A.flatMap(flow(O.fromNullishOr, O.getOrElse(A.empty))), A.dedupe)
 
 const analyzerEnabledFromEnv = (env: BeepNextConfigEnv | undefined): boolean =>
-  pipe(O.fromNullishOr(env?.ANALYZE), O.exists(Eq.equals("1")));
+  pipe(O.fromNullishOr(env?.ANALYZE), O.exists(Eq.equals("1")))
 
 const pwaEnabledFromEnv = (env: BeepNextConfigEnv | undefined): boolean =>
-  pipe(O.fromNullishOr(env?.NEXT_DISABLE_PWA), O.exists(Eq.equals("0")));
+  pipe(O.fromNullishOr(env?.NEXT_DISABLE_PWA), O.exists(Eq.equals("0")))
 
-type BundleAnalyzerFeatureConfig = Exclude<BeepNextBundleAnalyzerConfig, false>;
-type MdxFeatureConfig = Exclude<BeepNextMdxConfig, false>;
-type PwaFeatureConfig = Exclude<BeepNextPwaConfig, false>;
-type SerwistNextConfigPlugin = ReturnType<typeof withSerwistInit>;
+type BundleAnalyzerFeatureConfig = Exclude<BeepNextBundleAnalyzerConfig, false>
+type MdxFeatureConfig = Exclude<BeepNextMdxConfig, false>
+type PwaFeatureConfig = Exclude<BeepNextPwaConfig, false>
+type SerwistNextConfigPlugin = ReturnType<typeof withSerwistInit>
 
-const emptyBundleAnalyzerConfig: BundleAnalyzerFeatureConfig = BeepNextBundleAnalyzerConfigOptions.make({});
-const emptyMdxConfig: MdxFeatureConfig = BeepNextMdxConfigOptions.make({});
-const emptyPwaConfig: PwaFeatureConfig = BeepNextPwaConfigOptions.make({});
+const emptyBundleAnalyzerConfig: BundleAnalyzerFeatureConfig = BeepNextBundleAnalyzerConfigOptions.make({})
+const emptyMdxConfig: MdxFeatureConfig = BeepNextMdxConfigOptions.make({})
+const emptyPwaConfig: PwaFeatureConfig = BeepNextPwaConfigOptions.make({})
 
 const bundleAnalyzerConfig = (
   config: BeepNextBundleAnalyzerConfig | undefined
 ): O.Option<BundleAnalyzerFeatureConfig> => {
-  if (isFalse(config)) return O.none();
-  if (P.isUndefined(config)) return O.some(emptyBundleAnalyzerConfig);
-  return O.some(config);
-};
+  if (isFalse(config)) return O.none()
+  if (P.isUndefined(config)) return O.some(emptyBundleAnalyzerConfig)
+  return O.some(config)
+}
 
 const mdxConfig = (config: BeepNextMdxConfig | undefined): O.Option<MdxFeatureConfig> => {
-  if (isFalse(config)) return O.none();
-  if (P.isUndefined(config)) return O.some(emptyMdxConfig);
-  return O.some(config);
-};
+  if (isFalse(config)) return O.none()
+  if (P.isUndefined(config)) return O.some(emptyMdxConfig)
+  return O.some(config)
+}
 
 const pwaConfig = (config: BeepNextPwaConfig | undefined): O.Option<PwaFeatureConfig> => {
-  if (isFalse(config)) return O.none();
-  if (P.isUndefined(config)) return O.some(emptyPwaConfig);
-  return O.some(config);
-};
+  if (isFalse(config)) return O.none()
+  if (P.isUndefined(config)) return O.some(emptyPwaConfig)
+  return O.some(config)
+}
 
 const castSerwistPluginAcrossNextCanary = (plugin: SerwistNextConfigPlugin): NextConfigPlugin =>
-  plugin as unknown as NextConfigPlugin;
+  plugin as unknown as NextConfigPlugin
 
 const makeBundleAnalyzerPlugin = (options: BeepNextConfigOptions): O.Option<NextConfigPlugin> =>
   pipe(
@@ -325,21 +328,21 @@ const makeBundleAnalyzerPlugin = (options: BeepNextConfigOptions): O.Option<Next
         ...O.getSomesStruct({
           analyzerMode: O.fromUndefinedOr(config.analyzerMode),
           logLevel: O.fromUndefinedOr(config.logLevel),
-          openAnalyzer: O.fromUndefinedOr(config.openAnalyzer),
-        }),
+          openAnalyzer: O.fromUndefinedOr(config.openAnalyzer)
+        })
       })
     )
-  );
+  )
 
 const makeMdxPlugin = (options: BeepNextConfigOptions): O.Option<NextConfigPlugin> =>
   pipe(
     mdxConfig(options.mdx),
     O.map((config) =>
       createMDX({
-        extension: config.extension,
+        extension: config.extension
       })
     )
-  );
+  )
 
 const makePwaPlugin = (options: BeepNextConfigOptions): O.Option<NextConfigPlugin> =>
   pipe(
@@ -353,21 +356,21 @@ const makePwaPlugin = (options: BeepNextConfigOptions): O.Option<NextConfigPlugi
           ...O.getSomesStruct({
             register: O.fromUndefinedOr(config.register),
             cacheOnNavigation: O.fromUndefinedOr(config.cacheOnNavigation),
-            reloadOnOnline: O.fromUndefinedOr(config.reloadOnOnline),
-          }),
+            reloadOnOnline: O.fromUndefinedOr(config.reloadOnOnline)
+          })
         })
       )
     )
-  );
+  )
 
 const makePlugins = (options: BeepNextConfigOptions): ReadonlyArray<NextConfigPlugin> =>
-  pipe(A.make(makeMdxPlugin(options), makePwaPlugin(options), makeBundleAnalyzerPlugin(options)), A.getSomes);
+  pipe(A.make(makeMdxPlugin(options), makePwaPlugin(options), makeBundleAnalyzerPlugin(options)), A.getSomes)
 
 const makeBaseConfig = (options: BeepNextConfigOptions): NextConfigFromNext => {
-  const next = withDefault(options.next, NextConfig.make({}));
-  const experimental = withDefault(next.experimental, ExperimentalConfig.make({}));
-  const turbopack = withDefault(next.turbopack, TurbopackOptions.make({}));
-  const typescript = withDefault(next.typescript, TypeScriptConfig.make({}));
+  const next = withDefault(options.next, NextConfig.make({}))
+  const experimental = withDefault(next.experimental, ExperimentalConfig.make({}))
+  const turbopack = withDefault(next.turbopack, TurbopackOptions.make({}))
+  const typescript = withDefault(next.typescript, TypeScriptConfig.make({}))
 
   return defineNextConfig({
     ...next,
@@ -387,12 +390,12 @@ const makeBaseConfig = (options: BeepNextConfigOptions): NextConfigFromNext => {
     ),
     turbopack: {
       root: options.repoRoot,
-      ...turbopack,
+      ...turbopack
     },
     typedRoutes: withDefault(next.typedRoutes, true),
     typescript: {
       tsconfigPath: "tsconfig.next.json",
-      ...typescript,
+      ...typescript
     },
     experimental: {
       cssChunking: true,
@@ -404,10 +407,10 @@ const makeBaseConfig = (options: BeepNextConfigOptions): NextConfigFromNext => {
         DEFAULT_OPTIMIZE_PACKAGE_IMPORTS,
         options.additionalOptimizePackageImports,
         experimental.optimizePackageImports
-      ),
-    },
-  });
-};
+      )
+    }
+  })
+}
 
 /**
  * Decode an unknown environment snapshot for the shared Next.js preset.
@@ -431,7 +434,7 @@ const makeBaseConfig = (options: BeepNextConfigOptions): NextConfigFromNext => {
  * @since 0.0.0
  */
 export const decodeBeepNextConfigEnv: (input: unknown) => Effect.Effect<BeepNextConfigEnv, S.SchemaError> =
-  BeepNextConfigEnv.decodeEffect;
+  BeepNextConfigEnv.decodeEffect
 
 /**
  * Synchronously decode an environment snapshot for the shared Next.js preset.
@@ -450,7 +453,7 @@ export const decodeBeepNextConfigEnv: (input: unknown) => Effect.Effect<BeepNext
  * @since 0.0.0
  */
 export const defineBeepNextConfigEnv = (env: unknown): BeepNextConfigEnv =>
-  Result.getOrThrowWith(decodeBeepNextConfigEnvResult(env), schemaIssueToError);
+  Result.getOrThrowWith(decodeBeepNextConfigEnvResult(env), schemaIssueToError)
 
 /**
  * Compose Next.js config plugin functions in explicit left-to-right order.
@@ -469,16 +472,14 @@ export const defineBeepNextConfigEnv = (env: unknown): BeepNextConfigEnv =>
  * @since 0.0.0
  */
 export const composeNextConfig: {
-  (config: NextConfigFromNext, plugins: ReadonlyArray<NextConfigPlugin>): NextConfigFromNext;
-  (plugins: ReadonlyArray<NextConfigPlugin>): (config: NextConfigFromNext) => NextConfigFromNext;
-} = dual(
-  2,
-  (config: NextConfigFromNext, plugins: ReadonlyArray<NextConfigPlugin>): NextConfigFromNext =>
-    pipe(
-      plugins,
-      A.reduce(config, (current, plugin) => plugin(current))
-    )
-);
+  (config: NextConfigFromNext, plugins: ReadonlyArray<NextConfigPlugin>): NextConfigFromNext
+  (plugins: ReadonlyArray<NextConfigPlugin>): (config: NextConfigFromNext) => NextConfigFromNext
+} = dual(2, (config: NextConfigFromNext, plugins: ReadonlyArray<NextConfigPlugin>): NextConfigFromNext =>
+  pipe(
+    plugins,
+    A.reduce(config, (current, plugin) => plugin(current))
+  )
+)
 
 /**
  * Build the shared repo-owned Next.js base config before plugin wrapping.
@@ -500,7 +501,7 @@ export const composeNextConfig: {
  * @since 0.0.0
  */
 export const makeBeepNextBaseConfig = (options: BeepNextConfigOptionsInput): NextConfigFromNext =>
-  makeBaseConfig(Result.getOrThrowWith(decodeBeepNextConfigOptionsResult(options), schemaIssueToError));
+  makeBaseConfig(Result.getOrThrowWith(decodeBeepNextConfigOptionsResult(options), schemaIssueToError))
 
 /**
  * Define a shared repo-owned Next.js config with the standard plugin stack.
@@ -528,8 +529,8 @@ export const makeBeepNextBaseConfig = (options: BeepNextConfigOptionsInput): Nex
  * @since 0.0.0
  */
 export const defineBeepNextConfig = (options: BeepNextConfigOptionsInput): NextConfigFromNext => {
-  const decoded = Result.getOrThrowWith(decodeBeepNextConfigOptionsResult(options), schemaIssueToError);
+  const decoded = Result.getOrThrowWith(decodeBeepNextConfigOptionsResult(options), schemaIssueToError)
   return pipe(decoded, makeBaseConfig, withSecureHeaders(decoded.securityHeaders), (config) =>
     composeNextConfig(config, makePlugins(decoded))
-  );
-};
+  )
+}

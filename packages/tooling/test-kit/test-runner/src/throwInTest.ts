@@ -30,5 +30,5 @@
  * @since 0.0.0
  */
 export const throwInTest = (thrown: unknown): never => {
-  throw thrown;
-};
+  throw thrown
+}

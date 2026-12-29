@@ -1,21 +1,53 @@
 {
   "name": "@beep/mcp-kit",
   "version": "0.0.0",
-  "description": "Reusable MCP host-construction kit: credential-keyed toolkit composition, api_key_required envelope, progressive field-tier projection, span hygiene, and the 2026-07-28 stateless client.",
-  "license": "MIT",
   "private": true,
-  "type": "module",
+  "description": "Reusable MCP host-construction kit: credential-keyed toolkit composition, api_key_required envelope, progressive field-tier projection, span hygiene, and the 2026-07-28 stateless client.",
   "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/capability/mcp-kit",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git@github.com:beep-effect/beep-effect.git",
     "directory": "packages/foundation/capability/mcp-kit"
   },
-  "beep": {
-    "family": "foundation",
-    "kind": "capability"
+  "files": [
+    "src/**/*.ts",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map"
+  ],
+  "type": "module",
+  "sideEffects": [],
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./test/*": "./src/test/*.test-kit.ts",
+    "./*": "./src/*.ts",
+    "./internal/*": null,
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.ts",
+      "./client": "./dist/client.js",
+      "./test/*": "./dist/test/*.test-kit.js",
+      "./*": "./dist/*.js",
+      "./internal/*": null,
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
+    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage --exclude=test/integration/**",
@@ -26,43 +58,7 @@
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
     "test:integration": "bun run beep:test:integration",
-    "test:property": "bun run beep:test",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
-    "beep:lint": "oxfmt --check .",
-    "beep:lint:fix": "oxfmt --write .",
-    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
-    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
-  },
-  "exports": {
-    ".": "./src/index.ts",
-    "./client": "./src/client.ts",
-    "./test/*": "./src/test/*.test-kit.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "src/**/*.ts",
-    "dist/**/*.js",
-    "dist/**/*.js.map",
-    "dist/**/*.d.ts",
-    "dist/**/*.d.ts.map"
-  ],
-  "sideEffects": [],
-  "publishConfig": {
-    "access": "public",
-    "provenance": true,
-    "exports": {
-      ".": "./dist/index.ts",
-      "./client": "./dist/client.js",
-      "./test/*": "./dist/test/*.test-kit.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
-    }
+    "test:property": "bun run beep:test"
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
@@ -74,5 +70,9 @@
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"
+  },
+  "beep": {
+    "family": "foundation",
+    "kind": "capability"
   }
 }

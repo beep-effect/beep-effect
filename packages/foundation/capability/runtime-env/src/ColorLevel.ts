@@ -1,3 +1,5 @@
+import { dual } from "effect/Function"
+
 /**
  * The colour level of one output stream, and the one pure decision that computes it from an environment record.
  *
@@ -10,13 +12,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RuntimeEnvId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { dual } from "effect/Function";
-import { colorDepth } from "./internal/colorDepth.ts";
-import type { Env } from "./internal/types.ts";
+import { $RuntimeEnvId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const $I = $RuntimeEnvId.create("ColorLevel");
+import { colorDepth } from "./internal/colorDepth.ts"
+import type { Env } from "./internal/types.ts"
+
+const $I = $RuntimeEnvId.create("ColorLevel")
 
 /**
  * **Example** (Validate truecolor support)
@@ -32,15 +34,15 @@ const $I = $RuntimeEnvId.create("ColorLevel");
  */
 export const ColorLevel = LiteralKit(["none", "basic", "256", "truecolor"]).pipe(
   $I.annoteSchema("ColorLevel", {
-    description: "The colour support of one output stream: none, 16 colours, 256 colours or truecolor.",
+    description: "The colour support of one output stream: none, 16 colours, 256 colours or truecolor."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type ColorLevel = typeof ColorLevel.Type;
+export type ColorLevel = typeof ColorLevel.Type
 
 /**
  * The colour level of a stream, decided from an environment record and whether the stream is a TTY.
@@ -70,6 +72,6 @@ export type ColorLevel = typeof ColorLevel.Type;
  * @since 0.0.0
  */
 export const fromEnv: {
-  (isTTY: boolean): (env: typeof Env.Encoded) => ColorLevel;
-  (env: typeof Env.Encoded, isTTY: boolean): ColorLevel;
-} = dual(2, (env: typeof Env.Encoded, isTTY: boolean): ColorLevel => colorDepth(env, isTTY));
+  (isTTY: boolean): (env: typeof Env.Encoded) => ColorLevel
+  (env: typeof Env.Encoded, isTTY: boolean): ColorLevel
+} = dual(2, (env: typeof Env.Encoded, isTTY: boolean): ColorLevel => colorDepth(env, isTTY))

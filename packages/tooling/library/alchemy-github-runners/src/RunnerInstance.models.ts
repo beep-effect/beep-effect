@@ -11,11 +11,12 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("RunnerInstance.models");
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("RunnerInstance.models")
 
 /**
  * EC2 tag keys the fleet writes and reads.
@@ -51,8 +52,8 @@ export const RunnerTag = {
   orphan: "ghr:orphan",
   bypassRemoval: "ghr:bypass-removal",
   tokenPath: "ghr:token_path",
-  runnerNamePrefix: "ghr:runner_name_prefix",
-} as const;
+  runnerNamePrefix: "ghr:runner_name_prefix"
+} as const
 
 /**
  * Value of the {@link RunnerTag.application} tag on every fleet instance.
@@ -68,7 +69,7 @@ export const RunnerTag = {
  * @category constants
  * @since 0.0.0
  */
-export const runnerApplicationTagValue = "github-action-runner";
+export const runnerApplicationTagValue = "github-action-runner"
 
 /**
  * One fleet instance as the inventory reports it.
@@ -105,10 +106,10 @@ export class RunnerInstance extends S.Opaque<RunnerInstance, { readonly brand: u
     type: S.Option(S.String),
     githubRunnerId: S.Option(S.String),
     orphan: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
-    bypassRemoval: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
+    bypassRemoval: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false)))
   }).pipe(
     $I.annoteSchema("RunnerInstance", {
-      description: "One fleet instance as the inventory reports it.",
+      description: "One fleet instance as the inventory reports it."
     })
   )
 ) {}
@@ -142,10 +143,10 @@ export class RunnerFilter extends S.Opaque<RunnerFilter, { readonly brand: uniqu
     orphan: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     states: S.Array(S.String).pipe(
       S.withConstructorDefault(Effect.succeed<ReadonlyArray<string>>(["running", "pending"]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RunnerFilter", {
-      description: "Inventory filter: which fleet instances to list.",
+      description: "Inventory filter: which fleet instances to list."
     })
   )
 ) {}

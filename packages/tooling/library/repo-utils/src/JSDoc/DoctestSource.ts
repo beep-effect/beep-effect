@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-import { Str } from "@beep/utils";
+import { Str } from "@beep/utils"
 
 /**
  * Determines whether a repo-relative path can contain runnable JSDoc fences.
@@ -31,7 +31,7 @@ export const isDoctestSourcePath = (file: string): boolean =>
   Str.includes("/src/")(file) &&
   !Str.includes("/test/fixtures/")(file) &&
   !Str.includes("/node_modules/")(file) &&
-  !Str.includes("/.context/")(file);
+  !Str.includes("/.context/")(file)
 
 /**
  * Marker used to select in-source documentation tests.
@@ -55,7 +55,7 @@ export const isDoctestSourcePath = (file: string): boolean =>
  * @category constants
  * @since 0.0.0
  */
-export const doctestSourceMarker = "import.meta." + "vitest";
+export const doctestSourceMarker = "import.meta." + "vitest"
 
 /**
  * Renders fence metadata for a named documentation example.
@@ -82,4 +82,4 @@ export const doctestSourceMarker = "import.meta." + "vitest";
  * @category formatting
  * @since 0.0.0
  */
-export const doctestFenceInfo = (name: string): string => `ts ${doctestSourceMarker} name="${name}"`;
+export const doctestFenceInfo = (name: string): string => `ts ${doctestSourceMarker} name="${name}"`

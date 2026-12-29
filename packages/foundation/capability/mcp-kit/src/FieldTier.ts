@@ -20,18 +20,19 @@
  * @since 0.0.0
  */
 
-import { $McpKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import { dual, identity } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
+import * as A from "effect/Array"
+import { dual, identity } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
 
-const UnknownRecord = S.Record(S.String, S.Unknown);
+import { $McpKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $McpKitId.create("FieldTier");
+const UnknownRecord = S.Record(S.String, S.Unknown)
+
+const $I = $McpKitId.create("FieldTier")
 
 /**
  * **Example** (Access minimal enum value)
@@ -49,9 +50,9 @@ const $I = $McpKitId.create("FieldTier");
  */
 export const FieldTierName = LiteralKit(["minimal", "balanced", "complete"]).pipe(
   $I.annoteSchema("FieldTierName", {
-    description: "Named progressive-disclosure field tier: minimal, balanced, or complete.",
+    description: "Named progressive-disclosure field tier: minimal, balanced, or complete."
   })
-);
+)
 
 /**
  * **Example** (Satisfy FieldTierName type)
@@ -66,7 +67,7 @@ export const FieldTierName = LiteralKit(["minimal", "balanced", "complete"]).pip
  * @category type-level
  * @since 0.0.0
  */
-export type FieldTierName = typeof FieldTierName.Type;
+export type FieldTierName = typeof FieldTierName.Type
 
 /**
  * A set of three named `Schema.Struct` field-tier variants over the same
@@ -94,11 +95,11 @@ export type FieldTierName = typeof FieldTierName.Type;
 export interface FieldTierSet<
   Minimal extends S.Struct.Fields,
   Balanced extends S.Struct.Fields,
-  Complete extends S.Struct.Fields,
+  Complete extends S.Struct.Fields
 > {
-  readonly balanced: S.Struct<Balanced>;
-  readonly complete: S.Struct<Complete>;
-  readonly minimal: S.Struct<Minimal>;
+  readonly balanced: S.Struct<Balanced>
+  readonly complete: S.Struct<Complete>
+  readonly minimal: S.Struct<Minimal>
 }
 
 /**
@@ -128,12 +129,12 @@ export interface FieldTierSet<
 export const defineFieldTiers = <
   Minimal extends S.Struct.Fields,
   Balanced extends S.Struct.Fields,
-  Complete extends S.Struct.Fields,
+  Complete extends S.Struct.Fields
 >(
   tiers: FieldTierSet<Minimal, Balanced, Complete>
-): FieldTierSet<Minimal, Balanced, Complete> => tiers;
+): FieldTierSet<Minimal, Balanced, Complete> => tiers
 
-const fieldNamesOf = (struct: S.Struct<S.Struct.Fields>): ReadonlyArray<string> => R.keys(struct.fields);
+const fieldNamesOf = (struct: S.Struct<S.Struct.Fields>): ReadonlyArray<string> => R.keys(struct.fields)
 
 /**
  * Removes null- and undefined-valued keys from a plain record, shrinking its
@@ -153,12 +154,12 @@ const fieldNamesOf = (struct: S.Struct<S.Struct.Fields>): ReadonlyArray<string> 
  * @since 0.0.0
  */
 export const stripNulls = (value: Record<string, unknown>): Record<string, unknown> =>
-  R.filter(value, (fieldValue) => fieldValue !== null && fieldValue !== undefined);
+  R.filter(value, (fieldValue) => fieldValue !== null && fieldValue !== undefined)
 
 const pickFields = (value: Record<string, unknown>, fields: ReadonlyArray<string>): Record<string, unknown> => {
-  const allow = HashSet.fromIterable(fields);
-  return R.filter(value, (_fieldValue, key) => HashSet.has(allow, key));
-};
+  const allow = HashSet.fromIterable(fields)
+  return R.filter(value, (_fieldValue, key) => HashSet.has(allow, key))
+}
 
 /**
  * Projects a plain payload record down to one named field tier's field set,
@@ -188,12 +189,12 @@ export const projectFieldTier: {
   (
     tier: FieldTierName,
     tiers: FieldTierSet<S.Struct.Fields, S.Struct.Fields, S.Struct.Fields>
-  ): (value: Record<string, unknown>) => Record<string, unknown>;
+  ): (value: Record<string, unknown>) => Record<string, unknown>
   (
     value: Record<string, unknown>,
     tier: FieldTierName,
     tiers: FieldTierSet<S.Struct.Fields, S.Struct.Fields, S.Struct.Fields>
-  ): Record<string, unknown>;
+  ): Record<string, unknown>
 } = dual(
   3,
   (
@@ -201,10 +202,10 @@ export const projectFieldTier: {
     tier: FieldTierName,
     tiers: FieldTierSet<S.Struct.Fields, S.Struct.Fields, S.Struct.Fields>
   ): Record<string, unknown> => stripNulls(pickFields(value, fieldNamesOf(tiers[tier])))
-);
+)
 
-const encodeJsonSizeInput = S.encodeResult(S.fromJsonString(S.Unknown));
-const jsonSizeEncoder = new TextEncoder();
+const encodeJsonSizeInput = S.encodeResult(S.fromJsonString(S.Unknown))
+const jsonSizeEncoder = new TextEncoder()
 
 /**
  * Measures the UTF-8 byte length of a value serialized as compact JSON.
@@ -228,9 +229,9 @@ const jsonSizeEncoder = new TextEncoder();
  * @since 0.0.0
  */
 export const estimateJsonSize = (value: unknown): number =>
-  jsonSizeEncoder.encode(Result.getOrThrowWith(encodeJsonSizeInput(value), identity)).byteLength;
+  jsonSizeEncoder.encode(Result.getOrThrowWith(encodeJsonSizeInput(value), identity)).byteLength
 
-const TIER_ORDER: ReadonlyArray<FieldTierName> = A.reverse(FieldTierName.literals);
+const TIER_ORDER: ReadonlyArray<FieldTierName> = A.reverse(FieldTierName.literals)
 
 /**
  * A payload too large for even the `minimal` tier, handed to the caller's
@@ -258,14 +259,14 @@ const TIER_ORDER: ReadonlyArray<FieldTierName> = A.reverse(FieldTierName.literal
 export class OversizedFieldProjection extends S.Opaque<OversizedFieldProjection, { readonly brand: unique symbol }>()(
   S.Struct({
     value: UnknownRecord.annotateKey({
-      description: "The oversized minimal-tier projection.",
+      description: "The oversized minimal-tier projection."
     }),
     sizeBytes: S.Natural.annotateKey({
-      description: "Estimated serialized size of `value`, in bytes.",
-    }),
+      description: "Estimated serialized size of `value`, in bytes."
+    })
   }).pipe(
     $I.annoteSchema("OversizedFieldProjection", {
-      description: "A minimal-tier projection that still exceeds the caller's size budget.",
+      description: "A minimal-tier projection that still exceeds the caller's size budget."
     })
   )
 ) {}
@@ -297,24 +298,24 @@ export class OversizedFieldProjection extends S.Opaque<OversizedFieldProjection,
 export class FetchableHandle extends S.Opaque<FetchableHandle, { readonly brand: unique symbol }>()(
   S.Struct({
     handleId: S.NonEmptyString.annotateKey({
-      description: "UUID identifying the out-of-band payload.",
+      description: "UUID identifying the out-of-band payload."
     }),
     expiresAt: S.NonEmptyString.annotateKey({
-      description: "ISO-8601 timestamp after which the handle is no longer fetchable.",
+      description: "ISO-8601 timestamp after which the handle is no longer fetchable."
     }),
     sizeBytes: S.Natural.annotateKey({
-      description: "Approximate serialized size of the full payload, in bytes.",
+      description: "Approximate serialized size of the full payload, in bytes."
     }),
     tier: FieldTierName.annotateKey({
-      description: "Field tier the full payload was projected at before storage.",
-    }),
+      description: "Field tier the full payload was projected at before storage."
+    })
   }).pipe(
     $I.annoteSchema("FetchableHandle", {
-      description: "UUID+TTL fetchable handle standing in for a payload too large to return inline.",
+      description: "UUID+TTL fetchable handle standing in for a payload too large to return inline."
     })
   )
 ) {
-  static readonly is = S.is(FetchableHandle);
+  static readonly is = S.is(FetchableHandle)
 }
 
 /**
@@ -344,17 +345,17 @@ export const FieldProjectionOutcome = LiteralKit(["Inline", "Fetchable"])
   .toTaggedUnion("_tag")({
     Inline: {
       tier: FieldTierName,
-      value: UnknownRecord,
+      value: UnknownRecord
     },
     Fetchable: {
-      handle: FetchableHandle,
-    },
+      handle: FetchableHandle
+    }
   })
   .pipe(
     $I.annoteSchema("FieldProjectionOutcome", {
-      description: "Inline or fetchable outcome of projecting a payload within a caller's size budget.",
+      description: "Inline or fetchable outcome of projecting a payload within a caller's size budget."
     })
-  );
+  )
 
 /**
  * **Example** (Type FieldProjectionOutcome value)
@@ -375,13 +376,13 @@ export const FieldProjectionOutcome = LiteralKit(["Inline", "Fetchable"])
  * @category models
  * @since 0.0.0
  */
-export type FieldProjectionOutcome = typeof FieldProjectionOutcome.Type;
+export type FieldProjectionOutcome = typeof FieldProjectionOutcome.Type
 
 type ProjectWithinBudgetOptions = {
-  readonly tiers: FieldTierSet<S.Struct.Fields, S.Struct.Fields, S.Struct.Fields>;
-  readonly budgetBytes: number;
-  readonly mintFetchableHandle: (oversized: OversizedFieldProjection) => FetchableHandle;
-};
+  readonly tiers: FieldTierSet<S.Struct.Fields, S.Struct.Fields, S.Struct.Fields>
+  readonly budgetBytes: number
+  readonly mintFetchableHandle: (oversized: OversizedFieldProjection) => FetchableHandle
+}
 
 /**
  * Projects a payload to the most complete field tier that fits within
@@ -429,23 +430,23 @@ type ProjectWithinBudgetOptions = {
  * @since 0.0.0
  */
 export const projectWithinBudget: {
-  (value: Record<string, unknown>, options: ProjectWithinBudgetOptions): FieldProjectionOutcome;
-  (options: ProjectWithinBudgetOptions): (value: Record<string, unknown>) => FieldProjectionOutcome;
+  (value: Record<string, unknown>, options: ProjectWithinBudgetOptions): FieldProjectionOutcome
+  (options: ProjectWithinBudgetOptions): (value: Record<string, unknown>) => FieldProjectionOutcome
 } = dual(2, (value: Record<string, unknown>, options: ProjectWithinBudgetOptions): FieldProjectionOutcome => {
-  const budgetBytes = S.Natural.make(options.budgetBytes);
+  const budgetBytes = S.Natural.make(options.budgetBytes)
   for (const tier of TIER_ORDER) {
-    const projected = projectFieldTier(value, tier, options.tiers);
+    const projected = projectFieldTier(value, tier, options.tiers)
     if (estimateJsonSize(projected) <= budgetBytes) {
-      return FieldProjectionOutcome.make({ _tag: "Inline", tier, value: projected });
+      return FieldProjectionOutcome.make({ _tag: "Inline", tier, value: projected })
     }
   }
-  const minimalProjected = projectFieldTier(value, "minimal", options.tiers);
+  const minimalProjected = projectFieldTier(value, "minimal", options.tiers)
   const oversized = OversizedFieldProjection.make({
     value: minimalProjected,
-    sizeBytes: S.Natural.make(estimateJsonSize(minimalProjected)),
-  });
-  return FieldProjectionOutcome.make({ _tag: "Fetchable", handle: options.mintFetchableHandle(oversized) });
-});
+    sizeBytes: S.Natural.make(estimateJsonSize(minimalProjected))
+  })
+  return FieldProjectionOutcome.make({ _tag: "Fetchable", handle: options.mintFetchableHandle(oversized) })
+})
 
 /**
  * Columnar reshaping of row-oriented records: instead of repeating every
@@ -468,26 +469,26 @@ export const projectWithinBudget: {
 export class ColumnarEnvelope extends S.Opaque<ColumnarEnvelope, { readonly brand: unique symbol }>()(
   S.Struct({
     columns: S.Array(S.String).annotateKey({
-      description: "Field names, in the order each row's values appear.",
+      description: "Field names, in the order each row's values appear."
     }),
     rows: S.Unknown.pipe(S.Array, S.Array).annotateKey({
-      description: "Row values, one array per row, in `columns` order.",
-    }),
+      description: "Row values, one array per row, in `columns` order."
+    })
   }).pipe(
     $I.annoteSchema("ColumnarEnvelope", {
-      description: "Columnar reshaping of row-oriented records: one column-name list plus value-only rows.",
+      description: "Columnar reshaping of row-oriented records: one column-name list plus value-only rows."
     })
   )
 ) {
   static readonly fromRows = (rows: ReadonlyArray<Record<string, unknown>>): ColumnarEnvelope => {
-    const columns = A.dedupe(A.flatMap(rows, R.keys));
+    const columns = A.dedupe(A.flatMap(rows, R.keys))
     return ColumnarEnvelope.make({
       columns,
-      rows: A.map(rows, (row) => A.map(columns, (column) => (R.has(row, column) ? row[column] : null))),
-    });
-  };
+      rows: A.map(rows, (row) => A.map(columns, (column) => (R.has(row, column) ? row[column] : null)))
+    })
+  }
 
-  static readonly is = S.is(ColumnarEnvelope);
+  static readonly is = S.is(ColumnarEnvelope)
 }
 
 /**
@@ -513,4 +514,4 @@ export class ColumnarEnvelope extends S.Opaque<ColumnarEnvelope, { readonly bran
  * @category constructors
  * @since 0.0.0
  */
-export const toColumnarEnvelope = ColumnarEnvelope.fromRows;
+export const toColumnarEnvelope = ColumnarEnvelope.fromRows

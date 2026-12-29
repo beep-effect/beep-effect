@@ -16,25 +16,26 @@
  * @since 0.0.0
  */
 
-import { GitHubClient } from "@beep/github/GitHubClient";
-import { GitHubError } from "@beep/github/GitHubError";
-import { Repo } from "@beep/github/Repo";
-import { PageOptions } from "@beep/github/Rest";
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as OptionUtils from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("internal/github/GithubRest");
+import { GitHubClient } from "@beep/github/GitHubClient"
+import { GitHubError } from "@beep/github/GitHubError"
+import { Repo } from "@beep/github/Repo"
+import { PageOptions } from "@beep/github/Rest"
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import * as OptionUtils from "@beep/utils/Option"
+
+const $I = $RepoCliId.create("internal/github/GithubRest")
 
 /**
  * **Details**
@@ -61,10 +62,10 @@ export class GithubPullRequestStackRef extends S.Opaque<GithubPullRequestStackRe
     number: S.Int,
     position: S.Int,
     size: S.Int,
-    baseRef: S.String,
+    baseRef: S.String
   }).pipe(
     $I.annoteSchema("GithubPullRequestStackRef", {
-      description: "Where a pull request sits in a native GitHub stack.",
+      description: "Where a pull request sits in a native GitHub stack."
     })
   )
 ) {}
@@ -132,7 +133,7 @@ export class GithubPullRequestRecord extends S.Opaque<GithubPullRequestRecord, {
     createdAt: S.DateTimeUtc,
     updatedAt: S.DateTimeUtc,
     stack: S.Option(GithubPullRequestStackRef).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    mergeCommitSha: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    mergeCommitSha: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe($I.annoteSchema("GithubPullRequestRecord", { description: "A pull request read over GitHub REST." }))
 ) {}
 
@@ -140,8 +141,8 @@ const PullStackWire = S.Struct({
   number: S.Int,
   position: S.Int,
   size: S.Int,
-  base: S.Struct({ ref: S.String }),
-});
+  base: S.Struct({ ref: S.String })
+})
 
 const PullWire = S.Struct({
   number: S.Int,
@@ -161,13 +162,13 @@ const PullWire = S.Struct({
   labels: S.Array(S.Struct({ name: S.String })),
   created_at: S.DateTimeUtcFromString,
   updated_at: S.DateTimeUtcFromString,
-  stack: PullStackWire.pipe(S.NullOr, S.optionalKey),
-});
+  stack: PullStackWire.pipe(S.NullOr, S.optionalKey)
+})
 
-const PullFileWire = S.Struct({ filename: S.String, previous_filename: S.optionalKey(S.String) });
+const PullFileWire = S.Struct({ filename: S.String, previous_filename: S.optionalKey(S.String) })
 
 const toPullRequestRecord = (wire: typeof PullWire.Type): GithubPullRequestRecord => {
-  const merged = wire.merged ?? wire.merged_at !== null;
+  const merged = wire.merged ?? wire.merged_at !== null
   return GithubPullRequestRecord.make({
     number: wire.number,
     nodeId: wire.node_id,
@@ -191,13 +192,13 @@ const toPullRequestRecord = (wire: typeof PullWire.Type): GithubPullRequestRecor
         number: stack.number,
         position: stack.position,
         size: stack.size,
-        baseRef: stack.base.ref,
+        baseRef: stack.base.ref
       })
     ),
     // An open pull request reports a test-merge commit under the same key.
-    mergeCommitSha: merged ? O.filter(O.fromNullishOr(wire.merge_commit_sha), Str.isNonEmpty) : O.none(),
-  });
-};
+    mergeCommitSha: merged ? O.filter(O.fromNullishOr(wire.merge_commit_sha), Str.isNonEmpty) : O.none()
+  })
+}
 
 /**
  * **Details**
@@ -227,10 +228,10 @@ export class GithubCheckRunRecord extends S.Opaque<GithubCheckRunRecord, { reado
     name: S.String,
     status: S.String,
     conclusion: S.Option(S.String),
-    checkSuiteId: S.Int.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    checkSuiteId: S.Int.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("GithubCheckRunRecord", {
-      description: "One check run on a commit and its check suite, read over GitHub REST.",
+      description: "One check run on a commit and its check suite, read over GitHub REST."
     })
   )
 ) {}
@@ -240,8 +241,8 @@ const CheckRunWire = S.Struct({
   name: S.String,
   status: S.String,
   conclusion: S.NullOr(S.String),
-  check_suite: S.Struct({ id: S.Int }).pipe(S.NullOr, S.optionalKey),
-});
+  check_suite: S.Struct({ id: S.Int }).pipe(S.NullOr, S.optionalKey)
+})
 
 /**
  * One GitHub Actions workflow run, with the check suite it reports into.
@@ -289,10 +290,10 @@ export class GithubWorkflowRunRecord extends S.Opaque<GithubWorkflowRunRecord, {
     path: S.String,
     event: S.String,
     headBranch: S.Option(S.String),
-    createdAt: S.DateTimeUtc,
+    createdAt: S.DateTimeUtc
   }).pipe(
     $I.annoteSchema("GithubWorkflowRunRecord", {
-      description: "One workflow run and its check suite, read over GitHub REST.",
+      description: "One workflow run and its check suite, read over GitHub REST."
     })
   )
 ) {}
@@ -307,8 +308,8 @@ const WorkflowRunWire = S.Struct({
   path: S.String,
   event: S.String.pipe(S.NullOr, S.optionalKey),
   head_branch: S.String.pipe(S.NullOr, S.optionalKey),
-  created_at: S.DateTimeUtcFromString,
-});
+  created_at: S.DateTimeUtcFromString
+})
 
 /**
  * **Details**
@@ -330,13 +331,13 @@ const WorkflowRunWire = S.Struct({
  */
 export const GithubAsyncMergeAction = LiteralKit(["default", "direct_merge", "merge_queue"]).pipe(
   $I.annoteSchema("GithubAsyncMergeAction", { description: "What an async merge request asks GitHub to do." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubAsyncMergeAction = typeof GithubAsyncMergeAction.Type;
+export type GithubAsyncMergeAction = typeof GithubAsyncMergeAction.Type
 
 /**
  * **Example** (Check a method)
@@ -352,13 +353,13 @@ export type GithubAsyncMergeAction = typeof GithubAsyncMergeAction.Type;
  */
 export const GithubMergeMethod = LiteralKit(["merge", "squash", "rebase"]).pipe(
   $I.annoteSchema("GithubMergeMethod", { description: "How GitHub folds a pull request into its base." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubMergeMethod = typeof GithubMergeMethod.Type;
+export type GithubMergeMethod = typeof GithubMergeMethod.Type
 
 /**
  * One `PUT pulls/{n}/merge-async` request.
@@ -391,7 +392,7 @@ export class GithubAsyncMergeRequest extends S.Opaque<GithubAsyncMergeRequest, {
     sha: S.NonEmptyString,
     bypassRules: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     commitTitle: S.optionalKey(S.NonEmptyString),
-    commitMessage: S.optionalKey(S.String),
+    commitMessage: S.optionalKey(S.String)
   }).pipe($I.annoteSchema("GithubAsyncMergeRequest", { description: "One async merge request, pinned to a head." }))
 ) {}
 
@@ -432,23 +433,23 @@ export const GithubAsyncMergeOutcome = S.TaggedUnion({
     message: S.String,
     inFlight: S.Boolean,
     expectedHeadSha: S.Option(S.String),
-    bypassRules: S.Option(S.Boolean),
+    bypassRules: S.Option(S.Boolean)
   },
   Enqueued: { uuid: S.Option(S.String), message: S.String },
   Merged: { sha: S.NonEmptyString, message: S.String },
   Failed: { message: S.String },
-  Expired: { uuid: S.NonEmptyString },
+  Expired: { uuid: S.NonEmptyString }
 }).pipe(
   $I.annoteSchema("GithubAsyncMergeOutcome", {
-    description: "What GitHub reports for an async merge: pending, enqueued, merged, failed or expired.",
+    description: "What GitHub reports for an async merge: pending, enqueued, merged, failed or expired."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubAsyncMergeOutcome = typeof GithubAsyncMergeOutcome.Type;
+export type GithubAsyncMergeOutcome = typeof GithubAsyncMergeOutcome.Type
 
 /**
  * Repository activity kinds reported by GitHub REST.
@@ -469,10 +470,10 @@ export const GithubRefActivityType = LiteralKit([
   "branch_creation",
   "branch_deletion",
   "pr_merge",
-  "merge_queue_merge",
-]).pipe($I.annoteSchema("GithubRefActivityType", { description: "GitHub repository ref activity kinds." }));
+  "merge_queue_merge"
+]).pipe($I.annoteSchema("GithubRefActivityType", { description: "GitHub repository ref activity kinds." }))
 /** A GitHub ref activity kind. @category type-level @since 0.0.0 */
-export type GithubRefActivityType = typeof GithubRefActivityType.Type;
+export type GithubRefActivityType = typeof GithubRefActivityType.Type
 
 /**
  * **Example** (GithubRefActivityRecord evidence)
@@ -488,7 +489,7 @@ export type GithubRefActivityType = typeof GithubRefActivityType.Type;
 export class GithubRefActivityRecord extends S.Opaque<GithubRefActivityRecord, { readonly brand: unique symbol }>()(
   S.Struct({ activityType: GithubRefActivityType, before: S.String, after: S.String, timestamp: S.DateTimeUtc }).pipe(
     $I.annoteSchema("GithubRefActivityRecord", {
-      description: "One ref transition, in GitHub repository activity order.",
+      description: "One ref transition, in GitHub repository activity order."
     })
   )
 ) {}
@@ -530,7 +531,7 @@ export class GithubForcePushRecord extends S.Opaque<GithubForcePushRecord, { rea
 export class GithubTimelineCommit extends S.Opaque<GithubTimelineCommit, { readonly brand: unique symbol }>()(
   S.Struct({ sha: S.String, parents: S.Array(S.String) }).pipe(
     $I.annoteSchema("GithubTimelineCommit", {
-      description: "A commit the pull request's timeline lists as pushed, with its parent ids in order.",
+      description: "A commit the pull request's timeline lists as pushed, with its parent ids in order."
     })
   )
 ) {}
@@ -539,17 +540,17 @@ const RefActivityWire = S.Struct({
   activity_type: GithubRefActivityType,
   before: S.String,
   after: S.String,
-  timestamp: S.DateTimeUtcFromString,
-});
+  timestamp: S.DateTimeUtcFromString
+})
 
 const RulesetRuleWire = S.Struct({
   type: S.String,
   parameters: S.optionalKey(
     S.Struct({
-      required_status_checks: S.Struct({ context: S.String }).pipe(S.Array, S.optionalKey),
+      required_status_checks: S.Struct({ context: S.String }).pipe(S.Array, S.optionalKey)
     })
-  ),
-});
+  )
+})
 
 const TimelineEventWire = S.Struct({
   commit_id: S.String.pipe(S.NullOr, S.optionalKey),
@@ -557,8 +558,8 @@ const TimelineEventWire = S.Struct({
   created_at: S.String.pipe(S.NullOr, S.optionalKey),
   // A `committed` event names its commit and the commit's parents.
   sha: S.String.pipe(S.NullOr, S.optionalKey),
-  parents: S.Array(S.Struct({ sha: S.String })).pipe(S.NullOr, S.optionalKey),
-});
+  parents: S.Array(S.Struct({ sha: S.String })).pipe(S.NullOr, S.optionalKey)
+})
 
 const timelineCommits = (events: ReadonlyArray<typeof TimelineEventWire.Type>) =>
   A.getSomes(
@@ -569,9 +570,9 @@ const timelineCommits = (events: ReadonlyArray<typeof TimelineEventWire.Type>) =
           GithubTimelineCommit.make({ sha, parents: A.map(parents, (parent) => parent.sha) })
         )
     )
-  );
+  )
 
-const CheckSuitesWire = S.Struct({ check_suites: S.Array(S.Struct({ created_at: S.String })) });
+const CheckSuitesWire = S.Struct({ check_suites: S.Array(S.Struct({ created_at: S.String })) })
 
 // The one body `merge-async` and its poll answer with, on 202, 200, 400 and 409 alike
 const AsyncMergeWire = S.Struct({
@@ -581,13 +582,13 @@ const AsyncMergeWire = S.Struct({
     uuid: S.optionalKey(S.String),
     sha: S.optionalKey(S.String),
     expected_head_sha: S.optionalKey(S.String),
-    bypass_rules: S.optionalKey(S.Boolean),
-  }),
-});
+    bypass_rules: S.optionalKey(S.Boolean)
+  })
+})
 
 // A 400 or 409 reaches the caller as octokit's thrown error; its body is on `response.data`.
-const AsyncMergeRejection = S.Struct({ response: S.Struct({ data: AsyncMergeWire }) });
-const decodeAsyncMergeRejection = S.decodeUnknownOption(AsyncMergeRejection);
+const AsyncMergeRejection = S.Struct({ response: S.Struct({ data: AsyncMergeWire }) })
+const decodeAsyncMergeRejection = S.decodeUnknownOption(AsyncMergeRejection)
 
 /**
  * The REST-first pull-request surface.
@@ -601,22 +602,22 @@ export interface GithubRestShape {
    * A uuid GitHub no longer holds for this pull request (HTTP 404: expired
    * after 24 hours, or never this pull request's) answers `Expired`.
    */
-  readonly asyncMergeResult: (number: number, uuid: string) => Effect.Effect<GithubAsyncMergeOutcome, GitHubError>;
+  readonly asyncMergeResult: (number: number, uuid: string) => Effect.Effect<GithubAsyncMergeOutcome, GitHubError>
   /** Every check run on a commit (all pages). */
-  readonly checkRuns: (sha: string) => Effect.Effect<ReadonlyArray<GithubCheckRunRecord>, GitHubError>;
+  readonly checkRuns: (sha: string) => Effect.Effect<ReadonlyArray<GithubCheckRunRecord>, GitHubError>
   /**
    * First GitHub check-suite receipt for the head (its first 100 suites),
    * unknown when none exists.
    */
-  readonly headFirstReceivedAt: (sha: string) => Effect.Effect<O.Option<DateTime.Utc>, GitHubError>;
+  readonly headFirstReceivedAt: (sha: string) => Effect.Effect<O.Option<DateTime.Utc>, GitHubError>
   /** Every open pull request (all pages). */
-  readonly openPullRequests: Effect.Effect<ReadonlyArray<GithubPullRequestRecord>, GitHubError>;
+  readonly openPullRequests: Effect.Effect<ReadonlyArray<GithubPullRequestRecord>, GitHubError>
   /** One pull request by number. */
-  readonly pullRequest: (number: number) => Effect.Effect<GithubPullRequestRecord, GitHubError>;
+  readonly pullRequest: (number: number) => Effect.Effect<GithubPullRequestRecord, GitHubError>
   /** The repository-relative paths the pull request changes, with the old path of a renamed file (all pages). */
-  readonly pullRequestFiles: (number: number) => Effect.Effect<ReadonlyArray<string>, GitHubError>;
+  readonly pullRequestFiles: (number: number) => Effect.Effect<ReadonlyArray<string>, GitHubError>
   /** Newest ref activity first, bounded to three pages of 100. */
-  readonly refActivity: (headRef: string) => Effect.Effect<ReadonlyArray<GithubRefActivityRecord>, GitHubError>;
+  readonly refActivity: (headRef: string) => Effect.Effect<ReadonlyArray<GithubRefActivityRecord>, GitHubError>
   /**
    * Ask GitHub to merge the pull request asynchronously
    * (`PUT pulls/{n}/merge-async`), pinned to `request.sha`.
@@ -632,9 +633,9 @@ export interface GithubRestShape {
   readonly requestAsyncMerge: (
     number: number,
     request: GithubAsyncMergeRequest
-  ) => Effect.Effect<GithubAsyncMergeOutcome, GitHubError>;
+  ) => Effect.Effect<GithubAsyncMergeOutcome, GitHubError>
   /** The required status-check contexts the branch's rulesets declare. */
-  readonly requiredStatusContexts: (branch: string) => Effect.Effect<ReadonlyArray<string>, GitHubError>;
+  readonly requiredStatusContexts: (branch: string) => Effect.Effect<ReadonlyArray<string>, GitHubError>
   /**
    * GitHub-owned ready and force-push timeline instants for the pull request,
    * and the pushed commits the same pages list with their parents.
@@ -644,14 +645,14 @@ export interface GithubRestShape {
    */
   readonly reviewTimeline: (number: number) => Effect.Effect<
     {
-      readonly readyAt: O.Option<DateTime.Utc>;
-      readonly forcePushes: ReadonlyArray<GithubForcePushRecord>;
-      readonly commits: ReadonlyArray<GithubTimelineCommit>;
+      readonly readyAt: O.Option<DateTime.Utc>
+      readonly forcePushes: ReadonlyArray<GithubForcePushRecord>
+      readonly commits: ReadonlyArray<GithubTimelineCommit>
     },
     GitHubError
-  >;
+  >
   /** Every workflow run for a head sha (all pages), with each run's workflow file, event and check suite. */
-  readonly workflowRunsForSha: (sha: string) => Effect.Effect<ReadonlyArray<GithubWorkflowRunRecord>, GitHubError>;
+  readonly workflowRunsForSha: (sha: string) => Effect.Effect<ReadonlyArray<GithubWorkflowRunRecord>, GitHubError>
 }
 
 /**
@@ -675,24 +676,24 @@ export interface GithubRestShape {
 export class GithubRest extends Context.Service<GithubRest, GithubRestShape>()($I`GithubRest`) {}
 
 const utcFromIso = (value: string | null | undefined): O.Option<DateTime.Utc> =>
-  pipe(O.fromNullishOr(value), O.flatMap(DateTime.make), O.map(DateTime.toUtc));
+  pipe(O.fromNullishOr(value), O.flatMap(DateTime.make), O.map(DateTime.toUtc))
 
 const decodeWith =
   <A, I>(schema: S.Codec<A, I>, operation: string) =>
   (value: unknown): Effect.Effect<A, GitHubError> =>
     S.decodeUnknownEffect(schema)(value).pipe(
       Effect.mapError((cause) => GitHubError.decode(operation, "response did not match its schema", cause))
-    );
+    )
 
 const makeGithubRest = Effect.gen(function* () {
-  const client = yield* GitHubClient;
-  const repo = yield* Repo;
-  const at = { owner: repo.owner, repo: repo.repo };
+  const client = yield* GitHubClient
+  const repo = yield* Repo
+  const at = { owner: repo.owner, repo: repo.repo }
 
   const pullRequest = (number: number) =>
     client
       .requestDecoded("GET /repos/{owner}/{repo}/pulls/{pull_number}", { ...at, pull_number: number }, PullWire)
-      .pipe(Effect.map(toPullRequestRecord));
+      .pipe(Effect.map(toPullRequestRecord))
 
   // paginator unstubbed still constructs the service.
   const openPullRequests = Effect.suspend(() =>
@@ -702,7 +703,7 @@ const makeGithubRest = Effect.gen(function* () {
         Effect.flatMap(decodeWith(S.Array(PullWire), "GET /repos/{owner}/{repo}/pulls")),
         Effect.map(A.map(toPullRequestRecord))
       )
-  );
+  )
 
   const pullRequestFiles = (number: number) =>
     client
@@ -710,7 +711,7 @@ const makeGithubRest = Effect.gen(function* () {
       .pipe(
         Effect.flatMap(decodeWith(S.Array(PullFileWire), "GET /repos/{owner}/{repo}/pulls/{pull_number}/files")),
         Effect.map(A.flatMap((file) => [file.filename, ...O.toArray(O.fromUndefinedOr(file.previous_filename))]))
-      );
+      )
 
   const checkRuns = (sha: string) =>
     client.paginate("GET /repos/{owner}/{repo}/commits/{ref}/check-runs", { ...at, ref: sha }).pipe(
@@ -722,11 +723,11 @@ const makeGithubRest = Effect.gen(function* () {
             name: run.name,
             status: run.status,
             conclusion: O.fromNullishOr(run.conclusion),
-            checkSuiteId: O.fromNullishOr(run.check_suite?.id),
+            checkSuiteId: O.fromNullishOr(run.check_suite?.id)
           })
         )
       )
-    );
+    )
 
   const requiredStatusContexts = (branch: string) =>
     client.paginate("GET /repos/{owner}/{repo}/rules/branches/{branch}", { ...at, branch }).pipe(
@@ -739,12 +740,12 @@ const makeGithubRest = Effect.gen(function* () {
           A.dedupe
         )
       )
-    );
+    )
 
   // Fail closed: a ready or force-push event whose instant is missing or does not
   // parse fails the read, so a push that cannot be dated never lets a review
   // window look elapsed early. Other events carry no instant the window reads.
-  const timelineOperation = "GET /repos/{owner}/{repo}/issues/{issue_number}/timeline";
+  const timelineOperation = "GET /repos/{owner}/{repo}/issues/{issue_number}/timeline"
   const datedEvents = (events: ReadonlyArray<typeof TimelineEventWire.Type>, eventName: string) =>
     pipe(
       events,
@@ -754,9 +755,9 @@ const makeGithubRest = Effect.gen(function* () {
       Effect.fromOption,
       Effect.mapBoth({
         onFailure: () => GitHubError.decode(timelineOperation, `a ${eventName} event has no instant`, eventName),
-        onSuccess: flow(A.sort(DateTime.Order), A.last),
+        onSuccess: flow(A.sort(DateTime.Order), A.last)
       })
-    );
+    )
 
   const reviewTimeline = (number: number) =>
     client.paginate("GET /repos/{owner}/{repo}/issues/{issue_number}/timeline", { ...at, issue_number: number }).pipe(
@@ -772,17 +773,17 @@ const makeGithubRest = Effect.gen(function* () {
                   Effect.mapBoth({
                     onSuccess: (at) => GithubForcePushRecord.make({ at, commitId: O.fromNullishOr(event.commit_id) }),
                     onFailure: () =>
-                      GitHubError.decode(timelineOperation, "a head_ref_force_pushed event has no instant", event),
+                      GitHubError.decode(timelineOperation, "a head_ref_force_pushed event has no instant", event)
                   })
                 ),
               { concurrency: 1 }
             ),
-            commits: Effect.succeed(timelineCommits(events)),
+            commits: Effect.succeed(timelineCommits(events))
           },
           { concurrency: 1 }
         )
       )
-    );
+    )
 
   const refActivity = (headRef: string) =>
     client
@@ -799,11 +800,11 @@ const makeGithubRest = Effect.gen(function* () {
               activityType: row.activity_type,
               before: row.before,
               after: row.after,
-              timestamp: row.timestamp,
+              timestamp: row.timestamp
             })
           )
         )
-      );
+      )
 
   const headFirstReceivedAt = (sha: string) =>
     client
@@ -822,19 +823,19 @@ const makeGithubRest = Effect.gen(function* () {
             A.head
           )
         )
-      );
+      )
 
   const toAsyncMergeOutcome =
     (operation: string, inFlight: boolean) =>
     (wire: typeof AsyncMergeWire.Type): Effect.Effect<GithubAsyncMergeOutcome, GitHubError> => {
-      const { details } = wire;
+      const { details } = wire
       const required = (field: "sha" | "uuid", value: string | undefined) =>
         pipe(
           O.fromUndefinedOr(value),
           O.filter(Str.isNonEmpty),
           Effect.fromOption,
           Effect.mapError(() => GitHubError.decode(operation, `a ${wire.status} result has no ${field}`, wire))
-        );
+        )
       return Match.value(wire.status).pipe(
         Match.when("merged", () =>
           Effect.map(required("sha", details.sha), (sha) =>
@@ -848,7 +849,7 @@ const makeGithubRest = Effect.gen(function* () {
               message: details.message,
               inFlight,
               expectedHeadSha: O.fromUndefinedOr(details.expected_head_sha),
-              bypassRules: O.fromUndefinedOr(details.bypass_rules),
+              bypassRules: O.fromUndefinedOr(details.bypass_rules)
             })
           )
         ),
@@ -856,7 +857,7 @@ const makeGithubRest = Effect.gen(function* () {
           Effect.succeed(
             GithubAsyncMergeOutcome.cases.Enqueued.make({
               uuid: O.fromUndefinedOr(details.uuid),
-              message: details.message,
+              message: details.message
             })
           )
         ),
@@ -864,16 +865,16 @@ const makeGithubRest = Effect.gen(function* () {
           Effect.succeed(GithubAsyncMergeOutcome.cases.Failed.make({ message: details.message }))
         ),
         Match.exhaustive
-      );
-    };
+      )
+    }
 
   // A 400 or 409 carries the same body as a success; any other failure has none to read.
   const asyncMergeRejection = (error: GitHubError): O.Option<typeof AsyncMergeWire.Type> =>
     error.status === 400 || error.status === 409
       ? O.map(decodeAsyncMergeRejection(error.cause), (rejection) => rejection.response.data)
-      : O.none();
+      : O.none()
 
-  const asyncMergeOperation = "PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async";
+  const asyncMergeOperation = "PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async"
   const requestAsyncMerge = (number: number, request: GithubAsyncMergeRequest) =>
     client
       .requestDecoded(
@@ -886,7 +887,7 @@ const makeGithubRest = Effect.gen(function* () {
           sha: request.sha,
           bypass_rules: request.bypassRules,
           ...OptionUtils.getSomesStruct({ commit_title: O.fromUndefinedOr(request.commitTitle) }),
-          ...OptionUtils.getSomesStruct({ commit_message: O.fromUndefinedOr(request.commitMessage) }),
+          ...OptionUtils.getSomesStruct({ commit_message: O.fromUndefinedOr(request.commitMessage) })
         },
         AsyncMergeWire
       )
@@ -896,19 +897,19 @@ const makeGithubRest = Effect.gen(function* () {
         Effect.catchIf(GitHubError.hasKind("rejected", "alreadyExists"), (error) =>
           O.match(asyncMergeRejection(error), {
             onNone: () => Effect.fail(error),
-            onSome: toAsyncMergeOutcome(asyncMergeOperation, error.status === 409),
+            onSome: toAsyncMergeOutcome(asyncMergeOperation, error.status === 409)
           })
         )
-      );
+      )
 
-  const asyncMergeResultOperation = "GET /repos/{owner}/{repo}/pulls/{pull_number}/merge-async/{uuid}";
+  const asyncMergeResultOperation = "GET /repos/{owner}/{repo}/pulls/{pull_number}/merge-async/{uuid}"
   const asyncMergeResult = (number: number, uuid: string) =>
     client.requestDecoded(asyncMergeResultOperation, { ...at, pull_number: number, uuid }, AsyncMergeWire).pipe(
       Effect.flatMap(toAsyncMergeOutcome(asyncMergeResultOperation, false)),
       Effect.catchIf(GitHubError.hasKind("notFound"), () =>
         Effect.succeed(GithubAsyncMergeOutcome.cases.Expired.make({ uuid }))
       )
-    );
+    )
 
   const workflowRunsForSha = (sha: string) =>
     client.paginate("GET /repos/{owner}/{repo}/actions/runs", { ...at, head_sha: sha }).pipe(
@@ -925,11 +926,11 @@ const makeGithubRest = Effect.gen(function* () {
             path: run.path,
             event: run.event ?? "unknown",
             headBranch: O.fromNullishOr(run.head_branch),
-            createdAt: run.created_at,
+            createdAt: run.created_at
           })
         )
       )
-    );
+    )
 
   return GithubRest.of({
     asyncMergeResult,
@@ -942,9 +943,9 @@ const makeGithubRest = Effect.gen(function* () {
     requestAsyncMerge,
     reviewTimeline,
     requiredStatusContexts,
-    workflowRunsForSha,
-  });
-});
+    workflowRunsForSha
+  })
+})
 
 /**
  * The REST surface over a provided `GitHubClient` and `Repo`.
@@ -963,4 +964,4 @@ const makeGithubRest = Effect.gen(function* () {
 export const layerGithubRest: Layer.Layer<GithubRest, never, GitHubClient | Repo> = Layer.effect(
   GithubRest,
   makeGithubRest
-);
+)

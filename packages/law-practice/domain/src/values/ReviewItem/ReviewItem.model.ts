@@ -1,3 +1,6 @@
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 /**
  * Review-item value objects: the cross-producer envelope for every piece of
  * agent work that needs the attorney's judgement.
@@ -5,15 +8,14 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { CandidateClaimId } from "@beep/shared-domain/identity/Epistemic";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { QuestionFact, QuestionOptions } from "../Question/index.ts";
-import { SourceRef } from "../SourceRef/index.ts";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { CandidateClaimId } from "@beep/shared-domain/identity/Epistemic"
 
-const $I = $LawPracticeDomainId.create("values/ReviewItem/ReviewItem.model");
+import { QuestionFact, QuestionOptions } from "../Question/index.ts"
+import { SourceRef } from "../SourceRef/index.ts"
+
+const $I = $LawPracticeDomainId.create("values/ReviewItem/ReviewItem.model")
 
 /**
  * **Details**
@@ -37,16 +39,16 @@ const $I = $LawPracticeDomainId.create("values/ReviewItem/ReviewItem.model");
  */
 export const ReviewItemId = S.NonEmptyString.pipe(
   $I.annoteSchema("ReviewItemId", {
-    description: "Stable, producer-assigned identifier of a review item; verdict rows key on it.",
+    description: "Stable, producer-assigned identifier of a review item; verdict rows key on it."
   })
-);
+)
 
 /**
  * @see {@link ReviewItemId} for the identifier conventions.
  * @category models
  * @since 0.0.0
  */
-export type ReviewItemId = typeof ReviewItemId.Type;
+export type ReviewItemId = typeof ReviewItemId.Type
 
 /**
  * **Example** (Read the review item kinds)
@@ -67,46 +69,46 @@ export const ReviewItemKind = LiteralKit([
   "drawing",
   "classification",
   "draft-text",
-  "question",
+  "question"
 ]).pipe(
   $I.annoteSchema("ReviewItemKind", {
-    description: "Kinds of agent work product, and agent questions, that reach the attorney review queue.",
+    description: "Kinds of agent work product, and agent questions, that reach the attorney review queue."
   })
-);
+)
 
 /**
  * @see {@link ReviewItemKind} for the literal domain.
  * @category models
  * @since 0.0.0
  */
-export type ReviewItemKind = typeof ReviewItemKind.Type;
+export type ReviewItemKind = typeof ReviewItemKind.Type
 
 const ReviewItemFields = {
   itemId: ReviewItemId.annotateKey({
-    description: "Stable identifier the verdict rows key on.",
+    description: "Stable identifier the verdict rows key on."
   }),
   text: S.NonEmptyString.annotateKey({
-    description: "The plain-language answer or finding the attorney judges, or the question the attorney answers.",
+    description: "The plain-language answer or finding the attorney judges, or the question the attorney answers."
   }),
   label: S.NonEmptyString.pipe(
     S.OptionFromOptionalKey,
     S.withConstructorDefault(Effect.succeedNone),
     S.annotateKey({
-      description: 'Optional plain label shown with the item, for example "examiner rejection".',
+      description: 'Optional plain label shown with the item, for example "examiner rejection".'
     })
   ),
   sourceRefs: S.Array(SourceRef).annotateKey({
-    description: "Source passages that support the item, in display order.",
-  }),
-};
+    description: "Source passages that support the item, in display order."
+  })
+}
 
 const ReviewItemDefinition = ReviewItemKind.toTaggedUnion("kind")({
   "kg-answer": ReviewItemFields,
   "claim-finding": {
     ...ReviewItemFields,
     claimId: CandidateClaimId.annotateKey({
-      description: "Candidate claim the finding is about; the verdict projects onto its disposition.",
-    }),
+      description: "Candidate claim the finding is about; the verdict projects onto its disposition."
+    })
   },
   "oa-analysis": ReviewItemFields,
   drawing: ReviewItemFields,
@@ -115,27 +117,27 @@ const ReviewItemDefinition = ReviewItemKind.toTaggedUnion("kind")({
   question: {
     ...ReviewItemFields,
     facts: S.Array(QuestionFact).annotateKey({
-      description: "Facts the asking agent already checked against records, each with its sources.",
+      description: "Facts the asking agent already checked against records, each with its sources."
     }),
     options: QuestionOptions.annotateKey({
-      description: "The two to five answers the attorney can choose from.",
+      description: "The two to five answers the attorney can choose from."
     }),
     docket: S.NonEmptyString.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Matter docket the question belongs to, when it belongs to one.",
+        description: "Matter docket the question belongs to, when it belongs to one."
       })
     ),
     conversationId: S.NonEmptyString.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Mail thread (Graph conversationId) the question came from, when it came from one.",
+        description: "Mail thread (Graph conversationId) the question came from, when it came from one."
       })
-    ),
-  },
-});
+    )
+  }
+})
 
 /**
  * **Details**
@@ -173,17 +175,17 @@ const ReviewItemDefinition = ReviewItemKind.toTaggedUnion("kind")({
  */
 export const ReviewItem = ReviewItemDefinition.pipe(
   $I.annoteSchema("ReviewItem", {
-    description: "One piece of agent work awaiting the attorney's verdict, discriminated on its kind.",
+    description: "One piece of agent work awaiting the attorney's verdict, discriminated on its kind."
   }),
   S.toTaggedUnion("kind")
-);
+)
 
 /**
  * @see {@link ReviewItem} for the tagged-union schema and its members.
  * @category value-objects
  * @since 0.0.0
  */
-export type ReviewItem = typeof ReviewItem.Type;
+export type ReviewItem = typeof ReviewItem.Type
 
 /**
  * **Example** (Type an encoded review item kind)
@@ -213,5 +215,5 @@ export declare namespace ReviewItem {
    * @category value-objects
    * @since 0.0.0
    */
-  export type Encoded = typeof ReviewItem.Encoded;
+  export type Encoded = typeof ReviewItem.Encoded
 }

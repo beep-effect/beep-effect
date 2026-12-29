@@ -6,9 +6,10 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { InvalidResourceProps } from "../Errors.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { InvalidResourceProps } from "../Errors.ts"
 
 /**
  * Decode resolved resource props through their schema, failing with
@@ -22,4 +23,4 @@ export const decodeProps =
   (props: unknown): Effect.Effect<A, InvalidResourceProps> =>
     S.decodeUnknownEffect(schema)(props).pipe(
       Effect.mapError((error) => InvalidResourceProps.make({ resourceType, message: error.message }))
-    );
+    )

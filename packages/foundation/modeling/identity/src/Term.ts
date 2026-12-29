@@ -22,23 +22,24 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import * as BI from "effect/BigInt";
-import * as Equal from "effect/Equal";
-import { dual, flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { IRI } from "./Iri.ts";
-import { isSafeLocal, SafePnPrefix } from "./PnLocal.ts";
-import { $IdentityId } from "./packages.ts";
+import * as A from "effect/Array"
+import * as BI from "effect/BigInt"
+import * as Equal from "effect/Equal"
+import { dual, flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $IdentityId.create("Term");
+import { IRI } from "./Iri.ts"
+import { SafePnPrefix, isSafeLocal } from "./PnLocal.ts"
+import { $IdentityId } from "./packages.ts"
+
+const $I = $IdentityId.create("Term")
 
 /**
  * A published term IRI, declared in the registry and never derived from a code path.
@@ -59,13 +60,13 @@ const $I = $IdentityId.create("Term");
 export const TermIri = IRI.pipe(
   S.brand("TermIri"),
   $I.annoteSchema("TermIri", { description: "A registry-declared term IRI." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TermIri = typeof TermIri.Type;
+export type TermIri = typeof TermIri.Type
 
 /**
  * The compile-checked code identity of a kind, `@beep/<package>/<path>`, as a composer prints it.
@@ -97,16 +98,16 @@ export const CodeId = S.String.check(
       title: "Code Identity",
       description:
         "A @beep package name followed by at least one module path segment, none of which is made of dots alone.",
-      message: "Expected a code identity of the form @beep/<package>/<path>.",
+      message: "Expected a code identity of the form @beep/<package>/<path>."
     })
   )
-).pipe(S.brand("CodeId"), $I.annoteSchema("CodeId", { description: "A code-path identity for a kind." }));
+).pipe(S.brand("CodeId"), $I.annoteSchema("CodeId", { description: "A code-path identity for a kind." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CodeId = typeof CodeId.Type;
+export type CodeId = typeof CodeId.Type
 
 /**
  * The package half of a code identity, `@beep/<package>`: the prefix every code identity of the package shares.
@@ -135,19 +136,19 @@ export const CodePackage = S.String.check(
     $I.annote("CodePackagePattern", {
       title: "Code Package",
       description: "A @beep package name with no module path.",
-      message: "Expected a package of the form @beep/<package>.",
+      message: "Expected a package of the form @beep/<package>."
     })
   )
 ).pipe(
   S.brand("CodePackage"),
   $I.annoteSchema("CodePackage", { description: "The package prefix of a package's code identities." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CodePackage = typeof CodePackage.Type;
+export type CodePackage = typeof CodePackage.Type
 
 /**
  * **Details**
@@ -181,7 +182,7 @@ export class CodeIdMove extends S.Opaque<CodeIdMove, { readonly brand: unique sy
         $I.annote("CodeIdMoveDisjoint", {
           title: "Code Identity Move Disjoint",
           description: "Neither end of the move is under the other, so the move never applies to a code it moved.",
-          message: "Expected a move whose ends are not under one another; move through a third code identity.",
+          message: "Expected a move whose ends are not under one another; move through a third code identity."
         })
       )
     )
@@ -237,15 +238,15 @@ export class CodePackageMove extends S.Opaque<CodePackageMove, { readonly brand:
  */
 export const CodeMove = S.Union([CodeIdMove, CodePackageMove]).pipe(
   $I.annoteSchema("CodeMove", {
-    description: "A rename of a code identity and every code under it, or of every code identity of a package.",
+    description: "A rename of a code identity and every code under it, or of every code identity of a package."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CodeMove = typeof CodeMove.Type;
+export type CodeMove = typeof CodeMove.Type
 
 /**
  * The code identity a code has after a move: `to` for `from` itself, `to/<rest>` for `from/<rest>`, else itself.
@@ -270,13 +271,11 @@ export type CodeMove = typeof CodeMove.Type;
  * @since 0.0.0
  */
 export const moveCode: {
-  (move: CodeMove): (code: CodeId) => CodeId;
-  (code: CodeId, move: CodeMove): CodeId;
-} = dual(
-  2,
-  (code: CodeId, { from, to }: CodeMove): CodeId =>
-    code === from || Str.startsWith(`${from}/`)(code) ? CodeId.make(`${to}${Str.slice(Str.length(from))(code)}`) : code
-);
+  (move: CodeMove): (code: CodeId) => CodeId
+  (code: CodeId, move: CodeMove): CodeId
+} = dual(2, (code: CodeId, { from, to }: CodeMove): CodeId =>
+  code === from || Str.startsWith(`${from}/`)(code) ? CodeId.make(`${to}${Str.slice(Str.length(from))(code)}`) : code
+)
 
 /**
  * A vocabulary release `major.minor.patch` of the term snapshot.
@@ -307,21 +306,21 @@ export const ReleaseVersion = S.String.check(
     $I.annote("ReleaseVersionPattern", {
       title: "Release Version",
       description: "A core semantic version with no prerelease or build suffix.",
-      message: "Expected a version of the form major.minor.patch.",
+      message: "Expected a version of the form major.minor.patch."
     })
   )
 ).pipe(
   S.brand("ReleaseVersion"),
   $I.annoteSchema("ReleaseVersion", { description: "A vocabulary release of the term snapshot." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ReleaseVersion = typeof ReleaseVersion.Type;
+export type ReleaseVersion = typeof ReleaseVersion.Type
 
-const isTermLocal: (local: string) => boolean = flow(Str.split("/"), A.every(isSafeLocal));
+const isTermLocal: (local: string) => boolean = flow(Str.split("/"), A.every(isSafeLocal))
 
 /**
  * The local name of a term: one or more safe `PN_LOCAL` segments joined by `/`.
@@ -352,16 +351,16 @@ export const TermLocal = S.String.check(
     $I.annote("TermLocalCheck", {
       title: "Term Local",
       description: "One or more safe PN_LOCAL segments joined by a slash.",
-      message: "Expected one or more safe PN_LOCAL segments joined by a slash.",
+      message: "Expected one or more safe PN_LOCAL segments joined by a slash."
     })
   )
-).pipe(S.brand("TermLocal"), $I.annoteSchema("TermLocal", { description: "The local name of a declared term." }));
+).pipe(S.brand("TermLocal"), $I.annoteSchema("TermLocal", { description: "The local name of a declared term." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TermLocal = typeof TermLocal.Type;
+export type TermLocal = typeof TermLocal.Type
 
 /**
  * Check whether an IRI has the shape of a namespace IRI: it ends with `/` or `#`.
@@ -387,7 +386,7 @@ export type TermLocal = typeof TermLocal.Type;
  * @category predicates
  * @since 0.0.0
  */
-export const isNamespaceShapedIri = (iri: string): boolean => Str.endsWith("/")(iri) || Str.endsWith("#")(iri);
+export const isNamespaceShapedIri = (iri: string): boolean => Str.endsWith("/")(iri) || Str.endsWith("#")(iri)
 
 /**
  * **Details**
@@ -416,19 +415,19 @@ export const NamespaceIri = IRI.check(
     $I.annote("NamespaceIriSeparator", {
       title: "Namespace IRI Separator",
       description: "A namespace IRI ends with the separator its terms follow, a slash or a hash.",
-      message: "Expected a namespace IRI that ends with / or #.",
+      message: "Expected a namespace IRI that ends with / or #."
     })
   )
 ).pipe(
   S.brand("NamespaceIri"),
   $I.annoteSchema("NamespaceIri", { description: "An IRI that ends with the separator its terms follow." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type NamespaceIri = typeof NamespaceIri.Type;
+export type NamespaceIri = typeof NamespaceIri.Type
 
 /**
  * One registry namespace: the CURIE prefix and the IRI it expands to.
@@ -448,7 +447,7 @@ export type NamespaceIri = typeof NamespaceIri.Type;
 export class Namespace extends S.Opaque<Namespace, { readonly brand: unique symbol }>()(
   S.Struct({
     prefix: SafePnPrefix.annotateKey({ description: "CURIE prefix, for example prov or oa." }),
-    iri: NamespaceIri.annotateKey({ description: "Namespace IRI the prefix expands to, ending with / or #." }),
+    iri: NamespaceIri.annotateKey({ description: "Namespace IRI the prefix expands to, ending with / or #." })
   }).pipe($I.annoteSchema("Namespace", { description: "A registry namespace: prefix and IRI." }))
 ) {}
 
@@ -463,7 +462,7 @@ export declare namespace Namespace {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof Namespace.Encoded;
+  export type Encoded = typeof Namespace.Encoded
 }
 
 /**
@@ -486,7 +485,7 @@ export class Term extends S.Opaque<Term, { readonly brand: unique symbol }>()(
   S.Struct({
     iri: TermIri.annotateKey({ description: "The term IRI: the namespace IRI followed by the local." }),
     namespace: SafePnPrefix.annotateKey({ description: "Prefix of the namespace that declares the term." }),
-    local: TermLocal.annotateKey({ description: "Local name inside the namespace." }),
+    local: TermLocal.annotateKey({ description: "Local name inside the namespace." })
   }).pipe($I.annoteSchema("Term", { description: "A registry term: IRI, namespace and local name." }))
 ) {
   /**
@@ -510,7 +509,7 @@ export class Term extends S.Opaque<Term, { readonly brand: unique symbol }>()(
    * @since 0.0.0
    */
   static readonly of = (namespace: Namespace, local: TermLocal): Term =>
-    Term.make({ iri: TermIri.make(`${namespace.iri}${local}`), namespace: namespace.prefix, local });
+    Term.make({ iri: TermIri.make(`${namespace.iri}${local}`), namespace: namespace.prefix, local })
 }
 
 /**
@@ -524,7 +523,7 @@ export declare namespace Term {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof Term.Encoded;
+  export type Encoded = typeof Term.Encoded
 }
 
 /**
@@ -555,10 +554,10 @@ export class TermBinding extends S.Opaque<TermBinding, { readonly brand: unique 
   S.Struct({
     code: CodeId.annotateKey({ description: "Code identity of the kind today." }),
     term: TermIri.annotateKey({ description: "Published term the code identity is bound to." }),
-    since: ReleaseVersion.annotateKey({ description: "Vocabulary release that first published the binding." }),
+    since: ReleaseVersion.annotateKey({ description: "Vocabulary release that first published the binding." })
   }).pipe(
     $I.annoteSchema("TermBinding", {
-      description: "Data-table binding from a code identity to a published term IRI.",
+      description: "Data-table binding from a code identity to a published term IRI."
     })
   )
 ) {}
@@ -574,7 +573,7 @@ export declare namespace TermBinding {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof TermBinding.Encoded;
+  export type Encoded = typeof TermBinding.Encoded
 }
 
 /**
@@ -601,7 +600,7 @@ export class Deprecation extends S.Opaque<Deprecation, { readonly brand: unique 
   S.Struct({
     term: TermIri.annotateKey({ description: "The deprecated term." }),
     since: ReleaseVersion.annotateKey({ description: "Vocabulary release that deprecated the term." }),
-    replacement: S.OptionFromOptionalKey(TermIri).annotateKey({ description: "Successor term, when one exists." }),
+    replacement: S.OptionFromOptionalKey(TermIri).annotateKey({ description: "Successor term, when one exists." })
   }).pipe($I.annoteSchema("Deprecation", { description: "A term deprecation with its optional successor." }))
 ) {}
 
@@ -616,7 +615,7 @@ export declare namespace Deprecation {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof Deprecation.Encoded;
+  export type Encoded = typeof Deprecation.Encoded
 }
 
 const isStrictlyAscendingBy =
@@ -625,14 +624,14 @@ const isStrictlyAscendingBy =
     A.every(rows, (row, index) =>
       O.match(A.get(rows, index - 1), {
         onNone: () => true,
-        onSome: (previous) => key(previous) < key(row),
+        onSome: (previous) => key(previous) < key(row)
       })
-    );
+    )
 
-const namespaceKey = (namespace: Namespace): string => namespace.prefix;
-const termKey = (term: TermIri): string => term;
-const bindingKey = (binding: TermBinding): string => binding.code;
-const deprecationKey = (deprecation: Deprecation): string => deprecation.term;
+const namespaceKey = (namespace: Namespace): string => namespace.prefix
+const termKey = (term: TermIri): string => term
+const bindingKey = (binding: TermBinding): string => binding.code
+const deprecationKey = (deprecation: Deprecation): string => deprecation.term
 
 const strictlyAscending = <Row>(key: (row: Row) => string, name: string) =>
   S.makeFilter(
@@ -640,9 +639,9 @@ const strictlyAscending = <Row>(key: (row: Row) => string, name: string) =>
     $I.annote(`${name}StrictlyAscending`, {
       title: `${name} Strictly Ascending`,
       description: `${name} rows are strictly ascending by key, so they are sorted and duplicate-free.`,
-      message: `Expected ${name} rows strictly ascending by key, with no duplicate.`,
+      message: `Expected ${name} rows strictly ascending by key, with no duplicate.`
     })
-  );
+  )
 
 /**
  * The term-stability snapshot: the published namespaces, terms, bindings and deprecations.
@@ -689,7 +688,7 @@ export class TermSnapshot extends S.Opaque<TermSnapshot, { readonly brand: uniqu
       .annotateKey({ description: "Term bindings, ascending by code identity." }),
     deprecations: S.Array(Deprecation)
       .check(strictlyAscending(deprecationKey, "Deprecation"))
-      .annotateKey({ description: "Append-only deprecations, ascending by term." }),
+      .annotateKey({ description: "Append-only deprecations, ascending by term." })
   }).pipe($I.annoteSchema("TermSnapshot", { description: "Snapshot of the published term set (L0-3)." }))
 ) {
   /**
@@ -725,11 +724,11 @@ export class TermSnapshot extends S.Opaque<TermSnapshot, { readonly brand: uniqu
    * @since 0.0.0
    */
   static readonly fromRows = (rows: {
-    readonly release: ReleaseVersion;
-    readonly namespaces: Iterable<Namespace>;
-    readonly terms: Iterable<TermIri>;
-    readonly bindings: Iterable<TermBinding>;
-    readonly deprecations: Iterable<Deprecation>;
+    readonly release: ReleaseVersion
+    readonly namespaces: Iterable<Namespace>
+    readonly terms: Iterable<TermIri>
+    readonly bindings: Iterable<TermBinding>
+    readonly deprecations: Iterable<Deprecation>
   }): Result.Result<TermSnapshot, S.SchemaError> =>
     decodeSnapshotType({
       version: "term-snapshot/v1",
@@ -737,8 +736,8 @@ export class TermSnapshot extends S.Opaque<TermSnapshot, { readonly brand: uniqu
       namespaces: canonicalRows(rows.namespaces, namespaceKey),
       terms: canonicalRows(rows.terms, termKey),
       bindings: canonicalRows(rows.bindings, bindingKey),
-      deprecations: canonicalRows(rows.deprecations, deprecationKey),
-    });
+      deprecations: canonicalRows(rows.deprecations, deprecationKey)
+    })
 
   /**
    * The snapshot with no rows at release `0.0.0`, the base when no earlier snapshot exists.
@@ -761,8 +760,8 @@ export class TermSnapshot extends S.Opaque<TermSnapshot, { readonly brand: uniqu
     namespaces: [],
     terms: [],
     bindings: [],
-    deprecations: [],
-  });
+    deprecations: []
+  })
 
   /**
    * Whether a snapshot publishes a term set; the empty snapshot, at release `0.0.0`, publishes none.
@@ -779,7 +778,7 @@ export class TermSnapshot extends S.Opaque<TermSnapshot, { readonly brand: uniqu
    * @category predicates
    * @since 0.0.0
    */
-  static readonly isPublished = (snapshot: TermSnapshot): boolean => snapshot.release !== TermSnapshot.empty.release;
+  static readonly isPublished = (snapshot: TermSnapshot): boolean => snapshot.release !== TermSnapshot.empty.release
 }
 
 /**
@@ -793,13 +792,13 @@ export declare namespace TermSnapshot {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof TermSnapshot.Encoded;
+  export type Encoded = typeof TermSnapshot.Encoded
 }
 
-const decodeSnapshotType = S.decodeUnknownResult(S.toType(TermSnapshot));
+const decodeSnapshotType = S.decodeUnknownResult(S.toType(TermSnapshot))
 
 const canonicalRows = <Row>(rows: Iterable<Row>, key: (row: Row) => string): ReadonlyArray<Row> =>
-  pipe(A.fromIterable(rows), A.sort(Order.mapInput(Order.String, key)), A.dedupeAdjacent);
+  pipe(A.fromIterable(rows), A.sort(Order.mapInput(Order.String, key)), A.dedupeAdjacent)
 
 /**
  * Every way a successor snapshot breaks the published term set of its predecessor.
@@ -854,14 +853,14 @@ export const SnapshotViolation = S.TaggedUnion({
   ReleaseUnderstated: { base: ReleaseVersion, expected: ReleaseVersion, release: ReleaseVersion },
   ReleaseOverstated: { base: ReleaseVersion, expected: ReleaseVersion, release: ReleaseVersion },
   BindingSinceMisstated: { code: CodeId, term: TermIri, since: ReleaseVersion, expected: ReleaseVersion },
-  DeprecationSinceMisstated: { term: TermIri, since: ReleaseVersion, expected: ReleaseVersion },
-}).pipe($I.annoteSchema("SnapshotViolation", { description: "A break of the published term set (L0-3)." }));
+  DeprecationSinceMisstated: { term: TermIri, since: ReleaseVersion, expected: ReleaseVersion }
+}).pipe($I.annoteSchema("SnapshotViolation", { description: "A break of the published term set (L0-3)." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type SnapshotViolation = typeof SnapshotViolation.Type;
+export type SnapshotViolation = typeof SnapshotViolation.Type
 
 /**
  * A one-line, human-readable statement of a snapshot violation.
@@ -896,25 +895,25 @@ export const snapshotViolationMessage: (violation: SnapshotViolation) => string 
   BindingSinceMisstated: ({ code, term, since, expected }) =>
     `The new binding of ${term} to ${code} records since ${since}; the change is release ${expected}.`,
   DeprecationSinceMisstated: ({ term, since, expected }) =>
-    `The new deprecation of ${term} records since ${since}; the change is release ${expected}.`,
-});
+    `The new deprecation of ${term} records since ${since}; the change is release ${expected}.`
+})
 
-const Violation = SnapshotViolation.cases;
+const Violation = SnapshotViolation.cases
 
 const indexBy = <Row, Key>(rows: ReadonlyArray<Row>, key: (row: Row) => Key): HashMap.HashMap<Key, Row> =>
-  HashMap.fromIterable(A.map(rows, (row) => [key(row), row] as const));
+  HashMap.fromIterable(A.map(rows, (row) => [key(row), row] as const))
 
 const vocabularyTerms = (snapshot: TermSnapshot): ReadonlyArray<TermIri> => {
-  const namespaceIris = HashSet.fromIterable(A.map(snapshot.namespaces, (namespace): string => namespace.iri));
-  return A.filter(snapshot.terms, (term) => !HashSet.has(namespaceIris, term));
-};
+  const namespaceIris = HashSet.fromIterable(A.map(snapshot.namespaces, (namespace): string => namespace.iri))
+  return A.filter(snapshot.terms, (term) => !HashSet.has(namespaceIris, term))
+}
 
 const termViolations = (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation> => {
-  const published = HashSet.fromIterable(vocabularyTerms(next));
+  const published = HashSet.fromIterable(vocabularyTerms(next))
   const deprecated = HashSet.fromIterable(
     A.appendAll(A.map(previous.deprecations, deprecationKey), A.map(next.deprecations, deprecationKey))
-  );
-  const nextDeprecated = HashSet.fromIterable(A.map(next.deprecations, deprecationKey));
+  )
+  const nextDeprecated = HashSet.fromIterable(A.map(next.deprecations, deprecationKey))
   return A.appendAll(
     pipe(
       vocabularyTerms(previous),
@@ -926,25 +925,23 @@ const termViolations = (previous: TermSnapshot, next: TermSnapshot): ReadonlyArr
       A.filter((term) => HashSet.has(deprecated, term)),
       A.map((term) => Violation.TermRevived.make({ term }))
     )
-  );
-};
+  )
+}
 
 const deprecationViolations = (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation> => {
-  const nextByTerm = indexBy(next.deprecations, (deprecation) => deprecation.term);
-  return A.flatMap(
-    previous.deprecations,
-    (deprecation): ReadonlyArray<SnapshotViolation> =>
-      O.match(HashMap.get(nextByTerm, deprecation.term), {
-        onNone: () => [Violation.DeprecationRemoved.make({ term: deprecation.term })],
-        onSome: (successor) =>
-          Equal.equals(successor, deprecation) ? [] : [Violation.DeprecationChanged.make({ term: deprecation.term })],
-      })
-  );
-};
+  const nextByTerm = indexBy(next.deprecations, (deprecation) => deprecation.term)
+  return A.flatMap(previous.deprecations, (deprecation): ReadonlyArray<SnapshotViolation> =>
+    O.match(HashMap.get(nextByTerm, deprecation.term), {
+      onNone: () => [Violation.DeprecationRemoved.make({ term: deprecation.term })],
+      onSome: (successor) =>
+        Equal.equals(successor, deprecation) ? [] : [Violation.DeprecationChanged.make({ term: deprecation.term })]
+    })
+  )
+}
 
 const bindingViolations = (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation> => {
-  const nextByCode = indexBy(next.bindings, (binding) => binding.code);
-  const nextByTerm = indexBy(next.bindings, (binding) => binding.term);
+  const nextByCode = indexBy(next.bindings, (binding) => binding.code)
+  const nextByTerm = indexBy(next.bindings, (binding) => binding.term)
   const reassigned = A.flatMap(previous.bindings, (binding) =>
     pipe(
       HashMap.get(nextByCode, binding.code),
@@ -952,11 +949,11 @@ const bindingViolations = (previous: TermSnapshot, next: TermSnapshot): Readonly
       O.match({
         onNone: () => [],
         onSome: (successor) => [
-          Violation.BindingReassigned.make({ code: binding.code, from: binding.term, to: successor.term }),
-        ],
+          Violation.BindingReassigned.make({ code: binding.code, from: binding.term, to: successor.term })
+        ]
       })
     )
-  );
+  )
   const rewritten = A.flatMap(previous.bindings, (binding) =>
     pipe(
       HashMap.get(nextByTerm, binding.term),
@@ -964,11 +961,11 @@ const bindingViolations = (previous: TermSnapshot, next: TermSnapshot): Readonly
       O.match({
         onNone: () => [],
         onSome: (successor) => [
-          Violation.SinceRewritten.make({ term: binding.term, from: binding.since, to: successor.since }),
-        ],
+          Violation.SinceRewritten.make({ term: binding.term, from: binding.since, to: successor.since })
+        ]
       })
     )
-  );
+  )
   const ambiguous = pipe(
     A.groupBy(next.bindings, (binding) => binding.term),
     R.values,
@@ -977,81 +974,79 @@ const bindingViolations = (previous: TermSnapshot, next: TermSnapshot): Readonly
     A.map((group) =>
       Violation.BindingAmbiguous.make({
         term: A.headNonEmpty(group).term,
-        codes: A.map(group, (binding) => binding.code),
+        codes: A.map(group, (binding) => binding.code)
       })
     )
-  );
-  return A.appendAll(A.appendAll(reassigned, rewritten), ambiguous);
-};
+  )
+  return A.appendAll(A.appendAll(reassigned, rewritten), ambiguous)
+}
 
 const namespaceViolations = (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation> => {
-  const nextByIri = indexBy(next.namespaces, (namespace) => namespace.iri);
-  const nextDeprecated = HashSet.fromIterable(A.map(next.deprecations, deprecationKey));
-  return A.flatMap(
-    previous.namespaces,
-    (namespace): ReadonlyArray<SnapshotViolation> =>
-      O.match(HashMap.get(nextByIri, namespace.iri), {
-        onNone: () =>
-          HashSet.has(nextDeprecated, namespace.iri)
-            ? []
-            : [Violation.NamespaceDropped.make({ prefix: namespace.prefix, iri: namespace.iri })],
-        onSome: (successor) =>
-          successor.prefix === namespace.prefix
-            ? []
-            : [
-                Violation.NamespacePrefixChanged.make({
-                  iri: namespace.iri,
-                  from: namespace.prefix,
-                  to: successor.prefix,
-                }),
-              ],
-      })
-  );
-};
+  const nextByIri = indexBy(next.namespaces, (namespace) => namespace.iri)
+  const nextDeprecated = HashSet.fromIterable(A.map(next.deprecations, deprecationKey))
+  return A.flatMap(previous.namespaces, (namespace): ReadonlyArray<SnapshotViolation> =>
+    O.match(HashMap.get(nextByIri, namespace.iri), {
+      onNone: () =>
+        HashSet.has(nextDeprecated, namespace.iri)
+          ? []
+          : [Violation.NamespaceDropped.make({ prefix: namespace.prefix, iri: namespace.iri })],
+      onSome: (successor) =>
+        successor.prefix === namespace.prefix
+          ? []
+          : [
+              Violation.NamespacePrefixChanged.make({
+                iri: namespace.iri,
+                from: namespace.prefix,
+                to: successor.prefix
+              })
+            ]
+    })
+  )
+}
 
 const releaseNumbers = (release: ReleaseVersion): readonly [bigint, bigint, bigint] => {
-  const [major = "0", minor = "0", patch = "0"] = Str.split(".")(release);
-  return [BigInt(major), BigInt(minor), BigInt(patch)];
-};
+  const [major = "0", minor = "0", patch = "0"] = Str.split(".")(release)
+  return [BigInt(major), BigInt(minor), BigInt(patch)]
+}
 
 const releaseOrder: Order.Order<ReleaseVersion> = Order.mapInput(
   Order.Tuple([Order.BigInt, Order.BigInt, Order.BigInt]),
   releaseNumbers
-);
-const releaseIsLower = Order.isLessThan(releaseOrder);
-const latestRelease = Order.max(releaseOrder);
+)
+const releaseIsLower = Order.isLessThan(releaseOrder)
+const latestRelease = Order.max(releaseOrder)
 
 const nextMajor = (release: ReleaseVersion): ReleaseVersion =>
-  ReleaseVersion.make(`${BI.increment(releaseNumbers(release)[0])}.0.0`);
+  ReleaseVersion.make(`${BI.increment(releaseNumbers(release)[0])}.0.0`)
 
 const nextMinor = (release: ReleaseVersion): ReleaseVersion => {
-  const [major, minor] = releaseNumbers(release);
-  return ReleaseVersion.make(`${major}.${BI.increment(minor)}.0`);
-};
+  const [major, minor] = releaseNumbers(release)
+  return ReleaseVersion.make(`${major}.${BI.increment(minor)}.0`)
+}
 
-const genesisRelease = ReleaseVersion.make("1.0.0");
-const snapshotEquivalence = S.toEquivalence(TermSnapshot);
+const genesisRelease = ReleaseVersion.make("1.0.0")
+const snapshotEquivalence = S.toEquivalence(TermSnapshot)
 
 const nextRelease = (previous: TermSnapshot, unchanged: TermSnapshot): ReleaseVersion => {
   if (snapshotEquivalence(unchanged, previous)) {
-    return previous.release;
+    return previous.release
   }
   if (!TermSnapshot.isPublished(previous)) {
-    return genesisRelease;
+    return genesisRelease
   }
-  const deprecated = HashSet.fromIterable(A.map(previous.deprecations, deprecationKey));
+  const deprecated = HashSet.fromIterable(A.map(previous.deprecations, deprecationKey))
   return A.some(unchanged.deprecations, (deprecation) => !HashSet.has(deprecated, deprecation.term))
     ? nextMajor(previous.release)
-    : nextMinor(previous.release);
-};
+    : nextMinor(previous.release)
+}
 
 const sinceViolations = (
   previous: TermSnapshot,
   next: TermSnapshot,
   expected: ReleaseVersion
 ): ReadonlyArray<SnapshotViolation> => {
-  const bound = HashSet.fromIterable(A.map(previous.bindings, (binding) => binding.term));
-  const deprecated = HashSet.fromIterable(A.map(previous.deprecations, (deprecation) => deprecation.term));
+  const bound = HashSet.fromIterable(A.map(previous.bindings, (binding) => binding.term))
+  const deprecated = HashSet.fromIterable(A.map(previous.deprecations, (deprecation) => deprecation.term))
   return A.appendAll(
     pipe(
       next.bindings,
@@ -1063,24 +1058,24 @@ const sinceViolations = (
       A.filter((deprecation) => !HashSet.has(deprecated, deprecation.term) && deprecation.since !== expected),
       A.map(({ term, since }) => Violation.DeprecationSinceMisstated.make({ term, since, expected }))
     )
-  );
-};
+  )
+}
 
 const releaseViolations = (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation> => {
-  const expected = nextRelease(previous, TermSnapshot.make({ ...next, release: previous.release }));
-  const published = TermSnapshot.isPublished(previous);
-  const misstated = published ? sinceViolations(previous, next, expected) : A.empty<SnapshotViolation>();
+  const expected = nextRelease(previous, TermSnapshot.make({ ...next, release: previous.release }))
+  const published = TermSnapshot.isPublished(previous)
+  const misstated = published ? sinceViolations(previous, next, expected) : A.empty<SnapshotViolation>()
   if (releaseIsLower(next.release, previous.release)) {
-    return A.append(misstated, Violation.ReleaseRegressed.make({ from: previous.release, to: next.release }));
+    return A.append(misstated, Violation.ReleaseRegressed.make({ from: previous.release, to: next.release }))
   }
-  const stated = { base: previous.release, expected, release: next.release };
+  const stated = { base: previous.release, expected, release: next.release }
   if (releaseIsLower(next.release, expected)) {
-    return A.append(misstated, Violation.ReleaseUnderstated.make(stated));
+    return A.append(misstated, Violation.ReleaseUnderstated.make(stated))
   }
   return published && next.release !== expected
     ? A.append(misstated, Violation.ReleaseOverstated.make(stated))
-    : misstated;
-};
+    : misstated
+}
 
 /**
  * Every way the rows of `next` break the term set of `previous`, whatever release `next` states.
@@ -1108,18 +1103,16 @@ const releaseViolations = (previous: TermSnapshot, next: TermSnapshot): Readonly
  * @since 0.0.0
  */
 export const termSetViolations: {
-  (next: TermSnapshot): (previous: TermSnapshot) => ReadonlyArray<SnapshotViolation>;
-  (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation>;
-} = dual(
-  2,
-  (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation> =>
-    A.flatten([
-      termViolations(previous, next),
-      deprecationViolations(previous, next),
-      bindingViolations(previous, next),
-      namespaceViolations(previous, next),
-    ])
-);
+  (next: TermSnapshot): (previous: TermSnapshot) => ReadonlyArray<SnapshotViolation>
+  (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation>
+} = dual(2, (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation> =>
+  A.flatten([
+    termViolations(previous, next),
+    deprecationViolations(previous, next),
+    bindingViolations(previous, next),
+    namespaceViolations(previous, next)
+  ])
+)
 
 /**
  * Every way `next` breaks the published term set of `previous` (law L0-3).
@@ -1167,13 +1160,11 @@ export const termSetViolations: {
  * @since 0.0.0
  */
 export const snapshotViolations: {
-  (next: TermSnapshot): (previous: TermSnapshot) => ReadonlyArray<SnapshotViolation>;
-  (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation>;
-} = dual(
-  2,
-  (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation> =>
-    A.appendAll(termSetViolations(previous, next), releaseViolations(previous, next))
-);
+  (next: TermSnapshot): (previous: TermSnapshot) => ReadonlyArray<SnapshotViolation>
+  (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation>
+} = dual(2, (previous: TermSnapshot, next: TermSnapshot): ReadonlyArray<SnapshotViolation> =>
+  A.appendAll(termSetViolations(previous, next), releaseViolations(previous, next))
+)
 
 /**
  * **Details**
@@ -1199,13 +1190,13 @@ export const snapshotViolations: {
  */
 export const RegistryProjection = S.Literals(["@beep/test-runner"]).pipe(
   $I.annoteSchema("RegistryProjection", { description: "A package a registry shard projects its rows into." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RegistryProjection = typeof RegistryProjection.Type;
+export type RegistryProjection = typeof RegistryProjection.Type
 
 /**
  * A binding row of a source shard: a code identity bound to a local of the shard's namespace.
@@ -1230,7 +1221,7 @@ export class ShardBinding extends S.Opaque<ShardBinding, { readonly brand: uniqu
   S.Struct({
     code: CodeId.annotateKey({ description: "Code identity of the kind today." }),
     local: TermLocal.annotateKey({ description: "Local of the shard namespace the code identity is bound to." }),
-    since: ReleaseVersion.annotateKey({ description: "Vocabulary release that first published the binding." }),
+    since: ReleaseVersion.annotateKey({ description: "Vocabulary release that first published the binding." })
   }).pipe($I.annoteSchema("ShardBinding", { description: "A source-shard binding of a code identity to a local." }))
 ) {}
 
@@ -1245,10 +1236,10 @@ export declare namespace ShardBinding {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof ShardBinding.Encoded;
+  export type Encoded = typeof ShardBinding.Encoded
 }
 
-const ShardReplacement = S.Union([TermLocal, S.Literal("")]);
+const ShardReplacement = S.Union([TermLocal, S.Literal("")])
 
 /**
  * A deprecation row of a source shard, whose replacement is a local of the shard's namespace.
@@ -1283,8 +1274,8 @@ export class ShardDeprecation extends S.Opaque<ShardDeprecation, { readonly bran
     term: TermIri.annotateKey({ description: "The deprecated term IRI, under any namespace." }),
     since: ReleaseVersion.annotateKey({ description: "Vocabulary release that deprecated the term." }),
     replacement: S.OptionFromOptionalKey(ShardReplacement).annotateKey({
-      description: 'Local of the shard namespace that succeeds the term, or "" for the namespace itself.',
-    }),
+      description: 'Local of the shard namespace that succeeds the term, or "" for the namespace itself.'
+    })
   }).pipe($I.annoteSchema("ShardDeprecation", { description: "A source-shard term deprecation." }))
 ) {}
 
@@ -1299,13 +1290,13 @@ export declare namespace ShardDeprecation {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof ShardDeprecation.Encoded;
+  export type Encoded = typeof ShardDeprecation.Encoded
 }
 
-const localKey = (local: TermLocal): string => local;
-const shardBindingKey = (binding: ShardBinding): string => binding.code;
-const shardDeprecationKey = (deprecation: ShardDeprecation): string => deprecation.term;
-const isIri = S.is(IRI);
+const localKey = (local: TermLocal): string => local
+const shardBindingKey = (binding: ShardBinding): string => binding.code
+const shardDeprecationKey = (deprecation: ShardDeprecation): string => deprecation.term
+const isIri = S.is(IRI)
 
 const RegistryShardFields = S.Struct({
   namespace: Namespace,
@@ -1319,23 +1310,23 @@ const RegistryShardFields = S.Struct({
     .check(strictlyAscending(shardDeprecationKey, "ShardDeprecation"))
     .annotateKey({ description: "Append-only deprecations, ascending by term." }),
   projection: S.OptionFromOptionalKey(RegistryProjection).annotateKey({
-    description: "Package the shard's rows are also projected into, when one is named.",
-  }),
-});
+    description: "Package the shard's rows are also projected into, when one is named."
+  })
+})
 
 const shardLocals = (shard: typeof RegistryShardFields.Type): ReadonlyArray<string> =>
   A.flatten([
     shard.terms,
     A.map(shard.bindings, (binding) => binding.local),
-    A.getSomes(A.map(shard.deprecations, (deprecation) => deprecation.replacement)),
-  ]);
+    A.getSomes(A.map(shard.deprecations, (deprecation) => deprecation.replacement))
+  ])
 
 const shardIriIssues = (shard: typeof RegistryShardFields.Type): ReadonlyArray<string> =>
   pipe(
     shardLocals(shard),
     A.filter((local) => !isIri(`${shard.namespace.iri}${local}`)),
     A.map((local) => `The namespace IRI followed by "${local}" is not an IRI.`)
-  );
+  )
 
 /**
  * One source shard of the registry: one namespace, its locals, its bindings and its deprecations.
@@ -1372,7 +1363,7 @@ export class RegistryShard extends S.Opaque<RegistryShard, { readonly brand: uni
       $I.annote("RegistryShardIris", {
         title: "Registry Shard IRIs",
         description: "Every local of the shard forms an IRI under the shard namespace.",
-        message: "Expected every local of the shard to form an IRI under the shard namespace.",
+        message: "Expected every local of the shard to form an IRI under the shard namespace."
       })
     )
   ).pipe($I.annoteSchema("RegistryShard", { description: "One source shard of the identity registry." }))
@@ -1389,7 +1380,7 @@ export declare namespace RegistryShard {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RegistryShard.Encoded;
+  export type Encoded = typeof RegistryShard.Encoded
 }
 
 /**
@@ -1430,16 +1421,16 @@ export const RegistryConflict = S.TaggedUnion({
   DuplicateDeprecation: { term: TermIri },
   DeprecatedTermLive: { term: TermIri },
   ReplacementUnknown: { term: TermIri, replacement: TermIri },
-  ReplacementCycle: { term: TermIri },
-}).pipe($I.annoteSchema("RegistryConflict", { description: "A reason shards do not form one registry table." }));
+  ReplacementCycle: { term: TermIri }
+}).pipe($I.annoteSchema("RegistryConflict", { description: "A reason shards do not form one registry table." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RegistryConflict = typeof RegistryConflict.Type;
+export type RegistryConflict = typeof RegistryConflict.Type
 
-const Conflict = RegistryConflict.cases;
+const Conflict = RegistryConflict.cases
 
 /**
  * A one-line, human-readable statement of a registry conflict.
@@ -1470,8 +1461,8 @@ export const registryConflictMessage: (conflict: RegistryConflict) => string = R
   DeprecatedTermLive: ({ term }) => `${term} is deprecated and still declared live.`,
   ReplacementUnknown: ({ term, replacement }) =>
     `The replacement chain of ${term} reaches ${replacement}, which is neither a declared ${isNamespaceShapedIri(term) ? "namespace IRI" : "term"} nor deprecated with a successor.`,
-  ReplacementCycle: ({ term }) => `The replacement chain of ${term} returns to a term it already visited.`,
-});
+  ReplacementCycle: ({ term }) => `The replacement chain of ${term} returns to a term it already visited.`
+})
 
 const RegistryTableFields = S.Struct({
   namespaces: S.Array(Namespace)
@@ -1485,10 +1476,10 @@ const RegistryTableFields = S.Struct({
     .annotateKey({ description: "Every binding, ascending by code identity." }),
   deprecations: S.Array(Deprecation)
     .check(strictlyAscending(deprecationKey, "RegistryDeprecation"))
-    .annotateKey({ description: "Every deprecation, ascending by term." }),
-});
+    .annotateKey({ description: "Every deprecation, ascending by term." })
+})
 
-type RegistryRows = typeof RegistryTableFields.Type;
+type RegistryRows = typeof RegistryTableFields.Type
 
 const duplicateGroups = <Row>(
   rows: ReadonlyArray<Row>,
@@ -1499,10 +1490,10 @@ const duplicateGroups = <Row>(
     R.values,
     A.filter((group) => group.length > 1),
     A.sort(Order.mapInput(Order.String, (group: A.NonEmptyReadonlyArray<Row>) => key(A.headNonEmpty(group))))
-  );
+  )
 
 const sortedStrings = <Value extends string>(values: ReadonlyArray<Value>): Array<Value> =>
-  A.sort(A.dedupe(values), Order.String);
+  A.sort(A.dedupe(values), Order.String)
 
 const followReplacement = (
   successors: HashSet.HashSet<string>,
@@ -1520,21 +1511,21 @@ const followReplacement = (
           O.flatMap((successor) => successor.replacement),
           O.match({
             onNone: () => Conflict.ReplacementUnknown.makeOption({ term: origin, replacement: current }),
-            onSome: (next) => followReplacement(successors, byTerm, origin, next, HashSet.add(seen, current)),
+            onSome: (next) => followReplacement(successors, byTerm, origin, next, HashSet.add(seen, current))
           })
-        );
+        )
 
 const registryConflicts = (rows: RegistryRows): ReadonlyArray<RegistryConflict> => {
-  const terms = HashSet.fromIterable(A.map(rows.terms, (term): string => term.iri));
-  const namespaceIris = HashSet.fromIterable(A.map(rows.namespaces, (namespace): string => namespace.iri));
-  const live = HashSet.union(terms, namespaceIris);
-  const namespaceByPrefix = indexBy(rows.namespaces, namespaceKey);
-  const deprecationByTerm = indexBy(rows.deprecations, deprecationKey);
+  const terms = HashSet.fromIterable(A.map(rows.terms, (term): string => term.iri))
+  const namespaceIris = HashSet.fromIterable(A.map(rows.namespaces, (namespace): string => namespace.iri))
+  const live = HashSet.union(terms, namespaceIris)
+  const namespaceByPrefix = indexBy(rows.namespaces, namespaceKey)
+  const deprecationByTerm = indexBy(rows.deprecations, deprecationKey)
   return A.flatten([
     A.map(duplicateGroups(rows.namespaces, namespaceKey), (group) =>
       Conflict.DuplicatePrefix.make({
         prefix: A.headNonEmpty(group).prefix,
-        iris: sortedStrings(A.map(group, (namespace) => namespace.iri)),
+        iris: sortedStrings(A.map(group, (namespace) => namespace.iri))
       })
     ),
     A.map(
@@ -1542,7 +1533,7 @@ const registryConflicts = (rows: RegistryRows): ReadonlyArray<RegistryConflict> 
       (group) =>
         Conflict.DuplicateNamespaceIri.make({
           iri: A.headNonEmpty(group).iri,
-          prefixes: sortedStrings(A.map(group, namespaceKey)),
+          prefixes: sortedStrings(A.map(group, namespaceKey))
         })
     ),
     A.map(
@@ -1550,7 +1541,7 @@ const registryConflicts = (rows: RegistryRows): ReadonlyArray<RegistryConflict> 
       (group) =>
         Conflict.DuplicateTermIri.make({
           term: A.headNonEmpty(group).iri,
-          namespaces: sortedStrings(A.map(group, (term) => term.namespace)),
+          namespaces: sortedStrings(A.map(group, (term) => term.namespace))
         })
     ),
     pipe(
@@ -1558,7 +1549,7 @@ const registryConflicts = (rows: RegistryRows): ReadonlyArray<RegistryConflict> 
       A.filter((term) =>
         O.match(HashMap.get(namespaceByPrefix, term.namespace), {
           onNone: () => true,
-          onSome: (namespace) => term.iri !== `${namespace.iri}${term.local}`,
+          onSome: (namespace) => term.iri !== `${namespace.iri}${term.local}`
         })
       ),
       A.map((term) => Conflict.TermOutsideNamespace.make({ term: term.iri, namespace: term.namespace }))
@@ -1566,7 +1557,7 @@ const registryConflicts = (rows: RegistryRows): ReadonlyArray<RegistryConflict> 
     A.map(duplicateGroups(rows.bindings, bindingKey), (group) =>
       Conflict.DuplicateBinding.make({
         code: A.headNonEmpty(group).code,
-        terms: sortedStrings(A.map(group, (binding) => binding.term)),
+        terms: sortedStrings(A.map(group, (binding) => binding.term))
       })
     ),
     pipe(
@@ -1596,11 +1587,11 @@ const registryConflicts = (rows: RegistryRows): ReadonlyArray<RegistryConflict> 
         ),
         Result.fromOption(() => deprecation)
       )
-    ),
-  ]);
-};
+    )
+  ])
+}
 
-const termIriOf = (namespace: Namespace, local: TermLocal): TermIri => TermIri.make(`${namespace.iri}${local}`);
+const termIriOf = (namespace: Namespace, local: TermLocal): TermIri => TermIri.make(`${namespace.iri}${local}`)
 
 const snapshotAt = (table: RegistryRows, release: ReleaseVersion): TermSnapshot =>
   Result.getOrThrow(
@@ -1612,15 +1603,15 @@ const snapshotAt = (table: RegistryRows, release: ReleaseVersion): TermSnapshot 
         A.map(table.namespaces, (namespace) => TermIri.make(namespace.iri))
       ),
       bindings: table.bindings,
-      deprecations: table.deprecations,
+      deprecations: table.deprecations
     })
-  );
+  )
 
 const sinceValues = (table: RegistryRows): ReadonlyArray<ReleaseVersion> =>
   A.appendAll(
     A.map(table.bindings, (binding) => binding.since),
     A.map(table.deprecations, (deprecation) => deprecation.since)
-  );
+  )
 
 /**
  * The one registry table: every namespace, live term, binding and deprecation.
@@ -1658,7 +1649,7 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
       $I.annote("RegistryTableInvariants", {
         title: "Registry Table Invariants",
         description: "The table has no registry conflict.",
-        message: "Expected a registry table with no conflict.",
+        message: "Expected a registry table with no conflict."
       })
     )
   ).pipe($I.annoteSchema("RegistryTable", { description: "The one identity registry table." }))
@@ -1691,7 +1682,7 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
   static readonly fromShards = (
     shards: Iterable<RegistryShard>
   ): Result.Result<RegistryTable, A.NonEmptyReadonlyArray<RegistryConflict>> => {
-    const all = A.fromIterable(shards);
+    const all = A.fromIterable(shards)
     const rows: RegistryRows = {
       namespaces: A.map(all, (shard) => shard.namespace),
       terms: A.flatMap(all, (shard) => A.map(shard.terms, (local) => Term.of(shard.namespace, local))),
@@ -1700,7 +1691,7 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
           TermBinding.make({
             code: binding.code,
             term: termIriOf(shard.namespace, binding.local),
-            since: binding.since,
+            since: binding.since
           })
         )
       ),
@@ -1709,12 +1700,12 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
           Deprecation.make({
             term: deprecation.term,
             since: deprecation.since,
-            replacement: O.map(deprecation.replacement, (local) => TermIri.make(`${shard.namespace.iri}${local}`)),
+            replacement: O.map(deprecation.replacement, (local) => TermIri.make(`${shard.namespace.iri}${local}`))
           })
         )
-      ),
-    };
-    const conflicts = registryConflicts(rows);
+      )
+    }
+    const conflicts = registryConflicts(rows)
     return A.isReadonlyArrayNonEmpty(conflicts)
       ? Result.fail(conflicts)
       : Result.succeed(
@@ -1722,10 +1713,10 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
             namespaces: canonicalRows(rows.namespaces, namespaceKey),
             terms: canonicalRows(rows.terms, (term) => term.iri),
             bindings: canonicalRows(rows.bindings, bindingKey),
-            deprecations: canonicalRows(rows.deprecations, deprecationKey),
+            deprecations: canonicalRows(rows.deprecations, deprecationKey)
           })
-        );
-  };
+        )
+  }
 
   /**
    * The release the change from `previous` to the table calls for.
@@ -1765,13 +1756,11 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
    * @since 0.0.0
    */
   static readonly releaseAfter: {
-    (previous: TermSnapshot): (table: RegistryTable) => ReleaseVersion;
-    (table: RegistryTable, previous: TermSnapshot): ReleaseVersion;
-  } = dual(
-    2,
-    (table: RegistryTable, previous: TermSnapshot): ReleaseVersion =>
-      nextRelease(previous, snapshotAt(table, previous.release))
-  );
+    (previous: TermSnapshot): (table: RegistryTable) => ReleaseVersion
+    (table: RegistryTable, previous: TermSnapshot): ReleaseVersion
+  } = dual(2, (table: RegistryTable, previous: TermSnapshot): ReleaseVersion =>
+    nextRelease(previous, snapshotAt(table, previous.release))
+  )
 
   /**
    * Project the table to the term-stability snapshot that succeeds `previous`.
@@ -1805,12 +1794,12 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
    * @since 0.0.0
    */
   static readonly snapshot: {
-    (previous: TermSnapshot): (table: RegistryTable) => TermSnapshot;
-    (table: RegistryTable, previous: TermSnapshot): TermSnapshot;
+    (previous: TermSnapshot): (table: RegistryTable) => TermSnapshot
+    (table: RegistryTable, previous: TermSnapshot): TermSnapshot
   } = dual(2, (table: RegistryTable, previous: TermSnapshot): TermSnapshot => {
-    const release = A.reduce(sinceValues(table), RegistryTable.releaseAfter(table, previous), latestRelease);
-    return snapshotAt(table, release);
-  });
+    const release = A.reduce(sinceValues(table), RegistryTable.releaseAfter(table, previous), latestRelease)
+    return snapshotAt(table, release)
+  })
 
   /**
    * Project the table to the snapshot of a registry no base has published yet, keeping the release `committed` has.
@@ -1846,12 +1835,12 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
    * @since 0.0.0
    */
   static readonly snapshotKeeping: {
-    (committed: TermSnapshot): (table: RegistryTable) => TermSnapshot;
-    (table: RegistryTable, committed: TermSnapshot): TermSnapshot;
+    (committed: TermSnapshot): (table: RegistryTable) => TermSnapshot
+    (table: RegistryTable, committed: TermSnapshot): TermSnapshot
   } = dual(2, (table: RegistryTable, committed: TermSnapshot): TermSnapshot => {
-    const kept = TermSnapshot.isPublished(committed) ? committed.release : RegistryTable.releaseAfter(table, committed);
-    return snapshotAt(table, A.reduce(sinceValues(table), kept, latestRelease));
-  });
+    const kept = TermSnapshot.isPublished(committed) ? committed.release : RegistryTable.releaseAfter(table, committed)
+    return snapshotAt(table, A.reduce(sinceValues(table), kept, latestRelease))
+  })
 
   /**
    * Move the bindings a {@link CodeMove} reaches to their new code identities, keeping each term and `since`.
@@ -1895,8 +1884,8 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
    * @since 0.0.0
    */
   static readonly rebind: {
-    (move: CodeMove): (table: RegistryTable) => Result.Result<RegistryTable, A.NonEmptyReadonlyArray<RegistryConflict>>;
-    (table: RegistryTable, move: CodeMove): Result.Result<RegistryTable, A.NonEmptyReadonlyArray<RegistryConflict>>;
+    (move: CodeMove): (table: RegistryTable) => Result.Result<RegistryTable, A.NonEmptyReadonlyArray<RegistryConflict>>
+    (table: RegistryTable, move: CodeMove): Result.Result<RegistryTable, A.NonEmptyReadonlyArray<RegistryConflict>>
   } = dual(
     2,
     (table: RegistryTable, move: CodeMove): Result.Result<RegistryTable, A.NonEmptyReadonlyArray<RegistryConflict>> => {
@@ -1906,14 +1895,14 @@ export class RegistryTable extends S.Opaque<RegistryTable, { readonly brand: uni
         bindings: A.map(table.bindings, (binding) =>
           TermBinding.make({ code: moveCode(binding.code, move), term: binding.term, since: binding.since })
         ),
-        deprecations: table.deprecations,
-      };
-      const conflicts = registryConflicts(rows);
+        deprecations: table.deprecations
+      }
+      const conflicts = registryConflicts(rows)
       return A.isReadonlyArrayNonEmpty(conflicts)
         ? Result.fail(conflicts)
-        : Result.succeed(RegistryTable.make({ ...rows, bindings: canonicalRows(rows.bindings, bindingKey) }));
+        : Result.succeed(RegistryTable.make({ ...rows, bindings: canonicalRows(rows.bindings, bindingKey) }))
     }
-  );
+  )
 }
 
 /**
@@ -1927,5 +1916,5 @@ export declare namespace RegistryTable {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RegistryTable.Encoded;
+  export type Encoded = typeof RegistryTable.Encoded
 }

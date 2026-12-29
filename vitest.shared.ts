@@ -1,60 +1,64 @@
 // @effect-diagnostics nodeBuiltinImport:skip-file
 
-import * as NodeFS from "node:fs";
-import * as NodePath from "node:path";
-import * as NodeURL from "node:url";
-import { parseFcSeed } from "@beep/test-runner/FastCheckRuns";
-import { A, P, Str, Struct } from "@beep/utils";
-import * as Doctest from "@effect/doctest/Plugin";
-import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as Tuple from "effect/Tuple";
-import { configDefaults } from "vitest/config";
-import generatedAliasPaths from "./vitest.aliases.generated.json" with { type: "json" };
-import type { Plugin } from "vite";
-import type { ViteUserConfig } from "vitest/config";
+import * as NodeFS from "node:fs"
+import * as NodePath from "node:path"
+import * as NodeURL from "node:url"
+
+import * as Doctest from "@effect/doctest/Plugin"
+import * as Config from "effect/Config"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as Tuple from "effect/Tuple"
+
+import type { Plugin } from "vite"
+import type { ViteUserConfig } from "vitest/config"
+import { configDefaults } from "vitest/config"
+
+import { parseFcSeed } from "@beep/test-runner/FastCheckRuns"
+import { A, P, Str, Struct } from "@beep/utils"
+
+import generatedAliasPaths from "./vitest.aliases.generated.json" with { type: "json" }
 
 type AliasEntry = {
-  readonly find: RegExp | string;
-  readonly replacement: string;
-};
+  readonly find: RegExp | string
+  readonly replacement: string
+}
 
-const projectRootDirectory = new URL("./", import.meta.url);
-const setupFileUrl = new URL("./vitest.setup.ts", import.meta.url);
-const coverageProvider = P.isUndefined(process.versions.bun) ? "v8" : "istanbul";
+const projectRootDirectory = new URL("./", import.meta.url)
+const setupFileUrl = new URL("./vitest.setup.ts", import.meta.url)
+const coverageProvider = P.isUndefined(process.versions.bun) ? "v8" : "istanbul"
 
 const resolveUniformTypeScriptSourceSpecifiers = (): Plugin => ({
   name: "beep:resolve-uniform-typescript-source-specifiers",
   enforce: "pre",
   resolveId(source, importer, options) {
     if (importer === undefined || !Str.startsWith(".")(source) || !Str.endsWith(".ts")(source)) {
-      return null;
+      return null
     }
 
     return this.resolve(source, importer, { ...options, skipSelf: true }).then((exactSource) =>
       exactSource === null
         ? this.resolve(Str.replace(/\.ts$/, ".tsx")(source), importer, { ...options, skipSelf: true })
         : exactSource
-    );
-  },
-});
+    )
+  }
+})
 
-const bootSnapshotEnvProvider = ConfigProvider.fromEnv();
+const bootSnapshotEnvProvider = ConfigProvider.fromEnv()
 const readEnv = (name: string): O.Option<string> =>
   Config.String(name).pipe(
     Config.option,
     Effect.provideService(ConfigProvider.ConfigProvider, bootSnapshotEnvProvider),
     Effect.runSync
-  );
+  )
 
 const configStringEqualsSync = (name: string, expected: string): boolean =>
-  O.exists(readEnv(name), (value) => value === expected);
+  O.exists(readEnv(name), (value) => value === expected)
 /**
  * Selects package-local in-source tests without ordinary test includes.
  *
@@ -68,8 +72,8 @@ const configStringEqualsSync = (name: string, expected: string): boolean =>
  * @category configuration
  * @since 0.0.0
  */
-export const vitestDoctestActive = configStringEqualsSync("BEEP_VITEST_DOCTEST", "1");
-export const vitestCoverageReportOnly = configStringEqualsSync("VITEST_COVERAGE_REPORT_ONLY", "1");
+export const vitestDoctestActive = configStringEqualsSync("BEEP_VITEST_DOCTEST", "1")
+export const vitestCoverageReportOnly = configStringEqualsSync("VITEST_COVERAGE_REPORT_ONLY", "1")
 /**
  * Whether this vitest process is a coverage run.
  *
@@ -99,12 +103,12 @@ export const vitestCoverageReportOnly = configStringEqualsSync("VITEST_COVERAGE_
 export const vitestCoverageRunActive =
   vitestCoverageReportOnly ||
   configStringEqualsSync("VITEST_COVERAGE_RATCHET", "1") ||
-  process.argv.includes("--coverage");
+  process.argv.includes("--coverage")
 
 const parsedFcNumRuns = readEnv("BEEP_FC_NUM_RUNS").pipe(
   O.map(Number),
   O.getOrElse(() => 0)
-);
+)
 /**
  * Whether this run is a deep property sweep.
  *
@@ -123,38 +127,37 @@ const parsedFcNumRuns = readEnv("BEEP_FC_NUM_RUNS").pipe(
  * @category configuration
  * @since 0.0.0
  */
-export const fcDeepSweepActive = Number.isInteger(parsedFcNumRuns) && parsedFcNumRuns > 0;
+export const fcDeepSweepActive = Number.isInteger(parsedFcNumRuns) && parsedFcNumRuns > 0
 
-const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS";
-const isPositiveWorkerCount = (workers: number): boolean => Number.isInteger(workers) && workers > 0;
-const CI_SIGNAL_ENVS = ["GITHUB_ACTIONS", "CI", "CONTINUOUS_INTEGRATION"] as const;
-const CI_FALSE_VALUES: ReadonlyArray<string> = ["", "false", "no", "off", "0", "n"];
+const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS"
+const isPositiveWorkerCount = (workers: number): boolean => Number.isInteger(workers) && workers > 0
+const CI_SIGNAL_ENVS = ["GITHUB_ACTIONS", "CI", "CONTINUOUS_INTEGRATION"] as const
+const CI_FALSE_VALUES: ReadonlyArray<string> = ["", "false", "no", "off", "0", "n"]
 const ciActive = A.some(CI_SIGNAL_ENVS, (name) =>
   O.exists(readEnv(name), (value) => !A.contains(CI_FALSE_VALUES, Str.toLowerCase(value)))
-);
-const VITEST_MAX_WORKERS_PROCESS_STASH = Symbol.for("@beep/vitest-shared/host-budget-vitest-max-workers");
+)
+const VITEST_MAX_WORKERS_PROCESS_STASH = Symbol.for("@beep/vitest-shared/host-budget-vitest-max-workers")
 const stashedVitestMaxWorkers: O.Option<string> = O.liftPredicate(
   Reflect.get(globalThis, VITEST_MAX_WORKERS_PROCESS_STASH),
   P.isString
-);
+)
 const capturedVitestMaxWorkers: O.Option<string> = O.orElse(
   readEnv(VITEST_MAX_WORKERS_ENV),
   () => stashedVitestMaxWorkers
-);
+)
 const stashVitestMaxWorkersForReload = (value: string): boolean =>
-  Reflect.set(globalThis, VITEST_MAX_WORKERS_PROCESS_STASH, value);
+  Reflect.set(globalThis, VITEST_MAX_WORKERS_PROCESS_STASH, value)
 if (O.isSome(capturedVitestMaxWorkers)) {
-  stashVitestMaxWorkersForReload(capturedVitestMaxWorkers.value);
+  stashVitestMaxWorkersForReload(capturedVitestMaxWorkers.value)
 }
-const VITEST_MAX_WORKERS_PLANNED_ENV = "BEEP_VITEST_MAX_WORKERS_PLANNED";
-const vitestMaxWorkersPlannedLocally = configStringEqualsSync(VITEST_MAX_WORKERS_PLANNED_ENV, "1");
+const VITEST_MAX_WORKERS_PLANNED_ENV = "BEEP_VITEST_MAX_WORKERS_PLANNED"
+const vitestMaxWorkersPlannedLocally = configStringEqualsSync(VITEST_MAX_WORKERS_PLANNED_ENV, "1")
 const hostBudgetVitestMaxWorkers: O.Option<number> =
   ciActive && !vitestMaxWorkersPlannedLocally
     ? O.none()
-    : capturedVitestMaxWorkers.pipe(O.map(Number), O.filter(isPositiveWorkerCount));
-const releaseNativeVitestMaxWorkersOverride = (): boolean =>
-  Reflect.deleteProperty(process.env, VITEST_MAX_WORKERS_ENV);
-releaseNativeVitestMaxWorkersOverride();
+    : capturedVitestMaxWorkers.pipe(O.map(Number), O.filter(isPositiveWorkerCount))
+const releaseNativeVitestMaxWorkersOverride = (): boolean => Reflect.deleteProperty(process.env, VITEST_MAX_WORKERS_ENV)
+releaseNativeVitestMaxWorkersOverride()
 /**
  * Bound a package or mode worker cap by the host budget's Vitest worker count.
  *
@@ -192,21 +195,21 @@ releaseNativeVitestMaxWorkersOverride();
 export const boundVitestMaxWorkers = (cap: number): number =>
   O.match(hostBudgetVitestMaxWorkers, {
     onNone: () => cap,
-    onSome: (workers) => Math.min(cap, workers),
-  });
+    onSome: (workers) => Math.min(cap, workers)
+  })
 const hostBudgetMaxWorkersConfig = O.match(hostBudgetVitestMaxWorkers, {
   onNone: () => ({}),
-  onSome: (maxWorkers) => ({ maxWorkers }),
-});
+  onSome: (maxWorkers) => ({ maxWorkers })
+})
 
-const COVERAGE_PROPERTY_SEED = 20260708;
-const parsedFcSeed = readEnv("BEEP_FC_SEED").pipe(O.getOrUndefined, parseFcSeed);
+const COVERAGE_PROPERTY_SEED = 20260708
+const parsedFcSeed = readEnv("BEEP_FC_SEED").pipe(O.getOrUndefined, parseFcSeed)
 const propertySeedEnvironment = pipe(
   O.orElse(parsedFcSeed, () => (vitestCoverageRunActive ? O.some(COVERAGE_PROPERTY_SEED) : O.none<number>())),
   O.match({ onNone: () => ({}), onSome: (seed) => ({ BEEP_FC_SEED: `${seed}` }) })
-);
+)
 
-const vitestDoctestTestTimeoutMs = 120_000;
+const vitestDoctestTestTimeoutMs = 120_000
 
 /**
  * Resolve a package's per-test timeout without losing the shared doctest and instrumentation
@@ -230,66 +233,65 @@ const vitestDoctestTestTimeoutMs = 120_000;
  * ```
  */
 export const packageTestTimeout = (focusedMs: number): number =>
-  vitestDoctestActive ? vitestDoctestTestTimeoutMs : vitestCoverageRunActive || fcDeepSweepActive ? 300_000 : focusedMs;
+  vitestDoctestActive ? vitestDoctestTestTimeoutMs : vitestCoverageRunActive || fcDeepSweepActive ? 300_000 : focusedMs
 
 const propertySelectionModule = fcDeepSweepActive
   ? O.some(await Effect.runPromise(Effect.promise(() => import("@beep/test-runner/PropertySelection"))))
-  : O.none<typeof import("@beep/test-runner/PropertySelection")>();
-const testFilePattern = /\.test\.tsx?$/;
-const scanSkippedDirectories: ReadonlyArray<string> = ["node_modules", ".context", "fixtures"];
+  : O.none<typeof import("@beep/test-runner/PropertySelection")>()
+const testFilePattern = /\.test\.tsx?$/
+const scanSkippedDirectories: ReadonlyArray<string> = ["node_modules", ".context", "fixtures"]
 const listTestFiles = (directory: string): ReadonlyArray<string> => {
   try {
     return pipe(
       NodeFS.readdirSync(directory, { withFileTypes: true }),
-      A.flatMap(
-        (entry): ReadonlyArray<string> =>
-          entry.isDirectory()
-            ? A.contains(scanSkippedDirectories, entry.name)
-              ? []
-              : listTestFiles(NodePath.join(directory, entry.name))
-            : testFilePattern.test(entry.name)
-              ? [NodePath.join(directory, entry.name)]
-              : []
+      A.flatMap((entry): ReadonlyArray<string> =>
+        entry.isDirectory()
+          ? A.contains(scanSkippedDirectories, entry.name)
+            ? []
+            : listTestFiles(NodePath.join(directory, entry.name))
+          : testFilePattern.test(entry.name)
+            ? [NodePath.join(directory, entry.name)]
+            : []
       )
-    );
+    )
   } catch {
-    return [];
+    return []
   }
-};
+}
 const toPosixRelative = (root: string, file: string): string =>
-  A.join(Str.split(NodePath.relative(root, file), NodePath.sep), "/");
+  A.join(Str.split(NodePath.relative(root, file), NodePath.sep), "/")
 const readSourceSync = (file: string): O.Option<string> => {
   try {
-    return O.some(NodeFS.readFileSync(file, "utf8"));
+    return O.some(NodeFS.readFileSync(file, "utf8"))
   } catch {
-    return O.none();
+    return O.none()
   }
-};
+}
 type PropertySweepSelection = {
-  readonly include: ReadonlyArray<string>;
-  readonly plainLines: Readonly<Record<string, ReadonlyArray<number>>>;
-};
+  readonly include: ReadonlyArray<string>
+  readonly plainLines: Readonly<Record<string, ReadonlyArray<number>>>
+}
 const selectPropertySweep = (
   packageRoot: string,
   Selection: typeof import("@beep/test-runner/PropertySelection")
 ): PropertySweepSelection => {
-  const sources = MutableHashMap.empty<string, O.Option<string>>();
+  const sources = MutableHashMap.empty<string, O.Option<string>>()
   const readSource = (file: string): O.Option<string> =>
     O.getOrElse(MutableHashMap.get(sources, file), () => {
-      const source = readSourceSync(file);
-      MutableHashMap.set(sources, file, source);
-      return source;
-    });
+      const source = readSourceSync(file)
+      MutableHashMap.set(sources, file, source)
+      return source
+    })
   const resolveCandidates = (importer: string, specifier: string): ReadonlyArray<string> =>
     A.map(Selection.relativeImportCandidates(specifier), (candidate) =>
       NodePath.resolve(NodePath.dirname(importer), candidate)
-    );
-  const graphOf = (entry: string) => ({ entry, readSource, resolveCandidates });
+    )
+  const graphOf = (entry: string) => ({ entry, readSource, resolveCandidates })
   const files = pipe(
     listTestFiles(NodePath.join(packageRoot, "test")),
     A.filter((file) => Selection.isPropertyTestFile(graphOf(file))),
     A.sort(Order.String)
-  );
+  )
   return {
     include: A.map(files, (file) => toPosixRelative(packageRoot, file)),
     plainLines: pipe(
@@ -302,13 +304,13 @@ const selectPropertySweep = (
             )
       ),
       R.fromEntries
-    ),
-  };
-};
+    )
+  }
+}
 const propertySweepSelection = O.match(propertySelectionModule, {
   onNone: (): PropertySweepSelection => ({ include: [], plainLines: {} }),
-  onSome: (selection) => selectPropertySweep(process.cwd(), selection),
-});
+  onSome: (selection) => selectPropertySweep(process.cwd(), selection)
+})
 /**
  * The property files a deep sweep collects in this package, relative to it.
  *
@@ -328,48 +330,48 @@ const propertySweepSelection = O.match(propertySelectionModule, {
  * @category configuration
  * @since 0.0.0
  */
-export const propertySweepInclude: ReadonlyArray<string> = propertySweepSelection.include;
-const propertySweepRunner = new URL("./vitest.property-runner.ts", import.meta.url);
-const propertySweepReporter = new URL("./vitest.property-reporter.ts", import.meta.url);
-const modulePath = (url: URL): string => (url.protocol === "file:" ? NodeURL.fileURLToPath(url) : url.pathname);
+export const propertySweepInclude: ReadonlyArray<string> = propertySweepSelection.include
+const propertySweepRunner = new URL("./vitest.property-runner.ts", import.meta.url)
+const propertySweepReporter = new URL("./vitest.property-reporter.ts", import.meta.url)
+const modulePath = (url: URL): string => (url.protocol === "file:" ? NodeURL.fileURLToPath(url) : url.pathname)
 const exactPropertySweepInclude = (): Plugin => ({
   name: "beep:exact-property-sweep-include",
   config(userConfig: ViteUserConfig) {
-    if (userConfig.test !== undefined) userConfig.test.include = [...propertySweepSelection.include];
-  },
-});
-const coverageThresholds = undefined;
+    if (userConfig.test !== undefined) userConfig.test.include = [...propertySweepSelection.include]
+  }
+})
+const coverageThresholds = undefined
 
-const escapeRegExp = Str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = Str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 const toAliasEntry = (find: string, replacement: string): AliasEntry => {
-  const replacementUrl = new URL(replacement, projectRootDirectory);
+  const replacementUrl = new URL(replacement, projectRootDirectory)
   const filePathOrHttpUrlPathname =
-    replacementUrl.protocol === "file:" ? NodeURL.fileURLToPath(replacementUrl) : replacementUrl.pathname;
+    replacementUrl.protocol === "file:" ? NodeURL.fileURLToPath(replacementUrl) : replacementUrl.pathname
 
   if (!Str.includes("*")(find)) {
     return {
       find: new RegExp(`^${escapeRegExp(find)}$`),
-      replacement: filePathOrHttpUrlPathname,
-    };
+      replacement: filePathOrHttpUrlPathname
+    }
   }
 
   return {
     find: new RegExp(`^${Str.replace("\\*", "(.*)")(escapeRegExp(find))}$`),
-    replacement: Str.replaceAll("*", "$1")(filePathOrHttpUrlPathname),
-  };
-};
+    replacement: Str.replaceAll("*", "$1")(filePathOrHttpUrlPathname)
+  }
+}
 
-const rootTsconfigPathEntries = Struct.entries(generatedAliasPaths);
+const rootTsconfigPathEntries = Struct.entries(generatedAliasPaths)
 
 const rootTsconfigAliases = A.flatMap(
   A.sortWith(rootTsconfigPathEntries, ([find]) => find.length, Order.flip(Order.Number)),
   ([find, replacements]: [string, readonly string[]]) =>
     A.map(replacements, (replacement) => toAliasEntry(find, replacement))
-);
+)
 
-const GATE_REPORTER = "@beep/repo-gate-vitest/Vitest.reporter";
-const gateReporterActive = !vitestDoctestActive && !fcDeepSweepActive;
+const GATE_REPORTER = "@beep/repo-gate-vitest/Vitest.reporter"
+const gateReporterActive = !vitestDoctestActive && !fcDeepSweepActive
 
 /**
  * The shared Vitest config every package config merges.
@@ -425,22 +427,22 @@ const config: ViteUserConfig = {
   plugins: [
     resolveUniformTypeScriptSourceSpecifiers(),
     ...(vitestDoctestActive ? [Doctest.plugin()] : []),
-    ...(fcDeepSweepActive && !vitestDoctestActive ? [exactPropertySweepInclude()] : []),
+    ...(fcDeepSweepActive && !vitestDoctestActive ? [exactPropertySweepInclude()] : [])
   ],
   oxc: {
-    target: "esnext",
+    target: "esnext"
   },
   optimizeDeps: {
-    exclude: ["bun:sqlite"],
+    exclude: ["bun:sqlite"]
   },
   resolve: {
     alias: rootTsconfigAliases,
-    tsconfigPaths: true,
+    tsconfigPaths: true
   },
   server: {
     watch: {
-      ignored: ["**/.context/**"],
-    },
+      ignored: ["**/.context/**"]
+    }
   },
   test: {
     ...(gateReporterActive ? { reporters: [...configDefaults.reporters, GATE_REPORTER] } : {}),
@@ -453,7 +455,7 @@ const config: ViteUserConfig = {
     exclude: [
       "**/.context/**",
       "**/node_modules/**",
-      ...(vitestDoctestActive ? ["**/test/fixtures/**", "**/*.d.ts"] : []),
+      ...(vitestDoctestActive ? ["**/test/fixtures/**", "**/*.d.ts"] : [])
     ],
     setupFiles: [setupFileUrl.protocol === "file:" ? NodeURL.fileURLToPath(setupFileUrl) : setupFileUrl.pathname],
     // The predicate is version-based, not capability-based: vitest hands the
@@ -465,7 +467,7 @@ const config: ViteUserConfig = {
         : [],
     env: propertySeedEnvironment,
     sequence: {
-      concurrent: !vitestDoctestActive,
+      concurrent: !vitestDoctestActive
     },
     ...(vitestDoctestActive ? { maxWorkers: boundVitestMaxWorkers(2) } : hostBudgetMaxWorkersConfig),
     ...(fcDeepSweepActive && !vitestDoctestActive
@@ -473,7 +475,7 @@ const config: ViteUserConfig = {
           runner: modulePath(propertySweepRunner),
           reporters: [...configDefaults.reporters, modulePath(propertySweepReporter)],
           includeTaskLocation: true,
-          provide: { beepPropertySweepPlainLines: propertySweepSelection.plainLines },
+          provide: { beepPropertySweepPlainLines: propertySweepSelection.plainLines }
         }
       : {}),
     include: vitestDoctestActive
@@ -499,11 +501,11 @@ const config: ViteUserConfig = {
         "**/*.d.ts",
         "**/*.config.*",
         "**/vitest.setup.*",
-        "**/vitest.shared.*",
+        "**/vitest.shared.*"
       ],
-      ...(P.isUndefined(coverageThresholds) ? {} : { thresholds: coverageThresholds }),
-    },
-  },
-};
+      ...(P.isUndefined(coverageThresholds) ? {} : { thresholds: coverageThresholds })
+    }
+  }
+}
 
-export default config;
+export default config

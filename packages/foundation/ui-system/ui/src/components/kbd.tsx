@@ -1,11 +1,12 @@
+import type React from "react"
+
 /**
  * Kbd primitive: renders a keyboard-shortcut key or key group.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { cn } from "../lib/index.ts";
-import type React from "react";
+import { cn } from "../lib/index.ts"
 
 /**
  * Kbd component.
@@ -31,7 +32,7 @@ function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
       )}
       {...props}
     />
-  );
+  )
 }
 
 /**
@@ -49,11 +50,11 @@ function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
  * @since 0.0.0
  */
 function KbdGroup({ className, ...props }: React.ComponentProps<"span">) {
-  return <span data-slot="kbd-group" className={cn("gap-1 inline-flex items-center", className)} {...props} />;
+  return <span data-slot="kbd-group" className={cn("gap-1 inline-flex items-center", className)} {...props} />
 }
 
 /**
  * @category components
  * @since 0.0.0
  */
-export { Kbd, KbdGroup };
+export { Kbd, KbdGroup }

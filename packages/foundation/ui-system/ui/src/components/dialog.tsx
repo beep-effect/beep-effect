@@ -4,13 +4,14 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-"use client";
+"use client"
 
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { XIcon } from "@phosphor-icons/react";
-import { cn } from "../lib/index.ts";
-import { Button } from "./button";
-import type * as React from "react";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { XIcon } from "@phosphor-icons/react"
+import type * as React from "react"
+
+import { cn } from "../lib/index.ts"
+import { Button } from "./button"
 
 /**
  * Dialog component.
@@ -27,7 +28,7 @@ import type * as React from "react";
  * @since 0.0.0
  */
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+  return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
 /**
@@ -45,7 +46,7 @@ function Dialog({ ...props }: DialogPrimitive.Root.Props) {
  * @since 0.0.0
  */
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
+  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
 /**
@@ -63,7 +64,7 @@ function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
  * @since 0.0.0
  */
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
 /**
@@ -81,7 +82,7 @@ function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
  * @since 0.0.0
  */
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
+  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
 /**
@@ -108,7 +109,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
       )}
       {...props}
     />
-  );
+  )
 }
 
 /**
@@ -131,7 +132,7 @@ function DialogContent({
   showCloseButton = true,
   ...props
 }: DialogPrimitive.Popup.Props & {
-  readonly showCloseButton?: undefined | boolean;
+  readonly showCloseButton?: undefined | boolean
 }) {
   return (
     <DialogPortal>
@@ -158,7 +159,7 @@ function DialogContent({
         </DialogPrimitive.Popup>
       </div>
     </DialogPortal>
-  );
+  )
 }
 
 /**
@@ -176,7 +177,7 @@ function DialogContent({
  * @since 0.0.0
  */
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-header" className={cn("gap-2 flex flex-col", className)} {...props} />;
+  return <div data-slot="dialog-header" className={cn("gap-2 flex flex-col", className)} {...props} />
 }
 
 /**
@@ -199,7 +200,7 @@ function DialogFooter({
   children,
   ...props
 }: React.ComponentProps<"div"> & {
-  readonly showCloseButton?: undefined | boolean;
+  readonly showCloseButton?: undefined | boolean
 }) {
   return (
     <div
@@ -213,7 +214,7 @@ function DialogFooter({
       {children}
       {showCloseButton && <DialogPrimitive.Close render={<Button variant="outline" />}>Close</DialogPrimitive.Close>}
     </div>
-  );
+  )
 }
 
 /**
@@ -237,7 +238,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
       className={cn("text-sm leading-none font-medium", className)}
       {...props}
     />
-  );
+  )
 }
 
 /**
@@ -264,7 +265,7 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
       )}
       {...props}
     />
-  );
+  )
 }
 /**
  * Dialog component, composed with its part components via `Dialog.Trigger`,
@@ -304,8 +305,8 @@ const DialogWithParts = Object.assign(Dialog, {
   Overlay: DialogOverlay,
   Portal: DialogPortal,
   Title: DialogTitle,
-  Trigger: DialogTrigger,
-});
+  Trigger: DialogTrigger
+})
 
 /**
  * @category components
@@ -321,5 +322,5 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
-  DialogWithParts as Dialog,
-};
+  DialogWithParts as Dialog
+}

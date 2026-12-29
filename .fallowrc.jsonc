@@ -118,9 +118,7 @@
   // Root override below intentionally pins a transitive package (the browser-bundle
   // hold in syncpack.config.ts), so it has no direct manifest declaration for
   // Fallow to associate with the override.
-  "ignoreDependencyOverrides": [
-    { "package": "detailed-xml-validator", "source": "package.json" }
-  ],
+  "ignoreDependencyOverrides": [{ "package": "detailed-xml-validator", "source": "package.json" }],
   // `instant` is a Next.js framework config export (blocking-prerender opt-out,
   // see nextjs.org/docs/messages/blocking-prerender-dynamic). The framework
   // consumes it from layout/page modules; fallow's Next plugin does not yet

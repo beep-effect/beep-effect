@@ -24,5 +24,5 @@
  * @since 0.0.0
  */
 
-export { CommandNeutralizer } from "./CommandNeutralizer.ts";
-export { AnnotationProperties, WorkflowCommand } from "./WorkflowCommand.ts";
+export { CommandNeutralizer } from "./CommandNeutralizer.ts"
+export { AnnotationProperties, WorkflowCommand } from "./WorkflowCommand.ts"

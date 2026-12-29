@@ -1,13 +1,14 @@
+import * as S from "effect/Schema"
+
 /**
  * The quote selector: words that locate a passage in a text by what they say.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $TextId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import { $TextId } from "@beep/identity/packages"
 
-const $I = $TextId.create("Selector");
+const $I = $TextId.create("Selector")
 
 /**
  * An exact quote with optional context, which locates a passage but never
@@ -31,6 +32,6 @@ export class QuoteSelector extends S.Opaque<QuoteSelector, { readonly brand: uni
   S.TaggedStruct("Quote", {
     exact: S.NonEmptyString.annotateKey({ description: "Exact quoted text." }),
     prefix: S.OptionFromOptionalKey(S.String).annotateKey({ description: "Text immediately before the quote." }),
-    suffix: S.OptionFromOptionalKey(S.String).annotateKey({ description: "Text immediately after the quote." }),
+    suffix: S.OptionFromOptionalKey(S.String).annotateKey({ description: "Text immediately after the quote." })
   }).pipe($I.annoteSchema("QuoteSelector", { description: "An oa:TextQuoteSelector." }))
 ) {}

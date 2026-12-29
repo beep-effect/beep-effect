@@ -5,44 +5,45 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import * as SchemaIssue from "effect/SchemaIssue";
+import * as Effect from "effect/Effect"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as SchemaIssue from "effect/SchemaIssue"
+
+import { $SchemaId } from "./internal/SchemaId.ts"
+import type { MarkdownParseResult } from "./internal/markdown.ts"
 import {
   getGlobalMarkdownRuntime,
   loadMarkdownGfmModule,
   loadMarkdownModule,
-  makeParseMarkdownForSchema,
-} from "./internal/markdown.ts";
-import { $SchemaId } from "./internal/SchemaId.ts";
-import type { MarkdownParseResult } from "./internal/markdown.ts";
+  makeParseMarkdownForSchema
+} from "./internal/markdown.ts"
 
-const $I = $SchemaId.create("Markdown");
+const $I = $SchemaId.create("Markdown")
 
-const MarkdownBrand = S.String.pipe(S.brand("Markdown"));
+const MarkdownBrand = S.String.pipe(S.brand("Markdown"))
 
-const invalidMarkdownInput = (message: string): SchemaIssue.InvalidValue => new SchemaIssue.InvalidValue({ message });
+const invalidMarkdownInput = (message: string): SchemaIssue.InvalidValue => new SchemaIssue.InvalidValue({ message })
 
 const parseMarkdownText = (content: string): MarkdownParseResult =>
   makeParseMarkdownForSchema(getGlobalMarkdownRuntime(), loadMarkdownModule, {
-    loadMarkdownGfm: loadMarkdownGfmModule,
-  })(content);
+    loadMarkdownGfm: loadMarkdownGfmModule
+  })(content)
 
 const decodeMarkdownParseResult = (
   content: string
 ): ((result: MarkdownParseResult) => Effect.Effect<string, SchemaIssue.InvalidValue>) =>
   Result.match({
     onSuccess: () => Effect.succeed(content),
-    onFailure: (message) => Effect.fail(invalidMarkdownInput(message)),
-  });
+    onFailure: (message) => Effect.fail(invalidMarkdownInput(message))
+  })
 
 const decodeMarkdownText = Effect.fn("Markdown.decodeMarkdownText")(function* (content: string) {
-  yield* decodeMarkdownParseResult(content)(parseMarkdownText(content));
+  yield* decodeMarkdownParseResult(content)(parseMarkdownText(content))
 
-  return content;
-});
+  return content
+})
 
 /**
  * Branded schema for Markdown document strings accepted by the active parser.
@@ -70,13 +71,13 @@ const decodeMarkdownText = Effect.fn("Markdown.decodeMarkdownText")(function* (c
 export const Markdown = S.String.pipe(
   S.decodeTo(MarkdownBrand, {
     decode: SchemaGetter.transformEffect(decodeMarkdownText),
-    encode: SchemaGetter.transform((content: string): string => content),
+    encode: SchemaGetter.transform((content: string): string => content)
   }),
   $I.annoteSchema("Markdown", {
     description:
-      "A Markdown document string accepted by Bun Markdown or the platform-agnostic micromark GFM fallback parser.",
+      "A Markdown document string accepted by Bun Markdown or the platform-agnostic micromark GFM fallback parser."
   })
-);
+)
 
 /**
  * Branded Markdown document string type extracted from {@link Markdown}.
@@ -94,4 +95,4 @@ export const Markdown = S.String.pipe(
  * @category models
  * @since 0.0.0
  */
-export type Markdown = typeof Markdown.Type;
+export type Markdown = typeof Markdown.Type

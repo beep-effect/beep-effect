@@ -5,16 +5,17 @@
  * @since 0.0.0
  */
 
-import { $SanityId } from "@beep/identity";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { O, thunkFalse, thunkUndefined } from "@beep/utils";
-import { pipe } from "effect/Function";
-import * as HttpClientError from "effect/http/HttpClientError";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
+import { pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as HttpClientError from "effect/http/HttpClientError"
 
-const $I = $SanityId.create("Sanity.errors");
+import { $SanityId } from "@beep/identity"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { O, thunkFalse, thunkUndefined } from "@beep/utils"
+
+const $I = $SanityId.create("Sanity.errors")
 
 const SanityHttpStatus = S.Finite.check(
   S.makeFilterGroup(
@@ -23,7 +24,7 @@ const SanityHttpStatus = S.Finite.check(
         $I.annote("SanityHttpStatusInteger", {
           title: "Sanity HTTP status integer",
           description: "Sanity HTTP status values must be integer status codes.",
-          message: "Sanity HTTP status values must be integers",
+          message: "Sanity HTTP status values must be integers"
         })
       ),
       S.isGreaterThanOrEqualTo(
@@ -31,7 +32,7 @@ const SanityHttpStatus = S.Finite.check(
         $I.annote("SanityHttpStatusMinimum", {
           title: "Sanity HTTP status minimum",
           description: "Sanity HTTP status values start at 100.",
-          message: "Sanity HTTP status values must be at least 100",
+          message: "Sanity HTTP status values must be at least 100"
         })
       ),
       S.isLessThanOrEqualTo(
@@ -39,24 +40,24 @@ const SanityHttpStatus = S.Finite.check(
         $I.annote("SanityHttpStatusMaximum", {
           title: "Sanity HTTP status maximum",
           description: "Sanity HTTP status values end at 599.",
-          message: "Sanity HTTP status values must be at most 599",
+          message: "Sanity HTTP status values must be at most 599"
         })
-      ),
+      )
     ],
     $I.annote("SanityHttpStatusChecks", {
       title: "Sanity HTTP status",
-      description: "Checks for numeric HTTP status codes retained in Sanity driver errors.",
+      description: "Checks for numeric HTTP status codes retained in Sanity driver errors."
     })
   )
-);
+)
 
 const SanityErrorReasonBase = LiteralKit([
   "config",
   "request encoding",
   "response decoding",
   "response status",
-  "transport",
-]);
+  "transport"
+])
 
 /**
  * **Example** (Decode known reason values)
@@ -75,10 +76,10 @@ const SanityErrorReasonBase = LiteralKit([
  */
 export const SanityErrorReason = SanityErrorReasonBase.pipe(
   $I.annoteSchema("SanityErrorReason", {
-    description: "Redacted technical error reasons emitted by the Sanity API driver.",
+    description: "Redacted technical error reasons emitted by the Sanity API driver."
   }),
   SchemaUtils.withLiteralKitStatics(SanityErrorReasonBase)
-);
+)
 
 /**
  * **Example** (Annotate typed reason value)
@@ -94,7 +95,7 @@ export const SanityErrorReason = SanityErrorReasonBase.pipe(
  * @category errors
  * @since 0.0.0
  */
-export type SanityErrorReason = typeof SanityErrorReason.Type;
+export type SanityErrorReason = typeof SanityErrorReason.Type
 
 /**
  * **Example** (Create status-based error)
@@ -120,20 +121,20 @@ export class SanityError extends S.TaggedError<SanityError, { readonly brand: un
   "SanityError",
   {
     cause: S.optionalKey(S.String).annotateKey({
-      description: "Redacted cause label captured from an unknown transport or decoding failure.",
+      description: "Redacted cause label captured from an unknown transport or decoding failure."
     }),
     reason: SanityErrorReason.annotateKey({
-      description: "Sanity driver failure reason.",
+      description: "Sanity driver failure reason."
     }),
     status: S.optionalKey(SanityHttpStatus).annotateKey({
-      description: "HTTP status code returned by Sanity when available.",
+      description: "HTTP status code returned by Sanity when available."
     }),
     url: S.optionalKey(S.String).annotateKey({
-      description: "Sanity request URL associated with the failure when available.",
-    }),
+      description: "Sanity request URL associated with the failure when available."
+    })
   },
   $I.annoteError<SanityError>("SanityError", {
-    description: "Redacted technical failure raised by the Sanity API driver boundary.",
+    description: "Redacted technical failure raised by the Sanity API driver boundary."
   })
 ) {
   /**
@@ -164,9 +165,9 @@ export class SanityError extends S.TaggedError<SanityError, { readonly brand: un
       ...O.getSomesStruct({
         cause: causeFromUnknown(options.cause),
         status: O.fromUndefinedOr(options.status),
-        url: O.fromUndefinedOr(options.url),
-      }),
-    });
+        url: O.fromUndefinedOr(options.url)
+      })
+    })
 }
 
 /**
@@ -193,17 +194,17 @@ export class SanityErrorOptions extends S.Opaque<SanityErrorOptions, { readonly 
     cause: S.optionalKey(
       S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))
     ).annotateKey({
-      description: "Original unknown cause used to derive a redacted diagnostic label.",
+      description: "Original unknown cause used to derive a redacted diagnostic label."
     }),
     status: S.optionalKey(SanityHttpStatus).annotateKey({
-      description: "HTTP status code returned by Sanity when available.",
+      description: "HTTP status code returned by Sanity when available."
     }),
     url: S.optionalKey(S.String).annotateKey({
-      description: "Sanity request URL associated with the failure when available.",
-    }),
+      description: "Sanity request URL associated with the failure when available."
+    })
   }).pipe(
     $I.annoteSchema("SanityErrorOptions", {
-      description: "Options for configuring SanityError instances.",
+      description: "Options for configuring SanityError instances."
     })
   )
 ) {}
@@ -211,7 +212,7 @@ export class SanityErrorOptions extends S.Opaque<SanityErrorOptions, { readonly 
 // fallow-ignore-next-line code-duplication -- error-boundary cause-reflection idiom repeated across sibling drivers that must not depend on each other; no foundation capability owns it yet. Owner: @beep/sanity. Exit: import it and delete this copy once a foundation capability package exports the idiom.
 const readProperty = (value: unknown, key: PropertyKey): O.Option<unknown> => {
   if (!P.isObject(value)) {
-    return O.none();
+    return O.none()
   }
 
   return O.fromUndefinedOr(
@@ -219,13 +220,13 @@ const readProperty = (value: unknown, key: PropertyKey): O.Option<unknown> => {
       Result.try(() => Reflect.get(value, key)),
       thunkUndefined
     )
-  );
-};
+  )
+}
 
 const readString = (value: unknown, key: PropertyKey): O.Option<string> =>
-  O.filter(readProperty(value, key), P.isString);
+  O.filter(readProperty(value, key), P.isString)
 
-const safeBoolean = (evaluate: () => boolean): boolean => Result.getOrElse(Result.try(evaluate), thunkFalse);
+const safeBoolean = (evaluate: () => boolean): boolean => Result.getOrElse(Result.try(evaluate), thunkFalse)
 
 const httpClientCauseLabel = (cause: unknown): O.Option<string> =>
   safeBoolean(() => HttpClientError.isHttpClientError(cause))
@@ -234,7 +235,7 @@ const httpClientCauseLabel = (cause: unknown): O.Option<string> =>
         O.flatMap((reason) => readString(reason, "_tag")),
         O.map((tag) => `HttpClientError:${tag}`)
       )
-    : O.none();
+    : O.none()
 
 // fallow-ignore-next-line code-duplication -- Sanity cause normalization keeps provider-specific HTTP labels, mirroring sibling drivers. Owner: @beep/sanity. Exit: import a shared cause normalizer once a foundation capability package exports one.
 const causeFromUnknown = (cause: unknown): O.Option<string> =>
@@ -244,5 +245,5 @@ const causeFromUnknown = (cause: unknown): O.Option<string> =>
         httpClientCauseLabel(cause),
         readString(cause, "_tag"),
         readString(cause, "name"),
-        P.isString(cause) ? O.some("String") : O.none(),
-      ]);
+        P.isString(cause) ? O.some("String") : O.none()
+      ])

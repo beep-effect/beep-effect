@@ -26,4 +26,4 @@
  * @category constants
  * @since 0.0.0
  */
-export const REPO_CLI_ENTRY_PATH = "packages/tooling/tool/cli/src/bin.ts";
+export const REPO_CLI_ENTRY_PATH = "packages/tooling/tool/cli/src/bin.ts"
