@@ -61,7 +61,6 @@ export const DrawingErrorReason = DrawingErrorReasonBase.pipe(
  */
 export type DrawingErrorReason = typeof DrawingErrorReason.Type
 
-// fallow-ignore-next-line code-duplication -- error-boundary cause-reflection idiom repeated across sibling drivers that must not depend on each other; no foundation capability owns it yet. Owner: @beep/technical-drawing. Exit: import it and delete this copy once a foundation capability package exports the idiom.
 const causeText = (cause: unknown): O.Option<string> =>
   P.isString(cause) ? O.some(cause) : P.isError(cause) ? O.some(cause.message) : O.none()
 

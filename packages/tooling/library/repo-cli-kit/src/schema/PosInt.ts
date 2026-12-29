@@ -11,7 +11,6 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-// fallow-ignore-file code-duplication -- consumer-local PosInt composition replacing the retired `@beep/schema` export; the upstream-first ruling (docs/standards/new-packages.md) forbids a shared helper. Owner: @beep/repo-cli. Exit: delete this file and import upstream when effect/Schema ships a positive-integer schema, or when that ruling admits a shared export.
 
 import * as S from "effect/Schema"
 

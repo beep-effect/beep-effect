@@ -63,6 +63,23 @@ it.layer(NodeServices.layer)("Bun.Glob shim parity", (it) => {
     })
   )
 
+  it.effect("scanSync includes links only with non-files and never traverses linked directories", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const cwd = yield* fs.makeTempDirectoryScoped()
+      yield* fs.makeDirectory(path.join(cwd, "src"))
+      yield* fs.writeFileString(path.join(cwd, "src", "a"), "")
+      yield* fs.symlink("src", path.join(cwd, "linked"))
+      yield* fs.symlink("src/a", path.join(cwd, "file"))
+      yield* fs.symlink("none", path.join(cwd, "broken"))
+      deepStrictEqual(scan("*", { cwd }), [])
+      deepStrictEqual(scan("**/*", { cwd }), ["src/a"])
+      deepStrictEqual(scan("*", { cwd, onlyFiles: false }), ["broken", "file", "linked", "src"])
+      deepStrictEqual(scan("**/*", { cwd, onlyFiles: false }), ["broken", "file", "linked", "src", "src/a"])
+    })
+  )
+
   it.effect("scanSync lists the same files, directories and dotfiles across runtimes", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem

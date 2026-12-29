@@ -191,20 +191,12 @@ const isObject = (value: unknown): value is object => P.isObjectKeyword(value) &
 const hasFunctionProperty = (value: unknown, key: string): boolean =>
   isObject(value) && typeof Reflect.get(value, key) === "function"
 
-// fallow-ignore-next-line complexity -- CRAP finding comes from fallow's static coverage estimate; the probe is a flat 12-way conjunction of function-property checks over the Bun shim API with cognitive 1. Owner: repo root (vitest.setup.ts). Exit: remove once fallow health reads the measured coverage for this file (#1855 detector frontier) or the branches collapse.
 const isBunTestShim = (value: unknown): value is BunTestShim =>
   isObject(value) &&
-  hasFunctionProperty(value, "CryptoHasher") &&
-  P.hasProperty(value, "Glob") &&
-  P.hasProperty(value, "JSONL") &&
-  P.hasProperty(value, "env") &&
-  hasFunctionProperty(value, "file") &&
-  P.hasProperty(value, "markdown") &&
-  hasFunctionProperty(value, "serve") &&
-  hasFunctionProperty(value, "sleep") &&
-  hasFunctionProperty(value, "spawn") &&
-  hasFunctionProperty(value, "spawnSync") &&
-  hasFunctionProperty(value, "write")
+  A.every(["CryptoHasher", "file", "serve", "sleep", "spawn", "spawnSync", "write"], (key) =>
+    hasFunctionProperty(value, key)
+  ) &&
+  A.every(["Glob", "JSONL", "env", "markdown"], (key) => P.hasProperty(value, key))
 
 const stdioMode = (mode: BunSpawnSyncOptions["stdout"]): "ignore" | "inherit" | "pipe" => mode ?? "pipe"
 
@@ -709,55 +701,29 @@ class GlobShim {
     const outputPath = (relativePath: string, absolutePath: string): string =>
       options?.absolute === true ? normalizeFilePath(absolutePath) : relativePath
 
-    // fallow-ignore-next-line complexity -- recursive walker keeps Bun.Glob's dotfile, symlink, directory and file semantics in one traversal (cognitive 26). Owner: repo root (vitest.setup.ts). Exit: delete with the Bun shim when Vitest runs these suites on Bun natively.
+    const readDirectory = (directory: string) => {
+      try {
+        return NodeFS.readdirSync(directory, { withFileTypes: true })
+      } catch (cause) {
+        if (isMissingPathError(cause)) return []
+        throw cause
+      }
+    }
+
+    const visible = (entry: NodeFS.Dirent) => options?.dot === true || !Str.startsWith(".")(entry.name)
+    const matches = (entry: NodeFS.Dirent, relativePath: string) =>
+      (includeDirectories || entry.isFile()) && this.match(relativePath)
+    const descend = (relativePath: string) => recursivePattern || Str.split("/")(relativePath).length < patternDepth
+
     const visit = (absoluteDirectory: string, relativeDirectory: string): void => {
-      const dirents = (() => {
-        try {
-          return NodeFS.readdirSync(absoluteDirectory, { withFileTypes: true })
-        } catch (cause) {
-          if (isMissingPathError(cause)) {
-            return []
-          }
-          throw cause
-        }
-      })()
-
-      for (const dirent of dirents) {
-        if (options?.dot !== true && Str.startsWith(".")(dirent.name)) {
-          continue
-        }
-
-        const relativePath = normalizeFilePath(
-          relativeDirectory === "" ? dirent.name : `${relativeDirectory}/${dirent.name}`
-        )
+      for (const dirent of A.filter(readDirectory(absoluteDirectory), visible)) {
+        const relativePath = normalizeFilePath(NodePath.join(relativeDirectory, dirent.name))
         const absolutePath = NodePath.join(absoluteDirectory, dirent.name)
 
-        if (dirent.isSymbolicLink()) {
-          // Bun.Glob parity: recursive scans list symlinks whose target is a
-          // file but neither list nor traverse symlinked directories;
-          // non-recursive scans list any matching symlink.
-          if (this.match(relativePath)) {
-            const targetIsFile = (() => {
-              try {
-                return NodeFS.statSync(absolutePath).isFile()
-              } catch {
-                return false
-              }
-            })()
-            if (targetIsFile || !recursivePattern) {
-              entries.push(outputPath(relativePath, absolutePath))
-            }
-          }
-        } else if (dirent.isDirectory()) {
-          if (includeDirectories && this.match(relativePath)) {
-            entries.push(outputPath(relativePath, absolutePath))
-          }
-          if (recursivePattern || Str.split("/")(relativePath).length < patternDepth) {
-            visit(absolutePath, relativePath)
-          }
-        } else if (this.match(relativePath)) {
+        if (matches(dirent, relativePath)) {
           entries.push(outputPath(relativePath, absolutePath))
         }
+        if (dirent.isDirectory() && descend(relativePath)) visit(absolutePath, relativePath)
       }
     }
 

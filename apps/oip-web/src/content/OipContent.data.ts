@@ -9,15 +9,11 @@ import * as Result from "effect/Result"
 import type { OipSiteContent, ReviewGate } from "./OipContent.model.ts"
 import { ReviewStatus, decodeOipSiteContentResult } from "./OipContent.model.ts"
 
-const needsReview = (note: string): typeof ReviewGate.Encoded => ({
-  note,
-  status: ReviewStatus.Enum.needs_review
-})
+const reviewGate = (status: ReviewStatus, note: string): typeof ReviewGate.Encoded => ({ note, status })
 
-const approved = (note: string): typeof ReviewGate.Encoded => ({
-  note,
-  status: ReviewStatus.Enum.approved
-})
+const needsReview = (note: string) => reviewGate(ReviewStatus.Enum.needs_review, note)
+
+const approved = (note: string) => reviewGate(ReviewStatus.Enum.approved, note)
 
 const rawOipSiteContent = {
   metadata: {
