@@ -60,9 +60,6 @@
       "path": "../../../foundation/modeling/jsonl/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/lockfiles/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/markdown/tsconfig.json"
     },
     {

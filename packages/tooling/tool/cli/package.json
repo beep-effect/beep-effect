@@ -164,7 +164,6 @@
     "@beep/identity": "workspace:^",
     "@beep/jsonc": "workspace:^",
     "@beep/jsonl": "workspace:^",
-    "@beep/lockfiles": "workspace:^",
     "@beep/m365": "workspace:^",
     "@beep/markdown": "workspace:^",
     "@beep/md": "workspace:^",
