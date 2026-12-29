@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `e710c3f1ea3a24b6308d59aa5e564270a22a358c04cef888a167c087fee75bca`
+Corpus admission SHA-256: `7a3ba72ec88e9e300a640826ce93fc07cb73198d2749ae87ecd7ebeb39f73233`
 
 ## Documentation-only heads
 
@@ -66,3 +66,10 @@ one disagreement from that shard. All other groups are unchanged.
 Config-file belonged to unit-b and managed-section to unit-e. Removing those owners
 and their dependency edges changes which historical paths select unit tests. The
 eight unit partitions and law-practice move. CLI, integration and security rows stay fixed.
+
+## Workspace discovery with Effect
+
+Removing the glob, walker and YAML dependency edges narrows the test plan for
+historical parser changes. The route still runs the same jobs. The skip count
+rises by 20 in unit-e, which holds repo-workspaces and repo-tsconfig, and by
+two each in unit-d, unit-g and unit-h. The other groups stay fixed.
