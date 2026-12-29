@@ -7,6 +7,7 @@
 
 import { definePlugin } from "@oxlint/plugins"
 
+import componentNames from "./component-names.ts"
 import modelFileFolder from "./model-file-folder.ts"
 import modelRoleExports from "./model-role-exports.ts"
 import modelRoleImports from "./model-role-imports.ts"
@@ -81,6 +82,7 @@ export default definePlugin({
     name: "beep"
   },
   rules: {
+    "component-names": componentNames,
     "model-file-folder": modelFileFolder,
     "model-role-exports": modelRoleExports,
     "model-role-imports": modelRoleImports,

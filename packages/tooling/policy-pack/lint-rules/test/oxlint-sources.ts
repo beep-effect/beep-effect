@@ -50,6 +50,69 @@ const decide = "export const decide = () => []"
 export const OXLINT_SOURCES: {
   readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources
 } = {
+  "component-names": {
+    invalid: [
+      {
+        filename: "apps/site/src/Home.screen.tsx",
+        source:
+          "const label = 1; export function Home() { function Panel() {} const Skeleton = () => null; const helper = () => 0 }",
+        count: 2
+      },
+      { filename: "apps/site/src/Home.screen.tsx", source: "export default function() {}", count: 1 },
+      {
+        filename: "apps/site/src/Home.screen.tsx",
+        source: "export const Home = () => { const Card = function() {}; const value = 1 }",
+        count: 1
+      },
+      { filename: "apps/site/src/components/Nav.tsx", source: "export function Nav() {}", count: 1 },
+      {
+        filename: "packages/foundation/ui-system/ui/src/components/button.tsx",
+        source: "export function Button() {}",
+        count: 1
+      },
+      { filename: "apps/site/src/Home.screen.tsx", source: "function Home() {} function HomePanel() {}", count: 1 },
+      { filename: "apps/site/src/nav.component.tsx", source: "export function Nav() {}", count: 1 },
+      { filename: "apps/site/src/Nav.component.tsx", source: "export const Navigation = () => null", count: 1 },
+      {
+        filename: "apps/site/src/Nav.component.tsx",
+        source: "function Nav() {} function Navigation() {} function Other() {}",
+        count: 2
+      },
+      { filename: "apps/site/src/Nav.component.tsx", source: "export function Nav({id}: {id:string}) {}", count: 1 },
+      {
+        filename: "apps/site/src/Nav.component.tsx",
+        source: "type NavProps = {}; export function Nav(props: Wrong) {}",
+        count: 1
+      },
+      {
+        filename: "packages/foundation/ui-system/ui/src/components/Button.component.tsx",
+        source: "import type {ButtonProps} from './props'; export const Button = (props:ButtonProps)=>null",
+        count: 1
+      },
+      { filename: "apps/site/src/Nav.component.tsx", source: "export function Nav(props) {}", count: 1 }
+    ],
+    valid: [
+      { filename: "apps/site/src/app/page.tsx", source: "export default function Page() {}", count: 0 },
+      { filename: "apps/site/test/components/Nav.tsx", source: "export function Nav() {}", count: 0 },
+      {
+        filename: "apps/site/src/Home.screen.tsx",
+        source: "interface HomeProps {} export default function Home(props: HomeProps) {}",
+        count: 0
+      },
+      {
+        filename: "packages/foundation/ui-system/ui/src/components/Button.component.tsx",
+        source:
+          "export type ButtonProps = {}; function Button(props: ButtonProps = {}) {} const ButtonGroup = function() {}; export {Button, ButtonGroup}",
+        count: 0
+      },
+      {
+        filename: "apps/site/src/components/Nav.component.tsx",
+        source:
+          "class NavProps {} export const Nav = (props:S.Struct.Type<typeof NavProps.fields>)=>null; const helper=()=>0",
+        count: 0
+      }
+    ]
+  },
   "model-role-imports": {
     valid: [
       { filename: batchFile, source: 'import * as LockBatch from "./lock-batch.command.ts"', count: 0 },
