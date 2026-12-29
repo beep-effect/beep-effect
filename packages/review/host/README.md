@@ -21,6 +21,20 @@ returned stream, version and event. Stop on any mismatch. A receipt mismatch
 can mean the destination already contains a different fact under the same ID.
 Reconcile it before advancing the checkpoint.
 
-The [synthetic tests](test/VerdictImport.test.ts) use the in-memory Review
-model. Durable storage, source freezing and writer fencing remain separate
-host responsibilities.
+## Resume an offline import
+
+[resumeVerdictImport](src/VerdictJournal.host.ts) takes a verified source,
+its frozen bytes and a positive chunk limit. Provide a dedicated writable
+SQLite client and a digest service. Call it outside a transaction. Each call
+checks the source, reconstructs a private Alchemy model in append order and
+stores up to the limit of new events. It reads back all committed segments
+before committing the transaction. An error rolls back the entire chunk.
+Retry from the same frozen bytes after an interruption.
+
+The limit bounds new writes. Verification still reads the whole source and
+replays the stored prefix on every call. When committed equals total, compare
+the recovered answers with the legacy reader before any writer change.
+
+The [journal tests](test/VerdictJournal.test.ts) exercise file reopen,
+rollback and corrupted checkpoints using synthetic data. The journal is
+offline. The application still owns the original writer and its files.

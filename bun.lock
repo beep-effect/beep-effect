@@ -879,6 +879,9 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@beep/sqlite": "workspace:^",
+        "@effect/platform-node": "catalog:",
+        "@effect/sql-sqlite-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1435,6 +1438,7 @@
     "@effect/platform-node": "4.2.2",
     "@effect/sql-pglite": "4.2.2",
     "@effect/sql-sqlite-bun": "4.2.2",
+    "@effect/sql-sqlite-node": "4.2.2",
     "@effect/tsgo": "0.80.0",
     "@effect/vitest": "4.2.2",
     "@electric-sql/pglite": "0.5.17",
@@ -1861,6 +1865,8 @@
     "@effect/sql-sqlite-bun": ["@effect/sql-sqlite-bun@4.2.2", "", { "peerDependencies": { "effect": "^4.2.2" } }, "sha512-4M5cKC+/SZCg8iXIaR2LFyxotdlbFFfE0iEhQw/PCi3JhhvEC2BjjOdd57Hh4dt7u6kJR5i4ZGP9TAmd0StN+g=="],
 
     "@effect/sql-sqlite-do": ["@effect/sql-sqlite-do@4.2.2", "", { "peerDependencies": { "effect": "^4.2.2" } }, "sha512-2/tuAJFWNxnXnk1X9fZh4Czg0qaRtXlRp0qtpouRanu6uG1dfPgZFiqom3zvSktaA5/ShPF24kNENpfPhhx7Og=="],
+
+    "@effect/sql-sqlite-node": ["@effect/sql-sqlite-node@4.2.2", "", { "peerDependencies": { "effect": "^4.2.2" } }, "sha512-lsYytaC/NWWtFsWT1qH6eFfMb4mqt9fpJJpdYRkhoX8+jz4vNKQHWYketAZyWoqt28E0gLB6owPuZvif5FklnA=="],
 
     "@effect/tsgo": ["@effect/tsgo@0.80.0", "", { "optionalDependencies": { "@effect/tsgo-darwin-arm64": "0.80.0", "@effect/tsgo-darwin-x64": "0.80.0", "@effect/tsgo-linux-arm": "0.80.0", "@effect/tsgo-linux-arm64": "0.80.0", "@effect/tsgo-linux-x64": "0.80.0", "@effect/tsgo-win32-arm64": "0.80.0", "@effect/tsgo-win32-x64": "0.80.0" }, "bin": { "effect-tsgo": "dist/effect-tsgo.cjs" } }, "sha512-Daom5OUeRo1ShSkudDJF3kGiJnVqNcr1e13KpvIHkRcobXfLcSUVWpq/zdv/gUbXvG/U06H/Wk7fZaLUz8PtkQ=="],
 

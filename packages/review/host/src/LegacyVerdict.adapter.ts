@@ -63,9 +63,7 @@ const split = O.liftThrowable((bytes: Uint8Array) =>
 export const readLegacySegment = ({ bytes, offset }: { readonly bytes: Uint8Array; readonly offset: number }) =>
   O.flatMap(split(bytes), (lines) => {
     const [line] = lines
-    return lines.length === 1 && line !== undefined && line.terminated
-      ? decodeLegacyVerdict({ text: line.text, offset })
-      : O.none()
+    return lines.length === 1 && line?.terminated === true ? decodeLegacyVerdict({ text: line.text, offset }) : O.none()
   })
 
 /** Encode a committed fact as one legacy row without a line terminator.

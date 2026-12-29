@@ -22,6 +22,7 @@
     "@effect/platform-node": "4.2.2",
     "@effect/sql-pglite": "4.2.2",
     "@effect/sql-sqlite-bun": "4.2.2",
+    "@effect/sql-sqlite-node": "4.2.2",
     "@effect/tsgo": "0.80.0",
     "@tanstack/react-router": "1.172.1",
     "@tanstack/react-start": "1.170.3",
