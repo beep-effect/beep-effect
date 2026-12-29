@@ -391,7 +391,7 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
         ["goals/route/test/items.json", O.some(""), "packet:data"],
         ["goals/route/ops/manifest.json", O.some(""), "packet:data"],
         ["explorations/route/assets/test/Probe.test.ts", O.some(""), "packet:data"],
-        ["standards/check-census.baseline.json", O.some(""), "cfg:baseline"],
+        ["standards/coverage.baseline.json", O.some(""), "cfg:baseline"],
         ["standards/ARCHITECTURE.md", O.some(""), "docs:markdown"],
         ["explorations/route/README.md", O.some(""), "packet"],
         ["explorations/2026-10-28/brief.md", O.some(""), "packet"],

@@ -42,7 +42,6 @@ const owners = [repoCli, repoCliKit, unrelated];
 
 const SAMPLE_CHANGED_FILES = [
   "standards/fallow.boundaries.generated.jsonc",
-  "standards/check-census.regression-baseline.jsonc",
   "standards/root-package.projection.generated.json",
 ] as const;
 

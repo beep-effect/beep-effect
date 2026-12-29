@@ -57,11 +57,6 @@ const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
 export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ["standards/fallow.boundaries.generated.jsonc", "standards/fallow.boundaries.generated.jsonc", "@beep/repo-cli"],
   [
-    "standards/check-census.regression-baseline.jsonc",
-    "standards/check-census.regression-baseline.jsonc",
-    "@beep/repo-cli",
-  ],
-  [
     "standards/root-package.projection.generated.json",
     "standards/root-package.projection.generated.json",
     "@beep/repo-cli",

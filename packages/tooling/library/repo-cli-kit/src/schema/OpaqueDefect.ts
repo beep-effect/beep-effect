@@ -23,8 +23,8 @@ import * as S from "effect/Schema";
  * **Gotchas**
  *
  * Keep the plain `.annotate({ identifier, description })` here: `$I.annoteSchema`
- * on this const costs +323 single-checker instantiations, which the
- * `@beep/repo-cli` check-census row rejects (measured 2026-09-29).
+ * on this const costs every type check of `@beep/repo-cli` 323 more
+ * instantiations (measured 2026-09-29).
  *
  * **Example** (Compare diagnostic causes)
  *

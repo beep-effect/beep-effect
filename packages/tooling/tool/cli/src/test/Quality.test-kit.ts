@@ -8,9 +8,6 @@
 export * from "@beep/repo-cli/commands/Quality/CatalogUsage";
 export * from "@beep/repo-cli/commands/Quality/CatalogUsage.schemas";
 export * from "@beep/repo-cli/commands/Quality/CatalogUsage.service";
-export * from "@beep/repo-cli/commands/Quality/CheckCensus";
-export * from "@beep/repo-cli/commands/Quality/CheckCensusBuildEquivalence";
-export * from "@beep/repo-cli/commands/Quality/CheckCensusGate";
 export * from "@beep/repo-cli/commands/Quality/Quality.command";
 export {
   deriveQualityHostBudget,
@@ -64,7 +61,6 @@ export {
   resolveFallowBaseRefForTesting,
   workflowYamlValueForTesting,
 } from "../commands/Quality/FallowQuality.command.ts";
-export * from "../commands/Quality/internal/CheckCensusOutput.ts";
 export * from "../commands/Quality/internal/CheckoutMove.ts";
 export * from "../commands/Quality/internal/CoverageArtifacts.schemas.ts";
 export * from "../commands/Quality/internal/CoverageArtifacts.ts";
