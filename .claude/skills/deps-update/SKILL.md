@@ -69,7 +69,7 @@ Then do what the tool leaves to you ([runbook](../../../docs/runbooks/alchemy-in
 
 When a check fails, decide first whose fault it is. Adapt Beep's code to an intended upstream change. If that is a large port, ask Benjamin whether to ship the catalog now and the repin in the next pull request. If the build itself is wrong, try the commits between it and the current pin, newest first, and keep the first that passes. If none passes, keep the current pin, and never move to an older one. Name the refused commits and their failing output in the PR body.
 
-Then plan every stack again on the new pin and compare.
+Then plan every stack again on the new pin, compare the archives of the packages that deploy, and read in the runbook whether you may merge or must ask Benjamin.
 
 ## Prove the update
 
@@ -83,7 +83,7 @@ Require successful full runs of all three commands. If workstation contention in
 
 ## Publish, monitor and merge
 
-Follow [the yeet skill](../yeet/SKILL.md): commit with a conventional subject, `bun run beep push`, `bun run beep pr open`. Open it with `--hold`, and take the label off when the stack plans are read. Name compatible pins, patch decisions and verification in the PR body. Give Alchemy its own part: the old and new commit, the compare link, the store format, each patch kept or dropped, the proofs, and the plan of each stack.
+Follow [the yeet skill](../yeet/SKILL.md): commit with a conventional subject, `bun run beep push`, `bun run beep pr open`. Open it with `--hold`, and take the label off when the runbook lets you merge or Benjamin has agreed. Name compatible pins, patch decisions and verification in the PR body. Give Alchemy its own part: the old and new commit, the compare link, the store format, each patch kept or dropped, the proofs, and the plan of each stack.
 
 Watch the pull request. Read each red job, answer the review threads, put the fixes of a round in one push, and merge a conflicting base into the lane. Repeat until nothing holds it.
 

@@ -849,13 +849,20 @@ workflow. Plan each stack on the old pin and on the new one, and keep
    `update` on their Worker there, so "no change" means no row beyond those.
 4. Compare `STATE_STORE_FORMAT` in `node_modules/alchemy/src/State/StoreFormat.ts`
    with the format below.
+5. Unpack the old and the new archive of each package that deploys (`alchemy`,
+   `@distilled.cloud/*` and every `@alchemy.run/*` except `domain` and
+   `symbolic*`) and compare them with `diff -r`, after replacing the commit
+   hash in both. The old ones are in git: `git show <commit>:vendor/alchemy/<file>`.
+   A changed build stamp does not count.
 
 A personal stage without state plans only creates. It proves that the new build
 loads the stack and reads the store, not what it would change on a live object.
 `prod` plans run only from `main`, in the workflows, before their deploy step.
-Ask Benjamin before the merge when a plan has a row beyond the ones `main`
-already shows, when a stack could not be planned for its live stage, or when
-the build raises the store format. After the merge, check every deploy it
+So the archives decide who may merge. When those packages hold the same files,
+the personal-stage plans match and the store format is the same, the agent takes
+the hold off and merges by itself. When any of the three differs, or a
+stack could not be planned, it asks Benjamin before the merge and shows him the
+difference (his ruling, 2026-12-29). After the merge, check every deploy it
 started.
 
 ### Store format and rollback
