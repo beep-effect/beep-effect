@@ -73,7 +73,6 @@ class RegistryInvariantError extends S.TaggedError<RegistryInvariantError, { rea
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export { RegistryVocab } from "./internal/generated/Registry.data.ts"
 
@@ -81,7 +80,6 @@ export { RegistryVocab } from "./internal/generated/Registry.data.ts"
  * A prefix of the generated registry.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RegistryPrefix = keyof typeof RegistryVocab & string
 
@@ -89,7 +87,6 @@ export type RegistryPrefix = keyof typeof RegistryVocab & string
  * A CURIE of a live term of the generated registry, as a literal union.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RegistryCurie = Curie<typeof RegistryVocab>
 
@@ -97,7 +94,6 @@ export type RegistryCurie = Curie<typeof RegistryVocab>
  * The exact IRI literal a registry CURIE expands to.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RegistryIri<C extends RegistryCurie> = Expand<C, typeof RegistryVocab>
 
@@ -105,7 +101,6 @@ export type RegistryIri<C extends RegistryCurie> = Expand<C, typeof RegistryVoca
  * The literal namespace row of a registry prefix.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RegistryNamespace<P extends RegistryPrefix> = {
   readonly prefix: P
@@ -116,7 +111,6 @@ export type RegistryNamespace<P extends RegistryPrefix> = {
  * The exact lookups of one registry, generated or built from a table.
  *
  * @category models
- * @since 0.0.0
  */
 export interface RegistryView {
   /** The live term a code identity is bound to. */
@@ -220,7 +214,6 @@ const makeView = (data: RegistryData): RegistryView => {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const view = (table: RegistryTable): RegistryView => {
   const localsByPrefix = A.groupBy(table.terms, (term) => term.namespace)
@@ -252,6 +245,10 @@ export const view = (table: RegistryTable): RegistryView => {
  * Use when a vocabulary holds terms that are not all in the generated registry,
  * such as a fixture vocabulary in a test.
  *
+ * **Details**
+ *
+ * An entry IRI must end in `/` or `#`, and each term must be local. Otherwise construction throws a schema validation error.
+ *
  * **Example** (Expand over a fixture vocabulary)
  *
  * ```ts import.meta.vitest name="Expand over a fixture vocabulary"
@@ -263,9 +260,7 @@ export const view = (table: RegistryTable): RegistryView => {
  * O.isNone(registry.expand("skos:prefLabel")) // => true
  * ```
  *
- * @throws A schema validation error when an entry's IRI does not end with `/` or `#`, or a term is not a local.
  * @category constructors
- * @since 0.0.0
  */
 export const fromVocab = (vocab: VocabShape): RegistryView => makeView({ vocab, bindings: {}, deprecations: {} })
 
@@ -288,7 +283,6 @@ const generated: RegistryView = /*#__PURE__*/ makeView({
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const namespaceOf = (prefix: string): O.Option<Namespace> => generated.namespaceOf(prefix)
 
@@ -305,7 +299,6 @@ export const namespaceOf = (prefix: string): O.Option<Namespace> => generated.na
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const bindingOf = (code: string): O.Option<Term> => generated.bindingOf(code)
 
@@ -327,7 +320,6 @@ export const bindingOf = (code: string): O.Option<Term> => generated.bindingOf(c
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const replacementOf = (iri: string): O.Option<TermIri> => generated.replacementOf(iri)
 
@@ -346,7 +338,6 @@ const unregistered = (value: string) => () => RegistryInvariantError.make({ valu
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export function iri<const C extends RegistryCurie>(curie: C): RegistryIri<C>
 export function iri(curie: string): string {
@@ -365,7 +356,6 @@ export function iri(curie: string): string {
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const namespace = <const P extends RegistryPrefix>(prefix: P): RegistryNamespace<P> => ({
   prefix,
@@ -398,7 +388,6 @@ const baseIri = (base: string): string => O.getOrThrowWith(baseOf(base), unregis
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class RegistryMintError extends S.TaggedError<RegistryMintError, { readonly brand: unique symbol }>(
   "@beep/identity/Registry/RegistryMintError"
@@ -465,7 +454,6 @@ const joinUnder = (base: string, tail: string): string =>
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const mint = (base: RegistryCurie | RegistryPrefix, ...segments: A.NonEmptyReadonlyArray<string>): string =>
   joinUnder(
@@ -503,7 +491,6 @@ export const mint = (base: RegistryCurie | RegistryPrefix, ...segments: A.NonEmp
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const mintEncoded: {
   (raw: string): (base: RegistryCurie | RegistryPrefix) => Result.Result<string, RegistryMintError>
@@ -541,7 +528,6 @@ const unknownIri = (term: string) => new SchemaIssue.InvalidValue({ message: `Un
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CurieFromIri = S.String.pipe(
   S.decodeTo(
@@ -566,6 +552,5 @@ export const CurieFromIri = S.String.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CurieFromIri = typeof CurieFromIri.Type

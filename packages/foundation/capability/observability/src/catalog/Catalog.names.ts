@@ -47,7 +47,6 @@ const vcsRevisionPattern = /^[0-9a-f]{7,64}$/
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const SpanName = S.String.check(
   S.isPattern(
@@ -67,7 +66,6 @@ export const SpanName = S.String.check(
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type SpanName = typeof SpanName.Type
 
@@ -91,7 +89,6 @@ export type SpanName = typeof SpanName.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const ProtocolSpanName = S.String.check(
   S.isPattern(
@@ -111,7 +108,6 @@ export const ProtocolSpanName = S.String.check(
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type ProtocolSpanName = typeof ProtocolSpanName.Type
 
@@ -133,7 +129,6 @@ export type ProtocolSpanName = typeof ProtocolSpanName.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const MetricName = S.String.check(
   S.isPattern(
@@ -153,7 +148,6 @@ export const MetricName = S.String.check(
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type MetricName = typeof MetricName.Type
 
@@ -169,7 +163,6 @@ export type MetricName = typeof MetricName.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const EventName = S.String.check(
   S.isPattern(
@@ -189,7 +182,6 @@ export const EventName = S.String.check(
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type EventName = typeof EventName.Type
 
@@ -206,7 +198,6 @@ export type EventName = typeof EventName.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const InstrumentName = S.Union([SpanName, MetricName, EventName, ProtocolSpanName]).pipe(
   $I.annoteSchema("InstrumentName", {
@@ -216,7 +207,6 @@ export const InstrumentName = S.Union([SpanName, MetricName, EventName, Protocol
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type InstrumentName = typeof InstrumentName.Type
 
@@ -234,7 +224,6 @@ export type InstrumentName = typeof InstrumentName.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const AttributeKeyName = S.String.check(
   S.isPattern(
@@ -254,7 +243,6 @@ export const AttributeKeyName = S.String.check(
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type AttributeKeyName = typeof AttributeKeyName.Type
 
@@ -277,7 +265,6 @@ export type AttributeKeyName = typeof AttributeKeyName.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const PackageName = S.String.pipe(
   S.check(S.isPattern(/^@[a-z0-9-][a-z0-9._-]*\/[a-z0-9-][a-z0-9._-]*$/u), S.isMaxLength(214)),
@@ -289,7 +276,6 @@ export const PackageName = S.String.pipe(
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type PackageName = typeof PackageName.Type
 
@@ -311,7 +297,6 @@ export type PackageName = typeof PackageName.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const UcumUnit = S.String.check(
   S.isPattern(
@@ -331,7 +316,6 @@ export const UcumUnit = S.String.check(
 
 /**
  * @category value-objects
- * @since 0.0.0
  */
 export type UcumUnit = typeof UcumUnit.Type
 
@@ -349,7 +333,6 @@ export type UcumUnit = typeof UcumUnit.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const HostName = S.String.check(
   S.isPattern(
@@ -369,7 +352,6 @@ export const HostName = S.String.check(
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type HostName = typeof HostName.Type
 
@@ -388,7 +370,6 @@ export type HostName = typeof HostName.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const CloudProviderName = S.String.check(
   S.isPattern(
@@ -408,7 +389,6 @@ export const CloudProviderName = S.String.check(
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type CloudProviderName = typeof CloudProviderName.Type
 
@@ -426,7 +406,6 @@ export type CloudProviderName = typeof CloudProviderName.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const VcsRevision = S.String.check(
   S.isPattern(
@@ -446,6 +425,5 @@ export const VcsRevision = S.String.check(
 
 /**
  * @category identifiers
- * @since 0.0.0
  */
 export type VcsRevision = typeof VcsRevision.Type

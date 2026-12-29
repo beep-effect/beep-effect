@@ -31,7 +31,6 @@ const $I = $ObservabilityId.create("catalog/Catalog.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DuplicateInstrumentName extends S.TaggedError<DuplicateInstrumentName, { readonly brand: unique symbol }>(
   $I`DuplicateInstrumentName`
@@ -61,7 +60,6 @@ export class DuplicateInstrumentName extends S.TaggedError<DuplicateInstrumentNa
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DuplicateAttributeKey extends S.TaggedError<DuplicateAttributeKey, { readonly brand: unique symbol }>(
   $I`DuplicateAttributeKey`
@@ -91,7 +89,6 @@ export class DuplicateAttributeKey extends S.TaggedError<DuplicateAttributeKey, 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class MissingAttributeKey extends S.TaggedError<MissingAttributeKey, { readonly brand: unique symbol }>(
   $I`MissingAttributeKey`
@@ -122,7 +119,6 @@ export class MissingAttributeKey extends S.TaggedError<MissingAttributeKey, { re
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SignalNotAllowed extends S.TaggedError<SignalNotAllowed, { readonly brand: unique symbol }>(
   $I`SignalNotAllowed`
@@ -152,7 +148,6 @@ export class SignalNotAllowed extends S.TaggedError<SignalNotAllowed, { readonly
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class UnboundedMetricLabel extends S.TaggedError<UnboundedMetricLabel, { readonly brand: unique symbol }>(
   $I`UnboundedMetricLabel`
@@ -190,7 +185,6 @@ export class UnboundedMetricLabel extends S.TaggedError<UnboundedMetricLabel, { 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class TierLooserThanAttribute extends S.TaggedError<TierLooserThanAttribute, { readonly brand: unique symbol }>(
   $I`TierLooserThanAttribute`
@@ -222,7 +216,6 @@ export class TierLooserThanAttribute extends S.TaggedError<TierLooserThanAttribu
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const CatalogConflict = S.Union([
   DuplicateInstrumentName,
@@ -240,7 +233,6 @@ export const CatalogConflict = S.Union([
 
 /**
  * @category errors
- * @since 0.0.0
  */
 export type CatalogConflict = typeof CatalogConflict.Type
 
@@ -262,7 +254,6 @@ export type CatalogConflict = typeof CatalogConflict.Type
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const describeConflict: (conflict: CatalogConflict) => string = CatalogConflict.match({
   DuplicateInstrumentName: ({ signal, instrumentName, owners }) =>

@@ -86,7 +86,6 @@ const createChalkStderr = makeCreateChalk(detectedSupportsColor.stderr)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface ChalkInstance extends ChalkInstanceSurface {
   (...text: ReadonlyArray<unknown>): string
@@ -95,7 +94,6 @@ export interface ChalkInstance extends ChalkInstanceSurface {
 /**
  * Runtime type for isolated Chalk instances created by {@link Chalk}.
  *
- * @since 0.0.0
  * @category models
  */
 class ChalkValue {}
@@ -120,7 +118,6 @@ interface ChalkValue extends ChalkInstance {}
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Chalk = ChalkValue
 
@@ -151,7 +148,6 @@ export type Chalk = ChalkValue
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const Chalk = makeChalkConstructor(ChalkValue, createChalk)
 
@@ -174,7 +170,6 @@ export const Chalk = makeChalkConstructor(ChalkValue, createChalk)
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const BackgroundColorName = BackgroundColorNameDefinition
 
@@ -191,7 +186,6 @@ export const BackgroundColorName = BackgroundColorNameDefinition
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type BackgroundColorName = BackgroundColorNameDefinition
 
@@ -214,7 +208,6 @@ export type BackgroundColorName = BackgroundColorNameDefinition
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ChalkConstructorOptions: typeof ChalkConstructorOptionsDefinition = ChalkConstructorOptionsDefinition
 
@@ -236,7 +229,6 @@ export const ChalkConstructorOptions: typeof ChalkConstructorOptionsDefinition =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ChalkConstructorOptions = ChalkConstructorOptionsType
 
@@ -259,7 +251,6 @@ export type ChalkConstructorOptions = ChalkConstructorOptionsType
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ChalkOptions = ChalkOptionsDefinition
 
@@ -276,7 +267,6 @@ export const ChalkOptions = ChalkOptionsDefinition
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ChalkOptions = ChalkOptionsDefinition
 
@@ -299,7 +289,6 @@ export type ChalkOptions = ChalkOptionsDefinition
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ColorInfo = ColorInfoDefinition
 
@@ -316,7 +305,6 @@ export const ColorInfo = ColorInfoDefinition
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ColorInfo = ColorInfoDefinition
 
@@ -339,7 +327,6 @@ export type ColorInfo = ColorInfoDefinition
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ColorName = ColorNameDefinition
 
@@ -356,7 +343,6 @@ export const ColorName = ColorNameDefinition
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ColorName = ColorNameDefinition
 
@@ -384,7 +370,6 @@ export type ColorName = ColorNameDefinition
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ColorSupport = ColorSupportDefinition
 
@@ -401,7 +386,6 @@ export const ColorSupport = ColorSupportDefinition
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ColorSupport = ColorSupportDefinition
 
@@ -423,7 +407,6 @@ export type ColorSupport = ColorSupportDefinition
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ColorSupportLevel = ColorSupportLevelDefinition
 
@@ -440,7 +423,6 @@ export const ColorSupportLevel = ColorSupportLevelDefinition
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ColorSupportLevel = ColorSupportLevelDefinition
 
@@ -463,7 +445,6 @@ export type ColorSupportLevel = ColorSupportLevelDefinition
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ColorSupportLevelInput = ColorSupportLevelInputDefinition
 
@@ -480,7 +461,6 @@ export const ColorSupportLevelInput = ColorSupportLevelInputDefinition
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ColorSupportLevelInput = typeof ColorSupportLevelInputDefinition.Type
 
@@ -503,7 +483,6 @@ export type ColorSupportLevelInput = typeof ColorSupportLevelInputDefinition.Typ
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ForegroundColorName = ForegroundColorNameDefinition
 
@@ -520,7 +499,6 @@ export const ForegroundColorName = ForegroundColorNameDefinition
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ForegroundColorName = ForegroundColorNameDefinition
 
@@ -543,7 +521,6 @@ export type ForegroundColorName = ForegroundColorNameDefinition
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ModifierName = ModifierNameDefinition
 
@@ -560,7 +537,6 @@ export const ModifierName = ModifierNameDefinition
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ModifierName = ModifierNameDefinition
 
@@ -577,7 +553,6 @@ export type ModifierName = ModifierNameDefinition
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const modifierNames = modifierNameValues
 
@@ -594,7 +569,6 @@ export const modifierNames = modifierNameValues
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const foregroundColorNames = foregroundColorNameValues
 
@@ -611,7 +585,6 @@ export const foregroundColorNames = foregroundColorNameValues
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const backgroundColorNames = backgroundColorNameValues
 
@@ -628,7 +601,6 @@ export const backgroundColorNames = backgroundColorNameValues
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const colorNames = colorNameValues
 
@@ -645,7 +617,6 @@ export const colorNames = colorNameValues
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const modifiers = modifierNames
 
@@ -662,7 +633,6 @@ export const modifiers = modifierNames
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const foregroundColors = foregroundColorNames
 
@@ -679,7 +649,6 @@ export const foregroundColors = foregroundColorNames
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const backgroundColors = backgroundColorNames
 
@@ -696,7 +665,6 @@ export const backgroundColors = backgroundColorNames
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const colors = colorNames
 
@@ -718,7 +686,6 @@ export const colors = colorNames
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const supportsColor = detectedSupportsColor.stdout
 
@@ -740,7 +707,6 @@ export const supportsColor = detectedSupportsColor.stdout
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const supportsColorStderr = detectedSupportsColor.stderr
 
@@ -767,7 +733,6 @@ const ChalkStderr = makeChalkConstructor(ChalkStderrValue, createChalkStderr)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const chalkStderr: ChalkInstance = new ChalkStderr()
 
@@ -799,7 +764,6 @@ export const chalkStderr: ChalkInstance = new ChalkStderr()
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 const chalk: ChalkInstance = new Chalk()
 

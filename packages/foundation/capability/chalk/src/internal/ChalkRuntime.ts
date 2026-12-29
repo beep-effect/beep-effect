@@ -282,7 +282,6 @@ const createBuilder = (
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeCreateChalk = (defaultColorInfo: ColorInfo) => {
   const defaultLevel = defaultColorInfo === false ? 0 : defaultColorInfo.level

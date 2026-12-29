@@ -26,7 +26,6 @@ const $I = $TextId.create("SourceTextIdentity")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SourceTextDigest = Sha256PrefixedDigest.pipe(
   S.brand("SourceTextDigest"),
@@ -48,7 +47,6 @@ export const SourceTextDigest = Sha256PrefixedDigest.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SourceTextDigest = typeof SourceTextDigest.Type
 
@@ -73,7 +71,6 @@ export type SourceTextDigest = typeof SourceTextDigest.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SourceTextLocator = PosixPath.check(
   S.makeFilter(
@@ -103,7 +100,6 @@ export const SourceTextLocator = PosixPath.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SourceTextLocator = typeof SourceTextLocator.Type
 
@@ -120,7 +116,6 @@ export type SourceTextLocator = typeof SourceTextLocator.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SourceTextExtractor extends S.Opaque<SourceTextExtractor, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -176,7 +171,6 @@ export class SourceTextExtractor extends S.Opaque<SourceTextExtractor, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SourceTextIdentity extends S.Opaque<SourceTextIdentity, { readonly brand: unique symbol }>()(
   S.Struct({

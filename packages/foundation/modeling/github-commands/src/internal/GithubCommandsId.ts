@@ -41,6 +41,5 @@ import { $BeepId } from "@beep/identity/Root"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $GithubCommandsId = /*#__PURE__*/ $BeepId.create("github-commands")

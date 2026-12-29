@@ -75,7 +75,6 @@ const ArtifactName = S.Union([
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ArtifactId = S.TemplateLiteral(["artifact:", Sha256Hex]).pipe(
   S.brand("FileProcessingArtifactId"),
@@ -98,7 +97,6 @@ export const ArtifactId = S.TemplateLiteral(["artifact:", Sha256Hex]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ArtifactId = typeof ArtifactId.Type
 
@@ -118,7 +116,6 @@ export type ArtifactId = typeof ArtifactId.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const OperationId = S.TemplateLiteral(["operation:", Sha256Hex]).pipe(
   S.brand("FileProcessingOperationId"),
@@ -141,7 +138,6 @@ export const OperationId = S.TemplateLiteral(["operation:", Sha256Hex]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OperationId = typeof OperationId.Type
 
@@ -161,7 +157,6 @@ export type OperationId = typeof OperationId.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ContentDigest = Sha256PrefixedDigest.pipe(
   S.brand("FileProcessingContentDigest"),
@@ -184,7 +179,6 @@ export const ContentDigest = Sha256PrefixedDigest.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ContentDigest = typeof ContentDigest.Type
 
@@ -200,7 +194,6 @@ export type ContentDigest = typeof ContentDigest.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ArtifactLocatorKind = LiteralKit(["file", "synthetic", "memory"]).pipe(
   $I.annoteSchema("ArtifactLocatorKind", {
@@ -219,7 +212,6 @@ export const ArtifactLocatorKind = LiteralKit(["file", "synthetic", "memory"]).p
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ArtifactLocatorKind = typeof ArtifactLocatorKind.Type
 
@@ -241,7 +233,6 @@ export type ArtifactLocatorKind = typeof ArtifactLocatorKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ArtifactLocator extends S.Opaque<ArtifactLocator, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -286,7 +277,6 @@ export class ArtifactLocator extends S.Opaque<ArtifactLocator, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SourceArtifact extends S.Opaque<SourceArtifact, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -331,7 +321,6 @@ export class SourceArtifact extends S.Opaque<SourceArtifact, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ArtifactReference extends S.Opaque<ArtifactReference, { readonly brand: unique symbol }>()(
   S.Struct({

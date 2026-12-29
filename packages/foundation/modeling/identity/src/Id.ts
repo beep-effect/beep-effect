@@ -106,7 +106,6 @@ const $I = {
  * console.log(IdentityInterpolationError.make({}).message)
  * ```
  *
- * @since 0.0.0
  * @category error-handling
  */
 export class IdentityInterpolationError extends S.TaggedError<
@@ -140,7 +139,6 @@ export class IdentityInterpolationError extends S.TaggedError<
  * error.message // => "Identity template tags must use a single literal segment."
  * ```
  *
- * @since 0.0.0
  * @category error-handling
  */
 export class IdentitySegmentCountError extends S.TaggedError<
@@ -156,7 +154,6 @@ export class IdentitySegmentCountError extends S.TaggedError<
   /**
    * Human-readable error message.
    *
-   * @since 0.0.0
    * @category getters
    */
   override get message(): string {
@@ -181,7 +178,6 @@ export class IdentitySegmentCountError extends S.TaggedError<
  * type Invalid = SegmentValue<"/leading">
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type SegmentValue<S extends TString.NonEmpty> = S extends `/${string}`
@@ -317,7 +313,6 @@ type StripLeadingAt<Value extends string> = Value extends `@${infer Rest}` ? Res
  * type Title = TitleFromIdentifier<"my-service"> // "My Service"
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type TitleFromIdentifier<Identifier extends string> = JoinTitleWords<
@@ -342,7 +337,6 @@ export type TitleFromIdentifier<Identifier extends string> = JoinTitleWords<
  * console.log(iri)
  * ```
  *
- * @since 0.0.0
  * @category type-level
  */
 export type IriFromIdentity<Authority extends string, Identity extends string> = string extends Authority
@@ -371,7 +365,6 @@ export type IriFromIdentity<Authority extends string, Identity extends string> =
  * console.log(curie)
  * ```
  *
- * @since 0.0.0
  * @category type-level
  */
 export type CurieFromIdentity<Prefix extends string, Identity extends string> = string extends Prefix
@@ -401,7 +394,6 @@ export type CurieFromIdentity<Prefix extends string, Identity extends string> = 
  * console.log(slug)
  * ```
  *
- * @since 0.0.0
  * @category type-level
  */
 export type SlugFromIdentifier<Identifier extends string> = string extends Identifier
@@ -444,7 +436,6 @@ type HasInvalidModuleChar<S extends string> = S extends `${string}${InvalidModul
  * type Invalid = ModuleSegmentValue<"1bad">
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type ModuleSegmentValue<S extends TString.NonEmpty> =
@@ -465,7 +456,6 @@ export type ModuleSegmentValue<S extends TString.NonEmpty> =
  * type Acc = ModuleAccessor<"my-service"> // "MyServiceId"
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type ModuleAccessor<S extends TString.NonEmpty> = `${PascalCaseValue<ModuleSegmentValue<S>>}Id`
@@ -486,7 +476,6 @@ export type ModuleAccessor<S extends TString.NonEmpty> = `${PascalCaseValue<Modu
  * type Tag = TaggedAccessor<"my-service"> // "$MyServiceId"
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type TaggedAccessor<S extends TString.NonEmpty> = `$${ModuleAccessor<S>}`
@@ -505,7 +494,6 @@ export type TaggedAccessor<S extends TString.NonEmpty> = `$${ModuleAccessor<S>}`
  * console.log(id)// "@beep/utils"
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type IdentityString<Value extends string> = Value & {
@@ -526,7 +514,6 @@ export type IdentityString<Value extends string> = Value & {
  * console.log(sym.description)// "@beep/utils"
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type IdentitySymbol<Value extends string> = symbol & {
@@ -549,7 +536,6 @@ export type IdentitySymbol<Value extends string> = symbol & {
  * type Extras = SchemaAnnotationExtras<string>
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type SchemaAnnotationExtras<
@@ -576,7 +562,6 @@ export type SchemaAnnotationExtras<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DeclarationAnnotationExtras<
   T,
@@ -611,7 +596,6 @@ export type DeclarationAnnotationExtras<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface ErrorAnnotationRecord<Self> extends S.Annotations.Documentation<Self> {
   readonly curie?: string | undefined
@@ -632,7 +616,6 @@ export interface ErrorAnnotationRecord<Self> extends S.Annotations.Documentation
  * type Extras = KeyAnnotationExtras<string>
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type KeyAnnotationExtras<SchemaType> = S.Annotations.Key<SchemaType>
@@ -652,7 +635,6 @@ export type KeyAnnotationExtras<SchemaType> = S.Annotations.Key<SchemaType>
  * type Extras = HttpAnnotationExtras<string>
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type HttpAnnotationExtras<
@@ -678,7 +660,6 @@ export type HttpAnnotationExtras<
  * type Extras = IdentityAnyAnnotationExtras<string>
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type IdentityAnyAnnotationExtras<
@@ -705,7 +686,6 @@ export type IdentityAnyAnnotationExtras<
  * type Ann = IdentityAnnotation<"@beep/utils/User", "User">
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type IdentityAnnotation<
@@ -773,7 +753,6 @@ type ResolvedTitle<Extras, Identifier extends string> = Extras extends { readonl
  * type Result = IdentityAnnotationResult<"@beep/utils/User", "User">
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type IdentityAnnotationResult<
@@ -807,7 +786,6 @@ type KeyIdentifierValue<Struct extends object, Identifier extends string> = Get<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AnnotatedSchema<Schema extends S.Top> = SchemaStatics.Preserved<Schema>
 
@@ -824,7 +802,6 @@ export type AnnotatedSchema<Schema extends S.Top> = SchemaStatics.Preserved<Sche
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TaggedModuleRecord<
   Value extends string,
@@ -884,7 +861,6 @@ export type TaggedModuleRecord<
  * annotation.title // => "UserSchema"
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export interface IdentityComposer<
@@ -921,7 +897,6 @@ export interface IdentityComposer<
    * ann.description // => "A user was created."
    * ```
    *
-   * @since 0.0.0
    * @category combinators
    */
   annote<
@@ -960,7 +935,6 @@ export interface IdentityComposer<
    * ```
    *
    * @category combinators
-   * @since 0.0.0
    */
   annoteClass<
     Schema extends S.Top,
@@ -1003,7 +977,6 @@ export interface IdentityComposer<
    * ```
    *
    * @category combinators
-   * @since 0.0.0
    */
   annoteError<Self>(
     identifier: SegmentValue<TString.NonEmpty>,
@@ -1018,10 +991,9 @@ export interface IdentityComposer<
    * Returns a function that annotates an Effect schema with identity metadata
    * plus optional `httpApiStatus` and encoding fields.
    *
-   * @throws A tagged invariant defect when the rebuilt schema rejects a custom static descriptor.
+   * If the rebuilt schema rejects a custom static descriptor, the operation throws a tagged invariant defect.
    *
    * @category combinators
-   * @since 0.0.0
    */
   annoteHttp<Schema extends S.Top, const Next extends TString.NonEmpty = TString.NonEmpty>(
     identifier: SegmentValue<Next>,
@@ -1052,7 +1024,6 @@ export interface IdentityComposer<
    * })
    * ```
    *
-   * @since 0.0.0
    * @category combinators
    */
   annoteKey<Parent extends object>(): <
@@ -1068,7 +1039,6 @@ export interface IdentityComposer<
   /**
    * Produce a key annotation function for an untyped parent.
    *
-   * @since 0.0.0
    * @category combinators
    */
   annoteKey(
@@ -1084,10 +1054,9 @@ export interface IdentityComposer<
    * Returns a function that calls `self.annotate(...)` with identity metadata
    * merged with any caller-supplied extras.
    *
-   * @throws A tagged invariant defect when the rebuilt schema rejects a custom static descriptor.
+   * If the rebuilt schema rejects a custom static descriptor, the operation throws a tagged invariant defect.
    *
    * @category combinators
-   * @since 0.0.0
    */
   annoteSchema<Schema extends S.Top, const Next extends TString.NonEmpty = TString.NonEmpty>(
     identifier: SegmentValue<Next>,
@@ -1114,7 +1083,6 @@ export interface IdentityComposer<
    * authId // => "@beep/my-pkg/auth/Session"
    * ```
    *
-   * @since 0.0.0
    * @category constructors
    */
   compose<
@@ -1142,7 +1110,6 @@ export interface IdentityComposer<
    * entityId // => "@beep/my-pkg/domain/Entity"
    * ```
    *
-   * @since 0.0.0
    * @category constructors
    */
   create<const Next extends TString.NonEmpty>(
@@ -1162,7 +1129,6 @@ export interface IdentityComposer<
    * curie // => "beep:schema"
    * ```
    *
-   * @since 0.0.0
    * @category getters
    */
   readonly curie: BoundComposerCurie<Prefix, Value>
@@ -1170,7 +1136,6 @@ export interface IdentityComposer<
   /**
    * The identity string for this composer's current path.
    *
-   * @since 0.0.0
    * @category getters
    */
   readonly identifier: IdentityString<Value>
@@ -1194,7 +1159,6 @@ export interface IdentityComposer<
    * iri // => "https://beep-effect.com/ns/schema"
    * ```
    *
-   * @since 0.0.0
    * @category getters
    */
   readonly iri: BoundComposerIri<Authority, Value>
@@ -1212,7 +1176,6 @@ export interface IdentityComposer<
    * id // => "@beep/my-pkg/UserModel"
    * ```
    *
-   * @since 0.0.0
    * @category constructors
    */
   make<const Next extends TString.NonEmpty>(
@@ -1233,7 +1196,6 @@ export interface IdentityComposer<
    * rebased.iri // => "https://opip.law/ns/patent#ontology/patent"
    * ```
    *
-   * @since 0.0.0
    * @category combinators
    */
   rebase<const Iri extends string, const NextPrefix extends string>(options: {
@@ -1254,7 +1216,6 @@ export interface IdentityComposer<
    * slug // => "beep-ontology-models-http-url"
    * ```
    *
-   * @since 0.0.0
    * @category getters
    */
   readonly slug: SlugFromIdentifier<Value>
@@ -1262,7 +1223,6 @@ export interface IdentityComposer<
   /**
    * Return this composer's identity as a branded string.
    *
-   * @since 0.0.0
    * @category getters
    */
   string(): IdentityString<Value>
@@ -1270,7 +1230,6 @@ export interface IdentityComposer<
   /**
    * Return this composer's identity as an interned symbol via `Symbol.for`.
    *
-   * @since 0.0.0
    * @category getters
    */
   symbol(): IdentitySymbol<Value>
@@ -1278,7 +1237,6 @@ export interface IdentityComposer<
   /**
    * Alias for {@link identifier}.
    *
-   * @since 0.0.0
    * @category getters
    */
   readonly value: IdentityString<Value>
@@ -1301,7 +1259,6 @@ export interface IdentityComposer<
    * id // => "@beep/my-pkg/UserService"
    * ```
    *
-   * @since 0.0.0
    * @category constructors
    */
   (strings: TemplateStringsArray, ...values: []): IdentityString<`${Value}/${string}`>
@@ -1784,7 +1741,6 @@ type MakeReturn<
  * console.log(sym)// Symbol.for("@beep/utils")
  * ```
  *
- * @since 0.0.0
  * @category constructors
  */
 export const make: {

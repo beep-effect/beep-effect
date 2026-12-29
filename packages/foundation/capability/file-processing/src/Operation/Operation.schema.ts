@@ -42,7 +42,6 @@ const $I = $FileProcessingId.create("Operation")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ExportArchiveOperation extends S.Opaque<ExportArchiveOperation, { readonly brand: unique symbol }>()(
   S.Struct({

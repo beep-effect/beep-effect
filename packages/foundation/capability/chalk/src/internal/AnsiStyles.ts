@@ -33,7 +33,6 @@ const $I = $ChalkId.create("Domain")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ModifierStyleName = ModifierName
 
@@ -50,7 +49,6 @@ export type ModifierStyleName = ModifierName
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ForegroundStyleName = ForegroundColorName
 
@@ -67,7 +65,6 @@ export type ForegroundStyleName = ForegroundColorName
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type BackgroundStyleName = BackgroundColorName
 
@@ -84,7 +81,6 @@ export type { StyleName } from "./ChalkSchema.ts"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class StylerEntry extends S.Opaque<StylerEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -193,7 +189,6 @@ const backgroundStyles: Record<BackgroundStyleName, StylerEntry> = R.map(backgro
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const ansiStyles = {
   modifier: modifierStyles,
@@ -226,7 +221,6 @@ export const ansiStyles = {
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const getStyleEntry = Match.type<StyleName>().pipe(
   Match.withReturnType<StylerEntry>(),
@@ -270,7 +264,6 @@ const renderMonochromeAnsi256 = (red: number): number => (red < 8 ? 16 : renderE
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 class BlueChannelOptionsModel extends S.Opaque<BlueChannelOptionsModel, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -307,7 +300,6 @@ export const rgbToAnsi256: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const hexToRgb = (hex: string): readonly [red: number, green: number, blue: number] =>
   pipe(
@@ -353,7 +345,6 @@ const ansi256ToAnsiColorCube = (code: number): number => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const ansi256ToAnsi = (code: number): number =>
   Match.type<number>().pipe(
@@ -382,7 +373,6 @@ export const ansi256ToAnsi = (code: number): number =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const rgbToAnsi: {
   (red: number, green: number, options: BlueChannelOptions): number
@@ -404,7 +394,6 @@ export const rgbToAnsi: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const hexToAnsi256 = (hex: string): number => {
   const [red, green, blue] = hexToRgb(hex)
@@ -424,7 +413,6 @@ export const hexToAnsi256 = (hex: string): number => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const hexToAnsi = (hex: string): number => ansi256ToAnsi(hexToAnsi256(hex))
 
@@ -471,7 +459,6 @@ const renderAnsi256Model = (type: StyleChannel, arguments_: ReadonlyArray<number
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const getModelAnsi = (
   model: ColorModelName,
