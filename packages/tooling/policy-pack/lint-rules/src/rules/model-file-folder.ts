@@ -90,13 +90,6 @@ const owners: Readonly<Record<string, ReadonlyArray<string>>> = {
   fixture: ["tool"]
 }
 
-const legacyIdentityFiles = [
-  "packages/shared/domain/src/entity/EntityId.ts",
-  "packages/shared/domain/src/identity/Epistemic/CandidateClaimId.ts",
-  "packages/shared/domain/src/identity/LawPractice/MatterId.ts",
-  "packages/shared/domain/src/identity/Shared/UserId.ts"
-]
-
 const folders: Readonly<Record<string, string>> = {
   command: "commands",
   event: "events",
@@ -119,7 +112,7 @@ const internalError = (layer: string, source: string, base: string) => {
 
 const placementError = (file: string): string | undefined => {
   const match = /(?:^|\/)packages\/[^/]+\/(?:domain|contract|web|host|local)(?=\/src\/.+\.[cm]?tsx?$)/u.exec(file)
-  if (match === null || A.contains(legacyIdentityFiles, file)) return
+  if (match === null) return
   const source = Str.slice(match.index + match[0].length + "/src/".length)(file)
   const layer = A.lastNonEmpty(Str.split(match[0], "/"))
   const base = A.lastNonEmpty(Str.split(source, "/"))

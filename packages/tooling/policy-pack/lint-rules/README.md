@@ -30,7 +30,3 @@ Use `.tsx` for components and screens and `.ts` for other kinds. Put IDs and
 values under `values/`. Public barrels use `index.ts`. Private helpers use
 camelCase under `internal/`, as in `internal/readRows.ts`. A web package
 allows only `src/internal/identity.ts` there.
-
-Four existing shared identity paths retain their names during migration.
-Remove each entry from `legacyIdentityFiles` and its test when the replacement
-preserves the import path and stored identifier.

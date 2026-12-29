@@ -137,19 +137,6 @@ describe("oxlint rules in process", () => {
   it("checks Alchemy role names and exports", () => checkProgram("model-role-exports"))
   it("checks namespace imports of model roles", () => checkProgram("model-role-imports"))
   it("checks file kinds and folders across slice layers", () => checkProgram("model-file-folder"))
-  it("keeps only the existing shared identity paths until their public leaves migrate", () => {
-    for (const path of [
-      "entity/EntityId",
-      "identity/Epistemic/CandidateClaimId",
-      "identity/LawPractice/MatterId",
-      "identity/Shared/UserId"
-    ]) {
-      const filename = `/repo/packages/shared/domain/src/${path}.ts`
-      const reports: Array<unknown> = []
-      const rule = createRule("model-file-folder", filename, reports)
-      expect(rule.Program, path).toBeUndefined()
-    }
-  })
   it("reports exported data types only in the source of a domain package", () =>
     checkProgram("no-exported-data-type-in-domain"))
 
