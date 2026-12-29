@@ -212,7 +212,6 @@ const printPlan = Effect.fn("DeletePackage.printPlan")(function* (
 ) {
   yield* Console.log(`${prefix} Package: ${plan.target.packageName}`);
   yield* Console.log(`${prefix} Path: ${plan.target.packagePath}`);
-  yield* Console.log(`${prefix} Dependents cascade:`);
   yield* Console.log(
     `  direct: ${A.isReadonlyArrayNonEmpty(report.directWorkspaceDependents) ? A.join(report.directWorkspaceDependents, ", ") : "(none)"}`
   );
@@ -502,11 +501,8 @@ type DeletePackageHandlerOptions = {
   readonly check: boolean;
   readonly skipLockfile: boolean;
   readonly skipBaselines: boolean;
-  readonly cascade: boolean;
-  readonly rewritePackets: boolean;
   readonly allowStalePackets: boolean;
   readonly allowPublished: boolean;
-  readonly pruneCatalog: boolean;
   readonly acknowledge: O.Option<string>;
 };
 
@@ -553,15 +549,10 @@ const assembleDeletePolicy = Effect.fn("DeletePackage.assembleDeletePolicy")(fun
   return DeletePackagePolicy.make({
     allowPublished: options.allowPublished,
     allowStalePackets: options.allowStalePackets,
-    cascade: options.cascade,
-    pruneCatalog: options.pruneCatalog,
-    rewritePackets: options.rewritePackets,
     skipBaselines: options.skipBaselines,
     inCi,
     retiredNameCollision,
     livePromotionRecord,
-    cascadeClosureAllowed: false,
-    catalogUniquenessProven: false,
     acknowledgements,
   });
 });
@@ -684,11 +675,8 @@ export const deletePackageCommand = Command.make(
     check: Flag.Boolean("check").pipe(Flag.withDefault(false)),
     skipLockfile: Flag.Boolean("skip-lockfile").pipe(Flag.withDefault(false)),
     skipBaselines: Flag.Boolean("skip-baselines").pipe(Flag.withDefault(false)),
-    cascade: Flag.Boolean("cascade").pipe(Flag.withDefault(false)),
-    rewritePackets: Flag.Boolean("rewrite-packets").pipe(Flag.withDefault(false)),
     allowStalePackets: Flag.Boolean("allow-stale-packets").pipe(Flag.withDefault(false)),
     allowPublished: Flag.Boolean("allow-published").pipe(Flag.withDefault(false)),
-    pruneCatalog: Flag.Boolean("prune-catalog").pipe(Flag.withDefault(false)),
     acknowledge: Flag.String("acknowledge").pipe(Flag.optional),
   },
   handler

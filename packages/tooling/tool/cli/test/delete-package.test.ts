@@ -956,15 +956,10 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     DeletePackagePolicy.make({
       allowPublished: false,
       allowStalePackets: true,
-      cascade: false,
-      pruneCatalog: false,
-      rewritePackets: false,
       skipBaselines: false,
       inCi: false,
       retiredNameCollision: false,
       livePromotionRecord: false,
-      cascadeClosureAllowed: true,
-      catalogUniquenessProven: true,
       ...overrides,
     });
 
@@ -1013,25 +1008,11 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "retired-name-collision",
       ],
       [
-        "cascade boundary",
-        target,
-        emptyReport(target),
-        policy({ cascade: true, cascadeClosureAllowed: false }),
-        "cascade-boundary",
-      ],
-      [
         "skip baselines in CI",
         target,
         emptyReport(target),
         policy({ skipBaselines: true, inCi: true }),
         "ci-skip-baselines",
-      ],
-      [
-        "catalog prune without uniqueness",
-        target,
-        emptyReport(target),
-        policy({ pruneCatalog: true, catalogUniquenessProven: false }),
-        "catalog-uniqueness",
       ],
     ];
 
