@@ -35,6 +35,8 @@ const textareaVariants = cva(
     variants: {
       variant: {
         default: "",
+        filled:
+          "resize-y dark:bg-field-surface/18 focus-visible:border-field-accent focus-visible:ring-field-accent/35 rounded-md border-field-ink/22 bg-field-surface/18 px-3 py-2 text-sm text-field-ink placeholder:text-field-ink/52 focus:border-field-accent focus:ring-3 focus:ring-field-accent/35",
         ghost: "rounded-none border-0 shadow-none focus-visible:ring-0"
       },
       font: {

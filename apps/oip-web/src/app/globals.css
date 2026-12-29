@@ -46,6 +46,12 @@
   );
 }
 
+.oip-contact-form {
+  --field-surface: var(--oip-soil);
+  --field-ink: var(--oip-on-soil);
+  --field-accent: var(--oip-gold);
+}
+
 /* Diagonal left edge of the hero portrait panel at lg and up. */
 @utility clip-oip-hero-wedge {
   clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%);

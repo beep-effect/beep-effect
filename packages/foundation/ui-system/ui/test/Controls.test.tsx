@@ -52,11 +52,11 @@ describe("Shared controls", { concurrent: false }, () => {
         <form aria-label="Profile">
           <label htmlFor="email">
             Email
-            <Input id="email" name="email" type="email" autoComplete="email" required />
+            <Input variant="filled" id="email" name="email" type="email" autoComplete="email" required />
           </label>
           <label htmlFor="notes">
             Notes
-            <Textarea id="notes" name="notes" minLength={3} required />
+            <Textarea variant="filled" id="notes" name="notes" minLength={3} required />
           </label>
         </form>
       )
@@ -65,6 +65,8 @@ describe("Shared controls", { concurrent: false }, () => {
       const notes = screen.getByLabelText<HTMLTextAreaElement>("Notes")
       expect(form.checkValidity()).toBe(false)
       expect(email.getAttribute("autocomplete")).toBe("email")
+      expect(email.classList.contains("text-field-ink")).toBe(true)
+      expect(notes.classList.contains("text-field-ink")).toBe(true)
       expect(notes.minLength).toBe(3)
       yield* Effect.promise(() => user.type(email, "person@example.com"))
       yield* Effect.promise(() => user.tab())
