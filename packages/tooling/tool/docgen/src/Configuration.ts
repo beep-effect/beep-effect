@@ -749,6 +749,7 @@ export const load = Effect.fn("load")(function* (args: LoadArgs) {
     allowImportingTsExtensions: true,
     noUnusedLocals: false,
     noUnusedParameters: false,
+    rootDirs: [path.relative(path.join(outDir, "examples"), srcDir), "."],
     types: exampleTypes,
   };
 

@@ -1,16 +1,25 @@
+import { Git } from "@beep/git/Git";
+import { docgenCommand } from "@beep/repo-cli/commands/Docgen";
 import { checkExampleTypes, exampleTypeFaults } from "@beep/repo-cli/test/Docgen";
-import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils";
+import { FsUtilsLive, findRepoRoot, TSMorphServiceLive } from "@beep/repo-utils";
 import { A } from "@beep/utils";
 import { expect, it } from "@effect/vitest";
+import * as Console from "effect/Console";
+import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as TestConsole from "effect/testing/TestConsole";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 
-const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(NodeTestLayer));
+const PlatformLayer = Layer.mergeAll(FsUtilsLive, TSMorphServiceLive, FetchHttpClient.layer, Git.layer).pipe(
+  Layer.provideMerge(NodeTestLayer)
+);
+const runDocgenCommand = Command.runWith(docgenCommand, { version: "0.0.0" });
 
 const documented = (code: ReadonlyArray<string>, name: string) =>
   A.join(
@@ -112,6 +121,39 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("documentation example types"
       const crashed = yield* checkExampleTypes(missing, O.none()).pipe(Effect.flip);
       expect(crashed.message).toBe("The compiler failed on the examples of packages/one: crashed\n");
     })
+  );
+
+  it.effect("fails the command on a broken example, as text and as JSON, and passes a sound package", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* exampleRepo({
+        "packages/one/src/Broken.ts": documented(['const text: number = "1"'], "broken"),
+        "packages/two/package.json": '{ "name": "@beep/two" }',
+        "packages/two/src/Sound.ts": documented(["const count: number = 1"], "sound"),
+      });
+      yield* fs.makeDirectory(`${root}/.git`);
+      yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          const previous = process.cwd();
+          process.chdir(root);
+          return previous;
+        }),
+        (previous) => Effect.sync(() => process.chdir(previous))
+      );
+
+      const asText = yield* runDocgenCommand(["doctest", "types"]).pipe(Effect.flip);
+      expect(asText).toMatchObject({ exitCode: 1 });
+      const asJson = yield* runDocgenCommand(["doctest", "types", "--json"]).pipe(Effect.flip);
+      expect(asJson).toMatchObject({ exitCode: 1 });
+      yield* runDocgenCommand(["doctest", "types", "--filter", "@beep/two"]);
+
+      const lines = yield* TestConsole.logLines;
+      const output = A.join(A.map(lines, String), "\n");
+      expect(output).toContain("doctest types: 2 example(s) in 2 package(s), 1 fault(s)");
+      expect(output).toContain("packages/one/src/Broken.ts:3 TS2322: Type 'string' is not assignable");
+      expect(output).toContain('"schemaVersion": "example-types-report/v1"');
+      expect(output).toContain("doctest types: 1 example(s) in 1 package(s), 0 fault(s)");
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
   it("keeps a fault the compiler reports outside every example, with its continuation lines", () => {

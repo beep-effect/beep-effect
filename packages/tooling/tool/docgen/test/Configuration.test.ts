@@ -166,6 +166,7 @@ describe("Configuration", () => {
                   allowImportingTsExtensions: true,
                   noUnusedLocals: false,
                   noUnusedParameters: false,
+                  rootDirs: ["../../src", "."],
                   types: ["node", "bun"],
                 },
               })
@@ -226,6 +227,7 @@ describe("Configuration", () => {
                   allowImportingTsExtensions: true,
                   noUnusedLocals: false,
                   noUnusedParameters: false,
+                  rootDirs: ["../../src", "."],
                   types: ["node", "bun"],
                 },
               })

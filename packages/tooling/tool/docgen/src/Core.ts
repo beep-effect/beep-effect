@@ -647,11 +647,7 @@ const createExamplesTsConfigJson = Effect.gen(function* () {
   const process = yield* Domain.Process;
   const cwd = yield* process.cwd;
   const path = yield* Path.Path;
-  const examplesDir = path.join(config.outDir, "examples");
-  const content = yield* Configuration.encodeExamplesTsconfig({
-    ...config.examplesCompilerOptions,
-    rootDirs: [path.relative(examplesDir, config.srcDir), "."],
-  });
+  const content = yield* Configuration.encodeExamplesTsconfig(config.examplesCompilerOptions);
   yield* writeFileToOutDir(
     Domain.File.new(path.join(cwd, config.outDir, "examples", "tsconfig.json"), content, { isOverwritable: true })
   );
