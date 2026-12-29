@@ -21,7 +21,6 @@ type AppThemeInitScriptProps = ComponentProps<typeof InitColorSchemeScript>
  * ```
  *
  * @category components
- * @since 0.0.0
  */
 export function AppThemeInitScript(props: AppThemeInitScriptProps) {
   return <InitColorSchemeScript {...props} />

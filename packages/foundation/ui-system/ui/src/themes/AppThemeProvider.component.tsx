@@ -83,7 +83,6 @@ interface AppThemeProviderProps {
  * ```
  *
  * @category components
- * @since 0.0.0
  */
 export function AppThemeProvider({
   children,

@@ -30,6 +30,7 @@ export default definePlugin({
     "informative-docs": docsRule("informative-docs"),
     "no-blank-block-descriptions": docsRule("no-blank-block-descriptions"),
     "check-tag-names": docsRule("check-tag-names"),
+    "declaration-tags": docsRule("declaration-tags"),
     "check-param-names": docsRule("check-param-names"),
     "require-category-tag": docsRule("require-category-tag"),
     "require-description": docsRule("require-description"),

@@ -44,7 +44,6 @@ declare module "@mui/material/styles" {
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const colors: CssVarsThemeOptions["colorSchemes"] = {
   light: {

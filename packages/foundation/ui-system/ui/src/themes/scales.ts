@@ -10,7 +10,6 @@
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const CONTROL_HEIGHTS = {
   sm: 32,
@@ -30,7 +29,6 @@ export const CONTROL_HEIGHTS = {
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const CONTROL_TOUCH_HEIGHTS = {
   sm: 34,
@@ -50,7 +48,6 @@ export const CONTROL_TOUCH_HEIGHTS = {
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const TOUCH_MEDIA_QUERY = "@media (max-width: 768px)"
 
@@ -66,7 +63,6 @@ export const TOUCH_MEDIA_QUERY = "@media (max-width: 768px)"
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const SWITCH_SIZES = {
   sm: { height: 22, width: 36, inset: 2 },
@@ -86,7 +82,6 @@ export const SWITCH_SIZES = {
  * ```
  *
  * @category themes
- * @since 0.0.0
  */
 export const SWITCH_TOUCH_SIZES = {
   sm: { height: 28, width: 44, inset: 2 },

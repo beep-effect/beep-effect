@@ -50,6 +50,87 @@ const decide = "export const decide = () => []"
 export const OXLINT_SOURCES: {
   readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources
 } = {
+  "direction-classes": {
+    invalid: [
+      {
+        filename: "apps/site/src/Alignment.tsx",
+        source: 'const view = <p className={alignment === "text-left" ? "text-right" : "text-end"} />',
+        count: 1
+      },
+      {
+        filename: "apps/site/src/Concatenation.tsx",
+        source: 'const view = <p className={"pl-2 " + extra} />',
+        count: 1
+      },
+      {
+        filename: "apps/site/src/Destructured.tsx",
+        source: 'const [face] = ["text-left"]; const view = <span className={face} />',
+        count: 1
+      },
+      {
+        filename: "apps/site/src/Page.tsx",
+        source: 'const view = <p className="absolute right-2 hover:pl-2 md:text-left" />',
+        count: 3
+      },
+      {
+        filename: "packages/foundation/ui-system/ui/src/components/Button.component.tsx",
+        source: 'cva("has-data-[icon=inline-start]:pl-1.5", { variants: { size: {sm: "rounded-tr-lg"} } })',
+        count: 2
+      },
+      {
+        filename: "packages/review/web/src/Panel.tsx",
+        source:
+          'cn("float-right", "clear-left", "scroll-ml-2", "left-[length:var(--x)]", {"hover:[margin-left:1rem]": active})',
+        count: 5
+      },
+      {
+        filename: "apps/site/src/Layout.ts",
+        source: "const styles = `hover:-mr-2 ${active} md:text-left border-r rounded-tl-lg ps-2 text-end`",
+        count: 4
+      },
+      {
+        filename: "apps/site/src/Direction.tsx",
+        source: 'const faces = { numeric: "text-right" }; const view = <span className={faces[look]} />',
+        count: 1
+      },
+      {
+        filename: "apps/site/src/Options.ts",
+        source: 'const options = { classNames: ["focus:!left-1/2", "lg:pl-hero-inset", "border-r-2!"] }',
+        count: 3
+      }
+    ],
+    valid: [
+      {
+        filename: "apps/site/src/Compare.tsx",
+        source: 'const view = <p className={alignment === "text-left" ? "text-start" : "text-end"} />',
+        count: 0
+      },
+      {
+        filename: "apps/site/src/CompareAlias.tsx",
+        source:
+          'const marker = "text-right"; const view = cn(marker !== alignment && "text-start", `pl-2` == value && "ps-2")',
+        count: 0
+      },
+      {
+        filename: "apps/site/src/Labels.tsx",
+        source: 'const { label } = { label: "text-right" }; const view = <span title={label} />',
+        count: 0
+      },
+      {
+        filename: "apps/site/src/View.tsx",
+        source:
+          'const label = "text-left"; const view = <p title="left-4" className="end-2 ps-1 text-start" />; cn("left-hand")',
+        count: 0
+      },
+      { filename: "packages/review/domain/src/styles.ts", source: 'const styles = "text-right"', count: 0 },
+      { filename: "apps/site/src/Layout.test.tsx", source: 'cn("left-2")', count: 0 },
+      {
+        filename: "apps/site/src/Other.tsx",
+        source: 'const unrelated = { label: "text-right" }; console.log(unrelated.label)',
+        count: 0
+      }
+    ]
+  },
   "component-names": {
     invalid: [
       {

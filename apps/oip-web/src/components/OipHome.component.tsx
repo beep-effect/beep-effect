@@ -57,7 +57,7 @@ function OipHomeNav({ content }: OipHomeNavProps) {
   return (
     <>
       <a
-        className="focus:bg-oip-paper focus:text-oip-heading sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2"
+        className="focus:bg-oip-paper focus:text-oip-heading sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:px-4 focus:py-2"
         href="#main-content"
       >
         Skip to main content
@@ -115,7 +115,7 @@ function OipHomeHero({ content }: OipHomeHeroProps) {
       className="bg-oip-soil text-oip-on-soil lg:grid-cols-oip-hero relative isolate grid min-h-180 overflow-hidden pt-14"
       aria-labelledby="hero-title"
     >
-      <div className="lg:pl-oip-hero-inset relative z-10 flex min-h-162.5 flex-col justify-center px-5 py-10 sm:px-8 sm:py-14 lg:pr-14">
+      <div className="lg:ps-oip-hero-inset relative z-10 flex min-h-162.5 flex-col justify-center px-5 py-10 sm:px-8 sm:py-14 lg:pe-14">
         <div className="max-w-164 2xl:max-w-lg">
           <h1
             id="hero-title"
@@ -153,7 +153,7 @@ function OipHomeHero({ content }: OipHomeHeroProps) {
       </div>
 
       <Image
-        className="pointer-events-none absolute bottom-0 left-1/2 z-20 hidden h-39/50 w-auto max-w-21/50 object-contain opacity-95 2xl:block"
+        className="pointer-events-none absolute start-1/2 bottom-0 z-20 hidden h-39/50 w-auto max-w-21/50 object-contain opacity-95 2xl:block"
         src={hero.portrait.src}
         alt={hero.portrait.alt}
         width={hero.portrait.width ?? 700}
@@ -342,7 +342,7 @@ function OipHomeFooter({ content }: OipHomeFooterProps) {
             Patent counsel for the people who build the machines.
           </p>
         </div>
-        <div className="grid gap-4 text-left md:justify-items-end md:text-right">
+        <div className="grid gap-4 text-start md:justify-items-end md:text-end">
           <OipHomeSocialLinks socials={content.socials} />
           <p className="text-oip-cream-muted text-sm">Copyright 2026 Oppold IP Law</p>
         </div>

@@ -103,7 +103,6 @@ const normalizeHrefProtocolCandidate: (value: string) => string = flow(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const sanitizeAnchorHref = (href: string): string => {
   const decodedHtml = decodeHtmlCharacterReferences(href)
