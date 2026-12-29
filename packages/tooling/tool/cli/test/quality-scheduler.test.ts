@@ -7659,11 +7659,15 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
               const isRoot = suffix === "";
               const rootMissing = isRoot && unavailableRoot;
               // The changing limit is evaluated only when the file is read.
-              const limit = Effect.sync(() =>
-                fault === "unlimited"
-                  ? "max"
-                  : `${(isRoot && tightRoot ? 20 : suffix === "/shared/caller" ? (fault === "loose-caller" ? 64 : 32) : liveAncestorGib) * GIB}`
-              );
+              const limitGib = () =>
+                isRoot && tightRoot
+                  ? 20
+                  : suffix === "/shared/caller"
+                    ? fault === "loose-caller"
+                      ? 64
+                      : 32
+                    : liveAncestorGib;
+              const limit = Effect.sync(() => (fault === "unlimited" ? "max" : `${limitGib() * GIB}`));
               const current = Effect.sync(() => (fault === "current" ? "malformed" : "0"));
               const directory = `/sys/fs/cgroup${suffix}`;
               return [
