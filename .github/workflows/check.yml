@@ -363,7 +363,7 @@ jobs:
         uses: ./.github/actions/setup-monorepo-ci
 
       - name: Install typos
-        uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
           tool: typos-cli@1.50.3
 
@@ -431,7 +431,7 @@ jobs:
           liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
 
       - name: Install typos
-        uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
           tool: typos-cli@1.50.3
 
@@ -2061,7 +2061,7 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: OSV vulnerability scan
-        uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
         with:
           scan-args: |-
             --lockfile=bun.lock
