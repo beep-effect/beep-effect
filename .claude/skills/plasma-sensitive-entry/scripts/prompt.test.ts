@@ -1,13 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
+import { spawn } from "node:child_process";
 import * as Fs from "node:fs";
 import * as Os from "node:os";
-import { spawn } from "node:child_process";
+import * as BunServices from "@effect/platform-bun/BunServices";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as BunServices from "@effect/platform-bun/BunServices";
-import { prompt, privatePipe, runOwned } from "./prompt.ts";
+import { END, install, RULE, START } from "./install.ts";
+import { privatePipe, prompt, runOwned } from "./prompt.ts";
 import { classify } from "./ssh-askpass.ts";
-import { install, START, END, RULE } from "./install.ts";
 
 const directories: string[] = [];
 function temp() {
@@ -126,7 +126,7 @@ const context = {
 test("askpass callback classification preserves identity and notification boundaries", () => {
   expect(classify({ SSH_ASKPASS_PROMPT: "none" }, [])).toBe("notification");
   expect(classify({ SSH_ASKPASS_PROMPT: "confirm" }, [])).toBe("confirmation");
-  expect(classify(context, [expected + " \t"])).toBe("text");
+  expect(classify(context, [`${expected} \t`])).toBe("text");
   for (const challenge of [
     "Enter PIN for authenticator:",
     "Enter passphrase for key:",
@@ -134,7 +134,7 @@ test("askpass callback classification preserves identity and notification bounda
     "Verification code: ",
     expected.replace("operator@", "other@"),
     expected.replace("host-alias", "other"),
-    expected + "\n",
+    `${expected}\n`,
   ])
     expect(classify(context, [challenge])).toBe("refused");
   expect(classify({}, [])).toBe("refused");
@@ -175,8 +175,8 @@ test("real helper only delivers through inherited FIFO", async () => {
 });
 test("install is idempotent, preserves mode and refuses competing or reversed targets", async () => {
   for (const scenario of ["ok", "competing", "reversed", "symlink"]) {
-    const home = temp(),
-      source = temp();
+    const home = temp();
+    const source = temp();
     Fs.mkdirSync(`${home}/.codex`);
     const original =
       scenario === "reversed" ? `${END}\nExisting instructions.\n${START}\n` : "Existing instructions.\n";
@@ -202,8 +202,8 @@ test("install is idempotent, preserves mode and refuses competing or reversed ta
 }, 15000);
 test("adapter cancellation reaps the helper and its owned dialog", async () => {
   const { requestCode } = await import("./transport.ts");
-  const env = envWithDialog(),
-    dir = env.PATH.split(":")[0] ?? "";
+  const env = envWithDialog();
+  const dir = env.PATH.split(":")[0] ?? "";
   Fs.writeFileSync(`${dir}/kdialog`, `#!/bin/sh\necho $$ > '${dir}/pid'\nsleep 30 & wait\n`, { mode: 0o700 });
   const fiber = Effect.runFork(requestCode("Synthetic", "Synthetic", 60, env));
   const deadline = performance.now() + 2000;
@@ -225,8 +225,8 @@ test("adapter cancellation reaps the helper and its owned dialog", async () => {
 });
 for (const scenario of ["success", "mismatch", "cancel", "interrupt"]) {
   test(`synthetic SSH parent lifecycle: ${scenario}`, async () => {
-    const env = envWithDialog(),
-      dir = env.PATH.split(":")[0] ?? "";
+    const env = envWithDialog();
+    const dir = env.PATH.split(":")[0] ?? "";
     Fs.writeFileSync(
       `${dir}/kdialog`,
       scenario === "success"
@@ -240,7 +240,7 @@ for (const scenario of ["success", "mismatch", "cancel", "interrupt"]) {
     const parent = `${dir}/ssh-parent.ts`;
     Fs.writeFileSync(
       parent,
-      `import * as fs from 'node:fs';\nfs.writeFileSync('/proc/self/comm','ssh');let stopped=false;process.on('SIGTERM',()=>{stopped=true;});const child=Bun.spawn([process.execPath,${JSON.stringify(adapter)},${JSON.stringify(scenario === "mismatch" ? "Password:" : expected + " ")}],{stdout:'pipe',stderr:'pipe'});${scenario === "interrupt" ? `const end=performance.now()+2000;while(!fs.existsSync(${JSON.stringify(`${dir}/pid`)})&&performance.now()<end)await Bun.sleep(10);child.kill('SIGTERM');` : ""}const status=await child.exited;const out=await new Response(child.stdout).text();const err=await new Response(child.stderr).text();console.log(JSON.stringify({status,stopped,delivered:out==='synthetic-otp\\n',silent:out===''&&err===''}));\n`
+      `import * as fs from 'node:fs';\nfs.writeFileSync('/proc/self/comm','ssh');let stopped=false;process.on('SIGTERM',()=>{stopped=true;});const child=Bun.spawn([process.execPath,${JSON.stringify(adapter)},${JSON.stringify(scenario === "mismatch" ? "Password:" : `${expected} `)}],{stdout:'pipe',stderr:'pipe'});${scenario === "interrupt" ? `const end=performance.now()+2000;while(!fs.existsSync(${JSON.stringify(`${dir}/pid`)})&&performance.now()<end)await Bun.sleep(10);child.kill('SIGTERM');` : ""}const status=await child.exited;const out=await new Response(child.stdout).text();const err=await new Response(child.stderr).text();console.log(JSON.stringify({status,stopped,delivered:out==='synthetic-otp\\n',silent:out===''&&err===''}));\n`
     );
     const child = Bun.spawn([process.execPath, parent], {
       env: { ...env, ...context },

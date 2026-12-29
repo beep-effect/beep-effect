@@ -2,23 +2,23 @@ import { afterEach, expect, test } from "bun:test";
 import * as Fs from "node:fs";
 import * as Os from "node:os";
 import {
-  HOSTS,
-  HARNESSES,
   CLI,
-  DESKTOP,
   canonical,
-  plan,
-  parseRecords,
-  rowsFromRecords,
-  missingRows,
+  HARNESSES,
+  HOSTS,
   markLatest,
   markT3Published,
-  parseElectronFeed,
-  repinProfile,
-  vettedDebs,
+  missingRows,
   muxArgv,
+  parseElectronFeed,
+  parseRecords,
+  plan,
   render,
+  repinProfile,
+  rowsFromRecords,
+  vettedDebs,
 } from "./update_harnesses.ts";
+
 const dirs: string[] = [];
 const temp = () => {
   const dir = Fs.mkdtempSync(`${Os.tmpdir()}/harness-test-`);
@@ -130,8 +130,8 @@ test("recorded electron feed and trusted Debian URI filtering", () => {
     size: 22,
   });
   expect(parseElectronFeed("version: 1\nfiles: []\n")).toBeUndefined();
-  const sha = "a".repeat(64),
-    url = "http://deb.debian.org/debian/pool/main/g/gtk_1_amd64.deb";
+  const sha = "a".repeat(64);
+  const url = "http://deb.debian.org/debian/pool/main/g/gtk_1_amd64.deb";
   expect(
     vettedDebs(
       [
@@ -173,8 +173,8 @@ function agent(home: string, mode: string, harnesses: readonly string[], env: No
   return parseRecords(result.stdout.toString());
 }
 test("host classifier preserves native/npm updates and unknown-method skips", () => {
-  const home = temp(),
-    prefix = `${home}/.nvm/versions/node/v24.0.0`;
+  const home = temp();
+  const prefix = `${home}/.nvm/versions/node/v24.0.0`;
   exe(
     `${home}/.local/share/claude/versions/1`,
     '#!/bin/sh\nif [ "$1" = update ]; then echo 1.0.1 > "$HOME/claude.v"; else echo "$(cat "$HOME/claude.v" 2>/dev/null || echo 1.0.0) (Claude Code)"; fi\n'
@@ -200,8 +200,8 @@ test("host classifier preserves native/npm updates and unknown-method skips", ()
   expect(result("muse")?.[2]).toBe("absent");
 });
 test("stale node installs remain unchanged and skip update", () => {
-  const home = temp(),
-    prefix = `${home}/.nvm/versions/node/v20.0.0`;
+  const home = temp();
+  const prefix = `${home}/.nvm/versions/node/v20.0.0`;
   exe(`${prefix}/lib/node_modules/@xai-official/grok/bin/grok`, "#!/bin/sh\necho 'grok 1.0.1'\n");
   Fs.mkdirSync(`${prefix}/bin`, { recursive: true });
   Fs.symlinkSync(`${prefix}/lib/node_modules/@xai-official/grok/bin/grok`, `${prefix}/bin/grok`);
@@ -229,8 +229,8 @@ test("Muse config is reported without mutation and Junie migration stays bounded
   const home = temp();
   exe(`${home}/.local/bin/muse`, "#!/bin/sh\n# muse-code/channels launcher\necho 1.4.14\n");
   Fs.mkdirSync(`${home}/.config/muse`, { recursive: true });
-  const settings = `${home}/.config/muse/settings.json`,
-    before = '{"provider": "meta", "model": "muse-wonder-1.0"}\n';
+  const settings = `${home}/.config/muse/settings.json`;
+  const before = '{"provider": "meta", "model": "muse-wonder-1.0"}\n';
   Fs.writeFileSync(settings, before);
   const env = { PATH: `${home}/.local/bin:/usr/bin:/bin` };
   expect(agent(home, "status", ["muse"], env).filter((r) => r[0] === "@@NOTE")[0]?.[2]).toContain("schema_version");

@@ -1,36 +1,36 @@
 import { expect, spyOn, test } from "bun:test";
-import * as Effect from "effect/Effect";
 import * as Fs from "node:fs";
 import * as Os from "node:os";
+import * as Effect from "effect/Effect";
 import {
-  URL_RE,
+  ACCOUNT_MARK,
   ANSI,
-  stripAnsiChunk,
-  OK_RE,
   BAD_RE,
-  PROMPT_RE,
+  CODEX_MIN_VERSION,
   CODEX_OK_RE,
+  CONNECT_TIMEOUT_SECONDS,
+  codexDevicePrompt,
+  codexLoginCommand,
+  describeCodex,
   HELPER,
   HOSTS,
-  NO_CLI,
-  ACCOUNT_MARK,
-  CODEX_MIN_VERSION,
-  versionBelow,
-  describeCodex,
-  sshArgv,
-  loginCommand,
-  codexLoginCommand,
-  statusCommand,
-  parseStatus,
-  parseCodexStatus,
-  codexDevicePrompt,
-  REMOTE_PATH,
-  CONNECT_TIMEOUT_SECONDS,
   HostUnreachable,
-  type HostAuth,
-  type Provider,
+  loginCommand,
   main,
+  NO_CLI,
+  OK_RE,
+  PROMPT_RE,
+  parseCodexStatus,
+  parseStatus,
+  REMOTE_PATH,
+  sshArgv,
+  statusCommand,
+  stripAnsiChunk,
+  URL_RE,
+  versionBelow,
 } from "./auth_env.ts";
+import type { HostAuth, Provider } from "./auth_env.ts";
+
 const sample =
   "Opening browser to sign in…\r\nIf the browser didn't open, visit: https://claude.com/cai/oauth/authorize?code=true&client_id=x&state=y&login_hint=a%40example.invalid\r\nPaste code here if prompted > ";
 const codexSample =
@@ -105,7 +105,7 @@ test("hosts use canonical wrappers and dedicated control paths", () => {
 });
 test("recorded hostile email remains one remote shell word", () => {
   const cmd = loginCommand("a'b;touch x@example.invalid");
-  expect(cmd.startsWith(REMOTE_PATH + " claude auth login")).toBe(true);
+  expect(cmd.startsWith(`${REMOTE_PATH} claude auth login`)).toBe(true);
   expect(cmd.endsWith(`--email 'a'"'"'b;touch x@example.invalid'`)).toBe(true);
 });
 test("remote login opens no browser that could capture the pasted code", () => {
@@ -198,11 +198,7 @@ test("codex login takes no --email and claude login still needs one", async () =
 });
 test("a host without the codex CLI is skipped and said, not failed", async () => {
   const { code, lines, logins } = await run(["login", "--provider", "codex", "grok-bot", "dankserver"], (host) =>
-    Effect.succeed(
-      host === "grok-bot"
-        ? { installed: false, ok: false, account: undefined }
-        : current
-    )
+    Effect.succeed(host === "grok-bot" ? { installed: false, ok: false, account: undefined } : current)
   );
   expect(code).toBe(0);
   expect(logins).toEqual([]);
@@ -311,9 +307,13 @@ test("a device code cut off mid-line is never shown", () => {
   expect(codexDevicePrompt(clean.slice(0, full + 1))?.code).toBe("WXYZ-12AB9");
 });
 test("a forced codex login that never ran fails even though the host stays signed in", async () => {
-  const { code, lines } = await run(["login", "--provider", "codex", "--force", "tbk-worker"], () => Effect.succeed(current), {
-    loginResult: false,
-  });
+  const { code, lines } = await run(
+    ["login", "--provider", "codex", "--force", "tbk-worker"],
+    () => Effect.succeed(current),
+    {
+      loginResult: false,
+    }
+  );
   expect(code).toBe(1);
   expect(lines.at(-1)).toContain("<-- login failed");
 });
@@ -346,7 +346,9 @@ test("a host whose account id cannot be read is not signed in again and not fail
   const skipped = await run(["login", "--provider", "codex", "beep-worker"], () => Effect.succeed(unreadable));
   expect(skipped.logins).toEqual([]);
   expect(skipped.lines.at(-1)).toContain("account not compared");
-  const forced = await run(["login", "--provider", "codex", "--force", "beep-worker"], () => Effect.succeed(unreadable));
+  const forced = await run(["login", "--provider", "codex", "--force", "beep-worker"], () =>
+    Effect.succeed(unreadable)
+  );
   expect(forced.code).toBe(0);
 });
 test("an escape sequence split across PTY chunks is still removed", () => {
