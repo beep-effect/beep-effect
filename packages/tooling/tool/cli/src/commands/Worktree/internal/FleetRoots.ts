@@ -13,7 +13,7 @@ import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { constant, pipe } from "effect/Function";
+import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
@@ -25,7 +25,6 @@ import {
 } from "../../../internal/state/WorkstationState.ts";
 import { WorktreeCommandError } from "../Worktree.errors.ts";
 import { ConfiguredFleetRoots, FleetRootEntry, FleetRootsDocument } from "./FleetRoots.schemas.ts";
-import type * as PlatformError from "effect/PlatformError";
 import type { CheckoutRepository, CheckoutRepositoryKey } from "../../../internal/state/WorkstationState.ts";
 
 const FLEET_ROOTS_ENV = "BEEP_FLEET_ROOTS";
@@ -203,54 +202,6 @@ export const originUrlFromGitConfig = (config: string): O.Option<string> =>
     O.flatMap((entry) => O.fromUndefinedOr(entry[1]))
   );
 
-const isAbsentEntryReason = S.is(S.Literals(["NotFound", "BadResource"]));
-/**
- * Treat a missing path or a path through a file as absent and propagate other failures.
- *
- * **Example** (Reference the reader)
- *
- * ```ts
- * import { optionalWhenAbsent } from "@beep/repo-cli/test/Worktree"
- *
- * console.log(typeof optionalWhenAbsent) // "function"
- * ```
- *
- * @param read - Filesystem operation.
- * @returns The result when the path exists.
- * @category utilities
- * @since 0.0.0
- */
-export const optionalWhenAbsent = <A, R>(
-  read: Effect.Effect<A, PlatformError.PlatformError, R>
-): Effect.Effect<O.Option<A>, PlatformError.PlatformError, R> =>
-  read.pipe(
-    Effect.asSome,
-    Effect.catchIf((error) => isAbsentEntryReason(error.reason._tag), constant(Effect.succeedNone))
-  );
-
-/**
- * Read the configured fetch URL and propagate unreadable metadata.
- *
- * **Example** (Reference the reader)
- *
- * ```ts
- * import { readCloneOriginUrlStrict } from "@beep/repo-cli/test/Worktree"
- *
- * console.log(typeof readCloneOriginUrlStrict) // "function"
- * ```
- *
- * @param clone - Clone root.
- * @returns The configured origin when present.
- * @category utilities
- * @since 0.0.0
- */
-export const readCloneOriginUrlStrict = Effect.fnUntraced(function* (clone: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const config = yield* optionalWhenAbsent(fs.readFileString(path.join(clone, ".git", "config")));
-  return O.flatMap(config, originUrlFromGitConfig);
-});
-
 /**
  * Read the fetch URL when the clone metadata is available.
  *
@@ -267,7 +218,13 @@ export const readCloneOriginUrlStrict = Effect.fnUntraced(function* (clone: stri
  * @category utilities
  * @since 0.0.0
  */
-export const readCloneOriginUrl = (clone: string) => readCloneOriginUrlStrict(clone).pipe(Effect.orElseSucceed(O.none));
+export const readCloneOriginUrl = Effect.fnUntraced(function* (clone: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fs
+    .readFileString(path.join(clone, ".git", "config"))
+    .pipe(Effect.map(originUrlFromGitConfig), Effect.orElseSucceed(O.none<string>));
+});
 
 /**
  * Resolve a clone's fleet repository identity from its `.git/config`.
