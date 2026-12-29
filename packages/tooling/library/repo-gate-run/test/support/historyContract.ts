@@ -249,7 +249,8 @@ export const historyContract = (backend: {
           const notFlakyOutsideWindow = labelOf(answer, "adds");
           assertSome(notFlakyOutsideWindow, "introduced-on-lane");
           const store = yield* GateHistoryStore;
-          assert.deepStrictEqual(yield* addsRunIds, [["r4", "r3", "r2"]]);
+          const runIds = yield* addsRunIds;
+          assert.deepStrictEqual(runIds, [["r4", "r3", "r2"]]);
           const runs = yield* store.runs(HistoryRunsQuery.make({ gate: "test", subject: "@beep/text" }));
           assert.deepStrictEqual(
             A.map(runs, (run) => run.runId),
@@ -355,7 +356,8 @@ export const historyContract = (backend: {
           yield* ingestAll([first, { runId: "r2", at: 2000, items: [testItem({ name: "adds", outcome: "passed" })] }]);
           const replay = yield* store.ingest(reportOf(first), laneA);
           assert.isFalse(replay.inserted);
-          assert.deepStrictEqual(yield* addsRunIds, [["r2", "r1"]]);
+          const runIds = yield* addsRunIds;
+          assert.deepStrictEqual(runIds, [["r2", "r1"]]);
         })
       )
     );
