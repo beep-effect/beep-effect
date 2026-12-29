@@ -1,5 +1,5 @@
 /**
- * Runtime-neutral archive export, path-safety and secret-scrub contracts.
+ * Runtime-neutral archive export and path-safety contracts.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -33,12 +33,6 @@ export * as Operation from "./Operation/index.ts";
  * @since 0.0.0
  */
 export * as PathSafety from "./PathSafety/index.ts";
-/**
- * Credential/private-tag scrub and bounded non-secret prompt-admission proof.
- * @category services
- * @since 0.0.0
- */
-export * as SecretScrub from "./SecretScrub/index.ts";
 /**
  * File format families and engine preferences.
  *

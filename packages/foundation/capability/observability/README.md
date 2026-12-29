@@ -22,7 +22,8 @@ The root entrypoint is browser-safe and only exports the sensitive-text sanitize
 
 ## Current Consumers
 
-- `@beep/practice-kg-mcp` declares its instruments with the `/catalog` entrypoint.
+- The practice KG bundle test imports `@beep/observability/server` to prove the host rejects it.
+- The boundary test uses `sanitizeSensitiveText` to redact compiler diagnostics.
 
 ## Development
 

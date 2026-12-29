@@ -2,22 +2,6 @@ import { BlockedHostError } from "@beep/schema";
 import { LiteralKitTaggedUnionLiteralError } from "@beep/schema/LiteralKit";
 import { MappedLiteralDuplicateError } from "@beep/schema/MappedLiteralKit";
 import * as SchemaUtils from "@beep/schema/SchemaUtils";
-import {
-  CoreError,
-  CrossOriginEmbedderPolicyError,
-  CrossOriginOpenerPolicyError,
-  CrossOriginResourcePolicyError,
-  CspError,
-  ExpectCtError,
-  ForceHttpsRedirectError,
-  FrameGuardError,
-  NoOpenError,
-  NoSniffError,
-  PermissionsPolicyError,
-  PermittedCrossDomainPoliciesError,
-  ReferrerPolicyError,
-  XssProtectionError,
-} from "@beep/schema/SecureHeaderError";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { identity } from "effect/Function";
@@ -85,107 +69,6 @@ describe("@beep/schema tagged-error declared equivalence", { concurrent: false }
         url: O.none(),
       }),
       "BlockedHostError"
-    );
-  });
-
-  it("compares every secure-header error by message and ignores its opaque cause", () => {
-    expectDeclaredEquivalence(
-      CspError,
-      CspError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      CspError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      CspError.make({ cause: O.none(), message: "different" }),
-      "CspError"
-    );
-    expectDeclaredEquivalence(
-      ForceHttpsRedirectError,
-      ForceHttpsRedirectError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      ForceHttpsRedirectError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      ForceHttpsRedirectError.make({ cause: O.none(), message: "different" }),
-      "ForceHttpsRedirectError"
-    );
-    expectDeclaredEquivalence(
-      XssProtectionError,
-      XssProtectionError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      XssProtectionError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      XssProtectionError.make({ cause: O.none(), message: "different" }),
-      "XssProtectionError"
-    );
-    expectDeclaredEquivalence(
-      ReferrerPolicyError,
-      ReferrerPolicyError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      ReferrerPolicyError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      ReferrerPolicyError.make({ cause: O.none(), message: "different" }),
-      "ReferrerPolicyError"
-    );
-    expectDeclaredEquivalence(
-      NoSniffError,
-      NoSniffError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      NoSniffError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      NoSniffError.make({ cause: O.none(), message: "different" }),
-      "NoSniffError"
-    );
-    expectDeclaredEquivalence(
-      NoOpenError,
-      NoOpenError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      NoOpenError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      NoOpenError.make({ cause: O.none(), message: "different" }),
-      "NoOpenError"
-    );
-    expectDeclaredEquivalence(
-      FrameGuardError,
-      FrameGuardError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      FrameGuardError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      FrameGuardError.make({ cause: O.none(), message: "different" }),
-      "FrameGuardError"
-    );
-    expectDeclaredEquivalence(
-      ExpectCtError,
-      ExpectCtError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      ExpectCtError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      ExpectCtError.make({ cause: O.none(), message: "different" }),
-      "ExpectCtError"
-    );
-    expectDeclaredEquivalence(
-      PermissionsPolicyError,
-      PermissionsPolicyError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      PermissionsPolicyError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      PermissionsPolicyError.make({ cause: O.none(), message: "different" }),
-      "PermissionsPolicyError"
-    );
-    expectDeclaredEquivalence(
-      CrossOriginOpenerPolicyError,
-      CrossOriginOpenerPolicyError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      CrossOriginOpenerPolicyError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      CrossOriginOpenerPolicyError.make({ cause: O.none(), message: "different" }),
-      "CrossOriginOpenerPolicyError"
-    );
-    expectDeclaredEquivalence(
-      CrossOriginEmbedderPolicyError,
-      CrossOriginEmbedderPolicyError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      CrossOriginEmbedderPolicyError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      CrossOriginEmbedderPolicyError.make({ cause: O.none(), message: "different" }),
-      "CrossOriginEmbedderPolicyError"
-    );
-    expectDeclaredEquivalence(
-      CrossOriginResourcePolicyError,
-      CrossOriginResourcePolicyError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      CrossOriginResourcePolicyError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      CrossOriginResourcePolicyError.make({ cause: O.none(), message: "different" }),
-      "CrossOriginResourcePolicyError"
-    );
-    expectDeclaredEquivalence(
-      PermittedCrossDomainPoliciesError,
-      PermittedCrossDomainPoliciesError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      PermittedCrossDomainPoliciesError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      PermittedCrossDomainPoliciesError.make({ cause: O.none(), message: "different" }),
-      "PermittedCrossDomainPoliciesError"
-    );
-    expectDeclaredEquivalence(
-      CoreError,
-      CoreError.make({ cause: O.some({ side: "left" }), message: "invalid" }),
-      CoreError.make({ cause: O.some({ side: "right" }), message: "invalid" }),
-      CoreError.make({ cause: O.none(), message: "different" }),
-      "CoreError"
     );
   });
 
