@@ -531,6 +531,12 @@
         "@types/node": "catalog:",
         "bun-types": "catalog:",
       },
+      "peerDependencies": {
+        "@effect/vitest": "^4.2.2",
+      },
+      "optionalPeers": [
+        "@effect/vitest",
+      ],
     },
     "packages/foundation/capability/observability": {
       "name": "@beep/observability",
@@ -730,6 +736,7 @@
       "dependencies": {
         "@beep/identity": "workspace:^",
         "effect": "catalog:",
+        "type-fest": "catalog:",
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
@@ -737,7 +744,6 @@
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
-        "type-fest": "catalog:",
       },
     },
     "packages/foundation/primitive/types": {
