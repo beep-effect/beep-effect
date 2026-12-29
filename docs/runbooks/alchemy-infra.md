@@ -56,7 +56,7 @@ role a deploy assumes needs `kms:DescribeKey`, `kms:GenerateDataKey`,
 `kms:Decrypt` and `kms:Encrypt` on the key (inline policy `alchemy-state-kms`).
 Every plan also reads the store-format object `__alchemy_store__.json` at the
 bucket root; a role scoped to its own prefix reads it through the inline policy
-`alchemy-state-store-format`. On the vendored a9196b9 build the first state
+`alchemy-state-store-format`. On the vendored build the first state
 write against a record below 2 rewrites it to `{"format":2}`, and once it
 reads 2 runs only read it (see
 [Store format and rollback](#store-format-and-rollback)). Every first deploy on
@@ -785,8 +785,11 @@ run without `CI=true`.
 ## Pins and patches
 
 `alchemy`, `@alchemy.run/*` and `@distilled.cloud/*` come from the vendored
-builds below, held out of `bun run deps:update`; a repin is its own PR with
-`alchemy plan` no-op on every stack. An upstream fix not yet on the pinned
+builds below, held out of `bun run deps:update`. Every
+[`/deps-update`](../../.claude/skills/deps-update/SKILL.md) run repins them to
+upstream `main` in a commit of its own, after the catalog commit and in the
+same pull request. A repin between two runs is its own pull request. Either way
+[every stack is planned first](#plans-before-a-repin-merges). An upstream fix not yet on the pinned
 commit rides as a bun `patchedDependencies` patch keyed by the kept file and
 is dropped in the repin that ships it. A repin moves the key to the new file
 but edits no decision, so the governing decision's `governs` line is renamed
@@ -811,7 +814,10 @@ bun run beep vendor alchemy check --install   # also a frozen install of a copy 
 bun run beep vendor alchemy repin main        # or <commit>, pr:<n>, pr:<n>:<commit>; add --install for the proof
 ```
 
-A repin starts from a clean tree. It takes the packages the manifests
+A repin starts from a clean tree, so commit a catalog update before it. A new
+upstream commit has no build until its `Package Preview` run ends, about 25
+minutes after the push; until then the repin stops with "no build of commit"
+and changes nothing. It takes the packages the manifests
 already ask for and verifies every download against the digest in its
 address. It writes the archives, the wiring, the `bun.lock` hashes and
 the README, then runs the check. On any failure it puts every file back.
@@ -822,12 +828,46 @@ rewrite the root package projection, then run `bun run lint:holds`,
 the check on every pull request.
 The repin commits nothing. The pull request carries the commit's
 qualification: `check --install`, the infra and patch tests, and the
-model proofs. A repin affects every model. The tool's choices are in
+model proofs. A repin affects every model. If the newest build fails them,
+pin the newest one after the current pin that passes, or keep the current pin,
+and put the failing output in the pull request. The tool's choices are in
 `packages/tooling/tool/cli/decisions/2026-12-29-vendor-alchemy-*.md`.
+
+### Plans before a repin merges
+
+The merge of a repin changes `bun.lock`, which starts every armed deploy
+workflow. Plan each stack on the old pin and on the new one, and keep
+`owner-merge-hold` on the pull request until both sets are read:
+
+1. Before the repin, plan a personal stage of all six stacks with the recipes
+   on this page: `BeepEffectWeb`, `CiRunners`, `CostControls`, `InfraGithub`
+   (`preview_$USER`), `OipWeb` and `TurboCache`. Keep the logs.
+2. After the repin, plan the same stages again. The rows must be the same. A
+   row that is new, gone or has another action is a change of the build.
+3. Read the plan in the latest `main` run of each deploy workflow. That is what
+   `prod` shows without a repin. `BeepEffectWeb` and `TurboCache` can show
+   `update` on their Worker there, so "no change" means no row beyond those.
+4. Compare `STATE_STORE_FORMAT` in `node_modules/alchemy/src/State/StoreFormat.ts`
+   with the format below.
+5. Unpack the old and the new archive of each package that deploys (`alchemy`,
+   `@distilled.cloud/*` and every `@alchemy.run/*` except `domain` and
+   `symbolic*`) and compare them with `diff -r`, after replacing the commit
+   hash in both. The old ones are in git: `git show <commit>:vendor/alchemy/<file>`.
+   A changed build stamp does not count.
+
+A personal stage without state plans only creates. It proves that the new build
+loads the stack and reads the store, not what it would change on a live object.
+`prod` plans run only from `main`, in the workflows, before their deploy step.
+So the archives decide who may merge. When those packages hold the same files,
+the personal-stage plans match and the store format is the same, the agent takes
+the hold off and merges by itself. When any of the three differs, or a
+stack could not be planned, it asks Benjamin before the merge and shows him the
+difference (his ruling, 2026-12-29). After the merge, check every deploy it
+started.
 
 ### Store format and rollback
 
-The a9196b9 build keeps state in store format 2 and stamps the bucket's
+The vendored build keeps state in store format 2 and stamps the bucket's
 `__alchemy_store__.json` before its first state write; 2.0.0-beta.88 reads
 only format 1 and refuses the store from then on. `alchemy plan`,
 `alchemy deploy --dry-run` and the CI runners `plan-check.ts plan` step run
