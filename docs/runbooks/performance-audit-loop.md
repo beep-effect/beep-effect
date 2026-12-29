@@ -2,7 +2,7 @@
 
 Use this workflow alongside ongoing implementation when the operator requests a
 performance audit loop. It does not install a background service or create a new
-scheduler. The orchestrator owns implementation, validation and Yeet publication.
+scheduler. The orchestrator owns implementation, validation and publication.
 
 ## Reviewer sequence and completion
 
@@ -40,7 +40,6 @@ partial evidence instead of allowing silent, unbounded exploration.
 | GitHub Actions job and step timestamps, completed failed-job logs | Critical path, queue/setup waste, retry patterns, longest shards | Compare matching test populations and base/toolchain; separate runner loss from source failures |
 | Vitest per-file durations and coverage artifacts | Skew, repeated fixture/process startup, uncovered changed code | Preserve every file, assertion, corpus case and coverage floor |
 | Turbo run summaries under `.turbo/runs/` | Cache misses, expensive dependency chains, repeated tasks | Distinguish remote/local hits, cold/warm state and environment invalidation |
-| Yeet `.beep/yeet/` receipts, jobs, status and inbox | Duplicate proofs, repeated clean installs, overlapping monitors, stale results | Match head/base/inputs; only a fresh remote snapshot describes current readiness |
 | Relevant `goals/*/research/OPPORTUNITIES.md` and reflections | Recurring friction, interrupted proofs, conflicts and abandoned verification | Historical proposals must be checked against current source and merged PRs |
 | Session ownership, PR history and merge-conflict receipts | Duplicate owners, long-lived branches, repeated base repairs | Preserve unrelated work; merge the base into published branches rather than rewriting them |
 | Current configuration and implementations | Overbroad selection, serialized independent work, unnecessary process boundaries | Source inspection suggests a mechanism; measurements establish its cost |
@@ -50,8 +49,7 @@ slices needed to validate a claim. Do not feed entire histories or all goal pack
 into each reviewer. Keep private paths, machine/session identifiers, credentials
 and raw transcripts out of public reports.
 
-Useful existing entrypoints include T3 thread history, Yeet job/status
-artifacts, hosted logs and direct command receipts.
+Use T3 thread history, hosted logs and direct command output.
 
 ## Validation principles
 
@@ -72,7 +70,7 @@ artifacts, hosted logs and direct command receipts.
 - Use one owner and one remote monitor per operation. Consume fresh receipts;
   make targeted live reads for failures, reviews and the final merge gate.
 - Prefer existing helpers and receipt formats. Retain reversal paths and publish
-  through Yeet; hosted checks remain the authoritative PR proof.
+  with `beep push` and `beep pr open`. Hosted checks verify the PR.
 
 ## Reviewer packet and findings ledger
 

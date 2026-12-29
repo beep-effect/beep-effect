@@ -22,17 +22,17 @@ Dated, verbatim operator wording, newest first. Paraphrases are not rulings.
 
 ## Gate snapshot
 
-Copy the current `bun run beep yeet gate-table` output here. A
+Copy the current `bun run beep pr list` output here. A
 PR whose row changed since this snapshot is where the predecessor stopped.
 
 ```text
 <time>
-#NNNN ready main abcdef1234 clean ok=16/16 threads=0/3 window=ok GATE-MET
+#NNNN title author branch age decision
 ```
 
 ## Merges this role owns
 
-A row per version bump, S11 or stack merge, or PR whose owner is gone. Owners merge the rest.
+A row per version bump or PR whose owner is gone. Owners merge the rest.
 
 | PR | head sha | ready at | watch / pending condition | order constraint | owner thread link |
 | --- | --- | --- | --- | --- | --- |

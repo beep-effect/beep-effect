@@ -345,10 +345,6 @@ resolve a compute profile.
 | tom-pc-1-wsl | unmeasured | unmeasured | unmeasured | run `bun run beep compute profile --json` on the host and record it here |
 | hosted runners | n/a | n/a | posture `hosted`, never a profile | — |
 
-On 2026-11-08 a T3 thread ran `yeet final-check` on dankserver; its `cheap-gates` step
-(an import scan, since deleted) held 4.97 GB in the slice for more than 100 minutes and
-stalled `t3 serve`.
-
 Gate routes. The table in `packages/tooling/tool/cli/src/internal/repo-run/GateRoute.schemas.ts`
 is the truth; this copy is rendered by hand from it.
 
@@ -362,42 +358,6 @@ is the truth; this copy is rendered by hand from it.
 | `check` | local | hosted-only | `Heavy / Check` |
 | `fallow` | local | hosted-only | `Fallow Advisory Envelopes` |
 | `coverage` | local | hosted-only | `Heavy / Coverage Regression` |
-
-### Forced gates on a worker
-
-`yeet final-check --force-local` on `worker` either runs a forced gate to completion one task at a
-time (concurrency 1), and the receipt records `forceLocal: true`, or refuses it. A gate whose
-measured run did not complete inside dankserver's 7 GiB slice, or that has no measured worker
-budget, is refused: final-check prints the measurement and where it is recorded, tells you to push
-with `bun run beep push`, then `bun run beep pr open`, and let hosted CI prove it, and skips the gate with
-the reason `compute-profile=worker`. Refusing is the correct result on a 7 GiB slice. A run that
-forced nothing writes `forceLocal: false`. The table in `GateRoute.schemas.ts`
-(`workerForcedRouteTable`) is the truth. The rule: a forced gate on a worker completes serially
-inside its measured budget or refuses with the reason. The figures below come from two measured
-runs on dankserver on 2026-11-13; a new figure needs a new measured run on that host.
-
-| Gate | `--force-local` on `worker` | Measured on dankserver |
-| --- | --- | --- |
-| `coverage` | runs when the affected plan selects the diff's own packages: prebuild, shards and the Turbo graph all at `--concurrency=1`, and final-check names the packages it will measure. Refused when the plan falls back to the whole workspace or cannot be read | repeat run: the prebuild still ran `turbo run build --concurrency=4` and was stopped at 565 s at 2.15 GB (fixed: the prebuild and shard group now follow `--concurrency=1`). No completed forced run yet |
-| `fallow` | refused | repeat run: serial, its first sub-lane `fallow:audit:check` (204 packages) held a 2G-capped scope at its ceiling, 2.15 GB aggregate, until slice pressure passed 15 at 523 s. First run: three abreast reached 3.06 GB and gave no result in 29.5 minutes under a 3 GiB cap |
-| `check` | refused | first run: the `@beep/repo-cli` test type-check's `tsc` held 2.59 GB for one process and gave no result in 30 minutes under a 3 GiB cap |
-| `lint-policy` | refused | owns that test-file type check (2.59 GB, above) |
-| `cheap-gates` | refused | No measured worker budget |
-| `repo-sanity` | refused | No measured worker budget |
-
-Run a forced gate the way the acceptance run did, inside a capped scope, so a misjudged budget
-throttles the scope instead of the slice that hosts `t3 serve`:
-
-```sh
-systemd-run --user --scope -q -p MemoryHigh=2G -p MemoryMax=3G -p MemorySwapMax=0 \
-  bun run beep yeet final-check --force-local --gates coverage
-```
-
-A `--gates` run writes an incomplete receipt to a file of its own,
-`.beep/yeet/final-check/subsets/<head>/<ulid>.json`, which never admits `yeet ready`. It leaves
-the head receipt `.beep/yeet/final-check/<head>.json` as it was, and a later `--gates` run on the
-same head adds another file, so a forced run's receipt survives the refusal run after it. If the
-head has no complete passing receipt yet, run the plain `yeet final-check` on it.
 
 Give each worker account a git identity (`git config --global user.name` and `user.email`, the
 identity that account commits as). Without it a commit fails with `empty ident name` and needs

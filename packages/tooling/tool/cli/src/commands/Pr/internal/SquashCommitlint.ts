@@ -94,8 +94,8 @@ export const COMMITLINT_MAX_LINE_LENGTH = 100;
  *
  * **Gotchas**
  *
- * The first commit subject usually also becomes the PR title (`yeet publish`
- * titles the PR from it), and the header is `<PR title> (#n)` against
+ * If the first commit subject becomes the PR title, the header combines
+ * that subject with the pull request number as `<PR title> (#n)`. With
  * `header-max-length` 100, so that subject has the tighter budget of
  * {@link squashPullRequestTitleMaxLength}: about 92 for a four-digit PR.
  *

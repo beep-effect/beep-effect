@@ -146,8 +146,8 @@ bun run beep worktree restore-material <archive> <restore-path>
   changes unless you use the preservation-first `--archive` mode. Forced
   removal is unsupported. Archive mode can also delete the preserved local
   branch with `--delete-branch`; otherwise the command prints the separate
-  `git branch -D <branch>` cleanup command. Its archive fence grants the same
-  exemption `yeet sweep --retire` does: the invoker's own ancestry and, under
+  `git branch -D <branch>` cleanup command. Its archive fence exempts
+  the invoker's own ancestry and, under
   Claude Code (`CLAUDE_PID`), everything that session spawned into the lane,
   so a desktop session removes its own lane; started inside the lane, it
   steps out first and leaves an idle Claude Desktop Terminal panel shell in
@@ -182,45 +182,7 @@ bun run beep worktree remove <name> --archive [--delete-branch]
 
 `<name>` resolves under the sibling worktrees root first and then under the
 clone's `.claude/worktrees/<name>`, so a Claude Code desktop lane retires with the
-same command. After its pull request merged, the one-shot form is
-`bun run beep yeet sweep --retire [--lane <path>]`: it archive-retires the
-lane (the invoking worktree, or the one `--lane` names when run from the
-clone), deletes the branch, and sweeps the owning clone (returned to `main`
-only when it already stands there; a clone on another live branch keeps its
-checkout and receives ref-only updates). Run it from inside
-the lane, because `bun run beep` resolves the CLI from the checkout it runs in
-and the clone's `main` may still be behind the merge; the command steps its
-own process out of the lane before removal and the archive fence exempts the
-invoking session's ancestry plus, when Claude Code names the session through
-`CLAUDE_PID`, everything that session spawned into the lane (MCP servers, tool
-shells, background jobs). Run from inside the lane, it also leaves an idle
-Claude Desktop Terminal panel shell standing in the lane by cwd (the app
-starts one in the session folder even when the panel is never opened, and
-starts a new one when it exits) and removes the lane under it. Any other
-holder (a panel shell running a command, any panel shell under `--lane`, an
-editor, another session) still refuses the retirement and is named in the
-error. Finish writes from session MCP servers and other exempt children before
-retiring the lane: file writes after archive capture are not included. The
-idle panel shell is the exception that is checked rather than trusted: a
-shell whose context-switch count changed between the fence's first scan and
-the post-capture rescan (it ran something, even a builtin redirect) leaves
-the fenced copy preserved instead of deleted. This
-process fence controls active writers, independently of the commit-count
-decision to create an archive ref. Step the shell into the swept clone afterwards:
-`CLONE="$(git rev-parse --path-format=absolute --git-common-dir)/.." && bun run beep yeet sweep --retire && cd "$CLONE"`.
-`--lane <path>` also retires a leftover lane from any sibling lane of the same
-clone; when only the clone is at hand and its checkout predates `--retire`,
-run the lane's own CLI from the clone:
-`cd <clone> && bun run <lane>/packages/tooling/tool/cli/src/bin.ts -- yeet sweep --retire --lane <lane>`.
-The gate is a verdict the plan prints and the JSON documents carry
-(`yeet-retire-sweep-plan/v2`, `yeet-retire-sweep-report/v2`): `pr-merged`
-when the branch's pull request is MERGED and heads it; `pr-less-on-main` for
-a branch that never headed a pull request whose tip `origin/main` already
-contains (`git merge-base --is-ancestor`) while the tree is clean, the
-leftover-lane case, in which the local branch is deleted and no remote branch
-is touched; `refused` otherwise, with the first reason an operator would
-check (pull request not MERGED or heading another branch, tip not on
-`origin/main`, uncommitted changes).
+same command. T3 manages its own lanes and removes them after merge.
 
 Forced removal is unsupported and remains denied by agent policy. Archive mode
 is the only removal path for local residue: the CLI inspects tracked and
