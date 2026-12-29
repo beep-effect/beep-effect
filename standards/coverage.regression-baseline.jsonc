@@ -2927,20 +2927,6 @@
         }
       }
     },
-    "@beep/html": {
-      "path": "packages/foundation/modeling/html",
-      "lines": 99.33,
-      "statements": 99.39,
-      "branches": 100,
-      "functions": 99.04,
-      "uncovered": {
-        "lines": 12,
-        "statements": 12,
-        "branches": 0,
-        "functions": 7
-      },
-      "files": {}
-    },
     "@beep/hubspot": {
       "path": "packages/drivers/hubspot",
       "lines": 80.17,
@@ -6786,20 +6772,6 @@
           }
         }
       }
-    },
-    "@beep/md": {
-      "path": "packages/foundation/modeling/md",
-      "lines": 98.84,
-      "statements": 98.79,
-      "branches": 94.93,
-      "functions": 97.7,
-      "uncovered": {
-        "lines": 22,
-        "statements": 25,
-        "branches": 34,
-        "functions": 22
-      },
-      "files": {}
     },
     "@beep/memfs": {
       "path": "packages/tooling/test-kit/memfs",
