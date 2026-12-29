@@ -91,7 +91,6 @@ const twMerge = extendTailwindMerge({
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

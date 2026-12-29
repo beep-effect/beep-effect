@@ -18,6 +18,32 @@ import { lintOxlintFixtures } from "./oxlint-harness.ts"
 const valid =
   "/** Build a normalized result.\n * @param value - Input value to normalize.\n * @returns Normalized value.\n * @category utilities\n */\nexport function normalize(value: string): string { return value; }"
 const cases: ReadonlyArray<{ readonly args: readonly [DocsRuleId, string, string?]; readonly count: number }> = [
+  { args: ["declaration-tags", valid], count: 2 },
+  { args: ["declaration-tags", "/** @internal */\nexport const secret = 1"], count: 1 },
+  { args: ["declaration-tags", "/** @since 0.0.0 */\nexport type Size = number"], count: 1 },
+  { args: ["declaration-tags", "/** @defaultValue 42 */\nexport const size = 42"], count: 1 },
+  {
+    args: [
+      "declaration-tags",
+      "/** @packageDocumentation\n * @since 1.2.0\n */\n/** @category models */\nexport type Name = string"
+    ],
+    count: 0
+  },
+  {
+    args: [
+      "declaration-tags",
+      "import './setup'\n/** @packageDocumentation\n * @since 0.0.0\n */\nexport const value = 1"
+    ],
+    count: 2
+  },
+  {
+    args: [
+      "declaration-tags",
+      "/** Read {@link size}.\n * @category models\n * @default 42\n * @deprecated Use size.\n * @see size for details\n */\nexport const legacy = 42"
+    ],
+    count: 0
+  },
+  { args: ["tsdoc-syntax", "/** Default size.\n * @default 42\n */\nexport const size = 42"], count: 0 },
   { args: ["require-jsdoc", "export class Store { constructor() {} private hide() {} read() {} }"], count: 2 },
   { args: ["require-jsdoc", "function internal() {} export { internal };"], count: 1 },
   { args: ["require-jsdoc", "function hidden() {}"], count: 0 },

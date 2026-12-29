@@ -33,6 +33,10 @@
   "rules": {},
   "overrides": [
     {
+      "files": ["packages/foundation/ui-system/ui/src/**/*.{ts,tsx}"],
+      "rules": { "beep/declaration-tags": "error" }
+    },
+    {
       "files": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"],
       "rules": {
         "beep/tsdoc-syntax": "warn"

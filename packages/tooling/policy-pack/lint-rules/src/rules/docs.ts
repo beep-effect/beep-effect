@@ -308,6 +308,29 @@ const checkInlineTags = (context: Context, comment: ESTree.Comment): void => {
       reportComment(context, comment, `Invalid JSDoc inline tag name '${tag}'.`)
   }
 }
+const declarationTagNames = HashSet.fromIterable(["category", "see", "deprecated", "default"])
+const moduleTagNames = HashSet.add(HashSet.add(declarationTagNames, "packageDocumentation"), "since")
+const unexpectedTags = (block: Block, initial: boolean) => {
+  const header = initial && A.isReadonlyArrayNonEmpty(tagsNamed(block, "packageDocumentation"))
+  const allowed = header ? moduleTagNames : declarationTagNames
+  return A.filter(block.tags, ({ tag }) => !HashSet.has(allowed, tag))
+}
+const declarationTags = (context: Context): Visitor => ({
+  Program() {
+    const first = context.sourceCode.getFirstToken(context.sourceCode.ast)
+    for (const comment of A.filter(context.sourceCode.getAllComments(), isDoc)) {
+      const block = parsed(comment)
+      if (O.isNone(block)) continue
+      for (const { tag } of unexpectedTags(block.value, first === null || comment.range[1] <= first.range[0])) {
+        reportComment(
+          context,
+          comment,
+          `Move @${tag} into prose or a package boundary. Allowed declaration tags are @category, @see, @deprecated and @default.`
+        )
+      }
+    }
+  }
+})
 const checkTagNames: CommentCheck = (context, comment, block) => {
   checkInlineTags(context, comment)
   for (const tag of block.tags) {
@@ -555,6 +578,7 @@ const ruleVisitors: Readonly<Record<Exclude<DocsRuleId, "tsdoc-syntax">, (contex
   "informative-docs": (context) => commentVisitor(context, checkInformativeDocs),
   "no-blank-block-descriptions": (context) => commentVisitor(context, checkBlankDescription),
   "check-tag-names": (context) => commentVisitor(context, checkTagNames),
+  "declaration-tags": declarationTags,
   "check-param-names": (context) => commentVisitor(context, checkParamNames),
   "match-description": (context) => commentVisitor(context, checkMatchDescription),
   "require-param": (context) => commentVisitor(context, checkRequireParam),

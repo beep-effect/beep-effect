@@ -20,7 +20,6 @@ import type { createTheme } from "@mui/material/styles"
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ThemeOptions = NonNullable<Parameters<typeof createTheme>[0]>
 
@@ -38,6 +37,5 @@ export type ThemeOptions = NonNullable<Parameters<typeof createTheme>[0]>
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ThemeComponents = NonNullable<Parameters<typeof createTheme>[0]>["components"]

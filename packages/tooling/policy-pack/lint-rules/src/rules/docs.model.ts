@@ -29,6 +29,7 @@ export const DocsRuleId = LiteralKit([
   "informative-docs",
   "no-blank-block-descriptions",
   "check-tag-names",
+  "declaration-tags",
   "check-param-names",
   "require-category-tag",
   "tsdoc-syntax",
