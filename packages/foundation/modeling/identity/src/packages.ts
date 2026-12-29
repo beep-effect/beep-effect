@@ -1261,6 +1261,5 @@ export const $ReviewDomainId: Identity.IdentityComposer<"@beep/review-domain"> =
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $ReviewHostId: Identity.IdentityComposer<"@beep/review-host"> = /*#__PURE__*/ $I.create("review-host")

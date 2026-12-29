@@ -1,10 +1,13 @@
 import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Digest from "effect/crypto/Digest"
 
 import { streamOf } from "@alchemy.run/domain/Aggregate"
 
 import { ReviewBatch, ReviewBatchEvent } from "@beep/review-domain"
+
+import { readLegacySegment } from "./LegacyVerdict.adapter.ts"
 
 const Count = S.Int.check(S.isGreaterThanOrEqualTo(0))
 const Ordinal = S.Int.check(S.isGreaterThan(0))
@@ -54,7 +57,7 @@ export class VerdictImportMismatch extends S.TaggedError<VerdictImportMismatch, 
   "VerdictImportMismatch",
   {
     ordinal: Ordinal,
-    reason: S.Literals(["PlanChanged", "InvalidRange", "InvalidUtf8", "BytesChanged", "ReceiptChanged"])
+    reason: S.Literals(["PlanChanged", "InvalidRange", "InvalidUtf8", "InvalidRow", "BytesChanged", "ReceiptChanged"])
   }
 ) {}
 
@@ -92,8 +95,11 @@ export const importVerdictSegment = Effect.fn("ReviewHost.importVerdictSegment")
   if (end > planned.source.size || end <= offset || end - offset !== bytes.byteLength)
     return yield* VerdictImportMismatch.make({ ordinal, reason: "InvalidRange" })
   const digest = yield* Digest.Digest
-  const actual = yield* digest.digestHex(Digest.sha256, bytes)
+  const frozen = new Uint8Array(bytes)
+  const actual = yield* digest.digestHex(Digest.sha256, frozen)
   if (actual !== planned.sha256) return yield* VerdictImportMismatch.make({ ordinal, reason: "BytesChanged" })
+  if (!O.exists(readLegacySegment({ bytes: frozen, offset }), (row) => sameEvents([row], [event])))
+    return yield* VerdictImportMismatch.make({ ordinal, reason: "InvalidRow" })
   const client = yield* ReviewBatch
   const target = ReviewBatch.ref(event.judgment.batchId)
   const receipt = yield* client.import(target, [event], { commandId: `review-import:${ordinal}`, expectedVersion })
