@@ -10,6 +10,7 @@ import * as Logger from "effect/Logger"
 import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
+import * as SchemaAST from "effect/SchemaAST"
 import * as Str from "effect/String"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as TestClock from "effect/testing/TestClock"
@@ -34,9 +35,9 @@ import oipManifest from "@/app/manifest"
 import Home, { generateMetadata } from "@/app/page"
 import oipRobots from "@/app/robots"
 import oipSitemap from "@/app/sitemap"
-import { BackToTop } from "@/components/BackToTop"
+import { BackToTop } from "@/components/BackToTop.component"
 import { ContactForm } from "@/components/ContactForm.component"
-import { HERO_ROTATE_MS, HeroVideo } from "@/components/HeroVideo"
+import { HERO_ROTATE_MS, HeroClipMedia, HeroVideo } from "@/components/HeroVideo.component"
 import { oipRedirects } from "@/config/OipRedirects"
 import {
   ContactSubmission,
@@ -63,7 +64,6 @@ import {
 import * as Content from "@/content"
 import { OipAtomProvider } from "@/runtime/OipAtomProvider"
 
-import { HeroClipMedia } from "../src/components/HeroVideo.tsx"
 import { makeMediaQueryList } from "./MediaQueryList.fixture"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
@@ -601,6 +601,10 @@ describe("@beep/oip-web", { concurrent: false }, () => {
 
       expect(scrollTo).toHaveBeenCalledWith({ behavior: "smooth", top: 0 })
     })
+  })
+
+  it("keeps the hero clip schema identity stable across component file renames", () => {
+    expect(SchemaAST.resolveIdentifier(HeroClipMedia.ast)).toBe("@beep/oip-web/components/HeroVideo/HeroClipMedia")
   })
 
   it("starts the hero video through an Atom-mounted idle task and stores playing state in Atom", ({

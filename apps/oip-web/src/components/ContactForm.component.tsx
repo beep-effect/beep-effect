@@ -104,8 +104,8 @@ const contactFeedback = (waiting: boolean, status: ContactSubmissionStatus | und
   return { message: null, rejected: status === "rejected" }
 }
 
-type ContactFeedbackProps = { readonly waiting: boolean; readonly status: ContactSubmissionStatus | undefined }
-function ContactFeedback({ waiting, status }: ContactFeedbackProps) {
+type ContactFormFeedbackProps = { readonly waiting: boolean; readonly status: ContactSubmissionStatus | undefined }
+function ContactFormFeedback({ waiting, status }: ContactFormFeedbackProps) {
   const { message: statusMessage, rejected: isRejected } = contactFeedback(waiting, status)
   return (
     <>
@@ -216,7 +216,7 @@ export function ContactForm({ email, initialSubmittedAt, status }: S.Struct.Type
           Email directly
         </a>
       </div>
-      <ContactFeedback waiting={isSubmitting} status={contactStatus} />
+      <ContactFormFeedback waiting={isSubmitting} status={contactStatus} />
     </form>
   )
 }

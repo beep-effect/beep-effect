@@ -26,9 +26,8 @@ import { A } from "@beep/utils"
 
 import type { ContactSubmissionStatus } from "../contact"
 import type { OipSiteContent, SocialPlatform } from "../content"
-import { BackToTop } from "./BackToTop"
 import { ContactForm } from "./ContactForm.component"
-import { HeroVideo } from "./HeroVideo"
+import { HeroVideo } from "./HeroVideo.component"
 import { ThemeModeToggle } from "./ThemeModeToggle.component"
 
 const sectionShell = "mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12"
@@ -37,7 +36,9 @@ const displayClass = "font-oip-display"
 const ctaClass =
   "inline-flex h-12 items-center justify-center rounded-md px-6 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-oip-gold"
 
-function Lockup({ className = "", width = 176 }: { readonly className?: string; readonly width?: number }) {
+type OipHomeLockupProps = { readonly className?: string; readonly width?: number }
+
+function OipHomeLockup({ className = "", width = 176 }: OipHomeLockupProps) {
   return (
     <Image
       src="/oip/oip-lockup-horizontal.svg"
@@ -50,7 +51,9 @@ function Lockup({ className = "", width = 176 }: { readonly className?: string; 
   )
 }
 
-function Nav({ content }: { readonly content: OipSiteContent }) {
+type OipHomeNavProps = { readonly content: OipSiteContent }
+
+function OipHomeNav({ content }: OipHomeNavProps) {
   return (
     <>
       <a
@@ -102,7 +105,9 @@ function Nav({ content }: { readonly content: OipSiteContent }) {
   )
 }
 
-function Hero({ content }: { readonly content: OipSiteContent }) {
+type OipHomeHeroProps = { readonly content: OipSiteContent }
+
+function OipHomeHero({ content }: OipHomeHeroProps) {
   const { hero } = content
 
   return (
@@ -159,7 +164,9 @@ function Hero({ content }: { readonly content: OipSiteContent }) {
   )
 }
 
-function About({ content }: { readonly content: OipSiteContent }) {
+type OipHomeAboutProps = { readonly content: OipSiteContent }
+
+function OipHomeAbout({ content }: OipHomeAboutProps) {
   return (
     <section className="bg-oip-paper text-oip-body py-20" id="about" aria-labelledby="about-title">
       <div className={sectionShell}>
@@ -202,7 +209,9 @@ function About({ content }: { readonly content: OipSiteContent }) {
   )
 }
 
-function Practice({ content }: { readonly content: OipSiteContent }) {
+type OipHomePracticeProps = { readonly content: OipSiteContent }
+
+function OipHomePractice({ content }: OipHomePracticeProps) {
   return (
     <section className="bg-oip-paper text-oip-body py-20" id="practice" aria-labelledby="practice-title">
       <div className={sectionShell}>
@@ -224,15 +233,13 @@ function Practice({ content }: { readonly content: OipSiteContent }) {
   )
 }
 
-function Contact({
-  content,
-  initialSubmittedAt,
-  status
-}: {
+type OipHomeContactProps = {
   readonly content: OipSiteContent
   readonly initialSubmittedAt: number
   readonly status: ContactSubmissionStatus | undefined
-}) {
+}
+
+function OipHomeContact({ content, initialSubmittedAt, status }: OipHomeContactProps) {
   const { contact } = content
   const mailto = `mailto:${contact.email}?subject=oip.law%20-%20new%20matter`
   const officePhoneHref = `tel:${contact.officePhone}`
@@ -289,7 +296,9 @@ const socialIcon: Record<SocialPlatform, Icon> = {
   pinterest: PinterestLogoIcon
 }
 
-function SocialLinks({ socials }: { readonly socials: OipSiteContent["socials"] }) {
+type OipHomeSocialLinksProps = { readonly socials: OipSiteContent["socials"] }
+
+function OipHomeSocialLinks({ socials }: OipHomeSocialLinksProps) {
   const visible = A.filter(socials, (social) => social.active)
   if (!A.matchToBoolean(visible)) {
     return null
@@ -318,7 +327,9 @@ function SocialLinks({ socials }: { readonly socials: OipSiteContent["socials"] 
   )
 }
 
-function Footer({ content }: { readonly content: OipSiteContent }) {
+type OipHomeFooterProps = { readonly content: OipSiteContent }
+
+function OipHomeFooter({ content }: OipHomeFooterProps) {
   return (
     <footer className="bg-oip-soil text-oip-on-soil py-10">
       <div className={`${sectionShell} grid gap-8 md:grid-cols-fr-auto md:items-end`}>
@@ -326,13 +337,13 @@ function Footer({ content }: { readonly content: OipSiteContent }) {
           <h2 id="footer-title" className="sr-only">
             Site footer
           </h2>
-          <Lockup className="h-auto w-64 brightness-0 invert md:w-75" />
+          <OipHomeLockup className="h-auto w-64 brightness-0 invert md:w-75" />
           <p className={`${displayClass} text-oip-cream-muted mt-4 text-xl italic`}>
             Patent counsel for the people who build the machines.
           </p>
         </div>
         <div className="grid gap-4 text-left md:justify-items-end md:text-right">
-          <SocialLinks socials={content.socials} />
+          <OipHomeSocialLinks socials={content.socials} />
           <p className="text-oip-cream-muted text-sm">Copyright 2026 Oppold IP Law</p>
         </div>
       </div>
@@ -340,42 +351,38 @@ function Footer({ content }: { readonly content: OipSiteContent }) {
   )
 }
 
-/**
- * Renders the OIP public home page.
- *
- * **Example** (Rendering OipHomePage with content)
- *
- * ```tsx
- * import { OipHomePage } from "@/components/OipHomePage"
- * import { oipSiteContent } from "@/content"
- *
- * const page = <OipHomePage contactStatus={undefined} content={oipSiteContent} initialContactSubmittedAt={0} />
- * console.log(page.type)
- * ```
- *
- * @category components
- * @since 0.0.0
- */
-export function OipHomePage({
-  contactStatus,
-  content,
-  initialContactSubmittedAt
-}: {
+type OipHomeProps = {
   readonly contactStatus: ContactSubmissionStatus | undefined
   readonly content: OipSiteContent
   readonly initialContactSubmittedAt: number
-}) {
+}
+
+/**
+ * Renders the public navigation, main sections and footer in reading order.
+ *
+ * **Example** (Render the public site)
+ *
+ * ```tsx
+ * import { OipHome } from "@/components/OipHome.component"
+ * import { oipSiteContent } from "@/content"
+ *
+ * const home = <OipHome content={oipSiteContent} contactStatus={undefined} initialContactSubmittedAt={0} />
+ * console.log(home.type)
+ * ```
+ *
+ * @category components
+ */
+export function OipHome({ content, contactStatus, initialContactSubmittedAt }: OipHomeProps) {
   return (
-    <div className="bg-oip-paper text-oip-body min-h-screen">
-      <Nav content={content} />
+    <>
+      <OipHomeNav content={content} />
       <main id="main-content">
-        <Hero content={content} />
-        <About content={content} />
-        <Practice content={content} />
-        <Contact content={content} initialSubmittedAt={initialContactSubmittedAt} status={contactStatus} />
+        <OipHomeHero content={content} />
+        <OipHomeAbout content={content} />
+        <OipHomePractice content={content} />
+        <OipHomeContact content={content} initialSubmittedAt={initialContactSubmittedAt} status={contactStatus} />
       </main>
-      <Footer content={content} />
-      <BackToTop />
-    </div>
+      <OipHomeFooter content={content} />
+    </>
   )
 }

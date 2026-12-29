@@ -41,7 +41,7 @@ const DOMHtmlVideoElement = S.declare(isHTMLVideoElement).pipe(
  * **Example** (Describe one rotating hero clip)
  *
  * ```ts
- * import { HeroClipMedia } from "@/components/HeroVideo"
+ * import { HeroClipMedia } from "@/components/HeroVideo.component"
  *
  * const clip = HeroClipMedia.make({
  *   poster: "/hero/patent-drafting.webp",
@@ -179,7 +179,7 @@ const heroVideoAutoplayAtom = Atom.family((key: string) =>
  * **Example** (Logging rotation interval constant)
  *
  * ```ts
- * import { HERO_ROTATE_MS } from "@/components/HeroVideo"
+ * import { HERO_ROTATE_MS } from "@/components/HeroVideo.component"
  *
  * console.log(HERO_ROTATE_MS)
  * // 7000
@@ -220,21 +220,21 @@ const heroRotationDriverAtom = Atom.family((key: string) =>
   })
 )
 
-function HeroClipLayer({
-  active,
-  index,
-  layered,
-  mp4,
-  poster,
-  webm
-}: {
+type HeroVideoClipLayerProps = {
   readonly active: boolean
   readonly index: number
   readonly layered: boolean
   readonly mp4: string
   readonly poster: string
   readonly webm?: string | undefined
-}) {
+}
+
+type HeroVideoMediaProps = Omit<HeroVideoClipLayerProps, "index" | "layered">
+
+const mediaClass = (visible: boolean) =>
+  `absolute inset-0 size-full object-cover transition-opacity duration-700 ${visible ? "opacity-70" : "opacity-0"}`
+
+function HeroVideoMedia({ active, mp4, poster, webm }: HeroVideoMediaProps) {
   const key = heroClipKey(poster, mp4, webm)
   const playing = useAtomValue(heroVideoPlayingAtom(key))
   const setPlaying = useAtomSet(heroVideoPlayingAtom(key))
@@ -243,7 +243,7 @@ function HeroClipLayer({
 
   const posterHidden = active && playing
 
-  const media = (
+  return (
     <>
       <Image
         src={poster}
@@ -251,9 +251,7 @@ function HeroClipLayer({
         fill
         quality={50}
         sizes="(min-width: 1024px) 46vw, 100vw"
-        className={`absolute inset-0 size-full object-cover transition-opacity duration-700 ${
-          posterHidden ? "opacity-0" : "opacity-70"
-        }`}
+        className={mediaClass(!posterHidden)}
         aria-hidden="true"
       />
       {active ? (
@@ -266,9 +264,7 @@ function HeroClipLayer({
           tabIndex={-1}
           aria-hidden="true"
           onPlaying={() => setPlaying(true)}
-          className={`absolute inset-0 size-full object-cover transition-opacity duration-700 ${
-            playing ? "opacity-70" : "opacity-0"
-          }`}
+          className={mediaClass(playing)}
         >
           {webm === undefined ? null : <source src={webm} type="video/webm" />}
           <source src={mp4} type="video/mp4" />
@@ -276,7 +272,10 @@ function HeroClipLayer({
       ) : null}
     </>
   )
+}
 
+function HeroVideoClipLayer({ active, index, layered, ...clip }: HeroVideoClipLayerProps) {
+  const media = <HeroVideoMedia active={active} {...clip} />
   if (!layered) {
     return media
   }
@@ -290,6 +289,8 @@ function HeroClipLayer({
     </div>
   )
 }
+
+type HeroVideoProps = { readonly clips: ReadonlyArray<S.Struct.Type<typeof HeroClipMedia.fields>> }
 
 /**
  * Decorative hero media. An optimized poster paints immediately for LCP, then a
@@ -306,7 +307,7 @@ function HeroClipLayer({
  * **Example** (Rendering HeroVideo with clip)
  *
  * ```tsx
- * import { HeroVideo } from "@/components/HeroVideo"
+ * import { HeroVideo } from "@/components/HeroVideo.component"
  *
  * const hero = (
  *   <HeroVideo
@@ -321,7 +322,7 @@ function HeroClipLayer({
  * @category components
  * @since 0.0.0
  */
-export function HeroVideo({ clips }: { readonly clips: ReadonlyArray<S.Struct.Type<typeof HeroClipMedia.fields>> }) {
+export function HeroVideo({ clips }: HeroVideoProps) {
   const rotationKey = rotationSetKey(clips)
   const rotationIndex = useAtomValue(heroRotationIndexAtom(rotationKey))
   useAtomMount(heroRotationDriverAtom(rotationKey))
@@ -336,7 +337,7 @@ export function HeroVideo({ clips }: { readonly clips: ReadonlyArray<S.Struct.Ty
   return (
     <>
       {A.map(clips, (clip, index) => (
-        <HeroClipLayer
+        <HeroVideoClipLayer
           key={heroClipKey(clip.poster, clip.mp4, clip.webm)}
           active={index === activeIndex}
           index={index}

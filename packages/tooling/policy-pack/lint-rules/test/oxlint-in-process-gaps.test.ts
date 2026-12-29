@@ -9,7 +9,7 @@ import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as Str from "effect/String"
 
-import { parseSync } from "oxc-parser"
+import { Visitor, parseSync } from "oxc-parser"
 
 import plugin from "@beep/lint-rules/oxlint"
 import { it } from "@beep/test-runner"
@@ -131,17 +131,30 @@ const processExit = () => call(member(identifier("process"), "exit"))
 
 describe("oxlint rules in process", () => {
   const checkProgram = (
-    name: "model-role-imports" | "model-role-exports" | "model-file-folder" | "no-exported-data-type-in-domain"
+    name:
+      | "component-names"
+      | "model-role-imports"
+      | "model-role-exports"
+      | "model-file-folder"
+      | "no-exported-data-type-in-domain"
   ) => {
     const { invalid, valid } = OXLINT_SOURCES[name]
     for (const { count, filename = "", scenario, source } of [...invalid, ...valid]) {
       const reports: Array<unknown> = []
       const rule = createRule(name, `/repo/${filename}`, reports, ({ start, end }) => Str.slice(start, end)(source))
-      rule.Program?.(parseSync("fixture.ts", source).program as never)
+      const program = parseSync("fixture.ts", source).program
+      rule.Program?.(program as never)
+      if (name === "component-names") {
+        new Visitor({
+          FunctionDeclaration: (node) => rule.FunctionDeclaration?.(node as never),
+          VariableDeclarator: (node) => rule.VariableDeclarator?.(node as never)
+        }).visit(program)
+      }
       expect(reports, scenario ?? filename).toHaveLength(count)
     }
   }
 
+  it("checks UI component and screen names and local props", () => checkProgram("component-names"))
   it("checks Alchemy role names and exports", () => checkProgram("model-role-exports"))
   it("checks namespace imports of model roles", () => checkProgram("model-role-imports"))
   it("checks file kinds and folders across slice layers", () => checkProgram("model-file-folder"))

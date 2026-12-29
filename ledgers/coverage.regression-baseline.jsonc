@@ -5866,7 +5866,7 @@
             "functions": 0
           }
         },
-        "apps/oip-web/src/components/BackToTop.tsx": {
+        "apps/oip-web/src/components/BackToTop.component.tsx": {
           "lines": 82.6,
           "statements": 83.33,
           "branches": 50,
@@ -5890,7 +5890,7 @@
             "functions": 2
           }
         },
-        "apps/oip-web/src/components/HeroVideo.tsx": {
+        "apps/oip-web/src/components/HeroVideo.component.tsx": {
           "lines": 93.9,
           "statements": 91.11,
           "branches": 84.44,
@@ -5902,7 +5902,7 @@
             "functions": 4
           }
         },
-        "apps/oip-web/src/components/OipHomePage.tsx": {
+        "apps/oip-web/src/components/OipHome.component.tsx": {
           "lines": 96.55,
           "statements": 96.66,
           "branches": 75,
