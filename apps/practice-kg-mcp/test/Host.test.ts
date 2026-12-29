@@ -19,11 +19,13 @@ import { it } from "@beep/test-runner";
 import { provideScopedLayer } from "@beep/test-utils";
 import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import * as BunPath from "@effect/platform-bun/BunPath";
+import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
+import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
@@ -38,12 +40,14 @@ import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
+import { buildCommand } from "../src/build.ts";
 import { SelfCheckFailure } from "../src/PracticeKgMcp.errors.ts";
 import { makePracticeKgHostLayer } from "../src/runtime/Host.ts";
 import { printPracticeKgSelfCheck, runPracticeKgMcpSelfCheck } from "../src/runtime/SelfCheck.ts";
 import { layerShapeOnlyStderr, shapeOnlyLogLine } from "../src/runtime/Stderr.ts";
 import { makePracticeKgSmokeBundle } from "../src/smoke.ts";
 import { PRACTICE_KG_EXTENSION_VERSION } from "../src/Version.ts";
+import { verifyCommand } from "../src/verify.ts";
 
 const TestServices = Layer.mergeAll(BunFileSystem.layer, BunPath.layer);
 const canary = (label: string): string => A.join([label, "Qz", "Canary", "8301"], "");
@@ -84,6 +88,29 @@ const printedOnOwnConsole = <A, E, R>(self: Effect.Effect<A, E, R>) =>
     },
     { concurrency: 1 }
   ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make));
+
+const runBuild = Command.runWith(buildCommand, { version: "0.0.0", renderErrors: false });
+const runVerify = Command.runWith(verifyCommand, { version: "0.0.0", renderErrors: false });
+const verify = (bundle: string, ...args: ReadonlyArray<string>) =>
+  runVerify(["--bundle-dir", bundle, ...args]).pipe(
+    provideScopedLayer(BunServices.layer),
+    Effect.result,
+    printedOnOwnConsole
+  );
+const editMatterStore = (databasePath: string, statement: string) =>
+  DuckDb.use((db) => db.run(statement)).pipe(
+    provideScopedLayer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath })))
+  );
+
+const commandFixture = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped();
+  const bundle = yield* copySmokeBundle(root);
+  const previous = path.join(root, "previous");
+  yield* fs.copy(bundle, previous);
+  return { root, bundle, previous, fs, path };
+});
 
 const refusalLine = Effect.fnUntraced(function* (bundleDir: string) {
   const { lines, value: error } = yield* runPracticeKgMcpSelfCheck(bundleDir).pipe(
@@ -133,6 +160,100 @@ const encodeUnknownJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (it) => {
   describe("@beep/practice-kg-mcp self-check", () => {
     it.layer(Layer.fresh(TestServices), { timeout: "2 minutes" })((it) => {
+      it.effect(
+        "validates options before replacing an existing bundle and verifies the rebuilt stores",
+        Effect.fnUntraced(function* () {
+          const { root, bundle, previous, fs, path } = yield* commandFixture;
+          const marker = path.join(bundle, "obsolete");
+          yield* fs.writeFileString(marker, "keep until validated");
+          const args = [
+            "--corpus-root",
+            path.join(root, "corpus"),
+            "--bundle-out",
+            bundle,
+            "--overwrite",
+            "--skip-emails",
+            "--bundle-version",
+            "rebuilt",
+          ];
+          const invalid = yield* runBuild([...args, "--max-text-bytes", "0"]).pipe(
+            provideScopedLayer(BunServices.layer),
+            Effect.exit
+          );
+          expect(invalid._tag).toBe("Failure");
+          const retained = yield* fs.readFileString(marker);
+          expect(retained).toBe("keep until validated");
+          yield* runBuild(args).pipe(provideScopedLayer(BunServices.layer));
+          const exists = yield* fs.exists(marker);
+          expect(exists).toBe(false);
+          const context = yield* loadPracticeKgBundleContext(bundle);
+          expect(context.manifest.bundleVersion).toBe("rebuilt");
+          expect(context.manifest.counts.documents).toBe(1);
+          const accepted = yield* verify(bundle, "--compare-to", previous);
+          expect(accepted.value).toMatchObject({ _tag: "Success" });
+          expect(accepted.lines).toHaveLength(2);
+          expect(accepted.lines[0]).toContain('"ok":true');
+          expect(accepted.lines[1]).toContain('"lost":false');
+        }),
+        { timeout: 60000 }
+      );
+
+      it.effect(
+        "prints an unresolved summary before refusing a bundle missing its document",
+        Effect.fnUntraced(function* () {
+          const { bundle, path } = yield* commandFixture;
+          yield* editMatterStore(path.join(bundle, "practice.duckdb"), "DELETE FROM documents");
+          const { value, lines } = yield* verify(bundle);
+          expect(lines).toHaveLength(1);
+          expect(lines[0]).toContain('"ok":false');
+          expect(value).toMatchObject({
+            _tag: "Failure",
+            failure: {
+              _tag: "PracticeKgProjectionError",
+              message: expect.stringContaining("rows that do not resolve"),
+            },
+          });
+        }),
+        { timeout: 60000 }
+      );
+
+      it.effect(
+        "rejects a removed docket even when all new graph rows resolve",
+        Effect.fnUntraced(function* () {
+          const { bundle, previous, path } = yield* commandFixture;
+          yield* editMatterStore(
+            path.join(previous, "practice.duckdb"),
+            "UPDATE matter_dockets SET docket_key = 'earlier-key'"
+          );
+          const { value, lines } = yield* verify(bundle, "--compare-to", previous);
+          expect(lines[0]).toContain('"ok":true');
+          expect(lines[1]).toContain('"docketsRemoved":["earlier-key"]');
+          expect(value).toMatchObject({
+            _tag: "Failure",
+            failure: { _tag: "PracticeKgProjectionError", message: expect.stringContaining("lost a matter") },
+          });
+        }),
+        { timeout: 60000 }
+      );
+
+      it.effect(
+        "names the old bundle when its matter table is unreadable",
+        Effect.fnUntraced(function* () {
+          const { bundle, previous, path } = yield* commandFixture;
+          yield* editMatterStore(path.join(previous, "practice.duckdb"), "DROP TABLE matter_dockets");
+          const { value, lines } = yield* verify(bundle, "--compare-to", previous);
+          expect(lines).toHaveLength(1);
+          expect(lines[0]).toContain('"ok":true');
+          expect(value).toMatchObject({
+            _tag: "Failure",
+            failure: {
+              _tag: "PracticeKgProjectionError",
+              message: expect.stringContaining(`--compare-to bundle "${previous}"`),
+            },
+          });
+        }),
+        { timeout: 60000 }
+      );
       it.effect(
         "prints one line naming the versions, both store counts and the toolkit size",
         Effect.fnUntraced(function* () {
