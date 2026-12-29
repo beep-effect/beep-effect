@@ -23,6 +23,7 @@ import { workspaceDependencyGraph, workspaceDirectories } from "@beep/repo-cli-k
 import { failWithPrintedExit, failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec"
 import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
+import { LiteralKit } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 
 const $I = $RepoCliId.create("commands/Fallow/Fallow.command")
@@ -42,11 +43,23 @@ type FallowBoundaryRule = {
   readonly allowTypeOnly: ReadonlyArray<string>
 }
 
-type FallowBoundaryPackageRole = "domain" | "drivers" | "other" | "server" | "tables" | "ui"
+const FallowBoundaryPackageRole = LiteralKit([
+  "contract",
+  "domain",
+  "drivers",
+  "host",
+  "other",
+  "server",
+  "tables",
+  "ui"
+])
+type FallowBoundaryPackageRole = typeof FallowBoundaryPackageRole.Type
+const isBoundaryRole = S.is(FallowBoundaryPackageRole)
 
 type FallowBoundaryWorkspaceEntry = {
   readonly name: string
   readonly workspacePath: string
+  readonly context: string
   readonly role: FallowBoundaryPackageRole
 }
 
@@ -105,20 +118,21 @@ class FallowBoundaryReport extends S.Opaque<FallowBoundaryReport, { readonly bra
 const decodeFallowBoundaryReport = S.decodeUnknownEffect(S.fromJsonString(FallowBoundaryReport))
 
 const DOCTRINE_BOUNDARY_RULES = [
+  { ruleId: "doctrine:domain-deny-foreign-contract", fromRole: "domain", forbiddenTargetRoles: ["contract"] },
   {
     ruleId: "doctrine:domain-deny-drivers-tables-server",
     fromRole: "domain",
-    forbiddenTargetRoles: ["drivers", "tables", "server"]
+    forbiddenTargetRoles: ["drivers", "tables", "server", "host"]
   },
   {
     ruleId: "doctrine:tables-deny-server",
     fromRole: "tables",
-    forbiddenTargetRoles: ["server"]
+    forbiddenTargetRoles: ["server", "host"]
   },
   {
     ruleId: "doctrine:ui-deny-server",
     fromRole: "ui",
-    forbiddenTargetRoles: ["server"]
+    forbiddenTargetRoles: ["server", "host"]
   }
 ] as const satisfies ReadonlyArray<FallowDoctrineRule>
 
@@ -126,32 +140,23 @@ const normalizeSlashes = Str.replaceAll("\\", "/")
 
 const workspaceEntryOrder: Order.Order<readonly [string, string]> = Order.mapInput(Order.String, ([name]) => name)
 
-const classifyWorkspaceRole = (workspacePath: string): FallowBoundaryPackageRole => {
-  const segments = pipe(workspacePath, Str.split("/"), A.filter(Str.isNonEmpty))
-  const family = segments[1]
-  const role = segments[2]
-
-  if (family === "drivers") {
-    return "drivers"
-  }
-  if (role === "domain" || role === "server" || role === "tables" || role === "ui") {
-    return role
-  }
-
-  return "other"
+const classifyWorkspace = (name: string, workspacePath: string): FallowBoundaryWorkspaceEntry => {
+  const [, context = "", layer] = Str.split(workspacePath, "/")
+  const role = context === "drivers" ? "drivers" : isBoundaryRole(layer) ? layer : "other"
+  return { name, workspacePath, context, role }
 }
 
 const doctrineRuleFor = (
-  fromRole: FallowBoundaryPackageRole,
-  toRole: FallowBoundaryPackageRole
+  from: FallowBoundaryWorkspaceEntry,
+  to: FallowBoundaryWorkspaceEntry
 ): O.Option<FallowDoctrineRule> =>
   A.findFirst(
     DOCTRINE_BOUNDARY_RULES,
-    (rule) => rule.fromRole === fromRole && A.contains(rule.forbiddenTargetRoles, toRole)
+    (rule) =>
+      rule.fromRole === from.role &&
+      A.contains(rule.forbiddenTargetRoles, to.role) &&
+      (to.role !== "contract" || from.context !== to.context)
   )
-
-const isDoctrineAllowed = (fromRole: FallowBoundaryPackageRole, toRole: FallowBoundaryPackageRole): boolean =>
-  O.isNone(doctrineRuleFor(fromRole, toRole))
 
 const workspaceEntryByName = (
   entries: ReadonlyArray<FallowBoundaryWorkspaceEntry>
@@ -170,11 +175,7 @@ const resolveBoundaryWorkspaceEntries = Effect.fn("Fallow.resolveBoundaryWorkspa
     A.map(([name, absolutePath]): FallowBoundaryWorkspaceEntry => {
       const workspacePath = normalizeSlashes(path.relative(repoRoot, absolutePath))
 
-      return {
-        name,
-        workspacePath,
-        role: classifyWorkspaceRole(workspacePath)
-      }
+      return classifyWorkspace(name, workspacePath)
     })
   )
 })
@@ -205,7 +206,7 @@ const findDoctrineManifestViolations = (
             HashMap.get(entriesByName, dependencyName),
             O.flatMap((target) =>
               pipe(
-                doctrineRuleFor(entry.role, target.role),
+                doctrineRuleFor(entry, target),
                 O.map((rule) => ({
                   ruleId: rule.ruleId,
                   from: entry.name,
@@ -255,7 +256,7 @@ const makeBoundaryConfig = Effect.fn("Fallow.makeBoundaryConfig")(function* (
         A.map((dependencyName) =>
           pipe(
             HashMap.get(entriesByName, dependencyName),
-            O.filter((target) => isDoctrineAllowed(entry.role, target.role)),
+            O.filter((target) => O.isNone(doctrineRuleFor(entry, target))),
             O.map((target) => target.name)
           )
         ),
@@ -394,7 +395,7 @@ const doctrineViolationForReportFinding = (
         HashMap.get(entriesByName, violation.to_zone),
         O.flatMap((toEntry) =>
           pipe(
-            doctrineRuleFor(fromEntry.role, toEntry.role),
+            doctrineRuleFor(fromEntry, toEntry),
             O.map((rule) => [rule, fromEntry, toEntry, violation] as const)
           )
         )
