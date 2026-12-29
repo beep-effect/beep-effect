@@ -17,7 +17,6 @@ import { drawingsCommand } from "./Drawings/index.ts";
 import { effectIdiomsCommand } from "./EffectIdioms/index.ts";
 import { fallowCommand } from "./Fallow/index.ts";
 import { gateCommand } from "./Gate/index.ts";
-import { gitCommand } from "./Git/index.ts";
 import { goalsCommand } from "./Goals/index.ts";
 import { holdsCommand } from "./Holds/index.ts";
 import { identityCommand } from "./Identity/index.ts";
@@ -71,7 +70,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     docsCommand,
     drawingsCommand,
     fallowCommand,
-    gitCommand,
     goalsCommand as Command.Command<"goals", {}, {}, never, never>,
     holdsCommand,
     identityCommand,

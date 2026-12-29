@@ -114,10 +114,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     import("../../commands/Fallow/index.ts").then((module) => module.fallowCommand)
   ),
   groupRoute(
-    { name: "git", description: "Repository Git integration commands" },
-    []
-  )(() => import("../../commands/Git/index.ts").then((module) => module.gitCommand)),
-  groupRoute(
     { name: "goals", description: "Whether a goal is finished on main" },
     []
   )(() => import("../../commands/Goals/index.ts").then((module) => module.goalsCommand)),

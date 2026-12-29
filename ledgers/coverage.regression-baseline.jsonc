@@ -9855,18 +9855,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Quality/EffectDiagnostics.ts": {
-          "lines": 86.45,
-          "statements": 86.39,
-          "branches": 74.24,
-          "functions": 86.53,
-          "uncovered": {
-            "lines": 21,
-            "statements": 23,
-            "branches": 17,
-            "functions": 7
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts": {
           "lines": 34.54,
           "statements": 34.69,
@@ -9924,18 +9912,6 @@
             "lines": 0,
             "statements": 0,
             "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Quality/Quality.render.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 50,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 2,
             "functions": 0
           }
         },
@@ -10093,18 +10069,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Quality/internal/TurboConfigProof.ts": {
-          "lines": 65.45,
-          "statements": 65.78,
-          "branches": 35,
-          "functions": 54,
-          "uncovered": {
-            "lines": 38,
-            "statements": 39,
-            "branches": 13,
-            "functions": 23
           }
         },
         "packages/tooling/tool/cli/src/commands/Quality/internal/TurboLaneDigest.ts": {

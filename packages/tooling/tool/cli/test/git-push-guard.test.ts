@@ -1,11 +1,10 @@
 import * as NodeURL from "node:url";
 import { Git, NotARepositoryError } from "@beep/git/Git";
-import { gitCommand, pushGuardMain, pushGuardOutput } from "@beep/repo-cli/commands/Git";
+import { pushGuardMain, pushGuardOutput } from "@beep/repo-cli/commands/Git";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
-import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -761,8 +760,6 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
   });
 });
 
-const runGit = Command.runWith(gitCommand, { version: "0.0.0" });
-
 const printed = Effect.fn("test.printed")(function* <E, R>(program: Effect.Effect<unknown, E, R>, command: string) {
   const stdin = yield* payload(command, ON_FEATURE);
   const written = yield* Ref.make(A.empty<string | Uint8Array>());
@@ -785,13 +782,6 @@ it.layer(Layer.merge(NodeServices.layer, GitByFolder), { timeout: "30 seconds" }
         expect.stringMatching(/^Refused: a push to `main`\..*\n$/s),
       ]);
       expect(allowed).toEqual([]);
-    })
-  );
-
-  it.effect("runs as bun run beep git guard", () =>
-    Effect.gen(function* () {
-      const refused = yield* printed(runGit(["guard"]), "git push --force");
-      expect(A.map(refused, (chunk) => `${chunk}`)).toEqual([expect.stringContaining("a force push")]);
     })
   );
 });

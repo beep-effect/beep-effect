@@ -110,7 +110,7 @@ export class MergeGateTolerance extends S.Opaque<MergeGateTolerance, { readonly 
 /**
  * Build a parser for one `"<check>=<attribution>"` flag value: split on the
  * first `=`, trim both sides, refuse an empty side. `--tolerate` and
- * `yeet ready --inherited` share this form.
+ * `pr ready --inherited` share this form.
  *
  * **Example** (Parse an attributed check into a tolerance)
  *
@@ -854,7 +854,7 @@ const relaxedEvidenceHold = (
 const isUnblocksMain = (read: MergeGateRead): boolean => A.contains(read.labels, MERGE_GATE_UNBLOCKS_MAIN_LABEL);
 
 // A red the PR attributes: --tolerate names it, or the body's "Inherited reds
-// (S11)" section (written by `yeet ready --inherited`) does.
+// (S11)" section (written by `pr ready --inherited`) does.
 const isAttributed = ({ read, options }: MergeGateInput, check: string): boolean =>
   A.contains(read.attributedChecks, check) || A.some(options.tolerate, (tolerance) => tolerance.check === check);
 

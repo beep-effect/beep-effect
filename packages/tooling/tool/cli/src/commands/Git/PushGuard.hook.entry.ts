@@ -2,7 +2,7 @@
 /**
  * Dedicated Bun entrypoint for the push guard's `PreToolUse` hook on Bash;
  * avoids loading the command tree so a Bash call that names `git` and `push`
- * stays cheap. `bun run beep git guard` runs the same program.
+ * stays cheap.
  *
  * @internal
  * @packageDocumentation
