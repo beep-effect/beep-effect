@@ -1467,19 +1467,22 @@ const moveRenamedEntry = Effect.fnUntraced(function* (
   return setInode(relinked, { ...moved, ctime: now })
 })
 
+const validateRenameRoots = Effect.fnUntraced(function* (state: State, oldPath: string, newPath: string) {
+  const rootIsSource = isRootSpelling(oldPath)
+  if (!rootIsSource && !isRootSpelling(newPath)) return
+  const other = rootIsSource ? newPath : oldPath
+  if (!isRootSpelling(other)) {
+    yield* resolveParent(state, Str.replace(/\/+$/, "")(other), "rename", other)
+  }
+  return yield* errnoError("rename", rootIsSource ? oldPath : newPath, "EBUSY", "Resource busy")
+})
+
 const rename = (volume: Volume) =>
   Effect.fnUntraced(function* (oldPath: string, newPath: string) {
     const method = "rename"
     return yield* volume.mutate(
       Effect.fnUntraced(function* (state) {
-        if (isRootSpelling(oldPath) || isRootSpelling(newPath)) {
-          const rootIsSource = isRootSpelling(oldPath)
-          const other = rootIsSource ? newPath : oldPath
-          if (!isRootSpelling(other)) {
-            yield* resolveParent(state, Str.replace(/\/+$/, "")(other), method, other)
-          }
-          return yield* errnoError(method, rootIsSource ? oldPath : newPath, "EBUSY", "Resource busy")
-        }
+        yield* validateRenameRoots(state, oldPath, newPath)
         const source = yield* resolveEntry(state, oldPath, method)
         const destinationParent = yield* resolveRenameDestinationParent(state, source, newPath, method)
         // decision: case-folding-in-lookup-entry
