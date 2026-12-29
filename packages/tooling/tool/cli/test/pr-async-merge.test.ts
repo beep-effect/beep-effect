@@ -159,6 +159,7 @@ describe("settleYeetMerge", () => {
           bypassRules: false,
         })
       );
+      expect(renderYeetMergeSettlement(settled)).toBe(`merge-async merged as ${MERGE}`);
       expect(A.map(recorded.calls, githubCallLine)).toEqual([
         `PUT {repo}/pulls/${PR}/merge-async`,
         `GET {repo}/pulls/${PR}/merge-async/${UUID}`,
