@@ -306,6 +306,12 @@
         ]
       },
       {
+        "name": "@beep/review-domain",
+        "patterns": [
+          "packages/review/domain/src/**"
+        ]
+      },
+      {
         "name": "@beep/runtime-env",
         "patterns": [
           "packages/foundation/capability/runtime-env/src/**"
@@ -1269,6 +1275,15 @@
           "@beep/repo-workspaces",
           "@beep/schema",
           "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/review-domain",
+        "allow": [
+          "@beep/review-domain"
+        ],
+        "allowTypeOnly": [
+          "@beep/review-domain"
         ]
       },
       {

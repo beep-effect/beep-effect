@@ -133,6 +133,9 @@
       "path": "packages/law-practice/use-cases"
     },
     {
+      "path": "packages/review/domain"
+    },
+    {
       "path": "packages/shared/domain"
     },
     {
