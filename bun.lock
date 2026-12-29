@@ -632,11 +632,11 @@
       "name": "@beep/identity",
       "version": "0.1.1",
       "dependencies": {
+        "@beep/types": "workspace:^",
         "effect": "catalog:",
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/types": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "type-fest": "catalog:",
@@ -816,11 +816,11 @@
         "@beep/mcp-kit": "workspace:^",
         "@beep/pglite": "workspace:^",
         "@beep/schema": "workspace:^",
+        "@beep/shared-domain": "workspace:^",
         "@beep/utils": "workspace:^",
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/shared-domain": "workspace:^",
         "@beep/test-runner": "workspace:^",
         "@effect/platform-bun": "catalog:",
         "@effect/platform-node": "catalog:",
@@ -1161,11 +1161,13 @@
     "packages/tooling/policy-pack/lint-rules": {
       "name": "@beep/lint-rules",
       "version": "0.1.0",
-      "devDependencies": {
+      "dependencies": {
         "@beep/identity": "workspace:^",
         "@beep/schema": "workspace:^",
-        "@beep/test-runner": "workspace:^",
         "@beep/utils": "workspace:^",
+      },
+      "devDependencies": {
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@microsoft/tsdoc": "catalog:",
         "@microsoft/tsdoc-config": "catalog:",

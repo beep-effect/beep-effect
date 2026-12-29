@@ -1,0 +1,69 @@
+import { expect } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
+import * as Command from "effect/cli/Command"
+import * as TestConsole from "effect/testing/TestConsole"
+
+import { fallowCommand } from "@beep/repo-cli/commands/Fallow"
+import { it } from "@beep/test-runner"
+
+import {
+  NodeCommandTestLayer,
+  expectReportedExit,
+  temporaryWorkingDirectory,
+  writeProjectFile
+} from "./support/CommandTest.ts"
+
+const run = Command.runWith(fallowCommand, { version: "0.0.0" })
+const encode = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
+const writeJson = (path: string, value: unknown) =>
+  Effect.flatMap(encode(value), (text) => writeProjectFile(path, text))
+const finding = {
+  from_zone: "@beep/intake-host",
+  from_path: "packages/intake/host/src/Submit.ts",
+  to_zone: "@beep/review-contract",
+  to_path: "packages/review/contract/src/Question.ts",
+  import_specifier: "@beep/review-contract/Question",
+  line: 7,
+  col: 3
+}
+const report = Effect.fn(function* (violation: typeof finding & { readonly via_path?: string }) {
+  yield* writeJson("report.json", { boundary_violations: [violation] })
+})
+
+it.layer(Layer.mergeAll(NodeCommandTestLayer, TestConsole.layer))("Fallow command", (it) => {
+  it.effect(
+    "requires a direct source dependency but not a transitive re-export",
+    Effect.fnUntraced(function* () {
+      yield* temporaryWorkingDirectory
+      yield* writeProjectFile("bun.lock", "")
+      yield* writeJson("package.json", {
+        name: "root",
+        private: true,
+        workspaces: ["packages/*/*"],
+        scripts: { fallow: "bun report.js" }
+      })
+      yield* writeProjectFile("report.js", 'console.log(await Bun.file("report.json").text())')
+      yield* writeJson("packages/intake/host/package.json", {
+        name: finding.from_zone,
+        version: "0.0.0",
+        devDependencies: { [finding.to_zone]: "workspace:*" }
+      })
+      yield* writeJson("packages/review/contract/package.json", {
+        name: finding.to_zone,
+        version: "0.0.0"
+      })
+      yield* run(["boundaries", "--write"])
+      yield* report({ ...finding, via_path: "packages/shared/src/index.ts" })
+      yield* run(["boundaries", "--check"])
+      yield* report(finding)
+      const exit = yield* Effect.exit(run(["boundaries", "--check"]))
+      expectReportedExit(exit)
+      const errors = yield* TestConsole.errorLines
+      expect(errors).toContain(
+        "- doctrine:declare-source-dependency: packages/intake/host/src/Submit.ts:7:3 imports @beep/review-contract. Declare it as a source dependency of @beep/intake-host or move the import to a test."
+      )
+    })
+  )
+})

@@ -10,16 +10,16 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import { pipe } from "effect/Function"
 import * as HashMap from "effect/HashMap"
-import type * as HashSet from "effect/HashSet"
 import * as O from "effect/Option"
 import * as Order from "effect/Order"
 import * as Path from "effect/Path"
+import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
 import { $RepoCliId } from "@beep/identity/packages"
-import { workspaceDependencyGraph, workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces"
+import { workspaceMembers } from "@beep/repo-cli-kit/RepoWorkspaces"
 import { failWithPrintedExit, failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec"
 import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
@@ -59,6 +59,8 @@ const isBoundaryRole = S.is(FallowBoundaryPackageRole)
 type FallowBoundaryWorkspaceEntry = {
   readonly name: string
   readonly workspacePath: string
+  readonly sourceDependencies: ReadonlyArray<string>
+  readonly declaredDependencies: ReadonlyArray<string>
   readonly context: string
   readonly role: FallowBoundaryPackageRole
 }
@@ -92,6 +94,7 @@ type FallowBoundaryConfig = {
 class FallowBoundaryViolation extends S.Opaque<FallowBoundaryViolation, { readonly brand: unique symbol }>()(
   S.Struct({
     from_path: S.String,
+    via_path: S.optionalKey(S.NullOr(S.String)),
     to_path: S.String,
     from_zone: S.String,
     to_zone: S.String,
@@ -138,12 +141,10 @@ const DOCTRINE_BOUNDARY_RULES = [
 
 const normalizeSlashes = Str.replaceAll("\\", "/")
 
-const workspaceEntryOrder: Order.Order<readonly [string, string]> = Order.mapInput(Order.String, ([name]) => name)
-
-const classifyWorkspace = (name: string, workspacePath: string): FallowBoundaryWorkspaceEntry => {
+const classifyWorkspace = (workspacePath: string) => {
   const [, context = "", layer] = Str.split(workspacePath, "/")
-  const role = context === "drivers" ? "drivers" : isBoundaryRole(layer) ? layer : "other"
-  return { name, workspacePath, context, role }
+  const role: FallowBoundaryPackageRole = context === "drivers" ? "drivers" : isBoundaryRole(layer) ? layer : "other"
+  return { workspacePath, context, role }
 }
 
 const doctrineRuleFor = (
@@ -167,31 +168,32 @@ const resolveBoundaryWorkspaceEntries = Effect.fn("Fallow.resolveBoundaryWorkspa
   repoRoot: string
 ) {
   const path = yield* Path.Path
-  const workspaceDirs = yield* workspaceDirectories(repoRoot)
-  const workspaceEntries = pipe(A.fromIterable(workspaceDirs), A.sort(workspaceEntryOrder))
-
-  return pipe(
-    workspaceEntries,
-    A.map(([name, absolutePath]): FallowBoundaryWorkspaceEntry => {
-      const workspacePath = normalizeSlashes(path.relative(repoRoot, absolutePath))
-
-      return classifyWorkspace(name, workspacePath)
-    })
+  const fs = yield* FileSystem.FileSystem
+  const members = yield* workspaceMembers(repoRoot)
+  const entries = yield* Effect.forEach(
+    members,
+    Effect.fnUntraced(function* (member) {
+      const directory = yield* fs.realPath(member.path)
+      return {
+        ...classifyWorkspace(normalizeSlashes(path.relative(repoRoot, directory))),
+        name: member.name,
+        declaredDependencies: R.keys(member.allDependencies),
+        sourceDependencies: [
+          ...R.keys(member.dependencies),
+          ...R.keys(member.peerDependencies),
+          ...R.keys(member.optionalDependencies)
+        ]
+      }
+    }),
+    { concurrency: 1 }
+  )
+  return A.sort(
+    entries,
+    Order.mapInput(Order.String, (entry: FallowBoundaryWorkspaceEntry) => entry.name)
   )
 })
 
-const dependencyNamesOf = (
-  adjacency: HashMap.HashMap<string, HashSet.HashSet<string>>,
-  name: string
-): ReadonlyArray<string> =>
-  pipe(
-    HashMap.get(adjacency, name),
-    O.map((dependencies) => A.sort(A.fromIterable(dependencies), Order.String)),
-    O.getOrElse(A.empty<string>)
-  )
-
 const findDoctrineManifestViolations = (
-  adjacency: HashMap.HashMap<string, HashSet.HashSet<string>>,
   workspaceEntries: ReadonlyArray<FallowBoundaryWorkspaceEntry>
 ): ReadonlyArray<FallowDoctrineManifestViolation> => {
   const entriesByName = workspaceEntryByName(workspaceEntries)
@@ -200,7 +202,7 @@ const findDoctrineManifestViolations = (
     workspaceEntries,
     A.flatMap((entry) =>
       pipe(
-        dependencyNamesOf(adjacency, entry.name),
+        entry.declaredDependencies,
         A.map((dependencyName) =>
           pipe(
             HashMap.get(entriesByName, dependencyName),
@@ -236,7 +238,6 @@ const makeBoundaryConfig = Effect.fn("Fallow.makeBoundaryConfig")(function* (
 ) {
   const workspaceEntries = yield* resolveBoundaryWorkspaceEntries(repoRoot)
   const entriesByName = workspaceEntryByName(workspaceEntries)
-  const { adjacency } = yield* workspaceDependencyGraph(repoRoot)
 
   const zones = pipe(
     workspaceEntries,
@@ -249,9 +250,8 @@ const makeBoundaryConfig = Effect.fn("Fallow.makeBoundaryConfig")(function* (
   const rules = pipe(
     workspaceEntries,
     A.map((entry): FallowBoundaryRule => {
-      const dependencyNames = dependencyNamesOf(adjacency, entry.name)
       const allow = pipe(
-        [entry.name, ...dependencyNames],
+        [entry.name, ...entry.sourceDependencies],
         A.dedupe,
         A.map((dependencyName) =>
           pipe(
@@ -385,37 +385,28 @@ const runFallowBoundaryReport = Effect.fn("Fallow.runFallowBoundaryReport")(func
 const doctrineViolationForReportFinding = (
   entriesByName: HashMap.HashMap<string, FallowBoundaryWorkspaceEntry>,
   violation: FallowBoundaryViolation
-): O.Option<
-  readonly [FallowDoctrineRule, FallowBoundaryWorkspaceEntry, FallowBoundaryWorkspaceEntry, FallowBoundaryViolation]
-> =>
-  pipe(
-    HashMap.get(entriesByName, violation.from_zone),
-    O.flatMap((fromEntry) =>
-      pipe(
-        HashMap.get(entriesByName, violation.to_zone),
-        O.flatMap((toEntry) =>
-          pipe(
-            doctrineRuleFor(fromEntry, toEntry),
-            O.map((rule) => [rule, fromEntry, toEntry, violation] as const)
-          )
-        )
-      )
+): O.Option<readonly [string, FallowBoundaryWorkspaceEntry, FallowBoundaryWorkspaceEntry, FallowBoundaryViolation]> =>
+  O.gen(function* () {
+    const fromEntry = yield* HashMap.get(entriesByName, violation.from_zone)
+    const toEntry = yield* HashMap.get(entriesByName, violation.to_zone)
+    const ruleId = yield* doctrineRuleFor(fromEntry, toEntry).pipe(
+      O.map((rule) => rule.ruleId),
+      O.orElse(() => (violation.via_path == null ? O.some("doctrine:declare-source-dependency") : O.none()))
     )
-  )
+    return [ruleId, fromEntry, toEntry, violation] as const
+  })
 
 const renderManifestDoctrineViolation = (violation: FallowDoctrineManifestViolation): string =>
   `- ${violation.ruleId}: ${violation.from} (${violation.fromRole}) declares ${violation.to} (${violation.toRole})`
 
 const renderSourceDoctrineViolation = (
-  violation: readonly [
-    FallowDoctrineRule,
-    FallowBoundaryWorkspaceEntry,
-    FallowBoundaryWorkspaceEntry,
-    FallowBoundaryViolation
-  ]
+  violation: readonly [string, FallowBoundaryWorkspaceEntry, FallowBoundaryWorkspaceEntry, FallowBoundaryViolation]
 ): string => {
-  const [rule, fromEntry, toEntry, finding] = violation
-  return `- ${rule.ruleId}: ${finding.from_path}:${finding.line}:${finding.col} imports ${finding.import_specifier} (${fromEntry.name}/${fromEntry.role} -> ${toEntry.name}/${toEntry.role})`
+  const [ruleId, fromEntry, toEntry, finding] = violation
+  if (ruleId === "doctrine:declare-source-dependency") {
+    return `- ${ruleId}: ${finding.from_path}:${finding.line}:${finding.col} imports ${toEntry.name}. Declare it as a source dependency of ${fromEntry.name} or move the import to a test.`
+  }
+  return `- ${ruleId}: ${finding.from_path}:${finding.line}:${finding.col} imports ${finding.import_specifier} (${fromEntry.name}/${fromEntry.role} -> ${toEntry.name}/${toEntry.role})`
 }
 
 const checkDoctrineBoundaries = Effect.fn("Fallow.checkDoctrineBoundaries")(function* (
@@ -423,9 +414,8 @@ const checkDoctrineBoundaries = Effect.fn("Fallow.checkDoctrineBoundaries")(func
   configPath: string
 ) {
   const workspaceEntries = yield* resolveBoundaryWorkspaceEntries(repoRoot)
-  const { adjacency } = yield* workspaceDependencyGraph(repoRoot)
   const entriesByName = workspaceEntryByName(workspaceEntries)
-  const manifestViolations = findDoctrineManifestViolations(adjacency, workspaceEntries)
+  const manifestViolations = findDoctrineManifestViolations(workspaceEntries)
   const report = yield* runFallowBoundaryReport(repoRoot, configPath).pipe(
     Effect.catch(
       Effect.fn(function* () {

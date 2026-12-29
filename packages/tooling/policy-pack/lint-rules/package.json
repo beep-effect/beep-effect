@@ -52,11 +52,13 @@
     "test": "bun run beep:test",
     "test:property": "bun run beep:test"
   },
-  "devDependencies": {
+  "dependencies": {
     "@beep/identity": "workspace:^",
     "@beep/schema": "workspace:^",
+    "@beep/utils": "workspace:^"
+  },
+  "devDependencies": {
     "@beep/test-runner": "workspace:^",
-    "@beep/utils": "workspace:^",
     "@effect/platform-node": "catalog:",
     "@microsoft/tsdoc": "catalog:",
     "@microsoft/tsdoc-config": "catalog:",
