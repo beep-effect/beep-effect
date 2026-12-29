@@ -87,9 +87,6 @@
       "path": "../../../foundation/modeling/skill-contract/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/spdx/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/tsconfig/tsconfig.json"
     },
     {
