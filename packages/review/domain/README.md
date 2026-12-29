@@ -7,6 +7,14 @@ revision comes from the highest revision for that item in the sitting, even
 when that row has an older timestamp. The host supplies times and must
 validate historical facts before importing them.
 
+For interleaved sittings, run [planVerdictImport](src/ReviewBatch/ReviewBatch.transition.ts)
+on the complete sequence before writing. Its one-based ordinal identifies a
+fact in the input sequence. Its expected version counts preceding facts in
+that batch. Submit one fact per step in plan order. Grouping by batch can
+reverse a tie. Keep the judgment time in the payload and let the platform
+stamp the import. The host must verify the frozen source and compare each
+receipt with its intended fact before advancing on a retry.
+
 Use [reconcileBatch](src/ReviewBatch/ReviewBatch.transition.ts) on the complete
 sitting in append order. Preserve duplicate judgments and original revisions.
 Stop on the first inconsistent fact, including a repeated lock. The returned

@@ -54,7 +54,7 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
       message: `${branch} conflicts with origin/main. Merge origin/main and push again:\n${A.join(merge.paths, "\n")}`
     })
   }
-  const held = hold ? ["--draft", "--label", MERGE_GATE_OWNER_HOLD_LABEL] : []
+  const held = hold ? ["--label", MERGE_GATE_OWNER_HOLD_LABEL] : []
   const create = gh(
     cwd,
     ["pr", "create", "--base", "main", "--head", branch, "--title", title, "--body-file", "-", ...held],
@@ -62,10 +62,9 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
   )
   if (!hold) return yield* Effect.flatMap(create, Console.log)
   const address = yield* create.pipe(
-    Effect.tap(() => gh(cwd, ["pr", "ready", branch], "")),
     Effect.mapError(({ message }) =>
       PrError.make({
-        message: `${message}\nIf the pull request was opened, it is still a draft. Run: gh pr edit ${branch} --add-label ${MERGE_GATE_OWNER_HOLD_LABEL} && gh pr ready ${branch}`
+        message: `${message}\nIf the pull request was opened, it may have no hold. Run: gh pr edit ${branch} --add-label ${MERGE_GATE_OWNER_HOLD_LABEL}`
       })
     )
   )
@@ -80,8 +79,14 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
  * It prints the address of the pull request. The title must pass commitlint as
  * the title of a squash commit, the branch must be on origin at the local head,
  * and it must merge with `main` without a conflict. The body is the file and a
- * provenance footer. `--hold` opens a draft with the label `owner-merge-hold` and then marks it
- * ready, so that only the owner lets it merge.
+ * provenance footer. `--hold` adds the label `owner-merge-hold`, so that only the owner lets it
+ * merge.
+ *
+ * **Gotchas**
+ *
+ * `--hold` never goes through a draft. A draft that is marked ready at once starts two runs of
+ * Check, and GitHub may start the run of the draft last. That run cancels the other one, skips the
+ * heavy lanes and leaves `Gate` red.
  *
  * **Example** (Read the command name)
  *
