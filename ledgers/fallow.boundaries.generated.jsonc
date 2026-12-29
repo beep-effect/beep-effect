@@ -670,7 +670,6 @@
       {
         "from": "@beep/corpus-restore",
         "allow": [
-          "@beep/cli-kit",
           "@beep/corpus-restore",
           "@beep/file-processing",
           "@beep/identity",
@@ -683,7 +682,6 @@
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/cli-kit",
           "@beep/corpus-restore",
           "@beep/file-processing",
           "@beep/identity",
@@ -1266,7 +1264,6 @@
           "@beep/identity",
           "@beep/memfs",
           "@beep/observability",
-          "@beep/package-json",
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
@@ -1276,7 +1273,6 @@
           "@beep/identity",
           "@beep/memfs",
           "@beep/observability",
-          "@beep/package-json",
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",

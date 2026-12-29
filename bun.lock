@@ -559,7 +559,6 @@
       "version": "0.0.3",
       "dependencies": {
         "@beep/identity": "workspace:^",
-        "@beep/package-json": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
         "effect": "catalog:",
@@ -1652,7 +1651,6 @@
         "corpus-restore": "./src/bin.ts",
       },
       "dependencies": {
-        "@beep/cli-kit": "workspace:^",
         "@beep/file-processing": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/jsonl": "workspace:^",
