@@ -65,12 +65,6 @@ const OPEN_PARSER_MODULES = [
   "yaml",
 ] as const;
 
-const EXPECTED_ALLOWLISTS: ReadonlyArray<{
-  readonly config: string;
-  readonly includes: ReadonlyArray<string>;
-  readonly allowed: ReadonlyArray<string>;
-}> = [{ config: "biome.jsonc", includes: ["packages/foundation/modeling/glob/test/**"], allowed: ["minimatch"] }];
-
 const readJsonc = Effect.fn("EffectImportDenyTableTest.readJsonc")(function* (relative: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -80,20 +74,6 @@ const readJsonc = Effect.fn("EffectImportDenyTableTest.readJsonc")(function* (re
 });
 
 const readConfig = (relative: string) => Effect.flatMap(readJsonc(relative), decodeConfig);
-
-const overrideTables = (
-  config: string,
-  decoded: typeof BiomeConfig.Type
-): ReadonlyArray<{
-  readonly config: string;
-  readonly includes: ReadonlyArray<string>;
-  readonly table: RestrictedImports;
-}> =>
-  A.getSomes(
-    A.map(decoded.overrides ?? [], (override) =>
-      O.map(tableOf(override.linter), (table) => ({ config, includes: override.includes, table }))
-    )
-  );
 
 const namedModules = (message: string): ReadonlyArray<string> =>
   A.filter(
@@ -127,30 +107,15 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
       })
     );
 
-    it.effect("allowlists exactly the declared packages per scope by dropping whole rows from the root table", () =>
+    it.effect("applies the root import restrictions without package exceptions", () =>
       Effect.gen(function* () {
         const root = yield* readConfig("biome.jsonc");
         const table = yield* Effect.fromOption(tableOf(root.linter));
         expect(table.level).toBe("error");
         expect(R.has(table.options.paths, "uuid")).toBe(true);
         expect(A.some(table.options.patterns, (pattern) => A.contains(pattern.group, "uuid/**"))).toBe(true);
-        const overrides = overrideTables("biome.jsonc", root);
-        expect(A.map(overrides, ({ config, includes }) => ({ config, includes }))).toEqual(
-          A.map(EXPECTED_ALLOWLISTS, ({ config, includes }) => ({ config, includes }))
-        );
-        for (const [override, expected] of A.zip(overrides, EXPECTED_ALLOWLISTS)) {
-          expect(override.table).toEqual({
-            level: table.level,
-            options: {
-              paths: R.filter(table.options.paths, (_, name) => !A.contains(expected.allowed, name)),
-              patterns: A.filter(
-                table.options.patterns,
-                (pattern) => !A.some(expected.allowed, (name) => A.contains(pattern.group, `${name}/**`))
-              ),
-            },
-          });
-          for (const name of expected.allowed) expect(R.has(table.options.paths, name), name).toBe(true);
-        }
+        expect(R.has(table.options.paths, "minimatch")).toBe(true);
+        expect(A.getSomes(A.map(root.overrides ?? [], (override) => tableOf(override.linter)))).toEqual([]);
       })
     );
 

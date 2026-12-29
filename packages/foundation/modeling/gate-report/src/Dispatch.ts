@@ -56,7 +56,7 @@ const $I = $GateReportId.create("Dispatch");
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 1, passed: 1 }),
  * });
@@ -93,7 +93,7 @@ export class ConsoleInput extends S.Opaque<ConsoleInput, { readonly brand: uniqu
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({}),
  * });
@@ -355,7 +355,7 @@ export const dispatchTable: DispatchTable = {
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 10, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 3, passed: 3 }),
  * });

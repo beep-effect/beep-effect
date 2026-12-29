@@ -38,7 +38,7 @@ const runEvents = (runId: string, at: number, failing: ReadonlyArray<string>): R
   E.RunStarted.make({
     runId,
     gate: "test",
-    subject: "@beep/glob",
+    subject: "@beep/text",
     itemKind: "test",
     startedAt: DateTime.makeUnsafe(at),
     inputFingerprint: `input-${runId}`,
@@ -155,20 +155,20 @@ describe("history records", () => {
   const record = (itemKind: "test" | "diagnostic") =>
     HistoryRunRecord.make({
       gate: "check",
-      subject: "@beep/glob",
+      subject: "@beep/text",
       branch: "feature/a",
       origin: "local",
       runId: "r1",
       inputFingerprint: "x",
       at: DateTime.makeUnsafe(0),
       itemKind,
-      units: ["@beep/glob"],
+      units: ["@beep/text"],
       failed: [],
       entries: [],
     });
   const known = [
-    KnownKey.make({ fingerprint: "d", unit: "@beep/glob", title: "TS2322" }),
-    KnownKey.make({ fingerprint: "d", unit: "@beep/glob", title: "TS2322" }),
+    KnownKey.make({ fingerprint: "d", unit: "@beep/text", title: "TS2322" }),
+    KnownKey.make({ fingerprint: "d", unit: "@beep/text", title: "TS2322" }),
     KnownKey.make({ fingerprint: "e", unit: "@beep/other", title: "TS2322" }),
   ];
 

@@ -113,7 +113,7 @@ const isRelativeDir = (dir: string): boolean =>
  * import { RepoRelativeDir } from "@beep/repo-gate-record/GatePaths";
  * import * as S from "effect/Schema";
  *
- * console.log(S.is(RepoRelativeDir)("packages/foundation/primitive/glob")); // true
+ * console.log(S.is(RepoRelativeDir)("packages/foundation/modeling/text")); // true
  * console.log(S.is(RepoRelativeDir)("../outside")); // false
  * ```
  *
@@ -148,7 +148,7 @@ export type RepoRelativeDir = typeof RepoRelativeDir.Type;
  * ```ts
  * import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
  *
- * const target = RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/primitive/glob", gate: "test" });
+ * const target = RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/modeling/text", gate: "test" });
  * console.log(target._tag); // PackageTarget
  * ```
  *
@@ -228,9 +228,9 @@ export const rootGateDir = (gate: GateName): string => `${GATES_DIR}/${gate}`;
  * ```ts
  * import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths";
  *
- * const target = RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/primitive/glob", gate: "test" });
+ * const target = RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/modeling/text", gate: "test" });
  * console.log(recordLocation(target).record);
- * // packages/foundation/primitive/glob/.beep/gates/test/report.json
+ * // packages/foundation/modeling/text/.beep/gates/test/report.json
  * ```
  *
  * @category utilities

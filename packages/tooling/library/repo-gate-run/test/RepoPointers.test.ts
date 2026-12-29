@@ -38,7 +38,7 @@ const upstreamTools = [
 const reportFor = (gate: string) =>
   GateReport.make({
     gate,
-    subject: "@beep/glob",
+    subject: "@beep/text",
     itemKind: gate === "check" ? "diagnostic" : "test",
     runId: "r1",
     startedAt: epoch,
@@ -109,7 +109,7 @@ describe("AC-L9: next steps are commands", () => {
 
 describe("pointers pinned to a record", () => {
   const packageTarget = RecordTarget.cases.PackageTarget.make({
-    packageDir: "packages/foundation/modeling/glob",
+    packageDir: "packages/foundation/modeling/text",
     gate: "check",
   });
   const rootTarget = RecordTarget.cases.RootTarget.make({ gate: "test", runId: "20261119T000000000Z-0001" });
@@ -117,7 +117,7 @@ describe("pointers pinned to a record", () => {
   it("names a package record by --dir and a root run by --run", () => {
     assert.strictEqual(
       commandText(repoGateCommandsFor(packageTarget).showRun),
-      "bun run beep gate show check --dir packages/foundation/modeling/glob"
+      "bun run beep gate show check --dir packages/foundation/modeling/text"
     );
     assert.strictEqual(
       commandText(repoGateCommandsFor(rootTarget).showItem),
@@ -131,7 +131,7 @@ describe("pointers pinned to a record", () => {
       ConsoleRequest.make({ report: reportFor("check"), pointers: O.some(repoPointerTableFor(packageTarget)) })
     ).text;
     const pointer = A.filter(linesOf(text), Str.startsWith("next: "));
-    assert.deepStrictEqual(pointer, ["next: bun run beep gate show check --dir packages/foundation/modeling/glob"]);
+    assert.deepStrictEqual(pointer, ["next: bun run beep gate show check --dir packages/foundation/modeling/text"]);
     const commands = repoGateCommandsFor(packageTarget);
     assertSuccess(
       Result.map(verifyPointerLine(A.getUnsafe(pointer, 0), [commands.showRun, commands.showItem]), A.length),

@@ -88,7 +88,7 @@ const withExcerpt =
  * import * as Result from "effect/Result";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 1, passed: 1 }),
  * });
@@ -127,7 +127,7 @@ export const settleSource: {
  * import { RecordRequest, RunSource } from "@beep/repo-gate-run/GateRecorder";
  *
  * const request = RecordRequest.make({
- *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/glob", gate: "test" }),
+ *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/text", gate: "test" }),
  *   source: RunSource.cases.RunEvents.make({ events: [] }),
  * });
  * console.log(request.target._tag); // PackageTarget
@@ -159,7 +159,7 @@ export class RecordRequest extends S.Opaque<RecordRequest, { readonly brand: uni
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 1, passed: 1 }),
  * });

@@ -119,19 +119,19 @@ describe("dispatch — routing", () => {
           fold: FoldResult.make({ folds: [], rest: [] }),
         })
       ).verdict.scope;
-    assert.strictEqual(scope("item"), "@beep/glob > math > adds");
-    assert.strictEqual(scope("unit"), `@beep/glob ${FILE}`);
-    assert.strictEqual(scope("package"), "@beep/glob");
+    assert.strictEqual(scope("item"), "@beep/text > math > adds");
+    assert.strictEqual(scope("unit"), `@beep/text ${FILE}`);
+    assert.strictEqual(scope("package"), "@beep/text");
     const workspace = makeReport({
       subject: "workspace",
       units: [Unit.make({ id: "@beep/a", kind: "package" }), Unit.make({ id: "@beep/b", kind: "package" })],
     });
     assert.strictEqual(scope("workspace", workspace), "workspace (2 packages)");
-    assert.strictEqual(scope("item", makeReport()), "@beep/glob");
-    assert.strictEqual(scope("unit", makeReport()), "@beep/glob");
+    assert.strictEqual(scope("item", makeReport()), "@beep/text");
+    assert.strictEqual(scope("unit", makeReport()), "@beep/text");
     assert.strictEqual(
       scope("unit", makeReport({ items: [testItem({ name: "adds", outcome: "passed" })] })),
-      `@beep/glob ${FILE}`
+      `@beep/text ${FILE}`
     );
   });
 });
@@ -139,24 +139,24 @@ describe("dispatch — routing", () => {
 describe("dispatch — the console contract", () => {
   it("a red run prints verdict, entry, path, pointer, verdict", () => {
     assert.deepStrictEqual(project(failing), [
-      `test @beep/glob ${FILE}: FAILED, 1/2 passed, 1 failed (1.2s)`,
+      `test @beep/text ${FILE}: FAILED, 1/2 passed, 1 failed (1.2s)`,
       `- ${FILE}:12:5 > math > divides`,
       "  expected 0.5 to equal 0.5000001",
       "  - expected",
       "  + received",
       `record: ${recordPaths.record} | log: ${recordPaths.log} (13.1 KB)`,
       "next: beep gate show test",
-      `test @beep/glob ${FILE}: FAILED, 1/2 passed, 1 failed (1.2s)`,
+      `test @beep/text ${FILE}: FAILED, 1/2 passed, 1 failed (1.2s)`,
     ]);
   });
 
   it("a green run prints the verdict line alone", () => {
-    assert.deepStrictEqual(project(makeReport()), ["test @beep/glob: PASSED, 3/3 passed (1.2s)"]);
+    assert.deepStrictEqual(project(makeReport()), ["test @beep/text: PASSED, 3/3 passed (1.2s)"]);
   });
 
   it("an empty run renders ERRORED with 0 tests collected and the empty-run note", () => {
     const lines = project(makeReport({ reason: "errored", outcome: "some-fail", totals: Totals.make({}) }));
-    assert.strictEqual(lines[0], "test @beep/glob: ERRORED, 0 tests collected (1.2s)");
+    assert.strictEqual(lines[0], "test @beep/text: ERRORED, 0 tests collected (1.2s)");
     assert.isTrue(Str.startsWith("Nothing collected.")(lines[1] ?? ""));
   });
 
@@ -182,7 +182,7 @@ describe("dispatch — the console contract", () => {
         totals: Totals.make({ collected: 4, failed: 1 }),
       })
     );
-    assert.strictEqual(lines[0], "check @beep/glob src/a.ts: FAILED, 1 error, 0 warnings, 4 units checked (1.2s)");
+    assert.strictEqual(lines[0], "check @beep/text src/a.ts: FAILED, 1 error, 0 warnings, 4 units checked (1.2s)");
     assert.strictEqual(lines[1], `- src/a.ts:3:7 TS2322 > ${message}`);
     assert.strictEqual(pointerOf(lines), "next: beep gate show check");
   });
@@ -221,7 +221,7 @@ describe("dispatch — the console contract", () => {
   it("an interrupted run notes the cancellation and points at the interrupted command", () => {
     const report = makeReport({ ...failing, reason: "cancelled", outcome: "interrupted" });
     const lines = project(report);
-    assert.strictEqual(lines[0], `test @beep/glob ${FILE}: CANCELLED, 1/2 passed, 1 failed (1.2s)`);
+    assert.strictEqual(lines[0], `test @beep/text ${FILE}: CANCELLED, 1/2 passed, 1 failed (1.2s)`);
     assert.include(lines[1] ?? "", "cancelled before it finished");
     assert.strictEqual(pointerOf(lines), "next: beep gate show test --log");
   });

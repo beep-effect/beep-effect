@@ -70,7 +70,7 @@ export const baselineContract = (layerFor: () => Layer.Layer<GateHistoryStore>) 
         assertNone(later.baseline);
         assertNone(later.baselineDistance);
         const runs = yield* store.runs(
-          HistoryRunsQuery.make({ gate: "test", subject: "@beep/glob", branch: O.some("main") })
+          HistoryRunsQuery.make({ gate: "test", subject: "@beep/text", branch: O.some("main") })
         );
         assert.isTrue(
           A.some(

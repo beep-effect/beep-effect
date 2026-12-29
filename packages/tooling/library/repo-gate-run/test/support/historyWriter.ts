@@ -19,7 +19,7 @@ const [filename = "", writer = "0"] = process.argv.slice(2);
 const report = (run: number): GateReport =>
   GateReport.make({
     gate: "test",
-    subject: "@beep/glob",
+    subject: "@beep/text",
     itemKind: "test",
     runId: `w${writer}-r${run}`,
     startedAt: DateTime.makeUnsafe(1_000_000 + Number(writer) * 1000 + run),

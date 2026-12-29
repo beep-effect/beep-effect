@@ -40,7 +40,7 @@ const recordOf = (runId: string) =>
     generatedAt: epoch,
     report: GateReport.make({
       gate: "test",
-      subject: "@beep/glob",
+      subject: "@beep/text",
       itemKind: "test",
       runId,
       startedAt: epoch,
@@ -63,7 +63,7 @@ const seeded = Layer.effectDiscard(
   Effect.gen(function* () {
     const store = yield* GateRecordStore;
     yield* store.writeRecord(
-      RecordTarget.cases.PackageTarget.make({ packageDir: "packages/glob", gate: "test" }),
+      RecordTarget.cases.PackageTarget.make({ packageDir: "packages/text", gate: "test" }),
       recordOf("p1")
     );
     yield* store.writeRecord(RecordTarget.cases.RootTarget.make({ gate: "test", runId: "run-1" }), recordOf("run-1"));
@@ -82,11 +82,11 @@ describe("GateQueries", () => {
       Effect.gen(function* () {
         const gate = yield* GateQueries;
         const packageRun = yield* gate.showRun(
-          RunQuery.make({ gate: "test", scope: RunScope.cases.PackageRun.make({ packageDir: "packages/glob" }) })
+          RunQuery.make({ gate: "test", scope: RunScope.cases.PackageRun.make({ packageDir: "packages/text" }) })
         );
         const byId = yield* gate.showRun(root("run-1"));
         const newest = yield* gate.showRun(root());
-        assert.strictEqual(packageRun.location.record, "packages/glob/.beep/gates/test/report.json");
+        assert.strictEqual(packageRun.location.record, "packages/text/.beep/gates/test/report.json");
         assert.strictEqual(byId.record.report.runId, "run-1");
         assert.strictEqual(newest.record.report.runId, "run-2");
       })

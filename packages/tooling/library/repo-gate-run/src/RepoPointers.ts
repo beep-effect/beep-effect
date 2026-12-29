@@ -242,9 +242,9 @@ const targetFlags: (target: RecordTarget) => ReadonlyArray<string> = RecordTarge
  * import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
  * import { commandText, repoGateCommandsFor } from "@beep/repo-gate-run/RepoPointers";
  *
- * const target = RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/modeling/glob", gate: "check" });
+ * const target = RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/modeling/text", gate: "check" });
  * console.log(commandText(repoGateCommandsFor(target).showRun));
- * // bun run beep gate show check --dir packages/foundation/modeling/glob
+ * // bun run beep gate show check --dir packages/foundation/modeling/text
  * ```
  *
  * @param target - The record a console was rendered for.

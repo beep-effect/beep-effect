@@ -101,21 +101,11 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "mcpb-kit",
   "jsonc",
   "jsonl",
-  "semver",
-  "spdx",
   "github-commands",
   "commands",
   "public-site",
   "git",
-  "glob",
   "memfs",
-  "yaml",
-  "npm-spec",
-  "walker",
-  "github",
-  "runtime-env",
-  "package-json",
-  "lockfiles",
   "xdg",
   "cli-kit",
   "repo-workspaces",
@@ -968,23 +958,6 @@ export const $PublicSiteId: Identity.IdentityComposer<"@beep/public-site"> = /*#
 export const $GitId: Identity.IdentityComposer<"@beep/git"> = /*#__PURE__*/ $I.create("git");
 
 /**
- * Identity composer for `@beep/glob`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $GlobId } from "@beep/identity/packages"
- *
- * const id = $GlobId.make("Glob")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $GlobId: Identity.IdentityComposer<"@beep/glob"> = /*#__PURE__*/ $I.create("glob");
-
-/**
  * Identity composer for `@beep/memfs`.
  *
  * **Example** (Make package ID)
@@ -1000,40 +973,6 @@ export const $GlobId: Identity.IdentityComposer<"@beep/glob"> = /*#__PURE__*/ $I
  * @since 0.0.0
  */
 export const $MemfsId: Identity.IdentityComposer<"@beep/memfs"> = /*#__PURE__*/ $I.create("memfs");
-
-/**
- * Identity composer for `@beep/yaml`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $YamlId } from "@beep/identity/packages"
- *
- * const id = $YamlId.make("Yaml")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $YamlId: Identity.IdentityComposer<"@beep/yaml"> = /*#__PURE__*/ $I.create("yaml");
-
-/**
- * Identity composer for `@beep/walker`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $WalkerId } from "@beep/identity/packages"
- *
- * const id = $WalkerId.make("Walker")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $WalkerId: Identity.IdentityComposer<"@beep/walker"> = /*#__PURE__*/ $I.create("walker");
 
 /**
  * Identity composer for `@beep/github`.

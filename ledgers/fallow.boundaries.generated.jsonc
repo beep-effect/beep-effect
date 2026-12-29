@@ -120,12 +120,6 @@
         ]
       },
       {
-        "name": "@beep/glob",
-        "patterns": [
-          "packages/foundation/modeling/glob/src/**"
-        ]
-      },
-      {
         "name": "@beep/hubspot",
         "patterns": [
           "packages/drivers/hubspot/src/**"
@@ -426,21 +420,9 @@
         ]
       },
       {
-        "name": "@beep/walker",
-        "patterns": [
-          "packages/foundation/capability/walker/src/**"
-        ]
-      },
-      {
         "name": "@beep/xdg",
         "patterns": [
           "packages/foundation/capability/xdg/src/**"
-        ]
-      },
-      {
-        "name": "@beep/yaml",
-        "patterns": [
-          "packages/foundation/modeling/yaml/src/**"
         ]
       }
     ],
@@ -770,23 +752,6 @@
           "@beep/fc-runs",
           "@beep/github-commands",
           "@beep/identity"
-        ]
-      },
-      {
-        "from": "@beep/glob",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/glob",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/glob",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/utils"
         ]
       },
       {
@@ -1804,25 +1769,6 @@
         ]
       },
       {
-        "from": "@beep/walker",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/glob",
-          "@beep/identity",
-          "@beep/memfs",
-          "@beep/schema",
-          "@beep/walker"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/glob",
-          "@beep/identity",
-          "@beep/memfs",
-          "@beep/schema",
-          "@beep/walker"
-        ]
-      },
-      {
         "from": "@beep/xdg",
         "allow": [
           "@beep/fc-runs",
@@ -1839,23 +1785,6 @@
           "@beep/schema",
           "@beep/utils",
           "@beep/xdg"
-        ]
-      },
-      {
-        "from": "@beep/yaml",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/utils",
-          "@beep/yaml"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/utils",
-          "@beep/yaml"
         ]
       }
     ]

@@ -1,11 +1,4 @@
 [default.extend-words]
-# @beep/glob keeps minimatch's upstream method name (adjascentGlobstarOptimize) and
-# the glob test vectors "abd"; "compilability" is a glob design term. The
-# @beep/yaml lexer tests name an anchor "anc".
-adjascent = "adjascent"
-abd = "abd"
-compilability = "compilability"
-anc = "anc"
 # Exploration research cites Mata v. Avianca and the virtua.cloud domain.
 Mata = "Mata"
 virtua = "virtua"
@@ -103,9 +96,6 @@ metalness = "metalness"
 
 [files]
 extend-exclude = [
-  # Vendored conformance suites promoted from the effected kit: byte-faithful
-  # upstream text (yaml-test-suite, toml-test).
-  "packages/foundation/modeling/yaml/test/fixtures/yaml-test-suite/**",
   # Exploration capture files are verbatim, append-only human dumps
   # (explorations/README.md conventions) — never spell-gated.
   "explorations/*/CAPTURE.md",
@@ -138,12 +128,3 @@ extend-exclude = [
   # which is not prose and trips the dictionary on context hunk headers.
   "patches/**",
 ]
-
-# Preserve upstream author surnames in vendored-artifact attribution files.
-# This is a proper-name allowlist, not an exclusion of the attribution prose.
-[type.vendored-attribution]
-extend-glob = ["VENDORED.md"]
-
-[type.vendored-attribution.extend-words]
-Groth = "Groth"
-Wich = "Wich"

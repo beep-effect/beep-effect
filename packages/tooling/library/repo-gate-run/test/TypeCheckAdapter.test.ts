@@ -262,7 +262,7 @@ describe("parsing compiler output", () => {
     assert.strictEqual(crashed.reason, "errored");
     assert.strictEqual(warned.outcome, "warnings-only");
     assert.strictEqual(clean.reason, "passed");
-    assert.deepStrictEqual(render(clean), ["check @beep/glob: PASSED, 0 errors, 0 warnings, 1 unit checked (900ms)"]);
+    assert.deepStrictEqual(render(clean), ["check @beep/text: PASSED, 0 errors, 0 warnings, 1 unit checked (900ms)"]);
   });
 
   it("the unbuilt-reference probe's finding folds to the TS6305 cause line", () => {

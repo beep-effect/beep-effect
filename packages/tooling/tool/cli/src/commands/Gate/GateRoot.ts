@@ -51,8 +51,8 @@ const $I = $RepoCliId.create("commands/Gate/GateRoot");
  * ```ts
  * import { TurboSummaryTask } from "@beep/repo-cli/commands/Gate"
  *
- * const task = TurboSummaryTask.make({ task: "test", package: "@beep/glob", directory: "packages/glob" })
- * console.log(task.package) // @beep/glob
+ * const task = TurboSummaryTask.make({ task: "test", package: "@beep/text", directory: "packages/text" })
+ * console.log(task.package) // @beep/text
  * ```
  *
  * @category models
@@ -127,7 +127,7 @@ const readSummaryTasks = Effect.fnUntraced(function* (output: string, gate: stri
  * import * as O from "effect/Option"
  *
  * const run = PackageRun.make({
- *   task: TurboSummaryTask.make({ task: "test", package: "@beep/glob", directory: "packages/glob" }),
+ *   task: TurboSummaryTask.make({ task: "test", package: "@beep/text", directory: "packages/text" }),
  *   report: O.none(),
  * })
  * console.log(O.isNone(run.report)) // true

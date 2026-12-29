@@ -43,7 +43,7 @@ type ReportInput = Parameters<typeof GateReport.make>[0];
 export const makeReport = (overrides: Partial<ReportInput> = {}): GateReport =>
   GateReport.make({
     gate: "test",
-    subject: "@beep/glob",
+    subject: "@beep/text",
     itemKind: "test",
     runId: "20261119T100000Z-1",
     startedAt: epoch,
@@ -63,7 +63,7 @@ export const runStarted = (overrides: Partial<Parameters<typeof E.RunStarted.mak
   E.RunStarted.make({
     runId: "r1",
     gate: "test",
-    subject: "@beep/glob",
+    subject: "@beep/text",
     itemKind: "test",
     startedAt: epoch,
     inputFingerprint: "fingerprint",
@@ -93,8 +93,8 @@ export const pointerTable = {
 };
 
 export const recordPaths = RecordPaths.make({
-  record: "packages/glob/.beep/gates/test/report.json",
-  log: "packages/glob/.beep/gates/test/report.log",
+  record: "packages/text/.beep/gates/test/report.json",
+  log: "packages/text/.beep/gates/test/report.log",
   logBytes: 13450,
 });
 

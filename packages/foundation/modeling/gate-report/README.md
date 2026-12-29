@@ -23,7 +23,7 @@ const report = reduceEvents([
   GateEvent.cases.RunStarted.make({
     runId: "r1",
     gate: "test",
-    subject: "@beep/glob",
+    subject: "@beep/text",
     itemKind: "test",
     startedAt: DateTime.makeUnsafe(0),
     inputFingerprint: "abc",
@@ -37,7 +37,7 @@ if (Result.isSuccess(report)) {
     ConsoleInput.make({ report: report.success, pointers: { test: GatePointers.make({ failure: "beep gate show test" }) } })
   );
   const budget = ConsoleBudget.make({ maxChars: 8000, maxLineChars: 240, maxDiffLines: 12 });
-  console.log(projectLines({ document, budget })[0]); // test @beep/glob: ERRORED, 0 tests collected (12ms)
+  console.log(projectLines({ document, budget })[0]); // test @beep/text: ERRORED, 0 tests collected (12ms)
 }
 ```
 

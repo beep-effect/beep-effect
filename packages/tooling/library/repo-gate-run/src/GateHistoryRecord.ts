@@ -117,7 +117,7 @@ export class HistoryEntry extends S.Opaque<HistoryEntry, { readonly brand: uniqu
  * import * as DateTime from "effect/DateTime";
  *
  * const run = HistoryRunRecord.make({
- *   gate: "test", subject: "@beep/glob", branch: "feature/a", origin: "local", runId: "r1",
+ *   gate: "test", subject: "@beep/text", branch: "feature/a", origin: "local", runId: "r1",
  *   inputFingerprint: "x", at: DateTime.makeUnsafe(0), itemKind: "test", units: [], failed: [], entries: [],
  * });
  * console.log(run.runId); // r1
@@ -187,7 +187,7 @@ export class HistoryIngest extends S.Opaque<HistoryIngest, { readonly brand: uni
  * import * as DateTime from "effect/DateTime";
  *
  * const query = LaneQuery.make({
- *   gate: "test", subject: "@beep/glob", branch: "feature/a", fingerprints: ["a", "b"],
+ *   gate: "test", subject: "@beep/text", branch: "feature/a", fingerprints: ["a", "b"],
  *   excludeRunId: "r9", before: DateTime.makeUnsafe(0), window: 10,
  * });
  * console.log(query.fingerprints.length); // 2
@@ -223,7 +223,7 @@ export class LaneQuery extends S.Opaque<LaneQuery, { readonly brand: unique symb
  * import * as DateTime from "effect/DateTime";
  *
  * const query = PreviousRunQuery.make({
- *   gate: "test", subject: "@beep/glob", branch: "feature/a", excludeRunId: "r9", before: DateTime.makeUnsafe(0),
+ *   gate: "test", subject: "@beep/text", branch: "feature/a", excludeRunId: "r9", before: DateTime.makeUnsafe(0),
  * });
  * console.log(query.branch); // feature/a
  * ```
@@ -275,7 +275,7 @@ export class RecordedRunQuery extends S.Opaque<RecordedRunQuery, { readonly bran
  * import { HistoryRunsQuery } from "@beep/repo-gate-run/GateHistoryRecord";
  * import * as O from "effect/Option";
  *
- * console.log(O.isNone(HistoryRunsQuery.make({ gate: "test", subject: "@beep/glob" }).branch)); // true
+ * console.log(O.isNone(HistoryRunsQuery.make({ gate: "test", subject: "@beep/text" }).branch)); // true
  * ```
  *
  * @category schemas
@@ -336,7 +336,7 @@ export class HistoryRunView extends S.Opaque<HistoryRunView, { readonly brand: u
  * ```ts
  * import { HistoryItemQuery } from "@beep/repo-gate-run/GateHistoryRecord";
  *
- * console.log(HistoryItemQuery.make({ gate: "test", subject: "@beep/glob", selector: "adds" }).selector); // adds
+ * console.log(HistoryItemQuery.make({ gate: "test", subject: "@beep/text", selector: "adds" }).selector); // adds
  * ```
  *
  * @category schemas
@@ -511,7 +511,7 @@ export interface HistoryBackend {
  * ```ts
  * import { KnownKey } from "@beep/repo-gate-run/GateHistoryRecord";
  *
- * console.log(KnownKey.make({ fingerprint: "d", unit: "@beep/glob", title: "TS2322" }).unit); // @beep/glob
+ * console.log(KnownKey.make({ fingerprint: "d", unit: "@beep/text", title: "TS2322" }).unit); // @beep/text
  * ```
  *
  * @category schemas
@@ -540,7 +540,7 @@ export class KnownKey extends S.Opaque<KnownKey, { readonly brand: unique symbol
  * import * as DateTime from "effect/DateTime";
  *
  * const run = HistoryRunRecord.make({
- *   gate: "test", subject: "@beep/glob", branch: "a", origin: "local", runId: "r1", inputFingerprint: "x",
+ *   gate: "test", subject: "@beep/text", branch: "a", origin: "local", runId: "r1", inputFingerprint: "x",
  *   at: DateTime.makeUnsafe(0), itemKind: "test", units: [], failed: [], entries: [],
  * });
  * console.log(observesAbsence(run)); // false
@@ -572,10 +572,10 @@ export const observesAbsence = (record: HistoryRunRecord): boolean =>
  * import * as DateTime from "effect/DateTime";
  *
  * const run = HistoryRunRecord.make({
- *   gate: "check", subject: "@beep/glob", branch: "a", origin: "local", runId: "r2", inputFingerprint: "x",
- *   at: DateTime.makeUnsafe(0), itemKind: "diagnostic", units: ["@beep/glob"], failed: [], entries: [],
+ *   gate: "check", subject: "@beep/text", branch: "a", origin: "local", runId: "r2", inputFingerprint: "x",
+ *   at: DateTime.makeUnsafe(0), itemKind: "diagnostic", units: ["@beep/text"], failed: [], entries: [],
  * });
- * const known = [KnownKey.make({ fingerprint: "d", unit: "@beep/glob", title: "TS2322" })];
+ * const known = [KnownKey.make({ fingerprint: "d", unit: "@beep/text", title: "TS2322" })];
  * console.log(withAbsentPassed(run, known).entries[0]?.outcome); // passed
  * ```
  *
@@ -628,7 +628,7 @@ const entriesOf =
  * import * as O from "effect/Option";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({}),
  * });
@@ -665,7 +665,7 @@ export const scopedReport: {
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({}),
  * });

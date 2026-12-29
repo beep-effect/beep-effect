@@ -39,7 +39,7 @@ const syntheticTs6305Cascade = A.makeBy(701, (index) =>
   )
 );
 
-const FIX = "bun x turbo run build --filter=@beep/glob^...";
+const FIX = "bun x turbo run build --filter=@beep/text^...";
 
 describe("cause folding", () => {
   it("TS6305 is the first rule of the default table", () => {

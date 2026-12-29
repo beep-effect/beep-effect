@@ -16,6 +16,13 @@ import type { ItemOutcome } from "@beep/gate-report/Vocabulary";
 import type { HistoryAnswer } from "@beep/repo-gate-run/GateHistory";
 
 const TEST_FILE = "src/math.test.ts";
+const addsQuery = HistoryItemQuery.make({ gate: "test", subject: "@beep/text", selector: "adds" });
+
+const addsRunIds = Effect.gen(function* () {
+  const store = yield* GateHistoryStore;
+  const series = yield* store.series(addsQuery);
+  return A.map(series, (entry) => A.map(entry.observations, (observation) => observation.runId));
+});
 
 export const testItem = (input: {
   readonly name: string;
@@ -50,7 +57,7 @@ export const reportOf = (run: RunInput): GateReport => {
   const red = A.some(run.items, (item) => item.outcome === "failed");
   return GateReport.make({
     gate: run.gate ?? "test",
-    subject: run.subject ?? "@beep/glob",
+    subject: run.subject ?? "@beep/text",
     itemKind: run.itemKind ?? "test",
     runId: run.runId,
     startedAt: DateTime.makeUnsafe(run.at),
@@ -80,7 +87,7 @@ export const answerFor = Effect.fnUntraced(function* (run: RunInput, scope: Hist
 
 const labelOf = (answer: HistoryAnswer, name: string) => R.get(answer.labels, keyOf(name));
 
-const PKG = "@beep/glob";
+const PKG = "@beep/text";
 const diagnostic = (message: string, outcome: ItemOutcome = "failed"): Item =>
   Item.make({
     key: diagnosticKey(DiagnosticKeyInput.make({ file: "src/a.ts", code: "TS2322", message })),
@@ -242,14 +249,9 @@ export const historyContract = (backend: {
           const notFlakyOutsideWindow = labelOf(answer, "adds");
           assertSome(notFlakyOutsideWindow, "introduced-on-lane");
           const store = yield* GateHistoryStore;
-          const series = yield* store.series(
-            HistoryItemQuery.make({ gate: "test", subject: "@beep/glob", selector: "adds" })
-          );
-          assert.deepStrictEqual(
-            A.map(series, (entry) => A.map(entry.observations, (observation) => observation.runId)),
-            [["r4", "r3", "r2"]]
-          );
-          const runs = yield* store.runs(HistoryRunsQuery.make({ gate: "test", subject: "@beep/glob" }));
+          const runIds = yield* addsRunIds;
+          assert.deepStrictEqual(runIds, [["r4", "r3", "r2"]]);
+          const runs = yield* store.runs(HistoryRunsQuery.make({ gate: "test", subject: "@beep/text" }));
           assert.deepStrictEqual(
             A.map(runs, (run) => run.runId),
             ["r4", "r3"]
@@ -298,7 +300,7 @@ export const historyContract = (backend: {
           const replay = yield* answerFor(second);
           assert.deepStrictEqual(replay, before);
           const runs = yield* store.runs(
-            HistoryRunsQuery.make({ gate: "test", subject: "@beep/glob", branch: O.some("feature/a") })
+            HistoryRunsQuery.make({ gate: "test", subject: "@beep/text", branch: O.some("feature/a") })
           );
           assert.deepStrictEqual(
             A.map(runs, (run) => run.runId),
@@ -326,8 +328,7 @@ export const historyContract = (backend: {
             yield* ingestAll([failing("r2", 2000), failing("r3", 3000)]);
             const replayed = yield* answerFor(failing("r2", 2000));
             assert.deepStrictEqual(replayed, rendered);
-            const seriesQuery = HistoryItemQuery.make({ gate: "test", subject: "@beep/glob", selector: "adds" });
-            const before = yield* store.series(seriesQuery);
+            const before = yield* store.series(addsQuery);
             const replays = yield* Effect.forEach(
               [failing("r1", 1000), failing("r2", 2000), failing("r3", 3000)],
               (run) => store.ingest(reportOf(run), laneA),
@@ -337,7 +338,7 @@ export const historyContract = (backend: {
               A.map(replays, (replay) => replay.inserted),
               [false, false, false]
             );
-            const after = yield* store.series(seriesQuery);
+            const after = yield* store.series(addsQuery);
             assert.deepStrictEqual(
               after,
               before,
@@ -355,13 +356,8 @@ export const historyContract = (backend: {
           yield* ingestAll([first, { runId: "r2", at: 2000, items: [testItem({ name: "adds", outcome: "passed" })] }]);
           const replay = yield* store.ingest(reportOf(first), laneA);
           assert.isFalse(replay.inserted);
-          const series = yield* store.series(
-            HistoryItemQuery.make({ gate: "test", subject: "@beep/glob", selector: "adds" })
-          );
-          assert.deepStrictEqual(
-            A.map(series, (entry) => A.map(entry.observations, (observation) => observation.runId)),
-            [["r2", "r1"]]
-          );
+          const runIds = yield* addsRunIds;
+          assert.deepStrictEqual(runIds, [["r2", "r1"]]);
         })
       )
     );
@@ -414,7 +410,7 @@ export const historyContract = (backend: {
           const outcomesOf = (item: Item) =>
             Effect.map(
               store.series(
-                HistoryItemQuery.make({ gate: "check", subject: "@beep/glob", selector: fingerprint(item.key) })
+                HistoryItemQuery.make({ gate: "check", subject: "@beep/text", selector: fingerprint(item.key) })
               ),
               A.flatMap((entry) => A.map(entry.observations, (observation) => observation.outcome))
             );
@@ -512,9 +508,7 @@ export const historyContract = (backend: {
           ]);
           yield* ingestAll([{ runId: "b1", at: 2000, items: [testItem({ name: "adds", outcome: "failed" })] }], laneB);
           const store = yield* GateHistoryStore;
-          const series = yield* store.series(
-            HistoryItemQuery.make({ gate: "test", subject: "@beep/glob", selector: "adds" })
-          );
+          const series = yield* store.series(addsQuery);
           const byBranch = A.map(series, (entry) => [entry.branch, entry.flaky, A.length(entry.observations)] as const);
           assert.sameDeepMembers(
             [...byBranch],
@@ -524,11 +518,11 @@ export const historyContract = (backend: {
             ]
           );
           const none = yield* store.series(
-            HistoryItemQuery.make({ gate: "test", subject: "@beep/glob", selector: "nothing" })
+            HistoryItemQuery.make({ gate: "test", subject: "@beep/text", selector: "nothing" })
           );
           assert.strictEqual(A.length(none), 0);
           const runs = yield* store.runs(
-            HistoryRunsQuery.make({ gate: "test", subject: "@beep/glob", branch: O.some("feature/b") })
+            HistoryRunsQuery.make({ gate: "test", subject: "@beep/text", branch: O.some("feature/b") })
           );
           assert.deepStrictEqual(
             A.map(runs, (run) => [run.runId, run.failed, run.observations, run.units] as const),

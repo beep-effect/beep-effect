@@ -20,7 +20,6 @@
     "@beep/github",
     "@beep/github-actions",
     "@beep/github-commands",
-    "@beep/glob",
     "@beep/hubspot",
     "@beep/infra-ci-runners",
     "@beep/infra-cost-controls",
@@ -64,9 +63,7 @@
     "@beep/ui",
     "@beep/uspto",
     "@beep/utils",
-    "@beep/walker",
-    "@beep/xdg",
-    "@beep/yaml"
+    "@beep/xdg"
   ],
   "node": ["@beep/identity", "@beep/memfs"],
   "node (eligible to replace Bun replay)": ["@beep/types"]
