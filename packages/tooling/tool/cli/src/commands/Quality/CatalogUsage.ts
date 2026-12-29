@@ -120,17 +120,11 @@ const catalogProtocol = "catalog:";
 const nulSeparator = "\u0000";
 const templateCatalogReferencePattern = /["']?((?:@[\w.-]+\/)?[\w.-]+)["']?\s*:\s*["']catalog:([\w.-]*)["']/g;
 
-const parseRootManifest = manifestParser(["catalog", "overrides"]);
+const parseRootManifest = manifestParser(["catalog", "catalogs", "overrides"]);
 const decodeRootCatalogs = S.decodeUnknownEffect(CatalogUsageRootManifest);
 /**
  * Read the root `package.json` text's `catalog`, named `catalogs` and
  * `overrides`.
- *
- * **Details**
- *
- * The manifest reads through `LenientManifest`; Bun's named `catalogs` map is
- * not a field the kit models, so it is taken from `rest`. Strict JSON only:
- * JSONC text fails.
  *
  * **Example** (Read the default catalog)
  *
@@ -156,7 +150,7 @@ export const readRootCatalogs = Effect.fn("CatalogUsage.readRootCatalogs")(funct
   return yield* decodeRootCatalogs(
     O.getSomesStruct({
       catalog: O.fromUndefinedOr(root.catalog),
-      catalogs: O.flatMap(O.fromUndefinedOr(root.rest), R.get("catalogs")),
+      catalogs: O.fromUndefinedOr(root.catalogs),
       overrides: O.fromUndefinedOr(root.overrides),
     })
   ).pipe(CatalogUsageError.mapError("Failed to parse the root package.json.", "package.json"));

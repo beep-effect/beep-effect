@@ -194,7 +194,7 @@ export class RequiredShadowInput extends S.Opaque<RequiredShadowInput, { readonl
  * **Details**
  *
  * - `red`: the copy completed red. It is judged like a live red, whatever the
- *   replacing run is doing, so a relaxed merge never records it as pending.
+ *   replacing run is doing.
  * - `shadowed`: the copy passed and the replacing run has finished, so the
  *   ruleset reads the context as expected until a person re-applies the
  *   label.
@@ -300,8 +300,7 @@ export class HiddenRequiredCheck extends S.Opaque<HiddenRequiredCheck, { readonl
  * @category constants
  * @since 0.0.0
  */
-export const SHADOWED_REQUIRED_REMEDY =
-  "push again so that a new run reports it, or merge with --relaxed and an attribution";
+export const SHADOWED_REQUIRED_REMEDY = "push again so that a new run reports it";
 
 /**
  * Reduce the head's workflow runs to the suites the ruleset compares.
@@ -778,54 +777,3 @@ export const renderHiddenRequiredChecks = (hidden: ReadonlyArray<HiddenRequiredC
     ),
     "; "
   );
-
-/**
- * The attribution a relaxed (S11) merge records for a hidden required
- * context no `--tolerate` named: its state, what its newest hidden copy did
- * and where, and which run replaced that suite.
- *
- * **Details**
- *
- * The merge gate uses it for `shadowed` and `pending` contexts. A `red` one
- * is attributed like a live red, from the base evidence, never from here.
- *
- * **Example** (Attribute a shadowed context)
- *
- * ```ts
- * import { HeadSuiteCheck, HeadWorkflowSuite, HiddenRequiredCheck, hiddenRequiredAttribution } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
- * import * as DateTime from "effect/DateTime"
- * import * as O from "effect/Option"
- *
- * const run = (runId: number, checkSuiteId: number, conclusion: string) =>
- *   HeadWorkflowSuite.make({
- *     runId,
- *     checkSuiteId,
- *     workflowPath: ".github/workflows/heavy-admit.yml",
- *     event: "pull_request",
- *     createdAt: DateTime.makeUnsafe("2026-11-12T23:28:51Z"),
- *     status: "completed",
- *     conclusion: O.some(conclusion),
- *   })
- * const hidden = HiddenRequiredCheck.make({
- *   context: "Heavy / Check",
- *   state: "shadowed",
- *   copy: HeadSuiteCheck.make({
- *     id: 1,
- *     name: "Heavy / Check",
- *     checkSuiteId: O.some(10),
- *     verdict: "green",
- *     conclusion: O.some("success"),
- *   }),
- *   hiddenIn: run(1, 10, "success"),
- *   replacedBy: run(2, 20, "skipped"),
- * })
- * console.log(hiddenRequiredAttribution(hidden).startsWith("shadowed: passed in check suite 10")) // true
- * ```
- *
- * @param hidden - One hidden required context.
- * @returns The attribution text.
- * @category formatting
- * @since 0.0.0
- */
-export const hiddenRequiredAttribution = (hidden: HiddenRequiredCheck): string =>
-  `${hidden.state}: ${copyOutcome(hidden.copy)} in check suite ${hidden.hiddenIn.checkSuiteId}; ${replacedByText(hidden.replacedBy)} replaced it, so the ruleset reads it as expected`;

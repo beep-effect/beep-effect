@@ -5,7 +5,6 @@
  */
 
 import { $RepoCliKitId } from "@beep/identity/packages";
-import { JsoncFormatter } from "@beep/jsonc/JsoncFormatter";
 import { P } from "@beep/utils";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -13,9 +12,10 @@ import { dual } from "effect/Function";
 import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import { applyEdits, format } from "jsonc-parser";
 import { OpaqueDefect } from "../schema/OpaqueDefect.ts";
 import { noteProcessStreamWriteFailure, writeChunkOnce } from "./Stdout.ts";
-import type { JsoncFormattingOptionsLike } from "@beep/jsonc/JsoncEdit";
+import type { FormattingOptions } from "jsonc-parser";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
 
@@ -58,7 +58,7 @@ const writeCommandJsonStdout = (text: string): Effect.Effect<void> =>
   });
 
 /**
- * Default `JsoncFormatter` options shared by repo-cli pretty JSON renderers.
+ * Default `jsonc-parser` options shared by repo-cli pretty JSON renderers.
  *
  * **Example** (Read the shared indent width)
  *
@@ -71,7 +71,7 @@ const writeCommandJsonStdout = (text: string): Effect.Effect<void> =>
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_JSON_FORMATTING_OPTIONS: JsoncFormattingOptionsLike = {
+export const DEFAULT_JSON_FORMATTING_OPTIONS: FormattingOptions = {
   tabSize: 2,
   insertSpaces: true,
 };
@@ -167,7 +167,7 @@ export class CliJsonError extends S.TaggedError<CliJsonError, { readonly brand: 
 
 type RenderPrettyCommandJsonOptions = {
   readonly maxLength?: number;
-  readonly formattingOptions?: JsoncFormattingOptionsLike;
+  readonly formattingOptions?: FormattingOptions;
 };
 
 /**
@@ -178,8 +178,7 @@ type RenderPrettyCommandJsonOptions = {
  * The one owner of the format-and-apply renderer the command adapters once
  * copied: when `maxLength` is supplied and the
  * encoded payload exceeds it, the input is returned single-line with a trailing
- * newline; otherwise it is reformatted by `JsoncFormatter` (the byte-compatible
- * port of `jsonc-parser`'s `format`) with the supplied (or default) formatting
+ * newline; otherwise it is reformatted by `jsonc-parser` with the supplied (or default) formatting
  * options. Callers keep their own encode step and error strategy.
  *
  * **Example** (Pretty-render an encoded payload)
@@ -216,10 +215,9 @@ export const renderPrettyCommandJson: {
     if (maxLength !== undefined && encoded.length > maxLength) {
       return `${encoded}\n`;
     }
-    const formatted = JsoncFormatter.formatToString(
+    const formatted = applyEdits(
       encoded,
-      undefined,
-      options?.formattingOptions ?? DEFAULT_JSON_FORMATTING_OPTIONS
+      format(encoded, undefined, options?.formattingOptions ?? DEFAULT_JSON_FORMATTING_OPTIONS)
     );
     return `${formatted}\n`;
   }

@@ -1,11 +1,6 @@
 /**
  * Unbuilt-reference probe: a filesystem-only check that every project a package
- * references has its declaration index on disk, shared by the package-local
- * `check` entry points and the check gate.
- *
- * The module stays lean on purpose: `beep-cli quality check-probe` runs it from
- * the slim entry before every package-local `bun run check`, so it imports no
- * command group.
+ * references has its declaration index on disk before the check gate runs the compiler.
  *
  * @packageDocumentation
  * @since 0.0.0

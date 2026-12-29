@@ -106,10 +106,6 @@ extend-exclude = [
   # Vendored conformance suites promoted from the effected kit: byte-faithful
   # upstream text (yaml-test-suite, toml-test).
   "packages/foundation/modeling/yaml/test/fixtures/yaml-test-suite/**",
-  # Vendored data lists promoted from the effected kit: byte-faithful upstream
-  # text (the SPDX license and exception lists).
-  "packages/foundation/modeling/spdx/src/internal/licenseIds.ts",
-  "packages/foundation/modeling/spdx/src/internal/licenseMeta.ts",
   # Exploration capture files are verbatim, append-only human dumps
   # (explorations/README.md conventions) — never spell-gated.
   "explorations/*/CAPTURE.md",

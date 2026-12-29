@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `0bc8fe040b2a915e03214ac51f3b9aafac814c679817d21f2b08502732d2d175`
+Corpus admission SHA-256: `4c51464f25b1f70c13cd274dd87b29df484dad8b59ac21f3355fe9c17892ec93`
 
 ## Documentation-only heads
 
@@ -67,17 +67,12 @@ Config-file belonged to unit-b and managed-section to unit-e. Removing those own
 and their dependency edges changes which historical paths select unit tests. The
 eight unit partitions and law-practice move. CLI, integration and security rows stay fixed.
 
-## Workspace discovery with Effect
+The CLI and its libraries no longer depend on the package manifest parser or
+the version parser. Six more historical changes therefore skip unit-a in the
+dependency plan while the path selector still runs it (2167 to 2173).
 
-Removing the glob, walker and YAML dependency edges narrows the test plan for
-historical parser changes. The route still runs the same jobs. The skip count
-rises by 20 in unit-e, which holds repo-workspaces and repo-tsconfig, and by
-two each in unit-d, unit-g and unit-h. The other groups stay fixed.
-
-## Remove the Markdown workspace
-
-Old Markdown paths lose their workspace owner. Changes to the former
-parser no longer reach the CLI, cli-kit or repo-utils through that dependency.
-The route still starts the same jobs. The test plan skips 17 more cases per
-CLI shard and in unit-g and unit-h, 15 more in unit-d, one fewer in unit-a
-and four fewer in each remaining group.
+Removing five workspace packages changes which historical paths map to a
+workspace. The route-only counts fall by seven for law-practice and units
+a, b, d, e, f, g and h. Unit c also loses the lockfile parser and its
+dependency edges, so its route-only count rises by 18 overall. The corpus
+and selection rules stay the same.

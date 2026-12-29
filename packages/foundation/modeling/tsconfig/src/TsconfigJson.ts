@@ -8,18 +8,18 @@
  *
  * **Details**
  *
- * Every parse goes through `@beep/jsonc`'s `Jsonc.schema` — there is no
- * JSON-strict path. `TsconfigJsonFromString` is bound
- * once at module top level, per the house Schema-producing-function
- * discipline (`Jsonc.schema` derives fresh caches per call).
+ * Effect decodes comments and trailing commas before schema validation.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 import { $TsconfigId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { LiteralKit } from "@beep/schema/LiteralKit";
+import * as Effect from "effect/Effect";
+import * as Jsonc from "effect/encoding/Jsonc";
 import * as S from "effect/Schema";
+import * as Getter from "effect/SchemaGetter";
+import * as Issue from "effect/SchemaIssue";
 import { CompilerOptions } from "./CompilerOptions.ts";
 import { caseInsensitiveLiterals } from "./internal/caseInsensitiveLiterals.ts";
 
@@ -503,10 +503,7 @@ export declare namespace TsconfigJson {
  *
  * **Details**
  *
- * Bound once at module top level —
- * `Jsonc.schema` is schema-producing, and this is the shared instance
- * (`TsconfigJson` is a `Schema.StructWithRest` value rather than a
- * `Schema.Class`, so the codec is a sibling export, not a static).
+ * The encoder writes plain JSON.
  *
  * **Example** (Decode comments and a trailing comma)
  *
@@ -524,7 +521,15 @@ export declare namespace TsconfigJson {
  * @category codecs
  * @since 0.0.0
  */
-export const TsconfigJsonFromString: S.Codec<TsconfigJson, string> = Jsonc.fromString().pipe(
+export const TsconfigJsonFromString: S.Codec<TsconfigJson, string> = S.String.pipe(
+  S.decodeTo(S.Unknown, {
+    decode: Getter.transformEffect((text: string) =>
+      Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })).pipe(
+        Effect.mapError(({ message }) => new Issue.InvalidValue({ message }))
+      )
+    ),
+    encode: Getter.stringifyJson(),
+  }),
   S.decodeTo(TsconfigJson),
   $I.annoteSchema("TsconfigJsonFromString", {
     description: "A JSONC string codec for a validated tsconfig.json document.",

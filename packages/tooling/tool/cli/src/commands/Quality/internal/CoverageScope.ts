@@ -21,7 +21,7 @@ import * as S from "effect/Schema";
 import { oncePerKey, routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts";
-import type { LenientManifest } from "@beep/package-json/LenientManifest";
+import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
 import type * as FileSystem from "effect/FileSystem";
 
 const $I = $RepoCliId.create("commands/Quality/internal/CoverageScope");
@@ -181,17 +181,14 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/law-practice-use-cases": 11.9,
   "@beep/libpff": 5.1,
   "@beep/lint-rules": 44.7,
-  "@beep/lockfiles": 12.1,
   "@beep/m365": 3.1,
   "@beep/m365-mcp": 3.8,
   "@beep/mcp-kit": 2.8,
   "@beep/mcpb-kit": 2.8,
   "@beep/memfs": 4.2,
-  "@beep/npm-spec": 4.1,
   "@beep/observability": 9,
   "@beep/occt": 15.2,
   "@beep/oip-web": 5.6,
-  "@beep/package-json": 6.9,
   "@beep/pdf-tools": 2.5,
   "@beep/pglite": 4.5,
   "@beep/practice-kg-mcp": 19.1,
@@ -205,9 +202,7 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/runtime-env": 4.8,
   "@beep/sanity": 2.4,
   "@beep/schema": 5.1,
-  "@beep/semver": 5.7,
   "@beep/shared-domain": 4.1,
-  "@beep/spdx": 2.1,
   "@beep/technical-drawing": 18,
   "@beep/test-runner": 1.5,
   "@beep/test-utils": 49.2,
@@ -280,7 +275,7 @@ const PACKAGE_JSON_DEPENDENCY_BUCKETS = [
 ] as const;
 
 const workspaceDependencyNames = (
-  packageJson: LenientManifest,
+  packageJson: RepoManifest,
   workspaceNames: MutableHashSet.MutableHashSet<string>
 ): ReadonlyArray<string> =>
   pipe(
@@ -673,8 +668,7 @@ const dependentSeedOwnerForFile = (owners: ReadonlyArray<CoverageScopeOwner>, fi
 
 const dependentOriginByPackageName = (
   owners: ReadonlyArray<CoverageScopeOwner>,
-  seedPackageNames: ReadonlyArray<string>,
-  measurableOnly = true
+  seedPackageNames: ReadonlyArray<string>
 ): ReadonlyArray<readonly [string, string]> => {
   const { dependents, measurable } = coverageOwnerIndex(owners);
   const visited = MutableHashSet.fromIterable(seedPackageNames);
@@ -695,7 +689,7 @@ const dependentOriginByPackageName = (
   return pipe(
     A.fromIterable(origins),
     A.map(([packageName, seed]) => [packageName, seed] as const),
-    A.filter(([packageName]) => !measurableOnly || MutableHashSet.has(measurable, packageName)),
+    A.filter(([packageName]) => MutableHashSet.has(measurable, packageName)),
     A.sort(Order.mapInput(Order.String, ([packageName]: readonly [string, string]) => packageName))
   );
 };
@@ -744,32 +738,6 @@ export const coverageDependentOwners: {
   2,
   (owners: ReadonlyArray<CoverageScopeOwner>, seedPackageNames: ReadonlyArray<string>): ReadonlyArray<string> =>
     A.map(dependentOriginByPackageName(owners, seedPackageNames), ([packageName]) => packageName)
-);
-
-/**
- * Reuse the affected-package graph walk without coverage capability filtering.
- *
- * **Details**
- * Diagnostics also cover workspaces without coverage scripts.
- * The existing coverage helper retains its measurable-owner policy unchanged.
- *
- * **Example** (Select no dependents)
- *
- * ```ts
- * import { workspaceDependentOwners } from "@beep/repo-cli/commands/Quality/internal/CoverageScope"
- * console.log(workspaceDependentOwners([], [])) // []
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const workspaceDependentOwners: {
-  (seeds: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>;
-  (owners: ReadonlyArray<CoverageScopeOwner>, seeds: ReadonlyArray<string>): ReadonlyArray<string>;
-} = dual(
-  2,
-  (owners: ReadonlyArray<CoverageScopeOwner>, seeds: ReadonlyArray<string>): ReadonlyArray<string> =>
-    A.map(dependentOriginByPackageName(owners, seeds, false), ([name]) => name)
 );
 
 /**

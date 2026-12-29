@@ -1,8 +1,6 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
-import { decodeTomlTextWith } from "@beep/repo-cli-kit/schema/TextCodec";
+import { decodeJsoncText, decodeTomlTextWith } from "@beep/repo-cli-kit/schema/TextCodec";
 import { LiteralKit } from "@beep/schema";
-import { SemVer } from "@beep/semver/SemVer";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -11,7 +9,9 @@ import { flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import * as SemVer from "effect/SemVer";
 import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 
@@ -21,15 +21,9 @@ const CodexServersFile = S.Struct({ mcp_servers: Servers });
 const OpenCodeServersFile = S.Struct({ mcp: S.Struct({ servers: Servers }) });
 
 const mcpServersJson = (text: string) =>
-  Jsonc.parse(text).pipe(
-    Effect.flatMap(S.decodeUnknownEffect(McpServersFile)),
-    Effect.map(({ mcpServers }) => mcpServers)
-  );
+  decodeJsoncText(McpServersFile)(text).pipe(Effect.map(({ mcpServers }) => mcpServers));
 const openCodeServersJson = (text: string) =>
-  Jsonc.parse(text).pipe(
-    Effect.flatMap(S.decodeUnknownEffect(OpenCodeServersFile)),
-    Effect.map(({ mcp }) => mcp.servers)
-  );
+  decodeJsoncText(OpenCodeServersFile)(text).pipe(Effect.map(({ mcp }) => mcp.servers));
 const codexServersToml = flow(
   decodeTomlTextWith(S.decodeUnknownEffect(CodexServersFile)),
   Effect.map(({ mcp_servers }) => mcp_servers)
@@ -102,7 +96,10 @@ const isRemoteAddress = flow(
   )
 );
 
-const PinnedPackage = S.Struct({ name: S.String, version: SemVer.ExactVersionString });
+const PinnedPackage = S.Struct({
+  name: S.String,
+  version: S.String.check(S.makeFilter(flow(SemVer.parse, Result.isSuccess))),
+});
 const decodePinnedPackage = S.decodeUnknownOption(PinnedPackage);
 const pinnedPackage = (spec: string) =>
   pipe(

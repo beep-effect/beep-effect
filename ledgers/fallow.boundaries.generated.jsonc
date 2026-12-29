@@ -204,12 +204,6 @@
         ]
       },
       {
-        "name": "@beep/lockfiles",
-        "patterns": [
-          "packages/foundation/modeling/lockfiles/src/**"
-        ]
-      },
-      {
         "name": "@beep/m365",
         "patterns": [
           "packages/drivers/m365/src/**"
@@ -240,12 +234,6 @@
         ]
       },
       {
-        "name": "@beep/npm-spec",
-        "patterns": [
-          "packages/foundation/modeling/npm-spec/src/**"
-        ]
-      },
-      {
         "name": "@beep/observability",
         "patterns": [
           "packages/foundation/capability/observability/src/**"
@@ -261,12 +249,6 @@
         "name": "@beep/oip-web",
         "patterns": [
           "apps/oip-web/src/**"
-        ]
-      },
-      {
-        "name": "@beep/package-json",
-        "patterns": [
-          "packages/foundation/modeling/package-json/src/**"
         ]
       },
       {
@@ -372,12 +354,6 @@
         ]
       },
       {
-        "name": "@beep/semver",
-        "patterns": [
-          "packages/foundation/modeling/semver/src/**"
-        ]
-      },
-      {
         "name": "@beep/shared-domain",
         "patterns": [
           "packages/shared/domain/src/**"
@@ -387,12 +363,6 @@
         "name": "@beep/skill-contract",
         "patterns": [
           "packages/foundation/modeling/skill-contract/src/**"
-        ]
-      },
-      {
-        "name": "@beep/spdx",
-        "patterns": [
-          "packages/foundation/modeling/spdx/src/**"
         ]
       },
       {
@@ -660,7 +630,6 @@
       {
         "from": "@beep/corpus-restore",
         "allow": [
-          "@beep/cli-kit",
           "@beep/corpus-restore",
           "@beep/file-processing",
           "@beep/identity",
@@ -673,7 +642,6 @@
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/cli-kit",
           "@beep/corpus-restore",
           "@beep/file-processing",
           "@beep/identity",
@@ -1071,7 +1039,6 @@
         "from": "@beep/lint-rules",
         "allow": [
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/lint-rules",
           "@beep/schema",
           "@beep/test-runner",
@@ -1080,35 +1047,11 @@
         ],
         "allowTypeOnly": [
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/lint-rules",
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/lockfiles",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/lockfiles",
-          "@beep/npm-spec",
-          "@beep/schema",
-          "@beep/utils",
-          "@beep/yaml"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/lockfiles",
-          "@beep/npm-spec",
-          "@beep/schema",
-          "@beep/utils",
-          "@beep/yaml"
         ]
       },
       {
@@ -1213,29 +1156,11 @@
         ]
       },
       {
-        "from": "@beep/npm-spec",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/npm-spec",
-          "@beep/schema",
-          "@beep/semver"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/npm-spec",
-          "@beep/schema",
-          "@beep/semver"
-        ]
-      },
-      {
         "from": "@beep/observability",
         "allow": [
           "@beep/identity",
           "@beep/memfs",
           "@beep/observability",
-          "@beep/package-json",
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
@@ -1245,7 +1170,6 @@
           "@beep/identity",
           "@beep/memfs",
           "@beep/observability",
-          "@beep/package-json",
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
@@ -1300,31 +1224,6 @@
           "@beep/test-utils",
           "@beep/ui",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/package-json",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/memfs",
-          "@beep/npm-spec",
-          "@beep/package-json",
-          "@beep/semver",
-          "@beep/spdx",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/memfs",
-          "@beep/npm-spec",
-          "@beep/package-json",
-          "@beep/semver",
-          "@beep/spdx",
-          "@beep/test-utils"
         ]
       },
       {
@@ -1466,7 +1365,6 @@
           "@beep/m365",
           "@beep/memfs",
           "@beep/occt",
-          "@beep/package-json",
           "@beep/pdf-tools",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
@@ -1478,7 +1376,6 @@
           "@beep/repo-workspaces",
           "@beep/runtime-env",
           "@beep/schema",
-          "@beep/semver",
           "@beep/skill-contract",
           "@beep/technical-drawing",
           "@beep/test-runner",
@@ -1506,7 +1403,6 @@
           "@beep/m365",
           "@beep/memfs",
           "@beep/occt",
-          "@beep/package-json",
           "@beep/pdf-tools",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
@@ -1518,7 +1414,6 @@
           "@beep/repo-workspaces",
           "@beep/runtime-env",
           "@beep/schema",
-          "@beep/semver",
           "@beep/skill-contract",
           "@beep/technical-drawing",
           "@beep/test-runner",
@@ -1537,9 +1432,7 @@
           "@beep/file-processing",
           "@beep/git",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
-          "@beep/package-json",
           "@beep/repo-cli-kit",
           "@beep/repo-utils",
           "@beep/repo-workspaces",
@@ -1555,9 +1448,7 @@
           "@beep/file-processing",
           "@beep/git",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
-          "@beep/package-json",
           "@beep/repo-cli-kit",
           "@beep/repo-utils",
           "@beep/repo-workspaces",
@@ -1572,7 +1463,6 @@
         "from": "@beep/repo-configs",
         "allow": [
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/repo-configs",
           "@beep/schema",
           "@beep/test-runner",
@@ -1581,7 +1471,6 @@
         ],
         "allowTypeOnly": [
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/repo-configs",
           "@beep/schema",
           "@beep/test-runner",
@@ -1653,7 +1542,6 @@
         "allow": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
           "@beep/repo-tsconfig",
           "@beep/schema",
@@ -1662,7 +1550,6 @@
         "allowTypeOnly": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
           "@beep/repo-tsconfig",
           "@beep/schema",
@@ -1674,7 +1561,6 @@
         "allow": [
           "@beep/identity",
           "@beep/memfs",
-          "@beep/package-json",
           "@beep/repo-utils",
           "@beep/schema",
           "@beep/test-runner",
@@ -1684,7 +1570,6 @@
         "allowTypeOnly": [
           "@beep/identity",
           "@beep/memfs",
-          "@beep/package-json",
           "@beep/repo-utils",
           "@beep/schema",
           "@beep/test-runner",
@@ -1765,21 +1650,6 @@
         ]
       },
       {
-        "from": "@beep/semver",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/semver"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/semver"
-        ]
-      },
-      {
         "from": "@beep/shared-domain",
         "allow": [
           "@beep/identity",
@@ -1809,19 +1679,6 @@
           "@beep/skill-contract",
           "@beep/test-runner",
           "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/spdx",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/spdx"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/spdx"
         ]
       },
       {
@@ -1921,7 +1778,6 @@
         "allow": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/schema",
           "@beep/tsconfig",
           "@beep/utils"
@@ -1929,7 +1785,6 @@
         "allowTypeOnly": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/schema",
           "@beep/tsconfig",
           "@beep/utils"

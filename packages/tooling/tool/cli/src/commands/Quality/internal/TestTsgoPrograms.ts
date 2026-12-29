@@ -16,7 +16,6 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { checkScriptTestTypecheckCoverage } from "../../../internal/quality/TestTypecheckCoverage.ts";
 import { QualityScriptCommandError } from "../Quality.errors.ts";
 import { collectFiles } from "./QualityArtifactSupport.ts";
 import { testTsgoSyntheticConfigTemplate } from "./TestTsgoSyntheticConfig.ts";
@@ -183,17 +182,6 @@ const discover = Effect.fn("TestTsgoPrograms.discover")(function* (repoRoot: str
   }).pipe(Effect.map(A.flatten));
   return yield* collectTestTsgoPackageGroups(repoRoot, files);
 });
-const uncovered = Effect.fn("TestTsgoPrograms.uncovered")(function* (repoRoot: string) {
-  const discover3 = yield* discover(repoRoot);
-  return yield* Effect.filter(
-    discover3,
-    (group) =>
-      checkScriptTestTypecheckCoverage(group.packageDir, group.scripts, group.files).pipe(
-        Effect.map((result) => !result.covered)
-      ),
-    { concurrency: 1 }
-  );
-});
 const writeConfig = Effect.fn("TestTsgoPrograms.writeConfig")(function* (
   repoRoot: string,
   tempDir: string,
@@ -219,15 +207,11 @@ const writeConfig = Effect.fn("TestTsgoPrograms.writeConfig")(function* (
 /**
  * Discover the same package-owned programs and render the same test overlays for both gates.
  *
- * **Details**
- * Covered groups need no second diagnostics program because canonical checks already include
- * every discovered test file. The package task and standalone lane share discovery and rendering.
- *
  * **Example** (Discover the fallback test programs)
  * ```ts
  * import { testTsgoPrograms } from "@beep/repo-cli/test/Quality"
  * import * as Effect from "effect/Effect"
- * console.log(Effect.isEffect(testTsgoPrograms.uncovered("."))) // true
+ * console.log(Effect.isEffect(testTsgoPrograms.discover("."))) // true
  * ```
  * @category utilities
  * @since 0.0.0
@@ -235,7 +219,6 @@ const writeConfig = Effect.fn("TestTsgoPrograms.writeConfig")(function* (
 export const testTsgoPrograms = {
   taskName: testTsgoPackageTaskName,
   discover,
-  uncovered,
   writeConfig,
   collectGroups: collectTestTsgoPackageGroups,
   collectOwnedFiles: collectOwnedTestTsgoFiles,

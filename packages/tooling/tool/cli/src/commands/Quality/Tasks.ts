@@ -159,7 +159,7 @@ import {
   RootAuditMode,
 } from "./Quality.schemas.ts";
 import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
-import type { LenientManifest } from "@beep/package-json/LenientManifest";
+import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
 import type { CaptureCommandTimedOutError } from "@beep/repo-cli-kit/process/index";
 import type { ContractGate } from "@beep/repo-gate-run/RepoPointers";
 import type { DomainError, NoSuchFileError } from "@beep/repo-utils";
@@ -413,14 +413,14 @@ const parsePackageJson = manifestParser(["name", "scripts"]);
  *
  * @param content - `package.json` text.
  * @param filePath - Path named in a failure.
- * @returns The manifest through `LenientManifest`.
+ * @returns The manifest through `RepoManifest`.
  * @category parsing
  * @since 0.0.0
  */
 export const readQualityTaskManifest = Effect.fn("QualityTasks.readQualityTaskManifest")(function* (
   content: string,
   filePath: string
-): Effect.fn.Return<LenientManifest, QualityTaskConfigurationError> {
+): Effect.fn.Return<RepoManifest, QualityTaskConfigurationError> {
   return yield* parsePackageJson(content).pipe(QualityTaskConfigurationError.mapError(`Failed to parse ${filePath}`));
 });
 
@@ -2724,42 +2724,6 @@ export const runQualityTaskGithubCheckLaneWaves = Effect.fn("QualityTasks.runGit
   yield* failQualityTaskFailures(label, result.failures);
 });
 
-/**
- * Execute named streaming lanes, emit their execution report, and retain every
- * failure before returning.
- *
- * **Details**
- *
- * When a parent step names the lane-report side channel
- * (`BEEP_YEET_INNER_LANE_REPORT_PATH`), each lane is journalled under it as it
- * finishes and those files are the record; the summary envelope prints to stdout
- * only for a bare terminal run.
- *
- * **Example** (Run an empty named battery)
- *
- * ```ts
- * import { runQualityTaskStreamingLaneGroup } from "./Tasks.ts"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(runQualityTaskStreamingLaneGroup("ci:local", []))) // true
- * ```
- *
- * @param label - Group label rendered in CLI output.
- * @param lanes - Stable lane ids, executable steps, and optional executor-provided digests.
- * @param concurrency - Maximum number of lanes executed concurrently.
- * @category execution
- * @since 0.0.0
- */
-export const runQualityTaskStreamingLaneGroup = Effect.fn("QualityTasks.runStreamingLaneGroup")(function* (
-  label: string,
-  lanes: ReadonlyArray<QualityTaskLaneInput>,
-  concurrency = 1
-) {
-  const result = yield* collectQualityTaskLaneRuns(label, lanes, concurrency);
-  yield* emitQualityTaskLaneRunReport(result.report);
-  yield* failQualityTaskFailures(label, result.failures);
-});
-
 const collectResolvedStepOutput = Effect.fn("QualityTasks.collectResolvedStepOutput")(function* (
   step: QualityTaskStep
 ): Effect.fn.Return<
@@ -3244,7 +3208,7 @@ const readRequiredContexts = Effect.fn("QualityTasks.readRequiredContexts")(func
   const decoded = yield* fs
     .readFileString(file)
     .pipe(Effect.flatMap(decodeBranchProtectionContexts), QualityTaskConfigurationError.mapError(message));
-  return withChecksBehindGate(decoded.requiredStatusChecks);
+  return withChecksBehindGate(decoded.requiredStatusChecks, []);
 });
 
 type LintPolicyStage = A.NonEmptyReadonlyArray<QualityTaskStep>;

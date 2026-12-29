@@ -1,7 +1,7 @@
 /**
  * Workspace discovery for the Quality artifact generators.
  *
- * Manifests are read through `LenientManifest` (3-A4): the retired projection
+ * Manifests are read through `RepoManifest` (3-A4): the retired projection
  * typed `workspaces` as unknown and kept whatever string entries it found, so a
  * malformed declaration silently discovered a different package set. A
  * malformed `workspaces` now fails the read.

@@ -58,7 +58,6 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/package-json": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
     "@biomejs/biome": "catalog:",

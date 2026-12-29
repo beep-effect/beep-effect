@@ -33,6 +33,10 @@ describe("cli/Json renderPrettyCommandJson", () => {
     expect(rendered).toBe(`{\n  "ok": true\n}\n`);
   });
 
+  it("preserves the digits of encoded integers beyond the safe range", () => {
+    expect(renderPrettyCommandJson('{"id":9007199254740993}')).toBe('{\n  "id": 9007199254740993\n}\n');
+  });
+
   it("uses the default two-space formatting options", () => {
     expect(DEFAULT_JSON_FORMATTING_OPTIONS.tabSize).toBe(2);
     expect(DEFAULT_JSON_FORMATTING_OPTIONS.insertSpaces).toBe(true);

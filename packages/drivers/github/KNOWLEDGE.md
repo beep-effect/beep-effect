@@ -7,7 +7,7 @@ is this package's `src/` (`packages/drivers/github/src/`, with `src/internal/` u
 upstream `packages/github/__test__/` is `packages/drivers/github/test/`. Upstream `pnpm` commands
 map to this repository's package scripts: `bun run test`, `bun run check` and
 `bun run beep quality package-verify @beep/github`. Upstream package names map the same way:
-upstream `@effected/github` is this package, `@beep/github`, `@effected/semver` is `@beep/semver`,
+upstream `@effected/github` is this package, `@beep/github`,
 `@effected/git` is `@beep/git` and `@effected/commands` is `@beep/commands`. Upstream
 `@effected/github-references` has no counterpart here. One upstream fact below does not hold here:
 this package has no issue-reference re-export, which

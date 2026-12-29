@@ -26,7 +26,6 @@
     "./commands/Ci": "./src/commands/Ci/index.ts",
     "./commands/CreatePackage": "./src/commands/CreatePackage/index.ts",
     "./commands/Decisions": "./src/commands/Decisions/index.ts",
-    "./commands/DeletePackage": "./src/commands/DeletePackage/index.ts",
     "./commands/Docgen": "./src/commands/Docgen/index.ts",
     "./commands/Docs": "./src/commands/Docs/index.ts",
     "./commands/EffectIdioms": "./src/commands/EffectIdioms/index.ts",
@@ -59,7 +58,6 @@
     "./commands/*": "./src/commands/*.ts",
     "./internal/*": null,
     "./test/*": "./src/test/*.test-kit.ts",
-    "./test/DeletePackage": "./src/test/DeletePackage.test-kit.ts",
     "./bin": null
   },
   "files": [
@@ -85,7 +83,6 @@
       "./commands/Ci": "./dist/commands/Ci/index.js",
       "./commands/CreatePackage": "./dist/commands/CreatePackage/index.js",
       "./commands/Decisions": "./dist/commands/Decisions/index.js",
-      "./commands/DeletePackage": "./dist/commands/DeletePackage/index.js",
       "./commands/Docgen": "./dist/commands/Docgen/index.js",
       "./commands/Docs": "./dist/commands/Docs/index.js",
       "./commands/EffectIdioms": "./dist/commands/EffectIdioms/index.js",
@@ -116,7 +113,6 @@
       "./commands/Quality/internal/*": null,
       "./internal/*": null,
       "./test/*": null,
-      "./test/DeletePackage": null,
       "./bin": null
     }
   },
@@ -156,7 +152,6 @@
     "@beep/jsonl": "workspace:^",
     "@beep/m365": "workspace:^",
     "@beep/occt": "workspace:^",
-    "@beep/package-json": "workspace:^",
     "@beep/pdf-tools": "workspace:^",
     "@beep/repo-cli-kit": "workspace:^",
     "@beep/repo-configs": "workspace:^",
@@ -167,7 +162,6 @@
     "@beep/repo-workspaces": "workspace:^",
     "@beep/runtime-env": "workspace:^",
     "@beep/schema": "workspace:^",
-    "@beep/semver": "workspace:^",
     "@beep/skill-contract": "workspace:^",
     "@beep/technical-drawing": "workspace:^",
     "@beep/tsconfig": "workspace:^",

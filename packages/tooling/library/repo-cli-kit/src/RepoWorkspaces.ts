@@ -24,8 +24,7 @@
  *
  * The directory readers return each member's real path, as the retired
  * repo-utils reader did, so a member reached through a link inside the
- * checkout keeps the identity every caller compares against (DeletePackage's
- * repository-root refusal).
+ * checkout keeps the identity every caller compares against.
  *
  * @internal
  * @packageDocumentation
@@ -47,6 +46,7 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { manifestDecoder } from "./ManifestRead.ts";
 import type { WorkspacePatternError } from "@beep/repo-workspaces/WorkspaceDiscovery";
 import type { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage";
 import type * as PlatformError from "effect/PlatformError";
@@ -176,7 +176,7 @@ const guardRoot = Effect.fn("RepoWorkspaces.guardRoot")(function* (
       WorkspaceDiscoveryError.make({ root: repoRoot, path: manifestPath, kind, cause });
   const text = yield* fs.readFileString(manifestPath).pipe(Effect.mapError(failAt("read")));
   const json = yield* S.decodeEffect(JsonText)(text).pipe(Effect.mapError(failAt("invalidJson")));
-  yield* decodePackageJsonEffect(json).pipe(Effect.mapError(failAt("invalidShape")));
+  yield* manifestDecoder(["name", "workspaces"])(json).pipe(Effect.mapError(failAt("invalidShape")));
   const patterns = yield* WorkspacePatterns.read(repoRoot).pipe(
     Effect.mapError((error) =>
       WorkspaceDiscoveryError.make({ root: repoRoot, path: error.path, kind: error.kind, cause: error.cause })

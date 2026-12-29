@@ -3,11 +3,7 @@
  *
  * **Details**
  *
- * Deliberately a TOLERANT projection rather than `@beep/package-json`'s
- * `Package` — that model requires a `PackageName` and a strict `SemVer`, so a
- * single member with a non-semver version would fail discovery for the whole
- * repo. `WorkspacePackage` is a *located member*, `Package` is a *decoded
- * manifest*.
+ * Discovery keeps version text so a non-semver version cannot block other members.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -34,11 +30,7 @@ const EMPTY_MANIFEST: Readonly<Record<string, unknown>> = R.fromEntries([]);
  *
  * **Details**
  *
- * Deliberately narrow. `@beep/package-json` models `publishConfig` as an
- * open `Record<string, unknown>` for round-trip fidelity, which preserves every
- * key but types none of them; this is the typed projection of the handful that
- * decide *where, whether and as what* a package publishes. Unknown keys are
- * ignored, not rejected.
+ * This projection reads only the fields that determine publication.
  *
  * **Example** (Choose scoped package visibility)
  *

@@ -381,12 +381,6 @@
       "@beep/repo-cli/commands/Runners": [
         "./packages/tooling/tool/cli/src/commands/Runners/index.ts"
       ],
-      "@beep/repo-cli/commands/DeletePackage": [
-        "./packages/tooling/tool/cli/src/commands/DeletePackage/index.ts"
-      ],
-      "@beep/repo-cli/test/DeletePackage": [
-        "./packages/tooling/tool/cli/src/test/DeletePackage.test-kit.ts"
-      ],
       "@beep/skill-contract": [
         "./packages/foundation/modeling/skill-contract/src/index.ts"
       ],
@@ -524,16 +518,6 @@
       "@beep/jsonl/internal/*": [
         "./packages/foundation/modeling/jsonl/src/internal/*"
       ],
-      "@beep/semver": ["./packages/foundation/modeling/semver/src/index.ts"],
-      "@beep/semver/*": ["./packages/foundation/modeling/semver/src/*"],
-      "@beep/semver/internal/*": [
-        "./packages/foundation/modeling/semver/src/internal/*"
-      ],
-      "@beep/spdx": ["./packages/foundation/modeling/spdx/src/index.ts"],
-      "@beep/spdx/*": ["./packages/foundation/modeling/spdx/src/*"],
-      "@beep/spdx/internal/*": [
-        "./packages/foundation/modeling/spdx/src/internal/*"
-      ],
       "@beep/public-site": [
         "./packages/foundation/modeling/public-site/src/index.ts"
       ],
@@ -558,10 +542,6 @@
       "@beep/yaml/internal/*": [
         "./packages/foundation/modeling/yaml/src/internal/*"
       ],
-      "@beep/npm-spec": [
-        "./packages/foundation/modeling/npm-spec/src/index.ts"
-      ],
-      "@beep/npm-spec/*": ["./packages/foundation/modeling/npm-spec/src/*"],
       "@beep/tsconfig": [
         "./packages/foundation/modeling/tsconfig/src/index.ts"
       ],
@@ -591,22 +571,6 @@
       ],
       "@beep/repo-tsconfig/internal/*": [
         "./packages/tooling/library/repo-tsconfig/src/internal/*"
-      ],
-      "@beep/package-json": [
-        "./packages/foundation/modeling/package-json/src/index.ts"
-      ],
-      "@beep/package-json/*": [
-        "./packages/foundation/modeling/package-json/src/*"
-      ],
-      "@beep/package-json/internal/*": [
-        "./packages/foundation/modeling/package-json/src/internal/*"
-      ],
-      "@beep/lockfiles": [
-        "./packages/foundation/modeling/lockfiles/src/index.ts"
-      ],
-      "@beep/lockfiles/*": ["./packages/foundation/modeling/lockfiles/src/*"],
-      "@beep/lockfiles/internal/*": [
-        "./packages/foundation/modeling/lockfiles/src/internal/*"
       ],
       "@beep/xdg": ["./packages/foundation/capability/xdg/src/index.ts"],
       "@beep/xdg/*": ["./packages/foundation/capability/xdg/src/*"],

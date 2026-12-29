@@ -187,16 +187,6 @@ export {
    */
   decodePackageJsonEffect,
   /**
-   * @category schemas
-   * @since 0.0.0
-   */
-  encodePackageJsonEffect,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
-  PackageJson,
-  /**
    * @category parsing
    * @since 0.0.0
    */
@@ -217,11 +207,6 @@ export {
    * @since 0.0.0
    */
   encodePackageJsonCanonicalPrettyEffect,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
-  normalizePackageJsonEffect,
 } from "./schemas/PackageJsonTools.ts";
 /**
  * @category utilities

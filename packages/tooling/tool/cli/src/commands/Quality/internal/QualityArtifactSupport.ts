@@ -2,8 +2,7 @@ import { resolvePathWithinCanonicalRoot } from "@beep/file-processing/PathSafety
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
-import { LenientManifest } from "@beep/package-json/LenientManifest";
-import { manifestDecoder, manifestParser } from "@beep/repo-cli-kit/ManifestRead";
+import { manifestDecoder, manifestParser, RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
 import { WorkspaceDiscovery } from "@beep/repo-workspaces/WorkspaceDiscovery";
 import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot";
@@ -94,7 +93,7 @@ export class WorkspacePackageInfo extends S.Opaque<WorkspacePackageInfo, { reado
     name: S.String,
     path: S.String,
     absolutePath: S.String,
-    packageJson: LenientManifest,
+    packageJson: RepoManifest,
   }).pipe(
     $I.annoteSchema("WorkspacePackageInfo", {
       description: "Discovered workspace package metadata used by repo CLI support scripts.",
@@ -192,7 +191,7 @@ export const readWorkspacePackageText = Effect.fn("QualityArtifactSupport.readWo
 });
 
 const workspacePackageInfoOf = Effect.fnUntraced(function* (
-  packageJson: LenientManifest,
+  packageJson: RepoManifest,
   filePath: string,
   absolutePath: string,
   relativePath: string
