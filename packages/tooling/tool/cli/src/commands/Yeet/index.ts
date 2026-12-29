@@ -121,6 +121,6 @@ const open = Command.make(
 export const yeetCommand = Command.make("yeet", { words: Argument.String("command").pipe(Argument.variadic()) }, () =>
   Effect.fail(refuse("Use beep push to publish commits and beep pr to manage pull requests."))
 ).pipe(
-  Command.withDescription("Use beep push and beep pr."),
+  Command.withDescription("The old pull request commands. `beep push` and `beep pr` replace them"),
   Command.withSubcommands([gate, merge, ready, reply, open])
 );
