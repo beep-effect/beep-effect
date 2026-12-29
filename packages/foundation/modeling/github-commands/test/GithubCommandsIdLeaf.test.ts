@@ -17,10 +17,10 @@ const FIELDS = ["title", "file", "startLine", "endLine", "startColumn", "endColu
 const SOURCE_MODULES = ["CommandNeutralizer.ts", "WorkflowCommand.ts", "internal/GithubCommandsId.ts"]
 
 const identityOf = (annotations: Readonly<Record<string, unknown>> | undefined) => ({
-  identifier: annotations?.["identifier"],
-  iri: annotations?.["iri"],
-  curie: annotations?.["curie"],
-  title: annotations?.["title"]
+  identifier: annotations?.identifier,
+  iri: annotations?.iri,
+  curie: annotations?.curie,
+  title: annotations?.title
 })
 
 const pinned = (name: string) => ({
