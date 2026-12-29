@@ -96,8 +96,8 @@ export const coverageRegressionRegenerationCommand = "bun run coverage:baseline:
  * ```ts
  * import { coverageScopedBaselineWriteCommand } from "@beep/repo-cli/test/Quality"
  *
- * console.log(coverageScopedBaselineWriteCommand(["@beep/md", "@beep/oip-web"]))
- * // "bun run coverage -- --filter=@beep/md --filter=@beep/oip-web --write-baseline"
+ * console.log(coverageScopedBaselineWriteCommand(["@beep/identity", "@beep/oip-web"]))
+ * // "bun run coverage -- --filter=@beep/identity --filter=@beep/oip-web --write-baseline"
  * ```
  *
  * @param packageNames - Coverage owners whose rows should be re-measured and merged.

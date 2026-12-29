@@ -1591,9 +1591,9 @@ export const ciLaneStepsForTesting: {
       check: () => [turboRootLaneStep(repoRoot, "check", "check", [qualityCheckConcurrencyArg()], options)],
       codegen: () => [
         QualityTaskStep.make({
-          label: "ci:codegen:html",
+          label: "ci:codegen:patterns",
           command: "bun",
-          args: ["run", "--cwd", "packages/foundation/modeling/html", "generate:check"],
+          args: ["run", "beep", "ci", "patterns"],
           cwd: repoRoot,
         }),
       ],

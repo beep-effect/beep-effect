@@ -55,7 +55,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   // Foundation Packages
   "chalk",
   "identity",
-  "md",
   "observability",
   "schema",
   "types",
@@ -85,7 +84,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "file-processing",
   "libpff",
   "uspto",
-  "html",
   "pglite",
   "m365",
   "m365-mcp",
@@ -459,22 +457,6 @@ export const $LawPracticeServerId: Identity.IdentityComposer<"@beep/law-practice
 export const RepoPkgs: RegisteredComposers = /*#__PURE__*/ registeredComposers();
 
 /**
- * $md id export.
- *
- * **Example** (Log markdown package ID)
- *
- * ```ts
- * import { $MdId } from "@beep/identity/packages"
- *
- * console.log($MdId)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $MdId: Identity.IdentityComposer<"@beep/md"> = /*#__PURE__*/ $I.create("md");
-
-/**
  * $oip web id export.
  *
  * **Example** (Log OIP web package ID)
@@ -626,23 +608,6 @@ export const $LibpffId: Identity.IdentityComposer<"@beep/libpff"> = /*#__PURE__*
  * @since 0.0.0
  */
 export const $UsptoId: Identity.IdentityComposer<"@beep/uspto"> = /*#__PURE__*/ $I.create("uspto");
-
-/**
- * Identity composer for `@beep/html`.
- *
- * **Example** (Make HTML package ID)
- *
- * ```ts import.meta.vitest name="Make HTML package ID"
- * import { $HtmlId } from "@beep/identity/packages"
- *
- * const id = $HtmlId.make("Html")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $HtmlId: Identity.IdentityComposer<"@beep/html"> = /*#__PURE__*/ $I.create("html");
 
 /**
  * Identity composer for `@beep/pglite`.

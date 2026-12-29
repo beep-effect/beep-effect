@@ -75,9 +75,6 @@
       "path": "../../../foundation/modeling/markdown/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/md/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/package-json/tsconfig.json"
     },
     {

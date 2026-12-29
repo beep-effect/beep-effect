@@ -355,7 +355,6 @@ Legal edges:
 - A package that takes L4 to the L2 package, `@beep/text` and the L0 packages.
 - A package that takes L6 to `@beep/text` and the L0 packages, and an adapter
   subpath of the L2 or L4 package to that package.
-- `@beep/md` and `@beep/html` to `@beep/text`, for source maps.
 - A capability that takes L5 to the L2 and L4 packages, `@beep/text` and the
   L0 packages.
 

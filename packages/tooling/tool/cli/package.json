@@ -168,7 +168,6 @@
     "@beep/lockfiles": "workspace:^",
     "@beep/m365": "workspace:^",
     "@beep/markdown": "workspace:^",
-    "@beep/md": "workspace:^",
     "@beep/occt": "workspace:^",
     "@beep/package-json": "workspace:^",
     "@beep/pdf-tools": "workspace:^",

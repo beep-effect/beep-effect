@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `1ca29ff014e3fb2b0a018867feeeaa3edfa44705fe800659df63cbc470e43879`
+Corpus admission SHA-256: `d93b0e7169d2ab0b8fa2b40c8e1e482c49ea874522c510f45afc1386b6923114`
 
 ## Documentation-only heads
 
@@ -45,3 +45,12 @@ Deleting the parcel package removes a unit shard member and the owner of its old
 The CLI also drops its edges to Chalk, managed sections, MCP and observability. The historical
 path sets therefore select different dependent tests. The CLI shards move from 1,427 to 1,428
 disagreements each. Integration and security rows are unchanged.
+
+## Markdown and HTML models
+
+Historical paths under the two deleted workspaces lose their owners. The planner
+runs the full unit selection for unowned changes, while the CLI drops its Markdown
+dependency and the two model suites leave their shards. This changes the law-practice,
+repo-cli-1 through repo-cli-14 and unit-a through unit-h rows. Only unit-h has
+more disagreements, since the Markdown suite no longer selects that shard.
+Coverage, integration and security rows stay the same.

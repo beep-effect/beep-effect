@@ -67,19 +67,11 @@
       ],
       "@beep/chalk": ["./packages/foundation/capability/chalk/src/index.ts"],
       "@beep/chalk/*": ["./packages/foundation/capability/chalk/src/*"],
-      "@beep/md": ["./packages/foundation/modeling/md/src/index.ts"],
       "@beep/law-practice-domain": [
         "./packages/law-practice/domain/src/index.ts"
       ],
       "@beep/identity/packages": [
         "./packages/foundation/modeling/identity/src/packages.ts"
-      ],
-      "@beep/md/Md": ["./packages/foundation/modeling/md/src/Md.ts"],
-      "@beep/md/Md.model": [
-        "./packages/foundation/modeling/md/src/Md.model.ts"
-      ],
-      "@beep/md/Md.render": [
-        "./packages/foundation/modeling/md/src/Md.render.ts"
       ],
       "@beep/observability/server": [
         "./packages/foundation/capability/observability/src/server/index.ts"
@@ -300,7 +292,6 @@
       ],
       "@beep/uspto": ["./packages/drivers/uspto/src/index.ts"],
       "@beep/uspto/*": ["./packages/drivers/uspto/src/*"],
-      "@beep/html": ["./packages/foundation/modeling/html/src/index.ts"],
       "@beep/file-processing/PathSafety": [
         "./packages/foundation/capability/file-processing/src/PathSafety/index.ts"
       ],
@@ -352,12 +343,6 @@
       "@beep/lint-rules/oxlint": [
         "./packages/tooling/policy-pack/lint-rules/src/rules/index.ts"
       ],
-      "@beep/md/Md.behavior": [
-        "./packages/foundation/modeling/md/src/Md.behavior.ts"
-      ],
-      "@beep/md/Md.escape": [
-        "./packages/foundation/modeling/md/src/Md.escape.ts"
-      ],
       "@beep/repo-cli/commands/Skills": [
         "./packages/tooling/tool/cli/src/commands/Skills/index.ts"
       ],
@@ -396,38 +381,6 @@
       ],
       "@beep/ui/lib/*": ["./packages/foundation/ui-system/ui/src/lib/*"],
       "@beep/ui/themes/*": ["./packages/foundation/ui-system/ui/src/themes/*"],
-      "@beep/html/Html.attributes": [
-        "./packages/foundation/modeling/html/src/Html.attributes.ts"
-      ],
-      "@beep/html/Html.conformance": [
-        "./packages/foundation/modeling/html/src/Html.conformance.ts"
-      ],
-      "@beep/html/Html.contract": [
-        "./packages/foundation/modeling/html/src/Html.contract.ts"
-      ],
-      "@beep/html/Html.meta": [
-        "./packages/foundation/modeling/html/src/Html.meta.ts"
-      ],
-      "@beep/html/Html.model": [
-        "./packages/foundation/modeling/html/src/Html.model.ts"
-      ],
-      "@beep/html/Html.nodes": [
-        "./packages/foundation/modeling/html/src/Html.nodes.ts"
-      ],
-      "@beep/html/Html.policy": [
-        "./packages/foundation/modeling/html/src/Html.policy.ts"
-      ],
-      "@beep/html/Html.serialize": [
-        "./packages/foundation/modeling/html/src/Html.serialize.ts"
-      ],
-      "@beep/md/Md.html": ["./packages/foundation/modeling/md/src/Md.html.ts"],
-      "@beep/md/Md.safe": ["./packages/foundation/modeling/md/src/Md.safe.ts"],
-      "@beep/html/Html.source-size": [
-        "./packages/foundation/modeling/html/src/Html.source-size.ts"
-      ],
-      "@beep/html/Html.srcset": [
-        "./packages/foundation/modeling/html/src/Html.srcset.ts"
-      ],
       "@beep/repo-cli/commands/Runners": [
         "./packages/tooling/tool/cli/src/commands/Runners/index.ts"
       ],
@@ -450,22 +403,12 @@
       "@beep/repo-cli/commands/Cache": [
         "./packages/tooling/tool/cli/src/commands/Cache/index.ts"
       ],
-      "@beep/html/Html.form-control": [
-        "./packages/foundation/modeling/html/src/Html.form-control.ts"
-      ],
-      "@beep/html/Html.script": [
-        "./packages/foundation/modeling/html/src/Html.script.ts"
-      ],
-      "@beep/md/Md.conformance": [
-        "./packages/foundation/modeling/md/src/Md.conformance.ts"
-      ],
       "@beep/schema/Conformance": [
         "./packages/foundation/modeling/schema/src/Conformance/index.ts"
       ],
       "@beep/test-utils/ConformanceLedger": [
         "./packages/tooling/test-kit/test-utils/src/ConformanceLedger/index.ts"
       ],
-      "@beep/html/Html": ["./packages/foundation/modeling/html/src/Html.ts"],
       "@beep/observability/CauseRedaction": [
         "./packages/foundation/capability/observability/src/CauseRedaction.ts"
       ],
@@ -675,9 +618,6 @@
       ],
       "@beep/github-reporting/internal/*": [
         "./packages/foundation/modeling/github-reporting/src/internal/*"
-      ],
-      "@beep/md/internal/*": [
-        "./packages/foundation/modeling/md/src/internal/*"
       ],
       "@beep/repo-tsconfig": [
         "./packages/tooling/library/repo-tsconfig/src/index.ts"

@@ -1,6 +1,14 @@
 {
   "packages": [
     {
+      "name": "@beep/html",
+      "rationale": "Retired HTML model and output policy. Reserve the workspace name against reuse."
+    },
+    {
+      "name": "@beep/md",
+      "rationale": "Retired Markdown renderer. Reserve the workspace name against reuse."
+    },
+    {
       "name": "@beep/messages",
       "rationale": "Retired workspace name reserved against accidental reuse; pending notes were retired by the private release-note reset."
     },

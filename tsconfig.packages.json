@@ -109,9 +109,6 @@
       "path": "packages/foundation/modeling/glob"
     },
     {
-      "path": "packages/foundation/modeling/html"
-    },
-    {
       "path": "packages/foundation/modeling/identity"
     },
     {
@@ -128,9 +125,6 @@
     },
     {
       "path": "packages/foundation/modeling/markdown"
-    },
-    {
-      "path": "packages/foundation/modeling/md"
     },
     {
       "path": "packages/foundation/modeling/npm-spec"
