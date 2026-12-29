@@ -139,6 +139,28 @@ export class GithubIdentity extends S.Opaque<GithubIdentity, { readonly brand: u
 ) {}
 
 /**
+ * The operator's own `gh` login (`gh auth token`, which also answers `GH_TOKEN`).
+ *
+ * **Example** (Read the identity kind)
+ *
+ * ```ts
+ * import { GH_LOGIN_IDENTITY } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(GH_LOGIN_IDENTITY.kind) // "gh-cli"
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const GH_LOGIN_IDENTITY = GithubIdentity.make({
+  kind: "gh-cli",
+  tokenRef: O.none(),
+  appId: O.none(),
+  installationId: O.none(),
+  privateKeyRef: O.none(),
+});
+
+/**
  * Why a GitHub identity, token, or repository could not be resolved.
  *
  * @category errors
@@ -233,13 +255,7 @@ export const selectGithubIdentity = Effect.fn("GithubIdentity.select")(function*
   const privateKeyRef = yield* configStringOption(GITHUB_APP_ENV.privateKeyRef);
   const present = A.filter([appId, installationRaw, privateKeyRef], O.isSome).length;
   if (present === 0) {
-    return GithubIdentity.make({
-      kind: "gh-cli",
-      tokenRef: O.none(),
-      appId: O.none(),
-      installationId: O.none(),
-      privateKeyRef: O.none(),
-    });
+    return GH_LOGIN_IDENTITY;
   }
   const installationId = O.flatMap(installationRaw, (raw) => {
     const parsed = Number(Str.trim(raw));
@@ -506,14 +522,7 @@ export const layerGithubClientFor: {
  */
 export const toGithubIdentity = (entry: ConfiguredGithubIdentity): GithubIdentity =>
   ConfiguredGithubIdentity.match(entry, {
-    GhCli: () =>
-      GithubIdentity.make({
-        kind: "gh-cli",
-        tokenRef: O.none(),
-        appId: O.none(),
-        installationId: O.none(),
-        privateKeyRef: O.none(),
-      }),
+    GhCli: () => GH_LOGIN_IDENTITY,
     OpRef: ({ tokenRef }) =>
       GithubIdentity.make({
         kind: "op-ref",

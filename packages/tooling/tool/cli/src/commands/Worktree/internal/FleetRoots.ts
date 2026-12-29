@@ -13,7 +13,7 @@ import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { constant, flow, pipe } from "effect/Function";
+import { constant, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
@@ -23,7 +23,6 @@ import {
   checkoutRepositoryStateKey,
   resolveWorkstationStateDir,
 } from "../../../internal/state/WorkstationState.ts";
-import { canonicalRepositoryIdentity } from "../../Yeet/internal/ArtifactPaths.ts";
 import { WorktreeCommandError } from "../Worktree.errors.ts";
 import { ConfiguredFleetRoots, FleetRootEntry, FleetRootsDocument } from "./FleetRoots.schemas.ts";
 import type * as PlatformError from "effect/PlatformError";
@@ -204,34 +203,24 @@ export const originUrlFromGitConfig = (config: string): O.Option<string> =>
     O.flatMap((entry) => O.fromUndefinedOr(entry[1]))
   );
 
+const isAbsentEntryReason = S.is(S.Literals(["NotFound", "BadResource"]));
 /**
- * Canonicalize an origin URL for fleet membership: SCP and URL spellings of
- * one remote compare equal, and a local path keeps only its trailing slash and
- * `.git` stripped.
+ * Treat a missing path or a path through a file as absent and propagate other failures.
  *
- * **Example** (Two spellings, one origin)
+ * **Example** (Reference the reader)
  *
  * ```ts
- * import { canonicalFleetOrigin } from "@beep/repo-cli/test/Worktree"
+ * import { optionalWhenAbsent } from "@beep/repo-cli/test/Worktree"
  *
- * console.log(canonicalFleetOrigin("git@github.com:o/r.git") === canonicalFleetOrigin("https://github.com/o/r"))
- * // true
+ * console.log(typeof optionalWhenAbsent) // "function"
  * ```
  *
- * @param url - A remote URL, SCP-style remote, or local path.
- * @returns The comparison key for fleet origin matching.
- * @category formatting
+ * @param read - Filesystem operation.
+ * @returns The result when the path exists.
+ * @category utilities
  * @since 0.0.0
  */
-export const canonicalFleetOrigin = (url: string): string => {
-  const trimmed = canonicalRepositoryIdentity(url);
-  const withoutSlash = Str.endsWith("/")(trimmed) ? Str.slice(0, -1)(trimmed) : trimmed;
-  return Str.endsWith(".git")(withoutSlash) ? Str.slice(0, -4)(withoutSlash) : withoutSlash;
-};
-
-// A missing entry, or a path that crosses a file, is absent; any other read failure is an error.
-const isAbsentEntryReason = S.is(S.Literals(["NotFound", "BadResource"]));
-const optionalWhenAbsent = <A, R>(
+export const optionalWhenAbsent = <A, R>(
   read: Effect.Effect<A, PlatformError.PlatformError, R>
 ): Effect.Effect<O.Option<A>, PlatformError.PlatformError, R> =>
   read.pipe(
@@ -239,39 +228,46 @@ const optionalWhenAbsent = <A, R>(
     Effect.catchIf((error) => isAbsentEntryReason(error.reason._tag), constant(Effect.succeedNone))
   );
 
-// The raw `origin` URL from a clone's `.git/config`, read without spawning git. A
-// missing config is `O.none()`; an unreadable one fails.
-const readCloneOriginUrlStrict = Effect.fnUntraced(function* (clone: string) {
+/**
+ * Read the configured fetch URL and propagate unreadable metadata.
+ *
+ * **Example** (Reference the reader)
+ *
+ * ```ts
+ * import { readCloneOriginUrlStrict } from "@beep/repo-cli/test/Worktree"
+ *
+ * console.log(typeof readCloneOriginUrlStrict) // "function"
+ * ```
+ *
+ * @param clone - Clone root.
+ * @returns The configured origin when present.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const readCloneOriginUrlStrict = Effect.fnUntraced(function* (clone: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const config = yield* optionalWhenAbsent(fs.readFileString(path.join(clone, ".git", "config")));
   return O.flatMap(config, originUrlFromGitConfig);
 });
 
-// The lenient form fleet readers use: unreadable is `O.none()`.
-const readCloneOriginUrl = (clone: string) => readCloneOriginUrlStrict(clone).pipe(Effect.orElseSucceed(O.none));
-
 /**
- * Read a clone's canonical origin from its `.git/config` without spawning git.
+ * Read the fetch URL when the clone metadata is available.
  *
- * **Example** (Build the read)
+ * **Example** (Reference the reader)
  *
  * ```ts
- * import { readCloneFleetOrigin } from "@beep/repo-cli/test/Worktree"
- * import * as Effect from "effect/Effect"
+ * import { readCloneOriginUrl } from "@beep/repo-cli/test/Worktree"
  *
- * console.log(Effect.isEffect(readCloneFleetOrigin("/p/beep-effect"))) // true
+ * console.log(typeof readCloneOriginUrl) // "function"
  * ```
  *
- * @param clone - The clone root (the directory holding `.git/`).
- * @returns The canonical origin, or `O.none()` when the config or its origin is unreadable.
+ * @param clone - Clone root.
+ * @returns The origin when readable.
  * @category utilities
  * @since 0.0.0
  */
-export const readCloneFleetOrigin = Effect.fn("FleetRoots.readCloneOrigin")(function* (clone: string) {
-  const url = yield* readCloneOriginUrl(clone);
-  return O.map(url, canonicalFleetOrigin);
-});
+export const readCloneOriginUrl = (clone: string) => readCloneOriginUrlStrict(clone).pipe(Effect.orElseSucceed(O.none));
 
 /**
  * Resolve a clone's fleet repository identity from its `.git/config`.
@@ -299,108 +295,5 @@ export const readCloneFleetOrigin = Effect.fn("FleetRoots.readCloneOrigin")(func
  */
 export const readCloneFleetRepository = Effect.fn("FleetRoots.readCloneRepository")(function* (clone: string) {
   const url = yield* readCloneOriginUrl(clone);
-  return O.flatMap(url, checkoutRepositoryFromRemoteUrl);
-});
-
-const GIT_METADATA_NAME = ".git";
-const GIT_WORKTREES_DIRECTORY_NAME = "worktrees";
-const GITDIR_PREFIX = "gitdir:";
-
-// A linked worktree's `.git` file holds `gitdir: <clone>/.git/worktrees/<name>`.
-const gitDirOfGitFile = (path: Path.Path, checkout: string, content: string): O.Option<string> =>
-  pipe(
-    A.findFirst(A.map(Str.split(content, "\n"), Str.trim), Str.startsWith(GITDIR_PREFIX)),
-    O.map(flow(Str.slice(Str.length(GITDIR_PREFIX)), Str.trim)),
-    O.filter(Str.isNonEmpty),
-    O.map((target) => path.resolve(checkout, target))
-  );
-
-const cloneOfGitDir = (path: Path.Path, gitDir: string): O.Option<string> => {
-  const worktrees = path.dirname(gitDir);
-  const metadata = path.dirname(worktrees);
-  return O.liftPredicate(
-    path.dirname(metadata),
-    () =>
-      Str.Equivalence(path.basename(worktrees), GIT_WORKTREES_DIRECTORY_NAME) &&
-      Str.Equivalence(path.basename(metadata), GIT_METADATA_NAME)
-  );
-};
-
-// The strict clone resolution: a missing `.git` is `O.none()`, an unreadable one fails.
-const resolveCheckoutClone = Effect.fnUntraced(function* (checkout: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const gitPath = path.join(checkout, GIT_METADATA_NAME);
-  const gitStat = yield* optionalWhenAbsent(fs.stat(gitPath));
-  const kind = O.map(gitStat, (info) => info.type);
-  if (O.contains(kind, "Directory")) {
-    return O.some(checkout);
-  }
-  const content = O.contains(kind, "File") ? yield* optionalWhenAbsent(fs.readFileString(gitPath)) : O.none<string>();
-  return pipe(
-    content,
-    O.flatMap((text) => gitDirOfGitFile(path, checkout, text)),
-    O.flatMap((gitDir) => cloneOfGitDir(path, gitDir))
-  );
-});
-
-/**
- * Resolve the clone that owns a checkout from its git metadata, without spawning git.
- *
- * **Details**
- *
- * A `.git` directory makes the checkout its own clone; a `.git` file names the
- * clone's `.git/worktrees/<name>`, so a linked worktree resolves to the clone it
- * was added from even after it is renamed. `O.none()` when `.git` is missing,
- * unreadable, or names any other layout.
- *
- * **Example** (Build the read)
- *
- * ```ts
- * import { readCheckoutClone } from "@beep/repo-cli/test/Worktree"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(readCheckoutClone("/p/beep-effect-worktrees/lane"))) // true
- * ```
- *
- * @param checkout - A clone or linked worktree root.
- * @returns The owning clone's root, when the git metadata names one.
- * @category utilities
- * @since 0.0.0
- */
-export const readCheckoutClone = Effect.fn("FleetRoots.readCheckoutClone")((checkout: string) =>
-  resolveCheckoutClone(checkout).pipe(Effect.orElseSucceed(O.none))
-);
-
-/**
- * Resolve a checkout's fleet repository, failing on git metadata it cannot read.
- *
- * **Details**
- *
- * The strict form of {@link readCheckoutClone} then {@link readCloneFleetRepository}:
- * a missing `.git` or `.git/config`, or a path that crosses a file, means no
- * repository (`O.none()`), as does an origin that names no repository.
- * Any other read failure, such as a permission denial, fails, so a caller that
- * must not lose data can tell "no repository" from "could not tell".
- *
- * **Example** (Build the read)
- *
- * ```ts
- * import { readCheckoutFleetRepository } from "@beep/repo-cli/test/Worktree"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(readCheckoutFleetRepository("/p/beep-effect-worktrees/lane"))) // true
- * ```
- *
- * @param checkout - A clone or linked worktree root.
- * @returns The repository identity of the owning clone, when its origin names one.
- * @category utilities
- * @since 0.0.0
- */
-export const readCheckoutFleetRepository = Effect.fn("FleetRoots.readCheckoutRepository")(function* (
-  checkout: string
-): Effect.fn.Return<O.Option<CheckoutRepository>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
-  const clone = yield* resolveCheckoutClone(checkout);
-  const url = yield* readCloneOriginUrlStrict(O.getOrElse(clone, () => checkout));
   return O.flatMap(url, checkoutRepositoryFromRemoteUrl);
 });

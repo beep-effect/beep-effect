@@ -57,10 +57,10 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as SynchronizedRef from "effect/SynchronizedRef";
 import {
+  GH_LOGIN_IDENTITY,
   GithubAsyncMergeRequest,
   GithubCheckRunRecord,
   GithubClientRequest,
-  GithubIdentity,
   GithubPullRequestRecord,
   GithubRest,
   GraphqlBudget,
@@ -611,29 +611,6 @@ export type YeetGithubServices =
   | PullRequest;
 
 /**
- * The identity the Yeet GitHub reads used when they ran the `gh` CLI: the
- * operator's own `gh` login (`gh auth token`, which also answers `GH_TOKEN`).
- *
- * **Example** (Read the identity kind)
- *
- * ```ts
- * import { YEET_GH_LOGIN_IDENTITY } from "@beep/repo-cli/test/Yeet"
- *
- * console.log(YEET_GH_LOGIN_IDENTITY.kind) // "gh-cli"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const YEET_GH_LOGIN_IDENTITY = GithubIdentity.make({
-  kind: "gh-cli",
-  tokenRef: O.none(),
-  appId: O.none(),
-  installationId: O.none(),
-  privateKeyRef: O.none(),
-});
-
-/**
  * Every {@link YeetGithubServices} member for one identity, with the client
  * token and the repository resolved from `cwd`.
  *
@@ -641,9 +618,10 @@ export const YEET_GH_LOGIN_IDENTITY = GithubIdentity.make({
  *
  * ```ts
  * import { GithubClientRequest } from "@beep/repo-cli/test/SharedInternals"
- * import { layerYeetGhFor, YEET_GH_LOGIN_IDENTITY } from "@beep/repo-cli/test/Yeet"
+ * import { layerYeetGhFor } from "@beep/repo-cli/test/Yeet"
+ * import { GH_LOGIN_IDENTITY } from "@beep/repo-cli/test/SharedInternals"
  *
- * console.log(typeof layerYeetGhFor(GithubClientRequest.make({ identity: YEET_GH_LOGIN_IDENTITY, cwd: "." }))) // "object"
+ * console.log(typeof layerYeetGhFor(GithubClientRequest.make({ identity: GH_LOGIN_IDENTITY, cwd: "." }))) // "object"
  * ```
  *
  * @param request - Who the client speaks as, and where the token read runs and the repository's `origin` is read.
@@ -778,7 +756,7 @@ export const YeetGithubLayer: Context.Reference<O.Option<Layer.Layer<YeetGithubS
  * The edge every gh-login Yeet surface takes its GitHub services from. The
  * identity follows `layerYeetGh`'s precedence: `BEEP_GH_TOKEN_REF` (a 1Password
  * reference), then a configured GitHub App, then the operator's gh login
- * ({@link YEET_GH_LOGIN_IDENTITY}, whose client spawns `gh auth token`). It is
+ * ({@link GH_LOGIN_IDENTITY}, whose client spawns `gh auth token`). It is
  * built per command surface rather than for every CLI command;
  * {@link YeetGithubLayer} replaces it in suites. An identity or repository that
  * does not resolve fails as `GitHub access failed (<why>).`, exit 1.

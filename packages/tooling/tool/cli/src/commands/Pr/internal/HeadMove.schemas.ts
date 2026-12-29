@@ -8,7 +8,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/HeadMove.schemas");
+const $I = $RepoCliId.create("commands/Pr/internal/HeadMove.schemas");
 
 /**
  * Why a head move cannot carry rewrite proof.

@@ -5,7 +5,6 @@ import {
   repositoryJsonLinesFileName,
 } from "@beep/repo-cli/test/SharedInternals";
 import {
-  canonicalFleetOrigin,
   FleetRootEntry,
   fleetRepositoryKey,
   originUrlFromGitConfig,
@@ -99,10 +98,6 @@ describe("fleet discovery roots", () => {
 });
 
 describe("fleet roots documents", () => {
-  it("canonicalizes a local origin path with a trailing slash and a .git suffix", () => {
-    expect(canonicalFleetOrigin("/srv/git/beep-effect.git/")).toBe("/srv/git/beep-effect");
-    expect(canonicalFleetOrigin("/srv/git/beep-effect")).toBe("/srv/git/beep-effect");
-  });
   it("parses a BEEP_FLEET_ROOTS path list, prefix entries included", () => {
     const roots = O.getOrThrow(parseFleetRootsPathList(" /p/beep-effect* : /p/beep/seats ::/p/beep/lanes "));
     expect(roots).toEqual([

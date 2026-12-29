@@ -179,6 +179,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           const failedView = yield* loadYeetInboxView(tmpDir);
           expect(failedView.entries).toHaveLength(1);
           expect(failedView.entries[0]?.row.kind).toBe("local-shard-failed");
+          expect(failedView.entries[0]?.row.severity).toBe("P0");
           expect(failedView.entries[0]?.liveness).toBe("live");
           expect(failedView.entries[0]?.ack.acked).toBe(false);
 

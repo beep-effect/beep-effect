@@ -18,9 +18,13 @@ import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { GithubClientRequest, layerGithubClientFor, layerGithubRepoFor } from "../../internal/github/GithubIdentity.ts";
+import {
+  GH_LOGIN_IDENTITY,
+  GithubClientRequest,
+  layerGithubClientFor,
+  layerGithubRepoFor,
+} from "../../internal/github/GithubIdentity.ts";
 import { MainFeed } from "../Ci/CiMainFeed.ts";
-import { YEET_GH_LOGIN_IDENTITY } from "../Yeet/internal/GhOps.ts";
 import { baselineLines } from "./GateBaseline.ts";
 import { runCheckGate } from "./GateCheck.ts";
 import { HistoryWhere, listHistoryLines, showSeriesLines } from "./GateHistoryQuery.ts";
@@ -127,7 +131,7 @@ const baselineCommand = Command.make(
       MainFeed.layer.pipe(
         Layer.provide(
           Layer.mergeAll(
-            layerGithubClientFor(GithubClientRequest.make({ identity: YEET_GH_LOGIN_IDENTITY, cwd: "." })),
+            layerGithubClientFor(GithubClientRequest.make({ identity: GH_LOGIN_IDENTITY, cwd: "." })),
             layerGithubRepoFor(".")
           )
         )

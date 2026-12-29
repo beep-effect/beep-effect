@@ -7,7 +7,8 @@ import * as NodePath from "@effect/platform-node/NodePath";
 import * as DateTime from "effect/DateTime";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
-import type { PrProvenanceHarness, PrProvenanceNameSource, PrProvenanceRole } from "@beep/repo-cli/test/Yeet";
+import type { PrProvenanceHarness } from "@beep/repo-cli/test/SharedInternals";
+import type { PrProvenanceNameSource, PrProvenanceRole } from "@beep/repo-cli/test/Yeet";
 
 export const PlatformLayer = Layer.provideMerge(
   Git.layer,
