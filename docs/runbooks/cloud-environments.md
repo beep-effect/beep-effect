@@ -235,7 +235,7 @@ Names outside the table:
   not from the repo. They are not repo doctrine and are not qualified here.
 - **Retired, never re-add:** `basic-memory` and `codegraph` (removed
   2026-08-29) and the `graft` code graph (removed 2026-10-28); see
-  `standards/memory-architecture/04-decision-log.md`.
+  `docs/standards/working.md`.
 - **Off by default:** `chrome-devtools` is disabled by the committed settings.
 
 A failed optional server is a connection error, not a repo-hook or bootstrap

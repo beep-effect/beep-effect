@@ -8,6 +8,13 @@ This app owns the runnable process and runtime layers only, while tool
 declarations live in `law-practice/use-cases` and projections in
 `law-practice/server`.
 
+## Safety boundaries
+
+- Read-only posture (SPEC D-4): no write/approval MCP tools; stop and report
+  before adding any.
+- Corpus content and PII never enter the repo; bundles are built on the
+  workstation and shipped out-of-band.
+
 ## Bundle build
 
 ```bash

@@ -8,7 +8,7 @@ Everything here shares one property: **you only discover you needed it by shippi
 
 Effect's default logger emits `[00:33:56.619] INFO (#2): message`, which is right for a service and noise for a tool someone is watching. A platform `runMain` reports an unhandled failure through that same default logger, outside the layers your program was given, so it prints on **stdout**, the one stream errors must not use. Colour codes end up in an agent's context window. A prompt fires inside a pipe and hangs. A file name containing `::error::` becomes a workflow command in GitHub Actions. And a decode failure arrives as a structured tree when a user needs a sentence naming the key they got wrong.
 
-This package makes those decisions once, at the edge of the program, from the environment it actually runs in. It builds on `effect`, `@beep/runtime-env` (the audience and terminal services), `@beep/walker` (the project root for editor links) and `@beep/github-commands`, and it never imports a platform package, so it runs unchanged on Node and Bun.
+This package makes those decisions once, at the edge of the program, from the environment it actually runs in. It builds on `effect`, `@beep/runtime-env` (the audience and terminal services) and `@beep/github-commands`, and it never imports a platform package, so it runs unchanged on Node and Bun.
 
 ## Usage
 
@@ -154,7 +154,7 @@ bun run lint
 bun run test
 ```
 
-Tests live in `test/` and import package source through `@beep/cli-kit/<Module>` aliases. `test/boundary.test.ts` reads `src` as raw text (`import.meta.glob` with `?raw`) and holds the root boundary: nothing reachable from `.` is a test double, and the root and `./testing` name no Ink, React, lab `./ui`, platform or `node:` module. `CliStdin.test.ts` spawns Node on the fixtures in `test/fixtures`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/cli-kit/<Module>` aliases. `test/boundary.test.ts` reads `src` as raw text (`import.meta.glob` with `?raw`) and holds the root boundary: nothing reachable from `.` is a test double, and the root and `./testing` name no Ink, React, lab `./ui`, platform or `node:` module. `CliStdin.test.ts` spawns Node on the fixtures in `test/fixtures`.
 
 ## Port notes
 

@@ -28,7 +28,7 @@ The mainstream fixes, and why each was or was not used here:
 
 | Mechanism | Counts against the quota | Used |
 | --- | --- | --- |
-| Native "skip unaffected projects" (`enableAffectedProjectsDeployments`) | No, since 2026-10-21 | No. Any change outside a workspace package (`goals/`, `standards/`, `docs/`, `.github/`, root config) is a "global change" that deploys every project, and 86% of `main` commits touch one. |
+| Native "skip unaffected projects" (`enableAffectedProjectsDeployments`) | No, since 2026-10-21 | No. Any change outside a workspace package (`goals/`, `ledgers/`, `docs/`, `.github/`, root config) is a "global change" that deploys every project, and 86% of `main` commits touch one. |
 | Ignored Build Step / `turbo-ignore` (`ignoreCommand`) | Yes: the cancelled build is a full deployment | No |
 | `git.deploymentEnabled: false` + GitHub Actions deploys | Only for deploys the workflow creates | Yes |
 

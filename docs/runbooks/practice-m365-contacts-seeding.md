@@ -1,14 +1,9 @@
-# Practice contacts: grant and removal
+# Remove the practice contacts grant
 
 All identifiers and mailbox values below are placeholders. The orchestrator runs
 the administrative commands. A worker never runs tenant-administration commands.
 
-## 1. Grant (route A)
-
-Reuse the existing certificate registration `beep-agent-outbox` and its Exchange
-service principal. Add no registration or Entra permission; its
-`requiredResourceAccess` remains empty. Entra and Exchange grants are additive.
-Use the new attorney-only scope rather than the existing shared scope.
+## 1. Connect
 
 Connect the administrative Exchange Online PowerShell session, or obtain the
 Exchange token in the orchestrator's already authenticated az session. Each
@@ -21,71 +16,6 @@ Connect-ExchangeOnline
 ```sh
 T=$(az account get-access-token --resource https://outlook.office365.com --query accessToken -o tsv)
 ```
-
-Create the scope, assign the contacts role, then test the attorney and comparison
-mailbox. Only the contacts row must be `InScope=True` for the attorney and
-`InScope=False` for the other mailbox. Pre-existing mail/calendar grants may
-still report True on the other mailbox: record that without changing them.
-
-```powershell
-New-ManagementScope -Name "beep-practice-contacts-mailbox" -RecipientRestrictionFilter "PrimarySmtpAddress -eq '<attorney-mailbox>'"
-```
-
-```sh
-curl --fail-with-body -sS -X POST "https://outlook.office365.com/adminapi/beta/<tenant-id>/InvokeCommand" \
-  -H "Authorization: Bearer $T" -H "Content-Type: application/json" \
-  -H "X-ResponseFormat: json" -H "X-AnchorMailbox: UPN:<admin-upn>" \
-  --data-binary @- <<'JSON'
-{"CmdletInput":{"CmdletName":"New-ManagementScope","Parameters":{"Name":"beep-practice-contacts-mailbox","RecipientRestrictionFilter":"PrimarySmtpAddress -eq '<attorney-mailbox>'"}}}
-JSON
-```
-
-```powershell
-New-ManagementRoleAssignment -Name "beep-practice-contacts-readwrite" -App "<outbox-enterprise-app-object-id>" -Role "Application Contacts.ReadWrite" -CustomResourceScope "beep-practice-contacts-mailbox"
-```
-
-```sh
-curl --fail-with-body -sS -X POST "https://outlook.office365.com/adminapi/beta/<tenant-id>/InvokeCommand" \
-  -H "Authorization: Bearer $T" -H "Content-Type: application/json" \
-  -H "X-ResponseFormat: json" -H "X-AnchorMailbox: UPN:<admin-upn>" \
-  --data-binary @- <<'JSON'
-{"CmdletInput":{"CmdletName":"New-ManagementRoleAssignment","Parameters":{"Name":"beep-practice-contacts-readwrite","App":"<outbox-enterprise-app-object-id>","Role":"Application Contacts.ReadWrite","CustomResourceScope":"beep-practice-contacts-mailbox"}}}
-JSON
-```
-
-```powershell
-Test-ServicePrincipalAuthorization -Identity "<outbox-enterprise-app-object-id>" -Resource "<attorney-mailbox>"
-```
-
-```sh
-curl --fail-with-body -sS -X POST "https://outlook.office365.com/adminapi/beta/<tenant-id>/InvokeCommand" \
-  -H "Authorization: Bearer $T" -H "Content-Type: application/json" \
-  -H "X-ResponseFormat: json" -H "X-AnchorMailbox: UPN:<admin-upn>" \
-  --data-binary @- <<'JSON'
-{"CmdletInput":{"CmdletName":"Test-ServicePrincipalAuthorization","Parameters":{"Identity":"<outbox-enterprise-app-object-id>","Resource":"<attorney-mailbox>"}}}
-JSON
-```
-
-```powershell
-Test-ServicePrincipalAuthorization -Identity "<outbox-enterprise-app-object-id>" -Resource "<other-mailbox>"
-```
-
-```sh
-curl --fail-with-body -sS -X POST "https://outlook.office365.com/adminapi/beta/<tenant-id>/InvokeCommand" \
-  -H "Authorization: Bearer $T" -H "Content-Type: application/json" \
-  -H "X-ResponseFormat: json" -H "X-AnchorMailbox: UPN:<admin-upn>" \
-  --data-binary @- <<'JSON'
-{"CmdletInput":{"CmdletName":"Test-ServicePrincipalAuthorization","Parameters":{"Identity":"<outbox-enterprise-app-object-id>","Resource":"<other-mailbox>"}}}
-JSON
-```
-
-Hand back values only: `contacts-inscope attorney=True other=False` with UTC time.
-No ids or addresses enter the evidence. Authorization propagation may take
-30 minutes to two hours.
-
-The grant uses the existing outbox registration. A dedicated registration,
-if needed later, follows the outbox runbook's steps 1–5 and stores new fields
-through the workstation's PATH `op` shim.
 
 ## 2. Remove the grant
 

@@ -451,7 +451,7 @@ The root map in `tsconfig.base.json` holds all 159 active rules of the installed
 nested data-first and data-last calls, 2,108 of them at 0.79.0. It returns to
 error once those call sites use pipe style. `noStaticLayerOnService` and
 `preferEffectNumber` arrived with 0.79.0. The first contradicts the static service
-layers in `standards/ARCHITECTURE.md`; the second changes results for `NaN`. `preferBarrelImport` stays off because Effect barrel
+layers in `docs/architecture.md`; the second changes results for `NaN`. `preferBarrelImport` stays off because Effect barrel
 imports violate the module-path law. `preferNamespaceImport` stays off because
 the rule has no named-import allowlist: with `effect` in
 `namespaceImportPackages` it reports every `pipe`, `flow`, `identity`, `dual`
@@ -508,8 +508,7 @@ closed vocabularies in
 tsconfig adopts a value a TypeScript bump introduces (a new `target`, an
 `esnext.*` lib), add it to the matching literal set in the same PR. Otherwise
 the sync, and with it `create-package` and the cheap gates, fails with
-`Failed to parse JSONC in "<file>"` naming the field. Decision record:
-[goals/effected-promotion/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/effected-promotion/SPEC.md) (3-A7 row).
+`Failed to parse JSONC in "<file>"` naming the field.
 
 ## What still needs TS6
 
@@ -543,7 +542,7 @@ at `MANUAL` with the `lib/tsc` path above, never at the
 `@effect/tsgo` version; `LATEST` pulls whatever npm tags latest, which can run
 ahead of the repo. The plugin setting is stored in the machine-local
 `.idea/effect.intellij.xml`, which `beep worktree new` copies into sibling
-worktrees (`standards/git-worktrees.md`). A `MANUAL` path is absolute, so a
+worktrees (`docs/standards/working.md`). A `MANUAL` path is absolute, so a
 copied file still points at the source worktree's `node_modules`; re-point it
 per worktree if the worktrees drift in `@effect/tsgo` version.
 

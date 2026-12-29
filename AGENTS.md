@@ -2,7 +2,7 @@
 
 Canonical rules for all coding agents. Claude Code loads this via the
 `CLAUDE.md` symlink (edit `AGENTS.md`, never the symlink); Codex reads it
-directly. Laws only — architecture lives in `standards/ARCHITECTURE.md`,
+directly. Laws only — architecture lives in `docs/architecture.md`,
 workflows in skills.
 
 ## Volume pools
@@ -191,7 +191,7 @@ the agent 1Password lane take precedence; a dialog never replaces those routes.
 - Use schema-first domain models; prefer typed errors and tagged unions.
 - Prefer effect helper modules (`String`, `Equal`, ...) over native helpers;
   import every Effect module from its current `effect/<Module>` path
-  (`.patterns/effect-module-paths.md`). Import `pipe`,
+  (`docs/standards/effect-imports.md`). Import `pipe`,
   `flow`, and `identity` from `effect/Function`. Do not import from the root
   `effect` barrel or nested barrels such as `effect/cli` and `effect/http` in
   code, JSDoc examples, or Markdown code blocks; use dedicated public leaves.
@@ -214,7 +214,7 @@ the agent 1Password lane take precedence; a dialog never replaces those routes.
   `**Details**`/`**Gotchas**` prose sections — never `@example` or `@remarks`
   tags. Annotated schemas, their type companions and barrels take
   their lead from the `$I.annote*` description; never restate it. Law:
-  `.patterns/jsdoc-documentation.md`.
+  `docs/standards/documentation.md`.
 - No free prose comments and no JSDoc on non-exported declarations in TS/JS
   source, tests or tooling. Put a reason in a name, type, schema annotation,
   test title or assertion; a real decision in `<package>/decisions/`, cited
@@ -420,7 +420,7 @@ If you touch this, load or run this first. Do not hand-author around it.
 | New workspace package or app | `bun run beep create-package` (the only bootstrap path; no `mkdir`, no copied sibling) |
 | `packages/*/domain` or schemas | schema-first-development skill |
 | Effect service / Layer | effect-first-development skill |
-| JSDoc on exports | `.patterns/jsdoc-documentation.md` |
+| JSDoc on exports | `docs/standards/documentation.md` |
 | Tailwind className / style props in UI code | bun run lint:shadcn (strict @shadcn/lint; policy .oxlintrc.shadcn.json, runbook docs/runbooks/design-system-lint.md) |
 | `@effect/tsgo` / `tsrs` / `@typescript/native` bumps | [TypeScript toolchain runbook](docs/runbooks/typescript-toolchain.md) |
 | PR publish / checks | yeet skill |
@@ -468,7 +468,7 @@ If you touch this, load or run this first. Do not hand-author around it.
 - File memory is the memory layer: each agent's own durable files plus repo
   docs. There is no shared external memory service; do not reintroduce one or
   wire another code index without a new decision in
-  `standards/memory-architecture/04-decision-log.md`.
+  `docs/standards/working.md`.
 - If context is missing, fall back to repo-local docs, code search, and this
   file.
 

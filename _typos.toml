@@ -64,8 +64,6 @@ ND = "ND"
 Som = "Som"
 HPE = "HPE"
 BA = "BA"
-# GES: Ant Group's Graph Engine Service algorithm library (docs/graphs/graph-databases.md), not a typo.
-GES = "GES"
 PN = "PN"
 AKS = "AKS"
 mis = "mis"
@@ -119,7 +117,6 @@ extend-exclude = [
   "explorations/**",
   "outputs/agent-reliability/**",
   "goals/**",
-  "standards/repo-exports.catalog.md",
   # schema-inventory/v1 rows cap upstream signatures and summaries at fixed
   # lengths, so truncated identifiers are machine output, not authored prose.
   "packages/tooling/tool/cli/test/fixtures/effect-schema-rc118/inventory/*.jsonl",

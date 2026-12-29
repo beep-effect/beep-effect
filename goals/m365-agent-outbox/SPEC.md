@@ -63,7 +63,7 @@ Both routes, with different jobs:
 
 1. `AGENTS.md` (including Autonomy), `CLAUDE.md`, and the required skills
    (schema-first-development, effect-first-development).
-2. Governing architecture and package standards (`standards/ARCHITECTURE.md`).
+2. Governing architecture and package standards (`docs/architecture.md`).
 3. This `SPEC.md`.
 4. `PLAN.md`.
 5. `GOAL.md`.

@@ -92,5 +92,4 @@ Marked pure JSDoc fences (`ts import.meta.vitest`) run through the shared
 
 Ported from upstream `@effected/jsonl` (MIT, C. Spencer Beggs).
 [LICENSE](./LICENSE) carries both the beep-effect and the upstream copyright
-notices. [KNOWLEDGE.md](./KNOWLEDGE.md) carries the upstream knowledge bundle
-verbatim.
+notices.

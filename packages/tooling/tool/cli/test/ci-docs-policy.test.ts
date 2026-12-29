@@ -130,7 +130,7 @@ const SYNTHETIC_DIRECTORIES = [
   "explorations/demo/",
   ".claude/skills/demo/",
   ".github/",
-  ".patterns/",
+  "docs/standards/",
   "decisions/",
   "standards/",
 ];

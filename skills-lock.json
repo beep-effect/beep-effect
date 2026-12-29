@@ -17,12 +17,6 @@
         ]
       }
     },
-    "alchemy-domain": {
-      "_tag": "local"
-    },
-    "alchemy-provider": {
-      "_tag": "local"
-    },
     "atom-reactivity-specialist": {
       "_tag": "local"
     },

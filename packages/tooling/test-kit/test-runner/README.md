@@ -46,3 +46,11 @@ The runner, property helpers and memory filesystem share one package. Foundation
 
 `@beep/test-runner/test/Vitest` is a source-only controlled-clock seam. Its exact
 published export and the `test/*` wildcard are blocked.
+
+## Contributor boundaries
+
+- This package must not depend on another workspace package, including through its tests:
+  the foundation packages test with it.
+- `src/internal/generated/RegistryTerms.ts` is written by
+  `bun run beep identity registry --write`. Never edit it by hand, and never import an
+  identity composer in its place.

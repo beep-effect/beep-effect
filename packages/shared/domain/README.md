@@ -94,3 +94,7 @@ bun run lint
 ## License
 
 MIT
+
+## Contributor boundaries
+
+Brand `EntityIdValue` under `src/identity/` and preserve existing brand and identity strings. Decode with the free functions in `effect/Schema`. Keep shared values pure and driver-neutral.

@@ -31,3 +31,11 @@ helpers, fixtures, and snapshots.
 ## License
 
 MIT
+
+## Contributor boundaries
+
+- Keep it domain-safe: no capability, driver, tooling, app, slice, server, table, UI, or live Layer dependencies. Source
+  identity and anchoring live here.
+- Keep it product-agnostic: no claim/evidence/IP-law semantics. Anchors point at source text; confidence and meaning
+  belong to the consuming slice.
+- Use schema-first models and `$TextId` identities.

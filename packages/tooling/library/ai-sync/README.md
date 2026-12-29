@@ -56,3 +56,8 @@ and `refresh` fetch pinned Tier-1 sources and rewrite generated artifacts.
 ## License
 
 MIT
+
+## Contributor boundaries
+
+- Do not model closed-source native shapes by guesswork.
+- Keep package-local `check` offline. Use `drift --strict` for network checks.

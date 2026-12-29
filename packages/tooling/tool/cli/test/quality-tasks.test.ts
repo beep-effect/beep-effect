@@ -4824,20 +4824,20 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               packageNames: ["@beep/a", "@beep/b"],
               dependentPackageNames: ["@beep/a"],
             });
-            yield* writePackage("packages/repo-configs", {
-              name: "@beep/repo-configs",
+            yield* writePackage("packages/repo-cli", {
+              name: "@beep/repo-cli",
               scripts: { coverage: "vitest" },
             });
             const fixturePath = ".claude/skills/effect-first-development/SKILL.md";
             const fixtureOwners = yield* workspaceCoverageScopeOwners(repoRoot);
             expect(
-              planCoverageSelfJudgeScope(fixtureOwners, [fixturePath]).packageExclusions["@beep/repo-configs"]
+              planCoverageSelfJudgeScope(fixtureOwners, [fixturePath]).packageExclusions["@beep/repo-cli"]
             ).toEqual({
               _tag: "owns-changed-file",
               filePath: fixturePath,
             });
             const fixtureChangeSet = yield* coverageBaselineChangeSetFromChangedFiles(repoRoot, [fixturePath], "test");
-            expect(fixtureChangeSet.packageNames).toEqual(["@beep/repo-configs"]);
+            expect(fixtureChangeSet.packageNames).toEqual(["@beep/repo-cli"]);
             for (const globalInput of ["vitest.shared.ts", "packages/b/package.json"]) {
               const changeSet = yield* coverageBaselineChangeSetFromChangedFiles(
                 repoRoot,
@@ -7508,7 +7508,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
         expect(isScannedPath("packages/demo/src/File.ts")).toBe(true);
         expect(isScannedPath("apps/demo/src/File.ts")).toBe(true);
-        expect(isScannedPath(".patterns/jsdoc-documentation.md")).toBe(true);
+        expect(isScannedPath("docs/standards/documentation.md")).toBe(true);
         expect(isScannedPath("packages/demo/src/data.json")).toBe(false);
       })
     );

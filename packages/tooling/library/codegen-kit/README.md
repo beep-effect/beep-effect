@@ -41,3 +41,10 @@ Tests import package source through `@beep/codegen-kit`. Relative test imports a
 ## License
 
 MIT
+
+## Contributor boundaries
+
+- A check never writes to the generated file or creates its directory.
+- Format with the repository's Biome configuration, so a check agrees with the committed format.
+- Report every missing and changed module in one failure.
+- Use `ChildProcessSpawner` with `node_modules/.bin/biome`; do not add runtime formatter downloads.

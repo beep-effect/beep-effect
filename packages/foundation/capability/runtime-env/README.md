@@ -94,7 +94,7 @@ bun run lint
 bun run test
 ```
 
-Tests live in `test/` and import package source through `@beep/runtime-env/<Module>` aliases; `test/support/` holds the shared helpers (the OSC 8 environment fixtures, the deliberately invalid input seam, and the bundled source text the purity and key-coverage scans read). `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/runtime-env/<Module>` aliases; `test/support/` holds the shared helpers (the OSC 8 environment fixtures, the deliberately invalid input seam, and the bundled source text the purity and key-coverage scans read).
 
 ## Provenance
 

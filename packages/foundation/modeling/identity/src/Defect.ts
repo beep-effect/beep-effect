@@ -11,7 +11,7 @@
  * a value outside its literals.
  *
  * Nothing that depends on input or on the runtime comes here: such a failure is a typed `Result`, `Option` or `Effect`
- * failure (Benjamin, 2026-11-29; `standards/architecture/DECISIONS.md`, "The Foundation Kit Packages Write No Throw").
+ * failure (see `docs/standards/errors.md`).
  *
  * @packageDocumentation
  * @since 0.0.0

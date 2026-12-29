@@ -133,8 +133,7 @@ output and any error it raises. `@beep/commands` is a boundary package with
 `effect` as its only peer, so taking that edge costs a consumer nothing beyond
 the `ChildProcessSpawner` layer it is already providing to `Git`.
 
-`Git` itself deliberately does **not** take that edge — see
-the upstream design doc carried in [KNOWLEDGE.md](./KNOWLEDGE.md) for why — so the two implementations are parallel
+`Git` itself deliberately does **not** take that edge, so the two implementations are parallel
 by design. The one to build new code on is `Run.collect`.
 
 ## Provenance
@@ -143,8 +142,7 @@ by design. The one to build new code on is `Run.collect`.
 (MIT, C. Spencer Beggs) at commit `af7566a9da2eff169cb74955efcc5ede1e5de9f8`. It was carried through
 the effected port and promoted into this workspace package. The
 package [LICENSE](./LICENSE) carries both the beep-effect and the upstream copyright notices.
-[KNOWLEDGE.md](./KNOWLEDGE.md) holds the upstream knowledge bundle verbatim; its relative links
-point into the upstream checkout.
+
 
 ## Runtime implementation map
 

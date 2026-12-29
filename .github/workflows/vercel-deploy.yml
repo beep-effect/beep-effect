@@ -7,7 +7,7 @@ name: Vercel Deploy
 # all of them and the Hobby team ran out of its 100 deployments a day, so
 # almost every PR head carried "Deployment rate limited" statuses. Vercel's
 # native "skip unaffected projects" cannot help here because it treats every
-# change outside a workspace package (goals/, standards/, docs/, .github/...)
+# change outside a workspace package (goals/, ledgers/, docs/, .github/...)
 # as global, and an Ignored Build Step still counts against the quota.
 #
 #   push to main      production deploy of each app whose `build` task Turbo

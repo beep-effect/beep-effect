@@ -219,7 +219,7 @@ export const activeOsvIgnoreIdsForTesting = activeOsvIgnoreIdsForTestingImpl;
 const $I = $RepoCliId.create("commands/Quality/ScriptCommands");
 const { githubCheckLaneWaves } = githubCheckLanePlan;
 
-const moduleTagScannedRoots = [".patterns", "apps", "packages", "tooling"] as const;
+const moduleTagScannedRoots = ["docs/standards", "apps", "packages", "tooling"] as const;
 const moduleTagScannedExtensions = [".hbs", ".md", ".ts", ".tsx"] as const;
 const isPackageSource = (filePath: string): boolean => /^(?:apps|packages)\/(?:.*\/)?src\/.*\.tsx?$/u.test(filePath);
 const retiredTags = [

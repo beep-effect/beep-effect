@@ -18,7 +18,7 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
-      const sourcePath = "standards/architecture/09-errors-across-boundaries.md";
+      const sourcePath = "docs/standards/errors.md";
       const markdown = yield* fs.readFileString(path.join(repoRoot, sourcePath));
       const blocks = A.filter(flattenNodes(markdownBlocks(markdown)), (node) => node.type === "code");
       const fences = A.filter(blocks, (fence) => Str.includes("const handler = Effect.fn")(fence.value));
@@ -30,9 +30,9 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
           "declare const service:",
           'class UntranslatedActionError extends S.TaggedError<UntranslatedActionError, { readonly brand: unique symbol }>()("UntranslatedActionError", {}) {}\ndeclare const service:'
         ),
-        Str.replace("MembershipRevocationFailed> };", "MembershipRevocationFailed | UntranslatedActionError> };")
+        Str.replace("VerdictWriteFailed> };", "VerdictWriteFailed | UntranslatedActionError> };")
       );
-      expect(Str.includes("MembershipRevocationFailed | UntranslatedActionError>")(expanded)).toBe(true);
+      expect(Str.includes("VerdictWriteFailed | UntranslatedActionError>")(expanded)).toBe(true);
       const openControl = Str.replace(": Effect.fn.Return<void | typeof ProblemDetail.Type>", "")(expanded);
       const scratchRoot = path.join(repoRoot, ".beep");
       yield* fs.makeDirectory(scratchRoot, { recursive: true });
@@ -89,7 +89,7 @@ it.layer(BunServices.layer)("Documented protocol error boundary", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
-      const sourcePath = ".patterns/error-handling.md";
+      const sourcePath = "docs/standards/errors.md";
       const markdown = yield* fs.readFileString(path.join(repoRoot, sourcePath));
       const blocks = A.filter(flattenNodes(markdownBlocks(markdown)), (node) => node.type === "code");
       const fences = A.filter(blocks, (fence) => Str.includes("const handleSpecificErrors =")(fence.value));

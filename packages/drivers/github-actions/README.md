@@ -82,7 +82,6 @@ bunx vitest run         # Node
 - Upstream commit: `af7566a9da2eff169cb74955efcc5ede1e5de9f8` (~/YeeBois/references/effect/effected)
 - License: [LICENSE](./LICENSE) (beep-effect notice plus the verbatim upstream MIT notice)
 
-[KNOWLEDGE.md](./KNOWLEDGE.md) carries the upstream design notes for these two services.
 
 ### Deviations
 

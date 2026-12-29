@@ -6,7 +6,7 @@
  * Upstream `Toolkit.ts:263-265` annotates the current span with the tool's
  * raw, undecoded call `parameters` before decoding or validation runs:
  * `Effect.annotateCurrentSpan({ tool: name, parameters: params })`. Doctrine
- * `standards/architecture/12-observability.md` §3 forbids raw user input on
+ * `docs/standards/config-and-logs.md` forbids raw user input on
  * spans. `Effect.annotateCurrentSpan` mutates whatever `Tracer.Span` object
  * is already the fiber's current span (`fiber.currentSpanLocal`) — it does
  * not re-resolve the `Tracer` service — so suppressing the attribute

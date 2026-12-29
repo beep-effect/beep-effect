@@ -1,7 +1,7 @@
 /**
  * Sibling git-worktree management command.
  *
- * Automates the workflow documented in `standards/git-worktrees.md`: creating
+ * Automates the workflow documented in `docs/standards/working.md`: creating
  * and removing Git-native sibling worktrees rooted at the canonical
  * `<main-checkout>-worktrees` directory.
  *

@@ -31,7 +31,7 @@ print the approval line while required findings are open on that hash.
    tracks in parallel: the round-2 deliverable and the intake/review tooling).
 2. `AGENTS.md`, `CLAUDE.md`, and required skills (schema-first-development,
    effect-first-development, yeet).
-3. `standards/ARCHITECTURE.md`; 37 CFR 1.84 and 1.152; MPEP 1503.02;
+3. `docs/architecture.md`; 37 CFR 1.84 and 1.152; MPEP 1503.02;
    this packet's `decisions/`: D6 to D9, the two D9 exceptions, and the predecessor's constraints,
    which stay in force unless a later decision reverses one.
 4. This `SPEC.md`.
@@ -61,7 +61,7 @@ Higher sources outrank lower sources when they conflict.
 - Design order: schema → `Context.Service` contract → implementation. Effect v4 only (APIs checked
   against the installed `effect` d.ts); `LiteralKit` for literal unions; `HashMap`/`HashSet`, never
   `Map`/`Set`; JSDoc with titled **Example** sections; new role files
-  follow the file grammar in `standards/ARCHITECTURE.md`.
+  follow the file grammar in `docs/architecture.md`.
 - Every new field defaults to today's behaviour; `synthetic-bracket.golden.json` stays
   byte-identical until a deliberate re-record that has its own decision file.
 - The matter's labels are real text: the sheet number in Arial and the FIG label in Times New

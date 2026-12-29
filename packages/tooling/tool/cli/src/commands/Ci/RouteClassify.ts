@@ -295,12 +295,7 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
   ["src:story", (facts) => Str.endsWith(".stories.tsx")(facts.name)],
   ["packet", P.and(isMarkdown, isPacketPath)],
   ["packet:data", isPacketPath],
-  [
-    "cfg:baseline",
-    P.and(P.or(isUnder("standards/"), isUnder("ledgers/")), (facts) =>
-      A.contains(BASELINE_EXTENSIONS, facts.extension)
-    ),
-  ],
+  ["cfg:baseline", P.and(isUnder("ledgers/"), (facts) => A.contains(BASELINE_EXTENSIONS, facts.extension))],
   ["src:test", isTestPath],
   ["docs:markdown", isMarkdown],
   [

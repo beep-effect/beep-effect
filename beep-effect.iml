@@ -12,7 +12,6 @@
       <excludeFolder url="file://$MODULE_DIR$/.grok" />
       <excludeFolder url="file://$MODULE_DIR$/.idea" />
       <excludeFolder url="file://$MODULE_DIR$/.junie" />
-      <excludeFolder url="file://$MODULE_DIR$/.patterns" />
       <excludeFolder url="file://$MODULE_DIR$/.ruff_cache" />
       <excludeFolder url="file://$MODULE_DIR$/.semgrep" />
       <excludeFolder url="file://$MODULE_DIR$/.serena" />

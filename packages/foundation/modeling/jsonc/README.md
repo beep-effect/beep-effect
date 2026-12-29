@@ -78,3 +78,10 @@ Ported from upstream `@effected/jsonc` (MIT, C. Spencer Beggs) through the effec
 ## License
 
 MIT. The package [LICENSE](LICENSE) carries both the beep-effect notice and the upstream notice.
+
+## Contributor boundaries
+
+- `Mint` is the one minting function for content-addressed ids. A new id domain
+  declares its preimage with `definePreimage` and a committed golden vector; a
+  changed preimage takes a new domain-tag version instead of re-hashing the old
+  one (law `L0-2`, `test/ContentHash.laws.test.ts`).

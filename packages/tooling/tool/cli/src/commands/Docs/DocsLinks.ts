@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * Live documents are `AGENTS.md`, `docs/`, `.patterns/`, `.claude/skills/` and the `README.md`,
+ * Live documents are `AGENTS.md`, `docs/`, `.claude/skills/` and the `README.md`,
  * `SPEC.md` and `PLAN.md` of every open goal. A goal is open until its `SPEC.md` says `done` or `dropped`, and a
  * status that cannot be read is a finding. A held goal stays unread, because its files may not change. Dated
  * records are history and stay unread. A vendored
@@ -37,8 +37,7 @@ import type { MarkdownNode } from "../../internal/markdown/MarkdownNodes.ts";
 
 const $I = $RepoCliId.create("commands/Docs/DocsLinks");
 
-const LIVE_DOCUMENT =
-  /^(?:AGENTS\.md|(?:docs|\.patterns|\.claude\/skills)\/.+\.md|goals\/(?:[^/]+\/)?(?:SPEC|PLAN|README)\.md)$/;
+const LIVE_DOCUMENT = /^(?:AGENTS\.md|(?:docs|\.claude\/skills)\/.+\.md|goals\/(?:[^/]+\/)?(?:SPEC|PLAN|README)\.md)$/;
 const DATED_RECORD = /^docs\/reports\/|\/(?:decisions|history|research)\//;
 const GOAL_FOLDER = /^goals\/([^/]+)\//;
 const SKILL_FOLDER = /^\.claude\/skills\/([^/]+)\//;
