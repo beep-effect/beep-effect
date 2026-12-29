@@ -58,3 +58,21 @@ the original bytes and appends accepted facts in commit order. Repeating the
 export is safe after a lost reply. Verify the result in a separate directory
 with the old reader before allowing the old writer to append. Preserve the
 frozen original. The host never replaces a file or switches an application.
+
+## Compare a cold snapshot
+
+After the first successful writer open, call
+[readVerdictSnapshot](src/VerdictSnapshot.host.ts) with the frozen source,
+its bytes and the authorized item IDs and kinds in display order. It reads
+one SQLite snapshot without taking ownership. It also works after sealing.
+Each call builds a fresh in-memory model, so use it for offline comparison.
+
+Compare the log in append order, the per-batch locks and maximum revisions,
+the latest judgment for each item and the ordered open list. A rejected
+command contributes no fact. The log and batch state include terminal locks.
+The projection only consumes judgments, so the host waits for the last
+judgment in each batch. Both queries have a five-second timeout. A timeout
+fails the comparison and must never be interpreted as an empty queue.
+
+The returned log and latest index cover the entire journal. Candidate IDs
+only constrain the open list. Keep the snapshot inside the trusted host.

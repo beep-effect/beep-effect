@@ -2,6 +2,7 @@ import * as Layer from "effect/Layer"
 
 import * as Domain from "@alchemy.run/domain"
 
+import { LatestByItem, LatestByItemLive } from "./ReviewBatch/LatestByItem.query.ts"
 import { LatestVerdicts, LatestVerdictsLive } from "./ReviewBatch/LatestVerdicts.projection.ts"
 import { OpenItems, OpenItemsLive } from "./ReviewBatch/OpenItems.query.ts"
 import { ReviewBatch } from "./ReviewBatch/ReviewBatch.aggregate.ts"
@@ -13,12 +14,12 @@ import { VerdictRowsMemory } from "./ReviewBatch/VerdictRows.memory.ts"
 export class Review extends Domain.Model("Review", {
   aggregates: [ReviewBatch],
   projections: [LatestVerdicts],
-  queries: [OpenItems]
+  queries: [OpenItems, LatestByItem]
 }) {}
 
 /** Share one in-memory verdict index between the projection and query.
  * @category layers
  */
 export const ReviewMemory = Review.layer(
-  Layer.merge(LatestVerdictsLive, OpenItemsLive).pipe(Layer.provide(VerdictRowsMemory))
+  Layer.mergeAll(LatestVerdictsLive, OpenItemsLive, LatestByItemLive).pipe(Layer.provide(VerdictRowsMemory))
 ).pipe(Layer.provide(Domain.InMemory))
