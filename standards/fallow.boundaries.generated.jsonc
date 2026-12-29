@@ -126,12 +126,6 @@
         ]
       },
       {
-        "name": "@beep/html",
-        "patterns": [
-          "packages/foundation/modeling/html/src/**"
-        ]
-      },
-      {
         "name": "@beep/hubspot",
         "patterns": [
           "packages/drivers/hubspot/src/**"
@@ -243,12 +237,6 @@
         "name": "@beep/mcpb-kit",
         "patterns": [
           "packages/tooling/library/mcpb-kit/src/**"
-        ]
-      },
-      {
-        "name": "@beep/md",
-        "patterns": [
-          "packages/foundation/modeling/md/src/**"
         ]
       },
       {
@@ -856,27 +844,6 @@
         ]
       },
       {
-        "from": "@beep/html",
-        "allow": [
-          "@beep/codegen-kit",
-          "@beep/html",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/codegen-kit",
-          "@beep/html",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/hubspot",
         "allow": [
           "@beep/hubspot",
@@ -1260,29 +1227,6 @@
         ]
       },
       {
-        "from": "@beep/md",
-        "allow": [
-          "@beep/html",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/html",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/memfs",
         "allow": [
           "@beep/fc-runs",
@@ -1552,7 +1496,6 @@
           "@beep/jsonl",
           "@beep/m365",
           "@beep/markdown",
-          "@beep/md",
           "@beep/memfs",
           "@beep/occt",
           "@beep/package-json",
@@ -1595,7 +1538,6 @@
           "@beep/jsonl",
           "@beep/m365",
           "@beep/markdown",
-          "@beep/md",
           "@beep/memfs",
           "@beep/occt",
           "@beep/package-json",

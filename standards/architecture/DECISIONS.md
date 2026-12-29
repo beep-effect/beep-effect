@@ -1579,7 +1579,7 @@ adopted, which was true only of the unscoped writer.)
 
 Rationale:
 
-A direct-owners-only selection let `@beep/md` change go green in 110 s while
+A direct-owners-only selection let @beep/md change go green in 110 s while
 the row of a dependent package dropped; the drop surfaced only in the
 full run on `main` after the merge and cost seven red `main` pushes plus three
 inherited pull-request reds before a hand fix (#780 → #783). The dependent's
@@ -1587,7 +1587,7 @@ measurement is a consequence of the change under review, so it belongs on the
 pull request. Test-only changes cannot alter what dependents import, so
 widening on them would only spend the lane. The width guard exists because
 dependents make wide selections routine — the seven foundation packages close
-over at least 111 of 128 owners and `@beep/md` alone over 18 — and the full
+over at least 111 of 128 owners and @beep/md alone over 18 — and the full
 lane's prebuild-plus-capped-shards shape is the one hosted memory ceilings
 were proven against. Adoption stays narrow so that a dependent's legitimate
 drop is a visible decision (hand-pin the row or scope it explicitly) rather
@@ -2789,7 +2789,7 @@ The legal compile-time edges are listed in `16-knowledge-stack.md` section 3.
 `@beep/annotation` and `@beep/epistemics` stay rdf-free; each RDF codec lives
 in an adapter subpath of the package that owns the source shape, and
 `TextAnchor` to `oa:` lives in `@beep/rdf`, which imports `@beep/text`. The
-`@beep/rdf` to `@beep/md` edge is removed. Capability packages import modeling,
+`@beep/rdf` to @beep/md edge is removed. Capability packages import modeling,
 never the reverse, and no slice `domain` or model package imports a
 capability.
 
@@ -2799,7 +2799,7 @@ Party Is A Product Slice; Propositions Are Slice-Owned"; it does not reopen it.
 Rationale:
 
 There was no ruling for the text stack. `@beep/nlp` imported none of the
-provenance, rdf or epistemics packages, `@beep/rdf` imported `@beep/md` in the
+provenance, rdf or epistemics packages, `@beep/rdf` imported @beep/md in the
 wrong direction, and "provenance" named text anchoring, PROV-O and event
 provenance at once. The L0 split follows the dependency facts: every L0 owner
 other than `@beep/identity` depends on it, so `@beep/identity` cannot import the
@@ -3202,7 +3202,6 @@ PR does all of:
 The named packages are `@beep/identity`, `@beep/provenance` and its successor
 `@beep/text`, `@beep/annotation`, `@beep/nlp`, `@beep/nlp-processing`,
 `@beep/epistemics`, `@beep/ontology`, `@beep/rdf`, `@beep/schema-org`,
-`@beep/md`, `@beep/html`,
 `@beep/langextract`, the semantica lab (`@beep/semantica`),
 @beep/party-domain, `@beep/agent-memory-store`, and
 `@beep/law-practice-domain`, `@beep/law-practice-use-cases` and
@@ -3316,8 +3315,8 @@ The party union points at text through a `TextOccurrence` case over
 `@beep/rdf/Adapters/WebAnnotation`, failing closed on disagreeing selectors.
 The citation mention id is minted over `OccurrenceId` (`cm2:`) in the
 law-practice server, where its legal kinds belong, and v3 citation document
-receipts convert to v4 on read. `@beep/md` is the one AST package with a source
-map over `@beep/text`. `GLOSSARY.md` gains Anchored, Locator Map, Quote Key and
+receipts convert to v4 on read.
+`GLOSSARY.md` gains Anchored, Locator Map, Quote Key and
 Re-anchoring.
 
 Amended 2026-12-24: the party union and the three stored anchor columns are

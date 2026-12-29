@@ -308,7 +308,7 @@ describe("Conformance", () => {
     );
     A.forEach(
       [
-        "@beep/html Effect Schema decode boundary",
+        "@beep/schema Effect Schema decode boundary",
         "inspectConformance and resolveScriptState",
         "decodePandocJsonStrict,encodePandocJson",
         "Heading.validateOutline()",

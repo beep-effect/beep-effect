@@ -94,7 +94,7 @@ propositions' truth), **graph/search as projections**, and **SDK-first**.
 
 **US-1 — Ingest & ground.** *As Tom, I drop a document in and the system extracts claims tied
 to the exact text.*
-- AC-1.1 A supported document (`.md`/`.docx`/`.pdf` via `@beep/md` + `@beep/pandoc-ast`) ingests without leaving the device.
+- AC-1.1 A supported document (`.md`/`.docx`/`.pdf` via `@beep/pandoc-ast`) ingests without leaving the device.
 - AC-1.2 At least one **candidate claim** is produced with a valid `Evidence` span that resolves to real characters in the source (`@beep/text` `VerifiedTextAnchor`).
 - AC-1.3 Clicking a claim highlights its source span in the document.
 
@@ -114,7 +114,7 @@ to the exact text.*
 
 ## 7. Functional requirements
 
-- FR-1 Document ingest pipeline: file → canonical model (`@beep/md`/`@beep/pandoc-ast`) → span-grounded extraction.
+- FR-1 Document ingest pipeline: file → canonical model (`@beep/pandoc-ast`) → span-grounded extraction.
 - FR-2 Candidate production: `CandidateClaim` + `Evidence` (span IDs) + `Activity` provenance.
 - FR-3 Portal editor: Lexical state with `ArtifactRefNode` hover cards over the matter subgraph.
 - FR-4 Review & approval surface: list candidates, show evidence, approve/reject, record lifecycle.

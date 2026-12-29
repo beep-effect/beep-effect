@@ -511,8 +511,6 @@
         "!standards/repo-exports.catalog.jsonc",
         "!standards/repo-exports.catalog.md",
         "!**/internal/data/**",
-        "!packages/foundation/modeling/html/data/**",
-        "!packages/foundation/modeling/html/src/internal/Html.language-tag-registry.generated.ts",
         "!patches/**",
         "!.claude/worktrees/**"
       ]

@@ -290,7 +290,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     weightSeconds: 1134,
     packages: [
       "@beep/fc-runs",
-      "@beep/html",
       "@beep/test-runner",
       "@beep/test-utils",
       "@beep/anthropic",
@@ -300,7 +299,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/law-practice-use-cases",
       "@beep/lint-rules",
       "@beep/m365",
-      "@beep/md",
       "@beep/oip-web",
       "@beep/practice-kg-mcp",
       "@beep/practice-service",
@@ -410,7 +408,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     packages: [
       "@beep/cli-kit",
       "@beep/codegen-kit",
-      "@beep/html",
       "@beep/pglite",
       "@beep/repo-gate-vitest",
       "@beep/repo-utils",
@@ -531,13 +528,12 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     id: "unit-h",
     lane: "test-unit",
     weightSeconds: 219,
-    startFirst: ["@beep/md", "@beep/practice-kg-mcp", "@beep/github-actions"],
+    startFirst: ["@beep/practice-kg-mcp", "@beep/github-actions"],
     packages: [
       "@beep/commands",
       "@beep/gate-report",
       "@beep/github-actions",
       "@beep/mcp-kit",
-      "@beep/md",
       "@beep/observability",
       "@beep/practice-kg-mcp",
       "@beep/repo-gate-run",

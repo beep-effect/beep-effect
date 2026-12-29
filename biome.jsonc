@@ -66,8 +66,7 @@
       "!standards/fallow.boundaries.generated.jsonc",
       "!standards/fallow.dead-code.regression-baseline.jsonc",
       "!standards/repo-exports.catalog.jsonc",
-      "!**/fixtures/f1/documents",
-      "!**/modeling/html/data"
+      "!**/fixtures/f1/documents"
     ]
   },
   "css": {

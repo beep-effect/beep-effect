@@ -172,7 +172,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/github-actions": 10.4,
   "@beep/github-commands": 4.4,
   "@beep/glob": 30,
-  "@beep/html": 10.1,
   "@beep/hubspot": 2.5,
   "@beep/identity": 6.7,
   "@beep/jsonc": 4.9,
@@ -188,7 +187,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/markdown": 124.8,
   "@beep/mcp-kit": 2.8,
   "@beep/mcpb-kit": 2.8,
-  "@beep/md": 33.6,
   "@beep/memfs": 4.2,
   "@beep/npm-spec": 4.1,
   "@beep/observability": 9,
@@ -723,15 +721,15 @@ const dependentOriginByPackageName = (
  * import { coverageDependentOwners, CoverageScopeOwner } from "@beep/repo-cli/test/Quality"
  *
  * const owners = [
- *   CoverageScopeOwner.make({ packageName: "@beep/md", packagePath: "packages/md", hasCoverage: true }),
+ *   CoverageScopeOwner.make({ packageName: "@beep/identity", packagePath: "packages/foundation/modeling/identity", hasCoverage: true }),
  *   CoverageScopeOwner.make({
- *     packageName: "@beep/html",
- *     packagePath: "packages/html",
+ *     packageName: "@beep/schema",
+ *     packagePath: "packages/foundation/modeling/schema",
  *     hasCoverage: true,
- *     workspaceDependencies: ["@beep/md"]
+ *     workspaceDependencies: ["@beep/identity"]
  *   })
  * ]
- * console.log(coverageDependentOwners(owners, ["@beep/md"])) // ["@beep/html"]
+ * console.log(coverageDependentOwners(owners, ["@beep/identity"])) // ["@beep/schema"]
  * ```
  *
  * @param owners - Current workspace packages with their workspace-internal dependencies.

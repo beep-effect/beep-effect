@@ -1,13 +1,8 @@
-import { JsoncCanonicalizeError, JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
-import { Md } from "@beep/md";
-import { Document } from "@beep/md/Md.model";
+import { JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
 import { describe, expect, it } from "@effect/vitest";
-import { assertFailure, assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
-import * as O from "effect/Option";
 import * as Result from "effect/Result";
-import * as S from "effect/Schema";
 import type { JsoncCanonicalizeErrorCode } from "@beep/jsonc/JsoncFingerprint";
 
 type Observed = { readonly text: string } | { readonly refused: JsoncCanonicalizeErrorCode };
@@ -87,43 +82,5 @@ describe("canonical digest owner: behaviour off the JSON domain", () => {
   it("encodes nesting up to the depth cap and refuses the next level", () => {
     expect(Result.isSuccess(JsoncFingerprint.canonicalizeResult(nestedArrays(256)))).toBe(true);
     expect(observeOwner(nestedArrays(257))).toStrictEqual({ refused: "NestingDepthExceeded" });
-  });
-});
-
-// ── @beep/md frontmatter ────────────────────────────────────────────────────
-
-const frontmatterDocument = (frontmatter: S.JsonObject): Document =>
-  Document.make({ children: [], frontmatter: O.some(frontmatter) });
-
-const fenced = (canonical: string): string => `---json\n${canonical}\n---`;
-
-describe("canonical digest owner: @beep/md frontmatter", () => {
-  // The fences and the empty-object rule are md's own; the JSON between the
-  // fences is the owner's, keys in UTF-16 code-unit order.
-  it("renders JSON frontmatter as the owner's RFC 8785 text between fences", () => {
-    assertSuccess(
-      Result.map(
-        Md.render(frontmatterDocument({ b: 1, "\ue000": 3, a: [true, null], "\u{10000}": 2 })),
-        (markdown): string => markdown
-      ),
-      fenced('{"a":[true,null],"b":1,"\u{10000}":2,"\ue000":3}')
-    );
-  });
-
-  // Behaviour change from slice C. The legacy encoder wrote its own escapes
-  // and left an unpaired surrogate raw, `{"s":"\ud800"}` between the fences
-  // (recorded from slice A). The render entry points now refuse it: `render`
-  // fails typed with a `RenderError` carrying the owner's refusal as its
-  // cause, and `renderUnsafe` throws the owner's error.
-  it("refuses an unpaired surrogate: render fails typed, renderUnsafe throws", () => {
-    const illFormed = frontmatterDocument({ s: "\ud800" });
-
-    assertFailure(
-      Result.mapError(Md.render(illFormed), (error) =>
-        S.is(JsoncCanonicalizeError)(error.cause) ? error.cause.code : "not refused"
-      ),
-      "LoneSurrogate"
-    );
-    expect(() => Md.renderUnsafe(illFormed)).toThrow(JsoncCanonicalizeError);
   });
 });

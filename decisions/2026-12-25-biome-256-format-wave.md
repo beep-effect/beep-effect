@@ -7,7 +7,7 @@ governs:
 enforcedBy: []
 ---
 
-Newer releases reformat `@beep/html`, `@beep/text` and `@beep/annotation` and add a
+Newer releases reformat `@beep/text` and `@beep/annotation` and add a
 `noDeprecatedImports` error in `@beep/repo-cli`.
 
 Ends when: the bump lands in one change with that format and lint wave, and `biome check .`

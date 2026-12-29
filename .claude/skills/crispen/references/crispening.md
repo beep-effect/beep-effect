@@ -2,9 +2,9 @@
 
 Two parts: **A. the toolkit** (what to reach for, with real signatures + the noise it
 kills + a live usage site), and **B. the moves** (before→after transforms distilled from
-the `@beep/md` crispening). Import combinators as a namespace:
-`import { LiteralKit, MappedLiteralKit, SchemaUtils } from "@beep/schema"`. Live sites
-name a file and a symbol; `rg` the symbol to find it.
+a Markdown refactor). Import combinators as a namespace:
+`import { LiteralKit, MappedLiteralKit, SchemaUtils } from "@beep/schema"`. Markdown
+examples illustrate the original refactor.
 
 ---
 
@@ -16,11 +16,11 @@ Source: `packages/foundation/modeling/schema/src/{SchemaUtils,LiteralKit,MappedL
 
 | Symbol | Signature (abridged) | Kills | Live site |
 |--------|----------------------|-------|-----------|
-| `S.withConstructorDefault(Effect.succeedNone)` | upstream; `Option` field defaults to `O.none()` at construction | explicit `O.none()` at every `make` call | `Md.model.ts` (`title`) |
-| `S.withConstructorDefault(Effect.succeed(v))` | upstream; constant default at construction | `seed: 1_337` / `nodeCount: 2_500` at construction (wire stays required) | `Graph3D.projection.ts` |
-| `S.withConstructorDefault(Effect.succeed(v))` + `S.withDecodingDefaultTypeKey(Effect.succeed(v))` | upstream pair; bind a constructed `v` to one const first | double-wiring a default for **both** make and missing-key decode | `Md.model.ts` (`Ol.start`) |
-| `S.withConstructorDefault(Effect.succeed(empty))` + `S.withDecodingDefaultType(Effect.succeed(empty))` | upstream pair over one `const empty = A.empty<T>()` | repeated `[]` default wiring on array fields | `Md.model.ts` |
-| `SchemaUtils.BoolKeyDefaultFalse` / `BoolKeyDefaultTrue` | annotated boolean field defaulting make + missing key | `O.getOrElse(O.fromUndefinedOr(...), thunkFalse)` plumbing | `Md.model.ts` |
+| `S.withConstructorDefault(Effect.succeedNone)` | upstream; `Option` field defaults to `O.none()` at construction | explicit `O.none()` at every `make` call | `ContactSubmission.model.ts` (`phone`) |
+| `S.withConstructorDefault(Effect.succeed(v))` | upstream; constant default at construction | `seed: 1_337` / `nodeCount: 2_500` at construction (wire stays required) | `SecretScrub.schema.ts` (`coverage`) |
+| `S.withConstructorDefault(Effect.succeed(v))` + `S.withDecodingDefaultTypeKey(Effect.succeed(v))` | upstream pair; bind a constructed `v` to one const first | double-wiring a default for **both** make and missing-key decode | `ExpectCt.schema.ts` (`maxAge`) |
+| `S.withConstructorDefault(Effect.succeed(empty))` + `S.withDecodingDefaultType(Effect.succeed(empty))` | upstream pair over one `const empty = A.empty<T>()` | repeated `[]` default wiring on array fields | `Conformance.report.schema.ts` |
+| `SchemaUtils.BoolKeyDefaultFalse` / `BoolKeyDefaultTrue` | annotated boolean field defaulting make + missing key | `O.getOrElse(O.fromUndefinedOr(...), thunkFalse)` plumbing | `ExpectCt.schema.ts` (`enforce`) |
 | `S.withDecodingDefaultTypeKey(Effect.succeed(v))` | upstream decode-only default for a missing key; encode stays strict | a decode fallback that must NOT leak into the encoded shape; the v4 form of `S.optionalWith(s, { exact, default })` | `effect/Schema` |
 
 > `S.withConstructorDefault` alone is **constructor-only**, so the encoded/wire
@@ -34,7 +34,7 @@ Source: `packages/foundation/modeling/schema/src/{SchemaUtils,LiteralKit,MappedL
 
 | Symbol | Signature (abridged) | Kills | Live site |
 |--------|----------------------|-------|-----------|
-| in-body `static readonly is = S.is(Self)` | a class body static on an `S.Opaque` or `S.Class` schema (a piped annotation drops statics) | a free-floating guard next to the class | `Md.model.ts` (`Heading.is`) |
+| in-body `static readonly is = S.is(Self)` | a class body static on an `S.Opaque` or `S.Class` schema (a piped annotation drops statics) | a free-floating guard next to the class | `LocalDate.schema.ts` (`LocalDate.is`) |
 | in-body `static readonly largest = (picture: Picture) => ...` | a class body static taking the instance; uses only the model file's existing imports (EF-35c) | a free `largestOf(picture)` beside the class | `TSMorph.model.ts` (`withStatics` on a `S.toTaggedUnion` const) |
 | `S.is` / `S.decodeUnknownOption` / `S.toEquivalence` | upstream free functions over the schema | a hand-written guard, decoder or `===` comparison | call at the use site; Effect caches parsers per AST |
 | `SchemaUtils.withStatics` | `dual` `(self, (schema) => methods) => self & methods` | ad-hoc `Object.assign(schema, {...})` + domain helpers lost on `.annotate`; never for codecs (`SFV4-codec-static`) | `SchemaUtils/withStatics.ts` |
@@ -48,7 +48,7 @@ Source: `packages/foundation/modeling/schema/src/{SchemaUtils,LiteralKit,MappedL
 
 | Symbol | API | Kills | Live site |
 |--------|-----|-------|-----------|
-| `LiteralKit([...])` | `.Enum`, `.is`, `.match`, `.matchOrElse`, `.toTaggedUnion`; kit-returning `.pick(...)`, `.omit(...)`; inherited `S.Literals` `.literals`, `.mapMembers(...)` | duplicate literal arrays + enum-like objects + ad-hoc literal guards; N near-identical nodes | `Md.model.ts` (`HeadingLevel`) |
+| `LiteralKit([...])` | `.Enum`, `.is`, `.match`, `.matchOrElse`, `.toTaggedUnion`; kit-returning `.pick(...)`, `.omit(...)`; inherited `S.Literals` `.literals`, `.mapMembers(...)` | duplicate literal arrays + enum-like objects + ad-hoc literal guards; N near-identical nodes | `OipContent.model.ts` (`SocialPlatform`) |
 | `MappedLiteralKit([[from,to]])` | `.From.Enum` (from→to), `.To.Enum` (to→from), `.Pairs`, `.is` | a hand-written bidirectional lookup table + its inverse | code/protocol maps (e.g. `level↔"h1".."h6"`, SQLSTATE) |
 
 > **Key-stringification gotcha.** Non-string literals become string helper keys:
@@ -110,13 +110,12 @@ Never pass a bare identifier equal to the tag.
 | `Effect.fn("Name")(function* …)` / `Effect.fnUntraced(...)` | production (traced) / tests + hot paths (untraced) — never `(a) => Effect.gen(...)`. |
 | `dual(2, impl)` | public 2–3-arg helpers get data-first + data-last for free (EF-18). |
 | `flow(...)` | passthrough `pipe` callbacks; direct helper refs over trivial lambdas. |
-| `Arbitrary.schema(Schema)` (`effect/Arbitrary`) + `it.prop` (`@effect/vitest`) | derive test data from the schema; delete hand fixtures. `Md.test.ts` |
+| `Arbitrary.schema(Schema)` (`effect/Arbitrary`) + `it.prop` (`@effect/vitest`) | derive test data from the schema; delete hand fixtures. `Conformance.test.ts` |
 
 ---
 
 ## Part B — before → after moves
 
-Distilled from `packages/foundation/modeling/md/src/`.
 
 **1. Six heading nodes → one `Heading{ level }`.** Kills ~20 repeated match arms + the
 `headingConstructors`/`headingMarkerCount` lookup tables.
